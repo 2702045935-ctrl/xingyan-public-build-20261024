@@ -40,7 +40,8 @@ require(
     and "clientId: pending.id" in CHAT
     and "// 文件 URL 在安全作用域内直接流式上传，不在发送前复制整份文件。" in CHAT
     and "var uploadURL = url" in CHAT
-    and "for (index, u) in urls.enumerated()" in CHAT
+    and "for u in urls" in CHAT
+    and "await uploadAndSendFile(u)" in CHAT
     and "for (index, u) in stagedURLs.enumerated()" not in CHAT,
     "images must enter the local outbox immediately while their staged files upload in the background",
 )
@@ -90,11 +91,11 @@ require(
 )
 require(
     "DispatchQueue.main.asyncAfter(deadline: .now() + 0.24)" not in CHAT
-    and "filePreview = FilePreviewData(" in CHAT
-    and "local: urls[0]" in CHAT
-    and "for (index, u) in urls.enumerated()" in CHAT
-    and "await uploadAndSendFile(u, transfer: transfer)" in CHAT,
-    "file preview must open from the original local URL while bytes stream directly",
+    and "sendingFileName = name" in CHAT
+    and "sendingFileProgress = 0" in CHAT
+    and "sendingFileProgress = value" in CHAT
+    and "NativeGroupItem(id: \"native-sending-file\"" in CHAT,
+    "selected files must enter the chat as a progress card before upload",
 )
 require(
     "python3 tools/verify-local-first-media.py" in WORKFLOW,
