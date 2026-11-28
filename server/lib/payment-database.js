@@ -804,7 +804,8 @@ class PaymentDatabase extends SqlitePaymentLedger {
       receivedAt: String(row.received_at || ''),
       refundedAt: String(row.refunded_at || ''),
       refundedBy: String(row.refunded_by || ''),
-      messageId: String(row.message_id || '')
+      messageId: String(row.message_id || ''),
+      updatedAt: String(row.updated_at || '')
     };
   }
 

@@ -30,6 +30,7 @@ struct TransferInfo: Equatable {
     var receivedAt = ""
     var refundedAt = ""
     var refundedBy = ""
+    var updatedAt = ""
 
     init?(json: String) {
         guard let data = json.data(using: .utf8),
@@ -52,6 +53,7 @@ struct TransferInfo: Equatable {
         receivedAt = (o["receivedAt"] as? String) ?? ""
         refundedAt = (o["refundedAt"] as? String) ?? ""
         refundedBy = (o["refundedBy"] as? String) ?? ""
+        updatedAt = (o["updatedAt"] as? String) ?? ""
     }
 
     var methodName: String { method == "card" ? "建设银行储蓄卡(2125)" : "零钱" }

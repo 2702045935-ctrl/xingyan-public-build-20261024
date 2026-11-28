@@ -108,11 +108,16 @@ require(
     and "localPhase = .claiming" in BILL
     and "localPhase = .refunding" in BILL
     and "let lifecycle = parsed?.lifecycle() ?? .pending" in CHAT
-    and "transferLifecycleRank(old) > transferLifecycleRank(incoming)" in CHAT
+    and "shouldKeepTransferState(old, incoming)" in CHAT
     and "transferInfoFromResponse(any)" in API
     and "tr.status === 'received'" in SERVER
     and "const ports = onlineShardPorts(userId);" in SERVER
-    and "if (port === PORT) return;" in SERVER,
+    and "if (port === PORT) return;" in SERVER
+    and "const recentTransferBroadcasts = new Map();" in SERVER
+    and "'outbox:' + event.id" in SERVER
+    and "updatedAt: String(row.updated_at || '')" in (
+        ROOT / "server" / "lib" / "payment-database.js"
+    ).read_text(encoding="utf-8"),
     "chat transfer cards must use one monotonic lifecycle and one shard-targeted broadcast",
 )
 require(

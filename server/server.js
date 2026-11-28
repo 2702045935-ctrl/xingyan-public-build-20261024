@@ -3991,7 +3991,8 @@ function mirrorDatabaseTransfer(transfer) {
     receivedAt: transfer.receivedAt || '',
     refundedAt: transfer.refundedAt || '',
     refundedBy: transfer.refundedBy || '',
-    messageId: transfer.messageId || ''
+    messageId: transfer.messageId || '',
+    updatedAt: transfer.updatedAt || ''
   };
   const index = db.transfers.findIndex((item) => item.id === row.id);
   if (index >= 0) db.transfers[index] = Object.assign({}, db.transfers[index], row);
@@ -4037,7 +4038,11 @@ function deliverPaymentOutboxEvent(event) {
     if (!row) throw new Error('outbox transfer is missing');
     paymentDatabase.completeOutbox(event.id, row.messageId);
     saveTransfers();
-    broadcastTransfer(row, transfer.status === 'received' ? 'received' : 'refunded');
+    broadcastTransfer(
+      row,
+      transfer.status === 'received' ? 'received' : 'refunded',
+      'outbox:' + event.id
+    );
     return true;
   }
   if (event.topic === 'balance.settled') {
@@ -4309,7 +4314,8 @@ function transferSnapshot(t) {
     expiresAt: t.expiresAt,
     receivedAt: t.receivedAt || '',
     refundedAt: t.refundedAt || '',
-    refundedBy: t.refundedBy || ''      // 收款方自己退还的，还是 24 小时自动退回
+    refundedBy: t.refundedBy || '',     // 收款方自己退还的，还是 24 小时自动退回
+    updatedAt: t.updatedAt || ''
   });
 }
 
@@ -4327,7 +4333,22 @@ function syncTransferMessage(t) {
   return msg;
 }
 
-function broadcastTransfer(t, kind) {
+const recentTransferBroadcasts = new Map();
+
+function broadcastTransfer(t, kind, eventId) {
+  if (!t || !t.id) return false;
+  const key = String(eventId || ([
+    t.id,
+    t.status || kind || 'update',
+    t.receivedAt || '',
+    t.refundedAt || '',
+    t.updatedAt || ''
+  ].join(':')));
+  if (recentTransferBroadcasts.get(t.id) === key) return false;
+  recentTransferBroadcasts.set(t.id, key);
+  if (recentTransferBroadcasts.size > 2000) {
+    recentTransferBroadcasts.delete(recentTransferBroadcasts.keys().next().value);
+  }
   syncTransferMessage(t);
   const payload = {
     type: 'transfer',
@@ -4337,6 +4358,7 @@ function broadcastTransfer(t, kind) {
     transfer: JSON.parse(transferSnapshot(t))
   };
   [t.fromId, t.toId].forEach((id) => { if (id) sendTo(id, payload); });
+  return true;
 }
 
 /** 24 小时没被收款的，自动退回给付款方 */
