@@ -61,6 +61,13 @@ require(
     "alphabet headers must stay close to the surrounding canvas without a heavy band",
 )
 require(
+    "private var usesDarkContacts: Bool" in VIEW
+    and 'app.appearance == "dark"' in VIEW
+    and "if usesDarkContacts { return .black }" in VIEW
+    and "usesDarkContacts ? C.label : Color(hex: 0x111B21)" in VIEW,
+    "contacts must resolve dark appearance from app state before environment color updates",
+)
+require(
     "AvatarSystemEdge(shape: shape)" in CORE
     and "AvatarEdgeFinish" not in CORE
     and "scheme == .dark\n                ? Color.white.opacity(0.09)\n                : Color.black.opacity(0.10)" in CORE

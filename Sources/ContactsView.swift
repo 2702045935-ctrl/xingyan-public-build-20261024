@@ -187,27 +187,32 @@ struct ContactsView: View {
             .scaledValue(for: preferred)
         return max(L.navH, ceil(titleHeight + 14))
     }
+    private var usesDarkContacts: Bool {
+        app.appearance == "dark"
+            || (app.appearance != "light" && scheme == .dark)
+    }
     private var contactsCanvas: Color {
-        UIConfig.colorIfSet("contactsBg") ?? C.contactsBg
+        if usesDarkContacts { return .black }
+        return UIConfig.colorIfSet("contactsBg") ?? C.contactsBg
     }
     private var contactsRule: Color {
-        scheme == .dark ? C.hairline
-                        : Color(hex: 0xE9EDEF)
+        usesDarkContacts ? C.hairline
+                         : Color(hex: 0xE9EDEF)
     }
     private var contactsLabel: Color {
-        scheme == .dark ? C.label : Color(hex: 0x111B21)
+        usesDarkContacts ? C.label : Color(hex: 0x111B21)
     }
     private var contactsSecondary: Color {
-        scheme == .dark ? C.subLabel : Color(hex: 0x667781)
+        usesDarkContacts ? C.subLabel : Color(hex: 0x667781)
     }
     private var contactsRowFill: Color {
         contactsCanvas
     }
     private var contactsSearchFill: Color {
-        scheme == .dark ? C.searchBg : Color(hex: 0xE9EDE8)
+        usesDarkContacts ? C.searchBg : Color(hex: 0xE9EDE8)
     }
     private var contactsSearchBorder: Color {
-        scheme == .dark
+        usesDarkContacts
             ? Color.white.opacity(0.055)
             : Color.black.opacity(0.035)
     }
