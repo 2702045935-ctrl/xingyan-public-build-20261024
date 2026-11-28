@@ -27,24 +27,137 @@ struct StickerStore: View {
     @State private var loading = true
 
     var body: some View {
-        VStack(spacing: 0) {
-            NavBar(title: Tr("表情"), back: { dismiss() })
-
-            ScrollView(showsIndicators: false) {
-                VStack(spacing: 12) {
-                    heroCard
-                    mineBlock
-                    singleBlock
-                    shopBlock
+        NavigationStack {
+            List {
+                Section {
+                    if installedPacks.isEmpty {
+                        Label(Tr("还没有添加表情包"), systemImage: "sparkles")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        ForEach(installedPacks) { p in
+                            Button {
+                                preview = p
+                            } label: {
+                                nativePackRow(p)
+                            }
+                            .buttonStyle(.plain)
+                            .swipeActions {
+                                Button(role: .destructive) {
+                                    toggle(p)
+                                } label: {
+                                    Label(Tr("移除"), systemImage: "trash")
+                                }
+                            }
+                        }
+                    }
+                } header: {
+                    Text(Tr("我的表情"))
                 }
-                .padding(.horizontal, 14)
-                .padding(.top, 4)
-                .padding(.bottom, 30)
+
+                Section {
+                    if mineServer.singleList.isEmpty {
+                        Label(Tr("还没有加过单个表情"), systemImage: "face.smiling")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        LazyVGrid(
+                            columns: Array(
+                                repeating: GridItem(.flexible(), spacing: 10),
+                                count: 5
+                            ),
+                            spacing: 10
+                        ) {
+                            ForEach(mineServer.singleList, id: \.self) { sticker in
+                                Button {
+                                    confirmRemove = sticker
+                                } label: {
+                                    nativeStickerThumb(sticker)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding(.vertical, 4)
+                    }
+
+                    Button {
+                        addingPhoto = true
+                    } label: {
+                        Label(Tr("从相册添加"), systemImage: "photo.badge.plus")
+                    }
+                } header: {
+                    Text(Tr("单个表情"))
+                }
+
+                Section {
+                    ForEach(storePacks) { pack in
+                        HStack(spacing: 12) {
+                            Button {
+                                preview = pack
+                            } label: {
+                                nativePackRow(pack)
+                            }
+                            .buttonStyle(.plain)
+
+                            Button {
+                                toggle(pack)
+                            } label: {
+                                Image(systemName: "plus.circle.fill")
+                                    .font(.title3)
+                                    .foregroundStyle(Color.accentColor)
+                            }
+                            .buttonStyle(.borderless)
+                            .accessibilityLabel(Tr("添加"))
+                        }
+                    }
+                } header: {
+                    HStack {
+                        Text(Tr("表情商店"))
+                        Spacer()
+                        Text(loading ? Tr("加载中…") : "\(storePacks.count)")
+                            .foregroundStyle(.secondary)
+                    }
+                } footer: {
+                    Text(Tr("选择表情包可先预览全部表情，再添加到“我的表情”。"))
+                }
+            }
+            .listStyle(.insetGrouped)
+            .navigationTitle(Tr("表情商店"))
+            .navigationBarTitleDisplayMode(.large)
+            .searchable(text: $keyword, prompt: Text(Tr("搜索表情包")))
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Image(systemName: "xmark")
+                    }
+                    .accessibilityLabel(Tr("关闭"))
+                }
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Menu {
+                        Picker(Tr("分类"), selection: $category) {
+                            Text(Tr("全部")).tag("all")
+                            Text(Tr("内置")).tag("builtin")
+                            if !serverShop.isEmpty {
+                                Text(Tr("线上")).tag("server")
+                            }
+                            ForEach(catalog.categories) { item in
+                                Text(item.name).tag(item.id)
+                            }
+                        }
+                    } label: {
+                        Image(systemName: "line.3.horizontal.decrease")
+                    }
+                    .accessibilityLabel(Tr("筛选"))
+
+                    Button {
+                        addingPhoto = true
+                    } label: {
+                        Image(systemName: "plus")
+                    }
+                    .accessibilityLabel(Tr("添加"))
+                }
             }
         }
-        .background(C.pageBg.ignoresSafeArea())
-        .toolbar(.hidden, for: .navigationBar)
-        .swipeBack { dismiss() }
         .hidesTabBar()
         .task { await load() }
         .sheet(item: $preview) { p in previewSheet(p) }
@@ -61,6 +174,50 @@ struct StickerStore: View {
             }
             Button(Tr("取消"), role: .cancel) { confirmRemove = nil }
         }
+    }
+
+    private func nativePackRow(_ pack: ShopPack) -> some View {
+        HStack(spacing: 12) {
+            Group {
+                if pack.isImage {
+                    StickerThumb(url: pack.icon)
+                } else {
+                    Text(pack.icon)
+                        .font(.title2)
+                }
+            }
+            .frame(width: 42, height: 42)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(pack.name)
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                Text("\(pack.count) " + Tr("个表情"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 8)
+            Image(systemName: "chevron.right")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.tertiary)
+        }
+        .contentShape(Rectangle())
+    }
+
+    private func nativeStickerThumb(_ sticker: String) -> some View {
+        Group {
+            if sticker.hasPrefix("http")
+                || sticker.hasPrefix("/uploads")
+                || sticker.hasPrefix("/emoji") {
+                StickerThumb(url: sticker)
+            } else {
+                Text(sticker).font(.title)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 52)
+        .background(.quaternary, in: RoundedRectangle(cornerRadius: 10,
+                                                       style: .continuous))
     }
 
     private var heroCard: some View {
@@ -567,8 +724,17 @@ struct StickerStore: View {
     }
 
     private func removeSingle(_ s: String) {
+        let previous = mineServer
+        var optimistic = mineServer
+        optimistic.singles = mineServer.singleList.filter { $0 != s }
+        optimistic.recent = mineServer.recentList.filter { $0 != s }
+        mineServer = optimistic
         Task {
-            await API.shared.removeSingleSticker(s)
+            guard await API.shared.removeSingleSticker(s) else {
+                mineServer = previous
+                app.show(Tr("删除失败，再试一次"))
+                return
+            }
             await load()
         }
     }

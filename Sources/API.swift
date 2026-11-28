@@ -5496,8 +5496,14 @@ private struct StarredPayload: Decodable {
         }
     }
 
-    func removeSingleSticker(_ sticker: String) async {
-        _ = try? await request("POST", "/api/stickers/remove", body: ["sticker": sticker])
+    @discardableResult
+    func removeSingleSticker(_ sticker: String) async -> Bool {
+        do {
+            _ = try await request("POST", "/api/stickers/remove", body: ["sticker": sticker])
+            return true
+        } catch {
+            return false
+        }
     }
 
     func markStickerUsed(_ sticker: String) async {
