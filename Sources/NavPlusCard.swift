@@ -73,6 +73,7 @@ final class NativeNavMenuControl: UIButton {
         super.init(frame: frame)
         backgroundColor = .clear
         glassView.isUserInteractionEnabled = false
+        glassView.isAccessibilityElement = false
         glassView.clipsToBounds = true
         glassView.layer.cornerCurve = .continuous
         insertSubview(glassView, at: 0)
@@ -95,10 +96,7 @@ final class NativeNavMenuControl: UIButton {
         glassView.frame = bounds.insetBy(dx: 4, dy: 4)
         glassView.layer.cornerRadius = min(glassView.bounds.width,
                                            glassView.bounds.height) / 2
-        bringSubviewToFront(glassView)
-        if let imageView {
-            bringSubviewToFront(imageView)
-        }
+        sendSubviewToBack(glassView)
     }
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {

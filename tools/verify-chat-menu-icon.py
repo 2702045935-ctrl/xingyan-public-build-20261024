@@ -26,6 +26,8 @@ require(
     and "nativeSystemGlassEffect(" in NAV_PLUS
     and "interactive: true" in NAV_PLUS
     and "glassView.layer.cornerRadius" in NAV_PLUS
+    and "sendSubviewToBack(glassView)" in NAV_PLUS
+    and "bringSubviewToFront(glassView)" not in NAV_PLUS
     and "button.menu = UIMenu(" in NAV_PLUS
     and "UIImage(systemName: symbol)" in NAV_PLUS
     and "UIAction(" in NAV_PLUS,

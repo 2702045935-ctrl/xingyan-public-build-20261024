@@ -3,7 +3,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-STORE = (ROOT / "Sources" / "StickerStore.swift").read_text(encoding="utf-8")
+STORE = (ROOT / "Sources" / "StickerStoreNative.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(encoding="utf-8")
 
 
@@ -21,12 +21,31 @@ require(
     and ".searchable(text: $keyword" in STORE
     and "ToolbarItemGroup(placement: .topBarTrailing)" in STORE
     and ".toolbar(.hidden, for: .navigationBar)" not in STORE,
-    "sticker store must use native navigation, search, toolbar and grouped list",
+    "sticker store and pack preview must use native navigation, search, toolbar and grouped lists",
+)
+require(
+    STORE.count(".listStyle(.insetGrouped)") >= 2
+    and ".navigationBarTitleDisplayMode(.inline)" in STORE
+    and ".presentationDragIndicator(.visible)" in STORE
+    and 'Button(Tr("完成"))' in STORE,
+    "the pack preview must be an independent native navigation presentation",
+)
+require(
+    not any(token in STORE for token in [
+        "NavBar(",
+        "CardGlassBox(",
+        "PanelCard(",
+        "PanelHeroCard(",
+        "private var heroCard",
+        "private func shopCard",
+        "private var categoryChips",
+    ]),
+    "the legacy hand-drawn sticker store must not remain",
 )
 require(
     "ForEach(mineServer.singleList" in STORE
     and "confirmRemove = sticker" in STORE
-    and "API.shared.removeSingleSticker(s)" in STORE
+    and "API.shared.removeSingleSticker(sticker)" in STORE
     and "optimistic.singles = mineServer.singleList.filter" in STORE
     and "mineServer = previous" in STORE
     and "await load()" in STORE,
