@@ -49,6 +49,13 @@ require(
     "explicit conversation appearance must take priority over delayed environment updates",
 )
 require(
+    "ChatThemeStore.shared.activate(chat.id)" in APP[
+        APP.index("func prepareChatForImmediatePresentation"):
+        APP.index("func rememberChatPageMessages", APP.index("func prepareChatForImmediatePresentation"))
+    ],
+    "the destination chat theme must be active before the first presented frame",
+)
+require(
     "table.overrideUserInterfaceStyle = dark ? .dark : .light" in NATIVE_LIST
     and "controller.tableView.overrideUserInterfaceStyle = dark ? .dark : .light"
     in NATIVE_LIST

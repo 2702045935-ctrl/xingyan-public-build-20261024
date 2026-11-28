@@ -31,7 +31,10 @@ for retired in (
 require(
     "struct StarWorldSystemView: View" in WORLD
     and "private enum StarWorldRoute" in WORLD
-    and 'Text(Tr("世界"))' in WORLD
+    and '.navigationTitle(Tr("世界"))' in WORLD
+    and ".navigationBarTitleDisplayMode(.large)" in WORLD
+    and ".toolbar {" in WORLD
+    and ".toolbar(.hidden, for: .navigationBar)" not in WORLD
     and 'sectionHeader(Tr("内容"))' in WORLD
     and 'sectionHeader(Tr("工具"))' in WORLD
     and ".listStyle(.insetGrouped)" in WORLD

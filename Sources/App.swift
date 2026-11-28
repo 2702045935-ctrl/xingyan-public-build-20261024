@@ -285,6 +285,7 @@ final class AppState: ObservableObject {
     /// the local snapshot into memory before the destination is pushed, while
     /// the tap pressing the source row is still visible on screen.
     func prepareChatForImmediatePresentation(_ chat: Chat) {
+        ChatThemeStore.shared.activate(chat.id)
         let cached = LocalStore.cachedChat(chat.id)
         rememberChatPageMessages(chat.id, cached)
     }

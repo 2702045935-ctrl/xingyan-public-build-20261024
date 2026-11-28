@@ -102,42 +102,67 @@ struct StarWorldSystemView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                header
-                List {
-                    Section {
-                        momentsRow
-                    } header: {
-                        sectionHeader(Tr("动态"))
-                    }
+            List {
+                Section {
+                    momentsRow
+                } header: {
+                    sectionHeader(Tr("动态"))
+                }
 
-                    Section {
-                        ForEach(content) { item in
-                            worldRow(item)
-                        }
-                    } header: {
-                        sectionHeader(Tr("内容"))
+                Section {
+                    ForEach(content) { item in
+                        worldRow(item)
                     }
+                } header: {
+                    sectionHeader(Tr("内容"))
+                }
 
-                    Section {
-                        ForEach(tools) { item in
-                            worldRow(item)
+                Section {
+                    ForEach(tools) { item in
+                        worldRow(item)
+                    }
+                } header: {
+                    sectionHeader(Tr("工具"))
+                } footer: {
+                    Text(Tr("常用内容和服务会依据使用频率自动排序。"))
+                        .font(pf(12.5))
+                        .foregroundStyle(C.subLabel)
+                        .padding(.top, 4)
+                }
+            }
+            .listStyle(.insetGrouped)
+            .scrollContentBackground(.hidden)
+            .environment(\.defaultMinListRowHeight, 52)
+            .background(C.pageBg)
+            .background(C.pageBg.ignoresSafeArea())
+            .navigationTitle(Tr("世界"))
+            .navigationBarTitleDisplayMode(.large)
+            .toolbar {
+                if !embedded {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button {
+                            dismiss()
+                        } label: {
+                            Image(systemName: "chevron.left")
                         }
-                    } header: {
-                        sectionHeader(Tr("工具"))
-                    } footer: {
-                        Text(Tr("常用内容和服务会依据使用频率自动排序。"))
-                            .font(pf(12.5))
-                            .foregroundStyle(C.subLabel)
-                            .padding(.top, 4)
                     }
                 }
-                .listStyle(.insetGrouped)
-                .scrollContentBackground(.hidden)
-                .environment(\.defaultMinListRowHeight, 52)
-                .background(C.pageBg)
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button {
+                        scanPresented = true
+                    } label: {
+                        Image(systemName: "qrcode.viewfinder")
+                    }
+                    .accessibilityLabel(Tr("扫一扫"))
+
+                    Button {
+                        route = .search
+                    } label: {
+                        Image(systemName: "magnifyingglass")
+                    }
+                    .accessibilityLabel(Tr("搜索"))
+                }
             }
-            .background(C.pageBg.ignoresSafeArea())
             .navigationDestination(isPresented: Binding(
                 get: { route != nil },
                 set: { if !$0 { route = nil } }
@@ -150,63 +175,8 @@ struct StarWorldSystemView: View {
             .fullScreenCover(isPresented: $scanPresented) {
                 ScannerView { text in handleScanned(text, app: app) }
             }
-            .toolbar(.hidden, for: .navigationBar)
         }
         .tint(C.green)
-    }
-
-    private var header: some View {
-        HStack(spacing: 12) {
-            if !embedded {
-                Button {
-                    dismiss()
-                } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 17, weight: .semibold))
-                        .frame(width: 38, height: 38)
-                        .contentShape(Circle())
-                }
-                .buttonStyle(.plain)
-            }
-
-            VStack(alignment: .leading, spacing: 1) {
-                Text(Tr("世界"))
-                    .font(pf(28, .bold))
-                    .foregroundStyle(C.label)
-                Text(Tr("内容、工具与服务"))
-                    .font(pf(12.5))
-                    .foregroundStyle(C.subLabel)
-            }
-
-            Spacer(minLength: 8)
-
-            headerButton("qrcode.viewfinder", label: Tr("扫一扫")) {
-                scanPresented = true
-            }
-            headerButton("magnifyingglass", label: Tr("搜索")) {
-                route = .search
-            }
-        }
-        .padding(.horizontal, 18)
-        .padding(.top, 6)
-        .padding(.bottom, 8)
-        .background(C.pageBg)
-    }
-
-    private func headerButton(
-        _ symbol: String,
-        label: String,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(C.label)
-                .frame(width: 38, height: 38)
-                .background(C.searchBg, in: Circle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
     }
 
     private func sectionHeader(_ title: String) -> some View {
