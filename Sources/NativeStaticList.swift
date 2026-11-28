@@ -312,10 +312,12 @@ where Item.ID: Hashable {
 
         func apply(_ next: [Item], animated: Bool) {
             guard let collection, let dataSource else { return }
-            let nextOrder = next.map(\.id)
+            var seenIDs = Set<Item.ID>()
+            let uniqueNext = next.filter { seenIDs.insert($0.id).inserted }
+            let nextOrder = uniqueNext.map(\.id)
             let isPureAppend = !order.isEmpty
-                && next.count > order.count
-                && next.prefix(order.count).enumerated().allSatisfy { index, item in
+                && uniqueNext.count > order.count
+                && uniqueNext.prefix(order.count).enumerated().allSatisfy { index, item in
                     order[index] == item.id && lookup[item.id] == item
                 }
             // The first item is often a permanent history sentinel. Detect a
@@ -328,7 +330,7 @@ where Item.ID: Hashable {
             } else if let prependDetector {
                 isPrepending = prependDetector(
                     order.compactMap { lookup[$0] },
-                    next
+                    uniqueNext
                 )
             } else {
                 let nextPositions = Dictionary(
@@ -352,12 +354,12 @@ where Item.ID: Hashable {
                     limitedBy: nextOrder.endIndex
                 ) ?? nextOrder.endIndex
                 let recalc = Set(nextOrder[firstExisting..<recalcEnd])
-                for item in next where nextSignatures[item.id] == nil
+                for item in uniqueNext where nextSignatures[item.id] == nil
                     || recalc.contains(item.id) {
                     nextSignatures[item.id] = signature(item)
                 }
             } else {
-                for item in next {
+                for item in uniqueNext {
                     if let old = lookup[item.id],
                        old == item,
                        let existing = signatures[item.id] {
@@ -376,12 +378,12 @@ where Item.ID: Hashable {
                 let known = Set(order)
                 let commonOrder = nextOrder.filter { known.contains($0) }
                 if !isPrepending && (commonOrder != order || nextSignatures != signatures) {
-                    pending = next
+                    pending = uniqueNext
                     return
                 }
             }
             let nextLookup = Dictionary(
-                next.map { ($0.id, $0) },
+                uniqueNext.map { ($0.id, $0) },
                 uniquingKeysWith: { _, latest in latest }
             )
             let changed = nextOrder.filter { signatures[$0] != nextSignatures[$0] }

@@ -1018,12 +1018,18 @@ struct ChatDetailView: View {
 
     private func appendVisibleMessage(_ message: Message) {
         guard !hiddenMessageIds.contains(message.id) else { return }
+        let clientId = message.clientId?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if !clientId.isEmpty {
+            outbox.removeAll { $0.id == clientId }
+            pendingMediaPreviews.removeValue(forKey: clientId)
+            pendingMediaProgress.removeValue(forKey: clientId)
+        }
         if let index = messages.firstIndex(where: { $0.id == message.id }) {
             messages.remove(at: index)
         }
-        if let cid = message.clientId?.trimmingCharacters(in: .whitespacesAndNewlines),
-           !cid.isEmpty,
-           messages.contains(where: { $0.clientId == cid }) {
+        if !clientId.isEmpty,
+           messages.contains(where: { $0.clientId == clientId }) {
             return
         }
         if message.kindName == "mall",
@@ -3077,7 +3083,12 @@ struct ChatDetailView: View {
             items.append(NativeGroupItem(id: nativeMessageItemID(message),
                                          kind: .message(message)))
         }
-        for pending in outbox {
+        let confirmedClientIds = Set(messages.compactMap { message -> String? in
+            let id = message.clientId?
+                .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            return id.isEmpty ? nil : id
+        })
+        for pending in outbox where !confirmedClientIds.contains(pending.id) {
             items.append(NativeGroupItem(id: nativePendingItemID(pending.id),
                                          kind: .outbox(pending)))
         }

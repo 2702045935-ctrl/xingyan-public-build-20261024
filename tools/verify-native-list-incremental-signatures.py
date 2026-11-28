@@ -25,6 +25,13 @@ require(
     "if nextOrder == order && nextSignatures == signatures" in LIST,
     "unchanged scroll frames must return before diff bookkeeping",
 )
+require(
+    "var seenIDs = Set<Item.ID>()" in LIST
+    and "let uniqueNext = next.filter { seenIDs.insert($0.id).inserted }" in LIST
+    and "snapshot.appendItems(nextOrder)" in LIST
+    and "pending = uniqueNext" in LIST,
+    "the diffable list must deduplicate identifiers before every snapshot apply",
+)
 cell_start = LIST.index("private final class NativeStaticHostCell")
 cell_end = LIST.index("final class NativeStaticListController", cell_start)
 cell = LIST[cell_start:cell_end]
