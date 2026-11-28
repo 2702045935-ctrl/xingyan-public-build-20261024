@@ -6982,7 +6982,10 @@ struct ChatDetailView: View {
         guard !older.isEmpty else { return }
         let keep = messages.first?.id
         holdScroll = true
-        var mergedById = Dictionary(uniqueKeysWithValues: messages.map { ($0.id, $0) })
+        var mergedById = Dictionary(
+            messages.map { ($0.id, $0) },
+            uniquingKeysWith: { _, latest in latest }
+        )
         for message in older { mergedById[message.id] = message }
         let merged = mergedById.values.sorted(by: messageSortsBefore)
         messages = visibleMessages(merged)
@@ -7386,7 +7389,10 @@ struct ChatDetailView: View {
                    更早消息，而不是等所有页拉完才一次性“跳出来”。 */
                 let followBottom = atBottomNow
                 let keepAnchor = messages.first?.id
-                var mergedById = Dictionary(uniqueKeysWithValues: messages.map { ($0.id, $0) })
+                var mergedById = Dictionary(
+                    messages.map { ($0.id, $0) },
+                    uniquingKeysWith: { _, latest in latest }
+                )
                 for (id, message) in olderById { mergedById[id] = message }
                 let merged = mergedById.values.sorted(by: messageSortsBefore)
                 messages = Array(visibleMessages(merged).suffix(maxMessageWindow))
@@ -7427,7 +7433,10 @@ struct ChatDetailView: View {
 
         let followBottom = atBottomNow
         let keepAnchor = messages.first?.id
-        var mergedById = Dictionary(uniqueKeysWithValues: messages.map { ($0.id, $0) })
+        var mergedById = Dictionary(
+            messages.map { ($0.id, $0) },
+            uniquingKeysWith: { _, latest in latest }
+        )
         for (id, message) in olderById { mergedById[id] = message }
         let merged = mergedById.values.sorted(by: messageSortsBefore)
         let visible = visibleMessages(merged)

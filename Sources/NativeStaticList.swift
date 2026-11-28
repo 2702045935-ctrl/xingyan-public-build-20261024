@@ -332,7 +332,8 @@ where Item.ID: Hashable {
                 )
             } else {
                 let nextPositions = Dictionary(
-                    uniqueKeysWithValues: nextOrder.enumerated().map { ($1, $0) }
+                    nextOrder.enumerated().map { ($1, $0) },
+                    uniquingKeysWith: { _, latest in latest }
                 )
                 isPrepending = order.enumerated().contains { oldPosition, id in
                     guard let nextPosition = nextPositions[id] else { return false }
@@ -379,7 +380,10 @@ where Item.ID: Hashable {
                     return
                 }
             }
-            let nextLookup = Dictionary(uniqueKeysWithValues: next.map { ($0.id, $0) })
+            let nextLookup = Dictionary(
+                next.map { ($0.id, $0) },
+                uniquingKeysWith: { _, latest in latest }
+            )
             let changed = nextOrder.filter { signatures[$0] != nextSignatures[$0] }
             for id in changed { heights[id] = nil }
             let widthChanged = collection.bounds.width > 1
