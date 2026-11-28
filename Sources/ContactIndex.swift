@@ -42,13 +42,13 @@ struct ContactIndexBar: View {
 
     var body: some View {
         NativeContactIndexRepresentable(
-            letters: Self.letters,
+            letters: Self.letters.filter(available.contains),
             available: available,
             fontSize: fontSize,
             rowHeight: rowH,
             dotSide: dotSide,
-            accent: UIColor(ContactVisual.indexFill),
-            indexInk: UIColor(Color.dyn(0x4A4A4F, 0xB8BCC2)),
+            accent: .systemBlue,
+            indexInk: .systemBlue,
             activeInk: UIColor.white.withAlphaComponent(0.98),
             onPick: onPick,
             onHighlight: onHighlight

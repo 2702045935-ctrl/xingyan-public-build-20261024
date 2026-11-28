@@ -91,9 +91,10 @@ require(
     "enum ContactVisual" in VIEW
     and "static var accent: Color { Color.dyn(0x0F8B65, 0x36CA95) }" in VIEW
     and "static var indexFill: Color { Color.dyn(0x0F8B65, 0x1FAE79) }" in VIEW
-    and "ContactVisual.indexFill" in INDEX
+    and "accent: .systemBlue" in INDEX
+    and "indexInk: .systemBlue" in INDEX
     and "ContactVisual.star" in VIEW,
-    "contact index, selection and stars must share restrained system accents",
+    "contact index letters must use the native system blue accent",
 )
 require(
     'Text(Tr("搜索联系人"))' in SEARCH_VIEW
@@ -109,6 +110,7 @@ require(
 )
 require(
     "private final class NativeContactIndexControl: UIControl" in INDEX
+    and "letters: Self.letters.filter(available.contains)" in INDEX
     and "override func beginTracking" in INDEX
     and "override func continueTracking" in INDEX
     and "override func endTracking" in INDEX
@@ -120,8 +122,8 @@ require(
     "contact index tracking must use native UIControl events with stable letter slots",
 )
 require(
-    "indexInk: UIColor(Color.dyn(0x4A4A4F, 0xB8BCC2))" in INDEX
-    and "accent: UIColor(ContactVisual.indexFill)" in INDEX
+    "indexInk: .systemBlue" in INDEX
+    and "accent: .systemBlue" in INDEX
     and "activeBubble.backgroundColor = accent" in INDEX
     and "indexInk.withAlphaComponent(isAvailable ? 1 : 0.22)" in INDEX
     and "override func accessibilityIncrement" in INDEX
