@@ -4337,6 +4337,9 @@ const recentTransferBroadcasts = new Map();
 
 function broadcastTransfer(t, kind, eventId) {
   if (!t || !t.id) return false;
+  const stateRank = t.status === 'refunded'
+    ? 2
+    : (t.status === 'received' ? 1 : 0);
   const key = String(eventId || ([
     t.id,
     t.status || kind || 'update',
@@ -4344,8 +4347,10 @@ function broadcastTransfer(t, kind, eventId) {
     t.refundedAt || '',
     t.updatedAt || ''
   ].join(':')));
-  if (recentTransferBroadcasts.get(t.id) === key) return false;
-  recentTransferBroadcasts.set(t.id, key);
+  const previous = recentTransferBroadcasts.get(t.id);
+  if (previous && stateRank < previous.rank) return false;
+  if (previous && stateRank === previous.rank && previous.key === key) return false;
+  recentTransferBroadcasts.set(t.id, { rank: stateRank, key });
   if (recentTransferBroadcasts.size > 2000) {
     recentTransferBroadcasts.delete(recentTransferBroadcasts.keys().next().value);
   }

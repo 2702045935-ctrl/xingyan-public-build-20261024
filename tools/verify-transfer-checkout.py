@@ -114,6 +114,9 @@ require(
     and "const ports = onlineShardPorts(userId);" in SERVER
     and "if (port === PORT) return;" in SERVER
     and "const recentTransferBroadcasts = new Map();" in SERVER
+    and "if (previous && stateRank < previous.rank) return false;" in SERVER
+    and "previous.rank === key" not in SERVER
+    and "previous.key === key" in SERVER
     and "'outbox:' + event.id" in SERVER
     and "updatedAt: String(row.updated_at || '')" in (
         ROOT / "server" / "lib" / "payment-database.js"
