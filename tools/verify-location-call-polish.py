@@ -5,6 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 CALL = (ROOT / "Sources" / "CallView.swift").read_text(encoding="utf-8")
+CALL_CENTER = (ROOT / "Sources" / "CallCenter.swift").read_text(encoding="utf-8")
 MAIN_TAB = (ROOT / "Sources" / "MainTab.swift").read_text(encoding="utf-8")
 LOCATION = (ROOT / "Sources" / "LiveLocation.swift").read_text(encoding="utf-8")
 BOTTOM = (ROOT / "Sources" / "BottomSheetSystem.swift").read_text(encoding="utf-8")
@@ -94,6 +95,16 @@ require(
     and "DeferredChatView(chat: c).environmentObject(app)" in MAIN_TAB
     and "GameWebPage(game: g).environmentObject(app)" in MAIN_TAB,
     "an active voice call must stay above every app full-screen presentation",
+)
+require(
+    "private var callSurface" in CALL
+    and "NavigationStack" not in CALL
+    and ".transition(.opacity)" in CALL
+    and ".animation(.easeInOut(duration: 0.2), value: call.phase)" in CALL
+    and ".animation(.easeInOut(duration: 0.2), value: call.isVideo)" in CALL
+    and "withAnimation(.easeInOut(duration: 0.2))" in CALL_CENTER
+    and "isVideo.toggle()" in CALL_CENTER,
+    "voice and video must stay in one persistent call surface without page jumps",
 )
 
 print("location-call-polish: passed")

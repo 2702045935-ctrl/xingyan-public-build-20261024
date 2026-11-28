@@ -116,13 +116,7 @@ struct CallView: View {
         ZStack {
             backdrop
 
-            if call.isGroupCall {
-                groupLayer
-            } else if call.isVideo && call.phase == .active {
-                videoLayer
-            } else {
-                avatarLayer
-            }
+            callSurface
 
             VStack(spacing: 0) {
                 topBar
@@ -133,6 +127,8 @@ struct CallView: View {
                 bottomBar
             }
         }
+        .animation(.easeInOut(duration: 0.2), value: call.phase)
+        .animation(.easeInOut(duration: 0.2), value: call.isVideo)
         .sheet(isPresented: $showInvite) {
             inviteSheet
         }
@@ -183,6 +179,20 @@ struct CallView: View {
                 if micUnavailable, call.phase != .idle { showMicAlert = true }
             }
         }
+    }
+
+    @ViewBuilder
+    private var callSurface: some View {
+        Group {
+            if call.isGroupCall {
+                groupLayer
+            } else if call.isVideo && call.phase == .active {
+                videoLayer
+            } else {
+                avatarLayer
+            }
+        }
+        .transition(.opacity)
     }
 
     private var micUnavailable: Bool {
@@ -884,7 +894,21 @@ struct CallView: View {
     }
 
     private var inviteSheet: some View {
-        NavigationStack {
+        VStack(spacing: 0) {
+            HStack {
+                Text(Tr("添加通话"))
+                    .font(.headline)
+                Spacer()
+                Button(Tr("完成")) {
+                    showInvite = false
+                }
+                .fontWeight(.semibold)
+            }
+            .padding(.horizontal, 18)
+            .frame(height: 52)
+
+            Divider()
+
             List {
                 Section {
                     if inviteList.isEmpty {
@@ -927,9 +951,10 @@ struct CallView: View {
                          : Tr("对方会收到一条邀请消息，点那条消息就能回拨给你。"))
                 }
             }
-            .navigationTitle(Tr("添加通话"))
-            .navigationBarTitleDisplayMode(.inline)
+            .listStyle(.insetGrouped)
         }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
 
         .task {
             guard call.isGroupCall, !call.groupChatId.isEmpty, groupMembers.isEmpty else { return }

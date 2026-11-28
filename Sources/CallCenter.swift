@@ -562,7 +562,9 @@ final class CallCenter: NSObject, ObservableObject {
 
     func switchVideo() {
         guard phase == .active || phase == .connecting || phase == .outgoing else { return }
-        isVideo.toggle()
+        withAnimation(.easeInOut(duration: 0.2)) {
+            isVideo.toggle()
+        }
 
         sendCall(["action": "media", "media": isVideo ? "video" : "audio"])
         if isVideo {
