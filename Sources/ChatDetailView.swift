@@ -1026,6 +1026,16 @@ struct ChatDetailView: View {
             pendingMediaProgress.removeValue(forKey: clientId)
         }
         if let index = messages.firstIndex(where: { $0.id == message.id }) {
+            let existing = messages[index]
+            if existing.kindName == "transfer",
+               message.kindName == "transfer",
+               let old = TransferInfo(json: existing.body),
+               let incoming = TransferInfo(json: message.body),
+               transferLifecycleRank(old) > transferLifecycleRank(incoming) {
+                // A shard replay or an out-of-order relay must never move a
+                // received/refunded card back to pending.
+                return
+            }
             messages.remove(at: index)
         }
         if !clientId.isEmpty,
@@ -1053,6 +1063,15 @@ struct ChatDetailView: View {
             hasOlder = true
         }
         rebuildIndex()
+    }
+
+    private func transferLifecycleRank(_ info: TransferInfo) -> Int {
+        switch info.lifecycle() {
+        case .pending, .claiming: return 0
+        case .received: return 1
+        case .expired, .refunding, .refunded: return 2
+        case .failed: return -1
+        }
     }
 
     private func upsertVisibleMessage(_ message: Message) {

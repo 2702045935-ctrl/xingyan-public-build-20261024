@@ -108,9 +108,12 @@ require(
     and "localPhase = .claiming" in BILL
     and "localPhase = .refunding" in BILL
     and "let lifecycle = parsed?.lifecycle() ?? .pending" in CHAT
+    and "transferLifecycleRank(old) > transferLifecycleRank(incoming)" in CHAT
     and "transferInfoFromResponse(any)" in API
-    and "tr.status === 'received'" in SERVER,
-    "chat transfer cards must use one idempotent lifecycle state machine",
+    and "tr.status === 'received'" in SERVER
+    and "const ports = onlineShardPorts(userId);" in SERVER
+    and "if (port === PORT) return;" in SERVER,
+    "chat transfer cards must use one monotonic lifecycle and one shard-targeted broadcast",
 )
 require(
     "python3 tools/verify-transfer-checkout.py" in WORKFLOW,
