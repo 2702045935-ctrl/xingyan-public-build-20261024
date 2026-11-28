@@ -36,6 +36,8 @@ require(
 )
 require(
     "private let sourceCache = NSCache<NSString, UIImage>()" in EFFECT
+    and "CGColorSpace.extendedSRGB" in EFFECT
+    and "format.preferredRange = .extended" in EFFECT
     and "private func sourceImage(_ path: String) async -> UIImage?" in EFFECT
     and 'let diskKey = "wallpaper-effect:"' in EFFECT
     and "ImageStore.shared.diskRead(diskKey)" in EFFECT

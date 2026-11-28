@@ -27,10 +27,10 @@ require(
 require(
     "private var chatTopMaskBase: Color" in CHAT
     and "private var chatBottomMaskBase: Color" in CHAT
-    and "if usesPlainDefaultChatChrome { return ChatTheme.page }" in CHAT
-    and "topBarUsesLightInk ? Color.black : Color.white" in CHAT
-    and "composerUsesLightInk ? Color.black : Color.white" in CHAT,
-    "mask tint must follow the chat background theme and sampled wallpaper luminance",
+    and CHAT.count("return C.pageBg") >= 2
+    and "topBarUsesLightInk ? Color.black : Color.white" not in CHAT
+    and "composerUsesLightInk ? Color.black : Color.white" not in CHAT,
+    "chat masks must stay on the system canvas and ignore wallpaper extension colors",
 )
 require(
     CHAT.count("ChatFrostedEdgeMask(edge: .top, base: chatTopMaskBase)") == 1

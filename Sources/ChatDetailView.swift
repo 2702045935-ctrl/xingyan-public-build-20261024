@@ -1908,14 +1908,12 @@ struct ChatDetailView: View {
 
     private var chatTopMaskBase: Color {
         if isStarWorld && newsMode { return newsMaskColor }
-        if usesPlainDefaultChatChrome { return ChatTheme.page }
-        return topBarUsesLightInk ? Color.black : Color.white
+        return C.pageBg
     }
 
     private var chatBottomMaskBase: Color {
         if isStarWorld && newsMode { return newsMaskColor }
-        if usesPlainDefaultChatChrome { return ChatTheme.page }
-        return composerUsesLightInk ? Color.black : Color.white
+        return C.pageBg
     }
 
     private static func prefersLightTopInk(for luminance: Double) -> Bool {

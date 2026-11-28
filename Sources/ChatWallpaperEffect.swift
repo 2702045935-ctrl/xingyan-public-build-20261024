@@ -565,7 +565,8 @@ final class ChatWallpaperEffectRenderer {
     private let sourceCache = NSCache<NSString, UIImage>()
     private let context = CIContext(options: [
         .cacheIntermediates: true,
-        .workingColorSpace: CGColorSpace(name: CGColorSpace.sRGB) as Any
+        .workingColorSpace: CGColorSpace(name: CGColorSpace.extendedSRGB) as Any,
+        .outputColorSpace: CGColorSpace(name: CGColorSpace.extendedSRGB) as Any
     ])
 
     private init() {
@@ -683,6 +684,7 @@ final class ChatWallpaperEffectRenderer {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = true
+        format.preferredRange = .extended
         let renderer = UIGraphicsImageRenderer(size: target, format: format)
         let cropped = renderer.image { _ in
             let scale = max(target.width / source.size.width,
