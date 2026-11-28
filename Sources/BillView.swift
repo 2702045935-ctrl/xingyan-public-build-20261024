@@ -1,7 +1,23 @@
 import SwiftUI
 import UIKit
 
-struct TransferInfo {
+enum TransferLifecycle: Equatable {
+    case pending
+    case claiming
+    case received
+    case expired
+    case refunding
+    case refunded
+    case failed
+}
+
+enum TransferLocalPhase: Equatable {
+    case idle
+    case claiming
+    case refunding
+}
+
+struct TransferInfo: Equatable {
     var id = ""
     var amount: Double = 0
     var note = ""
@@ -17,17 +33,22 @@ struct TransferInfo {
 
     init?(json: String) {
         guard let data = json.data(using: .utf8),
-              let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return nil
+        }
+        self.init(object: object)
+    }
+
+    init?(object o: [String: Any]) {
         id = (o["id"] as? String) ?? ""
-        amount = (o["amount"] as? Double) ?? 0
+        amount = (o["amount"] as? NSNumber)?.doubleValue ?? 0
         note = (o["note"] as? String) ?? ""
         status = (o["status"] as? String) ?? "pending"
         method = (o["method"] as? String) ?? "balance"
         fromId = (o["fromId"] as? String) ?? ""
         toId = (o["toId"] as? String) ?? ""
         createdAt = (o["createdAt"] as? String) ?? ""
-        if let e = o["expiresAt"] as? Double { expiresAt = e }
-        else if let e = o["expiresAt"] as? Int { expiresAt = Double(e) }
+        expiresAt = (o["expiresAt"] as? NSNumber)?.doubleValue ?? 0
         receivedAt = (o["receivedAt"] as? String) ?? ""
         refundedAt = (o["refundedAt"] as? String) ?? ""
         refundedBy = (o["refundedBy"] as? String) ?? ""
@@ -40,12 +61,49 @@ struct TransferInfo {
         return Date().timeIntervalSince(d) > 5 * 60 * 60
     }
 
-    func statusText(mine: Bool) -> String {
-        if status == "pending" { return mine ? "等待对方确认收钱" : "等待你确认收钱" }
-        if status == "received" { return "已收款" }
+    func lifecycle(now: Date = Date(),
+                   localPhase: TransferLocalPhase = .idle) -> TransferLifecycle {
+        switch localPhase {
+        case .claiming: return .claiming
+        case .refunding: return .refunding
+        case .idle: break
+        }
+        switch status {
+        case "pending":
+            if expiresAt > 0, now.timeIntervalSince1970 * 1000 >= expiresAt {
+                return .expired
+            }
+            return .pending
+        case "received":
+            return .received
+        case "refunded", "expired":
+            return .refunded
+        default:
+            return .failed
+        }
+    }
 
-        if !refundedBy.isEmpty, refundedBy == toId { return mine ? "已退还" : "对方已退还" }
-        return "已退回"
+    func statusText(mine: Bool,
+                    life: TransferLifecycle? = nil) -> String {
+        switch life ?? lifecycle() {
+        case .pending:
+            return mine ? "等待对方确认收钱" : "等待你确认收钱"
+        case .claiming:
+            return mine ? "等待对方确认收钱" : "正在确认收款…"
+        case .received:
+            return "已收款"
+        case .expired:
+            return mine ? "已过期，款项已退回" : "已过期并退回"
+        case .refunding:
+            return "正在退还…"
+        case .refunded:
+            if !refundedBy.isEmpty, refundedBy == toId {
+                return mine ? "已退还" : "对方已退还"
+            }
+            return "已退回"
+        case .failed:
+            return "转账状态异常"
+        }
     }
 
     var leftText: String {
@@ -84,29 +142,50 @@ struct BillDetailView: View {
     @State private var showKefu = false
 
     @State private var busy = false
+    @State private var localPhase: TransferLocalPhase = .idle
 
     private var mine: Bool { info.fromId == (app.me?.id ?? "") }
     private var who: String { mine ? chat.name : (chat.lastMessage?.senderName ?? chat.name) }
     private var t: TransferInfo { live ?? info }
+    private var lifecycle: TransferLifecycle { t.lifecycle(localPhase: localPhase) }
 
     private var peerAvatar: String { chat.avatar ?? "" }
 
     private var faint: Color { Color.dyn(0x737373, 0x9A9A9A) }
 
     private var titleText: String {
-        if t.status == "pending" { return mine ? "待\(who)收款" : "\(who)向你转账" }
-        if t.status == "received" { return mine ? "对方已收款" : "已收款" }
-        return mine ? "已退回你的余额" : "已退回对方"
+        switch lifecycle {
+        case .pending, .claiming:
+            return mine ? "待\(who)收款" : "\(who)向你转账"
+        case .received:
+            return mine ? "对方已收款" : "已收款"
+        case .expired, .refunded:
+            return mine ? "已退回你的余额" : "已退回对方"
+        case .refunding:
+            return "正在退还"
+        case .failed:
+            return "转账状态异常"
+        }
     }
 
     private var hintText: String {
-        if t.status == "pending" {
-
+        switch lifecycle {
+        case .pending:
             let left = t.leftText.hasSuffix("内") ? String(t.leftText.dropLast()) : t.leftText
             return mine ? "\(left)内对方未收款，将退还给你。" : "\(left)内未收款，将退还对方。"
+        case .claiming:
+            return "正在向银行级交易账本确认，请勿重复操作。"
+        case .received:
+            return "钱已存入" + (mine ? "对方" : "你的") + "零钱余额。"
+        case .expired:
+            return "超过 24 小时未收款，钱已原路退回。"
+        case .refunding:
+            return "退款请求已提交，正在等待账本确认。"
+        case .refunded:
+            return "这笔转账已经原路退回。"
+        case .failed:
+            return "请刷新后重试，或联系客服核对交易记录。"
         }
-        if t.status == "received" { return "钱已存入" + (mine ? "对方" : "你的") + "零钱余额。" }
-        return "超过 24 小时未收款，钱已原路退回。"
     }
 
     var body: some View {
@@ -266,14 +345,17 @@ struct BillDetailView: View {
     }
 
     private var statusTone: PayStatusPill.Tone {
-        if t.status == "received" { return .success }
-        if t.status == "refunded" { return .neutral }
-        return .processing
+        switch lifecycle {
+        case .received: return .success
+        case .expired, .refunded: return .neutral
+        case .failed: return .warning
+        case .pending, .claiming, .refunding: return .processing
+        }
     }
 
     @ViewBuilder
     private var actionBar: some View {
-        if t.status == "pending", !mine {
+        if lifecycle == .pending, !mine {
             Button { billAction() } label: {
                 Text(Tr("确认收款"))
             }
@@ -282,7 +364,17 @@ struct BillDetailView: View {
             .padding(.horizontal, 20)
             .padding(.top, 10)
             .padding(.bottom, max(16, L.safeBottom))
-        } else if t.status == "pending", mine {
+        } else if lifecycle == .claiming || lifecycle == .refunding {
+            HStack(spacing: 9) {
+                ProgressView()
+                Text(lifecycle == .claiming ? Tr("正在确认收款…") : Tr("正在退还…"))
+                    .font(pf(14, .medium))
+                    .foregroundColor(PayVisual.secondaryInk)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 18)
+            .background(PayVisual.card)
+        } else if lifecycle == .pending, mine {
             Button { billAction() } label: {
                 Text(Tr("提醒对方收款"))
             }
@@ -291,7 +383,7 @@ struct BillDetailView: View {
             .padding(.horizontal, 20)
             .padding(.top, 10)
             .padding(.bottom, max(16, L.safeBottom))
-        } else if t.status == "received", !mine, !t.refundClosed {
+        } else if lifecycle == .received, !mine, !t.refundClosed {
             Button { askRefund = true } label: {
                 Text(Tr("退还这笔转账"))
             }
@@ -299,7 +391,7 @@ struct BillDetailView: View {
             .padding(.horizontal, 20)
             .padding(.top, 10)
             .padding(.bottom, max(16, L.safeBottom))
-        } else if t.status == "received", !mine, t.refundClosed {
+        } else if lifecycle == .received, !mine, t.refundClosed {
             Text(Tr("收款超过 5 小时，不能再退回了"))
                 .font(pf(13))
                 .foregroundColor(PayVisual.secondaryInk)
@@ -310,19 +402,22 @@ struct BillDetailView: View {
     }
 
     private func doRefund() {
+        guard localPhase == .idle, !busy else { return }
+        busy = true
+        localPhase = .refunding
         Task {
-            if let err = await API.shared.refundTransfer(t.id) {
-                app.show(err)
-                return
-            }
-
+            let result = await API.shared.refundTransfer(t.id)
+            if let updated = result.transfer { live = updated }
+            if let error = result.error { app.show(error) }
             if let list = try? await API.shared.messages(chatId: chat.id, limit: 30),
                let msg = list.messages.last(where: { $0.kindName == "transfer" }),
                let updated = TransferInfo(json: msg.body) {
                 live = updated
             }
             app.me = try? await API.shared.me()
-            app.show(Tr("已退还"))
+            if result.error == nil { app.show(Tr("已退还")) }
+            localPhase = .idle
+            busy = false
         }
     }
 
@@ -340,13 +435,15 @@ struct BillDetailView: View {
         }
         guard !busy else { return }
         busy = true
+        localPhase = .claiming
         Task {
-
-            let err = await API.shared.claimTransfer(t.id)
+            let result = await API.shared.claimTransfer(t.id)
+            if let updated = result.transfer { live = updated }
             await refreshTransfer()
             app.me = try? await API.shared.me()
+            localPhase = .idle
             busy = false
-            app.show(err ?? Tr("已收款"))
+            app.show(result.error ?? Tr("已收款"))
         }
     }
 

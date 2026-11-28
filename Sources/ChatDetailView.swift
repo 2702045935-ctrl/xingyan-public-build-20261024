@@ -8691,16 +8691,20 @@ struct MessageRow: View {
 
     private var transferBubble: some View {
         let o = dict(message.body)
-        let amount = (o["amount"] as? Double) ?? 0
-        let note = (o["note"] as? String) ?? ""
-        let status = (o["status"] as? String) ?? "pending"
-        let state = status == "received" ? "已收款" : (status == "refunded" ? "已退回" : "待对方确认收款")
+        let parsed = TransferInfo(json: message.body)
+        let amount = parsed?.amount ?? ((o["amount"] as? NSNumber)?.doubleValue ?? 0)
+        let note = parsed?.note ?? ((o["note"] as? String) ?? "")
+        let lifecycle = parsed?.lifecycle() ?? .pending
+        let state = parsed?.statusText(mine: mine, life: lifecycle)
+            ?? (mine ? "等待对方确认收款" : "等待你确认收款")
 
         let card: Color
-        if status == "refunded" {
+        if lifecycle == .refunded || lifecycle == .expired {
             card = Color(hex: 0xC2C2C2)
-        } else if status == "received" {
+        } else if lifecycle == .received {
             card = Color(hex: 0xF0C69A)
+        } else if lifecycle == .failed {
+            card = Color(hex: 0xD46B62)
         } else {
             card = Color(hex: 0xFA9D3C)
         }

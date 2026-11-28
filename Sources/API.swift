@@ -5287,12 +5287,12 @@ private struct StarredPayload: Decodable {
     }
 
     @discardableResult
-    func claimTransfer(_ id: String) async -> String? {
+    func claimTransfer(_ id: String) async -> (error: String?, transfer: TransferInfo?) {
         do {
-            _ = try await request("POST", "/api/transfers/\(id)/claim", body: [:])
-            return nil
+            let any = try await request("POST", "/api/transfers/\(id)/claim", body: [:])
+            return (nil, transferInfoFromResponse(any))
         } catch {
-            return (error as? APIError)?.errorDescription ?? "收款失败，稍后再试"
+            return ((error as? APIError)?.errorDescription ?? "收款失败，稍后再试", nil)
         }
     }
 
@@ -5307,13 +5307,21 @@ private struct StarredPayload: Decodable {
     }
 
     @discardableResult
-    func refundTransfer(_ id: String) async -> String? {
+    func refundTransfer(_ id: String) async -> (error: String?, transfer: TransferInfo?) {
         do {
-            _ = try await request("POST", "/api/transfers/\(id)/refund", body: [:])
-            return nil
+            let any = try await request("POST", "/api/transfers/\(id)/refund", body: [:])
+            return (nil, transferInfoFromResponse(any))
         } catch {
-            return (error as? APIError)?.errorDescription ?? "退还失败"
+            return ((error as? APIError)?.errorDescription ?? "退还失败", nil)
         }
+    }
+
+    private func transferInfoFromResponse(_ any: Any?) -> TransferInfo? {
+        guard let object = any as? [String: Any] else { return nil }
+        if let transfer = object["transfer"] as? [String: Any] {
+            return TransferInfo(object: transfer)
+        }
+        return TransferInfo(object: object)
     }
 
     func favorites() async -> [[String: Any]] {

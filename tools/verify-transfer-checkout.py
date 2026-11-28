@@ -8,6 +8,7 @@ CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 PAY_CODE = (ROOT / "Sources" / "PayCode.swift").read_text(encoding="utf-8")
 PAYMENT = (ROOT / "Sources" / "PaymentUI.swift").read_text(encoding="utf-8")
 API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
+BILL = (ROOT / "Sources" / "BillView.swift").read_text(encoding="utf-8")
 SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
@@ -98,6 +99,18 @@ require(
     and '"STAR PAY RECEIVE"' in PAY_CODE
     and "QRCanvas(rows: rows)" in PAY_CODE,
     "bank styling must not alter transfer submission or receive-code generation",
+)
+require(
+    "enum TransferLifecycle: Equatable" in BILL
+    and "func lifecycle(now: Date = Date()," in BILL
+    and "case claiming" in BILL
+    and "case refunding" in BILL
+    and "localPhase = .claiming" in BILL
+    and "localPhase = .refunding" in BILL
+    and "let lifecycle = parsed?.lifecycle() ?? .pending" in CHAT
+    and "transferInfoFromResponse(any)" in API
+    and "tr.status === 'received'" in SERVER,
+    "chat transfer cards must use one idempotent lifecycle state machine",
 )
 require(
     "python3 tools/verify-transfer-checkout.py" in WORKFLOW,
