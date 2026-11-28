@@ -1591,6 +1591,7 @@ struct MomentsView: View {
     @State private var picked: [UIImage] = []
     @State private var uploading = false
     @State private var publishError = ""
+    @State private var publishRequestId = UUID().uuidString
     @State private var commentsSheet: Moment?
     @State private var likesSnapshot: [MomentLike] = []
     @State private var showLikes = false
@@ -3104,6 +3105,7 @@ struct MomentsView: View {
     }
 
     private func publish() {
+        guard !uploading else { return }
         uploading = true
         publishError = ""
         publishProgress = 0.02
@@ -3153,7 +3155,8 @@ struct MomentsView: View {
                         visibility: visibility,
                         visibleTo: Array(visibleTo),
                         hiddenFrom: Array(hiddenFrom),
-                        location: draftLocation
+                        location: draftLocation,
+                        requestId: publishRequestId
                     )
                     if let created {
                         await MainActor.run { insertLocallyPostedMoment(created) }
@@ -3257,7 +3260,8 @@ struct MomentsView: View {
                     visibility: visibility,
                     visibleTo: Array(visibleTo),
                     hiddenFrom: Array(hiddenFrom),
-                    location: draftLocation
+                    location: draftLocation,
+                    requestId: publishRequestId
                 )
                 if let created {
                     await MainActor.run { insertLocallyPostedMoment(created) }
@@ -3312,6 +3316,7 @@ struct MomentsView: View {
         remindIds = []
         uploading = false
         publishError = ""
+        publishRequestId = UUID().uuidString
         posting = false
         tapLockUntil = Date().addingTimeInterval(0.6)
     }

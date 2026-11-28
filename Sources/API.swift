@@ -6130,11 +6130,13 @@ private struct StarredPayload: Decodable {
                     videoSeconds: Int = 0, videoW: Int = 0, videoH: Int = 0,
                     visibility: String = "public",
                     visibleTo: [String] = [], hiddenFrom: [String] = [],
-                    location: String = "") async throws -> Moment? {
+                    location: String = "",
+                    requestId: String = UUID().uuidString) async throws -> Moment? {
         var body: [String: Any] = [
             "content": content, "images": images,
             "visibility": visibility, "visibleTo": visibleTo, "hiddenFrom": hiddenFrom,
-            "location": location
+            "location": location,
+            "requestId": requestId
         ]
 
         if !imageSizes.isEmpty { body["imageSizes"] = imageSizes }

@@ -234,12 +234,40 @@ async function main() {
         '通过好友后好友数量没有各增加 1');
     }
 
+    const groupRequestId = 'group-idempotency-smoke';
+    response = await call(base, alice.cookie, 'POST', '/api/chats/group', {
+      name: '幂等建群烟测',
+      memberIds: [bob.user.id],
+      requestId: groupRequestId
+    });
+    assert.equal(response.status, 200, JSON.stringify(response.data));
+    const idempotentGroupId = response.data.chat.id;
+    response = await call(base, alice.cookie, 'POST', '/api/chats/group', {
+      name: '幂等建群烟测',
+      memberIds: [bob.user.id],
+      requestId: groupRequestId
+    });
+    assert.equal(response.status, 200, JSON.stringify(response.data));
+    assert.equal(response.data.alreadyCreated, true);
+    assert.equal(response.data.chat.id, idempotentGroupId, '同一建群请求不能创建两个群');
+
+    const momentRequestId = 'moment-idempotency-smoke';
     response = await call(base, bob.cookie, 'POST', '/api/moments', {
       content: '好友生活圈可见性回归',
-      images: []
+      images: [],
+      requestId: momentRequestId
     });
     assert.equal(response.status, 200, JSON.stringify(response.data));
     const friendMomentId = response.data.moment.id;
+    response = await call(base, bob.cookie, 'POST', '/api/moments', {
+      content: '好友生活圈可见性回归',
+      images: [],
+      requestId: momentRequestId
+    });
+    assert.equal(response.status, 200, JSON.stringify(response.data));
+    assert.equal(response.data.alreadyCreated, true);
+    assert.equal(response.data.moment.id, friendMomentId,
+      '同一发布请求不能生成两条生活圈');
     response = await call(base, alice.cookie, 'GET', '/api/moments?limit=20');
     assert.equal(response.status, 200, JSON.stringify(response.data));
     assert.ok((response.data.moments || []).some((moment) => moment.id === friendMomentId),

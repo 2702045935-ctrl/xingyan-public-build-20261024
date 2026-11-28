@@ -33,6 +33,19 @@ require(
     and "publishError = message" in VIEW,
     "publish failures must stay visible and must not silently clear the draft",
 )
+require(
+    "requestId: String = UUID().uuidString" in API
+    and '"requestId": requestId' in API
+    and "publishRequestId" in VIEW
+    and "requestId: publishRequestId" in VIEW
+    and "createRequestId: requestId" in (
+        ROOT / "server" / "server.js"
+    ).read_text(encoding="utf-8")
+    and "alreadyCreated: true" in (
+        ROOT / "server" / "server.js"
+    ).read_text(encoding="utf-8"),
+    "moment publishing must reuse one idempotency key until the draft commits",
+)
 
 CARD = (ROOT / "Sources" / "NativeMomentRowCell.swift").read_text(encoding="utf-8")
 require(

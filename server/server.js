@@ -24746,6 +24746,18 @@ async function handleApi(req, res, pathname, query) {
     const moWhy = mediaBlockedReason(user);
     if (moWhy) return fail(res, 403, moWhy);
     const body = await readBody(req);
+    const requestId = str(body.requestId, 80);
+    if (requestId) {
+      const existing = db.moments.find((m) =>
+        m.authorId === user.id && m.createRequestId === requestId
+      );
+      if (existing) {
+        return ok(res, {
+          moment: visibleMoment(existing, user.id),
+          alreadyCreated: true
+        });
+      }
+    }
     const content = str(body.content, 1000);
     const images = (Array.isArray(body.images) ? body.images : [])
       .map((x) => safeImageRef(str(x, 2000))).filter(Boolean).slice(0, 9);
@@ -24784,6 +24796,7 @@ async function handleApi(req, res, pathname, query) {
       visibility: ['private', 'partial', 'exclude'].includes(String(body.visibility)) ? String(body.visibility) : 'public',
       visibleTo: (Array.isArray(body.visibleTo) ? body.visibleTo : []).map((x) => str(x, 40)).filter(Boolean).slice(0, 200),
       hiddenFrom: (Array.isArray(body.hiddenFrom) ? body.hiddenFrom : []).map((x) => str(x, 40)).filter(Boolean).slice(0, 200),
+      createRequestId: requestId,
       createdAt: now(),
       likes: [],
       comments: []
