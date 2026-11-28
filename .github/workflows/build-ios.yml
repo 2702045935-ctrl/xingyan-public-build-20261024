@@ -88,6 +88,7 @@ jobs:
           python3 tools/verify-search-recommendation.py
           python3 tools/verify-search-all.py
           python3 tools/verify-transfer-checkout.py
+          python3 tools/verify-critical-state-machines.py
           python3 tools/verify-payment-gold-card.py
           python3 tools/verify-wallet-layout.py
           python3 tools/verify-account-security-system.py
