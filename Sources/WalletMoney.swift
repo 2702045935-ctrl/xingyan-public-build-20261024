@@ -12,6 +12,8 @@ struct RechargeView: View {
     @State private var showAddBank = false
     @State private var showPay = false
     @State private var done = false
+    @State private var pendingRequestKey = ""
+    @State private var pendingRequestId = ""
 
     private var amount: Double { Double(amountText) ?? 0 }
 
@@ -128,11 +130,23 @@ struct RechargeView: View {
     }
 
     private func doRecharge(password: String, face: Bool) {
+        guard !busy else { return }
         busy = true
+        let requestKey = "\(amountText)|\(bankId)"
+        if pendingRequestKey != requestKey || pendingRequestId.isEmpty {
+            pendingRequestKey = requestKey
+            pendingRequestId = UUID().uuidString
+        }
         Task {
             do {
-                let r = try await API.shared.walletRecharge(amount: amount, bankId: bankId)
+                let r = try await API.shared.walletRecharge(
+                    amount: amount,
+                    bankId: bankId,
+                    requestId: pendingRequestId
+                )
                 await app.refreshAll()
+                pendingRequestKey = ""
+                pendingRequestId = ""
                 busy = false
                 dismiss()
                 if r.pending == true {
@@ -168,6 +182,8 @@ struct WithdrawView: View {
     @State private var ops: [API.WalletOp] = []
 
     @State private var faq: (String, String)?
+    @State private var pendingRequestKey = ""
+    @State private var pendingRequestId = ""
     @FocusState private var amountFocused: Bool
 
     private var amount: Double { Double(amountText) ?? 0 }
@@ -487,14 +503,23 @@ struct WithdrawView: View {
     }
 
     private func doWithdraw(password: String, face: Bool) {
+        guard !busy else { return }
         busy = true
+        let requestKey = "\(amountText)|\(bankId)"
+        if pendingRequestKey != requestKey || pendingRequestId.isEmpty {
+            pendingRequestKey = requestKey
+            pendingRequestId = UUID().uuidString
+        }
         Task {
             do {
                 let r = try await API.shared.walletWithdraw(amount: amount, bankId: bankId,
-                                                            password: password, face: face)
+                                                            password: password, face: face,
+                                                            requestId: pendingRequestId)
                 await app.refreshAll()
                 ops = (try? await API.shared.walletOps()) ?? ops
                 amountText = ""
+                pendingRequestKey = ""
+                pendingRequestId = ""
                 busy = false
                 app.show(Tr("提现申请已提交") + "：" + (r.expect ?? "") + "（" + Tr("服务费") + " ¥" + money(r.fee ?? 0) + "）")
             } catch {

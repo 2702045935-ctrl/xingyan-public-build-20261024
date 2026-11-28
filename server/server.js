@@ -22609,8 +22609,21 @@ async function handleApi(req, res, pathname, query) {
     if (str(body.from, 12) === 'group' && !tp.addByGroup) return fail(res, 403, '对方关闭了「通过群聊添加我」');
     const exist = friendshipBetween(user.id, target.id);
     if (exist) {
-      if (exist.status === 'accepted') return fail(res, 409, '你们已经是朋友');
-      if (exist.fromId === user.id) return fail(res, 409, '好友申请已发送，请等待对方通过');
+      if (exist.status === 'accepted') {
+        return ok(res, {
+          accepted: true,
+          friend: publicUser(target),
+          chat: null,
+          alreadyFriends: true
+        });
+      }
+      if (exist.fromId === user.id) {
+        return ok(res, {
+          requestId: exist.id,
+          to: publicUser(target),
+          alreadyRequested: true
+        });
+      }
       exist.status = 'accepted';
       exist.respondedAt = now();
       if (!await persistFriendshipOnOwner(exist, false)) {
@@ -22945,7 +22958,26 @@ async function handleApi(req, res, pathname, query) {
       ? relationRows.find((x) => x.id === reqId)
       : relationRows.find((x) => x.fromId === fromId && x.toId === user.id
         && x.status === 'pending');
-    if (!f || f.toId !== user.id || f.status !== 'pending') return fail(res, 404, '好友请求不存在');
+    if (!f || f.toId !== user.id) return fail(res, 404, '好友请求不存在');
+    if (f.status === 'accepted' && body.accept) {
+      const existingChat = await openChatForFriendshipAnywhere(
+        f.fromId,
+        f.toId,
+        findUser(f.fromId),
+        findUser(f.toId)
+      );
+      const left = relationRows.filter((x) =>
+        x.toId === user.id && x.status === 'pending'
+      ).length;
+      return ok(res, {
+        accepted: true,
+        friend: publicUser(findUser(f.fromId)),
+        pending: left,
+        chat: existingChat ? chatSummary(existingChat, user.id) : null,
+        alreadyAccepted: true
+      });
+    }
+    if (f.status !== 'pending') return fail(res, 404, '好友请求不存在');
     await lookupRemoteUserById(f.fromId);
     /* 处理完还剩几个待处理：回给客户端，红点数字不用再拉一遍通讯录 */
     const pendingLeft = () => friendshipRowsForUser(user.id)
@@ -23075,6 +23107,18 @@ async function handleApi(req, res, pathname, query) {
     const body = await readBody(req);
     const im = readIm();
     if (!im.allowCreateGroup) return fail(res, 403, '管理员关闭了建群');
+    const requestId = str(body.requestId, 80);
+    if (requestId) {
+      const existing = db.chats.find((c) =>
+        c.type === 'group' && c.ownerId === user.id && c.createRequestId === requestId
+      );
+      if (existing) {
+        return ok(res, {
+          chat: chatSummary(existing, user.id),
+          alreadyCreated: true
+        });
+      }
+    }
     const name = str(body.name, 30);
     if (!name) return fail(res, 422, '请填写群名称');
     const allowed = friendIds(user.id);
@@ -23086,7 +23130,8 @@ async function handleApi(req, res, pathname, query) {
     if (members.length > im.maxGroupMembers) return fail(res, 422, '群人数最多 ' + im.maxGroupMembers + ' 人');
     const chat = {
       id: uid('c'), type: 'group', name, avatar: str(body.avatar, 300000),
-      memberIds: members, ownerId: user.id, seq: 0, createdAt: now()
+      memberIds: members, ownerId: user.id, seq: 0, createdAt: now(),
+      createRequestId: requestId
     };
     db.chats.push(chat);
     /* 没自带群头像就按成员头像拼一张九宫格（微信那种效果） */

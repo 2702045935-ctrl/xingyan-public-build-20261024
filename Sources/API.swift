@@ -3286,18 +3286,20 @@ private struct StarredPayload: Decodable {
         var failureCode: String?
     }
 
-    func walletRecharge(amount: Double, bankId: String) async throws -> MoneyResult {
+    func walletRecharge(amount: Double, bankId: String,
+                        requestId: String = UUID().uuidString) async throws -> MoneyResult {
         try await post("/api/wallet/recharge", [
             "amount": amount,
             "bankId": bankId,
-            "requestId": UUID().uuidString
+            "requestId": requestId
         ], as: MoneyResult.self)
     }
 
-    func walletWithdraw(amount: Double, bankId: String, password: String, face: Bool) async throws -> MoneyResult {
+    func walletWithdraw(amount: Double, bankId: String, password: String, face: Bool,
+                        requestId: String = UUID().uuidString) async throws -> MoneyResult {
         try await post("/api/wallet/withdraw",
                        ["amount": amount, "bankId": bankId, "password": password,
-                        "face": false, "requestId": UUID().uuidString],
+                        "face": false, "requestId": requestId],
                        as: MoneyResult.self)
     }
 
@@ -5258,9 +5260,12 @@ private struct StarredPayload: Decodable {
         return (true, p.pending, p.chat)
     }
 
-    func createGroup(name: String, memberIds: [String]) async throws -> Chat? {
+    func createGroup(name: String, memberIds: [String],
+                     requestId: String = UUID().uuidString) async throws -> Chat? {
         let payload: ChatPayload = try await post("/api/chats/group",
-                                                  ["name": name, "memberIds": memberIds],
+                                                  ["name": name,
+                                                   "memberIds": memberIds,
+                                                   "requestId": requestId],
                                                   as: ChatPayload.self)
         return payload.chat
     }
@@ -5277,11 +5282,12 @@ private struct StarredPayload: Decodable {
         return payload.chat
     }
 
-    func recharge(_ amount: Double) async throws -> Double {
+    func recharge(_ amount: Double,
+                  requestId: String = UUID().uuidString) async throws -> Double {
         struct RechargePayload: Decodable { var balance: Double? }
         let payload: RechargePayload = try await post("/api/me/recharge",
                                                       ["amount": amount,
-                                                       "requestId": UUID().uuidString],
+                                                       "requestId": requestId],
                                                       as: RechargePayload.self)
         return payload.balance ?? 0
     }

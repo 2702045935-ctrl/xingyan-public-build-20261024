@@ -196,7 +196,8 @@ async function main() {
       username: 'bob_smoke',
       message: '重复申请'
     });
-    assert.equal(response.status, 409, '重复好友申请必须被拒绝：' + JSON.stringify(response.data));
+    assert.equal(response.status, 200, '重复好友申请必须幂等成功：' + JSON.stringify(response.data));
+    assert.equal(response.data.alreadyRequested, true);
 
     response = await call(base, bob.cookie, 'GET', '/api/contacts');
     assert.equal(response.status, 200, JSON.stringify(response.data));
@@ -211,6 +212,12 @@ async function main() {
     assert.equal(response.status, 200, JSON.stringify(response.data));
     assert.ok(response.data.chat && response.data.chat.id, '同意好友后未返回会话');
     assert.equal(response.data.chat.title, 'Alice');
+    response = await call(base, bob.cookie, 'POST', '/api/friends/respond', {
+      requestId: request.requestId,
+      accept: true
+    });
+    assert.equal(response.status, 200, '重复同意必须幂等成功：' + JSON.stringify(response.data));
+    assert.equal(response.data.alreadyAccepted, true);
     const directId = response.data.chat.id;
     for (const [account, friendId] of [
       [alice, bob.user.id],

@@ -5,8 +5,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CARDS = (ROOT / "Sources" / "CardsView.swift").read_text(encoding="utf-8")
 PAY = (ROOT / "Sources" / "PaymentUI.swift").read_text(encoding="utf-8")
+API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
 PAY_SHEET = (ROOT / "Sources" / "XingyanPay.swift").read_text(encoding="utf-8")
+WALLET = (ROOT / "Sources" / "WalletMoney.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -90,6 +92,13 @@ require(
     and "API.shared.ledgerBills(limit: 1)" in CHATS
     and 'event.type == "transfer" || event.type == "balance"' in CHATS,
     "the Star Pay conversation preview must refresh with the latest transaction reason, time and amount",
+)
+require(
+    "requestId: String = UUID().uuidString" in API
+    and "pendingRequestId" in WALLET
+    and "requestId: pendingRequestId" in WALLET
+    and "rechargeRequestId" in (ROOT / "Sources" / "Profile.swift").read_text(encoding="utf-8"),
+    "wallet operations must retain one idempotency key across request retries",
 )
 require(
     "python3 tools/verify-wallet-layout.py" in WORKFLOW,

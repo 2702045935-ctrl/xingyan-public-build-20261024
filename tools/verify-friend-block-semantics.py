@@ -53,5 +53,14 @@ require(
     and "setFriendMeta(userId: user.id, block: false)" in PRIVACY,
     "friend permissions need a reachable blacklist and unblock path",
 )
+require(
+    "alreadyRequested: true" in SERVER
+    and "alreadyAccepted: true" in SERVER
+    and "alreadyCreated: true" in SERVER
+    and "createRequestId: requestId" in SERVER
+    and "requestId: groupCreateRequestId" in PROFILE
+    and "requestId: String = UUID().uuidString" in API,
+    "friend requests, accept and group creation must be idempotent operations",
+)
 
 print("friend-block-semantics: passed")

@@ -1841,6 +1841,7 @@ struct GroupCreateView: View {
     @State private var picked: Set<String> = []
     @State private var keyword = ""
     @State private var busy = false
+    @State private var groupCreateRequestId = UUID().uuidString
     @State private var highlightedGroupLetter = ""
     @State private var showFaceGroup = false
     @State private var showExistingGroups = false
@@ -2540,6 +2541,7 @@ struct GroupCreateView: View {
     }
 
     private func create() {
+        guard !busy else { return }
         let groupName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         if groupName.isEmpty { app.show(Tr("先填个群名称")); return }
         if picked.isEmpty { app.show(Tr("至少选一个好友")); return }
@@ -2547,7 +2549,12 @@ struct GroupCreateView: View {
         nameFocused = false
         Task {
             do {
-                if let chat = try await API.shared.createGroup(name: groupName, memberIds: Array(picked)) {
+                if let chat = try await API.shared.createGroup(
+                    name: groupName,
+                    memberIds: Array(picked),
+                    requestId: groupCreateRequestId
+                ) {
+                    groupCreateRequestId = UUID().uuidString
                     await app.loadChats()
                     onCreated(chat)
                     dismiss()
@@ -2858,6 +2865,9 @@ struct ServiceView: View {
     @State private var detailInfo: TransferInfo?
 
     @State private var showAIPage = false
+    @State private var rechargeBusy = false
+    @State private var rechargeRequestKey = ""
+    @State private var rechargeRequestId = ""
 
     struct BillItem: Identifiable {
         let id: String
@@ -3220,15 +3230,29 @@ struct ServiceView: View {
     }
 
     private func doRecharge() {
+        guard !rechargeBusy else { return }
         guard let amount = Double(rechargeAmount), amount > 0 else {
             app.show(Tr("金额不对"))
             return
         }
+        rechargeBusy = true
+        let requestKey = String(format: "%.2f", amount)
+        if rechargeRequestKey != requestKey || rechargeRequestId.isEmpty {
+            rechargeRequestKey = requestKey
+            rechargeRequestId = UUID().uuidString
+        }
         Task {
-            if let balance = try? await API.shared.recharge(amount) {
+            if let balance = try? await API.shared.recharge(
+                amount,
+                requestId: rechargeRequestId
+            ) {
                 app.me = try? await API.shared.me()
+                rechargeRequestKey = ""
+                rechargeRequestId = ""
+                rechargeBusy = false
                 app.show("充值成功，余额 ¥\(moneyFmt(balance))")
             } else {
+                rechargeBusy = false
                 app.show(Tr("充值失败"))
             }
         }
