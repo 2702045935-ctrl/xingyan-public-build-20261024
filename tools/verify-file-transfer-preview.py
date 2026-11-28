@@ -29,13 +29,14 @@ require(
     and "private func uploadAndSendFile(_ url: URL, transfer: FileTransferState? = nil)"
     in CHAT
     and "transfer.upload(progress: value)" in CHAT,
-    "file upload progress must be owned by the preview transfer state",
+    "file upload progress must remain real and monotonic",
 )
 require(
-    "filePreview = FilePreviewData(" in CHAT
-    and "FileTransferProgressCard(transfer: transfer)" in CHAT
+    "await uploadAndSendFile(u)" in CHAT
+    and "sendingFileProgress != nil && !sendingFileName.isEmpty" in CHAT
+    and "case .sendingFile:" in CHAT
     and "NativeMediaGlassSurface(shape: AnyShape(Rectangle()))" in CHAT,
-    "file preview must show the real transfer state and native media controls",
+    "files must first appear as a chat card with real upload progress",
 )
 require(
     "struct NativeMediaGlassMaterial" in NAV

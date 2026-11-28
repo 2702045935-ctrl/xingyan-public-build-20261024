@@ -2945,7 +2945,12 @@ struct ChatsView: View {
             : UIColor(hex: isDark ? 0xFFFFFF : 0x171A18)
         let previewColor = UIColor(hex: isDark ? 0xAEAEB2 : 0x626B66)
         let memberColor = nativePeerColor(chat.memberColor)
-        let rowBg = isDark ? UIColor(C.chatRowBg) : UIColor(hex: 0xFAFBF9)
+        let airDark = isDark && AppInfo.isIPhoneAir
+        let rowGradientTop = airDark ? UIColor(hex: 0x1C1C1E) : nil
+        let rowGradientBottom = airDark ? UIColor(hex: 0x151517) : nil
+        let rowBg = airDark
+            ? UIColor(hex: 0x1A1A1C)
+            : (isDark ? UIColor(C.chatRowBg) : UIColor(hex: 0xFAFBF9))
         let timeColor = UIColor(hex: isDark ? 0x8E8E93 : 0x858D88)
         let levelText = (chat.qqLevel ?? 0) > 1 && GrowthFlags.showInChats == true
             ? "Lv\(chat.qqLevel ?? 0)" : ""
@@ -2962,11 +2967,13 @@ struct ChatsView: View {
             time: TimeFmt.listConversation(chat.listTimestamp),
             timeColor: timeColor,
             rowBackground: rowBg,
+            rowGradientTop: rowGradientTop,
+            rowGradientBottom: rowGradientBottom,
             dividerColor: isDark
-                ? UIColor(C.hairline)
+                ? (airDark ? UIColor(hex: 0x2C2C2E) : UIColor(C.hairline))
                 : UIColor(hex: 0xDDE2DD),
             showsDivider: true,
-            badgeRing: isDark ? UIColor(C.chatRowBg) : UIColor(hex: 0xFAFBF9),
+            badgeRing: isDark ? rowBg : UIColor(hex: 0xFAFBF9),
             chatId: chat.id,
             avatarPaths: avatarPaths,
             groupMemberIds: chat.memberIds ?? [],

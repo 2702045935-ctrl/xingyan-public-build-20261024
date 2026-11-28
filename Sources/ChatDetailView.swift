@@ -6630,23 +6630,10 @@ struct ChatDetailView: View {
 
     private func sendFiles(_ urls: [URL]) {
         guard !urls.isEmpty else { return }
-        let transfer = FileTransferState(
-            name: urls[0].lastPathComponent,
-            bytes: (try? urls[0].resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0,
-            fileCount: urls.count
-        )
-        filePreview = FilePreviewData(
-            name: urls[0].lastPathComponent,
-            local: urls[0],
-            favoriteTitle: chat.name,
-            favoriteFrom: Tr("聊天文件"),
-            transfer: transfer
-        )
         Task {
-            for (index, u) in urls.enumerated() {
+            for u in urls {
                 let accessing = u.startAccessingSecurityScopedResource()
-                transfer.begin(index: index + 1)
-                await uploadAndSendFile(u, transfer: transfer)
+                await uploadAndSendFile(u)
                 if accessing { u.stopAccessingSecurityScopedResource() }
             }
         }
