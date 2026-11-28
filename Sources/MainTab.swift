@@ -232,6 +232,8 @@ struct MainTabView: View {
                     ScannedWebBrowserView(url: url) {
                         app.scanWebURL = nil
                     }
+                    .environmentObject(app)
+                    .overlay(CallOverlay())
                     .ignoresSafeArea()
                 }
             }
@@ -241,12 +243,15 @@ struct MainTabView: View {
             set: { if !$0 { app.scanTextResult = nil } })) {
                 if let text = app.scanTextResult {
                     ScannedTextResultView(text: text)
+                        .environmentObject(app)
+                        .overlay(CallOverlay())
                 }
             }
 
         .fullScreenCover(item: $app.nearbyDropInvite) { invite in
             FaceToFaceFileSheet(rows: [], avatar: "", name: invite.name, mode: .join(invite))
                 .environmentObject(app)
+                .overlay(CallOverlay())
         }
 
         .overlay {
@@ -267,6 +272,7 @@ struct MainTabView: View {
                          onOpenOther: { mallSheet.product = $0 },
                          onDismiss: { mallSheet.close() })
                 .environmentObject(app)
+                .overlay(CallOverlay())
         }
 
         .overlay(MiniPlayerBall(hidden: app.openMiniApp != nil
@@ -292,10 +298,12 @@ struct MainTabView: View {
                 }
             }
             .animation(.easeOut(duration: 0.22), value: musicSheet.open)
+            .overlay(CallOverlay())
         }
 
         .fullScreenCover(item: $app.openMiniApp, onDismiss: { app.miniAppDidClose() }) { g in
             GameWebPage(game: g).environmentObject(app)
+                .overlay(CallOverlay())
         }
         .onReceive(NotificationCenter.default.publisher(for: .chrisOpenChat)) { note in
             guard let chatId = note.userInfo?["chatId"] as? String, !chatId.isEmpty else { return }

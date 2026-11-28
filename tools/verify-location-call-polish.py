@@ -5,6 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 CALL = (ROOT / "Sources" / "CallView.swift").read_text(encoding="utf-8")
+MAIN_TAB = (ROOT / "Sources" / "MainTab.swift").read_text(encoding="utf-8")
 LOCATION = (ROOT / "Sources" / "LiveLocation.swift").read_text(encoding="utf-8")
 BOTTOM = (ROOT / "Sources" / "BottomSheetSystem.swift").read_text(encoding="utf-8")
 
@@ -84,6 +85,15 @@ require(
     and "bottomBar" in CALL
     and "LinearGradient(" in CALL,
     "voice-call must use the FaceTime-style circular identity and system controls",
+)
+require(
+    MAIN_TAB.count(".overlay(CallOverlay())") >= 6
+    and "ScannedWebBrowserView(url: url)" in MAIN_TAB
+    and "ScannedTextResultView(text: text)" in MAIN_TAB
+    and "DDDetailView(product: p," in MAIN_TAB
+    and "DeferredChatView(chat: c).environmentObject(app)" in MAIN_TAB
+    and "GameWebPage(game: g).environmentObject(app)" in MAIN_TAB,
+    "an active voice call must stay above every app full-screen presentation",
 )
 
 print("location-call-polish: passed")
