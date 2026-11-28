@@ -9,6 +9,7 @@ PAY_CODE = (ROOT / "Sources" / "PayCode.swift").read_text(encoding="utf-8")
 PAYMENT = (ROOT / "Sources" / "PaymentUI.swift").read_text(encoding="utf-8")
 API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
 BILL = (ROOT / "Sources" / "BillView.swift").read_text(encoding="utf-8")
+RED_PACKET = (ROOT / "Sources" / "RedPacket.swift").read_text(encoding="utf-8")
 SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
@@ -122,6 +123,16 @@ require(
         ROOT / "server" / "lib" / "payment-database.js"
     ).read_text(encoding="utf-8"),
     "chat transfer cards must use one monotonic lifecycle and one shard-targeted broadcast",
+)
+require(
+    "enum RedPacketLifecycle: Equatable" in RED_PACKET
+    and "func lifecycle(for uid: String" in RED_PACKET
+    and "正在向主账本确认…" in RED_PACKET
+    and "shouldKeepRedPacketState(old, incoming)" in CHAT
+    and "const recentRedPacketBroadcasts = new Map();" in SERVER
+    and "claims < previous.claims" in SERVER
+    and "updatedAt: r.updatedAt || ''" in SERVER,
+    "red packets are part of the same idempotent money-state system",
 )
 require(
     "python3 tools/verify-transfer-checkout.py" in WORKFLOW,

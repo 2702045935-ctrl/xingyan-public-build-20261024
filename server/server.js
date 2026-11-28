@@ -5178,7 +5178,8 @@ function redpacketSnapshot(r) {
     createdAt: r.createdAt,
     expiresAt: r.expiresAt,
     refundedAt: r.refundedAt || '',
-    refundAmount: r.refundAmount || 0
+    refundAmount: r.refundAmount || 0,
+    updatedAt: r.updatedAt || ''
   });
 }
 
@@ -5196,7 +5197,28 @@ function syncRedPacketMessage(r) {
   return msg;
 }
 
+const recentRedPacketBroadcasts = new Map();
+
 function broadcastRedPacket(r, kind) {
+  if (!r || !r.id) return false;
+  const rank = (r.status === 'done' || r.status === 'refunded') ? 2 : 0;
+  const claims = rpClaims(r).length;
+  const key = [
+    r.status || kind || 'update',
+    String(claims),
+    r.refundedAt || '',
+    r.updatedAt || ''
+  ].join(':');
+  const previous = recentRedPacketBroadcasts.get(r.id);
+  if (previous && rank < previous.rank) return false;
+  if (previous && rank === previous.rank && claims < previous.claims) return false;
+  if (previous && rank === previous.rank
+      && claims === previous.claims
+      && key === previous.key) return false;
+  recentRedPacketBroadcasts.set(r.id, { rank, claims, key });
+  if (recentRedPacketBroadcasts.size > 2000) {
+    recentRedPacketBroadcasts.delete(recentRedPacketBroadcasts.keys().next().value);
+  }
   syncRedPacketMessage(r);
   const payload = {
     type: 'redpacket',
@@ -5209,6 +5231,7 @@ function broadcastRedPacket(r, kind) {
   const chat = db.chats.find((c) => c.id === r.chatId);
   const targets = chat ? chat.memberIds.slice() : [r.fromId, r.toId];
   targets.filter(Boolean).forEach((id) => sendTo(id, payload));
+  return true;
 }
 
 /** 24 小时到了：没抢完的红包，把剩下的钱退回给发红包的人（已经抢走的照旧） */
@@ -5231,6 +5254,7 @@ function expireRedPackets() {
     }
     r.refundAmount = left;
     r.refundedAt = now();
+    r.updatedAt = now();
     /* 一个都没抢走 → refunded；抢过一部分 → done（卡片显示已过期，钱已退剩余） */
     r.status = rpClaims(r).length ? 'done' : 'refunded';
     r.expired = true;
@@ -20995,6 +21019,7 @@ async function handleApi(req, res, pathname, query) {
       refundedAt: '',
       refundAmount: 0,
       expired: false,
+      updatedAt: now(),
       messageId: ''
     };
     if (!Array.isArray(db.redpackets)) db.redpackets = [];
@@ -21267,6 +21292,7 @@ async function handleApi(req, res, pathname, query) {
       amount,
       at: now()
     });
+    rp.updatedAt = now();
     /* 抢到的红包钱：和收转账一样走「收款流水」（开了经营账户就进经营账户余额） */
     bizCollect(
       user,

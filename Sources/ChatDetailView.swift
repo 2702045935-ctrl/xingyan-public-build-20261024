@@ -1036,6 +1036,13 @@ struct ChatDetailView: View {
                 // received/refunded card back to pending.
                 return
             }
+            if existing.kindName == "redpacket",
+               message.kindName == "redpacket",
+               let old = RedPacketInfo(json: existing.body),
+               let incoming = RedPacketInfo(json: message.body),
+               shouldKeepRedPacketState(old, incoming) {
+                return
+            }
             messages.remove(at: index)
         }
         if !clientId.isEmpty,
@@ -1079,6 +1086,25 @@ struct ChatDetailView: View {
         let oldRank = transferLifecycleRank(old)
         let incomingRank = transferLifecycleRank(incoming)
         if oldRank != incomingRank { return oldRank > incomingRank }
+        guard !old.updatedAt.isEmpty, !incoming.updatedAt.isEmpty else { return false }
+        return old.updatedAt > incoming.updatedAt
+    }
+
+    private func shouldKeepRedPacketState(_ old: RedPacketInfo,
+                                          _ incoming: RedPacketInfo) -> Bool {
+        func rank(_ info: RedPacketInfo) -> Int {
+            switch info.lifecycle(for: "") {
+            case .pending: return 0
+            case .claimed: return 1
+            case .exhausted, .expired: return 2
+            case .failed: return -1
+            }
+        }
+        let oldRank = rank(old), incomingRank = rank(incoming)
+        if oldRank != incomingRank { return oldRank > incomingRank }
+        if old.claimedCount != incoming.claimedCount {
+            return old.claimedCount > incoming.claimedCount
+        }
         guard !old.updatedAt.isEmpty, !incoming.updatedAt.isEmpty else { return false }
         return old.updatedAt > incoming.updatedAt
     }

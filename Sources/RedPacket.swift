@@ -1,6 +1,14 @@
 import SwiftUI
 
-struct RedPacketInfo: Identifiable {
+enum RedPacketLifecycle: Equatable {
+    case pending
+    case claimed
+    case exhausted
+    case expired
+    case failed
+}
+
+struct RedPacketInfo: Identifiable, Equatable {
     var id = ""
     var total: Double = 0
     var count = 1
@@ -20,6 +28,7 @@ struct RedPacketInfo: Identifiable {
     var cover = ""
     var coverThumb = ""
     var coverColor = "#B3241C"
+    var updatedAt = ""
 
     init?(json: String) {
         guard let data = json.data(using: .utf8),
@@ -45,6 +54,7 @@ struct RedPacketInfo: Identifiable {
         cover = (o["cover"] as? String) ?? ""
         coverThumb = (o["coverThumb"] as? String) ?? ""
         coverColor = (o["coverColor"] as? String) ?? "#B3241C"
+        updatedAt = (o["updatedAt"] as? String) ?? ""
     }
 
     init(raw: API.RedPacketRaw) {
@@ -66,6 +76,7 @@ struct RedPacketInfo: Identifiable {
         cover = raw.cover ?? ""
         coverThumb = raw.coverThumb ?? ""
         coverColor = raw.coverColor ?? "#B3241C"
+        updatedAt = ""
     }
 
     private func num(_ v: Any?, _ fallback: Double = 0) -> Double {
@@ -79,7 +90,20 @@ struct RedPacketInfo: Identifiable {
     var isLucky: Bool { type == "lucky" }
     func claimed(by uid: String) -> Bool { claimedIds.contains(uid) }
 
-    var stillOpen: Bool { !expired && status == "pending" && claimedCount < count }
+    func lifecycle(for uid: String, now: Date = Date()) -> RedPacketLifecycle {
+        if claimed(by: uid) { return .claimed }
+        if expired || status == "refunded" { return .expired }
+        if status == "done" || claimedCount >= count { return .exhausted }
+        if expiresAt > 0, now.timeIntervalSince1970 * 1000 >= expiresAt {
+            return .expired
+        }
+        if status == "pending" { return .pending }
+        return .failed
+    }
+
+    var stillOpen: Bool {
+        lifecycle(for: "") == .pending
+    }
 
     var isOver: Bool { !stillOpen }
 
@@ -99,10 +123,13 @@ struct RedPacketCard: View {
     private var pale: Bool { claimedByMe || info.isOver }
 
     private var stateText: String {
-        if claimedByMe { return "已领取" }
-        if info.expired { return "已过期" }
-        if info.isOver { return "红包已被领完" }
-        return "领取红包"
+        switch info.lifecycle(for: myId) {
+        case .claimed: return "已领取"
+        case .expired: return "已过期"
+        case .exhausted: return "红包已被领完"
+        case .pending: return "领取红包"
+        case .failed: return "状态异常"
+        }
     }
 
     var body: some View {
@@ -1429,11 +1456,19 @@ struct RedPacketOpenView: View {
                             .foregroundColor(Color(hex: 0x8A3A12))
                     } else {
                         Button { open() } label: {
-                            Text(busy ? "…" : "开")
-                                .font(pf(30, .semibold))
-                                .foregroundColor(Color(hex: 0x8A3A12))
+                            Group {
+                                if busy {
+                                    ProgressView()
+                                        .tint(Color(hex: 0x8A3A12))
+                                } else {
+                                    Text("开")
+                                        .font(pf(30, .semibold))
+                                }
+                            }
+                            .foregroundColor(Color(hex: 0x8A3A12))
                         }
                         .buttonStyle(.plain)
+                        .disabled(busy)
                     }
                 }
                 .padding(.top, 34)
@@ -1473,11 +1508,12 @@ struct RedPacketOpenView: View {
     private func open() {
         if busy { return }
         busy = true
-        tip = ""
+        tip = "正在向主账本确认…"
         Task {
             do {
                 let r = try await API.shared.claimRedPacket(id: info.id)
                 amount = r.amount
+                tip = ""
                 if var me = app.me { me.balance = r.balance; app.me = me }
                 withAnimation(.spring(response: 0.45, dampingFraction: 0.7)) { opened = true }
             } catch {
