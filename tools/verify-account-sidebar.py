@@ -62,12 +62,14 @@ require(
     "opening the drawer must push the active conversation page by the sidebar width",
 )
 require(
-    "Color.black.opacity(0.42)" in SIDEBAR
-    and "Color.white.opacity(0.62)" in SIDEBAR
-    and "private var panelColorGlow: LinearGradient" in SIDEBAR
-    and "accent.opacity(0.07)" in SIDEBAR
-    and "Color.dyn(0x0F8B65, 0x36CA95)" in SIDEBAR,
-    "sidebar surface must remain color-tinted without glass",
+    "private struct AccountSidebarFlowLight" in SIDEBAR
+    and "RadialGradient(" in SIDEBAR
+    and ".repeatForever(autoreverses: true)" in SIDEBAR
+    and "NativeMediaGlassSurface(" in SIDEBAR
+    and "AnyShape(AccountSidebarShape())" in SIDEBAR
+    and "interactive: true" in SIDEBAR
+    and "accessibilityReduceMotion" in SIDEBAR,
+    "sidebar must layer a restrained flowing light field under native glass",
 )
 require(
     ".frame(width: 28, height: 28)" in SIDEBAR
