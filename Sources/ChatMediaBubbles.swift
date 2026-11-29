@@ -105,40 +105,50 @@ struct AnnounceBubble: View {
     var onOpen: (() -> Void)? = nil
 
     var body: some View {
-        WeChatMessageCard(width: 250, padding: 0) {
+        WeChatMessageCard(width: 286, padding: 0) {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 5) {
+            HStack(spacing: 9) {
                 Image(systemName: "megaphone.fill")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundColor(C.subLabel)
-                Text(Tr("群公告"))
-                    .font(pf(12.5, .medium))
-                    .foregroundColor(C.label)
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(OrbitTheme.jade)
+                    .frame(width: 27, height: 27)
+                    .background(
+                        Circle().fill(OrbitTheme.jade.opacity(0.10))
+                    )
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(Tr("群公告"))
+                        .font(pf(13, .semibold))
+                        .foregroundStyle(C.label)
+                    Text(Tr("群内通知"))
+                        .font(pf(10.5, .medium))
+                        .foregroundStyle(C.subLabel)
+                }
+                Spacer(minLength: 0)
             }
             .padding(.horizontal, 12)
-            .frame(height: 36)
+            .frame(height: 46)
 
             Text(text)
-                .font(pf(14))
+                .font(pf(14.5))
                 .foregroundColor(C.label)
                 .lineSpacing(3)
-                .lineLimit(5)
+                .lineLimit(4)
                 .multilineTextAlignment(.leading)
                 .padding(.horizontal, 12)
-                .padding(.bottom, 10)
+                .padding(.bottom, 12)
 
             HairLine(inset: 0)
 
             HStack(spacing: 4) {
                 Text(Tr("查看详情"))
-                    .font(pf(12))
+                    .font(pf(12.5, .medium))
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
                     .font(.system(size: 9, weight: .semibold))
             }
-            .foregroundColor(C.green)
+            .foregroundColor(OrbitTheme.jade)
             .padding(.horizontal, 12)
-            .frame(height: 32)
+            .frame(height: 36)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         }

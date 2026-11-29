@@ -5,6 +5,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
 INFO = (ROOT / "Sources" / "GroupInfoView.swift").read_text(encoding="utf-8")
+CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+MEDIA = (ROOT / "Sources" / "ChatMediaBubbles.swift").read_text(encoding="utf-8")
 
 
 def require(condition: bool, message: str) -> None:
@@ -35,6 +37,17 @@ require(
 require(
     "app.applyChatAnnouncementLocally(chatId: chat.id, announce: \"\")" in INFO,
     "deleting an announcement must clear the live local chat row",
+)
+require(
+    "private var groupEventNotice: some View" in CHAT
+    and 'return Tr("群邀请")' in CHAT
+    and "let highlight = usesLightInk" in CHAT
+    and "Text(inviter).foregroundColor(highlight)" in CHAT
+    and "Text(invitees).foregroundColor(highlight)" in CHAT
+    and "RoundedRectangle(cornerRadius: 14, style: .continuous)" in CHAT
+    and "WeChatMessageCard(width: 286, padding: 0)" in MEDIA
+    and 'Text(Tr("群内通知"))' in MEDIA,
+    "group invitations and announcements must share the unified group-event design",
 )
 
 print("group-announce: passed")

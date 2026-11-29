@@ -41,23 +41,26 @@ require(
 )
 require(
     "private var sentVoiceBubble: some View" in CHAT
-    and ".frame(width: width, height: 56, alignment: .leading)" in CHAT
-    and "weChatVoiceClock(elapsed)" in CHAT
+    and "private func starVoiceWidth(seconds: Int)" in CHAT
+    and "private func voicePlayGlyph(mine: Bool, playing: Bool)" in CHAT
+    and "voicePlayGlyph(mine: true, playing: playing)" in CHAT
+    and "voicePlayGlyph(mine: false, playing: playing)" in CHAT
+    and CHAT.count(".frame(width: width, height: 58, alignment: .leading)") == 2
     and "voiceProgressTrack(\n                        levels: levels,\n                        progress: progress,\n                        live: playing\n                    )" in CHAT
     and "private var receivedVoiceBubble: some View" in CHAT
-    and ".frame(width: width, height: 70, alignment: .leading)" in CHAT
     and "voiceProgressTrack(levels: levels" in CHAT,
-    "sent and received voice bubbles must share the detailed waveform card",
+    "sent and received voice bubbles must share the Xingyan StarRail voice card",
 )
 require(
-    "let inset: CGFloat = 3" in CHAT
+    "let inset: CGFloat = 1" in CHAT
     and "let trackWidth = max(18, width - inset * 2)" in CHAT
-    and "Capsule(style: .continuous)\n                    .fill(bubblePrimaryInk.opacity(live ? 0.07 : 0.10))"
+    and "var rail = Path()" in CHAT
+    and "rail.addCurve(" in CHAT
+    and "let shimmer = 0.92 + 0.08 * sin(Double(i) * 0.72)" in CHAT
+    and "Capsule(style: .continuous)\n                            .fill((mine ? Color.white : C.green).opacity(0.15))"
     in CHAT
-    and "Circle()\n                            .fill((mine ? Color.white : C.green).opacity(0.20))"
-    in CHAT
-    and ".frame(width: 7, height: 7)" in CHAT,
-    "voice progress must use an inset track, waveform and luminous playhead",
+    and ".frame(width: 5, height: 5)" in CHAT,
+    "voice progress must use the original curved StarRail waveform and playhead",
 )
 require(
     "python3 tools/verify-voice-hold-brand.py" in WORKFLOW,

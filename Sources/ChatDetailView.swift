@@ -7515,19 +7515,54 @@ struct SystemLine: View {
 
     var body: some View {
         if wechatGroup {
-            Text(message.body)
-                .font(pf(12, .regular))
-                .foregroundStyle(usesLightInk
-                                 ? Color.white.opacity(0.66)
-                                 : Color.dyn(0x8A8A8E, 0x8E9296))
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, 40)
-                .padding(.vertical, 4)
+            groupEventNotice
         } else {
             cardBody
         }
+    }
+
+    private var groupEventNotice: some View {
+        HStack(alignment: .center, spacing: 10) {
+            Image(systemName: promptSymbol)
+                .font(.system(size: 12.5, weight: .semibold))
+                .foregroundStyle(promptTint)
+                .frame(width: 29, height: 29)
+                .background(Circle().fill(promptTint.opacity(0.11)))
+                .overlay(Circle().stroke(promptTint.opacity(0.12), lineWidth: 0.6))
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(promptTitle)
+                    .font(pf(11.5, .semibold))
+                    .foregroundStyle(promptTint.opacity(usesLightInk ? 0.90 : 0.94))
+                displayText
+                    .font(pf(12.5))
+                    .multilineTextAlignment(.leading)
+                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 11)
+        .padding(.vertical, 8)
+        .frame(maxWidth: min(344, L.width * 0.84), alignment: .leading)
+        .background {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(
+                    usesLightInk
+                        ? Color.black.opacity(0.30)
+                        : Color(uiColor: .secondarySystemGroupedBackground)
+                            .opacity(0.94)
+                )
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(promptTint.opacity(0.12), lineWidth: 0.6)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 26)
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .combine)
     }
 
     private var cardBody: some View {
@@ -7597,7 +7632,10 @@ struct SystemLine: View {
         if raw.contains("禁言") {
             return Tr("群聊权限提醒")
         }
-        if raw.contains("邀请") || raw.contains("加入了群聊") {
+        if raw.contains("邀请"), raw.contains("加入了群聊") {
+            return Tr("群邀请")
+        }
+        if raw.contains("加入了群聊") {
             return Tr("群成员变化")
         }
         if raw.contains("退出了群聊") || raw.contains("移出群聊") {
@@ -7635,8 +7673,11 @@ struct SystemLine: View {
             || raw.contains("冻结") || raw.contains("账号") {
             return C.green
         }
-        if raw.contains("邀请") || raw.contains("加入") || raw.contains("退出") {
-            return .blue
+        if raw.contains("邀请") || raw.contains("加入") {
+            return OrbitTheme.jade
+        }
+        if raw.contains("退出") || raw.contains("移出") {
+            return Color(hex: 0xD48A24)
         }
         return usesLightInk ? Color.white.opacity(0.72) : Color(hex: 0x667781)
     }
@@ -7676,10 +7717,10 @@ struct SystemLine: View {
         guard !inviter.isEmpty, !invitees.isEmpty else {
             return Text(raw).foregroundColor(ink)
         }
-        let pink = usesLightInk ? Color(hex: 0xFF9CC4) : Color(hex: 0xC33F78)
-        return Text(inviter).foregroundColor(pink)
+        let highlight = usesLightInk ? Color(hex: 0x82E5BC) : OrbitTheme.jadeDeep
+        return Text(inviter).foregroundColor(highlight)
             + Text(Tr(" 邀请 ")).foregroundColor(ink)
-            + Text(invitees).foregroundColor(pink)
+            + Text(invitees).foregroundColor(highlight)
             + Text(Tr(" 加入了群聊")).foregroundColor(ink)
     }
 
@@ -8967,35 +9008,46 @@ struct MessageRow: View {
             ? max(0, min(total, voicePlayer.elapsed))
             : total
         let levels = voiceLevels(o, count: 28)
-        let width = min(maxBubbleWidth,
-                        min(220, 82 + min(CGFloat(secs), 60) * 2.1))
+        let width = starVoiceWidth(seconds: secs)
 
         return HStack(spacing: 10) {
             Spacer(minLength: 0)
 
-            HStack(spacing: 9) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(weChatVoiceClock(elapsed))
-                        .font(pfStyled(size: 10.5,
-                                       weight: .medium,
-                                       design: .monospaced))
-                        .foregroundStyle(bubblePrimaryInk.opacity(
-                            playing ? 1 : 0.82
-                        ))
+            HStack(spacing: 11) {
+                voicePlayGlyph(mine: true, playing: playing)
 
+                VStack(alignment: .leading, spacing: 5) {
                     voiceProgressTrack(
                         levels: levels,
                         progress: progress,
                         live: playing
                     )
-                    .frame(height: 23)
+                    .frame(height: 25)
+
+                    HStack(spacing: 4) {
+                        Text(playing ? voiceClock(elapsed) : voiceClock(total))
+                            .foregroundStyle(
+                                playing
+                                    ? bubblePrimaryInk.opacity(0.96)
+                                    : bubbleSecondaryInk
+                            )
+                        if playing {
+                            Text("·")
+                                .foregroundStyle(bubbleSecondaryInk.opacity(0.34))
+                            Text(voiceClock(total))
+                                .foregroundStyle(bubbleSecondaryInk.opacity(0.80))
+                        }
+                        Spacer(minLength: 0)
+                        if playing { speedChip }
+                    }
+                    .font(pfStyled(size: 9.8,
+                                   weight: .medium,
+                                   design: .monospaced))
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-
-                voiceSpeakerGlyph(playing: playing)
             }
-            .padding(.horizontal, 13)
-            .frame(width: width, height: 56, alignment: .leading)
+            .padding(.horizontal, 11)
+            .frame(width: width, height: 58, alignment: .leading)
             .background(BubbleFill(mine: true,
                                    tail: showTail,
                                    seed: bubbleSeed(message.id)))
@@ -9009,18 +9061,6 @@ struct MessageRow: View {
                 }
                 voicePlayer.toggle(id: message.id, url: url)
             }
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 8)
-                    .onChanged { value in
-                        let fraction = min(1, max(0, Double(value.location.x / max(1, width))))
-                        voiceScrub = fraction
-                        if voicePlayer.playingID != message.id, let url = voiceURL() {
-                            voicePlayer.toggle(id: message.id, url: url)
-                        }
-                        voicePlayer.seek(to: fraction)
-                    }
-                    .onEnded { _ in voiceScrub = -1 }
-            )
             .animation(.easeOut(duration: 0.16), value: playing)
         }
     }
@@ -9043,6 +9083,34 @@ struct MessageRow: View {
         return "\(value / 60)′\(String(format: "%02d″", value % 60))"
     }
 
+    private func starVoiceWidth(seconds: Int) -> CGFloat {
+        min(maxBubbleWidth,
+            min(252, 178 + CGFloat(min(seconds, 60)) * 1.25))
+    }
+
+    private func voicePlayGlyph(mine: Bool, playing: Bool) -> some View {
+        let accent = mine ? Color.white : C.green
+        return ZStack {
+            Circle()
+                .fill(mine ? Color.white.opacity(0.13) : C.green.opacity(0.095))
+            Circle()
+                .stroke(
+                    mine ? Color.white.opacity(0.24) : C.green.opacity(0.18),
+                    lineWidth: 0.7
+                )
+            if playing {
+                Circle()
+                    .stroke(accent.opacity(0.18), lineWidth: 1)
+                    .scaleEffect(1.12)
+            }
+            Image(systemName: playing ? "pause.fill" : "play.fill")
+                .font(.system(size: 11.5, weight: .bold))
+                .foregroundStyle(accent)
+                .offset(x: playing ? 0 : 0.8)
+        }
+        .frame(width: 34, height: 34)
+    }
+
     private var receivedVoiceBubble: some View {
         let o = dict(message.body)
         let secs = max(1, (o["seconds"] as? Int) ?? 1)
@@ -9057,38 +9125,18 @@ struct MessageRow: View {
             return 0
         }()
         let levels = voiceLevels(o, count: 36)
-        let width = min(maxBubbleWidth, min(286, 196 + CGFloat(secs) * 1.45))
+        let width = starVoiceWidth(seconds: secs)
         let live = playing || scrubbing
 
         return HStack(spacing: 10) {
             if mine { Spacer(minLength: 0) }
 
-            HStack(spacing: 12) {
-                ZStack {
-                    Circle()
-                        .fill(
-                            LinearGradient(
-                                colors: [Color(hex: 0x4EDC7C), C.green],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                    Circle()
-                        .stroke(Color.white.opacity(0.18), lineWidth: 0.7)
-                    Circle()
-                        .fill(Color.white.opacity(0.12))
-                        .frame(width: 25, height: 25)
-                    Image(systemName: playing ? "pause.fill" : "play.fill")
-                        .font(.system(size: 12.5, weight: .bold))
-                        .foregroundStyle(.white)
-                        .offset(x: playing ? 0 : 1)
-                }
-                .frame(width: 38, height: 38)
-                .shadow(color: C.green.opacity(0.20), radius: 6, y: 2)
+            HStack(spacing: 11) {
+                voicePlayGlyph(mine: false, playing: playing)
 
                 VStack(alignment: .leading, spacing: 4) {
                     voiceProgressTrack(levels: levels, progress: dot, live: live)
-                        .frame(height: 30)
+                        .frame(height: 25)
 
                     HStack(spacing: 5) {
                         Text(live ? voiceClock(elapsed) : voiceClock(total))
@@ -9106,8 +9154,8 @@ struct MessageRow: View {
                 }
                 .frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, 12)
-            .frame(width: width, height: 70, alignment: .leading)
+            .padding(.horizontal, 11)
+            .frame(width: width, height: 58, alignment: .leading)
             .background(BubbleFill(mine: mine,
                                    tail: showTail,
                                    seed: bubbleSeed(message.id)))
@@ -9156,7 +9204,7 @@ struct MessageRow: View {
             let width = max(24, geo.size.width)
             let height = max(12, geo.size.height)
             let count = max(4, levels.count)
-            let inset: CGFloat = 3
+            let inset: CGFloat = 1
             let trackWidth = max(18, width - inset * 2)
             let gap: CGFloat = count > 28 ? 1.25 : 1.8
             let barWidth = max(1.3,
@@ -9165,21 +9213,29 @@ struct MessageRow: View {
             let clamped = min(1, max(0, progress))
 
             ZStack(alignment: .leading) {
-                Capsule(style: .continuous)
-                    .fill(bubblePrimaryInk.opacity(live ? 0.07 : 0.10))
-                    .overlay {
-                        Capsule(style: .continuous)
-                            .stroke(
-                                bubblePrimaryInk.opacity(0.075),
-                                lineWidth: 0.5
-                            )
-                    }
-
                 Canvas { context, size in
+                    let railY = size.height / 2
+                    var rail = Path()
+                    rail.move(to: CGPoint(x: inset, y: railY))
+                    rail.addCurve(
+                        to: CGPoint(x: size.width - inset, y: railY),
+                        control1: CGPoint(x: size.width * 0.30, y: railY - 1.2),
+                        control2: CGPoint(x: size.width * 0.72, y: railY + 1.2)
+                    )
+                    context.stroke(
+                        rail,
+                        with: .color(bubblePrimaryInk.opacity(0.075)),
+                        lineWidth: 0.55
+                    )
+
                     for i in 0..<count {
                         let at = (Double(i) + 0.5) / Double(count)
                         let level = levels[min(i, levels.count - 1)]
-                        let barHeight = max(4, level * (size.height - 5))
+                        let shimmer = 0.92 + 0.08 * sin(Double(i) * 0.72)
+                        let barHeight = max(
+                            3.5,
+                            level * (size.height - 4) * CGFloat(shimmer)
+                        )
                         let rect = CGRect(
                             x: inset + CGFloat(i) * (barWidth + gap),
                             y: (size.height - barHeight) / 2,
@@ -9189,19 +9245,19 @@ struct MessageRow: View {
                         let path = Path(roundedRect: rect, cornerRadius: barWidth / 2)
                         let color = at <= clamped && live
                             ? (mine ? Color.white : C.green)
-                            : bubblePrimaryInk.opacity(live ? 0.16 : 0.24)
+                            : bubblePrimaryInk.opacity(live ? 0.15 : 0.23)
                         context.fill(path, with: .color(color))
                     }
                 }
 
                 if live {
                     ZStack {
-                        Circle()
-                            .fill((mine ? Color.white : C.green).opacity(0.20))
-                            .frame(width: 13, height: 13)
+                        Capsule(style: .continuous)
+                            .fill((mine ? Color.white : C.green).opacity(0.15))
+                            .frame(width: 11, height: 19)
                         Circle()
                             .fill(mine ? Color.white : C.green)
-                            .frame(width: 7, height: 7)
+                            .frame(width: 5, height: 5)
                             .overlay {
                                 Circle().stroke(
                                     Color.white.opacity(mine ? 0.18 : 0.48),
@@ -9211,8 +9267,8 @@ struct MessageRow: View {
                             .shadow(color: C.green.opacity(mine ? 0.16 : 0.42),
                                     radius: 4, y: 0)
                     }
-                    .position(x: min(width - inset - 4,
-                                     max(inset + 4,
+                    .position(x: min(width - inset - 5,
+                                     max(inset + 5,
                                          inset + trackWidth * clamped)),
                               y: height / 2)
                 }
