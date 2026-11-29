@@ -78,6 +78,17 @@ require(
     "moment rows must clear scroll and reuse compression transforms without changing adaptive height",
 )
 require(
+    "let actionSurface = UIColor(Color.dyn(0xF2F2F4, 0x1F1F22))" in ROW
+    and "actionPill.layer.cornerRadius = 15" in ROW
+    and "actionPill.trailingAnchor.constraint(equalTo: actionHost.trailingAnchor)" in ROW
+    and "UIImage.SymbolConfiguration(pointSize: 17, weight: .medium)" in ROW
+    and "UIImage.SymbolConfiguration(pointSize: 16.5, weight: .medium)" in ROW
+    and "UIImage(systemName: \"ellipsis\")" not in ROW
+    and "moreButton" not in ROW
+    and "actionMoreButton" not in ROW,
+    "moment actions must use one restrained native control system without overflow dots",
+)
+require(
     "private static let momentPageSize = 70" in VIEW,
     "the production moments runway must page seventy items at a time",
 )

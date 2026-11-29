@@ -446,7 +446,6 @@ final class NativeMomentRowCell: UITableViewCell {
     private let nameLabel = UILabel()
     private let pinnedIcon = UIImageView(image: UIImage(systemName: "pin.fill"))
     private let timeLabel = UILabel()
-    private let moreButton = UIButton(type: .system)
 
     private let bodyView = UITextView()
     private let mediaCanvas = UIView()
@@ -459,7 +458,6 @@ final class NativeMomentRowCell: UITableViewCell {
     private let actionStack = UIStackView()
     private let likeButton = UIButton(type: .system)
     private let commentButton = UIButton(type: .system)
-    private let actionMoreButton = UIButton(type: .system)
     private let likeBurst = NativeMomentLikeParticleBurst()
 
     private let socialView = UIView()
@@ -736,30 +734,13 @@ final class NativeMomentRowCell: UITableViewCell {
         timeLabel.textColor = UIColor(C.subLabel)
         timeLabel.lineBreakMode = .byTruncatingTail
 
-        moreButton.tintColor = UIColor(C.subLabel)
-        moreButton.setImage(UIImage(systemName: "ellipsis"), for: .normal)
-        moreButton.setPreferredSymbolConfiguration(
-            UIImage.SymbolConfiguration(pointSize: 17, weight: .semibold),
-            forImageIn: .normal
-        )
-        moreButton.addTarget(self, action: #selector(showMore), for: .touchUpInside)
-        moreButton.translatesAutoresizingMaskIntoConstraints = false
-        moreButton.widthAnchor.constraint(equalToConstant: 34).isActive = true
-        moreButton.heightAnchor.constraint(equalToConstant: 34).isActive = true
-
         nameLine.addSubview(nameRow)
-        nameLine.addSubview(moreButton)
         NSLayoutConstraint.activate([
             nameLine.heightAnchor.constraint(equalToConstant: 24),
             nameRow.leadingAnchor.constraint(equalTo: nameLine.leadingAnchor),
-            nameRow.trailingAnchor.constraint(
-                lessThanOrEqualTo: moreButton.leadingAnchor,
-                constant: -4
-            ),
+            nameRow.trailingAnchor.constraint(equalTo: nameLine.trailingAnchor),
             nameRow.topAnchor.constraint(equalTo: nameLine.topAnchor),
-            nameRow.bottomAnchor.constraint(equalTo: nameLine.bottomAnchor),
-            moreButton.trailingAnchor.constraint(equalTo: nameLine.trailingAnchor),
-            moreButton.centerYAnchor.constraint(equalTo: nameLine.centerYAnchor)
+            nameRow.bottomAnchor.constraint(equalTo: nameLine.bottomAnchor)
         ])
 
         detailStack.axis = .vertical
@@ -824,37 +805,40 @@ final class NativeMomentRowCell: UITableViewCell {
 
     private func configureActionHost() {
         actionHost.backgroundColor = .clear
-        actionPill.backgroundColor = UIColor(C.label).withAlphaComponent(0.045)
-        actionPill.layer.cornerRadius = 16
-        actionPill.layer.borderWidth = 0.6
-        actionPill.layer.borderColor = UIColor(C.label).withAlphaComponent(0.055).cgColor
+        let actionSurface = UIColor(Color.dyn(0xF2F2F4, 0x1F1F22))
+        let actionBorder = UIColor(C.label).withAlphaComponent(0.045).cgColor
+        actionPill.backgroundColor = actionSurface
+        actionPill.layer.cornerRadius = 15
+        actionPill.layer.cornerCurve = .continuous
+        actionPill.layer.borderWidth = 0.4
+        actionPill.layer.borderColor = actionBorder
         actionPill.translatesAutoresizingMaskIntoConstraints = false
         actionHost.addSubview(actionPill)
+
         actionStack.axis = .horizontal
         actionStack.alignment = .center
-        actionStack.spacing = 2
+        actionStack.spacing = 0
         actionStack.translatesAutoresizingMaskIntoConstraints = false
         actionPill.addSubview(actionStack)
+
+        configureIconButton(likeButton, action: #selector(toggleLike))
+        configureIconButton(commentButton, action: #selector(openComments))
+        likeButton.widthAnchor.constraint(greaterThanOrEqualToConstant: 38).isActive = true
+        commentButton.widthAnchor.constraint(greaterThanOrEqualToConstant: 36).isActive = true
+        actionStack.addArrangedSubview(likeButton)
+        actionStack.addArrangedSubview(commentButton)
+
         NSLayoutConstraint.activate([
-            actionHost.heightAnchor.constraint(equalToConstant: 32),
-            actionPill.trailingAnchor.constraint(equalTo: actionHost.trailingAnchor),
+            actionHost.heightAnchor.constraint(equalToConstant: 30),
             actionPill.topAnchor.constraint(equalTo: actionHost.topAnchor),
             actionPill.bottomAnchor.constraint(equalTo: actionHost.bottomAnchor),
             actionPill.leadingAnchor.constraint(greaterThanOrEqualTo: actionHost.leadingAnchor),
+            actionPill.trailingAnchor.constraint(equalTo: actionHost.trailingAnchor),
             actionStack.leadingAnchor.constraint(equalTo: actionPill.leadingAnchor, constant: 3),
             actionStack.trailingAnchor.constraint(equalTo: actionPill.trailingAnchor, constant: -3),
             actionStack.topAnchor.constraint(equalTo: actionPill.topAnchor),
             actionStack.bottomAnchor.constraint(equalTo: actionPill.bottomAnchor)
         ])
-        configureIconButton(likeButton, action: #selector(toggleLike))
-        configureIconButton(commentButton, action: #selector(openComments))
-        configureIconButton(actionMoreButton, action: #selector(showMore))
-        likeButton.widthAnchor.constraint(greaterThanOrEqualToConstant: 42).isActive = true
-        commentButton.widthAnchor.constraint(greaterThanOrEqualToConstant: 38).isActive = true
-        actionMoreButton.widthAnchor.constraint(equalToConstant: 34).isActive = true
-        actionStack.addArrangedSubview(likeButton)
-        actionStack.addArrangedSubview(commentButton)
-        actionStack.addArrangedSubview(actionMoreButton)
     }
 
     private func configureSocialView() {
@@ -1111,17 +1095,17 @@ final class NativeMomentRowCell: UITableViewCell {
         var likeConfig = UIButton.Configuration.plain()
         likeConfig.image = UIImage(systemName: liked ? "heart.fill" : "heart")
         likeConfig.title = likeCount > 0 ? "\(likeCount)" : nil
-        likeConfig.imagePadding = 5
+        likeConfig.imagePadding = 4.5
         likeConfig.baseForegroundColor = liked ? UIColor(hex: 0xFF3B4D)
                                                 : UIColor(C.subLabel)
-        likeConfig.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 9,
-                                                           bottom: 0, trailing: 9)
+        likeConfig.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 8,
+                                                           bottom: 0, trailing: 8)
         likeConfig.preferredSymbolConfigurationForImage =
-            UIImage.SymbolConfiguration(pointSize: 18, weight: .regular)
+            UIImage.SymbolConfiguration(pointSize: 17, weight: .medium)
         likeConfig.titleTextAttributesTransformer =
             UIConfigurationTextAttributesTransformer { incoming in
                 var out = incoming
-                out.font = self.momentUIFont(12.5, .medium, relativeTo: .caption1)
+                out.font = self.momentUIFont(12, .semibold, relativeTo: .caption1)
                 return out
             }
         likeButton.configuration = likeConfig
@@ -1130,27 +1114,20 @@ final class NativeMomentRowCell: UITableViewCell {
         var commentConfig = UIButton.Configuration.plain()
         commentConfig.image = UIImage(systemName: "bubble.right")
         commentConfig.title = comments.isEmpty ? nil : "\(comments.count)"
-        commentConfig.imagePadding = 5
+        commentConfig.imagePadding = 4.5
         commentConfig.baseForegroundColor = UIColor(C.subLabel)
-        commentConfig.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 9,
-                                                              bottom: 0, trailing: 9)
+        commentConfig.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 8,
+                                                              bottom: 0, trailing: 8)
         commentConfig.preferredSymbolConfigurationForImage =
-            UIImage.SymbolConfiguration(pointSize: 17.5, weight: .regular)
+            UIImage.SymbolConfiguration(pointSize: 16.5, weight: .medium)
         commentConfig.titleTextAttributesTransformer =
             UIConfigurationTextAttributesTransformer { incoming in
                 var out = incoming
-                out.font = self.momentUIFont(12.5, .medium, relativeTo: .caption1)
+                out.font = self.momentUIFont(12, .semibold, relativeTo: .caption1)
                 return out
             }
         commentButton.configuration = commentConfig
 
-        var moreConfig = UIButton.Configuration.plain()
-        moreConfig.image = UIImage(systemName: "ellipsis")
-        moreConfig.baseForegroundColor = UIColor(C.subLabel)
-        moreConfig.contentInsets = .zero
-        moreConfig.preferredSymbolConfigurationForImage =
-            UIImage.SymbolConfiguration(pointSize: 16.5, weight: .semibold)
-        actionMoreButton.configuration = moreConfig
         self.actions = actions
     }
 
@@ -1310,7 +1287,7 @@ final class NativeMomentRowCell: UITableViewCell {
         button.tintColor = UIColor(C.subLabel)
         button.addTarget(self, action: action, for: .touchUpInside)
         button.translatesAutoresizingMaskIntoConstraints = false
-        button.heightAnchor.constraint(equalToConstant: 32).isActive = true
+        button.heightAnchor.constraint(equalToConstant: 30).isActive = true
     }
 
     private func momentUIFont(_ size: CGFloat, _ weight: Font.Weight,
@@ -1336,11 +1313,6 @@ final class NativeMomentRowCell: UITableViewCell {
     @objc private func openAuthor() {
         guard let user = moment?.author else { return }
         actions?.openAvatar(user)
-    }
-
-    @objc private func showMore() {
-        guard let moment else { return }
-        actions?.more(moment)
     }
 
     @objc private func toggleLike() {
