@@ -181,6 +181,14 @@ struct ContactsView: View {
     @State private var starIds: [String] = []
     @State private var directory = ContactDirectorySnapshot()
 
+    init(initialContacts: [User]) {
+        _directory = State(initialValue: ContactDirectorySnapshot.build(
+            contacts: initialContacts,
+            keyword: ""
+        ))
+        _initialLoading = State(initialValue: initialContacts.isEmpty)
+    }
+
     private var contactsHeaderHeight: CGFloat {
         let preferred = 26 * fontScale * CareMode.scale
         let titleHeight = UIFontMetrics(forTextStyle: .largeTitle)

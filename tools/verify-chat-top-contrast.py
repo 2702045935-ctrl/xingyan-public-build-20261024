@@ -18,19 +18,18 @@ require(
 )
 require(
     "private struct NativeChatFrostedEdgeMaterial" in DETAIL
-    and ".systemUltraThinMaterialDark" in DETAIL
-    and ".systemUltraThinMaterialLight" in DETAIL
+    and ".systemThinMaterialDark" in DETAIL
+    and ".systemThinMaterialLight" in DETAIL
     and "private struct ChatFrostedEdgeMask" in DETAIL
-    and "let base = C.pageBg" in DETAIL
-    and "ChatFrostedEdgeMask(edge: .top)" in DETAIL
-    and "ChatFrostedEdgeMask(edge: .bottom)" in DETAIL
+    and "ChatFrostedEdgeMask(edge: .top," in DETAIL
     and "ChatTopGlassBackdrop" not in DETAIL
     and "ChatImmersiveEdgeMask" not in DETAIL,
-    "chat chrome must use the subtle native-frosted top and bottom masks",
+    "chat chrome must use the restored native-frosted top mask",
 )
 require(
-    "base.opacity(0.66)" in DETAIL
-    and "base.opacity(0.32)" in DETAIL
+    "base.opacity(0.90)" in DETAIL
+    and "base.opacity(0.84)" in DETAIL
+    and "base.opacity(0.18)" in DETAIL
     and "ChatMaterialGrainOverlay" not in DETAIL,
     "chat masks must keep the page-colour falloff without heavy glass or grain",
 )

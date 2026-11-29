@@ -105,6 +105,7 @@ jobs:
           python3 tools/verify-chats-dark-surface.py
           python3 tools/verify-chat-chrome-contrast.py
           python3 tools/verify-chat-edge-masks.py
+          python3 tools/verify-chat-top-contrast.py
           python3 tools/verify-recall-preview.py
           python3 tools/verify-preview-semantics.py
           python3 tools/verify-success-toast.py
@@ -136,8 +137,10 @@ jobs:
           python3 tools/verify-moment-compose-wechat.py
           python3 tools/verify-cover-immediate.py
           python3 tools/verify-video-tab.py
+          python3 tools/verify-video-interactions.py
           python3 tools/verify-video-works-integration.py
           python3 tools/verify-video-publish-douyin.py
+          python3 tools/verify-works-douyin.py
           python3 tools/verify-phone-theme-previews.py
           python3 tools/verify-photo-picker-performance.py
           python3 tools/verify-chat-prepend-anchor.py

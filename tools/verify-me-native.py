@@ -30,8 +30,9 @@ require(
     "native navigation, section and typography hierarchy are required",
 )
 require(
-    "items = DiscoverItem.builtinMe" in ME,
-    "the native me rows must render before the network catalog returns",
+    "@State private var items: [DiscoverItem] = DiscoverItem.builtinMe" in ME
+    and "items = DiscoverItem.builtinMe" in ME,
+    "the native me rows must render on frame zero before the network catalog returns",
 )
 require(
     "private func meSectionHeader" in ME

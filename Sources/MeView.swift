@@ -27,7 +27,7 @@ struct MeView: View {
     @EnvironmentObject var app: AppState
     @State private var path = NavigationPath()
 
-    @State private var items: [DiscoverItem] = []
+    @State private var items: [DiscoverItem] = DiscoverItem.builtinMe
     @State private var loaded = false
     @ObservedObject private var realtime = Realtime.shared
 

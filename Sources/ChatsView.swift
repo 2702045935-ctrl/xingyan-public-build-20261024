@@ -3293,12 +3293,13 @@ struct ChatsView: View {
             .navigationDestination(for: String.self) { key in
                 if key == "newGroup" {
                     GroupCreateView { chat in
-
-                        app.openChatViaList(chat)
+                        app.prepareChatForImmediatePresentation(chat)
+                        path.append(chat)
                     }
                 } else if key == "faceGroup" {
                     FaceGroupView { chat in
-                        app.openChatViaList(chat)
+                        app.prepareChatForImmediatePresentation(chat)
+                        path.append(chat)
                     }
                 } else if key == "addFriend" {
                     AddFriendView()
@@ -3670,8 +3671,9 @@ struct ChatsView: View {
             app.pendingPushChatId = nil
             CrashCatcher.note("推送", "交给会话列表打开 " + id)
 
-            try? await Task.sleep(nanoseconds: 350_000_000)
             app.prepareChatForImmediatePresentation(c)
+            await Task.yield()
+            guard !Task.isCancelled else { return }
             path.append(c)
         }
     }

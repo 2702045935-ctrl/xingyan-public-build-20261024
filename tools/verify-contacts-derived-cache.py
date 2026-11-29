@@ -22,10 +22,13 @@ require(
 )
 require(
     "@State private var directory = ContactDirectorySnapshot()" in CONTACTS
+    and "init(initialContacts: [User])" in CONTACTS
+    and "_directory = State(initialValue: ContactDirectorySnapshot.build(" in CONTACTS
+    and "_initialLoading = State(initialValue: initialContacts.isEmpty)" in CONTACTS
     and "private var sections: [ContactSection] {\n        directory.sections\n    }" in CONTACTS
     and "directory.usersByID[id]" in CONTACTS
     and "available: directory.letters" in CONTACTS,
-    "rendering must consume the cached snapshot instead of rebuilding it",
+    "rendering must receive a first-frame snapshot and then consume its cache",
 )
 require(
     ".onChange(of: app.contacts) { _ in\n            rebuildDirectory()" in CONTACTS

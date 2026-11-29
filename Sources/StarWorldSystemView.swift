@@ -90,7 +90,6 @@ struct StarWorldSystemView: View {
 
     @EnvironmentObject private var app: AppState
     @Environment(\.dismiss) private var dismiss
-    @State private var route: StarWorldRoute?
     @State private var scanPresented = false
 
     private let content: [StarWorldRoute] = [
@@ -156,23 +155,16 @@ struct StarWorldSystemView: View {
                     }
                     .accessibilityLabel(Tr("扫一扫"))
 
-                    Button {
-                        route = .search
-                    } label: {
+                    NavigationLink(value: StarWorldRoute.search) {
                         Image(systemName: "magnifyingglass")
                             .foregroundStyle(OrbitTheme.jadeDeep)
                     }
                     .accessibilityLabel(Tr("搜索"))
                 }
             }
-            .navigationDestination(isPresented: Binding(
-                get: { route != nil },
-                set: { if !$0 { route = nil } }
-            )) {
-                if let route {
-                    destination(route)
-                        .environmentObject(app)
-                }
+            .navigationDestination(for: StarWorldRoute.self) { route in
+                destination(route)
+                    .environmentObject(app)
             }
             .fullScreenCover(isPresented: $scanPresented) {
                 ScannerView { text in handleScanned(text, app: app) }
@@ -190,9 +182,7 @@ struct StarWorldSystemView: View {
     }
 
     private var momentsRow: some View {
-        Button {
-            route = .moments
-        } label: {
+        NavigationLink(value: StarWorldRoute.moments) {
             HStack(spacing: 12) {
                 Avatar(
                     path: app.me?.avatarPath ?? "",
@@ -214,20 +204,13 @@ struct StarWorldSystemView: View {
                 }
 
                 Spacer(minLength: 8)
-
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(C.time)
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
     }
 
     private func worldRow(_ item: StarWorldRoute) -> some View {
-        Button {
-            route = item
-        } label: {
+        NavigationLink(value: item) {
             HStack(spacing: 12) {
                 Image(systemName: item.symbol)
                     .font(.system(size: 15.5, weight: .semibold))
@@ -248,14 +231,9 @@ struct StarWorldSystemView: View {
                 }
 
                 Spacer(minLength: 8)
-
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(C.time)
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
     }
 
     @ViewBuilder
@@ -265,7 +243,7 @@ struct StarWorldSystemView: View {
         case .channels: ChannelsView()
         case .live: LiveListView()
         case .games: GamesPageView()
-        case .music: ListenView(onLeave: { self.route = nil })
+        case .music: ListenView(onLeave: { dismiss() })
         case .look: LookView()
         case .shop: MallAuthGate { MallNativeView(app: app) }
         case .nearby: NearbyPageView()

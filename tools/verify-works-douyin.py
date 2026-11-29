@@ -69,7 +69,7 @@ require('.navigationTitle(Tr("备忘录"))' in MISC
 require(
     ".swipeActions(edge: .leading, allowsFullSwipe: false)" in MISC
     and ".swipeActions(edge: .trailing, allowsFullSwipe: true)" in MISC
-    and '.tint(.orange)' in MISC
+    and ".tint(C.green)" in MISC
     and 'Label(Tr("删除"), systemImage: "trash.fill")' in MISC,
     "Notes rows must use Apple Notes gestures: swipe right to pin and swipe left to delete",
 )

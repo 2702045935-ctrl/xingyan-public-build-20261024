@@ -4,6 +4,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 FEED = (ROOT / "Sources" / "FeedView.swift").read_text(encoding="utf-8")
+FEED_BODY_START = FEED.index("struct ChannelsView")
+FEED_BODY = FEED[
+    FEED.index("var body", FEED_BODY_START):
+    FEED.index("private func load()", FEED_BODY_START)
+]
 PLAYER = (ROOT / "Sources" / "FeedPlayerView.swift").read_text(encoding="utf-8")
 WORKS = (ROOT / "Sources" / "MiscPages.swift").read_text(encoding="utf-8")
 MEDIA = (ROOT / "Sources" / "ChatMediaBubbles.swift").read_text(encoding="utf-8")
@@ -20,11 +25,16 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "private func commentOverlay(_ item: FeedItem)" in FEED
-    and "videoScale: commentFor?.id == row.item.id" in FEED
+    and "videoScale: commentFor?.id == item.id" in FEED
     and "commentsExpanded ? 0.56 : 0.72" in FEED
     and "commentsExpanded.toggle()" in FEED
-    and "DragGesture(minimumDistance: 12)" in FEED,
-    "comments must expand and collapse while the video scales TikTok-style",
+    and "ScrollView(.vertical" in FEED_BODY
+    and "LazyVStack(spacing: 0)" in FEED_BODY
+    and ".scrollTargetLayout()" in FEED_BODY
+    and ".scrollTargetBehavior(.paging)" in FEED_BODY
+    and ".scrollPosition(id:" in FEED_BODY
+    and "DragGesture(minimumDistance: 12)" not in FEED_BODY,
+    "video paging must use system scrolling while comments scale the video",
 )
 require(
     "private func commentOverlay" in FEED

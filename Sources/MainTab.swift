@@ -62,7 +62,11 @@ struct MainTabView: View {
                 .statusBarHidden(false)
 
                 Group {
-                    if mountedTabs.contains(1) { ContactsView() } else { Color.clear }
+                    if mountedTabs.contains(1) {
+                        ContactsView(initialContacts: app.contacts)
+                    } else {
+                        Color.clear
+                    }
                 }
                 .opacity(tab == 1 ? 1 : 0)
                 .allowsHitTesting(tab == 1)

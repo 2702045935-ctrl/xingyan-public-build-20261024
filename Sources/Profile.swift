@@ -1024,6 +1024,7 @@ struct AddFriendView: View {
     @State private var sentTo: Set<String> = []
     @State private var showScan = false
     @State private var showPhoneContacts = false
+    @State private var phoneSelectedUser: User?
     @State private var showShareInvite = false
     @State private var searchDebounce: Task<Void, Never>?
 
@@ -1110,12 +1111,14 @@ struct AddFriendView: View {
             }
             .environmentObject(app)
         }
-        .sheet(isPresented: $showPhoneContacts) {
+        .sheet(isPresented: $showPhoneContacts, onDismiss: {
+            guard let user = phoneSelectedUser else { return }
+            phoneSelectedUser = nil
+            target = user
+        }) {
             PhoneContactsView { user in
+                phoneSelectedUser = user
                 showPhoneContacts = false
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-                    target = user
-                }
             }
             .environmentObject(app)
         }
@@ -2502,7 +2505,8 @@ struct GroupCreateView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .onAppear {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+            Task { @MainActor in
+                await Task.yield()
                 nameFocused = true
             }
         }
