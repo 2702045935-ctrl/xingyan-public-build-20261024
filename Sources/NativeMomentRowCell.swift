@@ -492,6 +492,10 @@ final class NativeMomentRowCell: UITableViewCell {
 
     override func prepareForReuse() {
         super.prepareForReuse()
+        transform = .identity
+        contentView.transform = .identity
+        layer.removeAllAnimations()
+        contentView.layer.removeAllAnimations()
         moment = nil
         actions = nil
         optimisticLiked = nil

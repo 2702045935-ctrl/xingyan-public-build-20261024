@@ -70,6 +70,14 @@ require(
     "native moment rows must preserve the card layout and load with a runway",
 )
 require(
+    "UIView.performWithoutAnimation {\n                    cell.configure(" in FEED
+    and "cell.transform = .identity" in FEED
+    and "cell.contentView.transform = .identity" in FEED
+    and "cell.layer.removeAllAnimations()" in FEED
+    and "transform = .identity\n        contentView.transform = .identity" in ROW,
+    "moment rows must clear scroll and reuse compression transforms without changing adaptive height",
+)
+require(
     "private static let momentPageSize = 70" in VIEW,
     "the production moments runway must page seventy items at a time",
 )
