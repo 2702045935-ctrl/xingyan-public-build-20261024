@@ -79,6 +79,10 @@ require(
 require(
     "TabView(selection: $paymentPage)" in PAY
     and ".tabViewStyle(.page(indexDisplayMode: .always))" in PAY
+    and 'Picker("", selection: $paymentPage)' in PAY
+    and 'Text(Tr("卡片")).tag(0)' in PAY
+    and 'Text(Tr("服务")).tag(1)' in PAY
+    and ".pickerStyle(.segmented)" in PAY
     and "private var walletCardsPage" in PAY
     and "private var financeFunctionsPage" in PAY
     and "paymentHero" in PAY

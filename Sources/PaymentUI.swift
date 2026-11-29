@@ -1124,6 +1124,16 @@ struct PayOfficialView: View {
         VStack(spacing: 0) {
             appleWalletHeader
 
+            Picker("", selection: $paymentPage) {
+                Text(Tr("卡片")).tag(0)
+                Text(Tr("服务")).tag(1)
+            }
+            .pickerStyle(.segmented)
+            .controlSize(.small)
+            .padding(.horizontal, 20)
+            .padding(.bottom, 8)
+            .accessibilityLabel(Tr("支付页面"))
+
             TabView(selection: $paymentPage) {
                 walletCardsPage
                     .tag(0)
