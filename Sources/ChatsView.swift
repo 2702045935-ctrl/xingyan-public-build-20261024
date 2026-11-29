@@ -809,11 +809,11 @@ struct SwipeChatRow: View {
     }
 
     private var blueBg: Color {
-        UIConfig.colorIfSet("swipeUnread") ?? Color(hex: 0x28986C)
+        UIConfig.colorIfSet("swipeUnread") ?? Color.dyn(0xAF52DE, 0xBF5AF2)
     }
 
     private var yellowBg: Color {
-        UIConfig.colorIfSet("swipeHide") ?? Color(hex: 0x7B8087)
+        UIConfig.colorIfSet("swipeHide") ?? Color(hex: 0xFFD60A)
     }
 
     private var redBg: Color {

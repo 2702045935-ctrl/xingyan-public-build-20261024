@@ -781,8 +781,10 @@ where Item.ID: Hashable {
                 configuration.onHide()
                 complete(true)
             }
-            hideAction.image = UIImage(systemName: "eye.slash.fill")
-            hideAction.backgroundColor = .systemGray
+            hideAction.image = UIImage(systemName: "eye.slash.fill")?
+                .withTintColor(.black, renderingMode: .alwaysOriginal)
+            hideAction.backgroundColor = UIColor(red: 1.0, green: 0.84,
+                                                 blue: 0.04, alpha: 1.0)
             actions.append(hideAction)
 
             if !configuration.isManuallyUnread {
@@ -798,7 +800,7 @@ where Item.ID: Hashable {
                     complete(true)
                 }
                 unreadAction.image = UIImage(systemName: "bell.fill")
-                unreadAction.backgroundColor = .systemBlue
+                unreadAction.backgroundColor = .systemPurple
                 actions.append(unreadAction)
             }
 
