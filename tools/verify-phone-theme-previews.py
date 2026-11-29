@@ -15,8 +15,13 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    ".frame(width: 128, height: 238)" in PRIVACY,
-    "appearance choices must use a portrait phone preview",
+    ".frame(width: 112, height: 216)" in PRIVACY
+    and "AngularGradient(" in PRIVACY
+    and "RoundedRectangle(cornerRadius: 24.8, style: .continuous)" in PRIVACY
+    and "Color(hex: 0xB7B9BD)" in PRIVACY
+    and "Color.white.opacity(0.24)" in PRIVACY
+    and "Color(hex: 0x2B3550)" in PRIVACY,
+    "appearance choices must use a compact portrait phone with titanium and glass detail",
 )
 require(
     "struct ChatThemeHeroCard" in THEMES

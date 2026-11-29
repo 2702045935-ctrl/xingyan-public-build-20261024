@@ -467,25 +467,42 @@ private struct AppearanceHomePreview: View {
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 30, style: .continuous)
+            RoundedRectangle(cornerRadius: 27, style: .continuous)
                 .fill(
                     LinearGradient(
                         colors: [
-                            Color(hex: 0x777A80),
-                            Color(hex: 0x202126),
-                            Color(hex: 0x4B4D52),
-                            Color(hex: 0x111216)
+                            Color(hex: 0xA7A8AB),
+                            Color(hex: 0x45474B),
+                            Color(hex: 0x16171A),
+                            Color(hex: 0x5C5E63),
+                            Color(hex: 0x202126)
                         ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
                 )
                 .overlay {
-                    RoundedRectangle(cornerRadius: 30, style: .continuous)
-                        .stroke(Color.white.opacity(0.28), lineWidth: 0.8)
+                    RoundedRectangle(cornerRadius: 27, style: .continuous)
+                        .stroke(
+                            AngularGradient(
+                                colors: [
+                                    Color.white.opacity(0.72),
+                                    Color.white.opacity(0.10),
+                                    Color.black.opacity(0.48),
+                                    Color.white.opacity(0.26),
+                                    Color.white.opacity(0.72)
+                                ],
+                                center: .center
+                            ),
+                            lineWidth: 1
+                        )
                 }
 
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
+            RoundedRectangle(cornerRadius: 24.8, style: .continuous)
+                .stroke(Color.black.opacity(0.92), lineWidth: 2.2)
+                .padding(2)
+
+            RoundedRectangle(cornerRadius: 23, style: .continuous)
                 .fill(
                     LinearGradient(
                         colors: dark
@@ -499,13 +516,19 @@ private struct AppearanceHomePreview: View {
                 )
                 .overlay {
                     LinearGradient(
-                        colors: [Color.white.opacity(0.18), .clear, Color.clear],
+                        stops: [
+                            .init(color: Color.white.opacity(0.24), location: 0),
+                            .init(color: Color.white.opacity(0.045), location: 0.30),
+                            .init(color: Color.clear, location: 0.52),
+                            .init(color: Color.white.opacity(0.08), location: 0.82),
+                            .init(color: Color.clear, location: 1)
+                        ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
-                    .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: 23, style: .continuous))
                 }
-                .padding(6)
+                .padding(5)
 
             VStack(spacing: 8) {
                 HStack {
@@ -521,7 +544,7 @@ private struct AppearanceHomePreview: View {
                 }
                 .foregroundStyle(dark ? Color.white : Color.black)
                 .padding(.horizontal, 13)
-                .padding(.top, 10)
+                .padding(.top, 8)
 
                 HStack {
                     previewWidget(icon: "clock.fill", tint: C.green)
@@ -549,48 +572,96 @@ private struct AppearanceHomePreview: View {
                     miniAppIcon("person.crop.circle.fill", tint: .gray)
                 }
                 .padding(.horizontal, 10)
-                .frame(height: 42)
+                .frame(height: 38)
                 .background(panel.opacity(0.62),
                             in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .padding(.horizontal, 9)
 
                 Capsule()
                     .fill(dark ? Color.white.opacity(0.78) : Color.black.opacity(0.68))
-                    .frame(width: 39, height: 3)
-                    .padding(.bottom, 6)
+                    .frame(width: 34, height: 3)
+                    .padding(.bottom, 5)
             }
 
             Capsule()
-                .fill(Color.black)
-                .frame(width: 35, height: 10)
-                .offset(y: -105)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color.black,
+                            Color(hex: 0x090A0C),
+                            Color.black
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .frame(width: 32, height: 9)
+                .offset(y: -96)
+                .overlay(alignment: .trailing) {
+                    Circle()
+                        .fill(
+                            RadialGradient(
+                                colors: [
+                                    Color(hex: 0x2B3550),
+                                    Color(hex: 0x050608)
+                                ],
+                                center: .center,
+                                startRadius: 0,
+                                endRadius: 3
+                            )
+                        )
+                        .frame(width: 4.5, height: 4.5)
+                        .overlay {
+                            Circle().stroke(Color.white.opacity(0.16), lineWidth: 0.35)
+                        }
+                        .offset(x: -5)
+                }
 
             VStack {
                 HStack {
                     Capsule()
-                        .fill(Color(hex: 0x3F4146))
-                        .frame(width: 2.5, height: 19)
-                        .offset(x: -1.2, y: -42)
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    Color(hex: 0xB7B9BD),
+                                    Color(hex: 0x34363B)
+                                ],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                        .frame(width: 2.3, height: 17)
+                        .offset(x: -1.2, y: -38)
                     Spacer()
                     Capsule()
-                        .fill(Color(hex: 0x4A4C51))
-                        .frame(width: 2.5, height: 30)
-                        .offset(x: 1.2, y: -35)
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    Color(hex: 0xC2C4C8),
+                                    Color(hex: 0x3A3C41)
+                                ],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                        .frame(width: 2.3, height: 27)
+                        .offset(x: 1.2, y: -32)
                 }
                 Spacer()
             }
         }
-        .frame(width: 128, height: 238)
+        .frame(width: 112, height: 216)
         .overlay(alignment: .topTrailing) {
             if selected {
                 Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 20, weight: .semibold))
+                    .font(.system(size: 18, weight: .semibold))
                     .symbolRenderingMode(.palette)
                     .foregroundStyle(.white, Color.accentColor)
-                    .padding(6)
+                    .padding(4)
             }
         }
-        .shadow(color: Color.black.opacity(dark ? 0.30 : 0.18), radius: 11, y: 5)
+        .shadow(color: Color.black.opacity(dark ? 0.26 : 0.15), radius: 3, y: 2)
+        .shadow(color: Color.black.opacity(dark ? 0.24 : 0.13), radius: 12, y: 7)
     }
 
     private func previewWidget(icon: String, tint: Color) -> some View {
