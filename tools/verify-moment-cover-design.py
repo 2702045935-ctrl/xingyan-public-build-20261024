@@ -25,37 +25,34 @@ require(
     and ".padding(.trailing, 16)" in cover
     and ".offset(y: 21)" in cover
     and ".padding(.bottom, 24)" in cover,
-    "cover identity must match the 11/21 lower-right placement",
+    "cover identity must match the 11/20 lower-right placement",
 )
 require(
     ".frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)"
     in cover
     and ".frame(width: 88, height: 32)" in cover
-    and ".frame(width: 112, height: 56)" in cover
     and ".frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)"
     in cover,
-    "profile identity and cover edit control must match their 11/21 edges",
+    "profile identity and cover edit control must match their 11/20 edges",
 )
 require(
     ".fill(Color.dyn(0xFFFFFF, 0x000000).opacity(0.62))" in cover
     and "RoundedRectangle(cornerRadius: 6, style: .continuous)" in cover
     and "Color.black.opacity(0.62)" in cover,
-    "the signature and edit control must use the 11/21 material",
+    "the signature and edit control must use the 11/20 material",
 )
 require(
-    "let topOverdraw = max(0, L.safeTop)" in cover
-    and "let bottomOverdraw: CGFloat = 2" in cover
-    and "let visualHeight = L.coverH + extra + momentProfileFooterHeight\n            + topOverdraw + bottomOverdraw" in cover
-    and ".offset(y: -topOverdraw)" in cover,
-    "cover artwork must fill the complete moments header without page-colour strips",
+    "let visualHeight = L.coverH + extra" in cover
+    and "topOverdraw" not in cover
+    and "bottomOverdraw" not in cover
+    and "momentProfileFooterHeight" not in cover,
+    "cover artwork must restore the 11/20 single-layer height and crop",
 )
 require(
-    'Text(Tr("生活圈"))' in cover
-    and ".font(pf(28, .medium))" in cover
-    and ".tracking(-0.35)" in cover
-    and ".accessibilityAddTraits(.isHeader)" in cover
-    and ".padding(.top, L.safeTop + L.navH + 10)" in cover,
-    "the moments cover must expose a large title that hands off to the pinned title",
+    'Text(Tr("生活圈"))' not in cover
+    and "Color.black.opacity(0.22)" in cover
+    and "Color.black.opacity(0.36)" in cover,
+    "the 11/20 cover must not add a duplicate large-title overlay or heavier falloff",
 )
 require(
     "struct BottomChoiceSheet: View" in BOTTOM
@@ -69,10 +66,10 @@ require(
     "cover source selection and crop confirmation must rise from the bottom like WeChat",
 )
 require(
-    DISCOVER.count(".highPriorityGesture(\n") >= 2
-    and DISCOVER.count("TapGesture().onEnded { coverSheet = .source }") >= 2
-    and ".zIndex(20)" in cover,
-    "the empty and existing cover edit buttons must win hit testing over the cover gesture layer",
+    DISCOVER.count(".highPriorityGesture(\n") >= 1
+    and DISCOVER.count("TapGesture().onEnded { coverSheet = .source }") >= 1
+    and ".zIndex(4)" in cover,
+    "the empty cover picker must win hit testing without changing the 11/20 edit button",
 )
 require(
     "python3 tools/verify-moment-cover-design.py" in WORKFLOW,

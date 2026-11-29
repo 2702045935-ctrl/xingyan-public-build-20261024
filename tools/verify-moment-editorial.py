@@ -60,15 +60,16 @@ require(
     "text, media and mixed posts must keep one vertical rhythm when modules are absent",
 )
 require(
-    "momentProfileFooterHeight" in DISCOVER
-    and "headerHeight: L.coverH + momentProfileFooterHeight" in DISCOVER
+    "momentProfileFooterHeight" not in DISCOVER
+    and "headerHeight: L.coverH + (coverLocked ? coverLockPull : 0)" in DISCOVER
     and "RemoteImage(path: cover, icon: \"photo\", mode: .fill, maxSide: 2560)"
     in DISCOVER
-    and "let visualHeight = L.coverH + extra + momentProfileFooterHeight\n            + topOverdraw + bottomOverdraw"
-    in DISCOVER
+    and "let visualHeight = L.coverH + extra" in DISCOVER
+    and "topOverdraw" not in DISCOVER
+    and "bottomOverdraw" not in DISCOVER
     and ".offset(y: 21)" in DISCOVER
     and "headerContainer.clipsToBounds = false" in FEED,
-    "cover must fill edge-to-edge with the 11/21 signature placement",
+    "cover must restore the 11/20 single-layer height with the original signature placement",
 )
 
 print("moment-editorial: passed")

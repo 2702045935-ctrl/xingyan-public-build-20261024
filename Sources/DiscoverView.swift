@@ -1666,10 +1666,6 @@ struct MomentsView: View {
         return s.isEmpty ? nil : s
     }
 
-    private var momentProfileFooterHeight: CGFloat {
-        max(38, L.coverAvatar * 0.56)
-    }
-
     var body: some View {
         ZStack(alignment: .top) {
 
@@ -1681,8 +1677,7 @@ struct MomentsView: View {
                 dark: scheme == .dark,
                 mineOnly: mineOnly,
                 dayKey: "\(Lang.code)-\(scheme)-\(app.contacts.count)",
-                headerHeight: L.coverH + momentProfileFooterHeight
-                    + (coverLocked ? coverLockPull : 0),
+                headerHeight: L.coverH + (coverLocked ? coverLockPull : 0),
                 collapseOffset: L.coverH - 52,
                 onScrollActive: { active in
                     guard momentsScrollActive != active else { return }
@@ -2009,13 +2004,8 @@ struct MomentsView: View {
     }
 
     private func coverView(_ extra: CGFloat) -> some View {
-        let topOverdraw = max(0, L.safeTop)
-        let bottomOverdraw: CGFloat = 2
-        let visualHeight = L.coverH + extra + momentProfileFooterHeight
-            + topOverdraw + bottomOverdraw
+        let visualHeight = L.coverH + extra
         return ZStack(alignment: .top) {
-            C.pageBg
-
             if let coverPreview {
                 Image(uiImage: coverPreview)
                     .resizable()
@@ -2023,7 +2013,6 @@ struct MomentsView: View {
                     .frame(width: max(1, L.width),
                            height: visualHeight)
                     .clipped()
-                    .offset(y: -topOverdraw)
             } else if cover.isEmpty {
 
                 if UIImage(named: "moments-cover") != nil {
@@ -2033,19 +2022,16 @@ struct MomentsView: View {
                         .scaledToFill()
                         .frame(width: L.width, height: visualHeight)
                         .clipped()
-                        .offset(y: -topOverdraw)
                 } else {
                     LinearGradient(colors: [Color(hex: 0x0D3B66), Color(hex: 0x1D6FB8), Color(hex: 0x0099FF)],
                                    startPoint: .topLeading, endPoint: .bottomTrailing)
                         .frame(width: L.width, height: visualHeight)
-                        .offset(y: -topOverdraw)
                 }
             } else {
                 RemoteImage(path: cover, icon: "photo", mode: .fill, maxSide: 2560)
                     .frame(width: max(1, L.width),
                            height: visualHeight)
                     .clipped()
-                    .offset(y: -topOverdraw)
                     .id(cover)
             }
 
@@ -2127,29 +2113,13 @@ struct MomentsView: View {
                                 startPoint: .top, endPoint: .bottom)
                         )
                 } else {
-                    LinearGradient(colors: [Color.black.opacity(0), Color.black.opacity(0.28),
-                                            Color.black.opacity(0.58)],
+                    LinearGradient(colors: [Color.black.opacity(0), Color.black.opacity(0.22),
+                                            Color.black.opacity(0.36)],
                                    startPoint: .top, endPoint: .bottom)
                 }
             }
                 .frame(height: L.coverH * 0.62)
                 .frame(maxHeight: .infinity, alignment: .bottom)
-                .offset(y: -momentProfileFooterHeight)
-                .allowsHitTesting(false)
-
-            Text(Tr("生活圈"))
-                .font(pf(28, .medium))
-                .tracking(-0.35)
-                .foregroundStyle(Color.white.opacity(0.97))
-                .shadow(color: Color.black.opacity(0.38), radius: 8, x: 0, y: 2)
-                .accessibilityAddTraits(.isHeader)
-                .frame(
-                    maxWidth: .infinity,
-                    maxHeight: .infinity,
-                    alignment: .topLeading
-                )
-                .padding(.leading, 20)
-                .padding(.top, L.safeTop + L.navH + 10)
                 .allowsHitTesting(false)
 
             if coverEditable {
@@ -2161,30 +2131,30 @@ struct MomentsView: View {
             }
 
             if coverEditable && !cover.isEmpty {
-                Button {
-                    coverSheet = .source
-                } label: {
-                    Label(Tr("换封面"), systemImage: "camera.fill")
-                        .font(pf(12.5, .medium))
-                        .foregroundColor(.white)
-                        .frame(width: 88, height: 32)
-                        .background(Capsule()
-                            .fill(Color.black.opacity(0.62)))
-                        .overlay(
-                            Capsule().stroke(
-                                Color.white.opacity(0.24),
-                                lineWidth: 0.7
+                HStack {
+                    Button {
+                        coverSheet = .source
+                    } label: {
+                        Text(Tr("换封面"))
+                            .font(pf(12.5, .medium))
+                            .foregroundColor(.white)
+                            .frame(width: 88, height: 32)
+                            .background(Capsule()
+                                .fill(Color.black.opacity(0.62)))
+                            .overlay(
+                                Capsule().stroke(
+                                    Color.white.opacity(0.24),
+                                    lineWidth: 0.7
+                                )
                             )
-                        )
-                        .frame(width: 112, height: 56)
-                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    Spacer(minLength: 0)
                 }
-                .buttonStyle(.plain)
-                .highPriorityGesture(
-                    TapGesture().onEnded { coverSheet = .source }
-                )
+                .padding(.leading, 12)
+                .padding(.bottom, 12)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-                .zIndex(20)
+                .zIndex(4)
             }
 
             HStack(alignment: .bottom, spacing: 12) {
@@ -2192,12 +2162,12 @@ struct MomentsView: View {
                     Text(owner?.name ?? "")
                         .font(pf(17, .semibold))
                         .foregroundColor(.white)
-                        .shadow(color: Color.black.opacity(0.62), radius: 5, x: 0, y: 2)
+                        .shadow(color: Color.black.opacity(0.55), radius: 4, x: 0, y: 1)
                         .lineLimit(1)
                 }
                 .padding(.bottom, 24)
 
-                VStack(spacing: 5) {
+                VStack(spacing: 4) {
                     Avatar(
                         path: owner?.avatarPath ?? "",
                         size: L.coverAvatar,
@@ -2225,7 +2195,7 @@ struct MomentsView: View {
             .offset(y: 21)
             .allowsHitTesting(false)
         }
-        .frame(height: L.coverH + extra + momentProfileFooterHeight)
+        .frame(height: L.coverH + extra)
         .zIndex(1)
 
         .contentShape(Rectangle())
