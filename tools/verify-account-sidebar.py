@@ -68,7 +68,9 @@ require(
     and "NativeMediaGlassSurface(" in SIDEBAR
     and "AnyShape(AccountSidebarShape())" in SIDEBAR
     and "interactive: true" in SIDEBAR
-    and "accessibilityReduceMotion" in SIDEBAR,
+    and "accessibilityReduceMotion" in SIDEBAR
+    and "blendMode(.screen)" in SIDEBAR
+    and "Color.white.opacity(scheme == .dark ? 0.055 : 0.14)" in SIDEBAR,
     "sidebar must layer a restrained flowing light field under native glass",
 )
 require(

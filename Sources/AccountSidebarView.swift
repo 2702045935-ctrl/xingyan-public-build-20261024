@@ -117,6 +117,24 @@ private struct AccountSidebarFlowLight: View {
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
+
+            Rectangle()
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color.clear,
+                            Color.white.opacity(scheme == .dark ? 0.055 : 0.14),
+                            Color.clear
+                        ],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                )
+                .frame(width: 78, height: 560)
+                .rotationEffect(.degrees(11))
+                .blur(radius: 22)
+                .offset(x: flowing ? 156 : -176)
+                .blendMode(.screen)
         }
         .onAppear {
             guard !reduceMotion else { return }
@@ -321,6 +339,22 @@ private struct AccountSidebarPanel: View {
             }
         }
         .clipShape(AccountSidebarShape())
+        .overlay {
+            AccountSidebarShape()
+                .stroke(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(scheme == .dark ? 0.20 : 0.54),
+                            Color.white.opacity(scheme == .dark ? 0.035 : 0.10),
+                            Color.black.opacity(scheme == .dark ? 0.18 : 0.045)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 0.7
+                )
+                .allowsHitTesting(false)
+        }
         .overlay(alignment: .trailing) {
             LinearGradient(
                 colors: [
@@ -384,9 +418,20 @@ private struct AccountSidebarPanel: View {
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(secondaryInk)
                     .frame(width: 36, height: 36)
-                    .background(
-                        Circle().fill(primaryInk.opacity(scheme == .dark ? 0.075 : 0.05))
-                    )
+                    .background {
+                        NativeMediaGlassSurface(
+                            shape: AnyShape(Circle()),
+                            interactive: true,
+                            showsEdge: false
+                        )
+                        .environment(\.colorScheme, scheme)
+                    }
+                    .overlay {
+                        Circle().stroke(
+                            Color.primary.opacity(scheme == .dark ? 0.16 : 0.07),
+                            lineWidth: 0.55
+                        )
+                    }
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
