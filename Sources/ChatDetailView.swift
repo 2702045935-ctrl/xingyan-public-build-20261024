@@ -545,32 +545,6 @@ private struct ChatFrostedEdgeMask: View {
     }
 }
 
-private struct ChatHeaderGlassGroup<Content: View>: View {
-    let lightInk: Bool
-    private let content: Content
-
-    init(lightInk: Bool, @ViewBuilder content: () -> Content) {
-        self.lightInk = lightInk
-        self.content = content()
-    }
-
-    var body: some View {
-        let capsule = Capsule(style: .continuous)
-        content
-            .background {
-                NativeMediaGlassSurface(shape: AnyShape(capsule))
-            }
-            .overlay {
-                capsule.stroke(
-                    lightInk
-                        ? Color.white.opacity(0.16)
-                        : Color.black.opacity(0.055),
-                    lineWidth: 0.55
-                )
-            }
-    }
-}
-
 private struct QuickIconButtonStyle: ButtonStyle {
     let ink: Color
 
@@ -2268,6 +2242,9 @@ struct ChatDetailView: View {
 
         .safeAreaInset(edge: .top, spacing: 0) {
             AnyView(VStack(spacing: 0) {
+            Color.clear
+                .frame(height: L.navH)
+                .allowsHitTesting(false)
             if !isGroup && peerBanned {
                 HStack(spacing: 11) {
                     Image(systemName: "exclamationmark.shield.fill")

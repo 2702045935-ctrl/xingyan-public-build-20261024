@@ -17,8 +17,9 @@ require(
     and ".systemThinMaterialDark" in CHAT
     and "private struct ChatFrostedEdgeMask" in CHAT
     and "let base: Color" in CHAT
-    and "ChatFrostedEdgeMask(edge: .top, base: chatTopMaskBase)" in CHAT,
-    "chat top chrome must use the system thin material and theme-matched falloff",
+    and ".toolbarBackground(.hidden, for: .navigationBar)" in CHAT
+    and "ToolbarItem(placement: .principal)" in CHAT,
+    "chat top chrome must be the floating native system toolbar",
 )
 require(
     "sv.topEdgeEffect.style = .automatic" in (
@@ -27,17 +28,18 @@ require(
     "message scrolling must expose the system top-edge effect",
 )
 require(
-    "private struct ChatHeaderGlassGroup" in CHAT
-    and "capsule.fill(lightInk" in CHAT
-    and "capsule.stroke(C.hairline" in CHAT
+    "ToolbarItem(placement: .topBarLeading)" in CHAT
+    and "ToolbarItemGroup(placement: .topBarTrailing)" in CHAT
+    and "Color.clear\n                .frame(height: L.navH)" in CHAT
     and ".glassEffect(" not in CHAT,
-    "the circled chat header layout must use an opaque adaptive surface",
+    "the floating native toolbar must not let message text scroll behind it",
 )
 require(
     "chatBackdrop" in CHAT
-    and "ChatFrostedEdgeMask(edge: .top, base: chatTopMaskBase)" in CHAT
+    and ".toolbarBackground(.hidden, for: .navigationBar)" in CHAT
+    and "ChatFrostedEdgeMask(edge: .top, base: chatTopMaskBase)" not in CHAT
     and "ChatTopGlassBackdrop" not in CHAT,
-    "the top edge must no longer place a heavy glass layer over the wallpaper",
+    "the top edge must float without a custom glass layer over the wallpaper",
 )
 
 print("group-top-frost: passed")

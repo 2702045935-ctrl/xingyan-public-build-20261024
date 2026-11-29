@@ -38,12 +38,12 @@ require(
     "composer field must use one floating wallpaper-aware native glass surface",
 )
 require(
-    "NativeMediaGlassSurface(shape: AnyShape(capsule))" in CHAT
-    and "legacyGlass" not in CHAT
-    and ".toolbarBackground(.hidden, for: .navigationBar)" in CHAT
+    ".toolbarBackground(.hidden, for: .navigationBar)" in CHAT
     and "ToolbarItemGroup(placement: .topBarTrailing)" in CHAT
+    and "Color.clear\n                .frame(height: L.navH)" in CHAT
+    and "legacyGlass" not in CHAT
     and "ChatFrostedEdgeMask(edge: .bottom, base: chatBottomMaskBase)" in CHAT,
-    "all chat header controls must live in the native navigation toolbar",
+    "native floating chat controls need a reserved transparent content inset",
 )
 require(
     CHAT.count("if !path.isEmpty { return true }") >= 2,
@@ -53,6 +53,7 @@ require(
     ".toolbarBackground(.hidden, for: .navigationBar)" in CHAT
     and "ToolbarItem(placement: .topBarLeading)" in CHAT
     and "ToolbarItem(placement: .principal)" in CHAT
+    and "Color.clear\n                .frame(height: L.navH)" in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" not in CHAT
     and ".glassEffect(" not in CHAT,
     "chat header must be entirely rendered by the native navigation system",
