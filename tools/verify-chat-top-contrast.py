@@ -27,11 +27,11 @@ require(
     "chat chrome must use the restored native-frosted top mask",
 )
 require(
-    "base.opacity(0.90)" in DETAIL
-    and "base.opacity(0.84)" in DETAIL
-    and "base.opacity(0.18)" in DETAIL
+    "base.opacity(0.56)" in DETAIL
+    and "base.opacity(0.46)" in DETAIL
+    and "base.opacity(0.06)" in DETAIL
     and "ChatMaterialGrainOverlay" not in DETAIL,
-    "chat masks must keep the page-colour falloff without heavy glass or grain",
+    "chat masks must keep a light page-colour falloff through native frost",
 )
 require(
     "titleOutline: adaptiveTopOutline.opacity(0.55)" in DETAIL,

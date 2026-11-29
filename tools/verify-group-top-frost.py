@@ -31,11 +31,12 @@ require(
 require(
     "private struct ChatHeaderGlassGroup" in CHAT
     and "private var whatsAppChatHeader: some View" in CHAT
-    and "capsule.fill(lightInk" in CHAT
-    and "capsule.stroke(C.hairline" in CHAT
+    and "AnyShape(capsule)" in CHAT
+    and "interactive: true" in CHAT
+    and "capsule.stroke(\n                    LinearGradient(" in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" in CHAT
     and ".glassEffect(" not in CHAT,
-    "the restored header must keep its adaptive capsule hierarchy",
+    "the restored header must keep its adaptive native-glass capsule hierarchy",
 )
 require(
     "chatBackdrop" in CHAT
