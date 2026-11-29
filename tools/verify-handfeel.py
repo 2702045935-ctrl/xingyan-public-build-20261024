@@ -41,7 +41,14 @@ require(
     "response: 0.24, dampingFraction: 0.92" in SWIPE
     and "deadline: .now() + 0.14" in SWIPE
     and "impactOccurred(intensity: 0.65)" in SWIPE,
-    "interactive back must settle within 140ms with one light confirmation",
+    "modal fallback back must settle within 140ms with one light confirmation",
+)
+require(
+    "NativeInteractivePopEnabler()" in SWIPE
+    and "nativeNavigationCanPop" in SWIPE
+    and "if nativeNavigationCanPop(g.view?.window) { return false }" in SWIPE
+    and "if nativeNavigationCanPop(v.window) { return false }" in SWIPE,
+    "navigation-backed pages must defer edge-back to UIKit's native pop gesture",
 )
 require(
     "deadline: .now() + 0.22" in SEARCH

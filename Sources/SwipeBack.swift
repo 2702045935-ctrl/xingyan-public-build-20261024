@@ -91,16 +91,50 @@ final class SwipeBackCenter: NSObject, UIGestureRecognizerDelegate {
 
     func gestureRecognizer(_ g: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
         installIfNeeded()
+        if nativeNavigationCanPop(g.view?.window) { return false }
         return top != nil
     }
 
     func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
         guard let p = top, let v = g.view, let pan = g as? UIPanGestureRecognizer else { return false }
+        if nativeNavigationCanPop(v.window) { return false }
         let vel = pan.velocity(in: v)
         guard vel.x > 0 else { return false }
         guard abs(vel.x) > abs(vel.y) * 1.1 else { return false }
         tracked = p
         return true
+    }
+
+    private func nativeNavigationCanPop(_ window: UIWindow?) -> Bool {
+        guard let root = window?.rootViewController else { return false }
+        return visibleNavigation(from: root).map {
+            $0.viewControllers.count > 1
+                && !($0.transitionCoordinator?.isAnimated ?? false)
+        } ?? false
+    }
+
+    private func visibleNavigation(from controller: UIViewController)
+        -> UINavigationController? {
+        if let presented = controller.presentedViewController {
+            return visibleNavigation(from: presented)
+        }
+        if let tabs = controller as? UITabBarController {
+            if let selected = tabs.selectedViewController,
+               let found = visibleNavigation(from: selected) {
+                return found
+            }
+        }
+        if let navigation = controller as? UINavigationController {
+            if let visible = navigation.visibleViewController,
+               let nested = visibleNavigation(from: visible) {
+                return nested
+            }
+            return navigation.viewControllers.count > 1 ? navigation : nil
+        }
+        for child in controller.children.reversed() {
+            if let found = visibleNavigation(from: child) { return found }
+        }
+        return nil
     }
 
     func gestureRecognizer(_ g: UIGestureRecognizer,
@@ -170,6 +204,11 @@ struct SwipeBackModifier: ViewModifier {
                 .background(SwipeBackHost(page: page).frame(width: 0, height: 0).allowsHitTesting(false))
         }
         .background(C.pageBg)
+        .background(
+            NativeInteractivePopEnabler()
+                .frame(width: 0, height: 0)
+                .allowsHitTesting(false)
+        )
         .onAppear {
             page.onBack = onBack
             page.width = width
