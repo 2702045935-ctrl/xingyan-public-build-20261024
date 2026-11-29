@@ -1400,7 +1400,6 @@ struct PayOfficialView: View {
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
         .background(PayVisual.canvas)
-        .safeAreaPadding(.bottom, max(20, L.safeBottom + 8))
     }
 
     private func paymentServiceLabel(
@@ -1481,8 +1480,6 @@ struct PayOfficialView: View {
                     .foregroundStyle(
                         scheme == .dark ? Color.white : Color(hex: 0x10281C)
                     )
-                    .contentTransition(.numericText())
-
                 Text(Tr("星言零钱 · 实时账本"))
                     .font(pf(12.5))
                     .foregroundStyle(
