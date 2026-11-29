@@ -22,9 +22,11 @@ require(ROW.count("private static func previewTokenColor") == 1
         and "previewTokenColor(token," in ROW
         and "previewKindColor(kind," in ROW,
         "message-type preview tokens must stay neutral in both light and dark chat lists")
-require("unreadLabel.backgroundColor = .systemRed" in ROW
+require("unreadLabel.backgroundColor = .clear" in ROW
+        and "UIColor(hex: 0xFF6670)" in ROW
+        and "UIColor(hex: 0xD8142B)" in ROW
         and "systemBlue" not in CHATS,
-        "unread counts must use the single red badge language")
+        "unread counts must use one branded gradient badge language")
 for key, light, dark in (
     ("pageBg", "0xF2F4F1", "0x000000"),
     ("navBg", "0xF5F6F4", "0x000000"),
