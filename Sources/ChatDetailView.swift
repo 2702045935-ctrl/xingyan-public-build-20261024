@@ -549,8 +549,6 @@ private struct ChatHeaderGlassGroup<Content: View>: View {
     let lightInk: Bool
     private let content: Content
 
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
     init(lightInk: Bool, @ViewBuilder content: () -> Content) {
         self.lightInk = lightInk
         self.content = content()
@@ -560,39 +558,16 @@ private struct ChatHeaderGlassGroup<Content: View>: View {
         let capsule = Capsule(style: .continuous)
         content
             .background {
-                capsule.fill(lightInk
-                             ? Color.black.opacity(0.84)
-                             : C.cardBg)
-            }
-            .overlay {
-                capsule.stroke(C.hairline, lineWidth: 0.5)
-            }
-    }
-
-    private var legacyGlass: some View {
-        let capsule = Capsule(style: .continuous)
-        let tint = lightInk
-            ? Color.black.opacity(0.06)
-            : Color.white.opacity(0.08)
-
-        return content
-            .background {
-                ZStack {
-                    NativeGlassHeaderMaterial(forcedDark: lightInk)
-                    capsule.fill(tint)
-                }
-                .clipShape(capsule)
+                NativeMediaGlassSurface(shape: AnyShape(capsule))
             }
             .overlay {
                 capsule.stroke(
                     lightInk
-                        ? Color.white.opacity(0.20)
+                        ? Color.white.opacity(0.16)
                         : Color.black.opacity(0.055),
-                    lineWidth: 0.6
+                    lineWidth: 0.55
                 )
             }
-            .shadow(color: Color.black.opacity(lightInk ? 0.14 : 0.055),
-                    radius: 7, x: 0, y: 2)
     }
 }
 
@@ -2292,22 +2267,7 @@ struct ChatDetailView: View {
         .onChange(of: panel) { _ in pinToBottomSoon() }
 
         .safeAreaInset(edge: .top, spacing: 0) {
-
             AnyView(VStack(spacing: 0) {
-
-            VStack(spacing: 0) {
-            chatTopNavigation
-            }
-            .background {
-                Group {
-                    if isStarWorld && newsMode {
-                        newsMaskColor
-                    } else {
-                        ChatFrostedEdgeMask(edge: .top, base: chatTopMaskBase)
-                    }
-                }
-                .ignoresSafeArea(edges: .top)
-            }
             if !isGroup && peerBanned {
                 HStack(spacing: 11) {
                     Image(systemName: "exclamationmark.shield.fill")
@@ -2492,8 +2452,85 @@ struct ChatDetailView: View {
         }
         .background(NativeInteractivePopEnabler().frame(width: 0, height: 0))
         .hidesTabBar()
-        .navigationBarBackButtonHidden(true)
-        .toolbar(.hidden, for: .navigationBar)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(.automatic, for: .navigationBar)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button {
+                    if selectMode {
+                        exitSelectMode()
+                    } else {
+                        dismiss()
+                    }
+                } label: {
+                    Image(systemName: selectMode ? "xmark" : "chevron.left")
+                }
+                .accessibilityLabel(Tr(selectMode ? "取消" : "返回"))
+            }
+
+            ToolbarItem(placement: .principal) {
+                HStack(spacing: 7) {
+                    whatsAppChatAvatar
+                        .scaleEffect(0.78)
+                        .frame(width: 28, height: 28)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(selectMode ? Tr("已选择 \(selected.count) 条") : navTitle)
+                            .font(pf(15.5, .semibold))
+                            .lineLimit(1)
+                        if !selectMode && !whatsAppChatSubtitle.isEmpty {
+                            Text(whatsAppChatSubtitle)
+                                .font(pf(10.5))
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
+                    }
+                }
+                .frame(maxWidth: 190)
+            }
+
+            if !selectMode {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button {
+                        startRealCall(video: true)
+                    } label: {
+                        Image(systemName: "video")
+                    }
+                    .accessibilityLabel(Tr("视频通话"))
+
+                    Button {
+                        startRealCall(video: false)
+                    } label: {
+                        Image(systemName: "phone")
+                    }
+                    .accessibilityLabel(Tr("语音通话"))
+
+                    Menu {
+                        Button {
+                            if isGroup { showGroupInfo = true } else { showChatInfo = true }
+                        } label: {
+                            Label(Tr("会话信息"), systemImage: "info.circle")
+                        }
+                        Button {
+                            showChatFavorites = true
+                        } label: {
+                            Label(Tr("收藏"), systemImage: "bookmark")
+                        }
+                        if isStarWorld {
+                            Button {
+                                withAnimation(.easeInOut(duration: 0.18)) {
+                                    newsMode.toggle()
+                                }
+                            } label: {
+                                Label(Tr("世界"), systemImage: "globe.asia.australia")
+                            }
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis")
+                    }
+                    .accessibilityLabel(Tr("更多"))
+                }
+            }
+        }
         .fullScreenCover(isPresented: $showPhoto) {
 
             NativeMediaPicker(onImage: { image in

@@ -22,12 +22,12 @@ require(
     and "let base: Color" in CHAT
     and "base.opacity(0.90)" in CHAT
     and "base.opacity(0.94)" in CHAT
-    and "ChatFrostedEdgeMask(edge: .top, base: chatTopMaskBase)" in CHAT
     and "ChatFrostedEdgeMask(edge: .bottom, base: chatBottomMaskBase)" in CHAT
+    and ".toolbarBackground(.automatic, for: .navigationBar)" in CHAT
     and "ChatTopGlassBackdrop" not in CHAT
     and "ChatImmersiveEdgeMask" not in CHAT
     and "ChatMaterialGrainOverlay()" not in CHAT,
-    "chat top and bottom must share one subtle native-frosted page-colour falloff",
+    "chat must use the native navigation bar material and native bottom frosted falloff",
 )
 require(
     "NativeMediaGlassSurface(\n                            shape: AnyShape(composerFieldShape),\n                            showsEdge: false\n                        )"
@@ -38,21 +38,24 @@ require(
     "composer field must use one floating wallpaper-aware native glass surface",
 )
 require(
-    "NativeGlassHeaderMaterial(forcedDark: lightInk)" in CHAT
-    and "capsule.fill(lightInk" in CHAT
-    and "ChatFrostedEdgeMask(edge: .top, base: chatTopMaskBase)" in CHAT
+    "NativeMediaGlassSurface(shape: AnyShape(capsule))" in CHAT
+    and "legacyGlass" not in CHAT
+    and ".toolbarBackground(.automatic, for: .navigationBar)" in CHAT
+    and "ToolbarItemGroup(placement: .topBarTrailing)" in CHAT
     and "ChatFrostedEdgeMask(edge: .bottom, base: chatBottomMaskBase)" in CHAT,
-    "header controls may keep their adaptive surface while masks stay lightly frosted",
+    "all chat header controls must live in the native navigation toolbar",
 )
 require(
     CHAT.count("if !path.isEmpty { return true }") >= 2,
     "unsampled custom wallpapers must default to light chrome instead of system light ink",
 )
 require(
-    "NativeGlassHeaderMaterial(forcedDark:" in CHAT
-    and "capsule.fill(lightInk" in CHAT
+    ".toolbarBackground(.automatic, for: .navigationBar)" in CHAT
+    and "ToolbarItem(placement: .topBarLeading)" in CHAT
+    and "ToolbarItem(placement: .principal)" in CHAT
+    and ".toolbar(.hidden, for: .navigationBar)" not in CHAT
     and ".glassEffect(" not in CHAT,
-    "contrast protection must use opaque adaptive controls",
+    "chat header must be entirely rendered by the native navigation system",
 )
 require(
     "Color.white.opacity(0.90)" in CHAT

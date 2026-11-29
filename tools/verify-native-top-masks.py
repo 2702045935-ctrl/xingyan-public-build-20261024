@@ -100,11 +100,12 @@ require(
     "struct NativeChatFrostedEdgeMaterial" in CHAT
     and ".systemThinMaterialDark" in CHAT
     and "struct ChatFrostedEdgeMask" in CHAT
-    and "ChatFrostedEdgeMask(edge: .top, base: chatTopMaskBase)" in CHAT
     and "ChatFrostedEdgeMask(edge: .bottom, base: chatBottomMaskBase)" in CHAT
+    and ".toolbarBackground(.automatic, for: .navigationBar)" in CHAT
+    and ".toolbar {" in CHAT
     and "ChatImmersiveEdgeMask" not in CHAT
     and "ChatTopGlassBackdrop" not in CHAT,
-    "chat chrome must use the same lightly frosted background-matched masks in both themes",
+    "chat must use the native navigation toolbar and native frosted composer mask",
 )
 
 print("native-top-masks: passed")
