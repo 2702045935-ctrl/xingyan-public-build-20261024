@@ -48,13 +48,13 @@
     },
     {
       "path": "Sources/ChatsView.swift",
-      "size": 156239,
-      "sha256": "d7f25d1f889d547b4d2d11911cc98a59eaee5790d35148463b30789ab8ca9bf7"
+      "size": 155857,
+      "sha256": "e82ecf537030fca0a17a3ac49f6ce77a6703d73fdafcddedbde825ca619bcd0c"
     },
     {
       "path": "Sources/NativeChatList.swift",
-      "size": 37524,
-      "sha256": "1fbfdec209e445b1d39cbe44c2cd51b5070bc35c645fefbf1aa5b447dba180c0"
+      "size": 37234,
+      "sha256": "1be4fef8e67c45012377080503936d33a2a83207d2df983121a8cc78d2e7f9e0"
     },
     {
       "path": "Sources/NativeChatRowCell.swift",

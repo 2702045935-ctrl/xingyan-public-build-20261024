@@ -35,9 +35,9 @@ require(
 require(
     "table.topEdgeEffect.style = .hard" in NATIVE_LIST
     and "table.topEdgeEffect.isHidden = true" in NATIVE_LIST
-    and "scrollView.topEdgeEffect.isHidden = hidden" in NATIVE_LIST
+    and "scrollView.topEdgeEffect.isHidden = hidden" not in NATIVE_LIST
     and "dark: chatsIsDark" in CHATS,
-    "the chat surface must expose a non-deforming native edge effect only after scrolling",
+    "the chat surface must keep the native scroll edge permanently hidden",
 )
 require(
     "previewLabel.attributedText = nil" in ROW

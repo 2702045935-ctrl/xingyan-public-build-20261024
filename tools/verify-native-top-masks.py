@@ -39,9 +39,9 @@ require(
 require(
     "table.topEdgeEffect.style = .hard" in NATIVE_LIST
     and "table.topEdgeEffect.isHidden = true" in NATIVE_LIST
-    and "scrollView.topEdgeEffect.isHidden = hidden" in NATIVE_LIST
+    and "scrollView.topEdgeEffect.isHidden = hidden" not in NATIVE_LIST
     and "NativeChatListScrollRegistry.shared.chats = table" in NATIVE_LIST,
-    "chat list must expose a non-deforming native scroll-edge effect only after leaving rest",
+    "chat list must keep the native scroll-edge deformation permanently disabled",
 )
 require(
     "UIScrollEdgeElementContainerInteraction" in NAV
@@ -50,10 +50,9 @@ require(
     and "if #available(iOS 26.0, *), !isDark" not in NAV
     and ".ignoresSafeArea(edges: .top)" in NAV
     and "NativeTopGlassMask(active: chatTopScrolled > 0," in CHATS
-    and "NativeChatListScrollRegistry.shared.chats" in CHATS
     and "onOffsetChange:" in CHATS
     and "NativeTopGlassMask(active: scrolled > 0)" not in CHATS,
-    "chat header must bind to the native scroll edge with an opaque safety layer",
+    "chat header must use the shared scroll mask without native content deformation",
 )
 require(
     "NativeChatsTopEdgeChrome" not in NAV
@@ -67,7 +66,6 @@ require(
     and "id: \"search\",\n                kind: .search" in CHATS
     and ".frame(height: chatsSearchH)\n        .offset(y: -6)" in CHATS
     and "NativeTopGlassMask(active: chatTopScrolled > 0," in CHATS
-    and "NativeChatListScrollRegistry.shared.chats" in CHATS
     and "chatTopHeader\n                        .background" in CHATS,
     "resting search must stay at the legacy position while the mask activates only after scrolling",
 )

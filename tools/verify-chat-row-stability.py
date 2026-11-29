@@ -28,6 +28,12 @@ require(
     "the scroll edge must not deform the conversation rows",
 )
 require(
+    "controller.tableView.topEdgeEffect.isHidden = true" in LIST
+    and "let hidden = y <= 8" not in LIST
+    and "scrollView.topEdgeEffect.isHidden = hidden" not in LIST,
+    "conversation rows must never enter a native deforming scroll-edge effect",
+)
+require(
     "func tableView(_ tableView: UITableView,\n"
     "                       willDisplay cell: UITableViewCell" in LIST
     and "cell.transform = .identity" in LIST

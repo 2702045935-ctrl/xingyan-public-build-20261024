@@ -180,8 +180,7 @@ where Item.ID: Hashable {
         context.coordinator.allowInsertionDuringScroll = allowInsertionDuringScroll
         if #available(iOS 26.0, *) {
             controller.tableView.topEdgeEffect.style = .hard
-            controller.tableView.topEdgeEffect.isHidden =
-                controller.tableView.contentOffset.y <= 8
+            controller.tableView.topEdgeEffect.isHidden = true
             controller.tableView.bottomEdgeEffect.style = .hard
             controller.tableView.bottomEdgeEffect.isHidden = true
         }
@@ -617,12 +616,6 @@ where Item.ID: Hashable {
 
         func scrollViewDidScroll(_ scrollView: UIScrollView) {
             let y = scrollView.contentOffset.y
-            if #available(iOS 26.0, *) {
-                let hidden = y <= 8
-                if scrollView.topEdgeEffect.isHidden != hidden {
-                    scrollView.topEdgeEffect.isHidden = hidden
-                }
-            }
             let topState: CGFloat = y > 8 ? 1 : 0
             if topState != lastReportedTopState {
                 lastReportedTopState = topState
