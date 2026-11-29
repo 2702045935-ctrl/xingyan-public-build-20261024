@@ -7839,6 +7839,8 @@ struct MessageRow: View {
             if !mine {
                 if showsAvatar {
                     avatarView
+                        .fixedSize()
+                        .layoutPriority(2)
                 } else if reservesAvatarSpace {
                     Color.clear.frame(width: avatarSize, height: avatarSize)
                 }
@@ -7846,11 +7848,14 @@ struct MessageRow: View {
             }
 
             bubbleColumn
+                .layoutPriority(1)
 
             if mine {
                 Spacer().frame(width: ChatFeedMetrics.avatarGap)
                 if showsAvatar {
                     avatarView
+                        .fixedSize()
+                        .layoutPriority(2)
                 } else if reservesAvatarSpace {
                     Color.clear.frame(
                         width: ChatFeedMetrics.avatarSize,

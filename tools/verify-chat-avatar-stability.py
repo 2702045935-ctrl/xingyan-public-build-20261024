@@ -55,7 +55,9 @@ require(
     and '"font:\\(appFont.family):\\(String(format: "%.2f", appFont.scale)):\\(appFont.revision)"'
     in CHAT
     and "AppFontPrefs.family" in CHAT
-    and ".frame(minHeight: avatarSize, alignment: .top)" in CHAT,
+    and ".frame(minHeight: avatarSize, alignment: .top)" in CHAT
+    and CHAT.count("avatarView\n                        .fixedSize()\n                        .layoutPriority(2)") == 2
+    and "bubbleColumn\n                .layoutPriority(1)" in CHAT,
     "custom admin fonts must invalidate native row heights before drawing",
 )
 
