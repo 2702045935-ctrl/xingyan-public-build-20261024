@@ -77,27 +77,35 @@ require(
     "the payment sheet must follow Apple Pay amount, card, details and authorization order",
 )
 require(
-    "paymentHero\n                    paymentPrimaryActions\n                    paymentServices\n                    transactionFeed(limit: 3)\n                    walletManagementEntry" in PAY
-    and "private func transactionFeed(limit: Int? = nil)" in PAY
-    and "Array(allEntries.prefix($0))" in PAY
-    and "private var walletManagementEntry" in PAY
+    "TabView(selection: $paymentPage)" in PAY
+    and ".tabViewStyle(.page(indexDisplayMode: .always))" in PAY
+    and "private var walletCardsPage" in PAY
+    and "private var financeFunctionsPage" in PAY
+    and "paymentHero" in PAY
+    and "walletBalanceCard" in PAY
     and "private struct PayGoldCardDetailView" in PAY,
-    "Star Pay home must keep the wallet card, primary finance actions, full service grid and management entry",
+    "the payment center must use native paging with two cards first and functions second",
 )
 require(
-    "private var paymentServices" in PAY
-    and 'Tr("扫一扫")' in PAY
-    and 'Tr("转账")' in PAY
+    "private var financeFunctionsPage" in PAY
+    and "List {" in PAY
+    and 'Label(Tr("收付款")' in PAY
+    and 'Label(Tr("扫一扫")' in PAY
+    and 'Label(Tr("转账")' in PAY
     and "PaymentTransferPicker()" in PAY
-    and "CardsView()" in PAY
-    and "RechargeView()" in PAY
-    and "WithdrawView()" in PAY
-    and "BillsView()" in PAY
-    and "AccountSecurityView()" in PAY
-    and "VirtualCardView()" in PAY
-    and "PayPasswordView()" in PAY
-    and "PayScoreView()" in PAY,
-    "the payment center must expose every real finance page in one service grid",
+    and 'Label(Tr("卡包")' in PAY
+    and 'Label(Tr("充值")' in PAY
+    and 'Label(Tr("提现")' in PAY
+    and 'Label(Tr("账单")' in PAY
+    and 'Label(Tr("支付安全")' in PAY
+    and 'Label(Tr("虚拟卡")' in PAY
+    and 'Label(Tr("支付密码")' in PAY
+    and 'Label(Tr("支付分")' in PAY
+    and 'Text(Tr("最近交易"))' in PAY
+    and "ForEach(Array(entries.prefix(3)))" in PAY
+    and "selectedLedger = entry" in PAY
+    and "LazyVGrid(" not in PAY,
+    "the second payment page must use native grouped List controls for every real finance page",
 )
 require(
     "private var payOfficialConversationPreview" in CHATS
