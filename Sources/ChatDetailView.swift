@@ -9334,6 +9334,7 @@ struct ImageBubble: View {
     var pixel: CGSize? = nil
     let onTap: () -> Void
 
+    @Environment(\.colorScheme) private var scheme
     @State private var box: CGSize? = nil
 
     @State private var smallSticker = false
@@ -9394,8 +9395,25 @@ struct ImageBubble: View {
                     .stroke(Color.black.opacity(stickerLook ? 0 : 0.10),
                             lineWidth: 0.6)
             )
-            .shadow(color: stickerLook ? .clear : Color.black.opacity(0.16),
-                    radius: 7, x: 0, y: 3)
+            .saturation(stickerLook ? 1.025 : 1)
+            .contrast(stickerLook ? 1.025 : 1)
+            .compositingGroup()
+            .shadow(
+                color: Color.black.opacity(
+                    stickerLook ? (scheme == .dark ? 0.30 : 0.14) : 0.16
+                ),
+                radius: stickerLook ? 9 : 7,
+                x: 0,
+                y: stickerLook ? 5 : 3
+            )
+            .shadow(
+                color: stickerLook
+                    ? Color.black.opacity(scheme == .dark ? 0.16 : 0.08)
+                    : .clear,
+                radius: 2.5,
+                x: 0,
+                y: 1
+            )
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

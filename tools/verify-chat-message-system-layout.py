@@ -47,6 +47,15 @@ require(
     "image, multi-image and video message rendering must remain unchanged",
 )
 require(
+    ".saturation(stickerLook ? 1.025 : 1)" in CHAT
+    and ".contrast(stickerLook ? 1.025 : 1)" in CHAT
+    and CHAT.count(".compositingGroup()") >= 2
+    and "scheme == .dark ? 0.30 : 0.14" in CHAT
+    and "radius: stickerLook ? 9 : 7" in CHAT
+    and "radius: 2.5" in CHAT,
+    "transparent stickers must float with Apple-level contact and ambient depth",
+)
+require(
     "ImageBubble.thumb(box ?? CGSize(width: 150, height: 150))" in CHAT
     and "let normalized = ImageBubble.thumb(cached)" in CHAT
     and "ImageSizeCache.put(path, normalized)" in CHAT,
