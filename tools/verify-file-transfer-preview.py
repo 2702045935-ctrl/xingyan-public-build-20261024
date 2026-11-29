@@ -70,8 +70,9 @@ require(
     and "FileUploadProgressBar(progress: transfer.progress" in CHAT
     and "FileUploadUX.batchUploading" in EXTERNAL
     and "FileUploadProgressBar(progress: transferFraction" in EXTERNAL
+    and 'if fraction >= 0.97 { return Tr("正在确认…") }' in RULES
     and "服务器处理中" not in SENDING_FILE,
-    "all file upload surfaces must share one QQ-style progress and status system",
+    "all file upload surfaces must share one QQ-style progress system and show server confirmation",
 )
 require(
     "文件发送失败" not in AI_PAGE

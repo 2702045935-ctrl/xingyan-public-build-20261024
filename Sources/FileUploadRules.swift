@@ -11,6 +11,7 @@ enum FileUploadUX {
         let fraction = progress(value)
         if fraction <= 0 { return Tr("准备发送") }
         if fraction >= 0.999 { return Tr("发送中…") }
+        if fraction >= 0.97 { return Tr("正在确认…") }
         return Tr("上传中") + " \(Int(fraction * 100))%"
     }
 

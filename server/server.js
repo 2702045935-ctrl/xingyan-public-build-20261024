@@ -25285,9 +25285,11 @@ async function handleApi(req, res, pathname, query) {
     let name = uid('file') + '.' + ext;
     const outPath = path.join(UPLOAD_DIR, name);
     const MAX = 60 * 1024 * 1024;
-    const streamSealedVideo = ctype.indexOf('video/') === 0 && clientSaidCompressed;
-    const stagingPath = streamSealedVideo ? outPath + '.upload.tmp' : outPath;
-    const streamIV = streamSealedVideo ? crypto.randomBytes(16) : null;
+    /* Compressed videos, audio and arbitrary files can be encrypted while the
+       request is still streaming. Images stay plain until validation. */
+    const streamSealedUpload = clientSaidCompressed && ctype.indexOf('image/') !== 0;
+    const stagingPath = streamSealedUpload ? outPath + '.upload.tmp' : outPath;
+    const streamIV = streamSealedUpload ? crypto.randomBytes(16) : null;
     const streamCipher = streamIV
       ? crypto.createCipheriv('aes-256-ctr', uploadFileKey(name), streamIV)
       : null;
@@ -25323,7 +25325,7 @@ async function handleApi(req, res, pathname, query) {
         req.pipe(ws2);
       }
       });
-      if (streamSealedVideo) fs.renameSync(stagingPath, outPath);
+      if (streamSealedUpload) fs.renameSync(stagingPath, outPath);
     } catch (err) {
       try { ws2.destroy(); } catch (_) { }
       try { if (streamCipher) streamCipher.destroy(); } catch (_) { }
@@ -25402,8 +25404,9 @@ async function handleApi(req, res, pathname, query) {
         callTrace('聊天视频压缩失败，用原文件：' + String(err && err.message || err).slice(0, 120));
       }
     }
-    /* 已压缩视频在接收流里就完成加密；其余媒体仍需校验后再加密落盘。 */
-    if (!streamSealedVideo) sealUploadInPlace(name);
+    /* Compressed non-images are already sealed by the receive stream. Images
+       finish validation first and are sealed afterwards. */
+    if (!streamSealedUpload) sealUploadInPlace(name);
     try {
       const uploaded = fs.statSync(path.join(UPLOAD_DIR, name));
       if (!uploaded.isFile() || uploaded.size <= 20) {
