@@ -103,13 +103,13 @@
     },
     {
       "path": "Sources/NativeMomentFeed.swift",
-      "size": 20190,
-      "sha256": "aba471036f21352c4c3e9775e0fe0643b75e8f9c4364884cd3c73f8f5a4946f0"
+      "size": 20654,
+      "sha256": "d0e75a97c3cd36e6ff97306186e91744cbe9e684fe3b6c84dcdcc3db7e42db35"
     },
     {
       "path": "Sources/NativeMomentRowCell.swift",
-      "size": 61434,
-      "sha256": "5dcc7915c6d18d805bf4334121d994dbfae6152e18bae531b25ad5f3caa0984c"
+      "size": 61590,
+      "sha256": "e584860ae18c71a1d2471b61f280973029dfd9b40852dd2592b0b74fc5872d1b"
     }
   ]
 }

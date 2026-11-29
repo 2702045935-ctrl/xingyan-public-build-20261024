@@ -236,13 +236,15 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                 ) as? NativeMomentRowCell else {
                     return UITableViewCell()
                 }
-                cell.configure(
-                    item: item,
-                    actions: self.actions,
-                    stressText: item.isFirst ? self.stressText : nil,
-                    footerText: item.isLast ? self.footerText : nil,
-                    footerWaiting: item.isLast && self.footerWaiting
-                )
+                UIView.performWithoutAnimation {
+                    cell.configure(
+                        item: item,
+                        actions: self.actions,
+                        stressText: item.isFirst ? self.stressText : nil,
+                        footerText: item.isLast ? self.footerText : nil,
+                        footerWaiting: item.isLast && self.footerWaiting
+                    )
+                }
                 return cell
             }
             dataSource = source
@@ -494,6 +496,12 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         func tableView(_ tableView: UITableView,
                        willDisplay cell: UITableViewCell,
                        forRowAt indexPath: IndexPath) {
+            UIView.performWithoutAnimation {
+                cell.transform = .identity
+                cell.contentView.transform = .identity
+                cell.layer.removeAllAnimations()
+                cell.contentView.layer.removeAllAnimations()
+            }
             (cell as? NativeMomentRowCell)?.setPlaybackActive(true)
             if indexPath.row >= max(0, items.count - 24) {
                 requestNextPage()
@@ -503,6 +511,8 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         func tableView(_ tableView: UITableView,
                        didEndDisplaying cell: UITableViewCell,
                        forRowAt indexPath: IndexPath) {
+            cell.layer.removeAllAnimations()
+            cell.contentView.layer.removeAllAnimations()
             (cell as? NativeMomentRowCell)?.setPlaybackActive(false)
         }
     }
