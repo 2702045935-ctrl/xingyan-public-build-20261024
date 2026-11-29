@@ -141,10 +141,16 @@ def build_icon(
     star = star.resize((SIZE, SIZE), Image.Resampling.LANCZOS)
 
     shadow = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
-    shadow.paste((0, 45, 29, 92), (0, 0), star.getchannel("A"))
-    shadow = shadow.filter(ImageFilter.GaussianBlur(46))
-    shadow = ImageChops.offset(shadow, 6, 28)
+    shadow.paste((0, 39, 25, 108), (0, 0), star.getchannel("A"))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(58))
+    shadow = ImageChops.offset(shadow, 8, 36)
     background = Image.alpha_composite(background, shadow)
+
+    contact = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    contact.paste((0, 30, 20, 84), (0, 0), star.getchannel("A"))
+    contact = contact.filter(ImageFilter.GaussianBlur(18))
+    contact = ImageChops.offset(contact, 3, 15)
+    background = Image.alpha_composite(background, contact)
     background = Image.alpha_composite(background, star)
 
     # One soft clipped highlight keeps the star from looking like flat vector art.
@@ -182,7 +188,7 @@ def build_icon(
     return Image.alpha_composite(background, rim).convert("RGB")
 
 
-def build_liquid_layers() -> tuple[Image.Image, Image.Image, Image.Image]:
+def build_liquid_layers() -> tuple[Image.Image, Image.Image, Image.Image, Image.Image]:
     orbit = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     orbit_draw = ImageDraw.Draw(orbit)
     orbit_draw.ellipse(
@@ -215,6 +221,11 @@ def build_liquid_layers() -> tuple[Image.Image, Image.Image, Image.Image]:
     star.alpha_composite(star_fill)
     star = star.resize((SIZE, SIZE), Image.Resampling.LANCZOS)
 
+    shadow = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    shadow.paste((0, 28, 18, 132), (0, 0), star.getchannel("A"))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(52))
+    shadow = ImageChops.offset(shadow, 8, 34)
+
     accents = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     detail = ImageDraw.Draw(accents)
     detail.rounded_rectangle(
@@ -233,7 +244,7 @@ def build_liquid_layers() -> tuple[Image.Image, Image.Image, Image.Image]:
     def downsample(layer: Image.Image) -> Image.Image:
         return layer.resize((1024, 1024), Image.Resampling.LANCZOS)
 
-    return downsample(orbit), downsample(star), downsample(accents)
+    return downsample(orbit), downsample(shadow), downsample(star), downsample(accents)
 
 
 def main() -> None:
@@ -251,8 +262,9 @@ def main() -> None:
         optimize=True,
     )
 
-    orbit, star, accents = build_liquid_layers()
+    orbit, shadow, star, accents = build_liquid_layers()
     orbit.save(ROOT / "app-icon-liquid-orbit-1024.png", optimize=True)
+    shadow.save(ROOT / "app-icon-liquid-star-shadow-1024.png", optimize=True)
     star.save(ROOT / "app-icon-liquid-star-1024.png", optimize=True)
     accents.save(ROOT / "app-icon-liquid-accents-1024.png", optimize=True)
 

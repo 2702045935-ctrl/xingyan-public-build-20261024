@@ -39,6 +39,7 @@ require(
 )
 for name in (
     "app-icon-liquid-orbit-1024.png",
+    "app-icon-liquid-star-shadow-1024.png",
     "app-icon-liquid-star-1024.png",
     "app-icon-liquid-accents-1024.png",
 ):
@@ -70,10 +71,10 @@ with tempfile.TemporaryDirectory() as temp:
         "system specular lighting and depth shadow must stay enabled",
     )
     require(
-        len(group.get("layers", [])) == 3
+        len(group.get("layers", [])) == 4
         and manifest.get("fill-specializations", [])[0].get("appearance") == "dark"
         and manifest.get("fill-specializations", [])[1].get("appearance") == "tinted",
-        "orbit, star body, detail, dark and tinted variants must be packaged",
+        "orbit, floating star shadow, star body, detail, dark and tinted variants must be packaged",
     )
     for layer in group["layers"]:
         require(

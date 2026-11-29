@@ -45,8 +45,9 @@ def main() -> None:
 
     layers = [
         ("app-icon-liquid-orbit-1024.png", "01-orbit.png", "Orbit", True),
-        ("app-icon-liquid-star-1024.png", "02-star-body.png", "Star Body", True),
-        ("app-icon-liquid-accents-1024.png", "03-star-detail.png", "Star Detail", False),
+        ("app-icon-liquid-star-shadow-1024.png", "02-star-shadow.png", "Star Shadow", False),
+        ("app-icon-liquid-star-1024.png", "03-star-body.png", "Star Body", True),
+        ("app-icon-liquid-accents-1024.png", "04-star-detail.png", "Star Detail", False),
     ]
     icon_layers = []
     for source_name, asset_name, layer_name, glass in layers:
