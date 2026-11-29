@@ -84,7 +84,9 @@ require(
     "sender, text, time and receipts must be laid out inside one WhatsApp bubble",
 )
 require(
-    "Text(TimeFmt.bubble(message.createdAt))" in CHAT
+    "nativeMessageTime(message.createdAt)" in CHAT
+    and "Text(date, format: .dateTime.hour().minute())" in CHAT
+    and ".font(.system(.caption, design: .default, weight: .medium).monospacedDigit())" in CHAT
     and ".monospacedDigit()" in CHAT,
     "conversation timestamps must keep stable digits while messages arrive",
 )

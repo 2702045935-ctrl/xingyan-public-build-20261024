@@ -105,6 +105,7 @@ jobs:
           python3 tools/verify-chat-first-frame-stability.py
           python3 tools/verify-first-frame-appearance.py
           python3 tools/verify-chat-message-system-layout.py
+          python3 tools/verify-chat-native-time.py
           python3 tools/verify-chat-link-card.py
           python3 tools/verify-chat-feed-skeleton.py
           python3 tools/verify-chats-dark-surface.py
