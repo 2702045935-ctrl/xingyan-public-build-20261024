@@ -311,6 +311,9 @@ struct StarWorldSystemView: View {
             }
         }
         .tint(OrbitTheme.jadeDeep)
+        .onAppear {
+            seedCachedPreviews()
+        }
         .task {
             await loadPreviews()
         }
@@ -470,6 +473,43 @@ struct StarWorldSystemView: View {
             }
         }
         return ""
+    }
+
+    private func seedCachedPreviews() {
+        var next = remotePreview
+        var nextText = previewText
+        let apps = API.shared.cachedMiniApps()
+        let tracks = API.shared.cachedMusicTracks()
+
+        if let game = apps.first(where: {
+            $0.isGame && !($0.cover ?? "").isEmpty
+        }) {
+            next[.games] = game.cover
+            nextText[.games] = game.name
+        }
+        if let appItem = apps.first(where: {
+            !$0.isGame && !($0.cover ?? "").isEmpty
+        }) {
+            next[.miniApps] = appItem.cover
+            nextText[.miniApps] = appItem.name
+        }
+        if let track = tracks.first(where: {
+            !($0.cover ?? "").isEmpty
+        }) {
+            next[.music] = track.cover
+            nextText[.music] = track.title + " · " + track.artistText
+        }
+        if let product = mall.products.first(where: {
+            !($0.img ?? "").isEmpty
+        }) {
+            next[.shop] = product.img
+            nextText[.shop] = product.title
+        } else if let banner = mall.banners.first {
+            next[.shop] = banner
+        }
+
+        remotePreview = next
+        previewText = nextText
     }
 
     private func loadPreviews() async {

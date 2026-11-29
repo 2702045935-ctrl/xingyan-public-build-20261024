@@ -30,6 +30,9 @@ require(
     and "spinning: item == .music && musicPlayer.playing" in WORLD
     and ".linear(duration: 9)" in WORLD
     and ".repeatForever(autoreverses: false)" in WORLD
+    and "seedCachedPreviews()" in WORLD
+    and "API.shared.cachedMiniApps()" in WORLD
+    and "API.shared.cachedMusicTracks()" in WORLD
     and "$0.isGame && !($0.cover ?? \"\").isEmpty" in WORLD
     and "next[.live] = room.cover" in WORLD
     and "next[.news] = news.cover" in WORLD
