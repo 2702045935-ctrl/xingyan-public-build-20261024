@@ -375,6 +375,51 @@ private struct WeatherCloudBank: View {
     }
 }
 
+private struct WeatherCloudMovingLayer: View {
+    let width: CGFloat
+    let height: CGFloat
+    let fromX: CGFloat
+    let toX: CGFloat
+    let y: CGFloat
+    let light: Color
+    let middle: Color
+    let shadow: Color
+    let opacity: Double
+    let blur: CGFloat
+    var mirrored = false
+    var duration: Double = 36
+    var animated = true
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var moving = false
+
+    var body: some View {
+        WeatherCloudBank(
+            width: width,
+            height: height,
+            light: light,
+            middle: middle,
+            shadow: shadow,
+            opacity: opacity,
+            blur: blur,
+            mirrored: mirrored
+        )
+        .position(x: !animated || reduceMotion
+                  ? (fromX + toX) / 2
+                  : (moving ? toX : fromX),
+                  y: y)
+        .onAppear {
+            guard animated, !reduceMotion else { return }
+            withAnimation(
+                .easeInOut(duration: duration)
+                    .repeatForever(autoreverses: true)
+            ) {
+                moving = true
+            }
+        }
+    }
+}
+
 private struct WeatherSkySun: View {
     let phase: MallSkyPhase
     let time: Double
@@ -710,35 +755,43 @@ struct MallSkyBackground: View {
     private var phase: MallSkyPhase { look.phase }
 
     var body: some View {
-        TimelineView(.animation(
-            minimumInterval: lightweight ? 1.0 / 10.0 : 1.0 / 20.0,
-            paused: lightweight
-        )) { tl in
-            let t = tl.date.timeIntervalSinceReferenceDate
-            GeometryReader { geo in
-                let w = geo.size.width
-                let h = geo.size.height
-                ZStack {
-                    sky
-                    if phase.isNight {
-                        if !lightweight {
-                            nightAir(w: w, h: h, t: t)
+        GeometryReader { geo in
+            let w = geo.size.width
+            let h = geo.size.height
+            ZStack {
+                sky
+                if phase.isNight {
+                    moon(w: w, h: h, t: 0)
+                } else {
+                    orb(w: w, h: h, t: 0)
+                }
+                clouds(w: w, h: h)
+
+                if !lightweight && hasAnimatedWeather {
+                    TimelineView(.animation(minimumInterval: 1.0 / 20.0)) { tl in
+                        let t = tl.date.timeIntervalSinceReferenceDate
+                        ZStack {
+                            if phase.isNight {
+                                nightAir(w: w, h: h, t: t)
+                                stars(w: w, h: h, t: t)
+                                if look.isClear { shootingStar(w: w, h: h, t: t) }
+                            }
+                            if look.isThunder { thunderFlash(w: w, h: h, t: t) }
+                            if look.isFog || look.isOvercast { fog(w: w, h: h, t: t) }
+                            if look.isWet { rain(w: w, h: h, t: t) }
+                            if look.isSnow { snow(w: w, h: h, t: t) }
                         }
-                        stars(w: w, h: h, t: t)
-                        moon(w: w, h: h, t: t)
-                        if look.isClear { shootingStar(w: w, h: h, t: t) }
-                    } else {
-                        orb(w: w, h: h, t: t)
                     }
-                    clouds(w: w, h: h, t: t)
-                    if look.isThunder { thunderFlash(w: w, h: h, t: t) }
-                    if look.isFog || look.isOvercast { fog(w: w, h: h, t: t) }
-                    if look.isWet { rain(w: w, h: h, t: t) }
-                    if look.isSnow { snow(w: w, h: h, t: t) }
                 }
             }
-            .ignoresSafeArea()
+            .frame(width: w, height: h)
         }
+        .ignoresSafeArea()
+    }
+
+    private var hasAnimatedWeather: Bool {
+        phase.isNight || look.isFog || look.isOvercast || look.isWet
+            || look.isSnow || look.isThunder
     }
 
     private func wave(_ t: Double, period: Double, mid: Double, amp: Double) -> CGFloat {
@@ -1026,69 +1079,78 @@ struct MallSkyBackground: View {
         )
     }
 
-    @ViewBuilder private func clouds(w: CGFloat, h: CGFloat, t: Double) -> some View {
+    @ViewBuilder private func clouds(w: CGFloat, h: CGFloat) -> some View {
         let amt = look.overcastAmt
         let stormSpeed = look.isThunder ? 1.62 : (look.isRain ? 1.38 : 1.0)
-        let farX = wave(t * stormSpeed, period: 26, mid: 0.20, amp: 0.44)
-        let middleX = wave(t * stormSpeed, period: 19, mid: 0.68, amp: 0.34)
-        let mainX = wave(t * stormSpeed, period: 13, mid: 0.36, amp: 0.30)
-        let nearX = wave(t * stormSpeed, period: 9.5, mid: 0.62, amp: 0.34)
-        let verticalPulse = CGFloat(sin(t * (look.isThunder ? 0.22 : 0.13)) * 0.006)
         let palette = cloudPalette
 
         ZStack {
             if amt > 0.06 && (!lightweight || amt > 0.32) {
-                WeatherCloudBank(
+                WeatherCloudMovingLayer(
                     width: w * 0.58,
                     height: 34,
+                    fromX: -w * 0.08,
+                    toX: w * 0.52,
+                    y: h * 0.18,
                     light: palette.light.opacity(0.72),
                     middle: palette.middle.opacity(0.74),
                     shadow: palette.shadow,
                     opacity: 0.10 + amt * 0.26,
                     blur: 6.5,
-                    mirrored: true
+                    mirrored: true,
+                    duration: 58 / stormSpeed,
+                    animated: !lightweight
                 )
-                .position(x: w * farX, y: h * (0.18 + verticalPulse * 0.4))
             }
 
             if amt > 0.13 && (!lightweight || amt > 0.50) {
-                WeatherCloudBank(
+                WeatherCloudMovingLayer(
                     width: w * 0.50,
                     height: 42,
+                    fromX: w * 0.92,
+                    toX: w * 0.20,
+                    y: h * 0.32,
                     light: palette.light,
                     middle: palette.middle,
                     shadow: palette.shadow,
                     opacity: 0.14 + amt * 0.33,
-                    blur: 3.8
+                    blur: 3.8,
+                    duration: 44 / stormSpeed,
+                    animated: !lightweight
                 )
-                .position(x: w * middleX, y: h * (0.32 + verticalPulse))
             }
 
             if amt > 0.20 && !lightweight {
-                WeatherCloudBank(
+                WeatherCloudMovingLayer(
                     width: w * 0.66,
                     height: 61,
+                    fromX: w * 0.02,
+                    toX: w * 0.86,
+                    y: h * 0.49,
                     light: palette.light,
                     middle: palette.middle,
                     shadow: palette.shadow,
                     opacity: 0.18 + amt * 0.41,
                     blur: 1.45,
-                    mirrored: true
+                    mirrored: true,
+                    duration: 32 / stormSpeed
                 )
-                .position(x: w * mainX, y: h * (0.49 - verticalPulse * 0.7))
             }
 
             if amt > 0.26 && !lightweight {
-                WeatherCloudBank(
+                WeatherCloudMovingLayer(
                     width: w * 0.83,
                     height: 78,
+                    fromX: w * 0.92,
+                    toX: w * 0.12,
+                    y: h * 0.68,
                     light: palette.light,
                     middle: palette.middle,
                     shadow: palette.shadow,
                     opacity: 0.18 + amt * 0.40,
-                    blur: 0.65
+                    blur: 0.65,
+                    duration: 24 / stormSpeed
                 )
-                .position(x: w * nearX, y: h * (0.68 + verticalPulse * 0.5))
             }
         }
         .allowsHitTesting(false)

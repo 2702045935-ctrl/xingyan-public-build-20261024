@@ -118,7 +118,10 @@ require(
 )
 require(
     "lightweight: true" in CHATS
-    and "paused: lightweight" in (
+    and "if !lightweight && hasAnimatedWeather" in (
+        ROOT / "Sources" / "MallFloor.swift"
+    ).read_text(encoding="utf-8")
+    and "animated: !lightweight" in (
         ROOT / "Sources" / "MallFloor.swift"
     ).read_text(encoding="utf-8"),
     "the conversation pull-down weather scene must stay static and lightweight",
