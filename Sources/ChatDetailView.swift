@@ -519,10 +519,10 @@ private struct ChatFrostedEdgeMask: View {
                         LinearGradient(
                             stops: edge == .top
                                 ? [
-                                    .init(color: base.opacity(0.90), location: 0),
-                                    .init(color: base.opacity(0.84), location: 0.56),
-                                    .init(color: base.opacity(0.56), location: 0.79),
-                                    .init(color: base.opacity(0.18), location: 0.93),
+                                    .init(color: base.opacity(0.56), location: 0),
+                                    .init(color: base.opacity(0.46), location: 0.56),
+                                    .init(color: base.opacity(0.22), location: 0.79),
+                                    .init(color: base.opacity(0.06), location: 0.93),
                                     .init(color: .clear, location: 1)
                                 ]
                                 : [

@@ -200,7 +200,20 @@ struct NativeTopGlassMask: View {
                     if !reduceTransparency {
                         NativeFrostedHeaderMaterial()
                     }
-                    base.opacity(reduceTransparency ? 1 : 0.90)
+                    if reduceTransparency {
+                        base
+                    } else {
+                        LinearGradient(
+                            stops: [
+                                .init(color: base.opacity(0.58), location: 0),
+                                .init(color: base.opacity(0.48), location: 0.50),
+                                .init(color: base.opacity(0.20), location: 0.80),
+                                .init(color: .clear, location: 1)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    }
                 }
             }
         }

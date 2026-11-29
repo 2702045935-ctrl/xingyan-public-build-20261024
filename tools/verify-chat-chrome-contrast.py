@@ -21,7 +21,9 @@ require(
     and ".systemThinMaterialLight" in CHAT
     and "private struct ChatFrostedEdgeMask" in CHAT
     and "let base: Color" in CHAT
-    and "base.opacity(0.90)" in CHAT
+    and "base.opacity(0.56)" in CHAT
+    and "base.opacity(0.46)" in CHAT
+    and "base.opacity(0.22)" in CHAT
     and "base.opacity(0.94)" in CHAT
     and "ChatFrostedEdgeMask(edge: .top, base: chatTopMaskBase)" in CHAT
     and "ChatFrostedEdgeMask(edge: .bottom, base: chatBottomMaskBase)" not in CHAT
@@ -30,7 +32,7 @@ require(
     and "ChatTopGlassBackdrop" not in CHAT
     and "ChatImmersiveEdgeMask" not in CHAT
     and "ChatMaterialGrainOverlay()" not in CHAT,
-    "chat must restore the original frosted header with no bottom mask",
+    "chat must keep the original frosted header with visible text transmission",
 )
 require(
     "shape: AnyShape(composerBarShape)" in CHAT
