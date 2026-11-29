@@ -87,9 +87,11 @@ require(
     "contacts, settings, world, search, mall and share must share the same surface system",
 )
 require(
-    "NativeGlassHeaderMaterial(forcedDark: scheme == .dark)" in SIDEBAR
-    and "Color.white.opacity(scheme == .dark ? 0.08 : 0.22)" not in SIDEBAR,
-    "sidebar must use the shared opaque surface without top specular light",
+    "private struct AccountSidebarFlowLight" in SIDEBAR
+    and "NativeMediaGlassSurface(" in SIDEBAR
+    and "Color.white.opacity(scheme == .dark ? 0.055 : 0.14)" in SIDEBAR
+    and ".blendMode(.screen)" in SIDEBAR,
+    "sidebar must use native glass with one restrained flowing specular pass",
 )
 require(
     "Color.clear\n                        .frame(height: L.safeTop + chatsHeaderH + chatsSearchH)"
