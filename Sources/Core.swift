@@ -2844,7 +2844,7 @@ struct ZoomableRemoteImage: View {
         }
         .task(id: path) {
             originalImage = nil
-            let data = await Task.detached(priority: .userInitiated) {
+            let data = await Task.detached(priority: .userInitiated) { () -> Data? in
                 if let local = LocalStore.read(path), !local.isEmpty {
                     return local
                 }

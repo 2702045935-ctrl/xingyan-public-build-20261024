@@ -3153,7 +3153,7 @@ struct MomentsView: View {
         self.visibleTo = Set(visibleTo)
         self.hiddenFrom = Set(hiddenFrom)
         draftLocation = location
-        self.remindIds = remindIds
+        self.remindIds = Set(remindIds)
         publishRequestId = requestId
         uploading = false
         posting = true
@@ -3190,7 +3190,7 @@ struct MomentsView: View {
         let postingVisibleTo = Array(visibleTo)
         let postingHiddenFrom = Array(hiddenFrom)
         let postingLocation = draftLocation
-        let postingRemindIds = remindIds
+        let postingRemindIds = Array(remindIds)
         let optimisticID = "local-moment-\(requestId)"
         let optimistic = optimisticMoment(
             id: optimisticID,
@@ -3437,7 +3437,7 @@ struct MomentsView: View {
 
     private func remindFriends(ids: [String]? = nil,
                                content: String? = nil) async {
-        let recipients = ids ?? remindIds
+        let recipients = ids ?? Array(remindIds)
         guard !recipients.isEmpty else { return }
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         let body = content ?? text
