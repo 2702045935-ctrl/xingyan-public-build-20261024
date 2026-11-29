@@ -117,8 +117,6 @@ enum AppInfo {
 
     static let deviceOs: String = "iOS " + UIDevice.current.systemVersion
 
-    static var isIPhoneAir: Bool { deviceMachine == "iPhone18,4" }
-
     static let deviceKind: String = {
         switch UIDevice.current.userInterfaceIdiom {
         case .pad: return "tablet"

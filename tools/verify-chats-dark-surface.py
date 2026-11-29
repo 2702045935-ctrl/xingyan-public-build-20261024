@@ -16,13 +16,13 @@ def require(condition: bool, message: str) -> None:
 require(
     "chatsIsDark\n            ? C.pageBg\n            : UIConfig.fixedLight(\"chatsPageBg\", 0xF2F4F1)" in CHATS
     and "chatsIsDark\n            ? C.chatRowBg" in CHATS
-    and "let airDark = isDark && AppInfo.isIPhoneAir" in CHATS
-    and "let rowBg = airDark" in CHATS,
+    and "let rowBg = isDark ? UIColor(C.chatRowBg) : UIColor(hex: 0xFAFBF9)" in CHATS
+    and "AppInfo.isIPhoneAir" not in CHATS,
     "chat canvas must resolve explicit dark and light surfaces without environment delay",
 )
 require(
     "showsDivider: true" in CHATS
-    and "dividerColor: isDark\n                ? (airDark ? UIColor(hex: 0x2C2C2E) : UIColor(C.hairline))" in CHATS
+    and "dividerColor: isDark\n                ? UIColor(C.hairline)" in CHATS
     and ".fill(ChatListVisual.rule)" in CHATS
     and ".fill(isDark ? Color.clear : ChatListVisual.rule)" not in CHATS
     and "dividerLeading: CGFloat = 77" in ROW,
@@ -44,7 +44,7 @@ require(
     and "titleLabel.text = nil" in ROW
     and "foreground.layer.isOpaque = opaque" in ROW
     and "contentView.isOpaque = true" in ROW
-    and "rowGradient.colors = [top.cgColor, bottom.cgColor]" in ROW,
+    and "rowGradient" not in ROW,
     "reused native rows must clear old text and render on an opaque surface",
 )
 require(
