@@ -73,11 +73,19 @@ require(
     "upload bytes may report at most 97% until the server confirms success",
 )
 require(
-    "let value = min(0.97, max(0, p) * 0.97)" in FEED
+    "let value = min(0.97, max(0, p))" in FEED
     and 'Tr("服务器确认中…")' in FEED
     and "uploadProgress = 1\n"
         "            pendingVideoPath = url" in FEED,
     "feed video uploads must distinguish network completion from server confirmation",
+)
+require(
+    "const streamSealedVideo = ctype.indexOf('video/') === 0 && clientSaidCompressed" in SERVER
+    and "req.pipe(streamCipher).pipe(ws2)" in SERVER
+    and "if (streamSealedVideo) fs.renameSync(stagingPath, outPath)" in SERVER
+    and "if (uploadIsSealed(file)) return fs.statSync(file).size" in SERVER
+    and "if (!streamSealedVideo) sealUploadInPlace(name)" in SERVER,
+    "compressed-video bytes must be encrypted while streaming instead of copied after upload",
 )
 require(
     "python3 tools/verify-upload-fallback.py" in WORKFLOW,

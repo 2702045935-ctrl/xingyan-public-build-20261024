@@ -5723,6 +5723,7 @@ function saveUploadPlain(plainBuf, ext) {
 function sealUploadInPlace(name) {
   const file = path.join(UPLOAD_DIR, name);
   try {
+    if (uploadIsSealed(file)) return fs.statSync(file).size;
     const raw = fs.readFileSync(file);
     if (raw.length >= 20 && raw.subarray(0, 4).equals(UPLOAD_MAGIC)) return raw.length;
     fs.writeFileSync(file + '.tmp', sealUploadBuffer(name, raw));
@@ -25107,8 +25108,14 @@ async function handleApi(req, res, pathname, query) {
     let name = uid('file') + '.' + ext;
     const outPath = path.join(UPLOAD_DIR, name);
     const MAX = 60 * 1024 * 1024;
+    const streamSealedVideo = ctype.indexOf('video/') === 0 && clientSaidCompressed;
+    const stagingPath = streamSealedVideo ? outPath + '.upload.tmp' : outPath;
+    const streamIV = streamSealedVideo ? crypto.randomBytes(16) : null;
+    const streamCipher = streamIV
+      ? crypto.createCipheriv('aes-256-ctr', uploadFileKey(name), streamIV)
+      : null;
     let size = 0, tooBig = false;
-    const ws2 = fs.createWriteStream(outPath);
+    const ws2 = fs.createWriteStream(stagingPath);
     try {
       await new Promise((resolve, reject) => {
       let done = false;
@@ -25123,22 +25130,40 @@ async function handleApi(req, res, pathname, query) {
         if (size > MAX) {
           tooBig = true;
           try { ws2.destroy(); } catch (err) { }
+          try { if (streamCipher) streamCipher.destroy(); } catch (err) { }
           req.destroy();
           finish();
         }
       });
       req.on('error', finish);
+      if (streamCipher) streamCipher.on('error', finish);
       ws2.on('error', finish);
       ws2.on('finish', () => finish());
-      req.pipe(ws2);
+      if (streamCipher) {
+        ws2.write(Buffer.concat([UPLOAD_MAGIC, streamIV]));
+        req.pipe(streamCipher).pipe(ws2);
+      } else {
+        req.pipe(ws2);
+      }
       });
+      if (streamSealedVideo) fs.renameSync(stagingPath, outPath);
     } catch (err) {
       try { ws2.destroy(); } catch (_) { }
+      try { if (streamCipher) streamCipher.destroy(); } catch (_) { }
+      try { fs.unlinkSync(stagingPath); } catch (_) { }
       try { fs.unlinkSync(outPath); } catch (_) { }
       return fail(res, 422, '文件上传中断，请重试');
     }
-    if (tooBig) { try { fs.unlinkSync(outPath); } catch (err) { } return fail(res, 413, '文件超过 60MB'); }
-    if (!size) { try { fs.unlinkSync(outPath); } catch (err) { } return fail(res, 422, '没有收到文件'); }
+    if (tooBig) {
+      try { fs.unlinkSync(stagingPath); } catch (err) { }
+      try { fs.unlinkSync(outPath); } catch (err) { }
+      return fail(res, 413, '文件超过 60MB');
+    }
+    if (!size) {
+      try { fs.unlinkSync(stagingPath); } catch (err) { }
+      try { fs.unlinkSync(outPath); } catch (err) { }
+      return fail(res, 422, '没有收到文件');
+    }
     /* 这个口原来是"写进去就不管了"：图片炸弹能从这里溜进来。
        现在图片一律过一遍尺寸体检：超限直接拒，大图自动缩小。 */
     if (ctype.indexOf('image/') === 0) {
@@ -25200,8 +25225,8 @@ async function handleApi(req, res, pathname, query) {
         callTrace('聊天视频压缩失败，用原文件：' + String(err && err.message || err).slice(0, 120));
       }
     }
-    /* 上传目录里的东西一律加密落盘（以前这个口是直接写明文，重启才补加密） */
-    sealUploadInPlace(name);
+    /* 已压缩视频在接收流里就完成加密；其余媒体仍需校验后再加密落盘。 */
+    if (!streamSealedVideo) sealUploadInPlace(name);
     try {
       const uploaded = fs.statSync(path.join(UPLOAD_DIR, name));
       if (!uploaded.isFile() || uploaded.size <= 20) {

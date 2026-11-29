@@ -1276,7 +1276,7 @@ struct ChannelsView: View {
             let url = try await API.shared.uploadBinaryFile(upFile, mime: "video/mp4", skipTranscode: true) { p in
                 DispatchQueue.main.async {
                     if uploadJobID == job {
-                        let value = min(0.97, max(0, p) * 0.97)
+                        let value = min(0.97, max(0, p))
                         uploadProgress = value
                         uploadStage = p >= 0.97
                             ? Tr("服务器确认中…")
