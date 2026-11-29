@@ -4,6 +4,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SEARCH = (ROOT / "Sources" / "SearchAllView.swift").read_text(encoding="utf-8")
+MORE = (ROOT / "Sources" / "MorePages.swift").read_text(encoding="utf-8")
+CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -36,6 +38,15 @@ require(
     "private func openMessage(_ hit: SearchAllData.ChatHit)" in SEARCH
     and "ChatSearchJump.request(chatId: hit.chatId" in SEARCH,
     "message search results must jump to the matched message",
+)
+require(
+    "private static var pending: Target?" in MORE
+    and "static func consume(chatId: String) -> Target?" in MORE
+    and "ChatSearchJump.consume(chatId: chat.id)" in CHAT
+    and "handleSearchJump(target)" in CHAT
+    and "deadline: .now() + 0.42" not in SEARCH
+    and "deadline: .now() + 0.32" not in MORE,
+    "search-to-message jumps must be consumed on the destination frame without timed waits",
 )
 require(
     "(\"moments\", \"生活圈\")" in SEARCH,

@@ -430,11 +430,9 @@ struct SearchAllView: View {
             return
         }
         app.openChatViaList(c)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.42) {
-            ChatSearchJump.request(chatId: hit.chatId,
-                                   messageId: hit.messageId,
-                                   seq: nil)
-        }
+        ChatSearchJump.request(chatId: hit.chatId,
+                               messageId: hit.messageId,
+                               seq: nil)
     }
 
     private func runSearch() {

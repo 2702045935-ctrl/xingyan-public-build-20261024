@@ -123,7 +123,16 @@ private struct ChatSearchCategoryItem {
 enum ChatSearchJump {
     static let didRequest = Notification.Name("CHRISChatSearchJump")
 
+    struct Target {
+        let chatId: String
+        let messageId: String
+        let seq: Int?
+    }
+
+    private static var pending: Target?
+
     static func request(chatId: String, messageId: String, seq: Int?) {
+        pending = Target(chatId: chatId, messageId: messageId, seq: seq)
         var info: [String: Any] = [
             "chatId": chatId,
             "messageId": messageId
@@ -132,12 +141,26 @@ enum ChatSearchJump {
         NotificationCenter.default.post(name: didRequest, object: nil, userInfo: info)
     }
 
-    static func destination(from note: Notification) -> (chatId: String, messageId: String, seq: Int?)? {
+    static func consume(chatId: String) -> Target? {
+        guard let pending, pending.chatId == chatId else { return nil }
+        Self.pending = nil
+        return pending
+    }
+
+    static func destination(from note: Notification) -> Target? {
         guard let info = note.userInfo,
               let chatId = info["chatId"] as? String,
               let messageId = info["messageId"] as? String,
               !chatId.isEmpty, !messageId.isEmpty else { return nil }
-        return (chatId, messageId, info["seq"] as? Int)
+        if let pending,
+           pending.chatId == chatId,
+           pending.messageId == messageId {
+            Self.pending = nil
+            return pending
+        }
+        return Target(chatId: chatId,
+                      messageId: messageId,
+                      seq: info["seq"] as? Int)
     }
 }
 
@@ -532,9 +555,7 @@ struct ChatSearchView: View {
         let messageId = message.id
         let seq = message.seq
         dismiss()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.32) {
-            ChatSearchJump.request(chatId: chatId, messageId: messageId, seq: seq)
-        }
+        ChatSearchJump.request(chatId: chatId, messageId: messageId, seq: seq)
     }
 
     private func avatarFor(_ m: FoundMessage) -> String {

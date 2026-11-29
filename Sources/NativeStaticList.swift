@@ -590,9 +590,18 @@ where Item.ID: Hashable {
             let measured = collection?.bounds.width ?? 0
             let width = measured > 1 ? measured : UIScreen.main.bounds.width
             guard width > 1 else { return }
+            let started = CFAbsoluteTimeGetCurrent()
+            var measuredCount = 0
             for id in ids where heights[id] == nil {
                 guard let item = lookup[id] else { continue }
                 heights[id] = measuredHeight(item, width: width)
+                measuredCount += 1
+            }
+            let elapsed = CFAbsoluteTimeGetCurrent() - started
+            if measuredCount > 0, elapsed > 0.012 {
+                ChatScrollDiag.shared.note(
+                    "行高预测量 \(measuredCount) 行 \(Int(elapsed * 1_000))ms"
+                )
             }
         }
 

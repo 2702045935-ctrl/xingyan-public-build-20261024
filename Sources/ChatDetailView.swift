@@ -2665,11 +2665,7 @@ struct ChatDetailView: View {
         .onReceive(NotificationCenter.default.publisher(for: ChatSearchJump.didRequest)) { note in
             guard let target = ChatSearchJump.destination(from: note),
                   target.chatId == chat.id else { return }
-            showSearch = false
-            Task { @MainActor in
-                try? await Task.sleep(nanoseconds: 350_000_000)
-                jumpToMessage(target.messageId, seq: target.seq)
-            }
+            handleSearchJump(target)
         }
         .onReceive(NotificationCenter.default.publisher(for: .chrisChatCleared)) { note in
             guard let chatId = note.object as? String, chatId == chat.id else { return }
@@ -3078,6 +3074,9 @@ struct ChatDetailView: View {
             if atBottomNow { nativeMessageController.scrollToBottom(animated: false) }
         }
         .onAppear {
+            if let target = ChatSearchJump.consume(chatId: chat.id) {
+                handleSearchJump(target)
+            }
             backfillVoiceText()
             wasAtBottom = true
             atBottom = true
@@ -3311,6 +3310,15 @@ struct ChatDetailView: View {
         guard Date().timeIntervalSince(lastOlderLoad) > 0.08 else { return }
         lastOlderLoad = Date()
         Task { await loadOlder() }
+    }
+
+    private func handleSearchJump(_ target: ChatSearchJump.Target) {
+        showSearch = false
+        Task { @MainActor in
+            await Task.yield()
+            guard !Task.isCancelled else { return }
+            jumpToMessage(target.messageId, seq: target.seq)
+        }
     }
 
     private func handleRealtimeEvent(_ ev: PushEvent) {
