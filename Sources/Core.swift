@@ -932,6 +932,33 @@ final class ImageStore {
 
     private let memoryCap = 96 * 1024 * 1024
     private let lock = NSLock()
+    private var memoryObserver: NSObjectProtocol?
+
+    private init() {
+        memoryObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.didReceiveMemoryWarningNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.trimForMemoryPressure()
+        }
+    }
+
+    deinit {
+        if let memoryObserver {
+            NotificationCenter.default.removeObserver(memoryObserver)
+        }
+    }
+
+    private func imageCost(_ image: UIImage) -> Int {
+        if let cg = image.cgImage {
+            return max(1, cg.bytesPerRow * cg.height)
+        }
+        let width = image.size.width * image.scale
+        let height = image.size.height * image.scale
+        return max(1, Int(width * height * 4))
+    }
+
     func get(_ key: String) -> UIImage? {
         lock.lock(); defer { lock.unlock() }
         return avatarCache[key] ?? cache[key]
@@ -983,11 +1010,11 @@ final class ImageStore {
         lock.lock(); defer { lock.unlock() }
         if cache[key] != nil { return }
         cache[key] = img
-        bytes += Int(img.size.width * img.size.height * 4)
+        bytes += imageCost(img)
 
         while bytes > memoryCap, cache.count > 8 {
             let first = cache.keys.first!
-            if let old = cache[first] { bytes -= Int(old.size.width * old.size.height * 4) }
+            if let old = cache[first] { bytes -= imageCost(old) }
             cache.removeValue(forKey: first)
         }
     }
@@ -997,13 +1024,29 @@ final class ImageStore {
         lock.lock(); defer { lock.unlock() }
         if avatarCache[key] != nil { return }
         avatarCache[key] = img
-        avatarBytes += Int(img.size.width * img.size.height * 4)
+        avatarBytes += imageCost(img)
         while avatarBytes > 48 * 1024 * 1024, avatarCache.count > 24 {
             let first = avatarCache.keys.first!
             if let old = avatarCache.removeValue(forKey: first) {
-                avatarBytes -= Int(old.size.width * old.size.height * 4)
+                avatarBytes -= imageCost(old)
             }
         }
+    }
+
+    /// Retina 图片必须按解码后的 backing store 计费。收到系统内存警告时
+    /// 优先释放普通图片，保留一小部分头像，避免所有页面同时重新解码。
+    func trimForMemoryPressure() {
+        lock.lock()
+        cache.removeAll(keepingCapacity: false)
+        bytes = 0
+        while avatarBytes > 24 * 1024 * 1024, avatarCache.count > 16 {
+            let first = avatarCache.keys.first!
+            if let old = avatarCache.removeValue(forKey: first) {
+                avatarBytes -= imageCost(old)
+            }
+        }
+        lock.unlock()
+        URLCache.shared.removeAllCachedResponses()
     }
 
     /// Warm the first screen of avatars from the existing disk cache before

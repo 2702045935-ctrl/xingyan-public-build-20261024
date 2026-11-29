@@ -109,6 +109,7 @@ struct ChannelsView: View {
     @Environment(\.dismiss) private var dismiss
 
     var embedded = false
+    var active = true
     var startingItems: [FeedItem]? = nil
     var startingItemID: String? = nil
 
@@ -290,23 +291,27 @@ struct ChannelsView: View {
         }
         .task {
             await load()
-            PlayerPool.shared.focus(items: items, index: index)
+            if active { PlayerPool.shared.focus(items: items, index: index) }
         }
 
         .onChange(of: index) { i in
-            PlayerPool.shared.focus(items: items, index: i)
+            if active { PlayerPool.shared.focus(items: items, index: i) }
             if i >= items.count - 2 { Task { await loadMore() } }
         }
 
         .onAppear {
-            let s = AVAudioSession.sharedInstance()
-            try? s.setCategory(.playback, mode: .moviePlayback, options: [.mixWithOthers])
-            try? s.setActive(true)
+            if active { activatePlaybackSession() }
+        }
+        .onChange(of: active) { on in
+            if on {
+                activatePlaybackSession()
+                PlayerPool.shared.focus(items: items, index: index)
+            } else {
+                suspendPlaybackSession(release: true)
+            }
         }
         .onDisappear {
-            VideoKernelTelemetry.shared.finishAll()
-            PlayerPool.shared.suspend()
-            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            suspendPlaybackSession()
         }
     }
 
@@ -315,8 +320,8 @@ struct ChannelsView: View {
             ForEach(items.indices, id: \.self) { i in
                 let item = items[i]
                 FeedCell(item: item,
-                         active: i == index,
-                         preload: i == index + 1,
+                         active: active && i == index,
+                         preload: active && i == index + 1,
                          style: style,
                          flags: flags,
                          onLike: { toggleLike(item) },
@@ -341,6 +346,22 @@ struct ChannelsView: View {
                     .id(i)
             }
         }
+    }
+
+    private func activatePlaybackSession() {
+        let s = AVAudioSession.sharedInstance()
+        try? s.setCategory(.playback, mode: .moviePlayback, options: [.mixWithOthers])
+        try? s.setActive(true)
+    }
+
+    private func suspendPlaybackSession(release: Bool = false) {
+        VideoKernelTelemetry.shared.finishAll()
+        if release {
+            PlayerPool.shared.releaseAll()
+        } else {
+            PlayerPool.shared.suspend()
+        }
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
     private var topBar: some View {

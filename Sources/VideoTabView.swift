@@ -4,7 +4,9 @@ import SwiftUI
 /// the same reel implementation. Embedded mode keeps the app tab bar visible;
 /// presentation mode keeps the back affordance and hides the tab bar.
 struct VideoTabView: View {
+    var active: Bool = true
+
     var body: some View {
-        ChannelsView(embedded: true)
+        ChannelsView(embedded: true, active: active)
     }
 }

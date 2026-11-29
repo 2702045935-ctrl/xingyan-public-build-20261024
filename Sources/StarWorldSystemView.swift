@@ -219,6 +219,7 @@ private enum StarWorldRoute: String, Identifiable, Hashable {
 
 struct StarWorldSystemView: View {
     var embedded = true
+    var active = true
 
     @EnvironmentObject private var app: AppState
     @Environment(\.dismiss) private var dismiss
@@ -311,7 +312,7 @@ struct StarWorldSystemView: View {
         }
         .tint(OrbitTheme.jadeDeep)
         .overlay(alignment: .trailing) {
-            if musicPlayer.playing {
+            if active && musicPlayer.playing {
                 StarWorldLiquidIcon(
                     symbol: StarWorldRoute.music.symbol,
                     tint: StarWorldRoute.music.tint,
@@ -347,8 +348,8 @@ struct StarWorldSystemView: View {
         .onAppear {
             seedCachedPreviews()
         }
-        .task {
-            await loadPreviews()
+        .task(id: active) {
+            if active { await loadPreviews() }
         }
     }
 

@@ -75,7 +75,11 @@ struct MainTabView: View {
                 .statusBarHidden(false)
 
                 Group {
-                    if mountedTabs.contains(2) { VideoTabView() } else { Color.clear }
+                    if mountedTabs.contains(2) {
+                        VideoTabView(active: tab == 2)
+                    } else {
+                        Color.clear
+                    }
                 }
                 .opacity(tab == 2 ? 1 : 0)
                 .allowsHitTesting(tab == 2)
@@ -85,7 +89,7 @@ struct MainTabView: View {
 
                 Group {
                     if mountedTabs.contains(3) {
-                        StarWorldSystemView(embedded: true)
+                        StarWorldSystemView(embedded: true, active: tab == 3)
                     } else {
                         Color.clear
                     }

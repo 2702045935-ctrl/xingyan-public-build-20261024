@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+MAIN = (ROOT / "Sources" / "MainTab.swift").read_text(encoding="utf-8")
+VIDEO_TAB = (ROOT / "Sources" / "VideoTabView.swift").read_text(encoding="utf-8")
+FEED = (ROOT / "Sources" / "FeedView.swift").read_text(encoding="utf-8")
+WORLD = (ROOT / "Sources" / "StarWorldSystemView.swift").read_text(encoding="utf-8")
+CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
+WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
+    encoding="utf-8"
+)
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise SystemExit("tab background-load verification failed: " + message)
+
+
+require(
+    "VideoTabView(active: tab == 2)" in MAIN
+    and "StarWorldSystemView(embedded: true, active: tab == 3)" in MAIN,
+    "inactive bottom tabs must receive an explicit active state",
+)
+require(
+    "var active: Bool = true" in VIDEO_TAB
+    and "ChannelsView(embedded: true, active: active)" in VIDEO_TAB
+    and "var active = true" in FEED
+    and "active: active && i == index" in FEED
+    and "preload: active && i == index + 1" in FEED,
+    "the video tab must deactivate playback, observers and preload while hidden",
+)
+require(
+    ".onChange(of: active) { on in" in FEED
+    and "PlayerPool.shared.releaseAll()" in FEED
+    and "setActive(false, options: .notifyOthersOnDeactivation)" in FEED,
+    "leaving the video tab must release decoders and deactivate audio",
+)
+require(
+    "var active = true" in WORLD
+    and "if active && musicPlayer.playing" in WORLD
+    and ".task(id: active)" in WORLD,
+    "hidden world-tab animations and preview refreshes must stop",
+)
+require(
+    "cg.bytesPerRow * cg.height" in CORE
+    and "didReceiveMemoryWarningNotification" in CORE
+    and "func trimForMemoryPressure()" in CORE
+    and "cache.removeAll(keepingCapacity: false)" in CORE,
+    "image caching must account for decoded Retina pixels and trim on memory pressure",
+)
+require(
+    "python3 tools/verify-tab-background-load.py" in WORKFLOW,
+    "background tab-load regression must run in the iOS gate",
+)
+
+print("tab-background-load: passed")
