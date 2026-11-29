@@ -10239,11 +10239,13 @@ function checkCaptcha(id, answer) {
 function callSend(userId, payload) {
   const sent = sendToLocal(userId, payload);
   const ports = onlineShardPorts(userId);
-  /* 通话事件只发到对端当前在线的那一片，避免 PCM 帧被无意义地广播到
-     全部聊天分片。presence 还没同步到时才退回广播，宁可多一次，不能丢。 */
-  if (ports.length) relayToShardPorts(userId, payload, ports);
-  else relayToShardPeers(userId, payload);
-  return sent;
+  if (sent > 0 || !ports.length) return sent > 0;
+  /* 一对一通话只投递到对端当前所在的一个分片。没有在线分片就是离线，
+     交给 pending call / APNs 恢复；绝不能把通话状态广播到所有分片。 */
+  const ownerPort = routeOwnerPort('user', userId);
+  const targetPort = ports.indexOf(ownerPort) >= 0 ? ownerPort : ports[0];
+  relayToShardPorts(userId, payload, [targetPort]);
+  return true;
 }
 
 async function publishReadCursor(chat, user, seq) {
