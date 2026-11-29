@@ -55,7 +55,8 @@ require(
     and "pendingRequestId" in WALLET
     and "requestId: pendingRequestId" in WALLET
     and "requestId: groupCreateRequestId" in PROFILE
-    and "requestId: publishRequestId" in DISCOVER
+    and "let requestId = publishRequestId" in DISCOVER
+    and "requestId: requestId" in DISCOVER
     and "alreadyCreated: true" in SERVER
     and "alreadyRequested: true" in SERVER
     and "alreadyAccepted: true" in SERVER,
