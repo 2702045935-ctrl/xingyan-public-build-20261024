@@ -10888,6 +10888,10 @@ function handleClientMessage(user, socket, raw) {
       if (call.to !== user.id) return;
       if (call.state === 'active') {
         callTrace('accept-duplicate ' + user.id + ' callId=' + callId);
+        callSend(user, {
+          type: 'call', action: 'accepted', callId, media: call.media || 'audio',
+          peerId: peer, confirmed: true, duplicate: true
+        });
         return;
       }
       call.acceptedAt = call.acceptedAt || Date.now();
@@ -10896,7 +10900,12 @@ function handleClientMessage(user, socket, raw) {
       call.state = 'active';
       call.startedAt = Date.now();
       if (call.timer) { clearTimeout(call.timer); call.timer = null; }
-      callSend(peer, { type: 'call', action: 'accepted', callId, media: call.media || 'audio', peerId: user.id });
+      const accepted = {
+        type: 'call', action: 'accepted', callId, media: call.media || 'audio',
+        peerId: user.id, confirmed: true
+      };
+      callSend(peer, accepted);
+      callSend(user, Object.assign({}, accepted, { peerId: peer, echoed: true }));
       if (msg.sdp) callSend(call.from, { type: 'call', action: 'sdp', callId, peerId: user.id, sdp: msg.sdp });
       return;
     }
@@ -10966,9 +10975,10 @@ function handleClientMessage(user, socket, raw) {
         call.startedAt = Date.now();
         if (call.timer) { clearTimeout(call.timer); call.timer = null; }
         callTrace('被叫开始推语音帧，视为已接听 ' + callId + '（老客户端不发 accept）');
-        callSend(call.from, {
-          type: 'call', action: 'accepted', callId, media: call.media || 'audio', peerId: user.id
-        });
+        [call.from, call.to].forEach((id) => callSend(id, {
+          type: 'call', action: 'accepted', callId, media: call.media || 'audio',
+          peerId: id === call.from ? call.to : call.from, confirmed: true
+        }));
       }
       if (call.state !== 'active') return;
       const data = typeof msg.data === 'string' ? msg.data : '';

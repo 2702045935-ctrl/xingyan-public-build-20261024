@@ -115,5 +115,12 @@ require(
     and "guard ready else" in CALL_CENTER,
     "duplicate call invites must be idempotent and failed signalling must terminate visibly",
 )
+require(
+    'sendCall(["action": "accept"])' in CALL_CENTER
+    and "phase = .connecting\n                tip = \"正在接通…\"" in CALL_CENTER
+    and "callSend(user, Object.assign({}, accepted, { peerId: peer, echoed: true }))" in SERVER
+    and "[call.from, call.to].forEach((id) => callSend(id" in SERVER,
+    "accepted calls must be acknowledged to both sides before showing active",
+)
 
 print("location-call-polish: passed")

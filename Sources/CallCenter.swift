@@ -1457,13 +1457,10 @@ final class CallCenter: NSObject, ObservableObject {
                 sendCall(["action": "accept"])
 
                 Ringtone.shared.stop()
-                phase = .active
-                tip = "通话中"
+                phase = .connecting
+                tip = "正在接通…"
                 ringTimer?.invalidate()
                 ringTimer = nil
-                connectTimer?.invalidate()
-                connectTimer = nil
-                startTimer()
             }
             reportMicState(prefix: "App 语音走服务器转发")
             return
