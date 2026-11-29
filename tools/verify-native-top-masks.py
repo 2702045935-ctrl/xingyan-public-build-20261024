@@ -33,9 +33,10 @@ require("NativeGlassControlMaterial" in NAV
         "controls must use the single native system glass source")
 require(
     "var base: Color = C.pageBg" in NAV
-    and ".init(color: base.opacity(0.58), location: 0)" in NAV
+    and ".init(color: base.opacity(0.64), location: 0)" in NAV
+    and ".init(color: base.opacity(0.56), location: 0)" in NAV
     and ".init(color: base.opacity(0.20), location: 0.80)" in NAV,
-    "scroll masks must fade the exact page tint through the native blur",
+    "light and dark scroll masks must fade the exact page tint through native blur",
 )
 require(
     "table.topEdgeEffect.style = .hard" in NATIVE_LIST

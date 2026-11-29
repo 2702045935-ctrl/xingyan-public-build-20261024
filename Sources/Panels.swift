@@ -3,54 +3,32 @@ import SwiftUI
 var panelH: CGFloat { L.v(198, 53, 240) }
 
 struct ChatPanelNativeGlassMaterial: View {
-    @Environment(\.colorScheme) private var scheme
-
     var body: some View {
-        ZStack {
-            NativeMediaGlassSurface(
-                shape: AnyShape(Rectangle()),
-                showsEdge: false
-            )
-            C.tabBg.opacity(scheme == .dark ? 0.32 : 0.18)
-            LinearGradient(colors: [Color.white.opacity(scheme == .dark ? 0.015 : 0.12),
-                                    Color.clear],
-                           startPoint: .top, endPoint: .bottom)
-        }
+        NativeMediaGlassSurface(
+            shape: AnyShape(Rectangle()),
+            interactive: true,
+            showsEdge: false
+        )
     }
 }
 
 struct ChatEmojiPanelMaterial: View {
-    @Environment(\.colorScheme) private var scheme
-
     var body: some View {
-        ZStack {
-            NativeMediaGlassSurface(
-                shape: AnyShape(Rectangle()),
-                showsEdge: false
-            )
-            Rectangle().fill(
-                scheme == .dark
-                    ? Color.black.opacity(0.08)
-                    : Color.white.opacity(0.07)
-            )
-        }
+        NativeMediaGlassSurface(
+            shape: AnyShape(Rectangle()),
+            interactive: true,
+            showsEdge: false
+        )
     }
 }
 
 struct ChatPlusPanelMaterial: View {
-    @Environment(\.colorScheme) private var scheme
-
     var body: some View {
-        ZStack {
-            NativeMediaGlassSurface(
-                shape: AnyShape(Rectangle()),
-                showsEdge: false
-            )
-            Rectangle().fill(
-                Color(uiColor: .systemBackground)
-                    .opacity(scheme == .dark ? 0.28 : 0.54)
-            )
-        }
+        NativeMediaGlassSurface(
+            shape: AnyShape(Rectangle()),
+            interactive: true,
+            showsEdge: false
+        )
     }
 }
 

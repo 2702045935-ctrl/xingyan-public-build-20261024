@@ -26,6 +26,7 @@ for token in (
     require(token not in SOURCES, "glass API remains: " + token)
 
 NAV = (ROOT / "Sources" / "NavGlass.swift").read_text(encoding="utf-8")
+CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 frosted = NAV.split("struct NativeFrostedHeaderMaterial", 1)[1].split(
     "#endif", 1
 )[0]
@@ -43,6 +44,12 @@ require(
     and "UIGlassEffect(style: .regular)" in NAV
     and "struct NativeMediaGlassSurface" in NAV,
     "media controls may use exactly one native system glass component",
+)
+require(
+    (NAV + CHAT).count(
+        "overrideUserInterfaceStyle = scheme == .dark ? .dark : .light"
+    ) >= 2,
+    "native glass and frost must explicitly resolve different light and dark traits",
 )
 
 require(

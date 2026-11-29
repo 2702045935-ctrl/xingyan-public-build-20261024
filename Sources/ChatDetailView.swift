@@ -463,11 +463,13 @@ private struct NativeChatFrostedEdgeMaterial: UIViewRepresentable {
     func makeUIView(context: Context) -> UIVisualEffectView {
         let view = UIVisualEffectView(effect: effect)
         view.isUserInteractionEnabled = false
+        view.overrideUserInterfaceStyle = scheme == .dark ? .dark : .light
         return view
     }
 
     func updateUIView(_ view: UIVisualEffectView, context: Context) {
         view.effect = effect
+        view.overrideUserInterfaceStyle = scheme == .dark ? .dark : .light
     }
 
     private var effect: UIVisualEffect {
@@ -482,6 +484,7 @@ private struct ChatFrostedEdgeMask: View {
     let edge: ChatWallpaperEdge
     let base: Color
 
+    @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
@@ -518,13 +521,21 @@ private struct ChatFrostedEdgeMask: View {
 
                         LinearGradient(
                             stops: edge == .top
-                                ? [
-                                    .init(color: base.opacity(0.56), location: 0),
-                                    .init(color: base.opacity(0.46), location: 0.56),
-                                    .init(color: base.opacity(0.22), location: 0.79),
-                                    .init(color: base.opacity(0.06), location: 0.93),
-                                    .init(color: .clear, location: 1)
-                                ]
+                                ? (scheme == .dark
+                                    ? [
+                                        .init(color: base.opacity(0.62), location: 0),
+                                        .init(color: base.opacity(0.50), location: 0.56),
+                                        .init(color: base.opacity(0.24), location: 0.79),
+                                        .init(color: base.opacity(0.07), location: 0.93),
+                                        .init(color: .clear, location: 1)
+                                    ]
+                                    : [
+                                        .init(color: base.opacity(0.56), location: 0),
+                                        .init(color: base.opacity(0.46), location: 0.56),
+                                        .init(color: base.opacity(0.22), location: 0.79),
+                                        .init(color: base.opacity(0.06), location: 0.93),
+                                        .init(color: .clear, location: 1)
+                                    ])
                                 : [
                                     .init(color: .clear, location: 0),
                                     .init(color: base.opacity(0.14), location: 0.10),

@@ -27,7 +27,9 @@ require(
     "chat chrome must use the restored native-frosted top mask",
 )
 require(
-    "base.opacity(0.56)" in DETAIL
+    "base.opacity(0.62)" in DETAIL
+    and "base.opacity(0.56)" in DETAIL
+    and "base.opacity(0.24)" in DETAIL
     and "base.opacity(0.46)" in DETAIL
     and "base.opacity(0.06)" in DETAIL
     and "ChatMaterialGrainOverlay" not in DETAIL,

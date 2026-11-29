@@ -21,8 +21,11 @@ require(
     and ".systemThinMaterialLight" in CHAT
     and "private struct ChatFrostedEdgeMask" in CHAT
     and "let base: Color" in CHAT
+    and "base.opacity(0.62)" in CHAT
     and "base.opacity(0.56)" in CHAT
+    and "base.opacity(0.50)" in CHAT
     and "base.opacity(0.46)" in CHAT
+    and "base.opacity(0.24)" in CHAT
     and "base.opacity(0.22)" in CHAT
     and "base.opacity(0.94)" in CHAT
     and "ChatFrostedEdgeMask(edge: .top, base: chatTopMaskBase)" in CHAT
