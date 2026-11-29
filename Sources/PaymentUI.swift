@@ -1099,6 +1099,7 @@ struct PayOfficialView: View {
 
     @EnvironmentObject private var app: AppState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
     @Environment(\.scenePhase) private var scenePhase
     @State private var ledger: LedgerBillsPayload?
     @State private var loading = true
