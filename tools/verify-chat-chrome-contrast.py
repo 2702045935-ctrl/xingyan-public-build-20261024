@@ -41,8 +41,9 @@ require(
 require(
     ".toolbarBackground(.hidden, for: .navigationBar)" in CHAT
     and "ToolbarItemGroup(placement: .topBarTrailing)" in CHAT
-    and "Color.clear\n                .frame(height: L.navH)" in CHAT
-    and "reservedTopInset: L.navH" in CHAT
+    and "private var chatNativeToolbarReserve: CGFloat {\n        L.navH + 6\n    }" in CHAT
+    and "Color.clear\n                .frame(height: chatNativeToolbarReserve)" in CHAT
+    and "reservedTopInset: chatNativeToolbarReserve" in CHAT
     and "let reservedTopInset: CGFloat" in NATIVE_LIST
     and "collection.contentInset.top = reservedTopInset" in NATIVE_LIST
     and "collection.verticalScrollIndicatorInsets.top = reservedTopInset" in NATIVE_LIST
@@ -58,7 +59,7 @@ require(
     ".toolbarBackground(.hidden, for: .navigationBar)" in CHAT
     and "ToolbarItem(placement: .topBarLeading)" in CHAT
     and "ToolbarItem(placement: .principal)" in CHAT
-    and "Color.clear\n                .frame(height: L.navH)" in CHAT
+    and "Color.clear\n                .frame(height: chatNativeToolbarReserve)" in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" not in CHAT
     and ".glassEffect(" not in CHAT,
     "chat header must be entirely rendered by the native navigation system",

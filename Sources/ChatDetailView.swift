@@ -1725,6 +1725,10 @@ struct ChatDetailView: View {
         return C.pageBg
     }
 
+    private var chatNativeToolbarReserve: CGFloat {
+        L.navH + 6
+    }
+
     private static func prefersLightInk(for luminance: Double) -> Bool {
         let lightInkLuminance = 0.86
         let darkInkLuminance = 0.018
@@ -2049,7 +2053,7 @@ struct ChatDetailView: View {
         .safeAreaInset(edge: .top, spacing: 0) {
             AnyView(VStack(spacing: 0) {
             Color.clear
-                .frame(height: L.navH)
+                .frame(height: chatNativeToolbarReserve)
                 .allowsHitTesting(false)
             if !isGroup && peerBanned {
                 HStack(spacing: 11) {
@@ -2809,7 +2813,7 @@ struct ChatDetailView: View {
             items: nativeGroupItems,
             controller: nativeMessageController,
             dark: scheme == .dark,
-            reservedTopInset: L.navH,
+            reservedTopInset: chatNativeToolbarReserve,
             onScrollViewReady: { scrollView in
                 ChatScrollHandle.shared.scroll = scrollView
             },

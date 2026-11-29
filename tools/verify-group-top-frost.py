@@ -31,8 +31,9 @@ require(
 require(
     "ToolbarItem(placement: .topBarLeading)" in CHAT
     and "ToolbarItemGroup(placement: .topBarTrailing)" in CHAT
-    and "Color.clear\n                .frame(height: L.navH)" in CHAT
-    and "reservedTopInset: L.navH" in CHAT
+    and "private var chatNativeToolbarReserve: CGFloat {\n        L.navH + 6\n    }" in CHAT
+    and "Color.clear\n                .frame(height: chatNativeToolbarReserve)" in CHAT
+    and "reservedTopInset: chatNativeToolbarReserve" in CHAT
     and "collection.contentInset.top = reservedTopInset" in NATIVE_LIST
     and "collection.verticalScrollIndicatorInsets.top = reservedTopInset" in NATIVE_LIST
     and ".glassEffect(" not in CHAT,
