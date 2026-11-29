@@ -25,6 +25,7 @@ require(
     "RemoteImage(path: preview, mode: .fill, maxSide: 180)" in WORLD
     and "musicPlayer.current?.cover" in WORLD
     and "musicLibrary.recents.first?.cover" in WORLD
+    and "if musicPlayer.playing,\n               let cover = musicPlayer.current?.cover" in WORLD
     and "circular: item == .music" in WORLD
     and "spinning: item == .music && musicPlayer.playing" in WORLD
     and ".linear(duration: 9)" in WORLD

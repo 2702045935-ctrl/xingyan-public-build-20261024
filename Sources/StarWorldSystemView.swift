@@ -400,11 +400,14 @@ struct StarWorldSystemView: View {
 
     private func previewSubtitle(_ item: StarWorldRoute) -> String {
         if item == .music {
-            if let track = musicPlayer.current {
+            if musicPlayer.playing, let track = musicPlayer.current {
                 return track.title + " · " + track.artistText
             }
             if let recent = musicLibrary.recents.first {
                 return recent.title + " · " + (recent.artist ?? Tr("最近播放"))
+            }
+            if let track = musicPlayer.current {
+                return track.title + " · " + track.artistText
             }
         }
         if item == .shop,
@@ -427,8 +430,13 @@ struct StarWorldSystemView: View {
                 ? (remotePreview[.channels] ?? "")
                 : latestVideoImage
         case .music:
-            return musicPlayer.current?.cover
-                ?? musicLibrary.recents.first?.cover
+            if musicPlayer.playing,
+               let cover = musicPlayer.current?.cover,
+               !cover.isEmpty {
+                return cover
+            }
+            return musicLibrary.recents.first?.cover
+                ?? musicPlayer.current?.cover
                 ?? (remotePreview[.music] ?? "")
         case .shop:
             return mall.products.first(where: {
