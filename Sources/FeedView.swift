@@ -3,6 +3,68 @@ import AVKit
 import PhotosUI
 import UIKit
 
+private struct PublishLocalVideoPreview: UIViewRepresentable {
+    let url: URL
+
+    func makeUIView(context: Context) -> PublishVideoSurfaceView {
+        let view = PublishVideoSurfaceView()
+        view.load(url)
+        return view
+    }
+
+    func updateUIView(_ uiView: PublishVideoSurfaceView, context: Context) {
+        uiView.load(url)
+    }
+}
+
+private final class PublishVideoSurfaceView: UIView {
+    override static var layerClass: AnyClass { AVPlayerLayer.self }
+
+    private var playerLayer: AVPlayerLayer {
+        layer as! AVPlayerLayer
+    }
+    private var player: AVPlayer?
+    private var sourceURL: URL?
+    private var endObserver: NSObjectProtocol?
+
+    func load(_ url: URL) {
+        playerLayer.videoGravity = .resizeAspectFill
+        if sourceURL == url {
+            player?.play()
+            return
+        }
+        if let token = endObserver {
+            NotificationCenter.default.removeObserver(token)
+        }
+        endObserver = nil
+        player?.pause()
+
+        let item = AVPlayerItem(url: url)
+        let next = AVPlayer(playerItem: item)
+        next.isMuted = true
+        next.actionAtItemEnd = .none
+        player = next
+        sourceURL = url
+        playerLayer.player = next
+        endObserver = NotificationCenter.default.addObserver(
+            forName: .AVPlayerItemDidPlayToEndTime,
+            object: item,
+            queue: .main
+        ) { [weak next] _ in
+            next?.seek(to: .zero)
+            next?.play()
+        }
+        next.play()
+    }
+
+    deinit {
+        player?.pause()
+        if let token = endObserver {
+            NotificationCenter.default.removeObserver(token)
+        }
+    }
+}
+
 struct FeedAuthor: Decodable, Hashable {
     var id: String?
     var name: String?
@@ -77,6 +139,7 @@ struct ChannelsView: View {
     @State private var publishMusic = ""
     @State private var publishVisibility = "public"
     @State private var pendingVideoPath = ""
+    @State private var pendingVideoLocalURL: URL?
     @State private var pendingCoverPath = ""
     @State private var publishError = ""
     @State private var publishing = false
@@ -823,7 +886,11 @@ struct ChannelsView: View {
         ZStack(alignment: .bottomLeading) {
             Color(hex: 0x111214)
 
-            if let cover = pendingCover {
+            if let local = pendingVideoLocalURL {
+                PublishLocalVideoPreview(url: local)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .clipped()
+            } else if let cover = pendingCover {
                 Image(uiImage: cover)
                     .resizable()
                     .scaledToFill()
@@ -1154,6 +1221,10 @@ struct ChannelsView: View {
         let job = UUID()
         uploadJobID = job
         pendingVideoPath = ""
+        if let old = pendingVideoLocalURL {
+            try? FileManager.default.removeItem(at: old)
+        }
+        pendingVideoLocalURL = nil
         pendingCoverPath = ""
         pendingCover = nil
         publishError = ""
@@ -1179,6 +1250,7 @@ struct ChannelsView: View {
 
             let raw = FileManager.default.temporaryDirectory.appendingPathComponent("feed-raw-\(UUID().uuidString).mov")
             try data.write(to: raw)
+            pendingVideoLocalURL = raw
 
             if pendingCover == nil, let img = await MediaTool.firstFrame(raw) {
                 if uploadJobID == job { pendingCover = img }
@@ -1197,8 +1269,6 @@ struct ChannelsView: View {
                     uploadData = data
                 }
             }
-            try? FileManager.default.removeItem(at: raw)
-
             uploadStage = Tr("上传中…")
             let upFile = FileManager.default.temporaryDirectory.appendingPathComponent("feed-up-\(UUID().uuidString).mp4")
             try uploadData.write(to: upFile)
@@ -1307,6 +1377,10 @@ struct ChannelsView: View {
         pendingCover = nil
         pendingCoverPath = ""
         pendingVideoPath = ""
+        if let local = pendingVideoLocalURL {
+            try? FileManager.default.removeItem(at: local)
+        }
+        pendingVideoLocalURL = nil
         publishVisibility = "public"
         publishError = ""
         uploadProgress = 0

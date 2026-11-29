@@ -30,6 +30,15 @@ require(
     "the Douyin editor needs immersive preview, caption tools and grouped publishing settings",
 )
 require(
+    "private struct PublishLocalVideoPreview: UIViewRepresentable" in FEED
+    and "override static var layerClass: AnyClass { AVPlayerLayer.self }" in FEED
+    and "next.isMuted = true" in FEED
+    and ".AVPlayerItemDidPlayToEndTime" in FEED
+    and "if let local = pendingVideoLocalURL" in FEED
+    and "PublishLocalVideoPreview(url: local)" in FEED,
+    "the publishing preview must play the selected local video silently in a loop",
+)
+require(
     "coverPickOpen = true" in FEED
     and "API.shared.uploadCover(image: cover)" in FEED
     and "cover: coverPath" in FEED,
