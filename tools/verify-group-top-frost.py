@@ -32,7 +32,7 @@ require(
     "private struct ChatHeaderGlassGroup" in CHAT
     and "private var whatsAppChatHeader: some View" in CHAT
     and "AnyShape(capsule)" in CHAT
-    and "interactive: true" in CHAT
+    and "interactive: false" in CHAT
     and "capsule.stroke(\n                    LinearGradient(" in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" in CHAT
     and ".glassEffect(" not in CHAT,
