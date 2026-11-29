@@ -2865,7 +2865,8 @@ struct ChatsView: View {
         case .official, .pay, .chat, .weather:
             return ChatListVisual.rowHeight
         case .empty:
-            return 96
+            return chatFilter == .unread && keyword.isEmpty &&
+                !app.loadingChats && app.loadError == nil ? 248 : 96
         case .bottom:
             return L.tabH + L.safeBottom + 10
         }
@@ -3556,7 +3557,97 @@ struct ChatsView: View {
             : ""
     }
 
+    @ViewBuilder
     private var chatListEmptyState: some View {
+        if chatFilter == .unread,
+           keyword.isEmpty,
+           !app.loadingChats,
+           app.loadError == nil {
+            unreadClearedState
+        } else {
+            genericChatListEmptyState
+        }
+    }
+
+    private var unreadClearedState: some View {
+        VStack(spacing: 0) {
+            Spacer(minLength: 18)
+
+            ZStack {
+                Circle()
+                    .fill(Color(uiColor: .tertiarySystemFill))
+                Circle()
+                    .strokeBorder(Color.primary.opacity(0.055), lineWidth: 0.7)
+                Image(systemName: "message.fill")
+                    .font(.system(size: 29, weight: .semibold))
+                    .foregroundStyle(Color(uiColor: .systemBlue))
+                    .offset(y: -2)
+                Image(systemName: "checkmark")
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 21, height: 21)
+                    .background(Circle().fill(Color(uiColor: .systemBlue)))
+                    .overlay(Circle().stroke(chatsRowFill, lineWidth: 2))
+                    .offset(x: 23, y: 23)
+            }
+            .frame(width: 76, height: 76)
+            .accessibilityHidden(true)
+
+            Text(sessionCopy(zh: "未读消息已清零",
+                             en: "You're all caught up",
+                             ru: "Все сообщения прочитаны"))
+                .font(pfStyled(size: 20, weight: .semibold))
+                .foregroundStyle(C.label)
+                .padding(.top, 16)
+
+            Text(sessionCopy(zh: "新的未读会话会出现在这里",
+                             en: "New unread conversations will appear here",
+                             ru: "Новые непрочитанные чаты появятся здесь"))
+                .font(pfStyled(size: 13.5, weight: .regular))
+                .foregroundStyle(C.subLabel)
+                .multilineTextAlignment(.center)
+                .padding(.top, 6)
+
+            HStack(spacing: 5) {
+                Image(systemName: "checkmark.circle.fill")
+                Text(sessionCopy(zh: "已同步到最新",
+                                 en: "Synced to latest",
+                                 ru: "Синхронизировано"))
+            }
+            .font(pfStyled(size: 11.5, weight: .medium))
+            .foregroundStyle(C.subLabel)
+            .padding(.horizontal, 10)
+            .frame(height: 26)
+            .background(Color(uiColor: .tertiarySystemFill), in: Capsule())
+            .padding(.top, 12)
+
+            Button {
+                chooseFilter(.all)
+            } label: {
+                Text(sessionCopy(zh: "查看全部会话",
+                                 en: "View all conversations",
+                                 ru: "Все чаты"))
+                    .font(pfStyled(size: 13.5, weight: .semibold))
+                    .foregroundStyle(Color(uiColor: .systemBlue))
+                    .padding(.horizontal, 18)
+                    .frame(height: 38)
+                    .background(
+                        Color(uiColor: .systemBlue).opacity(0.10),
+                        in: Capsule()
+                    )
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 14)
+
+            Spacer(minLength: 16)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 248)
+        .background(chatsRowFill)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var genericChatListEmptyState: some View {
         VStack(spacing: 4) {
             if app.loadingChats && app.chats.isEmpty && app.loadError == nil {
                 ProgressView()

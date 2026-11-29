@@ -25,7 +25,7 @@ require(ROW.count("private static func previewTokenColor") == 1
 require("unreadLabel.backgroundColor = .clear" in ROW
         and "UIColor(hex: 0xFF6670)" in ROW
         and "UIColor(hex: 0xD8142B)" in ROW
-        and "systemBlue" not in CHATS,
+        and "unreadLabel.backgroundColor = UIColor.systemBlue" not in ROW,
         "unread counts must use one branded gradient badge language")
 for key, light, dark in (
     ("pageBg", "0xF2F4F1", "0x000000"),

@@ -76,6 +76,15 @@ require(
     "empty and filtered chat lists must stay inside the native list surface",
 )
 require(
+    "private var unreadClearedState" in CHATS
+    and 'sessionCopy(zh: "未读消息已清零"' in CHATS
+    and 'sessionCopy(zh: "新的未读会话会出现在这里"' in CHATS
+    and "chooseFilter(.all)" in CHATS
+    and "return chatFilter == .unread && keyword.isEmpty" in CHATS
+    and "app.loadError == nil ? 248 : 96" in CHATS,
+    "the unread empty state must use the production all-clear hierarchy",
+)
+require(
     "let previewColor = isDark ? UIColor(hex: 0x9C9CA1) : .secondaryLabel" in CHATS
     and "let timeColor = isDark ? UIColor(hex: 0x85858A) : .tertiaryLabel" in CHATS
     and "static let conversationPreviewInk = Color.dyn(0x8E8E93, 0x9C9CA1)" in CHATS
