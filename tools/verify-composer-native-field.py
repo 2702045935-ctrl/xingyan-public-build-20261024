@@ -17,7 +17,7 @@ def require(condition: bool, message: str) -> None:
 require(
     "private var composerBarShape: RoundedRectangle" in CHAT
     and "shape: AnyShape(composerBarShape)" in CHAT
-    and "interactive: true" in CHAT
+    and "interactive: false" in CHAT
     and "showsEdge: false" in CHAT
     and "composerUsesLightInk ? .dark : .light" in CHAT
     and ".clipShape(composerBarShape)" in CHAT,

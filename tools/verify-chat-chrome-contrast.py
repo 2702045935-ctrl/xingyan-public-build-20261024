@@ -39,7 +39,7 @@ require(
 )
 require(
     "shape: AnyShape(composerBarShape)" in CHAT
-    and "interactive: true" in CHAT
+    and "interactive: false" in CHAT
     and "showsEdge: false" in CHAT
     and "composerUsesLightInk ? .dark : .light" in CHAT
     and "if panel != .none && !(panel == .emoji && emojiPanelExpanded)"
