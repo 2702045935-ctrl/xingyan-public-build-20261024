@@ -36,6 +36,15 @@ require(
     "base64 voice/file and JPEG uploads must support both upload origins",
 )
 require(
+    "private let uploadSession: URLSession" in API
+    and "uploadConfig.timeoutIntervalForRequest = 180" in API
+    and "uploadConfig.timeoutIntervalForResource = 900" in API
+    and "uploadConfig.httpMaximumConnectionsPerHost = 6" in API
+    and "uploadSession.upload(" in API
+    and "uploadSession.data(for: req)" in API,
+    "all media transfers must use the dedicated upload transport session",
+)
+require(
     "private func uploadFailureMessage(_ data: Data, status: Int)" in API
     and 'dict["error"] as? String' in API
     and 'return "上传失败（HTTP \\(status)）"' in API,
