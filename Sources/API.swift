@@ -5861,6 +5861,13 @@ private struct StarredPayload: Decodable {
         return try await uploadData(data)
     }
 
+    func uploadWallpaper(image: UIImage) async throws -> String {
+        let data = await Task.detached(priority: .userInitiated) {
+            image.resizedJPEG(maxSide: 3200, quality: 0.94)
+        }.value
+        return try await uploadData(data)
+    }
+
     func uploadCover(image: UIImage) async throws -> String {
         let data = await Task.detached(priority: .userInitiated) {
             image.resizedJPEG(maxSide: 1920, quality: 0.88)

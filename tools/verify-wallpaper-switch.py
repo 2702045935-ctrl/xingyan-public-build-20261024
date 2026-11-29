@@ -53,6 +53,18 @@ require(
     "a selected wallpaper must be visible locally before the network upload",
 )
 require(
+    "func uploadWallpaper(image: UIImage) async throws -> String" in (
+        ROOT / "Sources" / "API.swift"
+    ).read_text(encoding="utf-8")
+    and "maxSide: 3200, quality: 0.94" in (
+        ROOT / "Sources" / "API.swift"
+    ).read_text(encoding="utf-8")
+    and "API.shared.uploadWallpaper(image: image)" in SHEET
+    and "compressionQuality: 0.94" in SHEET
+    and "compressionQuality: 0.94" in EFFECT,
+    "custom wallpapers must retain modern native-resolution detail",
+)
+require(
     "ChatWallpaperEffectImage(path: backgroundPath" in CHAT
     and ".id(backgroundPath)" in CHAT,
     "chat must render the cached wallpaper path without a gray placeholder flash",

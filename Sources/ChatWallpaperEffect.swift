@@ -630,7 +630,7 @@ final class ChatWallpaperEffectRenderer {
                             cost: Int(output.size.width * output.size.height * 4))
             ImageStore.shared.put(diskKey, output)
             Task.detached(priority: .utility) {
-                if let data = output.jpegData(compressionQuality: 0.9) {
+                if let data = output.jpegData(compressionQuality: 0.94) {
                     ImageStore.shared.diskWrite(diskKey, data)
                 }
             }

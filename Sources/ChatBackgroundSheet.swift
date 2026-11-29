@@ -865,7 +865,7 @@ struct ChatBackgroundSheet: View {
 
         busy = true
         Task {
-            if let url = try? await API.shared.uploadOriginal(image: image) {
+            if let url = try? await API.shared.uploadWallpaper(image: image) {
                 primeBackgroundCache(path: url, image: image)
                 if inChat {
                     if let saved = await API.shared.changeChatBackground(chatId: chatId, path: url) {
@@ -939,7 +939,7 @@ struct ChatBackgroundSheet: View {
         if let image = image {
             ImageStore.shared.put(path, image)
             Task.detached(priority: .utility) {
-                if let data = image.jpegData(compressionQuality: 0.86) {
+                if let data = image.jpegData(compressionQuality: 0.94) {
                     ImageStore.shared.diskWrite(path, data)
                 }
             }
