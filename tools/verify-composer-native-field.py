@@ -21,9 +21,10 @@ require(
 )
 require(
     "if panel != .none && !(panel == .emoji && emojiPanelExpanded)"
-    in CHAT
+    not in CHAT
+    and "ChatFrostedEdgeMask(edge: .bottom, base: chatBottomMaskBase)" not in CHAT
     and "radius: 9,\n                        x: 0,\n                        y: 4" in CHAT,
-    "the composer must float without the legacy full-width bottom mask",
+    "the composer must float without any full-width bottom mask",
 )
 require(
     "Color.white.opacity(0.62)" in CHAT

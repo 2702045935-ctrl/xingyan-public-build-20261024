@@ -23,7 +23,7 @@ require(
     and "let base: Color" in CHAT
     and "base.opacity(0.90)" in CHAT
     and "base.opacity(0.94)" in CHAT
-    and "ChatFrostedEdgeMask(edge: .bottom, base: chatBottomMaskBase)" in CHAT
+    and "ChatFrostedEdgeMask(edge: .bottom, base: chatBottomMaskBase)" not in CHAT
     and ".toolbarBackground(.hidden, for: .navigationBar)" in CHAT
     and "ChatTopGlassBackdrop" not in CHAT
     and "ChatImmersiveEdgeMask" not in CHAT
@@ -35,7 +35,7 @@ require(
     in CHAT
     and "composerUsesLightInk ? .dark : .light" in CHAT
     and "if panel != .none && !(panel == .emoji && emojiPanelExpanded)"
-    in CHAT,
+    not in CHAT,
     "composer field must use one floating wallpaper-aware native glass surface",
 )
 require(
@@ -47,7 +47,7 @@ require(
     and "collection.contentInset.top = reservedTopInset" in NATIVE_LIST
     and "collection.verticalScrollIndicatorInsets.top = reservedTopInset" in NATIVE_LIST
     and "legacyGlass" not in CHAT
-    and "ChatFrostedEdgeMask(edge: .bottom, base: chatBottomMaskBase)" in CHAT,
+    and "ChatFrostedEdgeMask(edge: .bottom, base: chatBottomMaskBase)" not in CHAT,
     "native floating chat controls need matching list and scrollbar content insets",
 )
 require(

@@ -18,11 +18,10 @@ require(
     "private struct NativeChatFrostedEdgeMaterial" in CHAT
     and ".systemThinMaterialDark" in CHAT
     and ".systemThinMaterialLight" in CHAT
-    and "private struct ChatFrostedEdgeMask" in CHAT
-    and "let edge: ChatWallpaperEdge" in CHAT
-    and "let base: Color" in CHAT
-    and "if reduceTransparency {\n                    base" in CHAT,
-    "chat must use native top chrome and a system thin-material bottom edge",
+    and "NativePlusPanel(items:" in CHAT
+    and "ChatEmojiPanelMaterial()" in CHAT
+    and "ChatPanelNativeGlassMaterial()" in CHAT,
+    "chat controls must keep native glass while the composer floats",
 )
 require(
     "private var chatTopMaskBase: Color" in CHAT
@@ -34,12 +33,10 @@ require(
 )
 require(
     CHAT.count("ChatFrostedEdgeMask(edge: .top, base: chatTopMaskBase)") == 0
-    and CHAT.count("ChatFrostedEdgeMask(edge: .bottom, base: chatBottomMaskBase)") == 1
+    and CHAT.count("ChatFrostedEdgeMask(edge: .bottom, base: chatBottomMaskBase)") == 0
     and ".toolbarBackground(.hidden, for: .navigationBar)" in CHAT
-    and "edge == .top\n                    ? [" in CHAT
-    and ".init(color: base.opacity(0.90), location: 0)" in CHAT
-    and ".init(color: base.opacity(0.94), location: 1)" in CHAT,
-    "the native header and native-material composer mask must not use a custom top mask",
+    and ".ignoresSafeArea(edges: .bottom)" in CHAT,
+    "the native header must float without a full-width composer mask",
 )
 require(
     "python3 tools/verify-chat-edge-masks.py" in WORKFLOW,

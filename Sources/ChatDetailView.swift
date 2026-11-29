@@ -5273,18 +5273,6 @@ struct ChatDetailView: View {
                     .ignoresSafeArea(edges: .bottom)
                 }
         }
-        .background {
-            if panel != .none && !(panel == .emoji && emojiPanelExpanded) {
-                Group {
-                    if isStarWorld && newsMode {
-                        newsMaskColor
-                    } else {
-                        ChatFrostedEdgeMask(edge: .bottom, base: chatBottomMaskBase)
-                    }
-                }
-                .ignoresSafeArea(edges: .bottom)
-            }
-        }
     }
 
     @ViewBuilder
