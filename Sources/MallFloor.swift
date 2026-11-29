@@ -583,10 +583,11 @@ private struct WeatherNativeSkyGradient: View {
 private struct WeatherDeepStarField: View {
     let visibility: Double
     let time: Double
+    var count = 520
 
     var body: some View {
         Canvas { context, size in
-            for index in 0..<520 {
+            for index in 0..<count {
                 let star = makeStar(index: index, size: size)
                 if let glow = star.glow {
                     context.fill(
@@ -666,10 +667,11 @@ private struct WeatherDeepStarField: View {
 private struct WeatherForegroundStarField: View {
     let visibility: Double
     let time: Double
+    var count = 24
 
     var body: some View {
         Canvas { context, size in
-            for index in 0..<24 {
+            for index in 0..<count {
                 let star = makeStar(index: index, size: size)
                 context.fill(
                     Path(ellipseIn: star.glow),
@@ -717,11 +719,15 @@ private struct WeatherForegroundStarField: View {
 
 struct MallSkyBackground: View {
     let look: MallWeatherLook
+    var lightweight = false
 
     private var phase: MallSkyPhase { look.phase }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { tl in
+        TimelineView(.animation(
+            minimumInterval: lightweight ? 1.0 / 10.0 : 1.0 / 20.0,
+            paused: lightweight
+        )) { tl in
             let t = tl.date.timeIntervalSinceReferenceDate
             GeometryReader { geo in
                 let w = geo.size.width
@@ -729,7 +735,9 @@ struct MallSkyBackground: View {
                 ZStack {
                     sky
                     if phase.isNight {
-                        nightAir(w: w, h: h, t: t)
+                        if !lightweight {
+                            nightAir(w: w, h: h, t: t)
+                        }
                         stars(w: w, h: h, t: t)
                         moon(w: w, h: h, t: t)
                         if look.isClear { shootingStar(w: w, h: h, t: t) }
@@ -860,8 +868,16 @@ struct MallSkyBackground: View {
 
         ZStack {
             if visibility > 0.01 {
-                WeatherDeepStarField(visibility: visibility, time: t)
-                WeatherForegroundStarField(visibility: visibility, time: t)
+                WeatherDeepStarField(
+                    visibility: visibility,
+                    time: t,
+                    count: lightweight ? 160 : 520
+                )
+                WeatherForegroundStarField(
+                    visibility: visibility,
+                    time: t,
+                    count: lightweight ? 8 : 24
+                )
             }
         }
         .frame(width: w, height: h)
@@ -1035,7 +1051,7 @@ struct MallSkyBackground: View {
         let palette = cloudPalette
 
         ZStack {
-            if amt > 0.06 {
+            if amt > 0.06 && (!lightweight || amt > 0.32) {
                 WeatherCloudBank(
                     width: w * 0.58,
                     height: 34,
@@ -1049,7 +1065,7 @@ struct MallSkyBackground: View {
                 .position(x: w * farX, y: h * (0.18 + verticalPulse * 0.4))
             }
 
-            if amt > 0.13 {
+            if amt > 0.13 && (!lightweight || amt > 0.50) {
                 WeatherCloudBank(
                     width: w * 0.50,
                     height: 42,
@@ -1062,7 +1078,7 @@ struct MallSkyBackground: View {
                 .position(x: w * middleX, y: h * (0.32 + verticalPulse))
             }
 
-            if amt > 0.20 {
+            if amt > 0.20 && !lightweight {
                 WeatherCloudBank(
                     width: w * 0.66,
                     height: 61,
@@ -1076,7 +1092,7 @@ struct MallSkyBackground: View {
                 .position(x: w * mainX, y: h * (0.49 - verticalPulse * 0.7))
             }
 
-            if amt > 0.26 {
+            if amt > 0.26 && !lightweight {
                 WeatherCloudBank(
                     width: w * 0.83,
                     height: 78,

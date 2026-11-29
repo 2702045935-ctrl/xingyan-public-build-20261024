@@ -48,14 +48,15 @@ require(
     and "NativeMediaGlassSurface(" in WEATHER
     and "WeatherGlassSurface(radius: 18)" in WEATHER
     and "WeatherGlassSurface(radius: 16)" in WEATHER
-    and "interactive: true" in WEATHER,
+    and "interactive: false" in WEATHER,
     "weather cards and controls must preserve the sky through native glass",
 )
 require(
     "private struct WeatherSkySun" in MALL_SKY
     and "private struct WeatherCloudBank" in MALL_SKY
     and "MeshGradient(" in MALL_SKY
-    and "for index in 0..<520" in MALL_SKY
+    and "var count = 520" in MALL_SKY
+    and "for index in 0..<count" in MALL_SKY
     and "for layer in 0..<3" in MALL_SKY
     and "for index in 0..<180" in MALL_SKY,
     "weather must keep native gradients, physical sun, cloud depth, snow, and layered rain",

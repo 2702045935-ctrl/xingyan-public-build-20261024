@@ -117,4 +117,9 @@ require(
     "the chats top chrome must keep the opaque fallback without scroll-edge deformation",
 )
 
+require(
+    "MallSkyBackground(" not in CHATS,
+    "weather rendering must stay isolated from the conversation list",
+)
+
 print("handfeel: passed")

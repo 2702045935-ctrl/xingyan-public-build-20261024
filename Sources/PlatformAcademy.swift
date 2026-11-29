@@ -459,7 +459,7 @@ private struct WeatherGlassSurface: View {
     var body: some View {
         NativeMediaGlassSurface(
             shape: AnyShape(shape),
-            interactive: true,
+            interactive: false,
             showsEdge: false
         )
         .environment(\.colorScheme, scheme)
@@ -516,7 +516,7 @@ private struct WeatherRainImpactOverlay: View {
 
     var body: some View {
         if active && !reduceMotion {
-            TimelineView(.animation(minimumInterval: 1.0 / 20.0)) { timeline in
+            TimelineView(.animation(minimumInterval: 1.0 / 12.0)) { timeline in
                 Canvas { context, size in
                     guard size.width > 20 else { return }
                     let time = timeline.date.timeIntervalSinceReferenceDate
@@ -591,7 +591,7 @@ private struct WeatherScreenRainGlassOverlay: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 24.0,
+        TimelineView(.animation(minimumInterval: 1.0 / 18.0,
                                 paused: reduceMotion)) { timeline in
             Canvas { context, size in
                 let time = timeline.date.timeIntervalSinceReferenceDate
@@ -791,7 +791,7 @@ struct WeatherOfficialView: View {
                             .background {
                                 NativeMediaGlassSurface(
                                     shape: AnyShape(Circle()),
-                                    interactive: true,
+                                    interactive: false,
                                     showsEdge: false
                                 )
                                 .environment(\.colorScheme, scheme)
@@ -1004,7 +1004,7 @@ struct WeatherOfficialView: View {
                         shape: AnyShape(
                             RoundedRectangle(cornerRadius: 12, style: .continuous)
                         ),
-                        interactive: true,
+                        interactive: false,
                         showsEdge: false
                     )
                     .environment(\.colorScheme, scheme)

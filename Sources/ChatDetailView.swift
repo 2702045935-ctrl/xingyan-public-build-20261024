@@ -571,7 +571,7 @@ private struct ChatHeaderGlassGroup<Content: View>: View {
             .background {
                 NativeMediaGlassSurface(
                     shape: AnyShape(capsule),
-                    interactive: true,
+                    interactive: false,
                     showsEdge: false
                 )
                 .environment(\.colorScheme, lightInk ? .dark : .light)

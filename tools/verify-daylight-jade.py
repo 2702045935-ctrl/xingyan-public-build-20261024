@@ -62,7 +62,7 @@ require(
     "NativeGlassHeaderMaterial(forcedDark: lightInk)" not in CHAT
     and "private struct ChatHeaderGlassGroup" in CHAT
     and "AnyShape(capsule)" in CHAT
-    and "interactive: true" in CHAT
+    and "interactive: false" in CHAT
     and "ChatFrostedEdgeMask(edge: .top, base: chatTopMaskBase)" in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" in CHAT
     and "ChatFrostedEdgeMask(edge: .bottom, base: chatBottomMaskBase)" not in CHAT
