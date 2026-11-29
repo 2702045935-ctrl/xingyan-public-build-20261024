@@ -75,6 +75,19 @@ require(
     "all file upload surfaces must share one QQ-style progress system and show server confirmation",
 )
 require(
+    "@State private var previewPlayer: AVPlayer?" in MEDIA
+    and "PlayerLayerView(player: previewPlayer)" in MEDIA
+    and "private func togglePreviewPlayback()" in MEDIA
+    and 'previewPlaying ? "pause.fill" : "play.fill"' in MEDIA
+    and 'Tr("全屏预览")' in MEDIA,
+    "outgoing image/video previews must support inline playback and a full-screen affordance",
+)
+require(
+    "private var statusText: String" in MEDIA
+    and 'if normalizedProgress >= 0.97 { return Tr("正在确认…") }' in MEDIA,
+    "media upload previews must show a clear server-confirmation state",
+)
+require(
     "文件发送失败" not in AI_PAGE
     and "文件发送失败" not in AI_WORKSPACE
     and ".alert(alert" not in EXTERNAL

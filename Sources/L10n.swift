@@ -1911,6 +1911,9 @@ enum L10n {
         "翻到歌词": "Flip to lyrics",
         "轻点右上角翻到歌词": "Tap the top-right button for lyrics",
         "翻到封面": "Flip to cover",
+        "正在确认…": "Confirming…",
+        "张图片": "photos",
+        "全屏预览": "Full-screen preview",
 
     ]
 }

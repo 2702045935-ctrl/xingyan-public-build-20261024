@@ -698,6 +698,10 @@ struct SendingVideoBubble: View {
     var localURL: URL? = nil
     var onOpen: ((URL) -> Void)? = nil
 
+    @State private var previewPlayer: AVPlayer?
+    @State private var previewPlaying = false
+    @State private var endObserver: NSObjectProtocol?
+
     private var images: [UIImage] {
         previews.isEmpty ? [cover].compactMap { $0 } : previews
     }
@@ -712,57 +716,216 @@ struct SendingVideoBubble: View {
         return videoBubbleSize(w: Int(c.size.width), h: Int(c.size.height))
     }
 
+    private var normalizedProgress: Double {
+        min(1, max(0, progress))
+    }
+
+    private var statusText: String {
+        if normalizedProgress >= 0.999 { return Tr("已发送") }
+        if normalizedProgress >= 0.97 { return Tr("正在确认…") }
+        return Tr("上传中") + " \(Int(normalizedProgress * 100))%"
+    }
+
+    private var mediaBadge: String {
+        if localURL != nil { return Tr("视频") }
+        if images.count > 1 { return "\(images.count) " + Tr("张图片") }
+        return Tr("图片")
+    }
+
     var body: some View {
-        ZStack(alignment: .bottomTrailing) {
-            if images.count > 1 {
-                GeometryReader { geo in
-                    let frames = MultiImageMosaic.frames(
-                        count: images.count,
-                        in: CGRect(origin: .zero, size: geo.size)
-                    )
-                    ZStack(alignment: .topLeading) {
-                        ForEach(Array(images.enumerated()), id: \.offset) { index, image in
-                            if index < frames.count {
-                                Image(uiImage: image)
-                                    .resizable()
-                                    .scaledToFill()
-                                    .frame(width: frames[index].width,
-                                           height: frames[index].height)
-                                    .clipped()
-                                    .offset(x: frames[index].minX,
-                                            y: frames[index].minY)
+        ZStack(alignment: .bottom) {
+            Group {
+                if images.count > 1 {
+                    GeometryReader { geo in
+                        let frames = MultiImageMosaic.frames(
+                            count: images.count,
+                            in: CGRect(origin: .zero, size: geo.size)
+                        )
+                        ZStack(alignment: .topLeading) {
+                            ForEach(Array(images.enumerated()), id: \.offset) { index, image in
+                                if index < frames.count {
+                                    Image(uiImage: image)
+                                        .resizable()
+                                        .scaledToFill()
+                                        .frame(width: frames[index].width,
+                                               height: frames[index].height)
+                                        .clipped()
+                                        .offset(x: frames[index].minX,
+                                                y: frames[index].minY)
+                                }
                             }
                         }
                     }
+                } else if let c = images.first {
+                    ZStack {
+                        Image(uiImage: c)
+                            .resizable()
+                            .scaledToFill()
+                        if let previewPlayer {
+                            PlayerLayerView(player: previewPlayer)
+                        }
+                    }
+                } else {
+                    Color.dyn(0xDDDDDD, 0x333333)
                 }
-            } else if let c = images.first {
-                Image(uiImage: c)
-                    .resizable()
-                    .scaledToFill()
-            } else {
-                Color.dyn(0xDDDDDD, 0x333333)
             }
 
-            ZStack {
-                Circle()
-                    .fill(Color.black.opacity(0.28))
-                    .frame(width: 24, height: 24)
+            LinearGradient(
+                stops: [
+                    .init(color: .clear, location: 0),
+                    .init(color: .clear, location: 0.52),
+                    .init(color: .black.opacity(0.58), location: 1)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .allowsHitTesting(false)
 
-                Circle()
-                    .trim(from: 0, to: max(0.04, min(1, progress)))
-                    .stroke(Color.white, style: StrokeStyle(lineWidth: 2, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                    .frame(width: 17, height: 17)
+            VStack(spacing: 0) {
+                HStack {
+                    HStack(spacing: 5) {
+                        Image(systemName: localURL == nil ? "photo.fill" : "play.rectangle.fill")
+                            .font(.system(size: 9.5, weight: .semibold))
+                        Text(mediaBadge)
+                            .font(pf(10.5, .semibold))
+                    }
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 8)
+                    .frame(height: 24)
+                    .background(.black.opacity(0.38), in: Capsule())
+
+                    Spacer(minLength: 0)
+
+                    if localURL != nil {
+                        Button {
+                            if let localURL { onOpen?(localURL) }
+                        } label: {
+                            Image(systemName: "arrow.up.left.and.arrow.down.right")
+                                .font(.system(size: 10.5, weight: .bold))
+                                .foregroundColor(.white)
+                                .frame(width: 26, height: 26)
+                                .background(.black.opacity(0.38), in: Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Tr("全屏预览"))
+                    }
+                }
+
+                Spacer(minLength: 0)
+
+                if localURL != nil {
+                    Button {
+                        togglePreviewPlayback()
+                    } label: {
+                        Image(systemName: previewPlaying ? "pause.fill" : "play.fill")
+                            .font(.system(size: 19, weight: .bold))
+                            .foregroundColor(.white)
+                            .frame(width: 46, height: 46)
+                            .background(.black.opacity(0.32), in: Circle())
+                            .overlay(Circle().stroke(.white.opacity(0.34), lineWidth: 0.8))
+                            .shadow(color: .black.opacity(0.28), radius: 8, y: 3)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.bottom, 12)
+                    .accessibilityLabel(previewPlaying ? Tr("暂停") : Tr("播放"))
+                }
+
+                VStack(spacing: 6) {
+                    HStack(spacing: 7) {
+                        Text(statusText)
+                            .font(pf(10.5, .semibold))
+                            .foregroundColor(.white.opacity(0.94))
+                            .lineLimit(1)
+                        Spacer(minLength: 0)
+                        Text("\(Int(normalizedProgress * 100))%")
+                            .font(pf(10.5, .semibold))
+                            .foregroundColor(.white.opacity(0.82))
+                            .monospacedDigit()
+                    }
+
+                    GeometryReader { geo in
+                        ZStack(alignment: .leading) {
+                            Capsule()
+                                .fill(.white.opacity(0.24))
+                            Capsule()
+                                .fill(
+                                    LinearGradient(
+                                        colors: [Color(hex: 0x8AF2C5), Color(hex: 0x22C985)],
+                                        startPoint: .leading,
+                                        endPoint: .trailing
+                                    )
+                                )
+                                .frame(width: max(3, geo.size.width * normalizedProgress))
+                        }
+                    }
+                    .frame(height: 3)
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 9)
+                .background(.black.opacity(0.18))
             }
-            .padding(7)
+            .padding(9)
         }
         .frame(width: size.width, height: size.height)
-        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-        .contentShape(Rectangle())
-        .onTapGesture {
-            if let localURL { onOpen?(localURL) }
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(
+                    LinearGradient(
+                        colors: [.white.opacity(0.34), .white.opacity(0.06)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 0.7
+                )
         }
+        .shadow(color: .black.opacity(0.12), radius: 7, y: 3)
+        .contentShape(Rectangle())
         .accessibilityLabel(Tr("正在发送媒体"))
+        .accessibilityValue(Text(statusText))
+        .animation(.linear(duration: 0.12), value: normalizedProgress)
+        .onAppear { preparePreviewPlayer() }
+        .onChange(of: localURL) { _ in preparePreviewPlayer() }
+        .onDisappear { teardownPreviewPlayer() }
+    }
+
+    private func preparePreviewPlayer() {
+        teardownPreviewPlayer()
+        guard let localURL else { return }
+        let player = AVPlayer(url: localURL)
+        player.actionAtItemEnd = .pause
+        previewPlayer = player
+        previewPlaying = false
+        endObserver = NotificationCenter.default.addObserver(
+            forName: .AVPlayerItemDidPlayToEndTime,
+            object: player.currentItem,
+            queue: .main
+        ) { _ in
+            player.pause()
+            player.seek(to: .zero)
+            previewPlaying = false
+        }
+    }
+
+    private func togglePreviewPlayback() {
+        guard let previewPlayer else { return }
+        if previewPlaying {
+            previewPlayer.pause()
+            previewPlaying = false
+        } else {
+            previewPlayer.play()
+            previewPlaying = true
+        }
+    }
+
+    private func teardownPreviewPlayer() {
+        previewPlayer?.pause()
+        previewPlayer = nil
+        previewPlaying = false
+        if let endObserver {
+            NotificationCenter.default.removeObserver(endObserver)
+            self.endObserver = nil
+        }
     }
 }
 
