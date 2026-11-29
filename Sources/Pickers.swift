@@ -75,6 +75,53 @@ struct PhotoPicker: UIViewControllerRepresentable {
     }
 }
 
+struct NativeAvatarPicker: UIViewControllerRepresentable {
+    var onPick: (UIImage) -> Void
+
+    func makeUIViewController(context: Context) -> UIImagePickerController {
+        let picker = UIImagePickerController()
+        picker.sourceType = .photoLibrary
+        picker.mediaTypes = [UTType.image.identifier]
+        picker.allowsEditing = true
+        picker.imageExportPreset = .current
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(_ uiViewController: UIImagePickerController,
+                                context: Context) { }
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onPick: onPick)
+    }
+
+    final class Coordinator: NSObject,
+                             UIImagePickerControllerDelegate,
+                             UINavigationControllerDelegate {
+        private let onPick: (UIImage) -> Void
+
+        init(onPick: @escaping (UIImage) -> Void) {
+            self.onPick = onPick
+        }
+
+        func imagePickerController(
+            _ picker: UIImagePickerController,
+            didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]
+        ) {
+            let image = info[.editedImage] as? UIImage
+                ?? info[.originalImage] as? UIImage
+            picker.dismiss(animated: true)
+            if let image {
+                DispatchQueue.main.async { self.onPick(image) }
+            }
+        }
+
+        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
+            picker.dismiss(animated: true)
+        }
+    }
+}
+
 enum AlbumPicker {
     private static var keep: AlbumDelegate?
 

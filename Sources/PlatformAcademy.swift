@@ -431,8 +431,8 @@ private struct WeatherMotionIcon: View {
 
             Image(systemName: symbol)
                 .font(.system(size: size, weight: .medium))
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(tint)
+                .symbolRenderingMode(.multicolor)
+                .shadow(color: Color.black.opacity(0.10), radius: 0.8, y: 0.6)
                 .offset(y: active ? -1.6 : 1.6)
                 .rotationEffect(.degrees(active ? 2.8 : -2.8))
         }
@@ -463,20 +463,6 @@ private struct WeatherGlassSurface: View {
             showsEdge: false
         )
         .environment(\.colorScheme, scheme)
-        .overlay {
-            shape.stroke(
-                LinearGradient(
-                    colors: [
-                        Color.white.opacity(scheme == .dark ? 0.22 : 0.52),
-                        Color.white.opacity(scheme == .dark ? 0.045 : 0.12),
-                        Color.black.opacity(scheme == .dark ? 0.16 : 0.045)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ),
-                lineWidth: 0.65
-            )
-        }
     }
 }
 
@@ -1013,8 +999,16 @@ struct WeatherOfficialView: View {
                 .font(.system(size: 22, weight: .semibold))
                 .foregroundStyle(current.accent)
                 .frame(width: 44, height: 44)
-                .background(C.controlSurface,
-                            in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background {
+                    NativeMediaGlassSurface(
+                        shape: AnyShape(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        ),
+                        interactive: true,
+                        showsEdge: false
+                    )
+                    .environment(\.colorScheme, scheme)
+                }
             VStack(alignment: .leading, spacing: 4) {
                 Text(info.title)
                     .font(.headline)
@@ -1048,8 +1042,8 @@ struct WeatherOfficialView: View {
                                 .foregroundStyle(.secondary)
                             Image(systemName: weatherIcon(item.code, isDay: true))
                                 .font(.system(size: 22, weight: .medium))
-                                .symbolRenderingMode(.hierarchical)
-                                .foregroundStyle(.primary)
+                                .symbolRenderingMode(.multicolor)
+                                .shadow(color: Color.black.opacity(0.08), radius: 0.7, y: 0.5)
                             Text(forecastTemp(item.temp))
                                 .font(.system(size: 17, weight: .semibold, design: .rounded))
                                 .monospacedDigit()
@@ -1090,7 +1084,7 @@ struct WeatherOfficialView: View {
                         .frame(width: 66, alignment: .leading)
                     Image(systemName: weatherIcon(item.code, isDay: true))
                         .font(.system(size: 20, weight: .medium))
-                        .symbolRenderingMode(.hierarchical)
+                        .symbolRenderingMode(.multicolor)
                         .frame(width: 30)
                     if item.precip > 0 {
                         Text("\(item.precip)%")

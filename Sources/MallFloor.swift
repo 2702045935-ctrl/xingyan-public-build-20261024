@@ -511,6 +511,196 @@ private struct WeatherSkySun: View {
     }
 }
 
+private struct WeatherNativeSkyGradient: View {
+    let phase: MallSkyPhase
+
+    private var colors: [Color] {
+        switch phase {
+        case .dawn:
+            return [
+                Color(hex: 0x222956), Color(hex: 0x4B477A), Color(hex: 0x8C6585),
+                Color(hex: 0x7B5079), Color(hex: 0xD17D70), Color(hex: 0xF2A275),
+                Color(hex: 0xFFC68E), Color(hex: 0xFFE1B9), Color(hex: 0xFFEBCF)
+            ]
+        case .day:
+            return [
+                Color(hex: 0x237BC8), Color(hex: 0x3E96DE), Color(hex: 0x67B5ED),
+                Color(hex: 0x4B9EDC), Color(hex: 0x88C8F4), Color(hex: 0xB9E1FA),
+                Color(hex: 0xBFE4FA), Color(hex: 0xE3F4FF), Color(hex: 0xF5FBFF)
+            ]
+        case .dusk:
+            return [
+                Color(hex: 0x172149), Color(hex: 0x31295F), Color(hex: 0x673B72),
+                Color(hex: 0x4D3568), Color(hex: 0x99516E), Color(hex: 0xDB744E),
+                Color(hex: 0xEF9A62), Color(hex: 0xFFC18A), Color(hex: 0xFFDEB4)
+            ]
+        case .night:
+            return [
+                Color(hex: 0x030511), Color(hex: 0x06091A), Color(hex: 0x0A0F27),
+                Color(hex: 0x090D24), Color(hex: 0x111831), Color(hex: 0x1B2643),
+                Color(hex: 0x1B2745), Color(hex: 0x2A3B5A), Color(hex: 0x354A68)
+            ]
+        }
+    }
+
+    var body: some View {
+        if #available(iOS 18.0, *) {
+            MeshGradient(
+                width: 3,
+                height: 3,
+                points: [
+                    SIMD2<Float>(0.00, 0.00), SIMD2<Float>(0.52, 0.00), SIMD2<Float>(1.00, 0.00),
+                    SIMD2<Float>(0.00, 0.46), SIMD2<Float>(0.47, 0.54), SIMD2<Float>(1.00, 0.43),
+                    SIMD2<Float>(0.00, 1.00), SIMD2<Float>(0.54, 0.94), SIMD2<Float>(1.00, 1.00)
+                ],
+                colors: colors,
+                smoothsColors: true
+            )
+        } else {
+            LinearGradient(
+                colors: [colors[0], colors[4], colors[8]],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        }
+    }
+}
+
+private struct WeatherDeepStarField: View {
+    let visibility: Double
+    let time: Double
+
+    var body: some View {
+        Canvas { context, size in
+            for index in 0..<520 {
+                let star = makeStar(index: index, size: size)
+                if let glow = star.glow {
+                    context.fill(
+                        Path(ellipseIn: glow),
+                        with: .color(star.color.opacity(star.alpha * 0.13))
+                    )
+                }
+                context.fill(
+                    Path(ellipseIn: star.core),
+                    with: .color(star.color.opacity(star.alpha))
+                )
+            }
+        }
+    }
+
+    private func makeStar(index: Int, size: CGSize)
+        -> (core: CGRect, glow: CGRect?, color: Color, alpha: Double) {
+        let depth = index % 10
+        let xSeed = noise(index, salt: 1.73)
+        let ySeed = noise(index, salt: 5.17)
+        let sizeSeed = noise(index, salt: 9.41)
+        let warmth = noise(index, salt: 14.83)
+        let twinkleSeed = noise(index, salt: 21.29)
+
+        let x = xSeed * size.width
+        let y = size.height * (0.018 + pow(ySeed, 1.12) * 0.70)
+        let isNear = depth == 0 || depth == 7
+        let isMid = depth <= 3
+        let diameter: CGFloat = isNear
+            ? 0.9 + sizeSeed * 1.55
+            : (isMid ? 0.62 + sizeSeed * 0.92 : 0.38 + sizeSeed * 0.64)
+
+        let slow = 0.5 + 0.5 * sin(
+            time * (0.52 + Double(index % 11) * 0.045)
+                + twinkleSeed * Double.pi * 2
+        )
+        let bright = 0.5 + 0.5 * sin(
+            time * (1.55 + Double(index % 7) * 0.17)
+                + warmth * 4.8
+        )
+        let shimmer = 0.78 * slow + 0.22 * bright
+        let baseAlpha = (isNear ? 0.82 : (isMid ? 0.62 : 0.40))
+            + (isNear ? 0.15 * shimmer : 0.18 * shimmer)
+
+        let color: Color
+        if warmth < 0.18 {
+            color = Color(hex: 0xFFE7C2)
+        } else if warmth > 0.78 {
+            color = Color(hex: 0xD8E8FF)
+        } else {
+            color = Color(hex: 0xF7F8FF)
+        }
+
+        let core = CGRect(
+            x: x - diameter / 2,
+            y: y - diameter / 2,
+            width: diameter,
+            height: diameter
+        )
+        let glow = isNear
+            ? CGRect(
+                x: x - diameter * 2.1,
+                y: y - diameter * 2.1,
+                width: diameter * 4.2,
+                height: diameter * 4.2
+            )
+            : nil
+        return (core, glow, color, baseAlpha * visibility)
+    }
+
+    private func noise(_ index: Int, salt: Double) -> CGFloat {
+        let value = sin(Double(index) * 12.9898 + salt * 78.233) * 43758.5453
+        return CGFloat(value - floor(value))
+    }
+}
+
+private struct WeatherForegroundStarField: View {
+    let visibility: Double
+    let time: Double
+
+    var body: some View {
+        Canvas { context, size in
+            for index in 0..<24 {
+                let star = makeStar(index: index, size: size)
+                context.fill(
+                    Path(ellipseIn: star.glow),
+                    with: .color(Color(hex: 0xDDEAFF).opacity(star.alpha * 0.10))
+                )
+                context.fill(
+                    Path(ellipseIn: star.core),
+                    with: .color(Color.white.opacity(star.alpha))
+                )
+            }
+        }
+    }
+
+    private func makeStar(index: Int, size: CGSize)
+        -> (core: CGRect, glow: CGRect, alpha: Double) {
+        let x = noise(index, salt: 31.7) * size.width
+        let y = size.height
+            * (0.035 + pow(noise(index, salt: 37.1), 1.18) * 0.58)
+        let pulse = 0.5 + 0.5 * sin(
+            time * (1.1 + Double(index % 5) * 0.23)
+                + noise(index, salt: 44.3) * Double.pi * 2
+        )
+        let radius = 1.45 + noise(index, salt: 51.9) * 1.25
+        let alpha = (0.48 + 0.48 * pulse) * visibility
+        let core = CGRect(
+            x: x - radius / 2,
+            y: y - radius / 2,
+            width: radius,
+            height: radius
+        )
+        let glow = CGRect(
+            x: x - radius * 2.8,
+            y: y - radius * 2.8,
+            width: radius * 5.6,
+            height: radius * 5.6
+        )
+        return (core, glow, alpha)
+    }
+
+    private func noise(_ index: Int, salt: Double) -> CGFloat {
+        let value = sin(Double(index) * 12.9898 + salt * 78.233) * 43758.5453
+        return CGFloat(value - floor(value))
+    }
+}
+
 struct MallSkyBackground: View {
     let look: MallWeatherLook
 
@@ -533,12 +723,10 @@ struct MallSkyBackground: View {
                         orb(w: w, h: h, t: t)
                     }
                     clouds(w: w, h: h, t: t)
+                    if look.isThunder { thunderFlash(w: w, h: h, t: t) }
                     if look.isFog || look.isOvercast { fog(w: w, h: h, t: t) }
                     if look.isWet { rain(w: w, h: h, t: t) }
                     if look.isSnow { snow(w: w, h: h, t: t) }
-                    if look.isThunder && thunderOn(t) {
-                        Color.white.opacity(0.55)
-                    }
                 }
             }
             .ignoresSafeArea()
@@ -549,49 +737,25 @@ struct MallSkyBackground: View {
         CGFloat(mid + amp * cos(2 * Double.pi * t / (period * 2)))
     }
 
-    private func drift(_ t: Double) -> CGFloat { wave(t, period: 9, mid: -0.015, amp: 0.235) }
-    private func drift2(_ t: Double) -> CGFloat { wave(t, period: 13, mid: 0.05, amp: 0.25) }
-
-    private func fallPhase(_ t: Double, duration: Double, speed: Double) -> CGFloat {
-        CGFloat(((t * speed) / duration).truncatingRemainder(dividingBy: 1))
-    }
-
     private func breathe(_ t: Double, period: Double) -> Double {
         0.5 + 0.5 * cos(2 * Double.pi * t / period)
     }
 
-    private func thunderOn(_ t: Double) -> Bool {
-        t.truncatingRemainder(dividingBy: 6.5) < 0.16
+    private func thunderPulse(_ t: Double) -> Double {
+        let cycle = t.truncatingRemainder(dividingBy: 7.4)
+        if cycle < 0.095 {
+            return 1 - cycle / 0.095
+        }
+        if cycle > 0.19 && cycle < 0.255 {
+            return (1 - (cycle - 0.19) / 0.065) * 0.54
+        }
+        return 0
     }
 
     @ViewBuilder private var sky: some View {
         let grey = look.overcastAmt
         ZStack {
-            switch phase {
-            case .dawn:
-                LinearGradient(colors: [Color(hex: 0x2A2E63), Color(hex: 0x8A5A86),
-                                        Color(hex: 0xF09A6A), Color(hex: 0xFFD9A8)],
-                               startPoint: .top, endPoint: .bottom)
-            case .day:
-                LinearGradient(colors: [Color(hex: 0x2E86E0), Color(hex: 0x63B4F2),
-                                        Color(hex: 0xBFE3FF), Color(hex: 0xEAF6FF)],
-                               startPoint: .top, endPoint: .bottom)
-            case .dusk:
-                LinearGradient(colors: [Color(hex: 0x1E2A5A), Color(hex: 0x6B3A78),
-                                        Color(hex: 0xE2603A), Color(hex: 0xFFC178)],
-                               startPoint: .top, endPoint: .bottom)
-            case .night:
-                LinearGradient(
-                    stops: [
-                        .init(color: Color(hex: 0x040614), location: 0),
-                        .init(color: Color(hex: 0x090C21), location: 0.30),
-                        .init(color: Color(hex: 0x151B36), location: 0.64),
-                        .init(color: Color(hex: 0x293957), location: 1)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-            }
+            WeatherNativeSkyGradient(phase: phase)
 
             if grey > 0.05 {
                 LinearGradient(colors: [Color(hex: 0x39435A).opacity(grey * 0.85),
@@ -677,108 +841,13 @@ struct MallSkyBackground: View {
     }
 
     @ViewBuilder private func stars(w: CGFloat, h: CGFloat, t: Double) -> some View {
-        Canvas { context, size in
-            let overcastVisibility = max(0, 1 - look.overcastAmt * 0.93)
-            guard overcastVisibility > 0.01 else { return }
+        let blockingCloud = look.isFog ? 0.92 : look.overcastAmt
+        let visibility = max(0, 1 - blockingCloud * 1.12)
 
-            // Three visual depths keep the field organic instead of looking
-            // like an evenly distributed particle grid.
-            for index in 0..<520 {
-                let depth = index % 10
-                let xSeed = unitNoise(index, salt: 1.73)
-                let ySeed = unitNoise(index, salt: 5.17)
-                let sizeSeed = unitNoise(index, salt: 9.41)
-                let warmth = unitNoise(index, salt: 14.83)
-                let twinkleSeed = unitNoise(index, salt: 21.29)
-
-                let x = xSeed * size.width
-                let verticalBias = pow(ySeed, 1.12)
-                let y = size.height * (0.018 + verticalBias * 0.70)
-
-                let isNear = depth == 0 || depth == 7
-                let isMid = depth <= 3
-                let diameter = isNear
-                    ? CGFloat(0.9 + sizeSeed * 1.55)
-                    : (isMid ? CGFloat(0.62 + sizeSeed * 0.92)
-                             : CGFloat(0.38 + sizeSeed * 0.64))
-
-                let slow = 0.5 + 0.5 * sin(
-                    t * (0.52 + Double(index % 11) * 0.045)
-                        + twinkleSeed * Double.pi * 2
-                )
-                let bright = 0.5 + 0.5 * sin(
-                    t * (1.55 + Double(index % 7) * 0.17)
-                        + warmth * 4.8
-                )
-                let shimmer = 0.78 * slow + 0.22 * bright
-                let baseAlpha = (isNear ? 0.82 : (isMid ? 0.62 : 0.40))
-                    + (isNear ? 0.15 * shimmer : 0.18 * shimmer)
-                let alpha = baseAlpha * overcastVisibility
-
-                let starColor: Color
-                if warmth < 0.18 {
-                    starColor = Color(hex: 0xFFE7C2)
-                } else if warmth > 0.78 {
-                    starColor = Color(hex: 0xD8E8FF)
-                } else {
-                    starColor = Color(hex: 0xF7F8FF)
-                }
-
-                if isNear {
-                    let glow = CGRect(
-                        x: x - diameter * 2.1,
-                        y: y - diameter * 2.1,
-                        width: diameter * 4.2,
-                        height: diameter * 4.2
-                    )
-                    context.fill(
-                        Path(ellipseIn: glow),
-                        with: .color(starColor.opacity(alpha * 0.13))
-                    )
-                }
-
-                let core = CGRect(
-                    x: x - diameter / 2,
-                    y: y - diameter / 2,
-                    width: diameter,
-                    height: diameter
-                )
-                context.fill(
-                    Path(ellipseIn: core),
-                    with: .color(starColor.opacity(alpha))
-                )
-            }
-
-            // A few foreground stars carry the slow atmospheric shimmer.
-            for index in 0..<24 {
-                let x = unitNoise(index, salt: 31.7) * size.width
-                let y = size.height
-                    * (0.035 + pow(unitNoise(index, salt: 37.1), 1.18) * 0.58)
-                let pulse = 0.5 + 0.5 * sin(
-                    t * (1.1 + Double(index % 5) * 0.23)
-                        + unitNoise(index, salt: 44.3) * Double.pi * 2
-                )
-                let radius = CGFloat(1.45 + unitNoise(index, salt: 51.9) * 1.25)
-                let alpha = (0.48 + 0.48 * pulse) * overcastVisibility
-
-                context.fill(
-                    Path(ellipseIn: CGRect(
-                        x: x - radius * 2.8,
-                        y: y - radius * 2.8,
-                        width: radius * 5.6,
-                        height: radius * 5.6
-                    )),
-                    with: .color(Color(hex: 0xDDEAFF).opacity(alpha * 0.10))
-                )
-                context.fill(
-                    Path(ellipseIn: CGRect(
-                        x: x - radius / 2,
-                        y: y - radius / 2,
-                        width: radius,
-                        height: radius
-                    )),
-                    with: .color(Color.white.opacity(alpha))
-                )
+        ZStack {
+            if visibility > 0.01 {
+                WeatherDeepStarField(visibility: visibility, time: t)
+                WeatherForegroundStarField(visibility: visibility, time: t)
             }
         }
         .frame(width: w, height: h)
@@ -794,22 +863,113 @@ struct MallSkyBackground: View {
     @ViewBuilder private func moon(w: CGFloat, h: CGFloat, t: Double) -> some View {
         let k = breathe(t, period: 6.4)
         ZStack {
-            Circle().fill(Color(hex: 0xF7EFC6).opacity(0.12 + 0.10 * k))
-                .frame(width: 132, height: 132).blur(radius: 14)
             Circle()
-                .fill(LinearGradient(colors: [Color(hex: 0xFFF9E2), Color(hex: 0xE8DCB0)],
-                                     startPoint: .topLeading, endPoint: .bottomTrailing))
-                .frame(width: 62, height: 62)
-                .overlay(
-                    ZStack {
-                        Circle().fill(Color(hex: 0xD9CDA2).opacity(0.55)).frame(width: 14, height: 14).offset(x: -9, y: -7)
-                        Circle().fill(Color(hex: 0xD9CDA2).opacity(0.45)).frame(width: 9, height: 9).offset(x: 10, y: 8)
-                    }
+                .fill(
+                    RadialGradient(
+                        colors: [
+                            Color(hex: 0xFFF4C9).opacity(0.24 + k * 0.05),
+                            Color(hex: 0xD9E0F6).opacity(0.08),
+                            .clear
+                        ],
+                        center: .center,
+                        startRadius: 8,
+                        endRadius: 84
+                    )
                 )
-                .shadow(color: Color(hex: 0xFFF1C0).opacity(0.3 + 0.25 * k), radius: 18)
+                .frame(width: 168, height: 168)
+                .blur(radius: 18)
+
+            ZStack {
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            stops: [
+                                .init(color: Color(hex: 0xFFFFF5), location: 0),
+                                .init(color: Color(hex: 0xF3ECC9), location: 0.45),
+                                .init(color: Color(hex: 0xCFC6A5), location: 0.83),
+                                .init(color: Color(hex: 0x9E987F), location: 1)
+                            ],
+                            center: UnitPoint(x: 0.37, y: 0.32),
+                            startRadius: 0,
+                            endRadius: 38
+                        )
+                    )
+
+                Ellipse()
+                    .fill(Color(hex: 0xAFA988).opacity(0.18))
+                    .frame(width: 18, height: 12)
+                    .blur(radius: 2.4)
+                    .offset(x: -10, y: -7)
+                Ellipse()
+                    .fill(Color(hex: 0xAAA385).opacity(0.15))
+                    .frame(width: 12, height: 17)
+                    .blur(radius: 2.8)
+                    .offset(x: 10, y: 9)
+                Ellipse()
+                    .fill(Color.white.opacity(0.18))
+                    .frame(width: 18, height: 8)
+                    .blur(radius: 3.2)
+                    .offset(x: -9, y: -17)
+            }
+            .frame(width: 62, height: 62)
+            .clipShape(Circle())
+            .overlay {
+                Circle().stroke(Color.white.opacity(0.22), lineWidth: 0.55)
+            }
+            .shadow(color: Color(hex: 0xFFF1C0).opacity(0.25 + 0.20 * k),
+                    radius: 20)
         }
         .position(x: w * 0.78, y: h * 0.15)
-        .opacity(1 - look.overcastAmt * 0.8)
+        .opacity(max(0, 1 - look.overcastAmt * 1.22))
+    }
+
+    @ViewBuilder private func thunderFlash(w: CGFloat, h: CGFloat, t: Double) -> some View {
+        let pulse = thunderPulse(t)
+        Canvas { context, size in
+            guard pulse > 0.01 else { return }
+
+            context.fill(
+                Path(CGRect(origin: .zero, size: size)),
+                with: .radialGradient(
+                    Gradient(colors: [
+                        Color(hex: 0xE9F2FF).opacity(0.31 * pulse),
+                        Color(hex: 0xAEC7F2).opacity(0.13 * pulse),
+                        .clear
+                    ]),
+                    center: CGPoint(x: size.width * 0.64, y: size.height * 0.09),
+                    startRadius: 0,
+                    endRadius: size.width * 0.92
+                )
+            )
+
+            var bolt = Path()
+            bolt.move(to: CGPoint(x: size.width * 0.66, y: size.height * 0.07))
+            bolt.addLine(to: CGPoint(x: size.width * 0.61, y: size.height * 0.20))
+            bolt.addLine(to: CGPoint(x: size.width * 0.65, y: size.height * 0.19))
+            bolt.addLine(to: CGPoint(x: size.width * 0.58, y: size.height * 0.36))
+            context.stroke(
+                bolt,
+                with: .color(Color(hex: 0xD8E8FF).opacity(0.48 * pulse)),
+                style: StrokeStyle(lineWidth: 3.2, lineCap: .round, lineJoin: .round)
+            )
+            context.stroke(
+                bolt,
+                with: .color(Color.white.opacity(0.85 * pulse)),
+                style: StrokeStyle(lineWidth: 0.85, lineCap: .round, lineJoin: .round)
+            )
+
+            var branch = Path()
+            branch.move(to: CGPoint(x: size.width * 0.615, y: size.height * 0.205))
+            branch.addLine(to: CGPoint(x: size.width * 0.55, y: size.height * 0.265))
+            context.stroke(
+                branch,
+                with: .color(Color(hex: 0xDDEBFF).opacity(0.38 * pulse)),
+                style: StrokeStyle(lineWidth: 1.15, lineCap: .round)
+            )
+        }
+        .frame(width: w, height: h)
+        .blendMode(.screen)
+        .allowsHitTesting(false)
     }
 
     @ViewBuilder private func orb(w: CGFloat, h: CGFloat, t: Double) -> some View {
@@ -821,6 +981,35 @@ struct MallSkyBackground: View {
         .opacity(max(0.18, 1 - look.overcastAmt * 0.82))
     }
 
+    private var cloudPalette: (light: Color, middle: Color, shadow: Color) {
+        if look.isThunder {
+            return (
+                Color(hex: phase.isNight ? 0x8593AA : 0xB8C1CC),
+                Color(hex: phase.isNight ? 0x44506A : 0x68778A),
+                Color(hex: phase.isNight ? 0x121B2D : 0x2D3A4B)
+            )
+        }
+        if look.isRain || look.isDrizzle || look.isOvercast {
+            return (
+                Color(hex: phase.isNight ? 0x8D9AB2 : 0xC5CDD6),
+                Color(hex: phase.isNight ? 0x4C5B75 : 0x748395),
+                Color(hex: phase.isNight ? 0x1A263A : 0x354456)
+            )
+        }
+        if phase.isNight {
+            return (
+                Color(hex: 0x8F9DBB),
+                Color(hex: 0x566684),
+                Color(hex: 0x293650)
+            )
+        }
+        return (
+            Color(hex: 0xFFFFFF),
+            Color(hex: 0xE1EAF4),
+            Color(hex: 0x9FB2C5)
+        )
+    }
+
     @ViewBuilder private func clouds(w: CGFloat, h: CGFloat, t: Double) -> some View {
         let amt = look.overcastAmt
         let stormSpeed = look.isThunder ? 1.62 : (look.isRain ? 1.38 : 1.0)
@@ -829,36 +1018,16 @@ struct MallSkyBackground: View {
         let mainX = wave(t * stormSpeed, period: 13, mid: 0.36, amp: 0.30)
         let nearX = wave(t * stormSpeed, period: 9.5, mid: 0.62, amp: 0.34)
         let verticalPulse = CGFloat(sin(t * (look.isThunder ? 0.22 : 0.13)) * 0.006)
-
-        let light: Color
-        let middle: Color
-        let shadow: Color
-        if look.isThunder {
-            light = Color(hex: phase.isNight ? 0x8593AA : 0xB8C1CC)
-            middle = Color(hex: phase.isNight ? 0x44506A : 0x68778A)
-            shadow = Color(hex: phase.isNight ? 0x121B2D : 0x2D3A4B)
-        } else if look.isRain || look.isDrizzle || look.isOvercast {
-            light = Color(hex: phase.isNight ? 0x8D9AB2 : 0xC5CDD6)
-            middle = Color(hex: phase.isNight ? 0x4C5B75 : 0x748395)
-            shadow = Color(hex: phase.isNight ? 0x1A263A : 0x354456)
-        } else if phase.isNight {
-            light = Color(hex: 0x8F9DBB)
-            middle = Color(hex: 0x566684)
-            shadow = Color(hex: 0x293650)
-        } else {
-            light = Color(hex: 0xFFFFFF)
-            middle = Color(hex: 0xE1EAF4)
-            shadow = Color(hex: 0x9FB2C5)
-        }
+        let palette = cloudPalette
 
         ZStack {
             if amt > 0.06 {
                 WeatherCloudBank(
                     width: w * 0.58,
                     height: 34,
-                    light: light.opacity(0.72),
-                    middle: middle.opacity(0.74),
-                    shadow: shadow,
+                    light: palette.light.opacity(0.72),
+                    middle: palette.middle.opacity(0.74),
+                    shadow: palette.shadow,
                     opacity: 0.10 + amt * 0.26,
                     blur: 6.5,
                     mirrored: true
@@ -870,9 +1039,9 @@ struct MallSkyBackground: View {
                 WeatherCloudBank(
                     width: w * 0.50,
                     height: 42,
-                    light: light,
-                    middle: middle,
-                    shadow: shadow,
+                    light: palette.light,
+                    middle: palette.middle,
+                    shadow: palette.shadow,
                     opacity: 0.14 + amt * 0.33,
                     blur: 3.8
                 )
@@ -883,9 +1052,9 @@ struct MallSkyBackground: View {
                 WeatherCloudBank(
                     width: w * 0.66,
                     height: 61,
-                    light: light,
-                    middle: middle,
-                    shadow: shadow,
+                    light: palette.light,
+                    middle: palette.middle,
+                    shadow: palette.shadow,
                     opacity: 0.18 + amt * 0.41,
                     blur: 1.45,
                     mirrored: true
@@ -897,9 +1066,9 @@ struct MallSkyBackground: View {
                 WeatherCloudBank(
                     width: w * 0.83,
                     height: 78,
-                    light: light,
-                    middle: middle,
-                    shadow: shadow,
+                    light: palette.light,
+                    middle: palette.middle,
+                    shadow: palette.shadow,
                     opacity: 0.18 + amt * 0.40,
                     blur: 0.65
                 )
@@ -910,16 +1079,42 @@ struct MallSkyBackground: View {
     }
 
     @ViewBuilder private func fog(w: CGFloat, h: CGFloat, t: Double) -> some View {
-        let d1 = drift(t)
-        let d2 = drift2(t)
-        ZStack {
-            Capsule().fill(Color.white.opacity(0.10))
-                .frame(width: w * 1.1, height: 90).blur(radius: 26)
-                .position(x: w * (0.5 + d1 * 0.5), y: h * 0.62)
-            Capsule().fill(Color.white.opacity(0.08))
-                .frame(width: w * 1.1, height: 70).blur(radius: 22)
-                .position(x: w * (0.5 + d2 * 0.6), y: h * 0.80)
+        let strength = look.isFog ? 1.0 : 0.34
+        Canvas { context, size in
+            for index in 0..<11 {
+                let xSeed = unitNoise(index, salt: 4.3)
+                let ySeed = unitNoise(index, salt: 9.7)
+                let phase = unitNoise(index, salt: 15.1) * Double.pi * 2
+                let speed = 0.035 + Double(index % 4) * 0.012
+                let drift = CGFloat(sin(t * speed + phase))
+                let width = size.width * CGFloat(0.46 + unitNoise(index, salt: 20.5) * 0.62)
+                let height = size.height * CGFloat(0.045 + unitNoise(index, salt: 25.9) * 0.075)
+                let x = size.width * xSeed + drift * size.width * 0.12
+                let y = size.height * (0.44 + ySeed * 0.44)
+                let rect = CGRect(
+                    x: x - width / 2,
+                    y: y - height / 2,
+                    width: width,
+                    height: height
+                )
+                context.fill(
+                    Path(ellipseIn: rect),
+                    with: .radialGradient(
+                        Gradient(colors: [
+                            Color.white.opacity(0.13 * strength),
+                            Color(hex: 0xD5E0ED).opacity(0.065 * strength),
+                            .clear
+                        ]),
+                        center: CGPoint(x: rect.midX, y: rect.midY),
+                        startRadius: 0,
+                        endRadius: max(rect.width * 0.52, 1)
+                    )
+                )
+            }
         }
+        .frame(width: w, height: h)
+        .drawingGroup(opaque: false, colorMode: .linear)
+        .allowsHitTesting(false)
     }
 
     @ViewBuilder private func rain(w: CGFloat, h: CGFloat, t: Double) -> some View {
@@ -976,14 +1171,64 @@ struct MallSkyBackground: View {
     }
 
     @ViewBuilder private func snow(w: CGFloat, h: CGFloat, t: Double) -> some View {
-        ForEach(0..<34, id: \.self) { i in
-            let fx = CGFloat((i * 29 + 13) % 100) / 100
-            let size = CGFloat(2 + Double(i % 4))
-            Circle().fill(Color.white.opacity(0.85))
-                .frame(width: size, height: size)
-                .position(x: fx * w + drift2(t) * 12, y: ((fallPhase(t, duration: 1.1, speed: 0.5 + Double(i % 3) * 0.12)
-                                                        + CGFloat(i) * 0.031).truncatingRemainder(dividingBy: 1)) * (h + 30) - 15)
+        Canvas { context, size in
+            for index in 0..<180 {
+                let layer = index % 3
+                let xSeed = unitNoise(index, salt: 2.3)
+                let ySeed = unitNoise(index, salt: 7.1)
+                let sizeSeed = unitNoise(index, salt: 12.9)
+                let speed = (layer == 0 ? 0.036 : (layer == 1 ? 0.060 : 0.092))
+                    + sizeSeed * 0.012
+                let fall = (t * speed + ySeed).truncatingRemainder(dividingBy: 1)
+                let wind = CGFloat(sin(t * (0.34 + sizeSeed * 0.20)
+                                         + Double(index) * 0.61))
+                let radius: CGFloat = layer == 0
+                    ? 0.55 + sizeSeed * 0.7
+                    : (layer == 1 ? 1.0 + sizeSeed * 1.15 : 1.8 + sizeSeed * 2.0)
+                let x = xSeed * size.width + wind * (6 + CGFloat(layer) * 7)
+                let y = CGFloat(fall) * (size.height + 34) - 17
+                let alpha: Double = layer == 0 ? 0.42 : (layer == 1 ? 0.70 : 0.92)
+                let flake = CGRect(
+                    x: x - radius,
+                    y: y - radius,
+                    width: radius * 2,
+                    height: radius * 2
+                )
+                context.fill(
+                    Path(ellipseIn: flake),
+                    with: .radialGradient(
+                        Gradient(colors: [
+                            Color.white.opacity(alpha),
+                            Color(hex: 0xE8F3FF).opacity(alpha * 0.72),
+                            Color(hex: 0xBFD2EB).opacity(alpha * 0.14)
+                        ]),
+                        center: CGPoint(x: flake.midX - radius * 0.25,
+                                        y: flake.midY - radius * 0.25),
+                        startRadius: 0,
+                        endRadius: max(radius, 0.6)
+                    )
+                )
+
+                if layer == 2 && index % 7 == 0 {
+                    let arm = radius * 2.5
+                    for angle in [0.0, Double.pi / 3, Double.pi * 2 / 3] {
+                        let dx = CGFloat(cos(angle)) * arm
+                        let dy = CGFloat(sin(angle)) * arm
+                        var path = Path()
+                        path.move(to: CGPoint(x: x - dx, y: y - dy))
+                        path.addLine(to: CGPoint(x: x + dx, y: y + dy))
+                        context.stroke(
+                            path,
+                            with: .color(Color.white.opacity(alpha * 0.36)),
+                            style: StrokeStyle(lineWidth: 0.45, lineCap: .round)
+                        )
+                    }
+                }
+            }
         }
+        .frame(width: w, height: h)
+        .drawingGroup(opaque: false, colorMode: .linear)
+        .allowsHitTesting(false)
     }
 
     @ViewBuilder private func shootingStar(w: CGFloat, h: CGFloat, t: Double) -> some View {

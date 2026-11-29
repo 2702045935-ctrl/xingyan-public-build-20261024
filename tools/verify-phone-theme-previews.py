@@ -54,14 +54,17 @@ require(
 require(
     "private struct WeatherSkySun" in MALL_SKY
     and "private struct WeatherCloudBank" in MALL_SKY
+    and "MeshGradient(" in MALL_SKY
     and "for index in 0..<520" in MALL_SKY
-    and "for layer in 0..<3" in MALL_SKY,
-    "clear, cloudy, and rainy skies must keep physical sun, cloud depth, and layered rain",
+    and "for layer in 0..<3" in MALL_SKY
+    and "for index in 0..<180" in MALL_SKY,
+    "weather must keep native gradients, physical sun, cloud depth, snow, and layered rain",
 )
 require(
     "private struct WeatherScreenRainGlassOverlay" in WEATHER
-    and "private struct WeatherRainImpactOverlay" in WEATHER,
-    "rain must reach the screen glass as droplets without replacing in-card impacts",
+    and "private struct WeatherRainImpactOverlay" in WEATHER
+    and ".symbolRenderingMode(.multicolor)" in WEATHER,
+    "weather must use native symbols and rain on the screen glass without losing card impacts",
 )
 
 print("phone-theme-previews: passed")
