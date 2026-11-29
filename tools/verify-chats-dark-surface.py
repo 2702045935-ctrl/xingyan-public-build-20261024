@@ -89,6 +89,37 @@ require(
     0x1B1E1C < 0xA3A8A4 < 0xC7CAC7,
     "light title, preview and time must remain strictly ordered with time weakest",
 )
+
+
+def relative_luminance(rgb: int) -> float:
+    channels = [((rgb >> shift) & 0xFF) / 255 for shift in (16, 8, 0)]
+    linear = [
+        channel / 12.92
+        if channel <= 0.04045
+        else ((channel + 0.055) / 1.055) ** 2.4
+        for channel in channels
+    ]
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+def contrast(foreground: int, background: int) -> float:
+    a, b = sorted(
+        (relative_luminance(foreground), relative_luminance(background)),
+        reverse=True,
+    )
+    return (a + 0.05) / (b + 0.05)
+
+
+require(
+    contrast(0x1B1E1C, 0xFAFBF9) > contrast(0xA3A8A4, 0xFAFBF9) * 2
+    and contrast(0xA3A8A4, 0xFAFBF9) > contrast(0xC7CAC7, 0xFAFBF9) * 1.25,
+    "light conversation text must keep a measured three-level contrast hierarchy",
+)
+require(
+    contrast(0xF2F2F4, 0x000000) > contrast(0x9C9CA1, 0x000000) * 2
+    and contrast(0x9C9CA1, 0x000000) > contrast(0x737379, 0x000000) * 1.25,
+    "dark conversation text must keep a measured three-level contrast hierarchy",
+)
 require(
     "static let avatarSize: CGFloat = 48" in CHATS
     and "static let avatarGap: CGFloat = 12" in CHATS
