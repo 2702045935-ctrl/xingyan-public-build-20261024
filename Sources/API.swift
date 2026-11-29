@@ -3902,9 +3902,22 @@ private struct StarredPayload: Decodable {
         _ = try? await request("POST", "/api/live/stop", body: ["sessionId": sessionId])
     }
 
-    func changePassword(current: String, new: String) async throws {
+    func changePassword(current: String, new: String,
+                        requestId: String = UUID().uuidString) async throws {
         _ = try await request("POST", "/api/me/password",
-                              body: ["currentPassword": current, "newPassword": new])
+                              body: ["currentPassword": current,
+                                     "newPassword": new,
+                                     "requestId": requestId])
+    }
+
+    func passwordChangeStatus(requestId: String,
+                              newPassword: String) async -> Bool {
+        guard let any = try? await request(
+            "POST",
+            "/api/login/password-change-status",
+            body: ["requestId": requestId, "newPassword": newPassword]
+        ) else { return false }
+        return (any as? [String: Any])?["updated"] as? Bool == true
     }
 
     func logoutOtherDevices() async -> String? {
@@ -5139,10 +5152,13 @@ private struct StarredPayload: Decodable {
         return p.rows ?? []
     }
 
-    func resetPassword(phone: String, code: String, newPassword: String) async -> (username: String, error: String?) {
+    func resetPassword(phone: String, code: String, newPassword: String,
+                       requestId: String = UUID().uuidString) async -> (username: String, error: String?) {
         do {
             let p: LoginPayload = try await post("/api/login/reset",
-                                                 ["phone": phone, "code": code, "newPassword": newPassword],
+                                                 ["phone": phone, "code": code,
+                                                  "newPassword": newPassword,
+                                                  "requestId": requestId],
                                                  as: LoginPayload.self)
             return (p.user?.username ?? "", nil)
         } catch { return ("", (error as? APIError)?.errorDescription ?? "重置失败") }
@@ -5389,8 +5405,10 @@ private struct StarredPayload: Decodable {
     }
 
     @discardableResult
-    func changePhone(phone: String, code: String, password: String) async throws -> String {
+    func changePhone(phone: String, code: String, password: String,
+                     requestId: String = UUID().uuidString) async throws -> String {
         var body: [String: Any] = ["phone": phone, "code": code]
+        body["requestId"] = requestId
         if !password.isEmpty { body["password"] = password }
         let any = try await request("POST", "/api/me/phone", body: body)
         return ((any as? [String: Any])?["phone"] as? String) ?? ""

@@ -9,6 +9,9 @@ CALL = (ROOT / "Sources" / "CallCenter.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 DISCOVER = (ROOT / "Sources" / "DiscoverView.swift").read_text(encoding="utf-8")
 PROFILE = (ROOT / "Sources" / "Profile.swift").read_text(encoding="utf-8")
+SECURITY = (ROOT / "Sources" / "AccountSecurityView.swift").read_text(encoding="utf-8")
+PHONE = (ROOT / "Sources" / "PhoneChangeSheet.swift").read_text(encoding="utf-8")
+MORE = (ROOT / "Sources" / "MorePages.swift").read_text(encoding="utf-8")
 RED_PACKET = (ROOT / "Sources" / "RedPacket.swift").read_text(encoding="utf-8")
 WALLET = (ROOT / "Sources" / "WalletMoney.swift").read_text(encoding="utf-8")
 SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
@@ -70,6 +73,20 @@ require(
         ROOT / "Sources" / "ChatBackgroundSheet.swift"
     ).read_text(encoding="utf-8"),
     "sync, wallpaper and profile media changes need resumable local-first commits",
+)
+require(
+    "private enum CodePhase: Equatable" in PHONE
+    and "private enum CodePhase: Equatable" in MORE
+    and "phase = .sending" in PHONE
+    and "phase = .verifying" in PHONE
+    and "codePhase = .sending" in MORE
+    and "codePhase = .verifying" in MORE
+    and "passwordChangeStatus(requestId:" in API
+    and "changeRequestId" in SECURITY
+    and "lastPasswordChangeRequestId" in SERVER
+    and "lastPasswordResetRequestId" in SERVER
+    and "lastPhoneChangeRequestId" in SERVER,
+    "SMS and account-security operations need explicit, resumable state machines",
 )
 require(
     "python3 tools/verify-critical-state-machines.py" in WORKFLOW,

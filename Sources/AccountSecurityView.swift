@@ -437,6 +437,7 @@ struct ChangePasswordSheet: View {
     @State private var again = ""
     @State private var busy = false
     @State private var errorText = ""
+    @State private var changeRequestId = UUID().uuidString
 
     var body: some View {
         List {
@@ -480,13 +481,18 @@ struct ChangePasswordSheet: View {
     }
 
     private func save() {
+        guard !busy else { return }
         errorText = ""
         if next != again { errorText = Tr("两次输入的新密码不一样"); return }
         if next.count < 6 { errorText = Tr("新密码至少 6 位"); return }
         busy = true
         Task {
             do {
-                try await API.shared.changePassword(current: current, new: next)
+                try await API.shared.changePassword(
+                    current: current,
+                    new: next,
+                    requestId: changeRequestId
+                )
                 // 服务端会返回新的当前设备会话令牌；立即写回本机账号，
                 // 否则切号页仍保存旧令牌，要退出页面/重开 App 才恢复正常。
                 app.rememberLastUser()
@@ -494,8 +500,18 @@ struct ChangePasswordSheet: View {
                 dismiss()
                 app.show(Tr("密码已修改"))
             } catch {
+                let confirmed = await API.shared.passwordChangeStatus(
+                    requestId: changeRequestId,
+                    newPassword: next
+                )
                 busy = false
-                errorText = (error as? APIError)?.errorDescription ?? Tr("修改失败")
+                if confirmed {
+                    app.rememberLastUser()
+                    dismiss()
+                    app.show(Tr("密码已修改"))
+                } else {
+                    errorText = (error as? APIError)?.errorDescription ?? Tr("修改失败")
+                }
             }
         }
     }

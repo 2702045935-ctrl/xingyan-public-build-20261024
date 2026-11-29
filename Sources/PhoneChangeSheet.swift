@@ -1,6 +1,14 @@
 import SwiftUI
 
 struct PhoneChangeSheet: View {
+    private enum CodePhase: Equatable {
+        case idle
+        case sending
+        case sent
+        case verifying
+        case failed
+    }
+
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
 
@@ -11,6 +19,8 @@ struct PhoneChangeSheet: View {
     @State private var error = ""
     @State private var note = ""
     @State private var devCode = ""
+    @State private var phase: CodePhase = .idle
+    @State private var changeRequestId = UUID().uuidString
 
     private var phoneOK: Bool {
         phone.range(of: "^1[3-9]\\d{9}$", options: .regularExpression) != nil
@@ -26,9 +36,9 @@ struct PhoneChangeSheet: View {
 
                 HStack(spacing: 10) {
                     TextField(Tr("新手机号"), text: $phone).keyboardType(.numberPad)
-                    Button(Tr("获取验证码")) { sendCode() }
+                    Button(phase == .sending ? Tr("发送中…") : Tr("获取验证码")) { sendCode() }
                         .font(pfStyled(size: 14)).foregroundColor(C.loginGreen)
-                        .disabled(!phoneOK || busy)
+                        .disabled(!phoneOK || busy || phase == .sending)
                 }
                 .padding(.horizontal, 14).frame(height: 52)
                 .background(C.cardBg)
@@ -50,7 +60,7 @@ struct PhoneChangeSheet: View {
                 if !error.isEmpty { Text(error).font(pfStyled(size: 13)).foregroundColor(C.red) }
 
                 Button { submit() } label: {
-                    Text(busy ? Tr("提交中…") : Tr("确认更换"))
+                    Text(phase == .verifying ? Tr("正在确认…") : Tr("确认更换"))
                         .font(pfStyled(size: 17, weight: .medium)).foregroundColor(.white)
                         .frame(maxWidth: .infinity).frame(height: 48)
                         .background(phoneOK && !busy ? C.loginGreen : C.subLabel)
@@ -69,25 +79,41 @@ struct PhoneChangeSheet: View {
     }
 
     private func sendCode() {
+        guard phase != .sending, !busy else { return }
         busy = true; error = ""; note = ""; devCode = ""
+        phase = .sending
         Task {
             do {
                 let dev = try await API.shared.phoneChangeCode(phone: phone)
                 devCode = dev ?? ""
                 note = devCode.isEmpty ? Tr("验证码已发送，5 分钟内有效") : Tr("没配短信通道，验证码直接显示在这里")
-            } catch { self.error = (error as? APIError)?.errorDescription ?? "发送失败" }
+                phase = .sent
+            } catch {
+                self.error = (error as? APIError)?.errorDescription ?? "发送失败"
+                phase = .failed
+            }
             busy = false
         }
     }
 
     private func submit() {
+        guard !busy else { return }
         busy = true; error = ""; note = ""
+        phase = .verifying
         Task {
             do {
-                let masked = try await API.shared.changePhone(phone: phone, code: code, password: password)
+                let masked = try await API.shared.changePhone(
+                    phone: phone,
+                    code: code,
+                    password: password,
+                    requestId: changeRequestId
+                )
                 app.show(Tr("手机号已更换为 ") + (masked.isEmpty ? phone : masked))
                 dismiss()
-            } catch { self.error = (error as? APIError)?.errorDescription ?? "更换失败" }
+            } catch {
+                self.error = (error as? APIError)?.errorDescription ?? "更换失败"
+                phase = .failed
+            }
             busy = false
         }
     }

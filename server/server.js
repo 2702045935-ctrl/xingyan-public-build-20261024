@@ -18845,6 +18845,24 @@ async function handleApi(req, res, pathname, query) {
     return;
   }
 
+  /* 改密码响应丢失后的安全对账。
+     只允许用同一个 requestId + 新密码证明“就是我刚才改成功了”，
+     不用旧会话令牌，也不泄露账号是否存在。 */
+  if (parts[0] === 'login' && parts[1] === 'password-change-status' && method === 'POST') {
+    const body = await readBody(req);
+    const requestId = str(body.requestId, 80);
+    const nextPwd = String(body.newPassword || '');
+    const target = requestId
+      ? db.users.find((u) => u.lastPasswordChangeRequestId === requestId)
+      : null;
+    if (!target || !nextPwd || !verifyPassword(target, nextPwd)) {
+      return fail(res, 404, '没有找到已确认的密码修改');
+    }
+    ok(res, { updated: true },
+      { 'Set-Cookie': sessionCookie(signToken(target.id, req), Math.floor(userSessionTtlMs() / 1000)) });
+    return;
+  }
+
   /* 密码找回：手机号 + 验证码 + 新密码（对应功能清单里的「密码找回」）
      验证码复用「手机号登录」那套，5 分钟有效；改完直接把当前设备登进去 */
   if (parts[0] === 'login' && parts[1] === 'reset' && method === 'POST') {
@@ -18852,6 +18870,14 @@ async function handleApi(req, res, pathname, query) {
     const phone = normalizePhone(body.phone);
     const code = str(body.code, 8);
     const nextPwd = String(body.newPassword || '');
+    const requestId = str(body.requestId, 80);
+    if (requestId) {
+      const confirmed = db.users.find((u) => u.lastPasswordResetRequestId === requestId);
+      if (confirmed && nextPwd && verifyPassword(confirmed, nextPwd)) {
+        return ok(res, { user: publicUser(confirmed), reset: true, alreadyReset: true },
+          { 'Set-Cookie': sessionCookie(signToken(confirmed.id, req), Math.floor(userSessionTtlMs() / 1000)) });
+      }
+    }
     const rec = phoneCodes.get(phone);
     if (!rec || rec.expiresAt < Date.now()) return fail(res, 422, '验证码过期了，请重新获取');
     if (rec.code !== code) return fail(res, 401, '验证码不对');
@@ -18864,6 +18890,7 @@ async function handleApi(req, res, pathname, query) {
     target.passwordHash = hashPassword(nextPwd, salt);
     sysNotice(target.id, '你的账号密码被客服重置了（如果不是你申请的，请马上联系客服）。', '安全提醒', 'security');
     target.passwordUpdatedAt = now();
+    target.lastPasswordResetRequestId = requestId;
     target.tokenVersion = (target.tokenVersion || 0) + 1;
     saveUsers();
     phoneCodes.delete(phone);
@@ -19942,6 +19969,16 @@ async function handleApi(req, res, pathname, query) {
 
   if (parts[0] === 'me' && parts[1] === 'phone' && method === 'POST') {
     const body = await readBody(req);
+    const requestId = str(body.requestId, 80);
+    if (requestId && user.lastPhoneChangeRequestId === requestId) {
+      const currentPhone = normalizePhone(user.phone);
+      return ok(res, {
+        phone: currentPhone
+          ? currentPhone.slice(0, 3) + '****' + currentPhone.slice(7)
+          : '',
+        alreadyChanged: true
+      });
+    }
     const phone = normalizePhone(body.phone);
     const code = str(body.code, 8);
     if (!/^1[3-9]\d{9}$/.test(phone)) return fail(res, 422, '手机号格式不对，要 11 位手机号');
@@ -19966,6 +20003,7 @@ async function handleApi(req, res, pathname, query) {
     phoneCodes.delete(phone);
     user.phone = phone;
     user.phoneChangedAt = now();
+    user.lastPhoneChangeRequestId = requestId;
     saveUsers();
     recordSecurity(user.id, req, 'phone-change', { phone });
     audit(req, { username: user.username, name: user.nickname, role: '用户本人' },
@@ -22139,6 +22177,11 @@ async function handleApi(req, res, pathname, query) {
   // 修改密码（会踢掉其他设备）
   if (parts[0] === 'me' && parts[1] === 'password' && method === 'POST') {
     const body = await readBody(req);
+    const requestId = str(body.requestId, 80);
+    if (requestId && user.lastPasswordChangeRequestId === requestId) {
+      return ok(res, { updated: true, alreadyUpdated: true },
+        { 'Set-Cookie': sessionCookie(signToken(user.id, req), Math.floor(userSessionTtlMs() / 1000)) });
+    }
     const curPwd = String(body.currentPassword || '');
     const nextPwd = String(body.newPassword || '');
     if (!verifyPassword(user, curPwd)) return fail(res, 401, '当前密码不正确');
@@ -22149,6 +22192,8 @@ async function handleApi(req, res, pathname, query) {
     user.passwordHash = hashPassword(nextPwd, salt);
     sysNotice(user.id, '你的账号密码刚刚被修改了。如果是你改的，忽略这条；不是的话请立刻重新登录并改密码。', '安全提醒', 'security');
     user.passwordUpdatedAt = now();
+    user.lastPasswordChangeRequestId = requestId;
+    user.lastPasswordChangeAt = now();
     user.tokenVersion = (user.tokenVersion || 0) + 1;
     saveUsers();
     recordSecurity(user.id, req, 'password');

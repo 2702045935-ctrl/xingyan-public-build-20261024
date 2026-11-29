@@ -1390,6 +1390,10 @@ struct BirthdayPickerSheet: View {
 }
 
 struct ResetPasswordSheet: View {
+    private enum CodePhase: Equatable {
+        case idle, sending, sent, verifying, failed
+    }
+
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
 
@@ -1398,6 +1402,8 @@ struct ResetPasswordSheet: View {
     @State private var newPassword = ""
     @State private var busy = false
     @State private var error: String?
+    @State private var resetRequestId = UUID().uuidString
+    @State private var codePhase: CodePhase = .idle
 
     var body: some View {
         NavigationStack {
@@ -1409,9 +1415,10 @@ struct ResetPasswordSheet: View {
                     HairLine(color: C.navLine)
                     field {
                         TextField("验证码", text: $code).keyboardType(.numberPad)
-                        Button(Tr("获取验证码")) { sendCode() }
+                        Button(codePhase == .sending ? Tr("发送中…") : Tr("获取验证码")) { sendCode() }
                             .font(pfStyled(14))
                             .foregroundColor(C.loginGreen)
+                            .disabled(codePhase == .sending || busy)
                     }
                     HairLine(color: C.navLine)
                     field {
@@ -1425,7 +1432,7 @@ struct ResetPasswordSheet: View {
                     }
 
                     Button { submit() } label: {
-                        Text(busy ? "请稍候…" : "重置密码并登录")
+                        Text(codePhase == .verifying ? "正在确认…" : "重置密码并登录")
                             .font(pfStyled(size: 16, weight: .medium))
                             .foregroundColor(.white)
                             .frame(maxWidth: .infinity, minHeight: 52)
@@ -1460,30 +1467,44 @@ struct ResetPasswordSheet: View {
     }
 
     private func sendCode() {
+        guard codePhase != .sending, !busy else { return }
         let p = phone.trimmingCharacters(in: .whitespaces)
         if p.count < 5 { error = "请填写手机号"; return }
         error = nil
+        codePhase = .sending
         Task {
             do {
                 if let dev = try await API.shared.phoneCode(phone: p) {
                     code = dev
                     app.show("验证码：\(dev)")
                 } else { app.show(Tr("验证码已发送")) }
-            } catch { self.error = (error as? APIError)?.errorDescription ?? "发送失败" }
+                codePhase = .sent
+            } catch {
+                self.error = (error as? APIError)?.errorDescription ?? "发送失败"
+                codePhase = .failed
+            }
         }
     }
 
     private func submit() {
+        guard !busy else { return }
         let p = phone.trimmingCharacters(in: .whitespaces)
         if p.isEmpty || code.isEmpty { error = "请填手机号和验证码"; return }
         if newPassword.count < 6 { error = "新密码至少 6 位"; return }
         busy = true
         error = nil
+        codePhase = .verifying
         Task {
-            let r = await API.shared.resetPassword(phone: p, code: code, newPassword: newPassword)
+            let r = await API.shared.resetPassword(
+                phone: p,
+                code: code,
+                newPassword: newPassword,
+                requestId: resetRequestId
+            )
             if let err = r.error {
                 error = err
                 busy = false
+                codePhase = .failed
                 return
             }
             do {
@@ -1493,6 +1514,7 @@ struct ResetPasswordSheet: View {
             } catch {
                 self.error = (error as? APIError)?.errorDescription ?? "重置成功，但自动登录失败，请用新密码登录"
                 busy = false
+                codePhase = .failed
             }
         }
     }

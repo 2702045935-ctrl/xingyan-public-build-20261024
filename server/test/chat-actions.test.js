@@ -729,6 +729,26 @@ async function main() {
     assert.ok(!otherFeed.some((item) => item.id === privateFeedId),
       '私密作品泄漏到了推荐流');
 
+    const passwordRequestId = 'password-idempotency-smoke';
+    const nextPassword = PASSWORD + '-next';
+    response = await call(base, alice.cookie, 'POST', '/api/me/password', {
+      currentPassword: PASSWORD,
+      newPassword: nextPassword,
+      requestId: passwordRequestId
+    });
+    assert.equal(response.status, 200, JSON.stringify(response.data));
+    response = await call(base, '', 'POST', '/api/login/password-change-status', {
+      requestId: passwordRequestId,
+      newPassword: nextPassword
+    });
+    assert.equal(response.status, 200, JSON.stringify(response.data));
+    assert.equal(response.data.updated, true);
+    response = await call(base, '', 'POST', '/api/login', {
+      username: 'alice_renamed',
+      password: nextPassword
+    });
+    assert.equal(response.status, 200, JSON.stringify(response.data));
+
     console.log('chat-actions: passed');
   } finally {
     if (child && child.exitCode === null) child.kill();
