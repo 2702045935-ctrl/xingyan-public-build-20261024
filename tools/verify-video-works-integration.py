@@ -24,7 +24,7 @@ require(
     "shared reel must support tab embedding and a starting Works item",
 )
 require(
-    "ChannelsView(embedded: true)" in VIDEO
+    "ChannelsView(embedded: true, active: active)" in VIDEO
     and ".hidesTabBar(!embedded)" in FEED
     and ".swipeBack(!embedded)" in FEED,
     "the video tab must share the reel while preserving the main tab bar",
