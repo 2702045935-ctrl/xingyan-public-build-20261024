@@ -103,11 +103,13 @@ time_start = CHAT_DETAIL.index("private func timeLine")
 time_end = CHAT_DETAIL.index("private func recallLine", time_start)
 time_line = CHAT_DETAIL[time_start:time_end]
 require(
-    ".fixedSize(horizontal: true, vertical: false)" in time_line
+    "nativeMessageTime(message.createdAt)" in time_line
+    and ".lineLimit(1)" in time_line
+    and "Text(date, format: .dateTime.hour().minute())" in time_line
     and "NativeGlassControlMaterial()" in time_line
     and "adaptiveSystemSurface.opacity(" in time_line
     and ".fill(adaptiveSystemSurface)" not in time_line,
-    "chat timestamps must use intrinsic width and the lightweight 0617 row glass",
+    "chat timestamps must use native localized time and lightweight row glass",
 )
 require(
     "NativeTopGlassMask(active: chatTopScrolled > 0," in CHATS
