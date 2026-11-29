@@ -42,6 +42,14 @@ require(
     "upload failures must surface the server reason instead of a generic message",
 )
 require(
+    "const streamSealedVideo = ctype.indexOf('video/') === 0 && clientSaidCompressed" in SERVER
+    and "req.pipe(streamCipher).pipe(ws2)" in SERVER
+    and "if (streamSealedVideo) fs.renameSync(stagingPath, outPath)" in SERVER
+    and "if (uploadIsSealed(file)) return fs.statSync(file).size" in SERVER
+    and "if (!streamSealedVideo) sealUploadInPlace(name)" in SERVER,
+    "compressed-video bytes must be encrypted while streaming instead of copied after upload",
+)
+require(
     'req.setValue(uploadGroup, forHTTPHeaderField: "x-chris-upload-group")' in API
     and "x-chris-upload-group" in SERVER
     and "if (!r.groups.has(uploadGroup))" in SERVER
