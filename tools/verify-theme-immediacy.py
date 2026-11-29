@@ -45,7 +45,8 @@ require(
 require(
     "scheme == .dark || app.appearance == \"dark\"" not in CHATS
     and "switch app.appearance" in CHATS
-    and "UIConfig.fixedLight(\"chatsPageBg\", 0xF2F4F1)" in CHATS,
+    and "chatsIsDark\n            ? C.pageBg\n            : Color(uiColor: .systemGroupedBackground)" in CHATS
+    and "Color(uiColor: .secondarySystemGroupedBackground)" in CHATS,
     "explicit conversation appearance must take priority over delayed environment updates",
 )
 require(

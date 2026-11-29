@@ -16,11 +16,13 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "private struct StarWorldLiquidIcon: View" in WORLD
-    and "NativeMediaGlassSurface(" in WORLD
-    and "interactive: true" in WORLD
-    and "shape: shape" in WORLD,
-    "world page icons must use the native interactive liquid-glass surface",
+    "private struct StarWorldRouteIconSurface: View" in WORLD
+    and "private struct StarWorldRouteIcon: View" in WORLD
+    and "LinearGradient(" in WORLD
+    and "RadialGradient(" in WORLD
+    and "var nativeGlass = false" in WORLD
+    and "if nativeGlass && !reduceTransparency" in WORLD,
+    "world list icons must use static layered color surfaces by default",
 )
 require(
     "RemoteImage(path: preview, mode: .fill, maxSide: 180)" in WORLD
@@ -48,16 +50,18 @@ require(
     and "next[.news] = news.cover" in WORLD
     and "nextText[.music] = track.title + \" · \" + track.artistText" in WORLD
     and "mall.products.first(where:" in WORLD,
-    "world glass icons must reveal real content from each destination",
+    "world icons must reveal real content from each destination",
 )
 require(
     "preview: previewPath(item)" in WORLD
-    and "if preview.isEmpty {\n                if reduceTransparency" in WORLD
-    and "shape.fill(C.controlSurface)" in WORLD
+    and "if preview.isEmpty {\n                if nativeGlass && !reduceTransparency" in WORLD
+    and "StarWorldRouteIconSurface(" in WORLD
     and "NativeMediaGlassSurface(\n                        shape: shape," in WORLD
+    and WORLD.count("nativeGlass: true") == 1
+    and "spinning: true,\n                    nativeGlass: true" in WORLD
     and "C.controlSurface.opacity(preview.isEmpty ? 1 : 0.28)" not in WORLD
     and ".background(\n                        item.tint," not in WORLD,
-    "world rows must keep native glass for empty icons and leave previews unobscured",
+    "only the floating now-playing control may keep native glass",
 )
 require(
     "if item == .music {" in WORLD
@@ -70,4 +74,4 @@ require(
     "world liquid icon regression must run in the iOS gate",
 )
 
-print("world-liquid-icons: passed")
+print("world-icon-performance: passed")

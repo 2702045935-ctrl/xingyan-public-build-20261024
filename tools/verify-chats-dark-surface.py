@@ -14,11 +14,13 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "chatsIsDark\n            ? C.pageBg\n            : UIConfig.fixedLight(\"chatsPageBg\", 0xF2F4F1)" in CHATS
+    "chatsIsDark\n            ? C.pageBg\n            : Color(uiColor: .systemGroupedBackground)" in CHATS
+    and "private var chatsRowFill: Color" in CHATS
+    and "Color(uiColor: .secondarySystemGroupedBackground)" in CHATS
     and "chatsIsDark\n            ? C.chatRowBg" in CHATS
-    and "let rowBg = isDark ? UIColor(C.chatRowBg) : UIColor(hex: 0xFAFBF9)" in CHATS
+    and "let rowBg = isDark\n            ? UIColor(C.chatRowBg)\n            : UIColor.secondarySystemGroupedBackground" in CHATS
     and "AppInfo.isIPhoneAir" not in CHATS,
-    "chat canvas must resolve explicit dark and light surfaces without environment delay",
+    "chat canvas must use Apple grouped white surfaces without environment delay",
 )
 require(
     "showsDivider: true" in CHATS
@@ -49,10 +51,11 @@ require(
 )
 require(
     "chatsIsDark\n            ? C.searchBg" in CHATS
+    and "Color(uiColor: .systemGray5)" in CHATS
+    and "Color(uiColor: .secondaryLabel)" in CHATS
     and "Color.white.opacity(0.045)" in CHATS
-    and "Color(hex: 0x8E8E93)" in CHATS
     and ".stroke(chatsSearchBorder, lineWidth: 0.5)" in CHATS,
-    "dark search must sit quietly on the near-black canvas instead of using a raised light card",
+    "search must use the Apple gray fill on the light hierarchy and stay quiet in dark",
 )
 require(
     '"\\(chatsIsDark)-\\(scheme)-\\(Lang.code)' in CHATS
@@ -73,12 +76,12 @@ require(
     "empty and filtered chat lists must stay inside the native list surface",
 )
 require(
-    "let previewColor = UIColor(hex: isDark ? 0x9C9CA1 : 0xB0B4B1)" in CHATS
-    and "let timeColor = UIColor(hex: isDark ? 0x85858A : 0xCACDCA)" in CHATS
-    and "static let conversationPreviewInk = Color.dyn(0xB0B4B1, 0x9C9CA1)" in CHATS
-    and "static let timeInk = Color.dyn(0xCACDCA, 0x85858A)" in CHATS
+    "let previewColor = isDark ? UIColor(hex: 0x9C9CA1) : .secondaryLabel" in CHATS
+    and "let timeColor = isDark ? UIColor(hex: 0x85858A) : .tertiaryLabel" in CHATS
+    and "static let conversationPreviewInk = Color.dyn(0x8E8E93, 0x9C9CA1)" in CHATS
+    and "static let timeInk = Color.dyn(0xC7C7CC, 0x85858A)" in CHATS
     and "let titleColor: UIColor = chat.showsOfficialMark" in CHATS
-    and "UIColor(hex: isDark ? 0xF2F2F4 : 0x1B1E1C)" in CHATS,
+    and "(isDark ? UIColor(hex: 0xF2F2F4) : .label)" in CHATS,
     "chat-list title, preview and time must use the Apple Messages hierarchy",
 )
 require(
@@ -86,7 +89,7 @@ require(
     "dark title, preview and time must remain strictly ordered with time weakest",
 )
 require(
-    0x1B1E1C < 0xB0B4B1 < 0xCACDCA,
+    0x000000 < 0x8E8E93 < 0xC7C7CC,
     "light title, preview and time must remain strictly ordered with time weakest",
 )
 
@@ -111,8 +114,8 @@ def contrast(foreground: int, background: int) -> float:
 
 
 require(
-    contrast(0x1B1E1C, 0xFAFBF9) > contrast(0xB0B4B1, 0xFAFBF9) * 2
-    and contrast(0xB0B4B1, 0xFAFBF9) > contrast(0xCACDCA, 0xFAFBF9) * 1.25,
+    contrast(0x000000, 0xFFFFFF) > contrast(0x8E8E93, 0xFFFFFF) * 2
+    and contrast(0x8E8E93, 0xFFFFFF) > contrast(0xC7C7CC, 0xFFFFFF) * 1.25,
     "light conversation text must keep a measured three-level contrast hierarchy",
 )
 require(

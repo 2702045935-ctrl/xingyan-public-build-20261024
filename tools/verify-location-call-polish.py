@@ -118,7 +118,7 @@ require(
 require(
     'sendCall(["action": "accept"])' in CALL_CENTER
     and "phase = .connecting\n                tip = \"正在接通…\"" in CALL_CENTER
-    and "callSend(user, Object.assign({}, accepted, { peerId: peer, echoed: true }))" in SERVER
+    and "callSend(user.id, Object.assign({}, accepted, { peerId: peer, echoed: true }))" in SERVER
     and "[call.from, call.to].forEach((id) => callSend(id" in SERVER,
     "accepted calls must be acknowledged to both sides before showing active",
 )

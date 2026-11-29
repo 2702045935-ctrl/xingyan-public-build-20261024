@@ -40,8 +40,10 @@ require(
     "chatsIsDark\n            ? C.pageBg" in CHATS
     and "chatsIsDark\n            ? C.searchBg" in CHATS
     and "chatsIsDark\n            ? C.chatRowBg" in CHATS
-    and "UIColor(hex: isDark ? 0x9C9CA1 : 0xB0B4B1)" in CHATS
-    and "UIColor(hex: isDark ? 0x85858A : 0xCACDCA)" in CHATS,
+    and "Color(uiColor: .systemGroupedBackground)" in CHATS
+    and "Color(uiColor: .secondarySystemGroupedBackground)" in CHATS
+    and "let previewColor = isDark ? UIColor(hex: 0x9C9CA1) : .secondaryLabel" in CHATS
+    and "let timeColor = isDark ? UIColor(hex: 0x85858A) : .tertiaryLabel" in CHATS,
     "conversation surfaces must share the Apple Messages dark hierarchy",
 )
 require(

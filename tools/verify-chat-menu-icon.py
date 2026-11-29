@@ -34,8 +34,8 @@ require(
     "the three-line menu must be implemented with a native UIButton and UIMenu",
 )
 require(
-    "static let iconInk = Color.dyn(0x35403A, 0xAEAEB2)" in VIEW
-    and "static let utilityIconInk = Color.dyn(0x7A837D, 0x8E8E93)" in VIEW
+    "static let iconInk = Color.dyn(0x3C3C43, 0xAEAEB2)" in VIEW
+    and "static let utilityIconInk = Color.dyn(0x8E8E93, 0x8E8E93)" in VIEW
     and "Image(systemName: \"magnifyingglass\")\n                    .font(.system(size: 15, weight: .medium))" in VIEW,
     "chat chrome icons must use the restrained system-gray icon hierarchy",
 )

@@ -38,8 +38,8 @@ require(
     "NativeChatRowMetrics.font(14," in ROW
     and "previewLabel.font = .systemFont(ofSize: 14, weight: .regular)" in ROW
     and ".font(pfStyled(size: 14," in CHATS
-    and "let previewColor = UIColor(hex: isDark ? 0x9C9CA1 : 0xB0B4B1)" in CHATS
-    and "static let conversationPreviewInk = Color.dyn(0xB0B4B1, 0x9C9CA1)" in CHATS,
+    and "let previewColor = isDark ? UIColor(hex: 0x9C9CA1) : .secondaryLabel" in CHATS
+    and "static let conversationPreviewInk = Color.dyn(0x8E8E93, 0x9C9CA1)" in CHATS,
     "conversation previews must use the Apple Messages neutral-gray hierarchy",
 )
 require(

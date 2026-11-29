@@ -12,20 +12,20 @@ private enum ChatListVisual {
     static let avatarGap: CGFloat = 12
     static let dividerLeading: CGFloat = 77
 
-    static let ink = Color.dyn(0x1B1E1C, 0xF2F2F4)
-    static let iconInk = Color.dyn(0x35403A, 0xAEAEB2)
-    static let utilityIconInk = Color.dyn(0x7A837D, 0x8E8E93)
-    static let previewInk = Color.dyn(0xB0B4B1, 0x9C9CA1)
-    static let conversationPreviewInk = Color.dyn(0xB0B4B1, 0x9C9CA1)
+    static let ink = Color.dyn(0x000000, 0xF2F2F4)
+    static let iconInk = Color.dyn(0x3C3C43, 0xAEAEB2)
+    static let utilityIconInk = Color.dyn(0x8E8E93, 0x8E8E93)
+    static let previewInk = Color.dyn(0x8E8E93, 0x9C9CA1)
+    static let conversationPreviewInk = Color.dyn(0x8E8E93, 0x9C9CA1)
     static let previewAccentInk = Color.dyn(0xFA5151, 0xFA5151)
-    static let timeInk = Color.dyn(0xCACDCA, 0x85858A)
+    static let timeInk = Color.dyn(0xC7C7CC, 0x85858A)
     static let rule = Color(UIColor { trait in
         // iOS Messages uses a low-contrast 44,44,46 separator on a black canvas.
         trait.userInterfaceStyle == .dark
             ? UIColor(hex: 0x2C2C2E)
-            : UIColor(hex: 0xDDE2DD)
+            : UIColor.separator
     })
-    static let badgeRing = Color.dyn(0xFAFBF9, 0x000000)
+    static let badgeRing = Color.dyn(0xFFFFFF, 0x000000)
     static let chipInk = Color.dyn(0x5E6862, 0xAEAEB2)
     static let selectedChipFill = Color.dyn(0x171A18, 0x0A84FF)
     static let selectedChipInk = Color.dyn(0xF7F9F6, 0xFFFFFF)
@@ -860,9 +860,7 @@ struct SwipeChatRow: View {
     private var rowBg: Color {
         if cardStyle { return .clear }
         if isDark { return Color(hex: 0x000000) }
-        return UIConfig.colorIfSet("chatsRowBg")
-            ?? UIConfig.colorIfSet("chatRowBg")
-            ?? Color(hex: 0xFAFBF9)
+        return Color(uiColor: .secondarySystemGroupedBackground)
     }
 
     private func resistedOffset(_ raw: CGFloat) -> CGFloat {
@@ -1283,30 +1281,33 @@ struct ChatsView: View {
         }
     }
     private var chatsPageFill: Color {
-        // WhatsApp's current dark canvas and native row share one near-black
-        // surface. Search and cards keep their raised tone.
+        // Apple's grouped canvas sits behind pure-white content rows. The
+        // explicit branch avoids a dark-to-light frame after theme changes.
         chatsIsDark
             ? C.pageBg
-            : UIConfig.fixedLight("chatsPageBg", 0xF2F4F1)
+            : Color(uiColor: .systemGroupedBackground)
+    }
+    private var chatsRowFill: Color {
+        chatsIsDark
+            ? C.chatRowBg
+            : Color(uiColor: .secondarySystemGroupedBackground)
     }
     private var chatsRule: Color {
-        chatsIsDark ? C.hairline : Color(hex: 0xDDE2DD)
+        chatsIsDark ? C.hairline : Color(uiColor: .separator)
     }
     private var chatsSearchFill: Color {
         chatsIsDark
             ? C.searchBg
-            : Color(hex: 0xE9EDE8)
+            : Color(uiColor: .systemGray5)
     }
     private var chatsSearchBorder: Color {
         chatsIsDark ? Color.white.opacity(0.045) : Color.clear
     }
     private var chatsSearchInk: Color {
-        chatsIsDark ? Color(hex: 0x8E8E93) : Color(hex: 0x6E7771)
+        chatsIsDark ? Color(hex: 0x8E8E93) : Color(uiColor: .secondaryLabel)
     }
     private var chatsCardFill: Color {
-        chatsIsDark
-            ? C.chatRowBg
-            : UIConfig.fixedLight("chatsRowBg", 0xFAFBF9)
+        chatsRowFill
     }
 
     @State private var chatTopScrolled: CGFloat = 0
@@ -2406,7 +2407,7 @@ struct ChatsView: View {
                 .padding(.leading, ChatListVisual.rowLeading)
                 .padding(.trailing, ChatListVisual.trailing)
                 .frame(height: ChatListVisual.rowHeight)
-                .background(chatsPageFill)
+                .background(chatsRowFill)
                 .contentShape(Rectangle())
                 .overlay(alignment: .bottom) {
                     Rectangle()
@@ -2561,7 +2562,7 @@ struct ChatsView: View {
                 .padding(.leading, ChatListVisual.rowLeading)
                 .padding(.trailing, ChatListVisual.trailing)
                 .frame(height: ChatListVisual.rowHeight)
-                .background(chatsPageFill)
+                .background(chatsRowFill)
                 .contentShape(Rectangle())
                 .overlay(alignment: .bottom) {
                     Rectangle()
@@ -2659,7 +2660,7 @@ struct ChatsView: View {
                 .padding(.leading, ChatListVisual.rowLeading)
                 .padding(.trailing, ChatListVisual.trailing)
                 .frame(height: ChatListVisual.rowHeight)
-                .background(chatsPageFill)
+                .background(chatsRowFill)
                 .contentShape(Rectangle())
                 .overlay(alignment: .bottom) {
                     Rectangle()
@@ -2941,11 +2942,13 @@ struct ChatsView: View {
         let isDark = chatsIsDark
         let titleColor: UIColor = chat.showsOfficialMark
             ? UIColor(hex: isDark ? 0x42C693 : 0x137D5B)
-            : UIColor(hex: isDark ? 0xF2F2F4 : 0x1B1E1C)
-        let previewColor = UIColor(hex: isDark ? 0x9C9CA1 : 0xB0B4B1)
+            : (isDark ? UIColor(hex: 0xF2F2F4) : .label)
+        let previewColor = isDark ? UIColor(hex: 0x9C9CA1) : .secondaryLabel
         let memberColor = nativePeerColor(chat.memberColor)
-        let rowBg = isDark ? UIColor(C.chatRowBg) : UIColor(hex: 0xFAFBF9)
-        let timeColor = UIColor(hex: isDark ? 0x85858A : 0xCACDCA)
+        let rowBg = isDark
+            ? UIColor(C.chatRowBg)
+            : UIColor.secondarySystemGroupedBackground
+        let timeColor = isDark ? UIColor(hex: 0x85858A) : .tertiaryLabel
         let levelText = (chat.qqLevel ?? 0) > 1 && GrowthFlags.showInChats == true
             ? "Lv\(chat.qqLevel ?? 0)" : ""
 
@@ -2963,9 +2966,9 @@ struct ChatsView: View {
             rowBackground: rowBg,
             dividerColor: isDark
                 ? UIColor(C.hairline)
-                : UIColor(hex: 0xDDE2DD),
+                : .separator,
             showsDivider: true,
-            badgeRing: isDark ? rowBg : UIColor(hex: 0xFAFBF9),
+            badgeRing: rowBg,
             chatId: chat.id,
             avatarPaths: avatarPaths,
             groupMemberIds: chat.memberIds ?? [],

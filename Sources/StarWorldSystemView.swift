@@ -1,6 +1,49 @@
 import SwiftUI
 
-private struct StarWorldLiquidIcon: View {
+private struct StarWorldRouteIconSurface: View {
+    let shape: AnyShape
+    let tint: Color
+    let size: CGFloat
+    let dark: Bool
+
+    var body: some View {
+        ZStack {
+            shape.fill(
+                LinearGradient(
+                    colors: dark
+                        ? [tint.opacity(0.72), tint.opacity(0.38)]
+                        : [tint.opacity(0.96), tint.opacity(0.70)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            )
+            shape.fill(
+                RadialGradient(
+                    colors: [
+                        Color.white.opacity(dark ? 0.18 : 0.30),
+                        Color.white.opacity(0.035),
+                        Color.clear
+                    ],
+                    center: .topLeading,
+                    startRadius: 0,
+                    endRadius: size * 0.82
+                )
+            )
+            shape.fill(
+                LinearGradient(
+                    colors: [
+                        Color.clear,
+                        Color.black.opacity(dark ? 0.14 : 0.055)
+                    ],
+                    startPoint: .center,
+                    endPoint: .bottomTrailing
+                )
+            )
+        }
+    }
+}
+
+private struct StarWorldRouteIcon: View {
     let symbol: String
     let tint: Color
     let preview: String
@@ -9,6 +52,7 @@ private struct StarWorldLiquidIcon: View {
     var size: CGFloat = 30
     var circular = false
     var spinning = false
+    var nativeGlass = false
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -27,13 +71,18 @@ private struct StarWorldLiquidIcon: View {
     var body: some View {
         ZStack {
             if preview.isEmpty {
-                if reduceTransparency {
-                    shape.fill(C.controlSurface)
-                } else {
+                if nativeGlass && !reduceTransparency {
                     NativeMediaGlassSurface(
                         shape: shape,
                         interactive: true,
                         showsEdge: false
+                    )
+                } else {
+                    StarWorldRouteIconSurface(
+                        shape: shape,
+                        tint: tint,
+                        size: size,
+                        dark: scheme == .dark
                     )
                 }
             }
@@ -41,13 +90,15 @@ private struct StarWorldLiquidIcon: View {
             Image(systemName: symbol)
                 .font(.system(size: size * 0.52, weight: .semibold))
                 .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(scheme == .dark ? Color.white : tint)
+                .foregroundStyle(
+                    preview.isEmpty
+                        ? Color.white
+                        : (scheme == .dark ? Color.white : tint)
+                )
                 .shadow(
-                    color: scheme == .dark
-                        ? tint.opacity(0.58)
-                        : Color.white.opacity(0.62),
-                    radius: scheme == .dark ? 3.5 : 1.5,
-                    y: 0.8
+                    color: Color.black.opacity(preview.isEmpty ? 0.20 : 0.10),
+                    radius: preview.isEmpty ? 1.2 : 0.8,
+                    y: 0.6
                 )
 
             if !preview.isEmpty {
@@ -105,8 +156,8 @@ private struct StarWorldLiquidIcon: View {
         .frame(width: size, height: size)
         .shadow(
             color: Color.black.opacity(scheme == .dark ? 0.24 : 0.07),
-            radius: 4,
-            y: 2
+            radius: preview.isEmpty ? 3 : 2,
+            y: 1.5
         )
         .accessibilityHidden(true)
     }
@@ -313,14 +364,15 @@ struct StarWorldSystemView: View {
         .tint(OrbitTheme.jadeDeep)
         .overlay(alignment: .trailing) {
             if active && musicPlayer.playing {
-                StarWorldLiquidIcon(
+                StarWorldRouteIcon(
                     symbol: StarWorldRoute.music.symbol,
                     tint: StarWorldRoute.music.tint,
                     preview: previewPath(.music),
                     playing: true,
                     size: 36,
                     circular: true,
-                    spinning: true
+                    spinning: true,
+                    nativeGlass: true
                 )
                 .frame(width: 44, height: 44)
                 .contentShape(Circle())
@@ -369,7 +421,7 @@ struct StarWorldSystemView: View {
     private var momentsRow: some View {
         NavigationLink(value: StarWorldRoute.moments) {
             HStack(spacing: 12) {
-                StarWorldLiquidIcon(
+                StarWorldRouteIcon(
                     symbol: StarWorldRoute.moments.symbol,
                     tint: StarWorldRoute.moments.tint,
                     preview: latestMomentImage,
@@ -409,7 +461,7 @@ struct StarWorldSystemView: View {
 
     private func worldRowLabel(_ item: StarWorldRoute) -> some View {
         HStack(spacing: 12) {
-            StarWorldLiquidIcon(
+            StarWorldRouteIcon(
                 symbol: item.symbol,
                 tint: item.tint,
                 preview: previewPath(item),

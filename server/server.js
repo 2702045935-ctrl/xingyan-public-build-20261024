@@ -8896,6 +8896,34 @@ function requestCallSignalShard(pathname, payload, timeoutMs) {
   });
 }
 
+function localCallActiveFor(userId) {
+  const id = String(userId || '');
+  if (!id) return false;
+  return Array.from(calls.values()).some((call) =>
+    call
+    && call.state !== 'ended'
+    && (call.from === id || call.to === id)
+  ) || Array.from(shardCallDirectory.values()).some((call) =>
+    call
+    && call.state !== 'ended'
+    && Array.isArray(call.participants)
+    && call.participants.includes(id)
+  );
+}
+
+async function authoritativeCallActiveFor(userId) {
+  const local = localCallActiveFor(userId);
+  if (PORT === CALL_SIGNAL_PORT) return local;
+  const authority = await requestCallSignalShard(
+    '/__shard/call-authority',
+    { userId: String(userId || '') },
+    650
+  );
+  return authority && typeof authority.callActive === 'boolean'
+    ? authority.callActive
+    : local;
+}
+
 function relayToShardPorts(userId, payload, ports) {
   if (!userId || !payload) return;
   const body = JSON.stringify({ userId: String(userId), payload });
@@ -10801,7 +10829,7 @@ function handleClientMessage(user, socket, raw) {
       /* 微信的规矩：一个通话最多 9 方（第 10 个人进不来）。
          这里挡住并回一句人话，客户端会把这句显示在通话页上。 */
       if (room.members.size >= 9) {
-        callSend(user, { type: 'call-error', callId: callId, error: '通话人数已满（最多 9 人）' });
+        callSend(user.id, { type: 'call-error', callId: callId, error: '通话人数已满（最多 9 人）' });
         return;
       }
       room.members.set(user.id, { at: Date.now(), name: user.nickname || '', avatar: user.avatar || '', muted: false });
@@ -10826,7 +10854,7 @@ function handleClientMessage(user, socket, raw) {
                        peerId: user.id, peerName: user.nickname || '',
                        peerAvatar: user.avatar || '', roster: roomRoster(room) }, user.id);
       /* 回给本人：房间信息 + 现在房里都有谁 */
-      callSend(user, { type: 'call', action: 'group-ready', roomId: room.id,
+      callSend(user.id, { type: 'call', action: 'group-ready', roomId: room.id,
                        chatId: room.chatId, media: room.media,
                        video: room.media === 'video', hostId: room.hostId,
                        roster: roomRoster(room) });
@@ -10910,7 +10938,7 @@ function handleClientMessage(user, socket, raw) {
       if (call.to !== user.id) return;
       if (call.state === 'active') {
         callTrace('accept-duplicate ' + user.id + ' callId=' + callId);
-        callSend(user, {
+        callSend(user.id, {
           type: 'call', action: 'accepted', callId, media: call.media || 'audio',
           peerId: peer, confirmed: true, duplicate: true
         });
@@ -10927,7 +10955,7 @@ function handleClientMessage(user, socket, raw) {
         peerId: user.id, confirmed: true
       };
       callSend(peer, accepted);
-      callSend(user, Object.assign({}, accepted, { peerId: peer, echoed: true }));
+      callSend(user.id, Object.assign({}, accepted, { peerId: peer, echoed: true }));
       if (msg.sdp) callSend(call.from, { type: 'call', action: 'sdp', callId, peerId: user.id, sdp: msg.sdp });
       return;
     }
@@ -11120,7 +11148,7 @@ function trtcRoomId(seed) {
   return n < 1000 ? n + 1000 : n;
 }
 
-function handleSocket(user, socket) {
+async function handleSocket(user, socket) {
   if (!connections.has(user.id)) connections.set(user.id, new Set());
   const set = connections.get(user.id);
   const first = set.size === 0;
@@ -11142,6 +11170,8 @@ function handleSocket(user, socket) {
   callTrace('ws 连上 ' + user.id + '（' + (user.nickname || user.username) + '）'
     + (socket.encrypted ? ' wss' : ' ws'));
 
+  const callActive = await authoritativeCallActiveFor(user.id);
+  if (!socket || socket.destroyed) return;
   ws.sendText(socket, JSON.stringify({
     type: 'ready',
     user: publicUser(user),
@@ -11155,10 +11185,7 @@ function handleSocket(user, socket) {
     /* 我这边服务器上到底还有没有一通"进行中"的电话：
        客户端重连（从后台回来/切网）时用它校对 —— 没有了就把本地的通话页收掉，
        不然会出现「对方早挂了、我这边还显示着」。 */
-    callActive: Array.from(calls.values()).some((c) => c.state !== 'ended' && (c.from === user.id || c.to === user.id))
-      || Array.from(shardCallDirectory.values()).some((c) =>
-        c.state !== 'ended' && Array.isArray(c.participants) && c.participants.includes(user.id)
-      )
+    callActive
   }));
 
   ws.attach(socket, {
@@ -26651,6 +26678,22 @@ async function handleHttpRequest(req, res) {
       const body = await readBody(req);
       return ok(res, { call: pendingCallFor(str(body.userId, 80)) });
     }
+    if (parsed.pathname === '/__shard/call-authority') {
+      if (req.method !== 'POST') return fail(res, 405, 'Method Not Allowed');
+      const supplied = String(req.headers['x-shard-relay'] || '');
+      const expected = String(db.secret || '');
+      const a = Buffer.from(supplied);
+      const b = Buffer.from(expected);
+      if (!expected || a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+        return fail(res, 403, '禁止访问');
+      }
+      const body = await readBody(req);
+      const userId = str(body.userId, 80);
+      return ok(res, {
+        callActive: localCallActiveFor(userId),
+        call: pendingCallFor(userId)
+      });
+    }
     if (parsed.pathname === '/__shard/read-cursor') {
       if (req.method !== 'POST') return fail(res, 405, 'Method Not Allowed');
       const supplied = String(req.headers['x-shard-relay'] || '');
@@ -27434,7 +27477,10 @@ function handleWsUpgrade(req, socket) {
   callTrace('ws 连上(带IP) ' + user.id + ' ip=' + wsIp + (socket.encrypted ? ' wss' : ' ws')
     + ' 版本=' + String(req.headers['x-app-build'] || '?'));
   userIps.set(user.id, wsIp);           // 记一下每个账号的出口 IP：通话时判断两边是不是同一个网络
-  handleSocket(user, socket);
+  handleSocket(user, socket).catch((error) => {
+    callTrace('ws ready 失败 ' + user.id + ' ' + String(error && error.message || error));
+    try { socket.destroy(); } catch (_) { }
+  });
 }
 
 server.on('upgrade', handleWsUpgrade);
