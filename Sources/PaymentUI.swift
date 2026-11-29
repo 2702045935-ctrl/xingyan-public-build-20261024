@@ -23,46 +23,24 @@ enum PayVisual {
 }
 
 enum PayBankVisual {
-    static var blue: Color { Color.dyn(0x1677FF, 0x4C9AFF) }
-    static var blueDeep: Color { Color.dyn(0x0B63E5, 0x2E7DE8) }
-    static var surface: Color { Color.dyn(0xFFFFFF, 0x15243A) }
-    static var pad: Color { Color.dyn(0xEDF3FC, 0x0E1C2F) }
-    static var key: Color { Color.dyn(0xFFFFFF, 0x1A2C45) }
-    static var keyPressed: Color { Color.dyn(0xE6F0FF, 0x29415F) }
-    static var border: Color { Color.dyn(0xE0E9F5, 0x2A405A) }
-    static let cardRadius: CGFloat = 22
-    static let cardShadowRadius: CGFloat = 20
+    static var blue: Color { PayVisual.tint }
+    static var blueDeep: Color {
+        Color.dyn(0x0066D6, 0x409CFF)
+    }
+    static var surface: Color { PayVisual.card }
+    static var pad: Color { PayVisual.canvas }
+    static var key: Color { PayVisual.card }
+    static var keyPressed: Color { PayVisual.inset }
+    static var border: Color { PayVisual.separator }
+    static let cardRadius: CGFloat = 20
+    static let cardShadowRadius: CGFloat = 12
 }
 
 struct PayBankBackdrop: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        ZStack {
-            LinearGradient(
-                colors: scheme == .dark
-                    ? [Color(hex: 0x0B1627),
-                       Color(hex: 0x102641),
-                       Color(hex: 0x0C1728)]
-                    : [Color(hex: 0xEAF3FF),
-                       Color(hex: 0xF5F8FD),
-                       Color(hex: 0xFFFFFF)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-
-            Circle()
-                .fill(PayBankVisual.blue.opacity(scheme == .dark ? 0.13 : 0.10))
-                .frame(width: 310, height: 310)
-                .blur(radius: 58)
-                .offset(x: 145, y: -330)
-
-            Circle()
-                .fill(Color(hex: 0x49C6FF).opacity(scheme == .dark ? 0.07 : 0.055))
-                .frame(width: 250, height: 250)
-                .blur(radius: 58)
-                .offset(x: -170, y: 360)
-        }
+        PayVisual.canvas
         .ignoresSafeArea()
     }
 }
@@ -1128,6 +1106,8 @@ struct PayOfficialView: View {
     @State private var balanceVisible = false
     @State private var faceBusy = false
     @State private var showPayGuide = false
+    @State private var showScanner = false
+    @State private var showTransferPicker = false
     @AppStorage("starpay.guide.seen.v2") private var payGuideSeen = false
 
     private var balance: Double { app.me?.balance ?? ledger?.balance ?? 0 }
@@ -1146,6 +1126,7 @@ struct PayOfficialView: View {
                 LazyVStack(alignment: .leading, spacing: 28) {
                     paymentHero
                     paymentPrimaryActions
+                    paymentServices
                     transactionFeed(limit: 3)
                     walletManagementEntry
 
@@ -1160,6 +1141,13 @@ struct PayOfficialView: View {
         .hidesTabBar()
         .sheet(item: $selectedLedger) { entry in
             ledgerDetail(entry)
+        }
+        .fullScreenCover(isPresented: $showScanner) {
+            ScannerView { text in handleScanned(text, app: app) }
+        }
+        .navigationDestination(isPresented: $showTransferPicker) {
+            PaymentTransferPicker()
+                .environmentObject(app)
         }
         .fullScreenCover(isPresented: $showPayGuide) {
             StarPayGuideView {
@@ -1395,6 +1383,165 @@ struct PayOfficialView: View {
             .accessibilityLabel(Tr("收款"))
         }
         .padding(.horizontal, 16)
+    }
+
+    private var paymentServices: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            PaySectionLabel(text: Tr("全部服务"))
+
+            LazyVGrid(
+                columns: Array(
+                    repeating: GridItem(.flexible(), spacing: 10),
+                    count: 4
+                ),
+                spacing: 18
+            ) {
+                Button {
+                    showScanner = true
+                } label: {
+                    paymentServiceTile(
+                        Tr("扫一扫"),
+                        symbol: "qrcode.viewfinder",
+                        tint: PayVisual.tint
+                    )
+                }
+                .buttonStyle(PayPrimaryActionPressStyle())
+
+                Button {
+                    showTransferPicker = true
+                } label: {
+                    paymentServiceTile(
+                        Tr("转账"),
+                        symbol: "arrow.left.arrow.right",
+                        tint: Color.dyn(0x0F8B65, 0x36CA95)
+                    )
+                }
+                .buttonStyle(PayPrimaryActionPressStyle())
+
+                NavigationLink {
+                    CardsView()
+                } label: {
+                    paymentServiceTile(
+                        Tr("卡包"),
+                        symbol: "creditcard.fill",
+                        tint: Color(hex: 0x6E5BE8)
+                    )
+                }
+                .buttonStyle(PayPrimaryActionPressStyle())
+
+                NavigationLink {
+                    RechargeView()
+                } label: {
+                    paymentServiceTile(
+                        Tr("充值"),
+                        symbol: "plus.circle.fill",
+                        tint: PayVisual.success
+                    )
+                }
+                .buttonStyle(PayPrimaryActionPressStyle())
+
+                NavigationLink {
+                    WithdrawView()
+                } label: {
+                    paymentServiceTile(
+                        Tr("提现"),
+                        symbol: "arrow.down.circle.fill",
+                        tint: Color.dyn(0x53687E, 0x9CB4CA)
+                    )
+                }
+                .buttonStyle(PayPrimaryActionPressStyle())
+
+                NavigationLink {
+                    BillsView()
+                } label: {
+                    paymentServiceTile(
+                        Tr("账单"),
+                        symbol: "list.bullet.rectangle.fill",
+                        tint: Color(hex: 0x3178E6)
+                    )
+                }
+                .buttonStyle(PayPrimaryActionPressStyle())
+
+                NavigationLink {
+                    AccountSecurityView()
+                } label: {
+                    paymentServiceTile(
+                        Tr("支付安全"),
+                        symbol: "lock.shield.fill",
+                        tint: Color(hex: 0x3F51B5)
+                    )
+                }
+                .buttonStyle(PayPrimaryActionPressStyle())
+
+                NavigationLink {
+                    VirtualCardView()
+                } label: {
+                    paymentServiceTile(
+                        Tr("虚拟卡"),
+                        symbol: "rectangle.on.rectangle.angled",
+                        tint: Color(hex: 0x00A3A3)
+                    )
+                }
+                .buttonStyle(PayPrimaryActionPressStyle())
+
+                NavigationLink {
+                    PayPasswordView()
+                } label: {
+                    paymentServiceTile(
+                        Tr("支付密码"),
+                        symbol: "key.fill",
+                        tint: Color(hex: 0x5C6670)
+                    )
+                }
+                .buttonStyle(PayPrimaryActionPressStyle())
+
+                NavigationLink {
+                    PayScoreView()
+                } label: {
+                    paymentServiceTile(
+                        Tr("支付分"),
+                        symbol: "chart.bar.fill",
+                        tint: Color(hex: 0x2E9E64)
+                    )
+                }
+                .buttonStyle(PayPrimaryActionPressStyle())
+            }
+        }
+        .padding(.horizontal, 16)
+    }
+
+    private func paymentServiceTile(
+        _ title: String,
+        symbol: String,
+        tint: Color
+    ) -> some View {
+        VStack(spacing: 8) {
+            Image(systemName: symbol)
+                .font(.system(size: 19, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 42, height: 42)
+                .background(
+                    LinearGradient(
+                        colors: [tint.opacity(0.94), tint],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                )
+                .overlay {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .stroke(.white.opacity(0.20), lineWidth: 0.6)
+                }
+                .shadow(color: tint.opacity(0.16), radius: 4, y: 2)
+
+            Text(title)
+                .font(pf(12.5, .medium))
+                .foregroundStyle(C.label)
+                .lineLimit(1)
+                .minimumScaleFactor(0.82)
+        }
+        .frame(maxWidth: .infinity)
+        .contentShape(Rectangle())
     }
 
     private func toggleBalancePrivacy() {
@@ -1915,5 +2062,78 @@ private struct PayGoldCardDetailView: View {
             }
         }
         .padding(.horizontal, 16)
+    }
+}
+
+private struct PaymentTransferPicker: View {
+    @EnvironmentObject private var app: AppState
+    @State private var query = ""
+
+    private var contacts: [Chat] {
+        let rows = app.chats.filter { chat in
+            (chat.type ?? "direct") != "group"
+                && !chat.showsOfficialMark
+                && (chat.botRank ?? 9) >= 9
+        }
+        let key = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !key.isEmpty else { return rows }
+        return rows.filter {
+            $0.name.localizedCaseInsensitiveContains(key)
+                || ($0.lastMessage?.preview ?? "").localizedCaseInsensitiveContains(key)
+        }
+    }
+
+    var body: some View {
+        List {
+            if contacts.isEmpty {
+                VStack(spacing: 8) {
+                    Image(systemName: "person.crop.circle.badge.questionmark")
+                        .font(.system(size: 30))
+                        .foregroundStyle(PayVisual.secondaryInk)
+                    Text(Tr("没有可转账的联系人"))
+                        .font(pf(15, .medium))
+                        .foregroundStyle(C.label)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 36)
+                .listRowBackground(Color.clear)
+            } else {
+                Section {
+                    ForEach(contacts) { chat in
+                        NavigationLink {
+                            TransferView(chat: chat)
+                                .environmentObject(app)
+                        } label: {
+                            HStack(spacing: 12) {
+                                Avatar(
+                                    path: chat.avatar ?? "",
+                                    size: 42,
+                                    radius: 21,
+                                    circle: true
+                                )
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(chat.name)
+                                        .font(pf(16.5, .medium))
+                                        .foregroundStyle(C.label)
+                                        .lineLimit(1)
+                                    Text(chat.lastMessage?.preview ?? Tr("星言联系人"))
+                                        .font(pf(13))
+                                        .foregroundStyle(PayVisual.secondaryInk)
+                                        .lineLimit(1)
+                                }
+                            }
+                            .padding(.vertical, 2)
+                        }
+                    }
+                } footer: {
+                    Text(Tr("转账会生成真实交易记录，并进入聊天账单。"))
+                }
+            }
+        }
+        .listStyle(.insetGrouped)
+        .searchable(text: $query, prompt: Tr("搜索联系人"))
+        .navigationTitle(Tr("转账"))
+        .navigationBarTitleDisplayMode(.inline)
+        .background(PayVisual.canvas)
     }
 }

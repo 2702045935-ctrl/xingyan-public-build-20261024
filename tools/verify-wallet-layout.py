@@ -77,12 +77,27 @@ require(
     "the payment sheet must follow Apple Pay amount, card, details and authorization order",
 )
 require(
-    "paymentHero\n                    paymentPrimaryActions\n                    transactionFeed(limit: 3)\n                    walletManagementEntry" in PAY
+    "paymentHero\n                    paymentPrimaryActions\n                    paymentServices\n                    transactionFeed(limit: 3)\n                    walletManagementEntry" in PAY
     and "private func transactionFeed(limit: Int? = nil)" in PAY
     and "Array(allEntries.prefix($0))" in PAY
     and "private var walletManagementEntry" in PAY
     and "private struct PayGoldCardDetailView" in PAY,
-    "Star Pay home must keep only the wallet card, primary action, three transactions and a management entry",
+    "Star Pay home must keep the wallet card, primary finance actions, full service grid and management entry",
+)
+require(
+    "private var paymentServices" in PAY
+    and 'Tr("扫一扫")' in PAY
+    and 'Tr("转账")' in PAY
+    and "PaymentTransferPicker()" in PAY
+    and "CardsView()" in PAY
+    and "RechargeView()" in PAY
+    and "WithdrawView()" in PAY
+    and "BillsView()" in PAY
+    and "AccountSecurityView()" in PAY
+    and "VirtualCardView()" in PAY
+    and "PayPasswordView()" in PAY
+    and "PayScoreView()" in PAY,
+    "the payment center must expose every real finance page in one service grid",
 )
 require(
     "private var payOfficialConversationPreview" in CHATS
