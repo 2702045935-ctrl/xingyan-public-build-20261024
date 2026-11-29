@@ -26,14 +26,6 @@ require(
     "unchanged scroll frames must return before diff bookkeeping",
 )
 require(
-    "private struct NativeStaticMeasuredHeightKey: PreferenceKey" in LIST
-    and "self?.rowHeightDidChange(height, id: id)" in LIST
-    and "context.invalidateFlowLayoutDelegateMetrics = true" in LIST
-    and "context.invalidateFlowLayoutAttributes = true" in LIST
-    and "pendingMeasuredHeightIDs" in LIST,
-    "visible rows must report post-layout heights and invalidate stale native rows",
-)
-require(
     "var seenIDs = Set<Item.ID>()" in LIST
     and "let uniqueNext = next.filter { seenIDs.insert($0.id).inserted }" in LIST
     and "snapshot.appendItems(nextOrder)" in LIST

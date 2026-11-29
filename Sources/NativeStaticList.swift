@@ -3,14 +3,6 @@ import UIKit
 
 private let nativeStaticRowDrawingBleed: CGFloat = 0.75
 
-private struct NativeStaticMeasuredHeightKey: PreferenceKey {
-    static var defaultValue: CGFloat { 0 }
-
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-        value = max(value, nextValue())
-    }
-}
-
 struct NativeStaticItem: Identifiable, Equatable {
     let id: String
     let signature: String
@@ -220,8 +212,6 @@ where Item.ID: Hashable {
         private var pendingOutgoingTailID: String?
         private var applyGeneration = 0
         private var sizeChangeScheduled = false
-        private var heightInvalidationScheduled = false
-        private var pendingMeasuredHeightIDs = Set<Item.ID>()
         fileprivate lazy var measurementHost: UIHostingController<AnyView> = {
             let host = UIHostingController(rootView: AnyView(Color.clear))
             host.view.backgroundColor = .clear
@@ -623,50 +613,11 @@ where Item.ID: Hashable {
         }
 
         func rootView(for item: Item) -> AnyView? {
-            let id = item.id
-            return AnyView(
+            AnyView(
                 row(item)
                     .frame(maxWidth: .infinity, alignment: .top)
                     .padding(.vertical, nativeStaticRowDrawingBleed)
-                    .background {
-                        GeometryReader { proxy in
-                            Color.clear.preference(
-                                key: NativeStaticMeasuredHeightKey.self,
-                                value: proxy.size.height
-                            )
-                        }
-                    }
-                    .onPreferenceChange(NativeStaticMeasuredHeightKey.self) {
-                        [weak self] height in
-                        self?.rowHeightDidChange(height, id: id)
-                    }
             )
-        }
-
-        private func rowHeightDidChange(_ raw: CGFloat, id: Item.ID) {
-            guard raw.isFinite, raw >= 1, lookup[id] != nil else { return }
-            let measured = ceil(raw)
-            if let cached = heights[id], abs(cached - measured) < 0.5 { return }
-            heights[id] = measured
-            pendingMeasuredHeightIDs.insert(id)
-            scheduleHeightInvalidation()
-        }
-
-        private func scheduleHeightInvalidation() {
-            guard !heightInvalidationScheduled else { return }
-            heightInvalidationScheduled = true
-            DispatchQueue.main.async { [weak self] in
-                guard let self else { return }
-                self.heightInvalidationScheduled = false
-                guard !self.pendingMeasuredHeightIDs.isEmpty else { return }
-                self.pendingMeasuredHeightIDs.removeAll(keepingCapacity: true)
-                guard let collection = self.collection else { return }
-                let context = UICollectionViewFlowLayoutInvalidationContext()
-                context.invalidateFlowLayoutDelegateMetrics = true
-                context.invalidateFlowLayoutAttributes = true
-                collection.collectionViewLayout.invalidateLayout(with: context)
-                self.onSizeChange?()
-            }
         }
 
         private func flush() {
