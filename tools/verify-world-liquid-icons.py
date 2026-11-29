@@ -18,13 +18,17 @@ require(
     "private struct StarWorldLiquidIcon: View" in WORLD
     and "NativeMediaGlassSurface(" in WORLD
     and "interactive: true" in WORLD
-    and "shape: AnyShape(shape)" in WORLD,
+    and "shape: shape" in WORLD,
     "world page icons must use the native interactive liquid-glass surface",
 )
 require(
     "RemoteImage(path: preview, mode: .fill, maxSide: 180)" in WORLD
     and "musicPlayer.current?.cover" in WORLD
     and "musicLibrary.recents.first?.cover" in WORLD
+    and "circular: item == .music" in WORLD
+    and "spinning: item == .music && musicPlayer.playing" in WORLD
+    and ".linear(duration: 9)" in WORLD
+    and ".repeatForever(autoreverses: false)" in WORLD
     and "$0.isGame && !($0.cover ?? \"\").isEmpty" in WORLD
     and "next[.live] = room.cover" in WORLD
     and "next[.news] = news.cover" in WORLD

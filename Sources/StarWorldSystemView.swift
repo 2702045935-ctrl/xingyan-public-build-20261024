@@ -7,12 +7,21 @@ private struct StarWorldLiquidIcon: View {
     var playing = false
     var badge = ""
     var size: CGFloat = 30
+    var circular = false
+    var spinning = false
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var diskRotation = 0.0
 
-    private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: size * 0.25, style: .continuous)
+    private var shape: AnyShape {
+        if circular {
+            return AnyShape(Circle())
+        }
+        return AnyShape(
+            RoundedRectangle(cornerRadius: size * 0.25, style: .continuous)
+        )
     }
 
     var body: some View {
@@ -21,6 +30,9 @@ private struct StarWorldLiquidIcon: View {
                 RemoteImage(path: preview, mode: .fill, maxSide: 180)
                     .frame(width: size, height: size)
                     .clipShape(shape)
+                    .rotationEffect(.degrees(diskRotation))
+                    .onAppear { updateDiskMotion() }
+                    .onChange(of: spinning) { _ in updateDiskMotion() }
             }
 
             if reduceTransparency {
@@ -29,16 +41,25 @@ private struct StarWorldLiquidIcon: View {
                 )
             } else {
                 NativeMediaGlassSurface(
-                    shape: AnyShape(shape),
+                    shape: shape,
                     interactive: true,
                     showsEdge: false
                 )
             }
 
-            shape.strokeBorder(
-                Color.primary.opacity(scheme == .dark ? 0.18 : 0.08),
-                lineWidth: 0.55
-            )
+            if circular {
+                Circle()
+                    .strokeBorder(
+                        Color.primary.opacity(scheme == .dark ? 0.18 : 0.08),
+                        lineWidth: 0.55
+                    )
+            } else {
+                RoundedRectangle(cornerRadius: size * 0.25, style: .continuous)
+                    .strokeBorder(
+                        Color.primary.opacity(scheme == .dark ? 0.18 : 0.08),
+                        lineWidth: 0.55
+                    )
+            }
 
             if preview.isEmpty {
                 Image(systemName: symbol)
@@ -89,6 +110,26 @@ private struct StarWorldLiquidIcon: View {
             y: 2
         )
         .accessibilityHidden(true)
+    }
+
+    private func updateDiskMotion() {
+        guard circular, !preview.isEmpty else {
+            diskRotation = 0
+            return
+        }
+        if spinning && !reduceMotion {
+            diskRotation = 0
+            withAnimation(
+                .linear(duration: 9)
+                    .repeatForever(autoreverses: false)
+            ) {
+                diskRotation = 360
+            }
+        } else {
+            withAnimation(.easeOut(duration: 0.24)) {
+                diskRotation = 0
+            }
+        }
     }
 }
 
@@ -319,7 +360,9 @@ struct StarWorldSystemView: View {
                     playing: item == .music && musicPlayer.playing,
                     badge: item == .bottle && bottleTotal > 0
                         ? (bottleTotal > 99 ? "99+" : "\(bottleTotal)")
-                        : ""
+                        : "",
+                    circular: item == .music,
+                    spinning: item == .music && musicPlayer.playing
                 )
 
                 VStack(alignment: .leading, spacing: 1) {
