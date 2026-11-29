@@ -23,6 +23,9 @@ require(
 )
 require(
     "RemoteImage(path: preview, mode: .fill, maxSide: 180)" in WORLD
+    and "Image(systemName: symbol)\n"
+        "                .font(.system(size: size * 0.52" in WORLD
+    and WORLD.index("Image(systemName: symbol)") < WORLD.index("RemoteImage(path: preview")
     and "musicPlayer.current?.cover" in WORLD
     and "musicLibrary.recents.first?.cover" in WORLD
     and "if musicPlayer.playing,\n               let cover = musicPlayer.current?.cover" in WORLD
@@ -37,6 +40,8 @@ require(
     and "if musicPlayer.playing" in WORLD
     and "showingMusicPlayer = true" in WORLD
     and "ListenView(onLeave:" in WORLD
+    and "DragGesture(minimumDistance: 12)" in WORLD
+    and "if !playing {\n                showingMusicPlayer = false" in WORLD
     and "$0.isGame && !($0.cover ?? \"\").isEmpty" in WORLD
     and "next[.live] = room.cover" in WORLD
     and "next[.news] = news.cover" in WORLD

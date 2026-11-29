@@ -26,15 +26,6 @@ private struct StarWorldLiquidIcon: View {
 
     var body: some View {
         ZStack {
-            if !preview.isEmpty {
-                RemoteImage(path: preview, mode: .fill, maxSide: 180)
-                    .frame(width: size, height: size)
-                    .clipShape(shape)
-                    .rotationEffect(.degrees(diskRotation))
-                    .onAppear { updateDiskMotion() }
-                    .onChange(of: spinning) { _ in updateDiskMotion() }
-            }
-
             if reduceTransparency {
                 shape.fill(
                     C.controlSurface.opacity(preview.isEmpty ? 1 : 0.28)
@@ -45,6 +36,28 @@ private struct StarWorldLiquidIcon: View {
                     interactive: true,
                     showsEdge: false
                 )
+            }
+
+            Image(systemName: symbol)
+                .font(.system(size: size * 0.52, weight: .semibold))
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(scheme == .dark ? Color.white : tint)
+                .shadow(
+                    color: scheme == .dark
+                        ? tint.opacity(0.58)
+                        : Color.white.opacity(0.62),
+                    radius: scheme == .dark ? 3.5 : 1.5,
+                    y: 0.8
+                )
+
+            if !preview.isEmpty {
+                RemoteImage(path: preview, mode: .fill, maxSide: 180)
+                    .frame(width: size, height: size)
+                    .clipShape(shape)
+                    .opacity(0.94)
+                    .rotationEffect(.degrees(diskRotation))
+                    .onAppear { updateDiskMotion() }
+                    .onChange(of: spinning) { _ in updateDiskMotion() }
             }
 
             if circular {
@@ -58,20 +71,6 @@ private struct StarWorldLiquidIcon: View {
                     .strokeBorder(
                         Color.primary.opacity(scheme == .dark ? 0.18 : 0.08),
                         lineWidth: 0.55
-                    )
-            }
-
-            if preview.isEmpty {
-                Image(systemName: symbol)
-                    .font(.system(size: size * 0.52, weight: .semibold))
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(scheme == .dark ? Color.white : tint)
-                    .shadow(
-                        color: scheme == .dark
-                            ? tint.opacity(0.58)
-                            : Color.white.opacity(0.62),
-                        radius: scheme == .dark ? 3.5 : 1.5,
-                        y: 0.8
                     )
             }
 
@@ -314,26 +313,32 @@ struct StarWorldSystemView: View {
         .tint(OrbitTheme.jadeDeep)
         .overlay(alignment: .trailing) {
             if musicPlayer.playing {
-                Button {
+                StarWorldLiquidIcon(
+                    symbol: StarWorldRoute.music.symbol,
+                    tint: StarWorldRoute.music.tint,
+                    preview: previewPath(.music),
+                    playing: true,
+                    size: 36,
+                    circular: true,
+                    spinning: true
+                )
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
+                .shadow(color: .black.opacity(0.20), radius: 9, y: 4)
+                .onTapGesture {
                     showingMusicPlayer = true
-                } label: {
-                    StarWorldLiquidIcon(
-                        symbol: StarWorldRoute.music.symbol,
-                        tint: StarWorldRoute.music.tint,
-                        preview: previewPath(.music),
-                        playing: true,
-                        size: 36,
-                        circular: true,
-                        spinning: true
-                    )
-                    .frame(width: 44, height: 44)
-                    .contentShape(Circle())
-                    .shadow(color: .black.opacity(0.20), radius: 9, y: 4)
                 }
-                .buttonStyle(.plain)
+                .highPriorityGesture(
+                    DragGesture(minimumDistance: 12)
+                        .onEnded { _ in }
+                )
                 .padding(.trailing, 2)
                 .transition(.scale(scale: 0.72).combined(with: .opacity))
+                .accessibilityAddTraits(.isButton)
                 .accessibilityLabel(Tr("正在播放，打开音乐"))
+                .accessibilityAction {
+                    showingMusicPlayer = true
+                }
             }
         }
         .animation(
@@ -351,6 +356,11 @@ struct StarWorldSystemView: View {
                 showingMusicPlayer = false
             })
             .environmentObject(app)
+        }
+        .onChange(of: musicPlayer.playing) { playing in
+            if !playing {
+                showingMusicPlayer = false
+            }
         }
     }
 
