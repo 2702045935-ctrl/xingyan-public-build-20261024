@@ -64,10 +64,13 @@ require(
     "chat header must be entirely rendered by the native navigation system",
 )
 require(
-    "Color.white.opacity(0.90)" in CHAT
-    and "Color(hex: 0x3E4A52)" in CHAT
+    "Self.prefersLightInk(for: backgroundBottomLuminance)" in CHAT
+    and "? Color.white\n            : Color(hex: 0x111315)" in CHAT
+    and ".environment(\\.colorScheme, lightInk ? .dark : .light)" in CHAT
+    and "lightInk\n                                   ? Color.black.opacity(0.10)"
+    in CHAT
     and "composerUtilityInk.opacity(0.82)" in CHAT,
-    "composer utility icons and placeholder must retain readable contrast",
+    "composer controls must use contrast-selected solid ink and matching glass",
 )
 require(
     "python3 tools/verify-chat-chrome-contrast.py" in WORKFLOW,

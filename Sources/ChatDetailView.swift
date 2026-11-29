@@ -563,6 +563,7 @@ private struct QuickIconButtonStyle: ButtonStyle {
 private struct ComposerIconButtonStyle: ButtonStyle {
     let ink: Color
     let active: Bool
+    let lightInk: Bool
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -572,10 +573,15 @@ private struct ComposerIconButtonStyle: ButtonStyle {
                         shape: AnyShape(Circle()),
                         interactive: true
                     )
+                    .environment(\.colorScheme, lightInk ? .dark : .light)
                     Circle()
-                        .fill((active || configuration.isPressed)
-                              ? ink.opacity(configuration.isPressed ? 0.13 : 0.08)
-                              : Color.clear)
+                        .fill(
+                            (active || configuration.isPressed)
+                                ? ink.opacity(configuration.isPressed ? 0.16 : 0.10)
+                                : (lightInk
+                                   ? Color.black.opacity(0.10)
+                                   : Color.white.opacity(0.18))
+                        )
                 }
             }
             .scaleEffect(configuration.isPressed ? 0.90 : 1)
@@ -1675,7 +1681,9 @@ struct ChatDetailView: View {
         default:
             break
         }
-        if let backgroundBottomLuminance { return backgroundBottomLuminance < 0.46 }
+        if let backgroundBottomLuminance {
+            return Self.prefersLightInk(for: backgroundBottomLuminance)
+        }
         if !path.isEmpty { return true }
         return senderNameUsesLightInk
     }
@@ -1697,7 +1705,7 @@ struct ChatDetailView: View {
             break
         }
         if let backgroundTopLuminance {
-            return Self.prefersLightTopInk(for: backgroundTopLuminance)
+            return Self.prefersLightInk(for: backgroundTopLuminance)
         }
         if !path.isEmpty { return true }
         return senderNameUsesLightInk
@@ -1717,7 +1725,7 @@ struct ChatDetailView: View {
         return C.pageBg
     }
 
-    private static func prefersLightTopInk(for luminance: Double) -> Bool {
+    private static func prefersLightInk(for luminance: Double) -> Bool {
         let lightInkLuminance = 0.86
         let darkInkLuminance = 0.018
         let lightContrast = (lightInkLuminance + 0.05) / (luminance + 0.05)
@@ -1781,8 +1789,8 @@ struct ChatDetailView: View {
 
     private var composerUtilityInk: Color {
         composerUsesLightInk
-            ? Color.white.opacity(0.90)
-            : Color(hex: 0x3E4A52)
+            ? Color.white
+            : Color(hex: 0x111315)
     }
 
     private var adaptiveComposerSurface: Color {
@@ -4227,7 +4235,7 @@ struct ChatDetailView: View {
                     .frame(width: max(20, side - 2), height: max(20, side - 2))
             } else {
                 Image(systemName: "plus")
-                    .font(.system(size: max(20, side - 1), weight: .semibold))
+                    .font(.system(size: max(20, side - 1), weight: .bold))
                     .foregroundStyle(panel == .plus ? C.green : adaptivePlusInk)
             }
         }
@@ -4796,15 +4804,15 @@ struct ChatDetailView: View {
                     Group {
                         if recorder.recording {
                             Image(systemName: "waveform")
-                                .font(.system(size: 15, weight: .medium))
+                                .font(.system(size: 15, weight: .semibold))
                                 .foregroundStyle(recorder.willCancel ? C.red : OrbitTheme.jadeDeep)
                         } else if voiceMode {
                             Image(systemName: "keyboard")
-                                .font(.system(size: 20, weight: .medium))
+                                .font(.system(size: 20, weight: .semibold))
                                 .foregroundStyle(composerUtilityInk)
                         } else {
-                            Image(systemName: "mic")
-                                .font(.system(size: 22, weight: .medium))
+                            Image(systemName: "mic.fill")
+                                .font(.system(size: 21, weight: .semibold))
                                 .foregroundStyle(composerUtilityInk)
                         }
                     }
@@ -4813,7 +4821,8 @@ struct ChatDetailView: View {
                 }
                 .buttonStyle(ComposerIconButtonStyle(
                     ink: composerUtilityInk,
-                    active: voiceMode || recorder.recording
+                    active: voiceMode || recorder.recording,
+                    lightInk: composerUsesLightInk
                 ))
                 .accessibilityLabel(Tr(voiceMode ? "切换到键盘" : "切换到语音"))
 
@@ -4836,7 +4845,8 @@ struct ChatDetailView: View {
                                     }
                                     .buttonStyle(ComposerIconButtonStyle(
                                         ink: OrbitTheme.jadeDeep,
-                                        active: voicePlayer.playingID == previewID
+                                        active: voicePlayer.playingID == previewID,
+                                        lightInk: composerUsesLightInk
                                     ))
 
                                     PendingVoiceWaveform(
@@ -4865,7 +4875,8 @@ struct ChatDetailView: View {
                                     }
                                     .buttonStyle(ComposerIconButtonStyle(
                                         ink: composerUtilityInk,
-                                        active: false
+                                        active: false,
+                                        lightInk: composerUsesLightInk
                                     ))
                                     .accessibilityLabel(Tr("取消"))
 
@@ -5149,7 +5160,7 @@ struct ChatDetailView: View {
                             panel = (panel == .emoji) ? .none : .emoji
                         } label: {
                             Image(systemName: "face.smiling")
-                                .font(.system(size: 24, weight: .medium))
+                                .font(.system(size: 24, weight: .semibold))
                                 .symbolRenderingMode(.monochrome)
                                 .foregroundStyle(panel == .emoji ? C.green : adaptiveEmojiInk)
                                 .frame(width: 38, height: 42)
@@ -5157,7 +5168,8 @@ struct ChatDetailView: View {
                         }
                         .buttonStyle(ComposerIconButtonStyle(
                             ink: panel == .emoji ? C.green : composerUtilityInk,
-                            active: panel == .emoji
+                            active: panel == .emoji,
+                            lightInk: composerUsesLightInk
                         ))
                         .accessibilityLabel(Tr("表情"))
 
@@ -5177,7 +5189,8 @@ struct ChatDetailView: View {
                         }
                         .buttonStyle(ComposerIconButtonStyle(
                             ink: panel == .plus ? C.green : composerUtilityInk,
-                            active: panel == .plus
+                            active: panel == .plus,
+                            lightInk: composerUsesLightInk
                         ))
                         .accessibilityLabel(Tr("更多功能"))
                     }
@@ -5192,7 +5205,7 @@ struct ChatDetailView: View {
                                 panel = (panel == .emoji) ? .none : .emoji
                             } label: {
                                 Image(systemName: "face.smiling")
-                                    .font(.system(size: 24, weight: .medium))
+                                    .font(.system(size: 24, weight: .semibold))
                                     .symbolRenderingMode(.monochrome)
                                     .foregroundStyle(panel == .emoji ? C.green : adaptiveEmojiInk)
                                     .frame(width: 38, height: 42)
@@ -5200,7 +5213,8 @@ struct ChatDetailView: View {
                             }
                             .buttonStyle(ComposerIconButtonStyle(
                                 ink: panel == .emoji ? C.green : composerUtilityInk,
-                                active: panel == .emoji
+                                active: panel == .emoji,
+                                lightInk: composerUsesLightInk
                             ))
                             .accessibilityLabel(Tr("表情"))
                         }
