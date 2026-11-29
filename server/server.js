@@ -21269,7 +21269,10 @@ async function handleApi(req, res, pathname, query) {
     const imageCount = Math.max(0, Math.min(9, Math.floor(Number(body.imageCount) || 0)));
     const hasVideo = body.hasVideo === true;
     const cfg = readAiCfg();
-    if (!cfg.apiKey) return fail(res, 503, 'AI 帮写还没配置');
+    const assistCfg = Object.assign({}, cfg, {
+      apiKey: cfg.apiKey || 'local-ai-fallback',
+      baseUrl: cfg.apiKey ? (cfg.baseUrl || AI_DEFAULT.baseUrl) : 'http://127.0.0.1:15790'
+    });
 
     const media = hasVideo
       ? '这条动态包含 1 个视频'
@@ -21292,7 +21295,7 @@ async function handleApi(req, res, pathname, query) {
           { role: 'system', content: systemPrompt },
           { role: 'user', content: request }
         ],
-        Object.assign({}, cfg, { temperature: 0.82, maxTokens: 220 })
+        Object.assign({}, assistCfg, { temperature: 0.82, maxTokens: 220 })
       );
       text = String(text || '')
         .replace(/^```(?:text|markdown)?\s*/i, '')

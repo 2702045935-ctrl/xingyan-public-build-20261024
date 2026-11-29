@@ -37,6 +37,8 @@ require(
     "parts[0] === 'ai' && parts[1] === 'moment-assist'" in SERVER
     and "只生成一段可编辑文字，不发布" in SERVER
     and "await llmChat(" in SERVER
+    and "apiKey: cfg.apiKey || 'local-ai-fallback'" in SERVER
+    and "'http://127.0.0.1:15790'" in SERVER
     and "ok(res, { text })" in SERVER
     and "postMoment(" not in SERVER[
         SERVER.index("parts[0] === 'ai' && parts[1] === 'moment-assist'"):
