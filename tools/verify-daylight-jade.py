@@ -41,7 +41,7 @@ require(
     and "chatsIsDark\n            ? C.searchBg" in CHATS
     and "chatsIsDark\n            ? C.chatRowBg" in CHATS
     and "UIColor(hex: isDark ? 0xAEAEB2 : 0x626B66)" in CHATS
-    and "UIColor(hex: isDark ? 0x8E8E93 : 0x858D88)" in CHATS,
+    and "UIColor(hex: isDark ? 0x737379 : 0x949B96)" in CHATS,
     "conversation surfaces must share the Apple Messages dark hierarchy",
 )
 require(
