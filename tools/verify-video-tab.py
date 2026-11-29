@@ -14,12 +14,13 @@ def require(condition: bool, message: str) -> None:
         raise SystemExit("video tab verification failed: " + message)
 
 
-require("VideoTabView()" in MAIN, "the video page must be mounted as a main tab")
+require("VideoTabView(active: tab == 2)" in MAIN,
+        "the video page must be mounted as an activity-aware main tab")
 require("(0..<5).contains(next)" in MAIN, "all five tab indexes must route")
 require('UIImage(systemName: "play.rectangle")' in BAR,
         "the video tab must use the Apple play-rectangle icon")
 require("items.count == 5" in BAR, "the tab bar must expose five items")
-require("ChannelsView(embedded: true)" in VIDEO,
+require("ChannelsView(embedded: true, active: active)" in VIDEO,
         "the video tab must mount the shared full-screen reel instead of a placeholder")
 require(
     ".background(Color.black.opacity(0.16), in: Circle())" not in (

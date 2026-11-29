@@ -74,7 +74,7 @@ require(
 )
 require(
     "if mountedTabs.contains(3) {" in MAIN_TAB
-    and "StarWorldSystemView(embedded: true)" in MAIN_TAB
+    and "StarWorldSystemView(embedded: true, active: tab == 3)" in MAIN_TAB
     and "StarWorldExperienceView" not in MAIN_TAB
     and MAIN_TAB.count(".statusBarHidden(false)") == 5,
     "the world tab must mount the new system page with visible system status bars",
