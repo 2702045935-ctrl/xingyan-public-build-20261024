@@ -33,8 +33,10 @@ require(
     and ".scrollTargetLayout()" in FEED_BODY
     and ".scrollTargetBehavior(.paging)" in FEED_BODY
     and ".scrollPosition(id:" in FEED_BODY
+    and "if #available(iOS 17.0, *)" in FEED_BODY
+    and "} else {\n                        ScrollView(.vertical" in FEED_BODY
     and "DragGesture(minimumDistance: 12)" not in FEED_BODY,
-    "video paging must use system scrolling while comments scale the video",
+    "video paging must use iOS 17 system paging with an iOS 16 scroll fallback",
 )
 require(
     "private func commentOverlay" in FEED

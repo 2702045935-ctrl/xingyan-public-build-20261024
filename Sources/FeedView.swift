@@ -104,44 +104,21 @@ struct ChannelsView: View {
                         .font(pf(14)).foregroundColor(.white.opacity(0.7))
                         .multilineTextAlignment(.center)
                 } else {
-                    ScrollView(.vertical, showsIndicators: false) {
-                        LazyVStack(spacing: 0) {
-                            ForEach(items.indices, id: \.self) { i in
-                                let item = items[i]
-                                FeedCell(item: item,
-                                         active: i == index,
-                                         preload: i == index + 1,
-                                         style: style,
-                                         flags: flags,
-                                         onLike: { toggleLike(item) },
-                                         onComment: {
-                                             commentFor = item
-                                             commentsExpanded = false
-                                             commentText = ""
-                                             comments = []
-                                         },
-                                         onShare: { share(item) },
-                                         onFollow: { follow(item) },
-                                         onDelete: { remove(item) },
-                                         onPickEpisode: {
-                                             episodeFor = item
-                                             seriesEpisodes = []
-                                         },
-                                         onFavorite: { toggleFavorite(item) },
-                                         videoScale: commentFor?.id == item.id
-                                            ? (commentsExpanded ? 0.56 : 0.72)
-                                            : 1)
-                                    .frame(width: geo.size.width, height: geo.size.height)
-                                    .id(i)
-                            }
+                    if #available(iOS 17.0, *) {
+                        ScrollView(.vertical, showsIndicators: false) {
+                            feedPages(geo)
+                                .scrollTargetLayout()
                         }
-                        .scrollTargetLayout()
+                        .scrollTargetBehavior(.paging)
+                        .scrollPosition(id: Binding(
+                            get: { index },
+                            set: { next in if let next { index = next } }
+                        ))
+                    } else {
+                        ScrollView(.vertical, showsIndicators: false) {
+                            feedPages(geo)
+                        }
                     }
-                    .scrollTargetBehavior(.paging)
-                    .scrollPosition(id: Binding(
-                        get: { index },
-                        set: { next in if let next { index = next } }
-                    ))
                 }
                 topBar
             }
@@ -267,6 +244,39 @@ struct ChannelsView: View {
             VideoKernelTelemetry.shared.finishAll()
             PlayerPool.shared.suspend()
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        }
+    }
+
+    private func feedPages(_ geo: GeometryProxy) -> some View {
+        LazyVStack(spacing: 0) {
+            ForEach(items.indices, id: \.self) { i in
+                let item = items[i]
+                FeedCell(item: item,
+                         active: i == index,
+                         preload: i == index + 1,
+                         style: style,
+                         flags: flags,
+                         onLike: { toggleLike(item) },
+                         onComment: {
+                             commentFor = item
+                             commentsExpanded = false
+                             commentText = ""
+                             comments = []
+                         },
+                         onShare: { share(item) },
+                         onFollow: { follow(item) },
+                         onDelete: { remove(item) },
+                         onPickEpisode: {
+                             episodeFor = item
+                             seriesEpisodes = []
+                         },
+                         onFavorite: { toggleFavorite(item) },
+                         videoScale: commentFor?.id == item.id
+                            ? (commentsExpanded ? 0.56 : 0.72)
+                            : 1)
+                    .frame(width: geo.size.width, height: geo.size.height)
+                    .id(i)
+            }
         }
     }
 
