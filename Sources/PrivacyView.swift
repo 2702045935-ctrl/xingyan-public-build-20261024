@@ -524,7 +524,7 @@ private struct AppearanceHomePreview: View {
                 .padding(.top, 10)
 
                 HStack {
-                    previewWidget(icon: "clock.fill", tint: .orange)
+                    previewWidget(icon: "clock.fill", tint: C.green)
                     previewWidget(icon: "calendar", tint: .red)
                 }
                 .padding(.horizontal, 10)

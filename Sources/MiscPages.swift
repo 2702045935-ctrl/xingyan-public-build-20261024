@@ -502,7 +502,7 @@ private extension View {
                                   systemImage: (item["pinned"] as? Bool) == true
                                   ? "pin.slash.fill" : "pin.fill")
                         }
-                        .tint(.orange)
+                        .tint(C.green)
                     }
                     .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                         Button(role: .destructive) {

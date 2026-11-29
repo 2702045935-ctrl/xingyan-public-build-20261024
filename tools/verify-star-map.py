@@ -56,6 +56,20 @@ require(
     "the new world page must not retain plaza, room, SceneKit or loading-scene code",
 )
 require(
+    ".tint(OrbitTheme.jadeDeep)" in WORLD
+    and "Image(systemName: \"qrcode.viewfinder\")\n                            .foregroundStyle(OrbitTheme.jadeDeep)"
+    in WORLD
+    and "Image(systemName: \"magnifyingglass\")\n                            .foregroundStyle(OrbitTheme.jadeDeep)"
+    in WORLD
+    and all(token not in WORLD for token in (
+        "0xE26A2C",
+        "0xD97706",
+        ".orange",
+        "Color.orange",
+    )),
+    "world toolbar and entry accents must use the fixed brand green without orange",
+)
+require(
     "if mountedTabs.contains(3) {" in MAIN_TAB
     and "StarWorldSystemView(embedded: true)" in MAIN_TAB
     and "StarWorldExperienceView" not in MAIN_TAB

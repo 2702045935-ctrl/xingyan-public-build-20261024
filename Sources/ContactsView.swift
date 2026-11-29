@@ -255,7 +255,7 @@ struct ContactsView: View {
 
 private var funcs: [(String, String, Color, String)] {
     [
-        (Tr("新的朋友"), I.newFriends, Color(hex: 0xE88214), "newFriends"),
+        (Tr("新的朋友"), I.newFriends, C.green, "newFriends"),
         (Tr("标签"), I.tag, Color(hex: 0x5A4FD1), "tags"),
         (Tr("群聊"), I.groups, Color(hex: 0x0E8065), "groups"),
         (Tr("仅聊天的朋友"), I.chatOnly, Color(hex: 0x586171), "chatOnly"),
@@ -845,7 +845,7 @@ private var funcs: [(String, String, Color, String)] {
         switch item.3 {
         case "newFriends":
             symbol = "person.badge.plus"
-            colors = [Color(hex: 0xFFB340), Color(hex: 0xE88214)]
+            colors = [OrbitTheme.jade, OrbitTheme.jadeDeep]
         case "tags":
             symbol = "tag"
             colors = [Color(hex: 0x8B7CFF), Color(hex: 0x5A4FD1)]

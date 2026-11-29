@@ -485,7 +485,7 @@ enum C {
 
     static var green       : Color { UIConfig.color("greenColor", 0x24C77F, 0x3AD48C) }
     static var red         : Color { UIConfig.color("redColor", 0xFA5151, 0xFA5151) }
-    static var orange      : Color { UIConfig.color("orangeColor", 0xB27C37, 0xE3B464) }
+    static var orange      : Color { green }
     static var tabInk      : Color { UIConfig.color("tabInkColor", 0x191919, 0xB5B5B5) }
 
     static var chatsTopBg  : Color { UIConfig.fixedDark("chatsTopBg", 0xF4F6F3, 0x000000) }

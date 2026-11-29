@@ -411,7 +411,7 @@ struct MiniAppsView: View {
                 Label(favoriteIds.contains(item.id) ? Tr("取消收藏") : Tr("收藏"),
                       systemImage: favoriteIds.contains(item.id) ? "star.slash" : "star")
             }
-            .tint(.orange)
+            .tint(C.green)
         }
     }
 

@@ -273,7 +273,7 @@ private struct DeliveryFailureCopy {
                 title: copy("群聊已禁言", "Chat muted", "Чат ограничен"),
                 detail: reason,
                 symbol: "speaker.slash.fill",
-                tint: .orange,
+                tint: C.green,
                 action: nil
             )
         }
@@ -314,7 +314,7 @@ private struct DeliveryFailureCopy {
                 title: copy("账号暂受限", "Account restricted", "Аккаунт ограничен"),
                 detail: reason,
                 symbol: "lock.shield.fill",
-                tint: .orange,
+                tint: C.green,
                 action: nil
             )
         }
@@ -7629,7 +7629,7 @@ struct SystemLine: View {
         }
         if raw.contains("禁言") || raw.contains("封禁")
             || raw.contains("冻结") || raw.contains("账号") {
-            return .orange
+            return C.green
         }
         if raw.contains("邀请") || raw.contains("加入") || raw.contains("退出") {
             return .blue

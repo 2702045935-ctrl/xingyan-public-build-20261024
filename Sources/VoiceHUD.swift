@@ -271,7 +271,7 @@ struct VoiceHUD: View {
                          ? "\(max(0, maxSeconds - seconds)) sec left"
                          : "还可以说 \(max(0, maxSeconds - seconds)) 秒")
                         .font(pf(11.5))
-                        .foregroundColor(Color(hex: 0xFFB340))
+                        .foregroundColor(C.green)
                 }
             }
         }

@@ -94,7 +94,7 @@ struct SupportView: View {
                         } label: {
                             supportActionRow(
                                 symbol: "bubble.left.and.bubble.right.fill",
-                                color: .orange,
+                                color: C.green,
                                 title: Tr("意见反馈"),
                                 subtitle: Tr("报告问题、提出界面或功能建议")
                             )
@@ -118,7 +118,7 @@ struct SupportView: View {
                                 Button { showTicket = true } label: {
                                     supportActionRow(
                                         symbol: "square.and.pencil",
-                                        color: .orange,
+                                        color: C.green,
                                         title: Tr("提交问题"),
                                         subtitle: Tr("写下问题，支持团队会跟进")
                                     )
@@ -260,7 +260,7 @@ struct SupportView: View {
             Image(systemName: status == "done" ? "checkmark.circle.fill" : "clock.fill")
                 .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(status == "done" ? Color.green :
-                                 (status == "replied" ? Color.blue : Color.orange))
+                                 (status == "replied" ? Color.blue : C.green))
             VStack(alignment: .leading, spacing: 4) {
                 Text(ticket.category ?? Tr("其它问题"))
                     .font(.body)
@@ -661,7 +661,7 @@ struct SupportTicketDetailView: View {
                               : (status == "replied" ? "bubble.left.fill" : "clock.fill"))
                             .font(.headline)
                             .foregroundStyle(status == "done" ? Color.green :
-                                             (status == "replied" ? Color.blue : Color.orange))
+                                             (status == "replied" ? Color.blue : C.green))
                         if let created = ticket.createdAt {
                             Text(TimeFmt.bill(created))
                                 .font(.caption)

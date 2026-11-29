@@ -75,11 +75,11 @@ private enum StarWorldRoute: String, Identifiable, Hashable {
         case .games: return Color(hex: 0x7A5AF8)
         case .music: return Color(hex: 0xFA2C56)
         case .look: return Color(hex: 0x0A84FF)
-        case .shop: return Color(hex: 0xE26A2C)
+        case .shop: return OrbitTheme.jadeDeep
         case .nearby: return Color(hex: 0x2E9E64)
         case .miniApps: return Color(hex: 0x5B6B7A)
         case .search: return Color(hex: 0x6E7882)
-        case .news: return Color(hex: 0xD97706)
+        case .news: return OrbitTheme.jadeDeep
         case .bottle: return Color(hex: 0x0997A3)
         }
     }
@@ -152,6 +152,7 @@ struct StarWorldSystemView: View {
                         scanPresented = true
                     } label: {
                         Image(systemName: "qrcode.viewfinder")
+                            .foregroundStyle(OrbitTheme.jadeDeep)
                     }
                     .accessibilityLabel(Tr("扫一扫"))
 
@@ -159,6 +160,7 @@ struct StarWorldSystemView: View {
                         route = .search
                     } label: {
                         Image(systemName: "magnifyingglass")
+                            .foregroundStyle(OrbitTheme.jadeDeep)
                     }
                     .accessibilityLabel(Tr("搜索"))
                 }
@@ -176,7 +178,7 @@ struct StarWorldSystemView: View {
                 ScannerView { text in handleScanned(text, app: app) }
             }
         }
-        .tint(C.green)
+        .tint(OrbitTheme.jadeDeep)
     }
 
     private func sectionHeader(_ title: String) -> some View {

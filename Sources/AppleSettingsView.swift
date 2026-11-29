@@ -111,7 +111,7 @@ struct AppleSettingsView: View {
                     VoiceChangerView()
                 } label: {
                     settingsRow(Tr("语音变声"), symbol: "waveform",
-                                color: .orange)
+                                color: C.green)
                 }
                 NavigationLink {
                     CallSettingsView()

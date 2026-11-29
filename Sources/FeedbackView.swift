@@ -114,7 +114,7 @@ struct FeedbackView: View {
                     Text("\(content.count)/\(maxLength)")
                         .monospacedDigit()
                         .foregroundStyle(content.count > maxLength - 20
-                                         ? Color.orange
+                                         ? C.green
                                          : Color.secondary)
                 }
             }

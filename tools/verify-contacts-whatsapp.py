@@ -83,11 +83,12 @@ require(
 )
 require(
     '"newFriends", "tags", "groups", "chatOnly", "officialAccounts"' in VIEW
-    and "Color(hex: 0xFFB340)" in VIEW
-    and "Color(hex: 0x8B7CFF)" in VIEW
-    and "Color(hex: 0x34C98F)" in VIEW
-    and "Color(hex: 0x8B93A1)" in VIEW
-    and "Color(hex: 0x58A6FF)" in VIEW
+    and "(Tr(\"新的朋友\"), I.newFriends, C.green, \"newFriends\")" in VIEW
+    and "Color(hex: 0x5A4FD1)" in VIEW
+    and "Color(hex: 0x0E8065)" in VIEW
+    and "Color(hex: 0x586171)" in VIEW
+    and "Color(hex: 0x156FD1)" in VIEW
+    and "0xFFB340" not in VIEW
     and "let gradient: LinearGradient" not in VIEW
     and "LinearGradient(\n                        colors: colors" in VIEW
     and ".strokeBorder(Color.white.opacity(0.16), lineWidth: 0.7)" in VIEW
