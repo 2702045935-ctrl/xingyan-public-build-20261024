@@ -18,7 +18,7 @@ private enum ChatListVisual {
     static let previewInk = Color.dyn(0x626B66, 0xAEAEB2)
     static let conversationPreviewInk = Color.dyn(0x626B66, 0xAEAEB2)
     static let previewAccentInk = Color.dyn(0xFA5151, 0xFA5151)
-    static let timeInk = Color.dyn(0x858D88, 0x8E8E93)
+    static let timeInk = Color.dyn(0x949B96, 0x737379)
     static let rule = Color(UIColor { trait in
         // iOS Messages uses a low-contrast 44,44,46 separator on a black canvas.
         trait.userInterfaceStyle == .dark
@@ -2946,7 +2946,7 @@ struct ChatsView: View {
         let previewColor = UIColor(hex: isDark ? 0xAEAEB2 : 0x626B66)
         let memberColor = nativePeerColor(chat.memberColor)
         let rowBg = isDark ? UIColor(C.chatRowBg) : UIColor(hex: 0xFAFBF9)
-        let timeColor = UIColor(hex: isDark ? 0x8E8E93 : 0x858D88)
+        let timeColor = UIColor(hex: isDark ? 0x737379 : 0x949B96)
         let levelText = (chat.qqLevel ?? 0) > 1 && GrowthFlags.showInChats == true
             ? "Lv\(chat.qqLevel ?? 0)" : ""
 
