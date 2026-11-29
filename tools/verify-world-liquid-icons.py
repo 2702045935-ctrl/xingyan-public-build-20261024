@@ -33,6 +33,10 @@ require(
     and "seedCachedPreviews()" in WORLD
     and "API.shared.cachedMiniApps()" in WORLD
     and "API.shared.cachedMusicTracks()" in WORLD
+    and ".overlay(alignment: .trailing)" in WORLD
+    and "if musicPlayer.playing" in WORLD
+    and "showingMusicPlayer = true" in WORLD
+    and "ListenView(onLeave:" in WORLD
     and "$0.isGame && !($0.cover ?? \"\").isEmpty" in WORLD
     and "next[.live] = room.cover" in WORLD
     and "next[.news] = news.cover" in WORLD

@@ -231,6 +231,7 @@ struct StarWorldSystemView: View {
     @State private var previewText: [StarWorldRoute: String] = [:]
     @State private var bottleTotal = 0
     @State private var loadingPreviews = false
+    @State private var showingMusicPlayer = false
 
     private let content: [StarWorldRoute] = [
         .channels, .live, .games, .music, .look, .shop
@@ -311,11 +312,45 @@ struct StarWorldSystemView: View {
             }
         }
         .tint(OrbitTheme.jadeDeep)
+        .overlay(alignment: .trailing) {
+            if musicPlayer.playing {
+                Button {
+                    showingMusicPlayer = true
+                } label: {
+                    StarWorldLiquidIcon(
+                        symbol: StarWorldRoute.music.symbol,
+                        tint: StarWorldRoute.music.tint,
+                        preview: previewPath(.music),
+                        playing: true,
+                        size: 36,
+                        circular: true,
+                        spinning: true
+                    )
+                    .frame(width: 44, height: 44)
+                    .contentShape(Circle())
+                    .shadow(color: .black.opacity(0.20), radius: 9, y: 4)
+                }
+                .buttonStyle(.plain)
+                .padding(.trailing, 2)
+                .transition(.scale(scale: 0.72).combined(with: .opacity))
+                .accessibilityLabel(Tr("正在播放，打开音乐"))
+            }
+        }
+        .animation(
+            .spring(response: 0.28, dampingFraction: 0.84),
+            value: musicPlayer.playing
+        )
         .onAppear {
             seedCachedPreviews()
         }
         .task {
             await loadPreviews()
+        }
+        .fullScreenCover(isPresented: $showingMusicPlayer) {
+            ListenView(onLeave: {
+                showingMusicPlayer = false
+            })
+            .environmentObject(app)
         }
     }
 
