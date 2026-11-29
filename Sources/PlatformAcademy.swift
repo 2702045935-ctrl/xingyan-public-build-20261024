@@ -447,6 +447,39 @@ private struct WeatherMotionIcon: View {
     }
 }
 
+private struct WeatherGlassSurface: View {
+    let radius: CGFloat
+
+    @Environment(\.colorScheme) private var scheme
+
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: radius, style: .continuous)
+    }
+
+    var body: some View {
+        NativeMediaGlassSurface(
+            shape: AnyShape(shape),
+            interactive: true,
+            showsEdge: false
+        )
+        .environment(\.colorScheme, scheme)
+        .overlay {
+            shape.stroke(
+                LinearGradient(
+                    colors: [
+                        Color.white.opacity(scheme == .dark ? 0.22 : 0.52),
+                        Color.white.opacity(scheme == .dark ? 0.045 : 0.12),
+                        Color.black.opacity(scheme == .dark ? 0.16 : 0.045)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ),
+                lineWidth: 0.65
+            )
+        }
+    }
+}
+
 private struct WeatherAnimatedBackdrop: View {
     let tint: Color
 
@@ -641,7 +674,14 @@ struct WeatherOfficialView: View {
                             .font(.system(size: 16, weight: .semibold))
                             .foregroundStyle(.primary)
                             .frame(width: 38, height: 38)
-                            .background(C.controlSurface, in: Circle())
+                            .background {
+                                NativeMediaGlassSurface(
+                                    shape: AnyShape(Circle()),
+                                    interactive: true,
+                                    showsEdge: false
+                                )
+                                .environment(\.colorScheme, scheme)
+                            }
                     }
                     .buttonStyle(.plain)
                 }
@@ -747,13 +787,8 @@ struct WeatherOfficialView: View {
         }
         .foregroundStyle(.primary)
         .padding(14)
-        .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(C.floatingSurface)
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(Color.primary.opacity(0.08), lineWidth: 0.7)
+        .background {
+            WeatherGlassSurface(radius: 18)
         }
         .weatherRainImpacts(current.isWet, seed: 0.11)
     }
@@ -830,13 +865,8 @@ struct WeatherOfficialView: View {
         .foregroundStyle(.primary)
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(C.controlSurface)
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(Color.primary.opacity(0.08), lineWidth: 0.6)
+        .background {
+            WeatherGlassSurface(radius: 16)
         }
     }
 
@@ -861,13 +891,8 @@ struct WeatherOfficialView: View {
         }
         .foregroundStyle(.primary)
         .padding(15)
-        .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(C.floatingSurface)
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(Color.primary.opacity(0.08), lineWidth: 0.7)
+        .background {
+            WeatherGlassSurface(radius: 18)
         }
         .weatherRainImpacts(current.isWet, seed: 0.81)
     }
@@ -905,13 +930,8 @@ struct WeatherOfficialView: View {
             }
         }
         .padding(15)
-        .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(C.floatingSurface)
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(Color.primary.opacity(0.08), lineWidth: 0.7)
+        .background {
+            WeatherGlassSurface(radius: 18)
         }
         .foregroundStyle(.primary)
         .weatherRainImpacts(current.isWet, seed: 0.43)
@@ -954,13 +974,8 @@ struct WeatherOfficialView: View {
             }
         }
         .padding(15)
-        .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(C.floatingSurface)
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(Color.primary.opacity(0.08), lineWidth: 0.7)
+        .background {
+            WeatherGlassSurface(radius: 18)
         }
         .foregroundStyle(.primary)
         .weatherRainImpacts(current.isWet, seed: 0.67)
