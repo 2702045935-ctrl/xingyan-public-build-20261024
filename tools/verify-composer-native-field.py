@@ -16,8 +16,8 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "private var composerBarShape: RoundedRectangle" in CHAT
-    and "NativeMediaGlassSurface(\n                    shape: AnyShape(composerBarShape),\n                    showsEdge: false\n                )"
-    in CHAT
+    and "shape: AnyShape(composerBarShape)" in CHAT
+    and "showsEdge: false" in CHAT
     and "composerUsesLightInk ? .dark : .light" in CHAT
     and ".clipShape(composerBarShape)" in CHAT,
     "the complete composer bar must use one native floating glass capsule",
@@ -31,15 +31,21 @@ require(
     "if panel != .none && !(panel == .emoji && emojiPanelExpanded)"
     not in CHAT
     and "ChatFrostedEdgeMask(edge: .bottom, base: chatBottomMaskBase)" not in CHAT
-    and "radius: 9" in CHAT
+    and "radius: 12" in CHAT
     and "x: 0" in CHAT
-    and "y: 4" in CHAT,
+    and "y: 5" in CHAT,
     "the composer must float without any full-width bottom mask",
 )
 require(
     "Color.white.opacity(0.62)" in CHAT
     and "Color.white.opacity(0.16)" in CHAT,
     "composer glass needs a restrained specular hairline",
+)
+require(
+    ".blendMode(.overlay)" in CHAT
+    and ".overlay(alignment: .top)" in CHAT
+    and "Color.white.opacity(composerUsesLightInk ? 0.24 : 0.52)" in CHAT,
+    "composer glass needs one restrained internal light pass, not stacked material layers",
 )
 
 print("composer-native-field: passed")

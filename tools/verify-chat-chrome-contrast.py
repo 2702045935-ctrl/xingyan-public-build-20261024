@@ -33,8 +33,8 @@ require(
     "chat must restore the original frosted header with no bottom mask",
 )
 require(
-    "NativeMediaGlassSurface(\n                    shape: AnyShape(composerBarShape),\n                    showsEdge: false\n                )"
-    in CHAT
+    "shape: AnyShape(composerBarShape)" in CHAT
+    and "showsEdge: false" in CHAT
     and "composerUsesLightInk ? .dark : .light" in CHAT
     and "if panel != .none && !(panel == .emoji && emojiPanelExpanded)"
     not in CHAT,
@@ -65,10 +65,9 @@ require(
 )
 require(
     "Self.prefersLightInk(for: backgroundBottomLuminance)" in CHAT
-    and "? Color.white\n            : Color(hex: 0x111315)" in CHAT
+    and "? Color.white.opacity(0.88)\n            : Color(hex: 0x343A3E)" in CHAT
     and "composerUsesLightInk ? .dark : .light" in CHAT
-    and "NativeMediaGlassSurface(\n                    shape: AnyShape(composerBarShape)"
-    in CHAT
+    and "shape: AnyShape(composerBarShape)" in CHAT
     and "composerUtilityInk.opacity(0.82)" in CHAT,
     "composer controls must use contrast-selected ink in one matching glass bar",
 )

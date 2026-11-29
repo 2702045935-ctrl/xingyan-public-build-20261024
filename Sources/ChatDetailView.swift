@@ -2006,8 +2006,8 @@ struct ChatDetailView: View {
 
     private var composerUtilityInk: Color {
         composerUsesLightInk
-            ? Color.white
-            : Color(hex: 0x111315)
+            ? Color.white.opacity(0.88)
+            : Color(hex: 0x343A3E)
     }
 
     private var adaptiveComposerSurface: Color {
@@ -4786,7 +4786,7 @@ struct ChatDetailView: View {
 
     private var composerBarShape: RoundedRectangle {
         RoundedRectangle(
-            cornerRadius: min(24, composerInputHeight / 2 + 3),
+            cornerRadius: min(26, composerInputHeight / 2 + 4),
             style: .continuous
         )
     }
@@ -5363,22 +5363,38 @@ struct ChatDetailView: View {
             .padding(.horizontal, 7)
             .padding(.vertical, 3)
             .background {
-                NativeMediaGlassSurface(
-                    shape: AnyShape(composerBarShape),
-                    showsEdge: false
-                )
-                .environment(
-                    \.colorScheme,
-                    composerUsesLightInk ? .dark : .light
-                )
+                ZStack {
+                    NativeMediaGlassSurface(
+                        shape: AnyShape(composerBarShape),
+                        showsEdge: false
+                    )
+                    .environment(
+                        \.colorScheme,
+                        composerUsesLightInk ? .dark : .light
+                    )
+
+                    composerBarShape
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    Color.white.opacity(composerUsesLightInk ? 0.075 : 0.24),
+                                    Color.white.opacity(composerUsesLightInk ? 0.012 : 0.055),
+                                    Color.black.opacity(composerUsesLightInk ? 0.08 : 0.018)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                        .blendMode(.overlay)
+                }
                 .clipShape(composerBarShape)
                 .shadow(
                     color: Color.black.opacity(
-                        composerUsesLightInk ? 0.18 : 0.10
+                        composerUsesLightInk ? 0.24 : 0.13
                     ),
-                    radius: 9,
+                    radius: 12,
                     x: 0,
-                    y: 4
+                    y: 5
                 )
             }
             .overlay {
@@ -5401,6 +5417,14 @@ struct ChatDetailView: View {
                         ),
                         lineWidth: 0.7
                     )
+            }
+            .overlay(alignment: .top) {
+                Capsule(style: .continuous)
+                    .fill(Color.white.opacity(composerUsesLightInk ? 0.24 : 0.52))
+                    .frame(height: 0.8)
+                    .padding(.horizontal, 20)
+                    .blur(radius: 0.15)
+                    .allowsHitTesting(false)
             }
             .animation(.spring(response: 0.24, dampingFraction: 0.82),
                        value: input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && draftImages.isEmpty)
