@@ -15,10 +15,10 @@ private enum ChatListVisual {
     static let ink = Color.dyn(0x1B1E1C, 0xF2F2F4)
     static let iconInk = Color.dyn(0x35403A, 0xAEAEB2)
     static let utilityIconInk = Color.dyn(0x7A837D, 0x8E8E93)
-    static let previewInk = Color.dyn(0xA3A8A4, 0x9C9CA1)
-    static let conversationPreviewInk = Color.dyn(0xA3A8A4, 0x9C9CA1)
+    static let previewInk = Color.dyn(0xB0B4B1, 0x9C9CA1)
+    static let conversationPreviewInk = Color.dyn(0xB0B4B1, 0x9C9CA1)
     static let previewAccentInk = Color.dyn(0xFA5151, 0xFA5151)
-    static let timeInk = Color.dyn(0xC7CAC7, 0x85858A)
+    static let timeInk = Color.dyn(0xCACDCA, 0x85858A)
     static let rule = Color(UIColor { trait in
         // iOS Messages uses a low-contrast 44,44,46 separator on a black canvas.
         trait.userInterfaceStyle == .dark
@@ -2942,10 +2942,10 @@ struct ChatsView: View {
         let titleColor: UIColor = chat.showsOfficialMark
             ? UIColor(hex: isDark ? 0x42C693 : 0x137D5B)
             : UIColor(hex: isDark ? 0xF2F2F4 : 0x1B1E1C)
-        let previewColor = UIColor(hex: isDark ? 0x9C9CA1 : 0xA3A8A4)
+        let previewColor = UIColor(hex: isDark ? 0x9C9CA1 : 0xB0B4B1)
         let memberColor = nativePeerColor(chat.memberColor)
         let rowBg = isDark ? UIColor(C.chatRowBg) : UIColor(hex: 0xFAFBF9)
-        let timeColor = UIColor(hex: isDark ? 0x85858A : 0xC7CAC7)
+        let timeColor = UIColor(hex: isDark ? 0x85858A : 0xCACDCA)
         let levelText = (chat.qqLevel ?? 0) > 1 && GrowthFlags.showInChats == true
             ? "Lv\(chat.qqLevel ?? 0)" : ""
 
