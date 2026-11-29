@@ -156,6 +156,8 @@ final class NativeChatRowCell: UITableViewCell {
     private let titleRow = UIStackView()
     private let previewLabel = UILabel()
     private let timeLabel = UILabel()
+    private let unreadFill = UIView()
+    private let unreadGradient = CAGradientLayer()
     private let unreadLabel = PaddingLabel(insets: .zero)
     private let unreadBell = UIImageView()
     private let divider = UIView()
@@ -194,6 +196,7 @@ final class NativeChatRowCell: UITableViewCell {
         levelLabel.isHidden = true
         memberLabel.isHidden = true
         unreadLabel.isHidden = true
+        unreadFill.isHidden = true
         divider.isHidden = true
         foreground.transform = .identity
         unreadBell.isHidden = true
@@ -234,27 +237,43 @@ final class NativeChatRowCell: UITableViewCell {
         unreadBell.tintColor = Self.utilityInk
         unreadBell.contentMode = .scaleAspectFit
         unreadLabel.isHidden = configuration.isManuallyUnread || configuration.unread <= 0
+        unreadFill.isHidden = unreadLabel.isHidden
+        unreadLabel.backgroundColor = .clear
         if !configuration.isManuallyUnread, configuration.unread > 0 {
             if configuration.unreadMuted {
                 unreadLabel.text = "●"
                 unreadLabel.font = NativeChatRowMetrics.font(7, weight: .bold,
                                                              textStyle: .caption2)
-                unreadLabel.backgroundColor = Self.utilityInk
                 unreadLabel.textColor = Self.utilityInk
                 unreadLabel.layer.cornerRadius = 4
-                unreadLabel.frame.size.width = 8
+                unreadFill.layer.cornerRadius = 4
+                unreadFill.layer.shadowOpacity = 0
+                unreadGradient.colors = [
+                    Self.utilityInk.withAlphaComponent(0.92).cgColor,
+                    Self.utilityInk.withAlphaComponent(0.72).cgColor
+                ]
             } else {
                 unreadLabel.text = configuration.unread > 99 ? "99+" : "\(configuration.unread)"
                 unreadLabel.font = NativeChatRowMetrics.font(10, weight: .bold,
                                                              textStyle: .caption2)
-                unreadLabel.backgroundColor = .systemRed
                 unreadLabel.textColor = .white
                 unreadLabel.layer.cornerRadius = 9
+                unreadFill.layer.cornerRadius = 9
+                unreadFill.layer.shadowColor = UIColor(hex: 0xE1192D).cgColor
+                unreadFill.layer.shadowOpacity = 0.26
+                unreadGradient.colors = [
+                    UIColor(hex: 0xFF6670).cgColor,
+                    UIColor(hex: 0xEC2638).cgColor,
+                    UIColor(hex: 0xD8142B).cgColor
+                ]
             }
-            unreadLabel.layer.borderWidth = 1.5
+            unreadLabel.layer.borderWidth = 2
             unreadLabel.layer.borderColor = configuration.badgeRing.cgColor
             unreadLabel.clipsToBounds = true
             unreadLabel.textAlignment = .center
+            unreadFill.layer.shadowRadius = 3
+            unreadFill.layer.shadowOffset = CGSize(width: 0, height: 1)
+            unreadFill.setNeedsLayout()
         }
         let unread = configuration.unread
         let badgeScale = min(1.4, max(1, unreadLabel.font.pointSize / 10))
@@ -431,6 +450,7 @@ final class NativeChatRowCell: UITableViewCell {
         foreground.addSubview(titleRow)
         foreground.addSubview(previewLabel)
         foreground.addSubview(timeLabel)
+        foreground.addSubview(unreadFill)
         foreground.addSubview(unreadLabel)
         foreground.addSubview(unreadBell)
         foreground.addSubview(divider)
@@ -447,6 +467,7 @@ final class NativeChatRowCell: UITableViewCell {
             memberLabel,
             previewLabel,
             timeLabel,
+            unreadFill,
             unreadLabel,
             unreadBell,
             divider,
@@ -457,6 +478,13 @@ final class NativeChatRowCell: UITableViewCell {
         timeMinWidthConstraint = timeMinWidth
         let unreadWidth = unreadLabel.widthAnchor.constraint(equalToConstant: 18)
         unreadWidthConstraint = unreadWidth
+        unreadFill.layer.insertSublayer(unreadGradient, at: 0)
+        unreadGradient.startPoint = CGPoint(x: 0.12, y: 0.05)
+        unreadGradient.endPoint = CGPoint(x: 0.88, y: 1)
+        unreadFill.isUserInteractionEnabled = false
+        unreadFill.isHidden = true
+        unreadFill.layer.masksToBounds = false
+        unreadGradient.masksToBounds = true
         let previewTrailing = previewLabel.trailingAnchor.constraint(
             equalTo: foreground.trailingAnchor,
             constant: -rowTrailing
@@ -505,6 +533,11 @@ final class NativeChatRowCell: UITableViewCell {
             unreadLabel.heightAnchor.constraint(greaterThanOrEqualToConstant: 18),
             unreadWidth,
 
+            unreadFill.trailingAnchor.constraint(equalTo: unreadLabel.trailingAnchor),
+            unreadFill.centerYAnchor.constraint(equalTo: unreadLabel.centerYAnchor),
+            unreadFill.widthAnchor.constraint(equalTo: unreadLabel.widthAnchor),
+            unreadFill.heightAnchor.constraint(equalTo: unreadLabel.heightAnchor),
+
             unreadBell.trailingAnchor.constraint(equalTo: avatarView.trailingAnchor,
                                                  constant: 2),
             unreadBell.centerYAnchor.constraint(equalTo: avatarView.topAnchor,
@@ -552,6 +585,19 @@ final class NativeChatRowCell: UITableViewCell {
         memberLabel.textColor = .white
         memberLabel.layer.cornerRadius = 4
         memberLabel.clipsToBounds = true
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        unreadGradient.frame = unreadFill.bounds
+        unreadGradient.cornerRadius = unreadFill.layer.cornerRadius
+        unreadFill.layer.shadowPath = UIBezierPath(
+            roundedRect: unreadFill.bounds,
+            cornerRadius: unreadFill.layer.cornerRadius
+        ).cgPath
+        CATransaction.commit()
     }
 
     func setTouchPressed(_ pressed: Bool) {

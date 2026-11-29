@@ -30,6 +30,12 @@ require(
     and "previewTrailingConstraint?.constant = rowTrailing\n" in NATIVE
     and "unreadLabel.trailingAnchor.constraint(equalTo: avatarView.trailingAnchor" in NATIVE
     and "unreadLabel.centerYAnchor.constraint(equalTo: avatarView.topAnchor" in NATIVE
+    and "private let unreadFill = UIView()" in NATIVE
+    and "private let unreadGradient = CAGradientLayer()" in NATIVE
+    and "UIColor(hex: 0xFF6670)" in NATIVE
+    and "UIColor(hex: 0xD8142B)" in NATIVE
+    and "unreadLabel.backgroundColor = .clear" in NATIVE
+    and "unreadLabel.backgroundColor = .systemRed" not in NATIVE
     and "titleLabel.frame =" not in NATIVE
     and "layoutTitleBadges" not in NATIVE,
     "conversation metadata must be laid out by Auto Layout, not manual frames",
