@@ -391,34 +391,47 @@ struct StarWorldSystemView: View {
         }
     }
 
-    private func worldRow(_ item: StarWorldRoute) -> some View {
-        NavigationLink(value: item) {
-            HStack(spacing: 12) {
-                StarWorldLiquidIcon(
-                    symbol: item.symbol,
-                    tint: item.tint,
-                    preview: previewPath(item),
-                    playing: item == .music && musicPlayer.playing,
-                    badge: item == .bottle && bottleTotal > 0
-                        ? (bottleTotal > 99 ? "99+" : "\(bottleTotal)")
-                        : "",
-                    circular: item == .music,
-                    spinning: item == .music && musicPlayer.playing
-                )
-
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(item.title)
-                        .font(pf(16))
-                        .foregroundStyle(C.label)
-                    Text(previewSubtitle(item))
-                        .font(pf(11.5))
-                        .foregroundStyle(C.subLabel)
-                }
-
-                Spacer(minLength: 8)
+    @ViewBuilder private func worldRow(_ item: StarWorldRoute) -> some View {
+        if item == .music {
+            NavigationLink {
+                ListenView(onLeave: { dismiss() })
+                    .environmentObject(app)
+            } label: {
+                worldRowLabel(item)
             }
-            .contentShape(Rectangle())
+        } else {
+            NavigationLink(value: item) {
+                worldRowLabel(item)
+            }
         }
+    }
+
+    private func worldRowLabel(_ item: StarWorldRoute) -> some View {
+        HStack(spacing: 12) {
+            StarWorldLiquidIcon(
+                symbol: item.symbol,
+                tint: item.tint,
+                preview: previewPath(item),
+                playing: item == .music && musicPlayer.playing,
+                badge: item == .bottle && bottleTotal > 0
+                    ? (bottleTotal > 99 ? "99+" : "\(bottleTotal)")
+                    : "",
+                circular: item == .music,
+                spinning: item == .music && musicPlayer.playing
+            )
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text(item.title)
+                    .font(pf(16))
+                    .foregroundStyle(C.label)
+                Text(previewSubtitle(item))
+                    .font(pf(11.5))
+                    .foregroundStyle(C.subLabel)
+            }
+
+            Spacer(minLength: 8)
+        }
+        .contentShape(Rectangle())
     }
 
     private var momentSummary: String {

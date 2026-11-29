@@ -46,6 +46,11 @@ function portAvailable(port) {
 }
 
 async function freePortBlock(count) {
+  for (let base = 12000; base <= 19000; base += 100) {
+    const ports = Array.from({ length: count }, (_, index) => base + index * 100);
+    const available = await Promise.all(ports.map(portAvailable));
+    if (available.every(Boolean)) return base;
+  }
   for (let attempt = 0; attempt < 100; attempt += 1) {
     const base = await freePort();
     const ports = Array.from({ length: count }, (_, index) => base + index * 100);
@@ -809,6 +814,10 @@ async function main() {
   const momentStorm = Math.max(0, Number(arg('moments', '0')));
   const momentConcurrency = Math.max(1, Number(arg('moment-concurrency', '100')));
   const momentAuthors = Math.max(0, Number(arg('moment-authors', '0')));
+  const combinedLongConnections = Math.max(
+    0,
+    Number(arg('combined-long-connections', '0'))
+  );
   const targetHosts = String(arg('targets', '127.0.0.1'))
     .split(',')
     .map((value) => value.trim())
@@ -933,20 +942,27 @@ async function main() {
         ? users.slice(1, 1 + momentAuthors)
         : [users[0]];
       const viewers = inboxPeak ? [users[0]] : users.slice(1);
+      const longConnectionTarget = Math.min(maxConnections, combinedLongConnections);
+      const connectionUsers = longConnectionTarget > 1
+        ? users.slice(0, longConnectionTarget)
+        : viewers;
       await openConnections(
         bases,
-        viewers,
-        viewers.length,
+        connectionUsers,
+        connectionUsers.length,
         connections,
         connectionBatch,
         targetHosts,
         sourceHosts
       );
       await new Promise((resolve) => setTimeout(resolve, 800));
+      const momentViewers = connectionUsers === viewers
+        ? connections
+        : connections.filter((connection) => connection.userId === users[0].id);
       const result = await runMomentStorm(
         base,
         authors,
-        connections,
+        momentViewers,
         momentStorm,
         momentConcurrency,
         users[0],
@@ -956,6 +972,8 @@ async function main() {
         isolated: true,
         serverCount,
         serverMemoryMb: processMemoryMb(child.pid),
+        longConnections: connections.length,
+        combined: combinedLongConnections > 0,
         ...result
       }, null, 2));
       if (!result.pass) process.exitCode = 2;
@@ -1113,8 +1131,29 @@ async function main() {
     children.forEach((child) => {
       if (child && child.exitCode === null) child.kill();
     });
-    await new Promise((resolve) => setTimeout(resolve, 250));
-    fs.rmSync(dataDir, { recursive: true, force: true });
+    await Promise.all(children.map((child) => new Promise((resolve) => {
+      if (!child || child.exitCode !== null) {
+        resolve();
+        return;
+      }
+      const timer = setTimeout(() => {
+        try { child.kill('SIGKILL'); } catch (_) {}
+        resolve();
+      }, 5000);
+      child.once('exit', () => {
+        clearTimeout(timer);
+        resolve();
+      });
+    })));
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      try {
+        fs.rmSync(dataDir, { recursive: true, force: true });
+        break;
+      } catch (error) {
+        if (attempt === 19) throw error;
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+    }
   }
 }
 

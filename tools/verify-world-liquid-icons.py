@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 WORLD = (ROOT / "Sources" / "StarWorldSystemView.swift").read_text(encoding="utf-8")
+MUSIC = (ROOT / "Sources" / "MusicShare.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -54,6 +55,12 @@ require(
     and "shape.fill(\n                    C.controlSurface" in WORLD
     and ".background(\n                        item.tint," not in WORLD,
     "world rows must keep the native glass base and remove the opaque icon tile",
+)
+require(
+    "if item == .music {" in WORLD
+    and "NavigationLink {\n                ListenView(onLeave: { dismiss() })" in WORLD
+    and "if sendMode || player.current == nil {\n            libraryBody" in MUSIC,
+    "the main music row must open the full library when no track is active",
 )
 require(
     "python3 tools/verify-world-liquid-icons.py" in WORKFLOW,

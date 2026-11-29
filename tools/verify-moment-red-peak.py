@@ -39,6 +39,8 @@ require(
 require(
     "momentAuthors" in LOAD
     and "moment-concurrency" in LOAD
+    and "combined-long-connections" in LOAD
+    and "momentViewers" in LOAD
     and "eventCountMismatch" in LOAD
     and "storedMissing" in LOAD,
     "moment peak tests must verify event counts, unread and persisted IDs",
