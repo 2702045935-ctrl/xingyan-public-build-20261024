@@ -40,14 +40,14 @@ require(
     "chatsIsDark\n            ? C.pageBg" in CHATS
     and "chatsIsDark\n            ? C.searchBg" in CHATS
     and "chatsIsDark\n            ? C.chatRowBg" in CHATS
-    and "UIColor(hex: isDark ? 0xAEAEB2 : 0x626B66)" in CHATS
-    and "UIColor(hex: isDark ? 0x737379 : 0x949B96)" in CHATS,
+    and "UIColor(hex: isDark ? 0x9C9CA1 : 0xA3A8A4)" in CHATS
+    and "UIColor(hex: isDark ? 0x737379 : 0xC7CAC7)" in CHATS,
     "conversation surfaces must share the Apple Messages dark hierarchy",
 )
 require(
-    "weight: .semibold, textStyle: .headline" in ROW
+    "weight: .medium, textStyle: .headline" in ROW
     and "titleRow.transform = CGAffineTransform(translationX: 0, y: -1)" in ROW,
-    "conversation title must use the calibrated semibold optical rhythm",
+    "conversation title must use the calibrated medium optical rhythm",
 )
 require(
     "glassEffect(" not in NAV

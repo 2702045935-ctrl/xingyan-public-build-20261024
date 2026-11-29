@@ -15,10 +15,10 @@ private enum ChatListVisual {
     static let ink = Color.dyn(0x171A18, 0xFFFFFF)
     static let iconInk = Color.dyn(0x35403A, 0xAEAEB2)
     static let utilityIconInk = Color.dyn(0x7A837D, 0x8E8E93)
-    static let previewInk = Color.dyn(0x626B66, 0xAEAEB2)
-    static let conversationPreviewInk = Color.dyn(0x626B66, 0xAEAEB2)
+    static let previewInk = Color.dyn(0xA3A8A4, 0x9C9CA1)
+    static let conversationPreviewInk = Color.dyn(0xA3A8A4, 0x9C9CA1)
     static let previewAccentInk = Color.dyn(0xFA5151, 0xFA5151)
-    static let timeInk = Color.dyn(0x949B96, 0x737379)
+    static let timeInk = Color.dyn(0xC7CAC7, 0x737379)
     static let rule = Color(UIColor { trait in
         // iOS Messages uses a low-contrast 44,44,46 separator on a black canvas.
         trait.userInterfaceStyle == .dark
@@ -381,8 +381,7 @@ struct ChatRow: View, Equatable {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 5) {
                     Text(displayTitle)
-                        .font(pfStyled(size: scheme == .dark ? 16.5 : 17,
-                                       weight: .semibold))
+                        .font(pfStyled(size: 16.5, weight: .medium))
                         .foregroundStyle(chat.showsOfficialMark
                                          ? AnyShapeStyle(OfficialAccountVisual.name)
                                          : AnyShapeStyle(ChatListVisual.ink))
@@ -2943,10 +2942,10 @@ struct ChatsView: View {
         let titleColor: UIColor = chat.showsOfficialMark
             ? UIColor(hex: isDark ? 0x42C693 : 0x137D5B)
             : UIColor(hex: isDark ? 0xFFFFFF : 0x171A18)
-        let previewColor = UIColor(hex: isDark ? 0xAEAEB2 : 0x626B66)
+        let previewColor = UIColor(hex: isDark ? 0x9C9CA1 : 0xA3A8A4)
         let memberColor = nativePeerColor(chat.memberColor)
         let rowBg = isDark ? UIColor(C.chatRowBg) : UIColor(hex: 0xFAFBF9)
-        let timeColor = UIColor(hex: isDark ? 0x737379 : 0x949B96)
+        let timeColor = UIColor(hex: isDark ? 0x737379 : 0xC7CAC7)
         let levelText = (chat.qqLevel ?? 0) > 1 && GrowthFlags.showInChats == true
             ? "Lv\(chat.qqLevel ?? 0)" : ""
 

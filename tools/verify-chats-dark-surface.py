@@ -73,28 +73,28 @@ require(
     "empty and filtered chat lists must stay inside the native list surface",
 )
 require(
-    "let previewColor = UIColor(hex: isDark ? 0xAEAEB2 : 0x626B66)" in CHATS
-    and "let timeColor = UIColor(hex: isDark ? 0x737379 : 0x949B96)" in CHATS
-    and "static let conversationPreviewInk = Color.dyn(0x626B66, 0xAEAEB2)" in CHATS
-    and "static let timeInk = Color.dyn(0x949B96, 0x737379)" in CHATS
+    "let previewColor = UIColor(hex: isDark ? 0x9C9CA1 : 0xA3A8A4)" in CHATS
+    and "let timeColor = UIColor(hex: isDark ? 0x737379 : 0xC7CAC7)" in CHATS
+    and "static let conversationPreviewInk = Color.dyn(0xA3A8A4, 0x9C9CA1)" in CHATS
+    and "static let timeInk = Color.dyn(0xC7CAC7, 0x737379)" in CHATS
     and "let titleColor: UIColor = chat.showsOfficialMark" in CHATS
     and "UIColor(hex: isDark ? 0xFFFFFF : 0x171A18)" in CHATS,
     "chat-list title, preview and time must use the Apple Messages hierarchy",
 )
 require(
-    0xFFFFFF > 0xAEAEB2 > 0x737379 > 0,
+    0xFFFFFF > 0x9C9CA1 > 0x737379 > 0,
     "dark title, preview and time must remain strictly ordered with time weakest",
 )
 require(
-    0x171A18 < 0x626B66 < 0x949B96,
+    0x171A18 < 0xA3A8A4 < 0xC7CAC7,
     "light title, preview and time must remain strictly ordered with time weakest",
 )
 require(
     "static let avatarSize: CGFloat = 48" in CHATS
     and "static let avatarGap: CGFloat = 12" in CHATS
     and "max(72, (72 + (combinedScale - 1) * 34).rounded())" in ROW
-    and "weight: .semibold, textStyle: .headline" in ROW,
-    "conversation rows must use the tighter avatar grid and one semibold title weight",
+    and "weight: .medium, textStyle: .headline" in ROW,
+    "conversation rows must use the tighter avatar grid and one medium title weight",
 )
 require(
     "private enum OfficialRowVisual" in CHATS

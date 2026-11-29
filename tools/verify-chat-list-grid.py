@@ -26,18 +26,21 @@ require(
     and "previewTrailingConstraint" in NATIVE
     and "unreadWidthConstraint" in NATIVE
     and "timeMinWidthConstraint" in NATIVE
-    and "timeLabel.firstBaselineAnchor.constraint(equalTo: titleLabel.firstBaselineAnchor)"
-    in NATIVE
+    and "timeLabel.topAnchor.constraint(equalTo: titleRow.topAnchor)" in NATIVE
+    and "previewTrailingConstraint?.constant = rowTrailing\n" in NATIVE
+    and "unreadLabel.trailingAnchor.constraint(equalTo: avatarView.trailingAnchor" in NATIVE
+    and "unreadLabel.centerYAnchor.constraint(equalTo: avatarView.topAnchor" in NATIVE
     and "titleLabel.frame =" not in NATIVE
     and "layoutTitleBadges" not in NATIVE,
     "conversation metadata must be laid out by Auto Layout, not manual frames",
 )
 require(
-    "max(72, (72 + (combinedScale - 1) * 34).rounded())" in NATIVE
+    "NativeChatRowMetrics.font(16.5, weight: .medium, textStyle: .headline)" in NATIVE
+    and "max(72, (72 + (combinedScale - 1) * 34).rounded())" in NATIVE
     and "previewLabel.topAnchor.constraint(equalTo: titleRow.bottomAnchor" in NATIVE
     and "private let avatarGap: CGFloat = 12" in NATIVE
     and "textGuide.centerYAnchor.constraint(equalTo: foreground.centerYAnchor" in NATIVE,
-    "conversation rows must match the measured 72pt row and tighter line rhythm",
+    "conversation rows must match WeChat's 72pt rhythm, medium title and top-aligned time",
 )
 require(
     "private func chatListMetaSlot" in CHATS

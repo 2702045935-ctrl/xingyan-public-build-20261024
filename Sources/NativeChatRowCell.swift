@@ -215,7 +215,7 @@ final class NativeChatRowCell: UITableViewCell {
         contentView.isOpaque = true
         titleLabel.text = configuration.title
         titleLabel.textColor = configuration.titleColor
-        titleLabel.font = NativeChatRowMetrics.font(17, weight: .semibold, textStyle: .headline)
+        titleLabel.font = NativeChatRowMetrics.font(16.5, weight: .medium, textStyle: .headline)
         previewLabel.font = NativeChatRowMetrics.font(14,
                                                      weight: .regular,
                                                      textStyle: .body)
@@ -265,7 +265,6 @@ final class NativeChatRowCell: UITableViewCell {
                 : (unread > 99 ? 28 : (unread > 9 ? 23 : 18)) * badgeScale)
         unreadWidthConstraint?.constant = unread > 0 ? unreadWidth : 0
         previewTrailingConstraint?.constant = rowTrailing
-            + (unread > 0 ? unreadWidth + 10 : 0)
 
         levelLabel.isHidden = configuration.levelText.isEmpty
         levelLabel.font = NativeChatRowMetrics.font(8.5, weight: .semibold,
@@ -485,7 +484,7 @@ final class NativeChatRowCell: UITableViewCell {
 
             previewLabel.leadingAnchor.constraint(equalTo: titleRow.leadingAnchor),
             previewLabel.topAnchor.constraint(equalTo: titleRow.bottomAnchor,
-                                              constant: 2),
+                                              constant: 3),
             previewLabel.heightAnchor.constraint(greaterThanOrEqualToConstant: 19),
             previewTrailing,
 
@@ -495,19 +494,21 @@ final class NativeChatRowCell: UITableViewCell {
 
             timeLabel.trailingAnchor.constraint(equalTo: foreground.trailingAnchor,
                                                 constant: -rowTrailing),
-            timeLabel.firstBaselineAnchor.constraint(equalTo: titleLabel.firstBaselineAnchor),
+            timeLabel.topAnchor.constraint(equalTo: titleRow.topAnchor),
             timeLabel.heightAnchor.constraint(greaterThanOrEqualToConstant: 18),
             timeMinWidth,
 
-            unreadLabel.trailingAnchor.constraint(equalTo: foreground.trailingAnchor,
-                                                  constant: -rowTrailing),
-            unreadLabel.centerYAnchor.constraint(equalTo: previewLabel.centerYAnchor),
+            unreadLabel.trailingAnchor.constraint(equalTo: avatarView.trailingAnchor,
+                                                  constant: 2),
+            unreadLabel.centerYAnchor.constraint(equalTo: avatarView.topAnchor,
+                                                 constant: 7),
             unreadLabel.heightAnchor.constraint(greaterThanOrEqualToConstant: 18),
             unreadWidth,
 
-            unreadBell.trailingAnchor.constraint(equalTo: foreground.trailingAnchor,
-                                                 constant: -rowTrailing),
-            unreadBell.centerYAnchor.constraint(equalTo: previewLabel.centerYAnchor),
+            unreadBell.trailingAnchor.constraint(equalTo: avatarView.trailingAnchor,
+                                                 constant: 2),
+            unreadBell.centerYAnchor.constraint(equalTo: avatarView.topAnchor,
+                                                constant: 7),
             unreadBell.widthAnchor.constraint(equalToConstant: 16),
             unreadBell.heightAnchor.constraint(equalToConstant: 16),
 
@@ -523,7 +524,7 @@ final class NativeChatRowCell: UITableViewCell {
             pressOverlay.bottomAnchor.constraint(equalTo: foreground.bottomAnchor)
         ])
 
-        titleLabel.font = .systemFont(ofSize: 17, weight: .semibold)
+        titleLabel.font = .systemFont(ofSize: 16.5, weight: .medium)
         titleLabel.lineBreakMode = .byTruncatingTail
         titleLabel.numberOfLines = 1
         titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
