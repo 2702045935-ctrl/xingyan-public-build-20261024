@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+NATIVE_LIST = (ROOT / "Sources" / "NativeStaticList.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -41,9 +42,13 @@ require(
     ".toolbarBackground(.hidden, for: .navigationBar)" in CHAT
     and "ToolbarItemGroup(placement: .topBarTrailing)" in CHAT
     and "Color.clear\n                .frame(height: L.navH)" in CHAT
+    and "reservedTopInset: L.navH" in CHAT
+    and "let reservedTopInset: CGFloat" in NATIVE_LIST
+    and "collection.contentInset.top = reservedTopInset" in NATIVE_LIST
+    and "collection.verticalScrollIndicatorInsets.top = reservedTopInset" in NATIVE_LIST
     and "legacyGlass" not in CHAT
     and "ChatFrostedEdgeMask(edge: .bottom, base: chatBottomMaskBase)" in CHAT,
-    "native floating chat controls need a reserved transparent content inset",
+    "native floating chat controls need matching list and scrollbar content insets",
 )
 require(
     CHAT.count("if !path.isEmpty { return true }") >= 2,

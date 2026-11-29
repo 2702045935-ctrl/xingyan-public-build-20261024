@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+NATIVE_LIST = (ROOT / "Sources" / "NativeStaticList.swift").read_text(encoding="utf-8")
 CHAT_FLAT = " ".join(CHAT.split())
 
 
@@ -31,8 +32,11 @@ require(
     "ToolbarItem(placement: .topBarLeading)" in CHAT
     and "ToolbarItemGroup(placement: .topBarTrailing)" in CHAT
     and "Color.clear\n                .frame(height: L.navH)" in CHAT
+    and "reservedTopInset: L.navH" in CHAT
+    and "collection.contentInset.top = reservedTopInset" in NATIVE_LIST
+    and "collection.verticalScrollIndicatorInsets.top = reservedTopInset" in NATIVE_LIST
     and ".glassEffect(" not in CHAT,
-    "the floating native toolbar must not let message text scroll behind it",
+    "the floating native toolbar must clip text and the scrollbar to its lower edge",
 )
 require(
     "chatBackdrop" in CHAT

@@ -58,6 +58,7 @@ where Item.ID: Hashable {
     let items: [Item]
     let controller: NativeStaticListController?
     let dark: Bool?
+    let reservedTopInset: CGFloat
     let onScrollViewReady: ((UIScrollView) -> Void)?
     let onScrollStateChange: ((Bool) -> Void)?
     let onScrollOffset: ((CGFloat) -> Void)?
@@ -70,6 +71,7 @@ where Item.ID: Hashable {
     init(items: [Item],
          controller: NativeStaticListController? = nil,
          dark: Bool? = nil,
+         reservedTopInset: CGFloat = 0,
          onScrollViewReady: ((UIScrollView) -> Void)? = nil,
          onScrollStateChange: ((Bool) -> Void)? = nil,
          onScrollOffset: ((CGFloat) -> Void)? = nil,
@@ -81,6 +83,7 @@ where Item.ID: Hashable {
         self.items = items
         self.controller = controller
         self.dark = dark
+        self.reservedTopInset = reservedTopInset
         self.onScrollViewReady = onScrollViewReady
         self.onScrollStateChange = onScrollStateChange
         self.onScrollOffset = onScrollOffset
@@ -122,6 +125,8 @@ where Item.ID: Hashable {
         collection.isDirectionalLockEnabled = true
         collection.showsVerticalScrollIndicator = true
         collection.contentInsetAdjustmentBehavior = .never
+        collection.contentInset.top = reservedTopInset
+        collection.verticalScrollIndicatorInsets.top = reservedTopInset
         collection.keyboardDismissMode = .interactive
         collection.delaysContentTouches = false
         collection.canCancelContentTouches = true
@@ -176,6 +181,8 @@ where Item.ID: Hashable {
         context.coordinator.prependDetector = prependDetector
         context.coordinator.attachController()
         if let collection = controller.collectionView {
+            collection.contentInset.top = reservedTopInset
+            collection.verticalScrollIndicatorInsets.top = reservedTopInset
             context.coordinator.attachScroll(collection)
         }
         context.coordinator.apply(items, animated: false)
