@@ -9275,7 +9275,7 @@ struct MessageRow: View {
     private func albumGridBubble(_ paths: [String]) -> some View {
         let total = paths.count
         let gap: CGFloat = 2.5
-        let width: CGFloat = 229
+        let width: CGFloat = 208
 
         if total == 0 {
             EmptyView()
@@ -9285,7 +9285,7 @@ struct MessageRow: View {
                 onOpenImage?(paths[0])
             } label: {
                 RemoteImage(path: paths[0], maxSide: 1200)
-                    .frame(width: width, height: 188)
+                    .frame(width: width, height: 171)
                     .clipped()
                     .contentShape(Rectangle())
             }
@@ -9301,7 +9301,7 @@ struct MessageRow: View {
                         onOpenImage?(path)
                     } label: {
                         RemoteImage(path: path, maxSide: 900)
-                            .frame(width: tileWidth, height: 172)
+                            .frame(width: tileWidth, height: 156)
                             .clipped()
                             .contentShape(Rectangle())
                     }
@@ -9330,7 +9330,7 @@ struct MessageRow: View {
                     onOpenImage?(paths[0])
                 } label: {
                     RemoteImage(path: paths[0], maxSide: 1200)
-                        .frame(width: width, height: 156)
+                        .frame(width: width, height: 142)
                         .clipped()
                         .contentShape(Rectangle())
                 }
@@ -9345,7 +9345,7 @@ struct MessageRow: View {
                         } label: {
                             ZStack(alignment: .bottomTrailing) {
                                 RemoteImage(path: path, maxSide: 900)
-                                    .frame(width: tileWidth, height: 76)
+                                    .frame(width: tileWidth, height: 69)
                                     .clipped()
 
                                 if offset == strip.count - 1 && total > strip.count + 1 {
@@ -9364,7 +9364,7 @@ struct MessageRow: View {
                                         .padding(6)
                                 }
                             }
-                            .frame(width: tileWidth, height: 76)
+                            .frame(width: tileWidth, height: 69)
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)

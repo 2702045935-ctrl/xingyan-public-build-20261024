@@ -39,7 +39,7 @@ require(
     "SwiftUI multi-image messages must render the shared adaptive mosaic",
 )
 require(
-    "MultiImageMosaic.containerSize(for: images.count, width: 229)" in MEDIA
+    "MultiImageMosaic.containerSize(for: images.count, width: 208)" in MEDIA
     and "MultiImageMosaic.frames(" in MEDIA
     and "SendingVideoBubble" in MEDIA,
     "pending media rows must use the same adaptive mosaic geometry",
