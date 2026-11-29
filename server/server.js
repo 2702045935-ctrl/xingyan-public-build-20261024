@@ -12162,6 +12162,7 @@ function money(n) { return '¥' + (Math.round(Number(n || 0) * 100) / 100).toFix
 const lastDraft = new Map();          // userId -> 最后一条朋友圈草稿
 const lastShopMenu = new Map();       // userId -> { kind, items }（刚给过的菜单/商品）
 const aiTodo = new Map();             // userId -> 等用户「确认」的那件事（转账 / 建群 / 发消息）
+const momentAssistHits = new Map();   // userId -> 上次朋友圈 AI 帮写时间
 
 function historyFor(chatId, botId, limit) {
   const msgs = loadMessages(chatId).filter((m) => !m.recalled && m.kind !== 'system').slice(-limit);
@@ -21243,6 +21244,67 @@ async function handleApi(req, res, pathname, query) {
       ok(res, { text: out });
     } catch (e) {
       return fail(res, 503, '翻译服务没配好：' + String((e && e.message) || e).slice(0, 80));
+    }
+    return;
+  }
+
+  /* 生活圈发表页的 AI 帮写：只生成一段可编辑文字，不发布、不接收图片内容。
+     已写文字时做润色，空内容时根据图片/视频数量和所在位置起稿。 */
+  if (parts[0] === 'ai' && parts[1] === 'moment-assist' && method === 'POST') {
+    const lastAt = Number(momentAssistHits.get(user.id)) || 0;
+    const nowAt = Date.now();
+    if (nowAt - lastAt < 2500) {
+      return fail(res, 429, 'AI 正在想，稍等一下');
+    }
+    if (momentAssistHits.size > 20000) {
+      momentAssistHits.forEach((at, id) => {
+        if (nowAt - Number(at || 0) > 10 * 60 * 1000) momentAssistHits.delete(id);
+      });
+    }
+    momentAssistHits.set(user.id, nowAt);
+
+    const body = await readBody(req);
+    const draft = str(body.draft, 600).trim();
+    const location = str(body.location, 80).trim();
+    const imageCount = Math.max(0, Math.min(9, Math.floor(Number(body.imageCount) || 0)));
+    const hasVideo = body.hasVideo === true;
+    const cfg = readAiCfg();
+    if (!cfg.apiKey) return fail(res, 503, 'AI 帮写还没配置');
+
+    const media = hasVideo
+      ? '这条动态包含 1 个视频'
+      : (imageCount > 0 ? ('这条动态包含 ' + imageCount + ' 张图片') : '这条动态没有图片或视频');
+    const place = location ? ('所在位置：' + location) : '没有选择所在位置';
+    const systemPrompt = [
+      '你是生活圈文案助手。只输出可以直接发在朋友圈的中文正文，不要解释、不要标题、不要 Markdown、不要引号。',
+      '文案要自然、有画面感、像真人随手记录，不油腻、不堆砌辞藻、不编造用户没有提供的事实，不添加夸张营销话术。',
+      '通常 18 到 70 个汉字，最多两小段；可以使用少量自然表情，但不要每句都用。'
+    ].join('\n');
+    const request = draft
+      ? ('请保留原意和事实，把下面这段生活圈文字润色得更自然、更有质感，只输出润色后的正文：\n'
+        + draft + '\n' + media + '，' + place)
+      : ('请直接写一条生活圈正文。' + media + '，' + place
+        + '。不要假装知道照片里具体发生了什么；可以写当下的氛围、心情或简短感受。');
+
+    try {
+      let text = await llmChat(
+        [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: request }
+        ],
+        Object.assign({}, cfg, { temperature: 0.82, maxTokens: 220 })
+      );
+      text = String(text || '')
+        .replace(/^```(?:text|markdown)?\s*/i, '')
+        .replace(/```\s*$/i, '')
+        .replace(/^["“”'‘’]+|["“”'‘’]+$/g, '')
+        .replace(/[*_#>`]/g, '')
+        .trim()
+        .slice(0, 280);
+      if (!text) return fail(res, 503, 'AI 这次没写出来，再试一下');
+      ok(res, { text });
+    } catch (e) {
+      return fail(res, 503, 'AI 帮写暂时不可用：' + String((e && e.message) || e).slice(0, 60));
     }
     return;
   }

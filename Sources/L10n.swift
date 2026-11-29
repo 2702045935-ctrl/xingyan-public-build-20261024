@@ -1873,6 +1873,20 @@ enum L10n {
         "监护状态": "Guardian status",
         "这是当前字号下的正文预览，修改后会立即应用到 App。": "This is a body-text preview at the current size. Changes apply immediately.",
         "纯色壁纸始终可用，并会跟随深浅模式使用相应层级。": "Solid colors are always available and adapt to light and dark mode.",
+        "AI 帮写": "Write with AI",
+        "AI 润色": "Polish with AI",
+        "正在帮你想…": "Writing…",
+        "撤销": "Undo",
+        "已起稿，可直接修改": "Draft ready to edit",
+        "已润色，可直接修改": "Polished, ready to edit",
+        "搜索地点": "Search places",
+        "正在获取当前位置和附近地点…": "Getting your location and nearby places…",
+        "定位未开启，可搜索地点": "Location is off. Search for a place instead",
+        "当前定位": "Current location",
+        "附近地点": "Nearby places",
+        "附近暂时没有可选地点": "No nearby places available",
+        "没找到这个地点": "Place not found",
+        "就在附近": "Right nearby",
 
     ]
 }

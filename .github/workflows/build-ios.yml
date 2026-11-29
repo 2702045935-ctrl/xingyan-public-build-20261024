@@ -141,6 +141,7 @@ jobs:
           python3 tools/verify-no-splash-page.py
           python3 tools/verify-handfeel.py
           python3 tools/verify-moment-compose-wechat.py
+          python3 tools/verify-moment-ai-location.py
           python3 tools/verify-cover-immediate.py
           python3 tools/verify-video-tab.py
           python3 tools/verify-video-interactions.py

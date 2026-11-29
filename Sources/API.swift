@@ -2204,14 +2204,15 @@ final class API {
 
     var diagCandidates: [String] { candidates }
 
-    private func request(_ method: String, _ path: String, body: [String: Any]? = nil, retried: Bool = false) async throws -> Any {
+    private func request(_ method: String, _ path: String, body: [String: Any]? = nil,
+                         timeout: TimeInterval = 12, retried: Bool = false) async throws -> Any {
         guard let url = URL(string: base + path) else {
             throw APIError.message("服务器地址不正确")
         }
         let requestToken = token
         var req = URLRequest(url: url)
         req.httpMethod = method
-        req.timeoutInterval = 12
+        req.timeoutInterval = timeout
 
         req.setValue(AppInfo.build, forHTTPHeaderField: "X-App-Build")
 
@@ -2239,7 +2240,7 @@ final class API {
         } catch {
 
             if !retried, API.isConnectivity(error), rotateEndpoint() {
-                return try await request(method, path, body: body, retried: true)
+                return try await request(method, path, body: body, timeout: timeout, retried: true)
             }
             if API.isConnectivity(error) { offline = true }
 
@@ -5758,6 +5759,24 @@ private struct StarredPayload: Decodable {
 
     func aiSpeech(_ text: String) async throws -> AITTSResult {
         try await post("/api/ai/tts", ["text": text], as: AITTSResult.self)
+    }
+
+    func writeMoment(draft: String, imageCount: Int, hasVideo: Bool,
+                     location: String) async throws -> String {
+        struct Result: Decodable { var text: String }
+        let any = try await request(
+            "POST",
+            "/api/ai/moment-assist",
+            body: [
+                "draft": draft,
+                "imageCount": imageCount,
+                "hasVideo": hasVideo,
+                "location": location
+            ],
+            timeout: 30
+        )
+        let result: Result = try decode(any, as: Result.self)
+        return result.text
     }
 
     func upload(image: UIImage) async throws -> String {

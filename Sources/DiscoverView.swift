@@ -1,6 +1,7 @@
 import SwiftUI
 import UniformTypeIdentifiers
 import CoreLocation
+import MapKit
 
 private struct WorldGroupCard<Content: View>: View {
     let content: Content
@@ -1621,6 +1622,9 @@ struct MomentsView: View {
     @State private var draftLocation = ""
     @State private var remindIds: Set<String> = []
     @State private var showLocation = false
+    @State private var aiWriting = false
+    @State private var aiWriterHint = ""
+    @State private var aiPreviousDraft: String?
 
     @State private var dragIndex: Int?
 
@@ -2549,6 +2553,61 @@ struct MomentsView: View {
                     .padding(.horizontal, 12)
                     .background(composerSurface)
 
+                    HStack(spacing: 8) {
+                        if !aiWriterHint.isEmpty {
+                            Text(aiWriterHint)
+                                .font(pf(11.5))
+                                .foregroundColor(C.subLabel)
+                                .lineLimit(1)
+                            if aiPreviousDraft != nil {
+                                Button {
+                                    guard let previous = aiPreviousDraft else { return }
+                                    draft = previous
+                                    aiPreviousDraft = nil
+                                    aiWriterHint = ""
+                                } label: {
+                                    Text(Tr("撤销"))
+                                        .font(pf(11.5, .medium))
+                                        .foregroundColor(Color(hex: 0x07C160))
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        Spacer(minLength: 0)
+                        Button {
+                            writeMomentDraft()
+                        } label: {
+                            HStack(spacing: 5) {
+                                if aiWriting {
+                                    ProgressView()
+                                        .controlSize(.mini)
+                                        .tint(Color(hex: 0x07C160))
+                                } else {
+                                    Image(systemName: "sparkles")
+                                        .font(.system(size: 11.5, weight: .semibold))
+                                }
+                                Text(aiWriting
+                                     ? Tr("正在帮你想…")
+                                     : draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                                        ? Tr("AI 帮写")
+                                        : Tr("AI 润色"))
+                                    .font(pf(12.5, .medium))
+                            }
+                            .foregroundColor(Color(hex: 0x07C160))
+                            .padding(.horizontal, 11)
+                            .frame(height: 30)
+                            .background {
+                                Capsule(style: .continuous)
+                                    .fill(Color(hex: 0x07C160).opacity(scheme == .dark ? 0.16 : 0.09))
+                            }
+                            .contentShape(Capsule(style: .continuous))
+                        }
+                        .buttonStyle(SystemComposerPressStyle())
+                        .disabled(aiWriting || uploading)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 9)
+
                     composerGrid
                         .padding(.horizontal, 16)
                         .padding(.top, 14)
@@ -2769,6 +2828,42 @@ struct MomentsView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+
+    private func writeMomentDraft() {
+        guard !aiWriting, !uploading else { return }
+        let current = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        let imageCount = picked.count
+        let hasVideo = pickedVideo != nil
+        let location = draftLocation
+        aiWriting = true
+        aiWriterHint = ""
+        aiPreviousDraft = nil
+        Task {
+            do {
+                let generated = try await API.shared.writeMoment(
+                    draft: current,
+                    imageCount: imageCount,
+                    hasVideo: hasVideo,
+                    location: location
+                )
+                let clean = generated.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !clean.isEmpty else { throw APIError.message("AI 这次没写出来，再试一下") }
+                await MainActor.run {
+                    aiPreviousDraft = draft
+                    draft = clean
+                    aiWriterHint = current.isEmpty ? Tr("已起稿，可直接修改") : Tr("已润色，可直接修改")
+                    aiWriting = false
+                }
+            } catch {
+                let message = (error as? APIError)?.errorDescription ?? "AI 帮写暂时不可用"
+                await MainActor.run {
+                    aiWriting = false
+                    aiWriterHint = ""
+                    app.show(message)
+                }
+            }
+        }
     }
 
     private var visibilityName: String {
@@ -3927,51 +4022,160 @@ struct PlacePickerSheet: View {
     @Binding var text: String
     @Environment(\.dismiss) private var dismiss
 
-    @State private var places: [String] = []
+    @State private var currentPlace: PlaceChoice?
+    @State private var places: [PlaceChoice] = []
+    @State private var nearbyPlaces: [PlaceChoice] = []
+    @State private var searchText = ""
+    @State private var origin: CLLocation?
     @State private var locating = true
+    @State private var searching = false
+    @State private var locationDenied = false
+    @State private var loadError = ""
+    @State private var searchTask: Task<Void, Never>?
+
+    private struct PlaceChoice: Identifiable, Equatable {
+        let name: String
+        let address: String
+        let latitude: Double
+        let longitude: Double
+        let distance: CLLocationDistance?
+
+        var id: String {
+            String(format: "%@|%@|%.6f|%.6f", name, address, latitude, longitude)
+        }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
             NavBar(title: Tr("所在位置"), back: { dismiss() })
-            if locating {
-                HStack { Spacer(); ProgressView(Tr("正在定位…")); Spacer() }
-                    .frame(height: 90)
-                    .background(C.cardBg)
+
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundColor(C.subLabel)
+                TextField(Tr("搜索地点"), text: $searchText)
+                    .font(pf(15.5))
+                    .foregroundColor(C.label)
+                    .submitLabel(.search)
+                    .onSubmit { searchNow() }
+                if !searchText.isEmpty {
+                    Button {
+                        searchText = ""
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 15))
+                            .foregroundColor(C.subLabel.opacity(0.72))
+                    }
+                    .buttonStyle(.plain)
+                }
             }
+            .padding(.horizontal, 12)
+            .frame(height: 40)
+            .background {
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .fill(C.searchBg)
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 10)
+
             ScrollView {
                 VStack(spacing: 0) {
+                    if locating {
+                        HStack(spacing: 9) {
+                            ProgressView()
+                                .controlSize(.small)
+                            Text(Tr("正在获取当前位置和附近地点…"))
+                                .font(pf(14))
+                                .foregroundColor(C.subLabel)
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.horizontal, 16)
+                        .frame(height: 50)
+                    } else if locationDenied {
+                        HStack(spacing: 9) {
+                            Image(systemName: "location.slash.fill")
+                                .font(.system(size: 14, weight: .medium))
+                                .foregroundColor(C.subLabel)
+                            Text(Tr("定位未开启，可搜索地点"))
+                                .font(pf(13.5))
+                                .foregroundColor(C.subLabel)
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.horizontal, 16)
+                        .frame(height: 46)
+                    }
+
+                    if let currentPlace {
+                        placeSectionTitle(Tr("当前定位"))
+                        placeButton(currentPlace, leadingIcon: "location.fill")
+                    }
+
                     Button {
                         text = ""
                         dismiss()
                     } label: {
-                        HStack {
-                            Text(Tr("不显示位置")).font(pf(16)).foregroundColor(C.label)
+                        HStack(spacing: 10) {
+                            Image(systemName: "location.slash")
+                                .font(.system(size: 15, weight: .medium))
+                                .foregroundColor(C.subLabel)
+                                .frame(width: 22)
+                            Text(Tr("不显示位置"))
+                                .font(pf(16))
+                                .foregroundColor(C.label)
                             Spacer()
-                            if text.isEmpty { Image(systemName: "checkmark").foregroundColor(C.green) }
+                            if text.isEmpty {
+                                Image(systemName: "checkmark")
+                                    .font(.system(size: 14, weight: .semibold))
+                                    .foregroundColor(C.green)
+                            }
                         }
                         .padding(.horizontal, 16)
                         .frame(height: 52)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    ForEach(places, id: \.self) { p in
-                        HairLine(inset: 16)
-                        Button {
-                            text = p
-                            dismiss()
-                        } label: {
-                            HStack(spacing: 10) {
-                                Image(systemName: "mappin.and.ellipse")
-                                    .font(.system(size: 15)).foregroundColor(C.subLabel)
-                                Text(p).font(pf(16)).foregroundColor(C.label)
-                                Spacer()
-                                if text == p { Image(systemName: "checkmark").foregroundColor(C.green) }
-                            }
-                            .padding(.horizontal, 16)
-                            .frame(height: 52)
-                            .contentShape(Rectangle())
+
+                    placeSectionTitle(searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                                      ? Tr("附近地点")
+                                      : Tr("搜索结果"))
+
+                    if searching && places.isEmpty {
+                        HStack(spacing: 9) {
+                            ProgressView()
+                                .controlSize(.small)
+                            Text(Tr("正在搜索…"))
+                                .font(pf(14))
+                                .foregroundColor(C.subLabel)
+                            Spacer(minLength: 0)
                         }
-                        .buttonStyle(.plain)
+                        .padding(.horizontal, 16)
+                        .frame(height: 52)
+                    } else if places.isEmpty, !locating {
+                        VStack(spacing: 5) {
+                            Image(systemName: "mappin.slash")
+                                .font(.system(size: 20, weight: .light))
+                                .foregroundColor(C.subLabel.opacity(0.72))
+                            Text(searchText.isEmpty ? Tr("附近暂时没有可选地点") : Tr("没找到这个地点"))
+                                .font(pf(14))
+                                .foregroundColor(C.subLabel)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 28)
+                    } else {
+                        ForEach(places) { place in
+                            HairLine(inset: 16)
+                            placeButton(place)
+                        }
+                    }
+
+                    if !loadError.isEmpty {
+                        Text(loadError)
+                            .font(pf(12))
+                            .foregroundColor(C.subLabel)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 12)
                     }
                 }
                 .background(C.cardBg)
@@ -3984,19 +4188,227 @@ struct PlacePickerSheet: View {
         .toolbar(.hidden, for: .navigationBar)
         .swipeBack { dismiss() }
         .hidesTabBar()
-        .task {
-            let loc = await OneShotLocation.shared.current()
-            guard let loc = loc else { locating = false; return }
-            if let marks = try? await CLGeocoder().reverseGeocodeLocation(loc), let m = marks.first {
-                var list: [String] = []
-                if let name = m.name, !name.isEmpty { list.append(name) }
-                if let city = m.locality, !city.isEmpty, !list.contains(city) { list.append(city) }
-                if let sub = m.subLocality, !sub.isEmpty, !list.contains(sub) { list.append(sub) }
-                if let prov = m.administrativeArea, !prov.isEmpty, !list.contains(prov) { list.append(prov) }
-                places = list
+        .task { await loadPlaces() }
+        .onChange(of: searchText) { value in
+            searchTask?.cancel()
+            let query = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            if query.isEmpty {
+                searching = false
+                loadError = ""
+                places = nearbyPlaces
+                return
             }
-            locating = false
+            searchTask = Task {
+                try? await Task.sleep(nanoseconds: 350_000_000)
+                if Task.isCancelled { return }
+                await runSearch(query)
+            }
         }
+        .onDisappear { searchTask?.cancel() }
+    }
+
+    private func placeSectionTitle(_ title: String) -> some View {
+        Text(title)
+            .font(pf(12.5, .medium))
+            .foregroundColor(C.subLabel)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 16)
+            .padding(.top, 14)
+            .padding(.bottom, 7)
+    }
+
+    private func placeButton(_ place: PlaceChoice,
+                             leadingIcon: String = "mappin.and.ellipse") -> some View {
+        Button {
+            text = place.name
+            dismiss()
+        } label: {
+            HStack(alignment: .center, spacing: 10) {
+                Image(systemName: leadingIcon)
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundColor(leadingIcon == "location.fill"
+                                     ? Color(hex: 0x07C160)
+                                     : C.subLabel)
+                    .frame(width: 22)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(place.name)
+                        .font(pf(16))
+                        .foregroundColor(C.label)
+                        .lineLimit(1)
+                    if !place.address.isEmpty, place.address != place.name {
+                        Text(place.address)
+                            .font(pf(12.5))
+                            .foregroundColor(C.subLabel)
+                            .lineLimit(1)
+                    }
+                }
+                Spacer(minLength: 8)
+                if let distance = place.distance {
+                    Text(distanceText(distance))
+                        .font(pf(12.5))
+                        .foregroundColor(C.subLabel)
+                        .monospacedDigit()
+                }
+                if text == place.name {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(C.green)
+                }
+            }
+            .padding(.horizontal, 16)
+            .frame(minHeight: 58)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func loadPlaces() async {
+        locating = true
+        loadError = ""
+        guard let location = await OneShotLocation.shared.current() else {
+            locationDenied = true
+            await loadFallbackNearby()
+            locating = false
+            return
+        }
+        origin = location
+        currentPlace = await reverseChoice(location)
+        nearbyPlaces = await searchPlaces("", around: location)
+        places = nearbyPlaces
+        locating = false
+    }
+
+    private func loadFallbackNearby() async {
+        nearbyPlaces = await systemSearchPlaces("附近地点")
+        places = nearbyPlaces
+    }
+
+    private func searchNow() {
+        searchTask?.cancel()
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else {
+            places = nearbyPlaces
+            return
+        }
+        Task { await runSearch(query) }
+    }
+
+    private func runSearch(_ query: String) async {
+        guard query == searchText.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
+        searching = true
+        loadError = ""
+        let rows: [PlaceChoice]
+        if let origin {
+            rows = await searchPlaces(query, around: origin)
+        } else {
+            rows = await systemSearchPlaces(query)
+        }
+        guard query == searchText.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
+        places = rows
+        searching = false
+    }
+
+    private func searchPlaces(_ query: String,
+                              around location: CLLocation) async -> [PlaceChoice] {
+        if let rows = try? await API.shared.geoSearch(q: query,
+                                                      lat: location.coordinate.latitude,
+                                                      lng: location.coordinate.longitude),
+           !rows.isEmpty {
+            let mapped = rows.compactMap { place -> PlaceChoice? in
+                guard let name = place.name, !name.isEmpty,
+                      let lat = place.lat, let lng = place.lng else { return nil }
+                return PlaceChoice(
+                    name: name,
+                    address: place.addr ?? "",
+                    latitude: lat,
+                    longitude: lng,
+                    distance: location.distance(from: CLLocation(latitude: lat, longitude: lng))
+                )
+            }
+            if !mapped.isEmpty { return uniqueChoices(mapped) }
+        }
+
+        return await systemSearchPlaces(query.isEmpty ? "附近地点" : query,
+                                        around: location)
+    }
+
+    private func systemSearchPlaces(_ query: String,
+                                    around location: CLLocation? = nil) async -> [PlaceChoice] {
+        let row: [PlaceChoice] = await withCheckedContinuation {
+            (continuation: CheckedContinuation<[PlaceChoice], Never>) in
+            let request = MKLocalSearch.Request()
+            request.naturalLanguageQuery = query
+            if let location {
+                request.region = MKCoordinateRegion(
+                    center: location.coordinate,
+                    span: MKCoordinateSpan(latitudeDelta: 0.08, longitudeDelta: 0.08)
+                )
+            }
+            MKLocalSearch(request: request).start { response, _ in
+                let rows: [PlaceChoice] = (response?.mapItems ?? []).compactMap { item in
+                    let coordinate = item.placemark.coordinate
+                    guard CLLocationCoordinate2DIsValid(coordinate) else { return nil }
+                    let name = item.name ?? item.placemark.name ?? Tr("位置")
+                    let address = [
+                        item.placemark.locality,
+                        item.placemark.subLocality,
+                        item.placemark.thoroughfare,
+                        item.placemark.subThoroughfare
+                    ].compactMap { $0 }.joined(separator: " ")
+                    let distance = location?.distance(
+                        from: CLLocation(latitude: coordinate.latitude,
+                                         longitude: coordinate.longitude)
+                    )
+                    return PlaceChoice(
+                        name: name,
+                        address: address,
+                        latitude: coordinate.latitude,
+                        longitude: coordinate.longitude,
+                        distance: distance
+                    )
+                }
+                continuation.resume(returning: rows)
+            }
+        }
+        return uniqueChoices(row)
+    }
+
+    private func reverseChoice(_ location: CLLocation) async -> PlaceChoice? {
+        guard let marks = try? await CLGeocoder().reverseGeocodeLocation(location),
+              let mark = marks.first else { return nil }
+        let name = mark.name ?? mark.locality ?? Tr("我的位置")
+        let address = [
+            mark.locality,
+            mark.subLocality,
+            mark.thoroughfare,
+            mark.subThoroughfare
+        ].compactMap { $0 }.joined(separator: " ")
+        return PlaceChoice(
+            name: name,
+            address: address,
+            latitude: location.coordinate.latitude,
+            longitude: location.coordinate.longitude,
+            distance: 0
+        )
+    }
+
+    private func uniqueChoices(_ rows: [PlaceChoice]) -> [PlaceChoice] {
+        var seen = Set<String>()
+        var result: [PlaceChoice] = []
+        for row in rows {
+            let key = "\(row.name)|\(row.address)"
+            guard seen.insert(key).inserted else { continue }
+            result.append(row)
+        }
+        return result.sorted {
+            ($0.distance ?? .greatestFiniteMagnitude) < ($1.distance ?? .greatestFiniteMagnitude)
+        }
+    }
+
+    private func distanceText(_ meters: CLLocationDistance) -> String {
+        if meters < 100 { return Tr("就在附近") }
+        if meters < 1000 { return "\(Int(meters.rounded())) m" }
+        return String(format: "%.1f km", meters / 1000)
     }
 }
 
