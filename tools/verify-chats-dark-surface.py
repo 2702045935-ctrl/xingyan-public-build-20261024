@@ -33,11 +33,11 @@ require(
     "native row cells must apply the divider visibility configuration",
 )
 require(
-    "table.topEdgeEffect.style = .automatic" in NATIVE_LIST
+    "table.topEdgeEffect.style = .hard" in NATIVE_LIST
     and "table.topEdgeEffect.isHidden = true" in NATIVE_LIST
     and "scrollView.topEdgeEffect.isHidden = hidden" in NATIVE_LIST
     and "dark: chatsIsDark" in CHATS,
-    "the chat surface must expose the native edge effect only after scrolling",
+    "the chat surface must expose a non-deforming native edge effect only after scrolling",
 )
 require(
     "previewLabel.attributedText = nil" in ROW

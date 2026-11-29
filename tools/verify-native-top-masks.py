@@ -22,7 +22,7 @@ require("struct NativeTopGlassMask" in NAV
         and "if !active {\n                Color.clear" in NAV
         and "if !reduceTransparency {\n                        NativeFrostedHeaderMaterial()" in NAV
         and "UIScrollEdgeElementContainerInteraction" in NAV
-        and "table.topEdgeEffect.style = .automatic" in NATIVE_LIST
+        and "table.topEdgeEffect.style = .hard" in NATIVE_LIST
         and "NativeFrostedHeaderMaterial()" in NAV
         and NAV.count("UIGlassEffect(") == 1
         and "glassEffect(" not in NAV,
@@ -37,11 +37,11 @@ require(
     "scroll masks must tint to the exact page background before blur",
 )
 require(
-    "table.topEdgeEffect.style = .automatic" in NATIVE_LIST
+    "table.topEdgeEffect.style = .hard" in NATIVE_LIST
     and "table.topEdgeEffect.isHidden = true" in NATIVE_LIST
     and "scrollView.topEdgeEffect.isHidden = hidden" in NATIVE_LIST
     and "NativeChatListScrollRegistry.shared.chats = table" in NATIVE_LIST,
-    "chat list must expose the native scroll-edge effect only after leaving rest",
+    "chat list must expose a non-deforming native scroll-edge effect only after leaving rest",
 )
 require(
     "UIScrollEdgeElementContainerInteraction" in NAV
