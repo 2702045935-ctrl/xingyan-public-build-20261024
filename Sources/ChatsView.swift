@@ -1735,7 +1735,7 @@ struct ChatsView: View {
         ZStack {
             HStack(spacing: 7) {
                 Text(navTitle)
-                    .font(pf(17, .medium))
+                    .font(pf(18.5, .medium))
                     .foregroundStyle(ChatListVisual.ink)
                     .accessibilityLabel(navTitle)
 
