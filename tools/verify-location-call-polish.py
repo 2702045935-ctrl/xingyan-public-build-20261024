@@ -122,5 +122,12 @@ require(
     and "[call.from, call.to].forEach((id) => callSend(id" in SERVER,
     "accepted calls must be acknowledged to both sides before showing active",
 )
+require(
+    "const CALL_STATE_RANK = { ringing: 0, accepting: 1, active: 2, ended: 3 }" in SERVER
+    and "function callTransition(call, next, reason)" in SERVER
+    and "if (!callTransition(call, 'active', 'first-audio')) return;" in SERVER
+    and "callTransition(call, 'ended', reason);" in SERVER,
+    "one-to-one call state must be monotonic and terminal after ending",
+)
 
 print("location-call-polish: passed")

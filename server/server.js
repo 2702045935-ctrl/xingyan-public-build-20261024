@@ -9965,6 +9965,25 @@ function momentsHiddenFrom(ownerId, viewerId) {
 
 // 进行中的通话：callId -> { id, from, to, state, startedAt, timer }
 const calls = new Map();
+const CALL_STATE_RANK = { ringing: 0, accepting: 1, active: 2, ended: 3 };
+function callTransition(call, next, reason) {
+  if (!call) return false;
+  const current = String(call.state || 'ringing');
+  if (CALL_STATE_RANK[next] == null
+      || CALL_STATE_RANK[next] < (CALL_STATE_RANK[current] ?? 0)) {
+    callTrace('state-reject ' + (call.id || '?') + ' ' + current + '->' + next
+      + ' reason=' + (reason || ''));
+    return false;
+  }
+  if (current === 'ended') return false;
+  if (current !== next) {
+    call.state = next;
+    call.stateAt = Date.now();
+    callTrace('state ' + (call.id || '?') + ' ' + current + '->' + next
+      + ' reason=' + (reason || ''));
+  }
+  return true;
+}
 /* 微信式通话归属：所有一对一通话信令和 PCM 帧统一进同一个通话分片，
    通话状态、忙线判断和音频转发都只在这里维护，其他分片只负责转发，
    避免不同分片各自保存一半状态造成“接到了但一侧不显示已接通”。 */
@@ -10341,6 +10360,7 @@ setInterval(() => {
 }, 60 * 1000).unref();
 
 function callEnd(call, reason, extra) {
+  callTransition(call, 'ended', reason);
   if (call.timer) clearTimeout(call.timer);
   /* 宽限期定时器要清掉：不然通话都结束了它还会再结束一次（日志里会出现重复的 end） */
   if (call.dcTimer) { clearTimeout(call.dcTimer); call.dcTimer = null; }
@@ -10897,7 +10917,7 @@ function handleClientMessage(user, socket, raw) {
       call.acceptedAt = call.acceptedAt || Date.now();
       const callInfo = ' 接通耗时=' + Math.max(0, call.acceptedAt - (call.inviteAt || call.acceptedAt)) + 'ms';
       callTrace('accept ' + user.id + ' callId=' + callId + callInfo);
-      call.state = 'active';
+      callTransition(call, 'active', 'accept');
       call.startedAt = Date.now();
       if (call.timer) { clearTimeout(call.timer); call.timer = null; }
       const accepted = {
@@ -10971,7 +10991,7 @@ function handleClientMessage(user, socket, raw) {
          的音频帧全部丢掉 —— 表现就是「双方界面都写着通话中，但一个字都听不见」，
          主叫那边还一直停在「正在呼叫…」。 */
       if (call.state === 'ringing' && call.to === user.id) {
-        call.state = 'active';
+        if (!callTransition(call, 'active', 'first-audio')) return;
         call.startedAt = Date.now();
         if (call.timer) { clearTimeout(call.timer); call.timer = null; }
         callTrace('被叫开始推语音帧，视为已接听 ' + callId + '（老客户端不发 accept）');
