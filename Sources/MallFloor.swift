@@ -711,7 +711,7 @@ struct MallSkyBackground: View {
 
     var body: some View {
         TimelineView(.animation(
-            minimumInterval: lightweight ? 1.0 / 12.0 : 1.0 / 30.0,
+            minimumInterval: lightweight ? 1.0 / 10.0 : 1.0 / 20.0,
             paused: lightweight
         )) { tl in
             let t = tl.date.timeIntervalSinceReferenceDate

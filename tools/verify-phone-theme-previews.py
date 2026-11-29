@@ -48,7 +48,7 @@ require(
     and "NativeMediaGlassSurface(" in WEATHER
     and "WeatherGlassSurface(radius: 18)" in WEATHER
     and "WeatherGlassSurface(radius: 16)" in WEATHER
-    and "interactive: true" in WEATHER,
+    and "interactive: false" in WEATHER,
     "weather cards and controls must preserve the sky through native glass",
 )
 require(
