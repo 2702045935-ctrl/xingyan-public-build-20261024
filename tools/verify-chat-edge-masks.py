@@ -26,17 +26,17 @@ require(
 require(
     "private var chatTopMaskBase: Color" in CHAT
     and "private var chatBottomMaskBase: Color" in CHAT
-    and CHAT.count("return C.pageBg") >= 2
-    and "topBarUsesLightInk ? Color.black : Color.white" not in CHAT
+    and CHAT.count("return C.pageBg") >= 1
+    and "topBarUsesLightInk ? Color.black : Color.white" in CHAT
     and "composerUsesLightInk ? Color.black : Color.white" not in CHAT,
-    "chat masks must stay on the system canvas and ignore wallpaper extension colors",
+    "restored header tint must adapt while the floating composer stays on the canvas",
 )
 require(
-    CHAT.count("ChatFrostedEdgeMask(edge: .top, base: chatTopMaskBase)") == 0
+    CHAT.count("ChatFrostedEdgeMask(edge: .top, base: chatTopMaskBase)") == 1
     and CHAT.count("ChatFrostedEdgeMask(edge: .bottom, base: chatBottomMaskBase)") == 0
-    and ".toolbarBackground(.hidden, for: .navigationBar)" in CHAT
+    and ".toolbar(.hidden, for: .navigationBar)" in CHAT
     and ".ignoresSafeArea(edges: .bottom)" in CHAT,
-    "the native header must float without a full-width composer mask",
+    "the original header mask must return without a full-width composer mask",
 )
 require(
     "python3 tools/verify-chat-edge-masks.py" in WORKFLOW,

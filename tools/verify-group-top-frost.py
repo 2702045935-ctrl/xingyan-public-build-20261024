@@ -18,9 +18,9 @@ require(
     and ".systemThinMaterialDark" in CHAT
     and "private struct ChatFrostedEdgeMask" in CHAT
     and "let base: Color" in CHAT
-    and ".toolbarBackground(.hidden, for: .navigationBar)" in CHAT
-    and "ToolbarItem(placement: .principal)" in CHAT,
-    "chat top chrome must be the floating native system toolbar",
+    and "ChatFrostedEdgeMask(edge: .top, base: chatTopMaskBase)" in CHAT
+    and "chatTopNavigation" in CHAT,
+    "chat top chrome must restore the original frosted header",
 )
 require(
     "sv.topEdgeEffect.style = .automatic" in (
@@ -29,22 +29,20 @@ require(
     "message scrolling must expose the system top-edge effect",
 )
 require(
-    "ToolbarItem(placement: .topBarLeading)" in CHAT
-    and "ToolbarItemGroup(placement: .topBarTrailing)" in CHAT
-    and "private var chatNativeToolbarReserve: CGFloat {\n        L.navH + 6\n    }" in CHAT
-    and "Color.clear\n                .frame(height: chatNativeToolbarReserve)" in CHAT
-    and "reservedTopInset: chatNativeToolbarReserve" in CHAT
-    and "collection.contentInset.top = reservedTopInset" in NATIVE_LIST
-    and "collection.verticalScrollIndicatorInsets.top = reservedTopInset" in NATIVE_LIST
+    "private struct ChatHeaderGlassGroup" in CHAT
+    and "private var whatsAppChatHeader: some View" in CHAT
+    and "capsule.fill(lightInk" in CHAT
+    and "capsule.stroke(C.hairline" in CHAT
+    and ".toolbar(.hidden, for: .navigationBar)" in CHAT
     and ".glassEffect(" not in CHAT,
-    "the floating native toolbar must clip text and the scrollbar to its lower edge",
+    "the restored header must keep its adaptive capsule hierarchy",
 )
 require(
     "chatBackdrop" in CHAT
-    and ".toolbarBackground(.hidden, for: .navigationBar)" in CHAT
-    and "ChatFrostedEdgeMask(edge: .top, base: chatTopMaskBase)" not in CHAT
+    and "ChatFrostedEdgeMask(edge: .top, base: chatTopMaskBase)" in CHAT
+    and ".toolbar(.hidden, for: .navigationBar)" in CHAT
     and "ChatTopGlassBackdrop" not in CHAT,
-    "the top edge must float without a custom glass layer over the wallpaper",
+    "the restored top edge must use the original light frosted mask",
 )
 
 print("group-top-frost: passed")

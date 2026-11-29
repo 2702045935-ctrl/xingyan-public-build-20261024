@@ -23,12 +23,14 @@ require(
     and "let base: Color" in CHAT
     and "base.opacity(0.90)" in CHAT
     and "base.opacity(0.94)" in CHAT
+    and "ChatFrostedEdgeMask(edge: .top, base: chatTopMaskBase)" in CHAT
     and "ChatFrostedEdgeMask(edge: .bottom, base: chatBottomMaskBase)" not in CHAT
-    and ".toolbarBackground(.hidden, for: .navigationBar)" in CHAT
+    and ".toolbar(.hidden, for: .navigationBar)" in CHAT
+    and "private struct ChatHeaderGlassGroup" in CHAT
     and "ChatTopGlassBackdrop" not in CHAT
     and "ChatImmersiveEdgeMask" not in CHAT
     and "ChatMaterialGrainOverlay()" not in CHAT,
-    "chat must use the native navigation bar material and native bottom frosted falloff",
+    "chat must restore the original frosted header with no bottom mask",
 )
 require(
     "NativeMediaGlassSurface(\n                    shape: AnyShape(composerBarShape),\n                    showsEdge: false\n                )"
@@ -39,30 +41,27 @@ require(
     "composer controls must share one floating wallpaper-aware native glass surface",
 )
 require(
-    ".toolbarBackground(.hidden, for: .navigationBar)" in CHAT
-    and "ToolbarItemGroup(placement: .topBarTrailing)" in CHAT
-    and "private var chatNativeToolbarReserve: CGFloat {\n        L.navH + 6\n    }" in CHAT
-    and "Color.clear\n                .frame(height: chatNativeToolbarReserve)" in CHAT
-    and "reservedTopInset: chatNativeToolbarReserve" in CHAT
-    and "let reservedTopInset: CGFloat" in NATIVE_LIST
-    and "collection.contentInset.top = reservedTopInset" in NATIVE_LIST
-    and "collection.verticalScrollIndicatorInsets.top = reservedTopInset" in NATIVE_LIST
-    and "legacyGlass" not in CHAT
+    "ChatFrostedEdgeMask(edge: .top, base: chatTopMaskBase)" in CHAT
+    and "private var chatTopNavigation: AnyView" in CHAT
+    and "return AnyView(whatsAppChatHeader)" in CHAT
+    and "capsule.fill(lightInk" in CHAT
+    and ".toolbar(.hidden, for: .navigationBar)" in CHAT
     and "ChatFrostedEdgeMask(edge: .bottom, base: chatBottomMaskBase)" not in CHAT,
-    "native floating chat controls need matching list and scrollbar content insets",
+    "the original chat header must use its adaptive capsules and frosted top rail",
 )
 require(
     CHAT.count("if !path.isEmpty { return true }") >= 2,
     "unsampled custom wallpapers must default to light chrome instead of system light ink",
 )
 require(
-    ".toolbarBackground(.hidden, for: .navigationBar)" in CHAT
-    and "ToolbarItem(placement: .topBarLeading)" in CHAT
-    and "ToolbarItem(placement: .principal)" in CHAT
-    and "Color.clear\n                .frame(height: chatNativeToolbarReserve)" in CHAT
-    and ".toolbar(.hidden, for: .navigationBar)" not in CHAT
+    "private struct ChatHeaderGlassGroup" in CHAT
+    and "private var whatsAppChatHeader: some View" in CHAT
+    and "if let back = navBackAction" in CHAT
+    and "Image(systemName: \"video\")" in CHAT
+    and "Image(systemName: \"phone\")" in CHAT
+    and ".toolbar(.hidden, for: .navigationBar)" in CHAT
     and ".glassEffect(" not in CHAT,
-    "chat header must be entirely rendered by the native navigation system",
+    "chat header must restore the original back, title, call and menu controls",
 )
 require(
     "Self.prefersLightInk(for: backgroundBottomLuminance)" in CHAT

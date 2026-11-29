@@ -545,6 +545,29 @@ private struct ChatFrostedEdgeMask: View {
     }
 }
 
+private struct ChatHeaderGlassGroup<Content: View>: View {
+    let lightInk: Bool
+    private let content: Content
+
+    init(lightInk: Bool, @ViewBuilder content: () -> Content) {
+        self.lightInk = lightInk
+        self.content = content()
+    }
+
+    var body: some View {
+        let capsule = Capsule(style: .continuous)
+        content
+            .background {
+                capsule.fill(lightInk
+                             ? Color.black.opacity(0.84)
+                             : C.cardBg)
+            }
+            .overlay {
+                capsule.stroke(C.hairline, lineWidth: 0.5)
+            }
+    }
+}
+
 private struct QuickIconButtonStyle: ButtonStyle {
     let ink: Color
 
@@ -1482,6 +1505,208 @@ struct ChatDetailView: View {
         }
     }
 
+    private var whatsAppChatHeader: some View {
+        let title = loadingAllGroupHistory ? Tr("正在同步全部消息…") : navTitle
+
+        return ZStack {
+            HStack(spacing: 8) {
+                if let back = navBackAction {
+                    ChatHeaderGlassGroup(lightInk: topBarUsesLightInk) {
+                        HStack(spacing: 2) {
+                            Button(action: back) {
+                                Image(systemName: "chevron.left")
+                                    .font(.system(size: 18.5, weight: .semibold))
+                                    .foregroundStyle(adaptiveTopInk)
+                                    .frame(width: 39, height: 39)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Tr("返回"))
+
+                            if let badge = leftUnreadBadge {
+                                badge
+                                    .padding(.trailing, 8)
+                            }
+                        }
+                    }
+                } else {
+                    Color.clear.frame(width: 42, height: 42)
+                }
+
+                Spacer(minLength: 0)
+
+                ChatHeaderGlassGroup(lightInk: topBarUsesLightInk) {
+                    HStack(spacing: 0) {
+                        Button {
+                            startRealCall(video: true)
+                        } label: {
+                            Image(systemName: "video")
+                                .font(.system(size: 17.5, weight: .medium))
+                                .foregroundStyle(adaptiveTopInk.opacity(0.82))
+                                .frame(width: 38, height: 39)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Tr("视频通话"))
+
+                        Rectangle()
+                            .fill(adaptiveTopInk.opacity(0.10))
+                            .frame(width: 0.5, height: 18)
+
+                        Button {
+                            startRealCall(video: false)
+                        } label: {
+                            Image(systemName: "phone")
+                                .font(.system(size: 17.5, weight: .medium))
+                                .foregroundStyle(adaptiveTopInk.opacity(0.82))
+                                .frame(width: 38, height: 39)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Tr("语音通话"))
+
+                        Rectangle()
+                            .fill(adaptiveTopInk.opacity(0.10))
+                            .frame(width: 0.5, height: 18)
+
+                        Menu {
+                            Button {
+                                if isGroup { showGroupInfo = true } else { showChatInfo = true }
+                            } label: {
+                                Label(Tr("会话信息"), systemImage: "info.circle")
+                            }
+
+                            if isGroup && !groupAnnouncement.isEmpty {
+                                Button {
+                                    announcePage = groupAnnouncement
+                                    showAnnouncePage = true
+                                } label: {
+                                    Label(Tr("群公告"), systemImage: "megaphone")
+                                }
+                            }
+
+                            Button {
+                                showChatFavorites = true
+                            } label: {
+                                Label(Tr("收藏"), systemImage: "bookmark")
+                            }
+
+                            if isStarWorld {
+                                Button {
+                                    withAnimation(.easeInOut(duration: 0.18)) {
+                                        newsMode.toggle()
+                                    }
+                                } label: {
+                                    Label(Tr("世界"), systemImage: "globe.asia.australia")
+                                }
+                            }
+                        } label: {
+                            Image(systemName: "ellipsis")
+                                .font(.system(size: 16.5, weight: .semibold))
+                                .foregroundStyle(adaptiveTopInk)
+                                .frame(width: 39, height: 39)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Tr("更多"))
+                    }
+                }
+            }
+
+            ChatHeaderGlassGroup(lightInk: topBarUsesLightInk) {
+                Button {
+                    if isGroup { showGroupInfo = true } else { showChatInfo = true }
+                } label: {
+                    HStack(spacing: 7) {
+                        whatsAppChatAvatar
+                            .scaleEffect(0.84)
+                            .frame(width: 29, height: 29)
+
+                        VStack(alignment: .leading, spacing: 0.5) {
+                            Text(title)
+                                .font(pf(15.5, .semibold))
+                                .foregroundStyle(adaptiveTopInk)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+
+                            if isPeerTyping {
+                                chatTypingIndicator
+                                    .transition(.opacity.combined(with: .move(edge: .top)))
+                            } else if !whatsAppChatSubtitle.isEmpty {
+                                Text(whatsAppChatSubtitle)
+                                    .font(pf(10.5, .regular))
+                                    .foregroundStyle(adaptiveTopInk.opacity(0.72))
+                                    .lineLimit(1)
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 7)
+                    .frame(height: 39)
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(title)
+            }
+            .frame(maxWidth: 126)
+        }
+        .shadow(color: adaptiveTopGlyphShadow, radius: 0.9, x: 0, y: 0.35)
+        .padding(.horizontal, 4)
+        .frame(height: L.navH)
+    }
+
+    private var chatTopNavigation: AnyView {
+        if selectMode {
+            return AnyView(
+                NavBar(title: navTitleShown, back: nil,
+                       titleColor: adaptiveTopInk,
+                       titleOutline: adaptiveTopOutline.opacity(0.55),
+                       backColor: adaptiveTopInk,
+                       titleView: chatNavigationTitle,
+                       leftExtra: nil,
+                       backGlass: false,
+                       floating: false,
+                       titleGlass: false,
+                       rightGlass: false) {
+                    Button {
+                        exitSelectMode()
+                    } label: {
+                        Text(Tr("取消"))
+                            .font(pf(15.5))
+                            .foregroundColor(adaptiveTopInk)
+                            .frame(width: 52, height: 36)
+                    }
+                    .buttonStyle(.plain)
+                }
+            )
+        }
+        return AnyView(whatsAppChatHeader)
+    }
+
+    private var chatNavigationTitle: AnyView {
+        let text = (selectMode || loadingAllGroupHistory) ? navTitleShown : navTitle
+        return AnyView(
+            VStack(spacing: 1) {
+                HStack(spacing: 5) {
+                    Text(text)
+                        .font(pf(17, .semibold))
+                        .foregroundStyle(chat.showsOfficialMark
+                                         ? AnyShapeStyle(OfficialAccountVisual.name)
+                                         : AnyShapeStyle(adaptiveTopInk))
+                        .shadow(color: chat.showsOfficialMark
+                                ? OfficialAccountVisual.glow : adaptiveTopGlyphShadow,
+                                radius: chat.showsOfficialMark ? 3 : 0.9)
+                        .lineLimit(1)
+                }
+                if !chatNavigationStatus.isEmpty {
+                    Text(chatNavigationStatus)
+                        .font(pf(10.5, .medium))
+                        .foregroundColor(adaptiveTopInk.opacity(topBarUsesLightInk ? 0.84 : 0.78))
+                        .lineLimit(1)
+                }
+            }
+        )
+    }
+
     private var chatSectionBar: some View {
         HStack(spacing: 0) {
             chatSectionButton("聊天", active: !(isStarWorld && newsMode), enabled: true) {
@@ -1708,16 +1933,13 @@ struct ChatDetailView: View {
 
     private var chatTopMaskBase: Color {
         if isStarWorld && newsMode { return newsMaskColor }
-        return C.pageBg
+        if usesPlainDefaultChatChrome { return ChatTheme.page }
+        return topBarUsesLightInk ? Color.black : Color.white
     }
 
     private var chatBottomMaskBase: Color {
         if isStarWorld && newsMode { return newsMaskColor }
         return C.pageBg
-    }
-
-    private var chatNativeToolbarReserve: CGFloat {
-        L.navH + 6
     }
 
     private static func prefersLightInk(for luminance: Double) -> Bool {
@@ -2043,9 +2265,19 @@ struct ChatDetailView: View {
 
         .safeAreaInset(edge: .top, spacing: 0) {
             AnyView(VStack(spacing: 0) {
-            Color.clear
-                .frame(height: chatNativeToolbarReserve)
-                .allowsHitTesting(false)
+            VStack(spacing: 0) {
+                chatTopNavigation
+            }
+            .background {
+                Group {
+                    if isStarWorld && newsMode {
+                        newsMaskColor
+                    } else {
+                        ChatFrostedEdgeMask(edge: .top, base: chatTopMaskBase)
+                    }
+                }
+                .ignoresSafeArea(edges: .top)
+            }
             if !isGroup && peerBanned {
                 HStack(spacing: 11) {
                     Image(systemName: "exclamationmark.shield.fill")
@@ -2230,85 +2462,8 @@ struct ChatDetailView: View {
         }
         .background(NativeInteractivePopEnabler().frame(width: 0, height: 0))
         .hidesTabBar()
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(.hidden, for: .navigationBar)
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button {
-                    if selectMode {
-                        exitSelectMode()
-                    } else {
-                        dismiss()
-                    }
-                } label: {
-                    Image(systemName: selectMode ? "xmark" : "chevron.left")
-                }
-                .accessibilityLabel(Tr(selectMode ? "取消" : "返回"))
-            }
-
-            ToolbarItem(placement: .principal) {
-                HStack(spacing: 7) {
-                    whatsAppChatAvatar
-                        .scaleEffect(0.78)
-                        .frame(width: 28, height: 28)
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(selectMode ? Tr("已选择 \(selected.count) 条") : navTitle)
-                            .font(pf(15.5, .semibold))
-                            .lineLimit(1)
-                        if !selectMode && !whatsAppChatSubtitle.isEmpty {
-                            Text(whatsAppChatSubtitle)
-                                .font(pf(10.5))
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                        }
-                    }
-                }
-                .frame(maxWidth: 190)
-            }
-
-            if !selectMode {
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button {
-                        startRealCall(video: true)
-                    } label: {
-                        Image(systemName: "video")
-                    }
-                    .accessibilityLabel(Tr("视频通话"))
-
-                    Button {
-                        startRealCall(video: false)
-                    } label: {
-                        Image(systemName: "phone")
-                    }
-                    .accessibilityLabel(Tr("语音通话"))
-
-                    Menu {
-                        Button {
-                            if isGroup { showGroupInfo = true } else { showChatInfo = true }
-                        } label: {
-                            Label(Tr("会话信息"), systemImage: "info.circle")
-                        }
-                        Button {
-                            showChatFavorites = true
-                        } label: {
-                            Label(Tr("收藏"), systemImage: "bookmark")
-                        }
-                        if isStarWorld {
-                            Button {
-                                withAnimation(.easeInOut(duration: 0.18)) {
-                                    newsMode.toggle()
-                                }
-                            } label: {
-                                Label(Tr("世界"), systemImage: "globe.asia.australia")
-                            }
-                        }
-                    } label: {
-                        Image(systemName: "ellipsis")
-                    }
-                    .accessibilityLabel(Tr("更多"))
-                }
-            }
-        }
+        .navigationBarBackButtonHidden(true)
+        .toolbar(.hidden, for: .navigationBar)
         .fullScreenCover(isPresented: $showPhoto) {
 
             NativeMediaPicker(onImage: { image in
@@ -2807,7 +2962,6 @@ struct ChatDetailView: View {
             items: nativeGroupItems,
             controller: nativeMessageController,
             dark: scheme == .dark,
-            reservedTopInset: chatNativeToolbarReserve,
             onScrollViewReady: { scrollView in
                 ChatScrollHandle.shared.scroll = scrollView
             },
