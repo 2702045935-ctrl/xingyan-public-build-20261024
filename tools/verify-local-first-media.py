@@ -63,11 +63,13 @@ require(
     "the local image or mosaic must render inside the real outbox row while upload continues",
 )
 require(
-    "Color.black.opacity(0.42)" not in VIDEO_BUBBLE
-    and "100))%" not in VIDEO_BUBBLE
-    and ".frame(width: 24, height: 24)" in VIDEO_BUBBLE
-    and ".frame(width: 17, height: 17)" in VIDEO_BUBBLE,
-    "upload state must be a small corner ring instead of a blocking dark overlay",
+    "private var statusText: String" in VIDEO_BUBBLE
+    and "GeometryReader { geo in" in VIDEO_BUBBLE
+    and "geo.size.width * normalizedProgress" in VIDEO_BUBBLE
+    and "PlayerLayerView(player: previewPlayer)" in VIDEO_BUBBLE
+    and "private func togglePreviewPlayback()" in VIDEO_BUBBLE
+    and ".black.opacity(0.58)" in VIDEO_BUBBLE,
+    "upload preview must use a production media card with inline playback and real progress",
 )
 require(
     "private var playableURL: URL?" in MEDIA
