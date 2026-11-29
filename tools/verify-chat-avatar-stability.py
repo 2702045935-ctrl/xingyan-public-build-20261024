@@ -51,14 +51,22 @@ require(
     "every confirmed and pending bubble must keep a stable visible avatar",
 )
 require(
-    "@ObservedObject private var appFont = AppFontStore.shared" in CHAT
-    and '"font:\\(appFont.family):\\(String(format: "%.2f", appFont.scale)):\\(appFont.revision)"'
+    "@State private var chatTypographyRevision = 0" in CHAT
+    and '"font:\\(AppFontPrefs.family):\\(String(format: "%.2f", AppFontPrefs.scale)):\\(chatTypographyRevision)"'
+    in CHAT
+    and ".onReceive(NotificationCenter.default.publisher(for: .chrisUIPrefsChanged))"
     in CHAT
     and "AppFontPrefs.family" in CHAT
     and ".frame(minHeight: avatarSize, alignment: .top)" in CHAT
     and CHAT.count("avatarView\n                        .fixedSize()\n                        .layoutPriority(2)") == 2
     and "bubbleColumn\n                .layoutPriority(1)" in CHAT,
     "custom admin fonts must invalidate native row heights before drawing",
+)
+require(
+    "AnyView(chatDetailCovers)" in CHAT
+    and "AnyView(chatDetailPanels)" in CHAT
+    and "AnyView(chatDetailMain)" in CHAT,
+    "chat view layers must erase type metadata before deep modifier chains",
 )
 
 print("chat-avatar-stability: passed")

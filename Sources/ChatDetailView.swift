@@ -723,7 +723,7 @@ struct ChatDetailView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
-    @ObservedObject private var appFont = AppFontStore.shared
+    @State private var chatTypographyRevision = 0
 
     @State private var messages: [Message] = []
     @State private var chatUnavailable = false
@@ -2162,7 +2162,7 @@ struct ChatDetailView: View {
     }
 
     private var chatDetailPanels: some View {
-        chatDetailMain
+        AnyView(chatDetailMain)
         .sheet(isPresented: $showForward) {
             ForwardPickerView(items: forwardItems) { }
                 .environmentObject(app)
@@ -2441,7 +2441,7 @@ struct ChatDetailView: View {
     }
 
     private var chatDetailCovers: some View {
-        chatDetailPanels
+        AnyView(chatDetailPanels)
         .fullScreenCover(item: $openRedPacket) { info in
             RedPacketOpenView(info: info, myId: myId) { id in
                 redPacketDetail = id
@@ -2652,7 +2652,7 @@ struct ChatDetailView: View {
     }
 
     var body: some View {
-        chatDetailCovers
+        AnyView(chatDetailCovers)
         .task(id: chat.id) {
             HitchWatch.shared.start("聊天页")
             app.markChatReadLocally(chat.id)
@@ -2738,6 +2738,9 @@ struct ChatDetailView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .chrisStickersChanged)) { _ in
             Task { await loadMyStickers() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .chrisUIPrefsChanged)) { _ in
+            chatTypographyRevision &+= 1
         }
         .onChange(of: realtime.connected) { connected in
             if connected {
@@ -3003,7 +3006,7 @@ struct ChatDetailView: View {
                 backgroundPath,
                 ChatTheme.preset.rawValue,
                 Lang.code,
-                "font:\(appFont.family):\(String(format: "%.2f", appFont.scale)):\(appFont.revision)",
+                "font:\(AppFontPrefs.family):\(String(format: "%.2f", AppFontPrefs.scale)):\(chatTypographyRevision)",
                 usesPlainDefaultChatChrome ? "plain" : "styled"
             ].joined(separator: "|")
         case .outbox(let pending):
@@ -3018,7 +3021,7 @@ struct ChatDetailView: View {
                 pending.failed ? "failed" : "ok",
                 pending.failureReason ?? "",
                 ChatTheme.preset.rawValue,
-                "font:\(appFont.family):\(String(format: "%.2f", appFont.scale)):\(appFont.revision)"
+                "font:\(AppFontPrefs.family):\(String(format: "%.2f", AppFontPrefs.scale)):\(chatTypographyRevision)"
             ].joined(separator: "|")
         case .sendingVideo:
             return "sending-video:\(sendProgress):\(sendingPreviews.count):\(sendingPreview != nil):\(sendingVideoURL?.lastPathComponent ?? "")"
