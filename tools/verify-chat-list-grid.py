@@ -27,9 +27,10 @@ require(
     and "unreadWidthConstraint" in NATIVE
     and "timeMinWidthConstraint" in NATIVE
     and "timeLabel.topAnchor.constraint(equalTo: titleRow.topAnchor)" in NATIVE
-    and "previewTrailingConstraint?.constant = rowTrailing\n" in NATIVE
-    and "unreadLabel.trailingAnchor.constraint(equalTo: avatarView.trailingAnchor" in NATIVE
-    and "unreadLabel.centerYAnchor.constraint(equalTo: avatarView.topAnchor" in NATIVE
+    and "previewTrailingConstraint?.constant = rowTrailing\n"
+        "            + (unread > 0 ? unreadWidth + 10 : 0)" in NATIVE
+    and "unreadLabel.trailingAnchor.constraint(equalTo: foreground.trailingAnchor" in NATIVE
+    and "unreadLabel.centerYAnchor.constraint(equalTo: previewLabel.centerYAnchor)" in NATIVE
     and "private let unreadFill = UIView()" in NATIVE
     and "private let unreadGradient = CAGradientLayer()" in NATIVE
     and "UIColor(hex: 0xFF6670)" in NATIVE
