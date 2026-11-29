@@ -47,9 +47,8 @@ require(
 require(
     "NativeGlassControlMaterial()" in CHAT
     and CHAT.count("NativeMediaGlassSurface(") >= 3
-    and "interactive: true" in CHAT
     and "showsEdge: false" in CHAT,
-    "chat must keep lightweight row glass while native glass stays on global controls",
+    "chat must keep native glass on global controls without duplicate button glass",
 )
 require(
     "@State private var chromeVisible = false" in CORE
