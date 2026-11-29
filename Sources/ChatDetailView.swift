@@ -6860,6 +6860,13 @@ struct ChatDetailView: View {
             let reason = FileUploadUX.failure(
                 (error as? APIError)?.errorDescription ?? ""
             )
+            if transfer == nil {
+                sendingFileName = ""
+                sendingFileBytes = 0
+                sendingFileProgress = nil
+                uploading = false
+                scrollTick += 1
+            }
             transfer?.failed(reason)
         }
         await app.loadChats()
