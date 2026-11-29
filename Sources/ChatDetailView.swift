@@ -723,6 +723,7 @@ struct ChatDetailView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
+    @ObservedObject private var appFont = AppFontStore.shared
 
     @State private var messages: [Message] = []
     @State private var chatUnavailable = false
@@ -3002,6 +3003,7 @@ struct ChatDetailView: View {
                 backgroundPath,
                 ChatTheme.preset.rawValue,
                 Lang.code,
+                "font:\(appFont.family):\(String(format: "%.2f", appFont.scale)):\(appFont.revision)",
                 usesPlainDefaultChatChrome ? "plain" : "styled"
             ].joined(separator: "|")
         case .outbox(let pending):
@@ -3015,7 +3017,8 @@ struct ChatDetailView: View {
                 pending.content,
                 pending.failed ? "failed" : "ok",
                 pending.failureReason ?? "",
-                ChatTheme.preset.rawValue
+                ChatTheme.preset.rawValue,
+                "font:\(appFont.family):\(String(format: "%.2f", appFont.scale)):\(appFont.revision)"
             ].joined(separator: "|")
         case .sendingVideo:
             return "sending-video:\(sendProgress):\(sendingPreviews.count):\(sendingPreview != nil):\(sendingVideoURL?.lastPathComponent ?? "")"
@@ -7858,6 +7861,7 @@ struct MessageRow: View {
 
             if !mine { Spacer(minLength: 0) }
         }
+        .frame(minHeight: avatarSize, alignment: .top)
 
         .environment(\.bubbleUsesLightInk, senderNameUsesLightInk)
         .environment(\.bubbleWallpaperTint, wallpaperTint)
@@ -8398,6 +8402,7 @@ struct MessageRow: View {
             ChatTheme.preset.rawValue,
             String(format: "%.2f", fontScale),
             String(format: "%.2f", CareMode.scale),
+            AppFontPrefs.family,
             currentNickname,
             currentUsername
         ].joined(separator: "|")

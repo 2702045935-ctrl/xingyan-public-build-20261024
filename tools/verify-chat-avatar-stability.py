@@ -50,5 +50,13 @@ require(
     and "let isRunStart = pendingIsRunStart(p)\n        let showsAvatar = true" in CHAT,
     "every confirmed and pending bubble must keep a stable visible avatar",
 )
+require(
+    "@ObservedObject private var appFont = AppFontStore.shared" in CHAT
+    and '"font:\\(appFont.family):\\(String(format: "%.2f", appFont.scale)):\\(appFont.revision)"'
+    in CHAT
+    and "AppFontPrefs.family" in CHAT
+    and ".frame(minHeight: avatarSize, alignment: .top)" in CHAT,
+    "custom admin fonts must invalidate native row heights before drawing",
+)
 
 print("chat-avatar-stability: passed")
