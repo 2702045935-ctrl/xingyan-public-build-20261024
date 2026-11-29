@@ -1636,9 +1636,11 @@ private final class UploadProgressDelegate: NSObject, URLSessionTaskDelegate {
                     totalBytesSent: Int64,
                     totalBytesExpectedToSend: Int64) {
         guard totalBytesExpectedToSend > 0 else { return }
-        let progress = min(1, max(0,
+        /* URLSession reaches 1.0 when the request body is handed to the
+           network, not when the server has stored the file and replied. */
+        let progress = min(0.97, max(0,
             Double(totalBytesSent) / Double(totalBytesExpectedToSend)))
-        if progress >= 1 || progress - last >= 0.02 {
+        if progress >= 0.97 || progress - last >= 0.02 {
             last = progress
             onProgress(progress)
         }
@@ -5846,7 +5848,9 @@ private struct StarredPayload: Decodable {
                         status: http?.statusCode ?? -1
                     ))
                 }
-                return try Self.rawUploadURL(from: d)
+                let path = try Self.rawUploadURL(from: d)
+                onProgress(1)
+                return path
             } catch {
                 lastError = error
             }
@@ -5995,7 +5999,9 @@ private struct StarredPayload: Decodable {
                         status: http?.statusCode ?? -1
                     ))
                 }
-                return try Self.rawUploadURL(from: d)
+                let path = try Self.rawUploadURL(from: d)
+                onProgress?(1)
+                return path
             } catch {
                 lastError = error
             }

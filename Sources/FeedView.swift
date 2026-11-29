@@ -1205,11 +1205,18 @@ struct ChannelsView: View {
             uploadProgress = 0
             let url = try await API.shared.uploadBinaryFile(upFile, mime: "video/mp4", skipTranscode: true) { p in
                 DispatchQueue.main.async {
-                    if uploadJobID == job { uploadProgress = p }
+                    if uploadJobID == job {
+                        let value = min(0.97, max(0, p) * 0.97)
+                        uploadProgress = value
+                        uploadStage = p >= 0.97
+                            ? Tr("服务器确认中…")
+                            : Tr("上传中…")
+                    }
                 }
             }
             try? FileManager.default.removeItem(at: upFile)
             guard uploadJobID == job else { return }
+            uploadProgress = 1
             pendingVideoPath = url
             uploadMB = Double(uploadData.count) / 1024 / 1024
         } catch {

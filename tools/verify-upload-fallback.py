@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
+FEED = (ROOT / "Sources" / "FeedView.swift").read_text(encoding="utf-8")
 SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
@@ -52,6 +53,22 @@ require(
     and 'JSONSerialization.jsonObject(with: responseData)' in API
     and '(object["ok"] as? Bool) == false' in API,
     "direct uploads must unwrap the server envelope and preserve its error",
+)
+require(
+    "let progress = min(0.97, max(0,\n"
+    "            Double(totalBytesSent) / Double(totalBytesExpectedToSend)))" in API
+    and "let path = try Self.rawUploadURL(from: d)\n"
+        "                onProgress(1)" in API
+    and "let path = try Self.rawUploadURL(from: d)\n"
+        "                onProgress?(1)" in API,
+    "upload bytes may report at most 97% until the server confirms success",
+)
+require(
+    "let value = min(0.97, max(0, p) * 0.97)" in FEED
+    and 'Tr("服务器确认中…")' in FEED
+    and "uploadProgress = 1\n"
+        "            pendingVideoPath = url" in FEED,
+    "feed video uploads must distinguish network completion from server confirmation",
 )
 require(
     "python3 tools/verify-upload-fallback.py" in WORKFLOW,
