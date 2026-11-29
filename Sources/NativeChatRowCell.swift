@@ -284,7 +284,6 @@ final class NativeChatRowCell: UITableViewCell {
                 : (unread > 99 ? 28 : (unread > 9 ? 23 : 18)) * badgeScale)
         unreadWidthConstraint?.constant = unread > 0 ? unreadWidth : 0
         previewTrailingConstraint?.constant = rowTrailing
-            + (unread > 0 ? unreadWidth + 10 : 0)
 
         levelLabel.isHidden = configuration.levelText.isEmpty
         levelLabel.font = NativeChatRowMetrics.font(8.5, weight: .semibold,
@@ -527,9 +526,10 @@ final class NativeChatRowCell: UITableViewCell {
             timeLabel.heightAnchor.constraint(greaterThanOrEqualToConstant: 18),
             timeMinWidth,
 
-            unreadLabel.trailingAnchor.constraint(equalTo: foreground.trailingAnchor,
-                                                  constant: -rowTrailing),
-            unreadLabel.centerYAnchor.constraint(equalTo: previewLabel.centerYAnchor),
+            unreadLabel.trailingAnchor.constraint(equalTo: avatarView.trailingAnchor,
+                                                  constant: 2),
+            unreadLabel.centerYAnchor.constraint(equalTo: avatarView.topAnchor,
+                                                 constant: 7),
             unreadLabel.heightAnchor.constraint(greaterThanOrEqualToConstant: 18),
             unreadWidth,
 
@@ -538,9 +538,10 @@ final class NativeChatRowCell: UITableViewCell {
             unreadFill.widthAnchor.constraint(equalTo: unreadLabel.widthAnchor),
             unreadFill.heightAnchor.constraint(equalTo: unreadLabel.heightAnchor),
 
-            unreadBell.trailingAnchor.constraint(equalTo: foreground.trailingAnchor,
-                                                 constant: -rowTrailing),
-            unreadBell.centerYAnchor.constraint(equalTo: previewLabel.centerYAnchor),
+            unreadBell.trailingAnchor.constraint(equalTo: avatarView.trailingAnchor,
+                                                 constant: 2),
+            unreadBell.centerYAnchor.constraint(equalTo: avatarView.topAnchor,
+                                                constant: 7),
             unreadBell.widthAnchor.constraint(equalToConstant: 16),
             unreadBell.heightAnchor.constraint(equalToConstant: 16),
 
