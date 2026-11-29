@@ -38,10 +38,10 @@ require(
     and "API.shared.cachedMusicTracks()" in WORLD
     and ".overlay(alignment: .trailing)" in WORLD
     and "if musicPlayer.playing" in WORLD
-    and "showingMusicPlayer = true" in WORLD
-    and "ListenView(onLeave:" in WORLD
+    and "openMiniMusicPlayer()" in WORLD
+    and "MusicSheet.shared.open(track)" in WORLD
+    and "showingMusicPlayer" not in WORLD
     and "DragGesture(minimumDistance: 12)" in WORLD
-    and "if !playing {\n                showingMusicPlayer = false" in WORLD
     and "$0.isGame && !($0.cover ?? \"\").isEmpty" in WORLD
     and "next[.live] = room.cover" in WORLD
     and "next[.news] = news.cover" in WORLD

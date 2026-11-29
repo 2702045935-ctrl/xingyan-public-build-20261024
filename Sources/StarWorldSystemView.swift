@@ -230,7 +230,6 @@ struct StarWorldSystemView: View {
     @State private var previewText: [StarWorldRoute: String] = [:]
     @State private var bottleTotal = 0
     @State private var loadingPreviews = false
-    @State private var showingMusicPlayer = false
 
     private let content: [StarWorldRoute] = [
         .channels, .live, .games, .music, .look, .shop
@@ -326,7 +325,7 @@ struct StarWorldSystemView: View {
                 .contentShape(Circle())
                 .shadow(color: .black.opacity(0.20), radius: 9, y: 4)
                 .onTapGesture {
-                    showingMusicPlayer = true
+                    openMiniMusicPlayer()
                 }
                 .highPriorityGesture(
                     DragGesture(minimumDistance: 12)
@@ -337,7 +336,7 @@ struct StarWorldSystemView: View {
                 .accessibilityAddTraits(.isButton)
                 .accessibilityLabel(Tr("正在播放，打开音乐"))
                 .accessibilityAction {
-                    showingMusicPlayer = true
+                    openMiniMusicPlayer()
                 }
             }
         }
@@ -351,17 +350,11 @@ struct StarWorldSystemView: View {
         .task {
             await loadPreviews()
         }
-        .fullScreenCover(isPresented: $showingMusicPlayer) {
-            ListenView(onLeave: {
-                showingMusicPlayer = false
-            })
-            .environmentObject(app)
-        }
-        .onChange(of: musicPlayer.playing) { playing in
-            if !playing {
-                showingMusicPlayer = false
-            }
-        }
+    }
+
+    private func openMiniMusicPlayer() {
+        guard let track = musicPlayer.current else { return }
+        MusicSheet.shared.open(track)
     }
 
     private func sectionHeader(_ title: String) -> some View {
