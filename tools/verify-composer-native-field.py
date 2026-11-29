@@ -17,6 +17,7 @@ def require(condition: bool, message: str) -> None:
 require(
     "private var composerBarShape: RoundedRectangle" in CHAT
     and "shape: AnyShape(composerBarShape)" in CHAT
+    and "interactive: true" in CHAT
     and "showsEdge: false" in CHAT
     and "composerUsesLightInk ? .dark : .light" in CHAT
     and ".clipShape(composerBarShape)" in CHAT,
@@ -42,10 +43,10 @@ require(
     "composer glass needs a restrained specular hairline",
 )
 require(
-    ".blendMode(.overlay)" in CHAT
-    and ".overlay(alignment: .top)" in CHAT
-    and "Color.white.opacity(composerUsesLightInk ? 0.24 : 0.52)" in CHAT,
-    "composer glass needs one restrained internal light pass, not stacked material layers",
+    ".blendMode(.overlay)" not in CHAT
+    and "composerBarShape\n                        .fill(" not in CHAT
+    and "NativeMediaGlassSurface(\n                    shape: AnyShape(composerBarShape)" in CHAT,
+    "composer must expose the native blur and refraction without a tinted overlayer",
 )
 
 print("composer-native-field: passed")

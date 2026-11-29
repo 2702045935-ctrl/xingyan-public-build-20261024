@@ -36,6 +36,7 @@ require(
 )
 require(
     "shape: AnyShape(composerBarShape)" in CHAT
+    and "interactive: true" in CHAT
     and "showsEdge: false" in CHAT
     and "composerUsesLightInk ? .dark : .light" in CHAT
     and "if panel != .none && !(panel == .emoji && emojiPanelExpanded)"
@@ -46,7 +47,8 @@ require(
     "ChatFrostedEdgeMask(edge: .top, base: chatTopMaskBase)" in CHAT
     and "private var chatTopNavigation: AnyView" in CHAT
     and "return AnyView(whatsAppChatHeader)" in CHAT
-    and "capsule.fill(lightInk" in CHAT
+    and "AnyShape(capsule)" in CHAT
+    and ".environment(\\.colorScheme, lightInk ? .dark : .light)" in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" in CHAT
     and "ChatFrostedEdgeMask(edge: .bottom, base: chatBottomMaskBase)" not in CHAT,
     "the original chat header must use its adaptive capsules and frosted top rail",

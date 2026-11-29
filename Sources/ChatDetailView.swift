@@ -558,12 +558,32 @@ private struct ChatHeaderGlassGroup<Content: View>: View {
         let capsule = Capsule(style: .continuous)
         content
             .background {
-                capsule.fill(lightInk
-                             ? Color.black.opacity(0.84)
-                             : C.cardBg)
+                NativeMediaGlassSurface(
+                    shape: AnyShape(capsule),
+                    interactive: true,
+                    showsEdge: false
+                )
+                .environment(\.colorScheme, lightInk ? .dark : .light)
             }
             .overlay {
-                capsule.stroke(C.hairline, lineWidth: 0.5)
+                capsule.stroke(
+                    LinearGradient(
+                        colors: lightInk
+                            ? [
+                                Color.white.opacity(0.30),
+                                Color.white.opacity(0.06),
+                                Color.black.opacity(0.08)
+                            ]
+                            : [
+                                Color.white.opacity(0.62),
+                                Color.white.opacity(0.12),
+                                Color.black.opacity(0.045)
+                            ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 0.65
+                )
             }
     }
 }
@@ -5363,30 +5383,15 @@ struct ChatDetailView: View {
             .padding(.horizontal, 7)
             .padding(.vertical, 3)
             .background {
-                ZStack {
-                    NativeMediaGlassSurface(
-                        shape: AnyShape(composerBarShape),
-                        showsEdge: false
-                    )
-                    .environment(
-                        \.colorScheme,
-                        composerUsesLightInk ? .dark : .light
-                    )
-
-                    composerBarShape
-                        .fill(
-                            LinearGradient(
-                                colors: [
-                                    Color.white.opacity(composerUsesLightInk ? 0.075 : 0.24),
-                                    Color.white.opacity(composerUsesLightInk ? 0.012 : 0.055),
-                                    Color.black.opacity(composerUsesLightInk ? 0.08 : 0.018)
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .blendMode(.overlay)
-                }
+                NativeMediaGlassSurface(
+                    shape: AnyShape(composerBarShape),
+                    interactive: true,
+                    showsEdge: false
+                )
+                .environment(
+                    \.colorScheme,
+                    composerUsesLightInk ? .dark : .light
+                )
                 .clipShape(composerBarShape)
                 .shadow(
                     color: Color.black.opacity(
@@ -5417,14 +5422,6 @@ struct ChatDetailView: View {
                         ),
                         lineWidth: 0.7
                     )
-            }
-            .overlay(alignment: .top) {
-                Capsule(style: .continuous)
-                    .fill(Color.white.opacity(composerUsesLightInk ? 0.24 : 0.52))
-                    .frame(height: 0.8)
-                    .padding(.horizontal, 20)
-                    .blur(radius: 0.15)
-                    .allowsHitTesting(false)
             }
             .animation(.spring(response: 0.24, dampingFraction: 0.82),
                        value: input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && draftImages.isEmpty)
