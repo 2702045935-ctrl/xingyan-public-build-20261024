@@ -10632,6 +10632,21 @@ function handleClientMessage(user, socket, raw) {
         } catch (err) { }
         return callSend(user.id, { type: 'call-error', callId, error: '先加为好友才能通话' });
       }
+      const duplicate = calls.get(callId);
+      if (duplicate && duplicate.from === user.id && duplicate.to === target.id) {
+        const media = duplicate.media === 'video' ? 'video' : 'audio';
+        callSend(target.id, {
+          type: 'call', action: 'incoming', callId, media,
+          peerId: user.id, peerName: user.nickname,
+          peerAvatar: user.avatar || '', sdp: duplicate.sdp || null
+        });
+        callSend(user.id, {
+          type: 'call', action: 'ringing', callId, media,
+          peerId: target.id, peerName: target.nickname,
+          peerAvatar: target.avatar || '', duplicateInvite: true
+        });
+        return;
+      }
       const targetOnline = deliveryPresenceSet().has(target.id);
       callTrace('invite ' + user.id + ' -> ' + target.id + ' media=' + (msg.media === 'video' ? 'video' : 'audio')
         + ' 对方在线=' + targetOnline

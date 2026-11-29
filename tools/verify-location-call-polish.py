@@ -7,6 +7,7 @@ CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 CALL = (ROOT / "Sources" / "CallView.swift").read_text(encoding="utf-8")
 CALL_CENTER = (ROOT / "Sources" / "CallCenter.swift").read_text(encoding="utf-8")
 MAIN_TAB = (ROOT / "Sources" / "MainTab.swift").read_text(encoding="utf-8")
+SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
 LOCATION = (ROOT / "Sources" / "LiveLocation.swift").read_text(encoding="utf-8")
 BOTTOM = (ROOT / "Sources" / "BottomSheetSystem.swift").read_text(encoding="utf-8")
 
@@ -105,6 +106,14 @@ require(
     and "withAnimation(.easeInOut(duration: 0.2))" in CALL_CENTER
     and "isVideo.toggle()" in CALL_CENTER,
     "voice and video must stay in one persistent call surface without page jumps",
+)
+require(
+    "const duplicate = calls.get(callId);" in SERVER
+    and "duplicateInvite: true" in SERVER
+    and "通话邀请没有送达，请检查网络后重试" in CALL_CENTER
+    and "let ready = await Realtime.shared.waitUntilReady(timeout: 6)" in CALL_CENTER
+    and "guard ready else" in CALL_CENTER,
+    "duplicate call invites must be idempotent and failed signalling must terminate visibly",
 )
 
 print("location-call-polish: passed")

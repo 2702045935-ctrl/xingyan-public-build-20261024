@@ -980,6 +980,12 @@ final class CallCenter: NSObject, ObservableObject {
                 }
             }
             self?.inviteRetryTask = nil
+            if let self = self,
+               self.phase == .outgoing,
+               !self.inviteAcked {
+                self.errorText = "通话邀请没有送达，请检查网络后重试"
+                self.finish(tip: "无法发起通话")
+            }
         }
     }
 
@@ -1423,8 +1429,13 @@ final class CallCenter: NSObject, ObservableObject {
             if iAmCaller, phase == .outgoing {
                 if !Realtime.shared.ready {
                     tip = "正在建立通话连接…"
-                    _ = await Realtime.shared.waitUntilReady(timeout: 6)
+                    let ready = await Realtime.shared.waitUntilReady(timeout: 6)
                     guard phase == .outgoing else { return }
+                    guard ready else {
+                        errorText = "通话服务连接失败，请检查网络后重试"
+                        finish(tip: "无法发起通话")
+                        return
+                    }
                 }
                 sendCall(["action": "invite", "toUserId": peerId, "media": "audio"])
                 tip = "正在呼叫…"
