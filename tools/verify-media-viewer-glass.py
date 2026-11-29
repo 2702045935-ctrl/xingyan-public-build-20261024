@@ -7,6 +7,8 @@ NAV = (ROOT / "Sources" / "NavGlass.swift").read_text(encoding="utf-8")
 CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
 VIDEO = (ROOT / "Sources" / "ChatMediaBubbles.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+PIP = (ROOT / "Sources" / "PiPPlayer.swift").read_text(encoding="utf-8")
+MALL = (ROOT / "Sources" / "MallNative.swift").read_text(encoding="utf-8")
 COMPOSER = (ROOT / "Sources" / "ChatComposerField.swift").read_text(encoding="utf-8")
 PANELS = (ROOT / "Sources" / "Panels.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
@@ -55,7 +57,8 @@ require(
     and "chromeVisible = false\n            onChromeVisibilityChange?(false)" in CORE
     and ".tabViewStyle(.page(indexDisplayMode: .never))\n            .ignoresSafeArea()" in CORE
     and "if let originalImage {\n                    Image(uiImage: originalImage)" in CORE
-    and "RemoteImage(path: path, mode: .fit, maxSide: 2048)" in CORE
+    and ".scaledToFill()" in CORE
+    and "RemoteImage(path: path, mode: .fill, maxSide: 4096)" in CORE
     and ".task(id: path)" in CORE
     and "LocalStore.read(path)" in CORE
     and "UIImage(data: data)" in CORE
@@ -70,8 +73,14 @@ require(
 )
 require(
     ".statusBarHidden(true)" in VIDEO
-    and ".persistentSystemOverlays(.hidden)" in VIDEO,
-    "the video viewer must use the complete phone screen without system chrome",
+    and ".persistentSystemOverlays(.hidden)" in VIDEO
+    and "v.playerLayer.videoGravity = .resizeAspectFill" in PIP
+    and "PlayerLayerView(player: player)" in MALL
+    and ".scaledToFit()" not in CORE[
+        CORE.index("struct ZoomableRemoteImage"):
+        CORE.index("struct PhotoPager")
+    ],
+    "image and video viewers must fill the complete screen while preserving aspect ratio",
 )
 require(
     "GlassBackground(" not in COMPOSER

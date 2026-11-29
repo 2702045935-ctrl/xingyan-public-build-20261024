@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 THEME = (ROOT / "Sources" / "ChatThemes.swift").read_text(encoding="utf-8")
+SCENE = (ROOT / "Sources" / "ChatWallpaperEffect.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -45,6 +46,20 @@ require(
     and "store.selected(chatId: chatId)" in THEME,
     "theme selection, persistence, feedback and dismissal must remain immediate",
 )
+for raw, title, scene in (
+    ("aurora", "极光", "auroraScene(size: size)"),
+    ("porcelain", "瓷釉", "porcelainScene(size: size)"),
+    ("olive", "橄榄墨", "oliveScene(size: size)"),
+    ("champagne", "曜金", "champagneScene(size: size)"),
+):
+    require(
+        f"case {raw}" in THEME
+        and f'case .{raw}: return Tr("{title}")' in THEME
+        and f"case .{raw}: return Color.dyn(" in THEME
+        and f"case .{raw}:" in SCENE
+        and scene in SCENE,
+        f"dual light/dark premium theme is incomplete: {raw}",
+    )
 require(
     "python3 tools/verify-chat-theme-page.py" in WORKFLOW,
     "the rebuilt theme page must stay in the iOS gate",

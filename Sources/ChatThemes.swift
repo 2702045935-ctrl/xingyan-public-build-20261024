@@ -2,6 +2,10 @@ import SwiftUI
 
 enum ChatAppearancePreset: String, CaseIterable, Identifiable {
     case whatsapp
+    case aurora
+    case porcelain
+    case olive
+    case champagne
     case midnight
     case rose
     case ocean
@@ -17,6 +21,10 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .whatsapp: return Tr("WhatsApp")
+        case .aurora: return Tr("极光")
+        case .porcelain: return Tr("瓷釉")
+        case .olive: return Tr("橄榄墨")
+        case .champagne: return Tr("曜金")
         case .midnight: return Tr("午夜蓝")
         case .rose: return Tr("玫瑰")
         case .ocean: return Tr("海洋")
@@ -32,6 +40,10 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
     var subtitle: String {
         switch self {
         case .whatsapp: return Tr("经典绿色收发气泡")
+        case .aurora: return Tr("青绿流光与深空紫，浅深都有玻璃层次")
+        case .porcelain: return Tr("冷白瓷面与石墨气泡，克制的系统级层次")
+        case .olive: return Tr("低饱和橄榄与象牙纸感，深浅都安静")
+        case .champagne: return Tr("黑曜石与香槟金，浅深都有高级光泽")
         case .midnight: return Tr("深色聊天与苹果蓝气泡")
         case .rose: return Tr("柔和暖色聊天氛围")
         case .ocean: return Tr("清爽蓝色收发层级")
@@ -47,6 +59,10 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .whatsapp: return "message.fill"
+        case .aurora: return "sparkles"
+        case .porcelain: return "circle.hexagongrid.fill"
+        case .olive: return "leaf.circle.fill"
+        case .champagne: return "crown.fill"
         case .midnight: return "moon.stars.fill"
         case .rose: return "heart.fill"
         case .ocean: return "water.waves"
@@ -62,6 +78,10 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
     var mine: Color {
         switch self {
         case .whatsapp: return Color.dyn(0x0C7A70, 0x005C4B)
+        case .aurora: return Color.dyn(0x0B7A78, 0x147C73)
+        case .porcelain: return Color.dyn(0x2C3338, 0x4A555E)
+        case .olive: return Color.dyn(0x5E6A3D, 0x4F5A32)
+        case .champagne: return Color.dyn(0x1B1A18, 0x6B5325)
         case .midnight: return Color.dyn(0x0A84FF, 0x0A84FF)
         case .rose: return Color.dyn(0xD94A6A, 0xB83A58)
         case .ocean: return Color.dyn(0x007AFF, 0x1263C7)
@@ -77,6 +97,10 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
     var other: Color {
         switch self {
         case .whatsapp: return Color.dyn(0xFFFFFF, 0x202C33)
+        case .aurora: return Color.dyn(0xFFFFFF, 0x172426)
+        case .porcelain: return Color.dyn(0xFFFFFF, 0x2A3035)
+        case .olive: return Color.dyn(0xFFFEFA, 0x23261E)
+        case .champagne: return Color.dyn(0xFFFFFF, 0x242119)
         case .midnight: return Color.dyn(0xFFFFFF, 0x1C1C1E)
         case .rose: return Color.dyn(0xFFF8FA, 0x241E22)
         case .ocean: return Color.dyn(0xF5FAFF, 0x182431)
@@ -92,6 +116,10 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
     var canvas: Color {
         switch self {
         case .whatsapp: return Color.dyn(0xEFEAE2, 0x0B141A)
+        case .aurora: return Color.dyn(0xF1F8F7, 0x04090A)
+        case .porcelain: return Color.dyn(0xF1F3F4, 0x090A0B)
+        case .olive: return Color.dyn(0xF4F3EC, 0x090A07)
+        case .champagne: return Color.dyn(0xF7F3E9, 0x070605)
         case .midnight: return Color.dyn(0xF2F2F7, 0x000000)
         case .rose: return Color.dyn(0xF8F0F3, 0x090607)
         case .ocean: return Color.dyn(0xEFF6FA, 0x00131F)
@@ -107,6 +135,10 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
     var panel: Color {
         switch self {
         case .whatsapp: return Color.dyn(0xF0F2F5, 0x1C1C1E)
+        case .aurora: return Color.dyn(0xE7F1F0, 0x111A1B)
+        case .porcelain: return Color.dyn(0xE8ECEE, 0x17191B)
+        case .olive: return Color.dyn(0xEAE9E0, 0x171A12)
+        case .champagne: return Color.dyn(0xEFE9DC, 0x18140E)
         case .midnight: return Color.dyn(0xF2F2F7, 0x121212)
         case .rose: return Color.dyn(0xF7EDF1, 0x171113)
         case .ocean: return Color.dyn(0xEAF3F9, 0x0C1B27)
@@ -122,6 +154,10 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
     var previewBackground: Color {
         switch self {
         case .whatsapp: return Color(hex: 0xEFEAE2)
+        case .aurora: return Color(hex: 0xEAF5F3)
+        case .porcelain: return Color(hex: 0xF2F4F5)
+        case .olive: return Color(hex: 0xF1F0E7)
+        case .champagne: return Color(hex: 0xF3EBDD)
         case .midnight: return Color(hex: 0x050505)
         case .rose: return Color(hex: 0xF8EDF1)
         case .ocean: return Color(hex: 0xE7F2F8)

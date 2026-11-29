@@ -56,12 +56,14 @@ for scheme in ("weixin", "mqq", "xhsdiscover", "snssdk1128"):
             "share scheme must be declared in LSApplicationQueriesSchemes: " + scheme)
 BRAND_ICON = SHARE[SHARE.index("struct ShareBrandIcon"):SHARE.index("struct ShareBrandRail")]
 require(
-    "ShareBrandArtwork.wechat" in BRAND_ICON
-    and "ShareBrandArtwork.qq" in BRAND_ICON
-    and "ShareBrandArtwork.xiaohongshu" in BRAND_ICON
-    and BRAND_ICON.count("ShareBrandArtwork.douyin") == 3
-    and "Image(systemName: \"music.note\")" not in BRAND_ICON,
-    "share brands must use their bundled vector artwork, not generic symbols",
+    "Image(systemName: \"message.fill\")" in BRAND_ICON
+    and "Text(\"QQ\")" in BRAND_ICON
+    and "Text(\"RED\")" in BRAND_ICON
+    and BRAND_ICON.count("Image(systemName: \"music.note\")") == 3
+    and "SVGIcon(" not in BRAND_ICON
+    and "RemoteImage(" not in BRAND_ICON
+    and "AsyncImage(" not in BRAND_ICON,
+    "share brands must use stable native artwork that cannot break or go blank",
 )
 require(
     "ShareBrandRail" in VIDEO and "ShareBrandRail" in MALL,

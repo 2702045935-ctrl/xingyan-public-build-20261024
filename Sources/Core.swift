@@ -2868,9 +2868,13 @@ struct ZoomableRemoteImage: View {
                 if let originalImage {
                     Image(uiImage: originalImage)
                         .resizable()
-                        .scaledToFit()
+                        .scaledToFill()
+                        .frame(width: geo.size.width, height: geo.size.height)
+                        .clipped()
                 } else {
-                    RemoteImage(path: path, mode: .fit, maxSide: 2048)
+                    RemoteImage(path: path, mode: .fill, maxSide: 4096)
+                        .frame(width: geo.size.width, height: geo.size.height)
+                        .clipped()
                 }
             }
                 .frame(width: geo.size.width, height: geo.size.height)

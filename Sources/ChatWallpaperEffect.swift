@@ -133,6 +133,14 @@ struct ChatThemeBackdrop: View {
         switch preset {
         case .whatsapp:
             whatsappScene(size: size)
+        case .aurora:
+            auroraScene(size: size)
+        case .porcelain:
+            porcelainScene(size: size)
+        case .olive:
+            oliveScene(size: size)
+        case .champagne:
+            champagneScene(size: size)
         case .midnight:
             midnightScene(size: size)
         case .rose:
@@ -198,6 +206,175 @@ struct ChatThemeBackdrop: View {
                 }
             }
             .opacity(0.95)
+        }
+    }
+
+    private func auroraScene(size: CGSize) -> some View {
+        ZStack {
+            LinearGradient(
+                colors: dark
+                    ? [Color(hex: 0x03100F), Color(hex: 0x071B1D), Color(hex: 0x09060F)]
+                    : [Color(hex: 0xF7FCFB), Color(hex: 0xEAF5F3), Color(hex: 0xF1EDFA)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+
+            RadialGradient(
+                colors: [Color(hex: 0x2DD4BF).opacity(dark ? 0.24 : 0.20), Color.clear],
+                center: UnitPoint(x: 0.78, y: 0.12),
+                startRadius: 2,
+                endRadius: max(size.width, size.height) * 0.72
+            )
+
+            RadialGradient(
+                colors: [Color(hex: 0x8B7CF6).opacity(dark ? 0.20 : 0.13), Color.clear],
+                center: UnitPoint(x: 0.12, y: 0.72),
+                startRadius: 2,
+                endRadius: max(size.width, size.height) * 0.62
+            )
+
+            Canvas { context, canvas in
+                let teal = Color(hex: dark ? 0x5EEAD4 : 0x34A99F)
+                    .opacity(dark ? 0.16 : 0.12)
+                let violet = Color(hex: dark ? 0xB9A8FF : 0x8B7CF6)
+                    .opacity(dark ? 0.12 : 0.08)
+                for index in 0..<4 {
+                    let offset = CGFloat(index) * 54
+                    var ribbon = Path()
+                    ribbon.move(to: CGPoint(x: -30, y: canvas.height * 0.24 + offset))
+                    ribbon.addCurve(
+                        to: CGPoint(x: canvas.width + 30,
+                                    y: canvas.height * 0.42 + offset * 0.45),
+                        control1: CGPoint(x: canvas.width * 0.28,
+                                          y: canvas.height * 0.08 + offset),
+                        control2: CGPoint(x: canvas.width * 0.68,
+                                          y: canvas.height * 0.58 + offset)
+                    )
+                    context.stroke(
+                        ribbon,
+                        with: .color(index.isMultiple(of: 2) ? teal : violet),
+                        lineWidth: index == 1 ? 1.15 : 0.72
+                    )
+                }
+            }
+        }
+    }
+
+    private func porcelainScene(size: CGSize) -> some View {
+        ZStack {
+            LinearGradient(
+                colors: dark
+                    ? [Color(hex: 0x060708), Color(hex: 0x101316), Color(hex: 0x070809)]
+                    : [Color(hex: 0xFCFDFD), Color(hex: 0xF0F3F4), Color(hex: 0xE7ECEF)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+
+            RadialGradient(
+                colors: [Color.white.opacity(dark ? 0.09 : 0.46), Color.clear],
+                center: UnitPoint(x: 0.18, y: 0.06),
+                startRadius: 2,
+                endRadius: max(size.width, size.height) * 0.70
+            )
+
+            RadialGradient(
+                colors: [Color(hex: 0x7393A6).opacity(dark ? 0.09 : 0.10), Color.clear],
+                center: UnitPoint(x: 0.86, y: 0.88),
+                startRadius: 2,
+                endRadius: max(size.width, size.height) * 0.66
+            )
+
+            Canvas { context, canvas in
+                let ink = Color(hex: dark ? 0xD7E0E6 : 0x65737C)
+                    .opacity(dark ? 0.035 : 0.055)
+                for index in 0..<7 {
+                    let y = canvas.height * (0.18 + CGFloat(index) * 0.115)
+                    var line = Path()
+                    line.move(to: CGPoint(x: 0, y: y))
+                    line.addLine(to: CGPoint(x: canvas.width, y: y - 18))
+                    context.stroke(line, with: .color(ink), lineWidth: 0.55)
+                }
+            }
+            .blendMode(.softLight)
+        }
+    }
+
+    private func oliveScene(size: CGSize) -> some View {
+        ZStack {
+            LinearGradient(
+                colors: dark
+                    ? [Color(hex: 0x070804), Color(hex: 0x11140B), Color(hex: 0x080905)]
+                    : [Color(hex: 0xFCFBF5), Color(hex: 0xF0EFE5), Color(hex: 0xE6E6D9)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+
+            RadialGradient(
+                colors: [Color(hex: 0xA7B576).opacity(dark ? 0.13 : 0.18), Color.clear],
+                center: UnitPoint(x: 0.82, y: 0.14),
+                startRadius: 2,
+                endRadius: max(size.width, size.height) * 0.68
+            )
+
+            ForEach(0..<8, id: \.self) { index in
+                Capsule(style: .continuous)
+                    .fill(
+                        Color(hex: index.isMultiple(of: 2) ? 0x5E6A3D : 0xA7B576)
+                            .opacity(dark ? 0.055 : 0.075)
+                    )
+                    .frame(
+                        width: CGFloat(20 + index % 3 * 9),
+                        height: CGFloat(104 + index * 9)
+                    )
+                    .rotationEffect(.degrees(Double(index * 29 - 74)))
+                    .position(
+                        x: CGFloat((index * 31 + 7) % 93) / 100 * size.width,
+                        y: CGFloat((index * 19 + 15) % 88) / 100 * size.height
+                    )
+            }
+        }
+    }
+
+    private func champagneScene(size: CGSize) -> some View {
+        ZStack {
+            LinearGradient(
+                colors: dark
+                    ? [Color(hex: 0x030302), Color(hex: 0x0E0C08), Color(hex: 0x050403)]
+                    : [Color(hex: 0xFFFCF5), Color(hex: 0xF5EFE2), Color(hex: 0xEBE2D1)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+
+            RadialGradient(
+                colors: [Color(hex: 0xD6B86A).opacity(dark ? 0.20 : 0.22), Color.clear],
+                center: UnitPoint(x: 0.82, y: 0.10),
+                startRadius: 2,
+                endRadius: max(size.width, size.height) * 0.70
+            )
+
+            AngularGradient(
+                colors: [
+                    Color(hex: 0xD6B86A).opacity(dark ? 0.06 : 0.08),
+                    Color.clear,
+                    Color.white.opacity(dark ? 0.035 : 0.20),
+                    Color.clear
+                ],
+                center: UnitPoint(x: 0.72, y: 0.24),
+                startAngle: .degrees(0),
+                endAngle: .degrees(360)
+            )
+
+            Canvas { context, canvas in
+                let ink = Color(hex: 0xD6B86A).opacity(dark ? 0.075 : 0.10)
+                for index in 0..<9 {
+                    let x = CGFloat(index) * 42 - canvas.height * 0.18
+                    var path = Path()
+                    path.move(to: CGPoint(x: x, y: 0))
+                    path.addLine(to: CGPoint(x: x + canvas.height * 0.72, y: canvas.height))
+                    context.stroke(path, with: .color(ink), lineWidth: 0.62)
+                }
+            }
+            .blendMode(.softLight)
         }
     }
 

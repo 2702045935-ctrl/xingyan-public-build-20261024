@@ -5575,8 +5575,9 @@ private struct DDProductVideoSurface: View {
         ZStack {
             Color.black
             if let player {
-                VideoPlayer(player: player)
+                PlayerLayerView(player: player)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .clipped()
             } else {
                 ProgressView()
                     .tint(.white)
@@ -5643,6 +5644,7 @@ struct DDProductMediaViewer: View {
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
+            .ignoresSafeArea()
 
             HStack {
                 Button { dismiss() } label: {
@@ -5665,6 +5667,7 @@ struct DDProductMediaViewer: View {
             .padding(.top, L.safeTop + 6)
         }
         .statusBarHidden(true)
+        .persistentSystemOverlays(.hidden)
     }
 }
 

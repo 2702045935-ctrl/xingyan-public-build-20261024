@@ -201,28 +201,30 @@ struct ContactsView: View {
     }
     private var contactsCanvas: Color {
         if usesDarkContacts { return .black }
-        return UIConfig.colorIfSet("contactsBg") ?? C.contactsBg
+        return Color(uiColor: .systemGroupedBackground)
     }
     private var contactsRule: Color {
         usesDarkContacts ? C.hairline
-                         : Color(hex: 0xE9EDEF)
+                         : Color(uiColor: .separator)
     }
     private var contactsLabel: Color {
-        usesDarkContacts ? C.label : Color(hex: 0x111B21)
+        usesDarkContacts ? C.label : Color(uiColor: .label)
     }
     private var contactsSecondary: Color {
-        usesDarkContacts ? C.subLabel : Color(hex: 0x667781)
+        usesDarkContacts ? C.subLabel : Color(uiColor: .secondaryLabel)
     }
     private var contactsRowFill: Color {
-        contactsCanvas
+        usesDarkContacts
+            ? .black
+            : Color(uiColor: .secondarySystemGroupedBackground)
     }
     private var contactsSearchFill: Color {
-        usesDarkContacts ? C.searchBg : Color(hex: 0xE9EDE8)
+        usesDarkContacts ? C.searchBg : Color(uiColor: .systemGray5)
     }
     private var contactsSearchBorder: Color {
         usesDarkContacts
             ? Color.white.opacity(0.055)
-            : Color.black.opacity(0.035)
+            : Color.clear
     }
     private var contactsAccessibilityScale: CGFloat {
         switch dynamicTypeSize {
@@ -668,7 +670,7 @@ private var funcs: [(String, String, Color, String)] {
                 }
             }
         }
-        .background(contactsCanvas)
+        .background(contactsRowFill)
         .padding(.bottom, 4)
     }
 

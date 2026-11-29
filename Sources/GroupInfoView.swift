@@ -38,7 +38,6 @@ struct GroupInfoView: View {
     @State private var showAllMembers = false
     @State private var showComplaint = false
 
-    @State private var showGroupBg = false
     @State private var showGroupTheme = false
     @State private var confirmClear = false
     @State private var confirmQuit = false
@@ -130,12 +129,6 @@ struct GroupInfoView: View {
             }
         }
         .navigationDestination(isPresented: $showSearch) { ChatSearchView(chat: chat) }
-        .fullScreenCover(isPresented: $showGroupBg) {
-            NavigationStack {
-                ChatBackgroundSheet(chatId: chat.id, modal: true)
-                    .environmentObject(app)
-            }
-        }
         .fullScreenCover(isPresented: $showGroupTheme, onDismiss: {
             ChatThemeStore.shared.refresh(chat.id)
         }) {
@@ -956,9 +949,6 @@ struct GroupInfoView: View {
             ChatInfoTextRow(title: Tr("聊天主题"), symbol: "paintpalette.fill",
                             symbolTint: Color(hex: 0xAF52DE)) { showGroupTheme = true }
             ChatInfoDivider()
-            ChatInfoTextRow(title: Tr("设置当前聊天背景"), symbol: "photo.fill",
-                            symbolTint: Color(hex: 0x5E5CE6)) { showGroupBg = true }
-            ChatInfoDivider()
             ChatInfoTextRow(title: Tr("群语音通话"),
                             symbol: "phone.fill",
                             symbolTint: Color(hex: 0x34C759)) {
@@ -1738,7 +1728,6 @@ struct DirectChatInfoView: View {
     @State private var showSearch = false
     @State private var showCard = false
 
-    @State private var showChatBg = false
     @State private var showChatTheme = false
     @State private var confirmClear = false
     @State private var confirmDelete = false
@@ -1824,12 +1813,6 @@ struct DirectChatInfoView: View {
                 FeedbackView().environmentObject(app)
             case .delete:
                 DeleteAccountView().environmentObject(app)
-            }
-        }
-        .fullScreenCover(isPresented: $showChatBg) {
-            NavigationStack {
-                ChatBackgroundSheet(chatId: chat.id, modal: true)
-                    .environmentObject(app)
             }
         }
         .fullScreenCover(isPresented: $showChatTheme, onDismiss: {
@@ -2183,11 +2166,6 @@ struct DirectChatInfoView: View {
             ChatInfoDivider()
             ChatInfoTextRow(title: Tr("聊天主题"), symbol: "paintpalette.fill",
                             symbolTint: Color(hex: 0xAF52DE)) { showChatTheme = true }
-            ChatInfoDivider()
-            ChatInfoTextRow(title: Tr("设置当前聊天背景"), symbol: "photo.fill",
-                            symbolTint: Color(hex: 0x5E5CE6)) {
-                showChatBg = true
-            }
         }
     }
 

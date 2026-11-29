@@ -61,12 +61,16 @@ struct ShareBrandIcon: View {
                             endPoint: .bottomTrailing
                         )
                     )
-                SVGIcon(
-                    markup: ShareBrandArtwork.wechat,
-                    size: size * 0.64,
-                    color: .white,
-                    direct: true
-                )
+                ZStack {
+                    Image(systemName: "message.fill")
+                        .font(.system(size: size * 0.38, weight: .bold))
+                        .foregroundStyle(.white)
+                        .offset(x: -size * 0.045, y: size * 0.035)
+                    Circle()
+                        .fill(Color(hex: 0x18B955))
+                        .frame(width: size * 0.06, height: size * 0.06)
+                        .offset(x: -size * 0.085, y: size * 0.032)
+                }
             case .qq:
                 RoundedRectangle(cornerRadius: size * 0.23, style: .continuous)
                     .fill(
@@ -76,12 +80,14 @@ struct ShareBrandIcon: View {
                             endPoint: .bottomTrailing
                         )
                     )
-                SVGIcon(
-                    markup: ShareBrandArtwork.qq,
-                    size: size * 0.62,
-                    color: .white,
-                    direct: true
-                )
+                Text("QQ")
+                    .font(.system(size: size * 0.31,
+                                  weight: .black,
+                                  design: .rounded))
+                    .italic()
+                    .foregroundStyle(.white)
+                    .shadow(color: Color.black.opacity(0.12),
+                            radius: 1.2, y: 0.8)
             case .xiaohongshu:
                 RoundedRectangle(cornerRadius: size * 0.23, style: .continuous)
                     .fill(
@@ -91,35 +97,33 @@ struct ShareBrandIcon: View {
                             endPoint: .bottomTrailing
                         )
                     )
-                SVGIcon(
-                    markup: ShareBrandArtwork.xiaohongshu,
-                    size: size * 0.70,
-                    color: .white,
-                    direct: true
-                )
+                VStack(spacing: -size * 0.025) {
+                    Text("RED")
+                        .font(.system(size: size * 0.24,
+                                      weight: .black,
+                                      design: .rounded))
+                        .tracking(size * 0.015)
+                    Text("NOTE")
+                        .font(.system(size: size * 0.09,
+                                      weight: .bold,
+                                      design: .rounded))
+                        .tracking(size * 0.02)
+                }
+                .foregroundStyle(.white)
             case .douyin:
                 RoundedRectangle(cornerRadius: size * 0.23, style: .continuous)
                     .fill(Color(hex: 0x101014))
-                SVGIcon(
-                    markup: ShareBrandArtwork.douyin,
-                    size: size * 0.58,
-                    color: Color(hex: 0x25F4EE),
-                    direct: true
-                )
-                .offset(x: -size * 0.018, y: size * 0.014)
-                SVGIcon(
-                    markup: ShareBrandArtwork.douyin,
-                    size: size * 0.58,
-                    color: Color(hex: 0xFE2C55),
-                    direct: true
-                )
-                .offset(x: size * 0.018, y: -size * 0.014)
-                SVGIcon(
-                    markup: ShareBrandArtwork.douyin,
-                    size: size * 0.58,
-                    color: .white,
-                    direct: true
-                )
+                Image(systemName: "music.note")
+                    .font(.system(size: size * 0.47, weight: .black))
+                    .foregroundStyle(Color(hex: 0x25F4EE))
+                    .offset(x: -size * 0.022, y: size * 0.018)
+                Image(systemName: "music.note")
+                    .font(.system(size: size * 0.47, weight: .black))
+                    .foregroundStyle(Color(hex: 0xFE2C55))
+                    .offset(x: size * 0.022, y: -size * 0.018)
+                Image(systemName: "music.note")
+                    .font(.system(size: size * 0.47, weight: .black))
+                    .foregroundStyle(.white)
             }
         }
         .frame(width: size, height: size)

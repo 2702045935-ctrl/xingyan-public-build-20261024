@@ -79,7 +79,8 @@ require(
     "tab icons must share the neutral Apple hierarchy and jade accent",
 )
 require(
-    'UIConfig.colorIfSet("contactsBg") ?? C.contactsBg' in CONTACTS
+    "Color(uiColor: .systemGroupedBackground)" in CONTACTS
+    and "Color(uiColor: .secondarySystemGroupedBackground)" in CONTACTS
     and "private var sheetBg: Color { C.cardBg }" in CONTACTS
     and "private var pageChrome: Color { C.pageBg }" in PROFILE
     and ".background(C.pageBg)" in MISC
