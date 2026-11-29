@@ -8,6 +8,9 @@ VIDEO_TAB = (ROOT / "Sources" / "VideoTabView.swift").read_text(encoding="utf-8"
 FEED = (ROOT / "Sources" / "FeedView.swift").read_text(encoding="utf-8")
 WORLD = (ROOT / "Sources" / "StarWorldSystemView.swift").read_text(encoding="utf-8")
 CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
+PERFORMANCE_MODULE = (
+    ROOT / "Modules" / "PerformanceModule" / "PerformanceModule.swift"
+).read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -44,7 +47,8 @@ require(
     "hidden world-tab animations and preview refreshes must stop",
 )
 require(
-    "cg.bytesPerRow * cg.height" in CORE
+    "DecodedImageCost.bytes(" in CORE
+    and "bytesPerRow * height" in PERFORMANCE_MODULE
     and "didReceiveMemoryWarningNotification" in CORE
     and "func trimForMemoryPressure()" in CORE
     and "cache.removeAll(keepingCapacity: false)" in CORE,

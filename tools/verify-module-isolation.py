@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+MODULES = {
+    "performance": ROOT / "Modules" / "PerformanceModule" / "PerformanceModule.swift",
+    "music": ROOT / "Modules" / "MusicLyricsModule" / "MusicLyricsModule.swift",
+    "nearby": ROOT / "Modules" / "NearbyModule" / "NearbyModule.swift",
+}
+SOURCES = {
+    "core": (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8"),
+    "api": (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8"),
+    "music": (ROOT / "Sources" / "MusicShare.swift").read_text(encoding="utf-8"),
+    "nearby": (ROOT / "Sources" / "NearbyPageView.swift").read_text(encoding="utf-8"),
+}
+MAC = (ROOT / "mac-build.sh").read_text(encoding="utf-8")
+WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
+    encoding="utf-8"
+)
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise SystemExit("module-isolation verification failed: " + message)
+
+
+for name, path in MODULES.items():
+    require(path.is_file(), f"missing {name} module source")
+    text = path.read_text(encoding="utf-8")
+    require("import SwiftUI" not in text and "import UIKit" not in text,
+            f"{name} module must not depend on a UI framework")
+    require("AppState" not in text and "API.shared" not in text,
+            f"{name} module must not depend on application singleton state")
+
+PERFORMANCE = MODULES["performance"].read_text(encoding="utf-8")
+LYRICS = MODULES["music"].read_text(encoding="utf-8")
+NEARBY = MODULES["nearby"].read_text(encoding="utf-8")
+require(
+    "public enum DecodedImageCost" in PERFORMANCE
+    and "public enum ModuleResourceQueue" in PERFORMANCE
+    and "DispatchQueue(" in PERFORMANCE,
+    "performance module must own decoded-image accounting and off-main queue policy",
+)
+require(
+    "public final class LyricCacheCore" in LYRICS
+    and "public enum LyricParser" in LYRICS
+    and "NSRegularExpression" in LYRICS,
+    "lyrics parsing and bounded caching must live in the lyrics module",
+)
+require(
+    "public enum NearbyGeoCore" in NEARBY
+    and "distanceKm(" in NEARBY
+    and "bearing(" in NEARBY
+    and "projected(" in NEARBY,
+    "nearby geo math and privacy projection must live in the nearby module",
+)
+
+require(
+    "import XingyanPerformanceCore" in SOURCES["core"]
+    and "DecodedImageCost.bytes(" in SOURCES["core"],
+    "the app must consume the performance module instead of owning image-cost math",
+)
+require(
+    "import XingyanMusicLyricsCore" in SOURCES["music"]
+    and "LyricParser.parse(" in SOURCES["music"]
+    and "LyricCacheCore.shared.lines(" in SOURCES["music"],
+    "the app must consume the lyrics module parser and bounded cache",
+)
+require(
+    "import XingyanNearbyCore" in SOURCES["api"]
+    and "NearbyGeoCore.approximateDistance(" in SOURCES["api"]
+    and "NearbyGeoCore.projected(" in SOURCES["nearby"],
+    "the app must consume the nearby module for distance and map projection",
+)
+
+for build in (MAC, WORKFLOW):
+    require(
+        "XingyanPerformanceCore:Modules/PerformanceModule/PerformanceModule.swift" in build
+        and "XingyanMusicLyricsCore:Modules/MusicLyricsModule/MusicLyricsModule.swift" in build
+        and "XingyanNearbyCore:Modules/NearbyModule/NearbyModule.swift" in build
+        and "-lXingyanPerformanceCore" in build
+        and "-lXingyanMusicLyricsCore" in build
+        and "-lXingyanNearbyCore" in build,
+        "every module must be built as a static module and linked explicitly",
+    )
+require(
+    "import XingyanNearbyCore" in SOURCES["nearby"]
+    and "NearbyGeoCore.projected(" in SOURCES["nearby"],
+    "nearby UI must consume the independent nearby module",
+)
+require(
+    "python3 tools/verify-module-isolation.py" in WORKFLOW,
+    "module-isolation regression must run in the iOS gate",
+)
+
+print("module-isolation: passed")

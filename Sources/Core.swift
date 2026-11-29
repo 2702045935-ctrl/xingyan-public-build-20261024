@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import ImageIO
+import XingyanPerformanceCore
 
 enum MomentsPref {
     private static let key = "chris.momentsOn"
@@ -951,12 +952,13 @@ final class ImageStore {
     }
 
     private func imageCost(_ image: UIImage) -> Int {
-        if let cg = image.cgImage {
-            return max(1, cg.bytesPerRow * cg.height)
-        }
-        let width = image.size.width * image.scale
-        let height = image.size.height * image.scale
-        return max(1, Int(width * height * 4))
+        DecodedImageCost.bytes(
+            bytesPerRow: image.cgImage?.bytesPerRow ?? 0,
+            height: image.cgImage?.height ?? 0,
+            pointWidth: Double(image.size.width),
+            pointHeight: Double(image.size.height),
+            scale: Double(image.scale)
+        )
     }
 
     func get(_ key: String) -> UIImage? {

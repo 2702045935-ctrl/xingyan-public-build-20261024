@@ -2,6 +2,7 @@ import SwiftUI
 import CoreLocation
 import MapKit
 import UIKit
+import XingyanNearbyCore
 
 struct RadarWedge: Shape {
     var span: Double = 60
@@ -1171,12 +1172,15 @@ struct NearbyPageView: View {
         let km = max(0.08, person.km ?? 0.8)
         let seed = person.id.utf8.reduce(0) { ($0 &* 31 &+ Int($1)) & 0x7fffffff }
         let angle = ((person.bearing ?? Double(seed % 360)) * .pi) / 180
-        let latDelta = cos(angle) * km / 111.0
-        let longitudeScale = max(0.18, cos(center.latitude * .pi / 180))
-        let lngDelta = sin(angle) * km / (111.0 * longitudeScale)
+        let projected = NearbyGeoCore.projected(
+            latitude: center.latitude,
+            longitude: center.longitude,
+            distanceKm: km,
+            bearing: angle * 180 / .pi
+        )
         return CLLocationCoordinate2D(
-            latitude: min(90, max(-90, center.latitude + latDelta)),
-            longitude: center.longitude + lngDelta
+            latitude: projected.latitude,
+            longitude: projected.longitude
         )
     }
 

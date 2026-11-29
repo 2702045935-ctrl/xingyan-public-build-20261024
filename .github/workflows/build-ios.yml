@@ -81,6 +81,7 @@ jobs:
           python3 tools/verify-video-kernel.py
           python3 tools/verify-music-kernel.py
           python3 tools/verify-tab-background-load.py
+          python3 tools/verify-module-isolation.py
           python3 tools/verify-game-runtime.py
           python3 tools/verify-star-map.py
           python3 tools/verify-browser.py
@@ -371,6 +372,27 @@ jobs:
             -emit-module-path /tmp/XingyanMallCore/XingyanMallCore.swiftmodule \
             -o /tmp/XingyanMallCore/libXingyanMallCore.a \
             Modules/MallModule/MallModule.swift
+          mkdir -p /tmp/XingyanModules
+          for module_spec in \
+            "XingyanPerformanceCore:Modules/PerformanceModule/PerformanceModule.swift" \
+            "XingyanMusicLyricsCore:Modules/MusicLyricsModule/MusicLyricsModule.swift" \
+            "XingyanNearbyCore:Modules/NearbyModule/NearbyModule.swift"
+          do
+            module_name="${module_spec%%:*}"
+            module_source="${module_spec#*:}"
+            xcrun --sdk iphoneos swiftc \
+              -sdk "$SDK" \
+              -target arm64-apple-ios16.0 \
+              -swift-version 5 \
+              -parse-as-library \
+              -O \
+              -emit-module \
+              -emit-library -static \
+              -module-name "$module_name" \
+              -emit-module-path "/tmp/XingyanModules/$module_name.swiftmodule" \
+              -o "/tmp/XingyanModules/lib$module_name.a" \
+              "$module_source"
+          done
           xcrun --sdk iphoneos swiftc \
             -sdk "$SDK" \
             -target arm64-apple-ios16.0 \
@@ -380,11 +402,14 @@ jobs:
             -whole-module-optimization \
             -F "$SDK/System/Library/Frameworks" \
             -F WebRTCKit/WebRTC.xcframework/ios-arm64 \
-            -I /tmp/XingyanMallCore \
-            -L /tmp/XingyanMallCore \
+            -I /tmp/XingyanMallCore -I /tmp/XingyanModules \
+            -L /tmp/XingyanMallCore -L /tmp/XingyanModules \
             -o "$APP/CHRIS" \
             Sources/*.swift \
             -lXingyanMallCore \
+            -lXingyanPerformanceCore \
+            -lXingyanMusicLyricsCore \
+            -lXingyanNearbyCore \
             -framework SwiftUI -framework UIKit -framework Foundation \
             -framework LocalAuthentication -framework AVFoundation \
             -framework WebRTC \

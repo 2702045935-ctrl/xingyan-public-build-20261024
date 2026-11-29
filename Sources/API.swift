@@ -4,6 +4,7 @@ import SwiftUI
 import AVFoundation
 import CryptoKit
 import Security
+import XingyanNearbyCore
 
 private enum APICatalogCache {
     static func load<T: Decodable>(_ type: T.Type, key: String) -> [T] {
@@ -502,11 +503,7 @@ struct NearbyPerson: Decodable, Identifiable, Hashable {
 
     var distanceText: String {
         guard let km = km else { return "" }
-        if km < 1 {
-            let m = max(100, Int(ceil(km * 1000 / 100)) * 100)
-            return "\(m)米以内"
-        }
-        return String(format: "%.1f公里以内", km)
+        return NearbyGeoCore.approximateDistance(km, language: Lang.code)
     }
     var timeText: String {
         guard let m = minutes else { return "" }

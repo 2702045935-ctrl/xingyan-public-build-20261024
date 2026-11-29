@@ -3,6 +3,7 @@ import Foundation
 import AVFoundation
 import UniformTypeIdentifiers
 import UIKit
+import XingyanMusicLyricsCore
 
 struct MusicTrack: Codable, Identifiable, Hashable {
     var id: String
@@ -282,26 +283,13 @@ private struct KaraokeLyricText: View {
     }
 }
 
-private final class MusicLyricBox: NSObject {
-    let lines: [MusicLyricLine]
-    init(_ lines: [MusicLyricLine]) { self.lines = lines }
-}
-
 private final class MusicLyricsCache {
     static let shared = MusicLyricsCache()
-    private let cache: NSCache<NSString, MusicLyricBox> = {
-        let value = NSCache<NSString, MusicLyricBox>()
-        value.countLimit = 24
-        return value
-    }()
 
     func lines(id: String, raw: String, duration: Double) -> [MusicLyricLine] {
-        let durationBucket = Int(max(0, duration).rounded())
-        let key = "\(id)|\(durationBucket)|\(raw.count)|\(raw.hashValue)" as NSString
-        if let hit = cache.object(forKey: key) { return hit.lines }
-        let parsed = MusicLyrics.parse(raw, duration: duration)
-        cache.setObject(MusicLyricBox(parsed), forKey: key)
-        return parsed
+        LyricCacheCore.shared.lines(id: id, raw: raw, duration: duration).map {
+            MusicLyricLine(id: $0.id, time: $0.time, text: $0.text)
+        }
     }
 }
 
@@ -446,46 +434,8 @@ private struct MusicPulseBars: View {
 enum MusicLyrics {
 
     static func parse(_ raw: String, duration: Double) -> [MusicLyricLine] {
-        let text = raw.replacingOccurrences(of: "\r\n", with: "\n")
-            .replacingOccurrences(of: "\r", with: "\n")
-        let rows = text.split(separator: "\n", omittingEmptySubsequences: false)
-            .map { String($0).trimmingCharacters(in: .whitespaces) }
-        guard !rows.isEmpty else { return [] }
-
-        if let re = try? NSRegularExpression(pattern: "\\[(\\d{1,2}):(\\d{1,2})(?:[.:](\\d{1,3}))?\\]") {
-            var out: [MusicLyricLine] = []
-            for r in rows {
-                let ns = r as NSString
-                let ms = re.matches(in: r, options: [], range: NSRange(location: 0, length: ns.length))
-                var stamp: Double? = nil
-                for m in ms {
-                    let mm = Double(ns.substring(with: m.range(at: 1))) ?? 0
-                    let ss = Double(ns.substring(with: m.range(at: 2))) ?? 0
-                    var frac = 0.0
-                    if m.range(at: 3).location != NSNotFound {
-                        let raw3 = ns.substring(with: m.range(at: 3))
-                        frac = (Double(raw3) ?? 0) / pow(10, Double(max(1, raw3.count)))
-                    }
-                    if stamp == nil { stamp = mm * 60 + ss + frac }
-                }
-                guard let t0 = stamp else { continue }
-                let last = ms.last
-                let body = (last == nil ? ns as String
-                            : ns.substring(from: (last!.range.location + last!.range.length)))
-                    .trimmingCharacters(in: .whitespaces)
-                if body.isEmpty { continue }
-                out.append(MusicLyricLine(id: out.count, time: t0, text: body))
-            }
-            if !out.isEmpty { return out.sorted { $0.time < $1.time } }
-        }
-
-        let plain = rows.filter { !$0.isEmpty && !$0.hasPrefix("[") }
-        guard !plain.isEmpty else { return [] }
-        let span = duration > 1 ? duration : Double(plain.count) * 4
-        let lead = span * 0.08
-        let step = (span - lead) / Double(plain.count)
-        return plain.enumerated().map { i, s in
-            MusicLyricLine(id: i, time: lead + step * Double(i), text: s)
+        LyricParser.parse(raw, duration: duration).map {
+            MusicLyricLine(id: $0.id, time: $0.time, text: $0.text)
         }
     }
 
