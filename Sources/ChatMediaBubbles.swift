@@ -469,6 +469,8 @@ struct VideoPlayerSheet: View {
             player?.pause()
             player = nil
         }
+        .statusBarHidden(true)
+        .persistentSystemOverlays(.hidden)
         .sheet(isPresented: $showForward) {
             VideoForwardPicker(link: url.absoluteString, videoContent: forwardContent)
                 .environmentObject(app)

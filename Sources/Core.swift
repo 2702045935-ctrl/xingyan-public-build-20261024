@@ -2778,6 +2778,7 @@ struct ZoomableRemoteImage: View {
     @State private var offset: CGSize = .zero
     @State private var baseOffset: CGSize = .zero
     @State private var dragStart: CGSize = .zero
+    @State private var originalImage: UIImage?
 
     private var magnify: some Gesture {
         MagnificationGesture()
@@ -2818,7 +2819,15 @@ struct ZoomableRemoteImage: View {
 
     var body: some View {
         GeometryReader { geo in
-            RemoteImage(path: path, mode: .fill)
+            ZStack {
+                if let originalImage {
+                    Image(uiImage: originalImage)
+                        .resizable()
+                        .scaledToFit()
+                } else {
+                    RemoteImage(path: path, mode: .fit, maxSide: 2048)
+                }
+            }
                 .frame(width: geo.size.width, height: geo.size.height)
                 .scaleEffect(scale)
                 .offset(offset)
@@ -2832,6 +2841,22 @@ struct ZoomableRemoteImage: View {
         .onChange(of: scale) { s in
             if s <= 1.02 { dragStart = .zero; baseOffset = .zero }
             else { dragStart = baseOffset }
+        }
+        .task(id: path) {
+            originalImage = nil
+            let data = await Task.detached(priority: .userInitiated) {
+                if let local = LocalStore.read(path), !local.isEmpty {
+                    return local
+                }
+                guard let url = API.shared.assetURL(path) else { return nil }
+                return try? await API.shared.imageData(url)
+            }.value
+            guard !Task.isCancelled, let data else { return }
+            let decoded = await Task.detached(priority: .userInitiated) {
+                UIImage(data: data)
+            }.value
+            guard !Task.isCancelled, let decoded else { return }
+            originalImage = decoded
         }
     }
 }
@@ -2879,7 +2904,7 @@ struct PhotoPager: View {
                 ForEach(paths.indices, id: \.self) { i in
                     ZStack {
                         Color.black
-                        if abs(i - index) <= 1 {
+                        if i == index {
                             ZoomableRemoteImage(path: paths[i])
                         }
                     }
@@ -2930,7 +2955,8 @@ struct PhotoPager: View {
             onIndexChange?(value)
         }
         .onDisappear { hideChromeTask?.cancel() }
-        .statusBarHidden(showActions && !chromeVisible)
+        .statusBarHidden(true)
+        .persistentSystemOverlays(.hidden)
 
         .sheet(isPresented: $showForward) {
             if let p = currentPath {
@@ -3050,13 +3076,11 @@ struct PhotoPager: View {
         guard i >= 0, i < paths.count else { return }
         let path = paths[i]
         Task {
-            var image: UIImage? = ImageStore.shared.get(path)
-            if image == nil, let url = API.shared.assetURL(path) {
-                if let data = try? await API.shared.imageData(url) {
-                    image = RemoteImage.downsampled(data, maxSide: 1600)
-                }
+            var data = LocalStore.read(path)
+            if data == nil, let url = API.shared.assetURL(path) {
+                data = try? await API.shared.imageData(url)
             }
-            guard let img = image else { return }
+            guard let data, let img = UIImage(data: data) else { return }
             UIImageWriteToSavedPhotosAlbum(img, nil, nil, nil)
             saved = true
             try? await Task.sleep(nanoseconds: 2_000_000_000)
