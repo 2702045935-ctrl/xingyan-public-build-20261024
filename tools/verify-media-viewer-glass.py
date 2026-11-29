@@ -54,10 +54,23 @@ require(
     "@State private var chromeVisible = false" in CORE
     and "chromeVisible = false\n            onChromeVisibilityChange?(false)" in CORE
     and ".tabViewStyle(.page(indexDisplayMode: .never))\n            .ignoresSafeArea()" in CORE
-    and "RemoteImage(path: path, mode: .fill)" in CORE
+    and "if let originalImage {\n                    Image(uiImage: originalImage)" in CORE
+    and "RemoteImage(path: path, mode: .fit, maxSide: 2048)" in CORE
+    and ".task(id: path)" in CORE
+    and "LocalStore.read(path)" in CORE
+    and "UIImage(data: data)" in CORE
+    and "if i == index {\n                            ZoomableRemoteImage(path: paths[i])" in CORE
     and "ZoomableRemoteImage(path: paths[i], onDoubleTap:" not in CORE
-    and "private func toggleChrome()" in CORE,
-    "the full-screen image viewer must start immersive, fill the screen, and reveal controls only on tap",
+    and "private func toggleChrome()" in CORE
+    and ".statusBarHidden(true)" in CORE
+    and ".persistentSystemOverlays(.hidden)" in CORE
+    and "guard let data, let img = UIImage(data: data) else { return }" in CORE,
+    "the full-screen image viewer must fill the screen and replace the preview with original pixels",
+)
+require(
+    ".statusBarHidden(true)" in VIDEO
+    and ".persistentSystemOverlays(.hidden)" in VIDEO,
+    "the video viewer must use the complete phone screen without system chrome",
 )
 require(
     "GlassBackground(" not in COMPOSER
