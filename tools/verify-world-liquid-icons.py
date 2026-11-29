@@ -22,14 +22,21 @@ require(
     "world page icons must use the native interactive liquid-glass surface",
 )
 require(
-    "tint.opacity(scheme == .dark ? 0.36 : 0.17)" in WORLD
-    and "tint.opacity(scheme == .dark ? 0.20 : 0.08)" in WORLD,
-    "category color must remain a restrained transparent tint",
+    "RemoteImage(path: preview, mode: .fill, maxSide: 180)" in WORLD
+    and "musicPlayer.current?.cover" in WORLD
+    and "musicLibrary.recents.first?.cover" in WORLD
+    and "$0.isGame && !($0.cover ?? \"\").isEmpty" in WORLD
+    and "next[.live] = room.cover" in WORLD
+    and "next[.news] = news.cover" in WORLD
+    and "nextText[.music] = track.title + \" · \" + track.artistText" in WORLD
+    and "mall.products.first(where:" in WORLD,
+    "world glass icons must reveal real content from each destination",
 )
 require(
-    "StarWorldLiquidIcon(symbol: item.symbol, tint: item.tint)" in WORLD
+    "preview: previewPath(item)" in WORLD
+    and "shape.fill(\n                    C.controlSurface" in WORLD
     and ".background(\n                        item.tint," not in WORLD,
-    "every content and tool row must replace the opaque icon tile",
+    "world rows must keep the native glass base and remove the opaque icon tile",
 )
 require(
     "python3 tools/verify-world-liquid-icons.py" in WORKFLOW,

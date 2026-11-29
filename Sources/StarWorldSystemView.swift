@@ -3,18 +3,30 @@ import SwiftUI
 private struct StarWorldLiquidIcon: View {
     let symbol: String
     let tint: Color
+    let preview: String
+    var playing = false
+    var badge = ""
+    var size: CGFloat = 30
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: 7.5, style: .continuous)
+        RoundedRectangle(cornerRadius: size * 0.25, style: .continuous)
     }
 
     var body: some View {
         ZStack {
+            if !preview.isEmpty {
+                RemoteImage(path: preview, mode: .fill, maxSide: 180)
+                    .frame(width: size, height: size)
+                    .clipShape(shape)
+            }
+
             if reduceTransparency {
-                shape.fill(C.controlSurface)
+                shape.fill(
+                    C.controlSurface.opacity(preview.isEmpty ? 1 : 0.28)
+                )
             } else {
                 NativeMediaGlassSurface(
                     shape: AnyShape(shape),
@@ -23,55 +35,54 @@ private struct StarWorldLiquidIcon: View {
                 )
             }
 
-            shape.fill(
-                LinearGradient(
-                    colors: [
-                        tint.opacity(scheme == .dark ? 0.36 : 0.17),
-                        tint.opacity(scheme == .dark ? 0.20 : 0.08)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
+            shape.strokeBorder(
+                Color.primary.opacity(scheme == .dark ? 0.18 : 0.08),
+                lineWidth: 0.55
             )
 
-            shape.fill(
-                LinearGradient(
-                    stops: [
-                        .init(color: Color.white.opacity(0.44), location: 0),
-                        .init(color: Color.white.opacity(0.08), location: 0.42),
-                        .init(color: Color.clear, location: 0.72)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            )
+            if preview.isEmpty {
+                Image(systemName: symbol)
+                    .font(.system(size: size * 0.52, weight: .semibold))
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(scheme == .dark ? Color.white : tint)
+                    .shadow(
+                        color: scheme == .dark
+                            ? tint.opacity(0.58)
+                            : Color.white.opacity(0.62),
+                        radius: scheme == .dark ? 3.5 : 1.5,
+                        y: 0.8
+                    )
+            }
 
-            shape.stroke(
-                LinearGradient(
-                    colors: [
-                        Color.white.opacity(scheme == .dark ? 0.50 : 0.74),
-                        tint.opacity(0.26),
-                        Color.black.opacity(scheme == .dark ? 0.24 : 0.08)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ),
-                lineWidth: 0.7
-            )
-
-            Image(systemName: symbol)
-                .font(.system(size: 15.5, weight: .semibold))
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(scheme == .dark ? Color.white : tint)
-                .shadow(
-                    color: scheme == .dark
-                        ? tint.opacity(0.58)
-                        : Color.white.opacity(0.62),
-                    radius: scheme == .dark ? 3.5 : 1.5,
-                    y: 0.8
-                )
+            if playing {
+                HStack(spacing: 1.3) {
+                    ForEach(0..<3, id: \.self) { index in
+                        Capsule()
+                            .fill(Color.white)
+                            .frame(
+                                width: 1.5,
+                                height: index == 1 ? 8 : (index == 0 ? 5 : 4)
+                            )
+                    }
+                }
+                .padding(.horizontal, 3.2)
+                .padding(.vertical, 2)
+                .background(.black.opacity(0.34), in: Capsule())
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                .padding(size * 0.07)
+            } else if !badge.isEmpty {
+                Text(badge)
+                    .font(.system(size: size * 0.25, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 2.6)
+                    .frame(minHeight: size * 0.31)
+                    .background(.black.opacity(0.38), in: Capsule())
+                    .frame(maxWidth: .infinity, maxHeight: .infinity,
+                           alignment: .bottomTrailing)
+                    .padding(size * 0.05)
+            }
         }
-        .frame(width: 30, height: 30)
+        .frame(width: size, height: size)
         .shadow(
             color: Color.black.opacity(scheme == .dark ? 0.24 : 0.07),
             radius: 4,
@@ -171,7 +182,14 @@ struct StarWorldSystemView: View {
 
     @EnvironmentObject private var app: AppState
     @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var musicPlayer = MusicPlayer.shared
+    @ObservedObject private var musicLibrary = MusicLibrary.shared
+    @ObservedObject private var mall = DDStore.shared
     @State private var scanPresented = false
+    @State private var remotePreview: [StarWorldRoute: String] = [:]
+    @State private var previewText: [StarWorldRoute: String] = [:]
+    @State private var bottleTotal = 0
+    @State private var loadingPreviews = false
 
     private let content: [StarWorldRoute] = [
         .channels, .live, .games, .music, .look, .shop
@@ -252,6 +270,9 @@ struct StarWorldSystemView: View {
             }
         }
         .tint(OrbitTheme.jadeDeep)
+        .task {
+            await loadPreviews()
+        }
     }
 
     private func sectionHeader(_ title: String) -> some View {
@@ -265,20 +286,18 @@ struct StarWorldSystemView: View {
     private var momentsRow: some View {
         NavigationLink(value: StarWorldRoute.moments) {
             HStack(spacing: 12) {
-                Avatar(
-                    path: app.me?.avatarPath ?? "",
-                    size: 36,
-                    radius: 18,
-                    circle: true
+                StarWorldLiquidIcon(
+                    symbol: StarWorldRoute.moments.symbol,
+                    tint: StarWorldRoute.moments.tint,
+                    preview: latestMomentImage,
+                    size: 36
                 )
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(Tr("生活圈"))
                         .font(pf(16))
                         .foregroundStyle(C.label)
-                    Text(app.moments.isEmpty
-                         ? Tr("记录此刻，也看看朋友的日常")
-                         : Tr("朋友刚刚更新了动态"))
+                    Text(momentSummary)
                         .font(pf(12.5))
                         .foregroundStyle(C.subLabel)
                         .lineLimit(1)
@@ -293,13 +312,21 @@ struct StarWorldSystemView: View {
     private func worldRow(_ item: StarWorldRoute) -> some View {
         NavigationLink(value: item) {
             HStack(spacing: 12) {
-                StarWorldLiquidIcon(symbol: item.symbol, tint: item.tint)
+                StarWorldLiquidIcon(
+                    symbol: item.symbol,
+                    tint: item.tint,
+                    preview: previewPath(item),
+                    playing: item == .music && musicPlayer.playing,
+                    badge: item == .bottle && bottleTotal > 0
+                        ? (bottleTotal > 99 ? "99+" : "\(bottleTotal)")
+                        : ""
+                )
 
                 VStack(alignment: .leading, spacing: 1) {
                     Text(item.title)
                         .font(pf(16))
                         .foregroundStyle(C.label)
-                    Text(item.subtitle)
+                    Text(previewSubtitle(item))
                         .font(pf(11.5))
                         .foregroundStyle(C.subLabel)
                 }
@@ -308,6 +335,199 @@ struct StarWorldSystemView: View {
             }
             .contentShape(Rectangle())
         }
+    }
+
+    private var momentSummary: String {
+        guard let moment = app.moments.first else {
+            return Tr("记录此刻，也看看朋友的日常")
+        }
+        let text = (moment.content ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        if !text.isEmpty {
+            return String(text.prefix(28))
+        }
+        if moment.video != nil {
+            return Tr("朋友刚刚分享了一段视频")
+        }
+        if !latestMomentImage.isEmpty {
+            return Tr("朋友刚刚更新了照片")
+        }
+        return Tr("朋友刚刚更新了动态")
+    }
+
+    private func previewSubtitle(_ item: StarWorldRoute) -> String {
+        if item == .music {
+            if let track = musicPlayer.current {
+                return track.title + " · " + track.artistText
+            }
+            if let recent = musicLibrary.recents.first {
+                return recent.title + " · " + (recent.artist ?? Tr("最近播放"))
+            }
+        }
+        if item == .shop,
+           let product = mall.products.first(where: {
+               !($0.img ?? "").isEmpty
+           }) {
+            return product.title
+        }
+        let text = (previewText[item] ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.isEmpty ? item.subtitle : text
+    }
+
+    private func previewPath(_ item: StarWorldRoute) -> String {
+        switch item {
+        case .moments:
+            return latestMomentImage
+        case .channels:
+            return latestVideoImage.isEmpty
+                ? (remotePreview[.channels] ?? "")
+                : latestVideoImage
+        case .music:
+            return musicPlayer.current?.cover
+                ?? musicLibrary.recents.first?.cover
+                ?? (remotePreview[.music] ?? "")
+        case .shop:
+            return mall.products.first(where: {
+                !($0.img ?? "").isEmpty
+            })?.img
+                ?? mall.banners.first
+                ?? (remotePreview[.shop] ?? "")
+        case .games, .live, .look, .nearby, .miniApps, .search, .news:
+            return remotePreview[item] ?? ""
+        case .bottle:
+            return remotePreview[.bottle] ?? ""
+        }
+    }
+
+    private var latestMomentImage: String {
+        for moment in app.moments {
+            if let image = moment.images?.first, !image.isEmpty {
+                return image
+            }
+            if let cover = moment.videoCover, !cover.isEmpty {
+                return cover
+            }
+        }
+        return ""
+    }
+
+    private var latestVideoImage: String {
+        for moment in app.moments where !(moment.video ?? "").isEmpty {
+            if let cover = moment.videoCover, !cover.isEmpty {
+                return cover
+            }
+        }
+        return ""
+    }
+
+    private func loadPreviews() async {
+        guard !loadingPreviews else { return }
+        loadingPreviews = true
+        defer { loadingPreviews = false }
+
+        if app.moments.isEmpty {
+            await app.loadMoments()
+        }
+
+        async let liveRequest = API.shared.liveRooms()
+        async let lookRequest = API.shared.lookAround()
+        async let newsRequest = API.shared.news(source: "qq", limit: 4, offset: 0)
+        async let nearbyRequest = API.shared.nearby(lat: nil, lng: nil)
+        async let appsRequest = API.shared.miniApps()
+        async let musicRequest = API.shared.musicTracks()
+        async let bottleRequest = API.shared.bottleCount()
+
+        let liveRooms = (try? await liveRequest) ?? []
+        let look = try? await lookRequest
+        let newsFeed = try? await newsRequest
+        let nearby = try? await nearbyRequest
+        let apps = await appsRequest
+        let tracks = await musicRequest
+        let bottles = await bottleRequest
+
+        var next: [StarWorldRoute: String] = [:]
+        var nextText: [StarWorldRoute: String] = [:]
+        next[.moments] = latestMomentImage
+        next[.channels] = latestVideoImage
+
+        if let cover = look?.videos?.first(where: {
+            !($0.cover ?? "").isEmpty
+        })?.cover ?? look?.hot?.first(where: {
+            !($0.cover ?? "").isEmpty
+        })?.cover {
+            next[.channels] = next[.channels] ?? cover
+            next[.look] = cover
+        }
+        if let video = look?.videos?.first(where: {
+            !($0.cover ?? "").isEmpty
+        }) ?? look?.hot?.first(where: {
+            !($0.cover ?? "").isEmpty
+        }) {
+            nextText[.channels] = video.title ?? Tr("短视频与新内容")
+            nextText[.look] = video.title ?? Tr("值得阅读")
+        }
+        if let postImage = look?.moments?.first(where: {
+            !($0.images ?? []).isEmpty
+        })?.images?.first {
+            next[.moments] = next[.moments] ?? postImage
+        }
+
+        if let room = liveRooms.first(where: {
+            !($0.cover ?? "").isEmpty
+        }) {
+            next[.live] = room.cover
+            nextText[.live] = room.title ?? room.hostName
+        }
+        if let game = apps.first(where: {
+            $0.isGame && !($0.cover ?? "").isEmpty
+        }) {
+            next[.games] = game.cover
+            nextText[.games] = game.name
+        }
+        if let appItem = apps.first(where: {
+            !$0.isGame && !($0.cover ?? "").isEmpty
+        }) {
+            next[.miniApps] = appItem.cover
+            nextText[.miniApps] = appItem.name
+        }
+        if let track = tracks.first(where: {
+            !($0.cover ?? "").isEmpty
+        }) {
+            next[.music] = track.cover
+            nextText[.music] = track.title + " · " + track.artistText
+        }
+        if let news = newsFeed?.items.first(where: {
+            !$0.cover.isEmpty
+        }) {
+            next[.news] = news.cover
+            next[.search] = news.cover
+            nextText[.news] = news.title
+            nextText[.search] = news.title
+        }
+        if let person = nearby?.people.first(where: {
+            !($0.avatar ?? "").isEmpty
+        }) {
+            next[.nearby] = person.avatar
+            nextText[.nearby] = person.name + " · " + person.distanceText
+        }
+        if let product = mall.products.first(where: {
+            !($0.img ?? "").isEmpty
+        }), let image = product.img {
+            next[.shop] = image
+        } else if let banner = mall.banners.first {
+            next[.shop] = banner
+        }
+
+        bottleTotal = bottles
+        if bottles > 0 {
+            nextText[.bottle] = bottles > 99
+                ? Tr("99+ 个星愿瓶正在漂流")
+                : (bottles == 1 ? Tr("1 个星愿瓶正在漂流")
+                   : "\(bottles) " + Tr("个星愿瓶正在漂流"))
+        }
+        remotePreview = next
+        previewText = nextText
     }
 
     @ViewBuilder
