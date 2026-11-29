@@ -12,7 +12,7 @@ private enum ChatListVisual {
     static let avatarGap: CGFloat = 12
     static let dividerLeading: CGFloat = 77
 
-    static let ink = Color.dyn(0x171A18, 0xFFFFFF)
+    static let ink = Color.dyn(0x1B1E1C, 0xF2F2F4)
     static let iconInk = Color.dyn(0x35403A, 0xAEAEB2)
     static let utilityIconInk = Color.dyn(0x7A837D, 0x8E8E93)
     static let previewInk = Color.dyn(0xA3A8A4, 0x9C9CA1)
@@ -1735,8 +1735,8 @@ struct ChatsView: View {
         ZStack {
             HStack(spacing: 7) {
                 Text(navTitle)
-                    .font(pf(17, .semibold))
-                    .foregroundStyle(C.label)
+                    .font(pf(17, .medium))
+                    .foregroundStyle(ChatListVisual.ink)
                     .accessibilityLabel(navTitle)
 
                 if chatFilter != .all {
@@ -2941,7 +2941,7 @@ struct ChatsView: View {
         let isDark = chatsIsDark
         let titleColor: UIColor = chat.showsOfficialMark
             ? UIColor(hex: isDark ? 0x42C693 : 0x137D5B)
-            : UIColor(hex: isDark ? 0xFFFFFF : 0x171A18)
+            : UIColor(hex: isDark ? 0xF2F2F4 : 0x1B1E1C)
         let previewColor = UIColor(hex: isDark ? 0x9C9CA1 : 0xA3A8A4)
         let memberColor = nativePeerColor(chat.memberColor)
         let rowBg = isDark ? UIColor(C.chatRowBg) : UIColor(hex: 0xFAFBF9)

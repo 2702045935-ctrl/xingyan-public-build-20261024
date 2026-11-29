@@ -12,8 +12,9 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "Text(navTitle)\n                    .font(pf(17, .semibold))" in CHATS,
-    "the chat top title must use the compact 17pt semibold navigation title",
+    "Text(navTitle)\n                    .font(pf(17, .medium))" in CHATS
+    and ".foregroundStyle(ChatListVisual.ink)" in CHATS,
+    "the chat top title must use the softened 17pt medium navigation title",
 )
 require(
     "Text(chatTopTitle)\n                    .font(pf(22, .bold))" not in CHATS,

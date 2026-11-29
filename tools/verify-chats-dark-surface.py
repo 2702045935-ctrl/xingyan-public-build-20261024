@@ -78,15 +78,15 @@ require(
     and "static let conversationPreviewInk = Color.dyn(0xA3A8A4, 0x9C9CA1)" in CHATS
     and "static let timeInk = Color.dyn(0xC7CAC7, 0x737379)" in CHATS
     and "let titleColor: UIColor = chat.showsOfficialMark" in CHATS
-    and "UIColor(hex: isDark ? 0xFFFFFF : 0x171A18)" in CHATS,
+    and "UIColor(hex: isDark ? 0xF2F2F4 : 0x1B1E1C)" in CHATS,
     "chat-list title, preview and time must use the Apple Messages hierarchy",
 )
 require(
-    0xFFFFFF > 0x9C9CA1 > 0x737379 > 0,
+    0xF2F2F4 > 0x9C9CA1 > 0x737379 > 0,
     "dark title, preview and time must remain strictly ordered with time weakest",
 )
 require(
-    0x171A18 < 0xA3A8A4 < 0xC7CAC7,
+    0x1B1E1C < 0xA3A8A4 < 0xC7CAC7,
     "light title, preview and time must remain strictly ordered with time weakest",
 )
 require(
