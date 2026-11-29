@@ -45,7 +45,10 @@ enum AlbumScan {
     private static func vision(_ cg: CGImage, _ o: CGImagePropertyOrientation) -> String? {
         let req = VNDetectBarcodesRequest()
 
-        req.symbologies = [.qr, .code128, .code39, .code93, .ean13, .ean8, .upce, .itf14, .pdf417, .aztec, .dataMatrix]
+        req.symbologies = [
+            .qr, .code128, .code39, .code93, .ean13, .ean8,
+            .upce, .itf14, .i2of5, .pdf417, .aztec, .dataMatrix
+        ]
         let handler = VNImageRequestHandler(cgImage: cg, orientation: o, options: [:])
         guard (try? handler.perform([req])) != nil else { return nil }
         return (req.results ?? []).compactMap({ $0.payloadStringValue }).first(where: { !$0.isEmpty })
@@ -91,6 +94,13 @@ func handleScanned(_ text: String, app: AppState) {
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 400_000_000)
             app.nearbyDropInvite = invite
+        }
+        return
+    }
+
+    if let serviceURL = scannedServiceURL(t) {
+        presentAfterScanner {
+            openScannedServiceURL(serviceURL, app: app)
         }
         return
     }
@@ -159,22 +169,30 @@ func handleScanned(_ text: String, app: AppState) {
     // Match WeChat's routing: a normal web address must not be mistaken for
     // an account, group invite, or login code merely because of its query.
     if let link = scannedWebLink(t) {
-        presentAfterScanner {
-            app.scanWebURL = link
+        if let url = URL(string: link), ExternalLinkRouter.prefersSystem(url) {
+            presentAfterScanner {
+                openScannedServiceURL(url, app: app)
+            }
+        } else {
+            presentAfterScanner {
+                app.scanWebURL = link
+            }
         }
         return
     }
 
     if !t.contains(" "), t.contains("."), t.count >= 6, t.count <= 40,
        t.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "." || $0 == "_" || $0 == "-" }) {
-        openScannedCard(t, app: app)
+        presentAfterScanner {
+            app.scanTextResult = t
+        }
         return
     }
 
-    var loginCode = t
-    if !(loginCode.count == 6 && loginCode.allSatisfy({ $0.isNumber })),
-       lower.contains("pair"), let r = t.range(of: "code=") {
-        loginCode = String(t[r.upperBound...].prefix(6)).filter { $0.isNumber }
+    var loginCode = ""
+    if lower.contains("pair"), let r = t.range(of: "code=") {
+        loginCode = String(t[r.upperBound...].prefix(6))
+            .filter { $0.isNumber }
     }
     if loginCode.count == 6, loginCode.allSatisfy({ $0.isNumber }) {
 
@@ -185,19 +203,39 @@ func handleScanned(_ text: String, app: AppState) {
         return
     }
 
-    if t.count >= 3, t.count <= 24, !t.contains(" ") {
-        Task {
-            do {
-                try await API.shared.addFriend(username: t)
-                app.show("已向 \(t) 发送好友请求")
-            } catch {
-                app.show(Tr("扫到：") + t)
-            }
-        }
-        return
-    }
     presentAfterScanner {
         app.scanTextResult = t
+    }
+}
+
+private let scannedServiceBlockedSchemes: Set<String> = [
+    "data", "file", "http", "https", "javascript", "luchat", "xingyan"
+]
+
+private func scannedServiceURL(_ raw: String) -> URL? {
+    let text = raw
+        .replacingOccurrences(of: "\\/", with: "/")
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+    guard let url = URL(string: text),
+          let scheme = url.scheme?.lowercased(),
+          scheme.range(
+              of: #"^[a-z][a-z0-9+.-]{1,31}$"#,
+              options: .regularExpression
+          ) != nil,
+          !scannedServiceBlockedSchemes.contains(scheme) else {
+        return nil
+    }
+    return url
+}
+
+@MainActor
+private func openScannedServiceURL(_ url: URL, app: AppState) {
+    UIApplication.shared.open(url, options: [:]) { opened in
+        guard !opened else { return }
+        DispatchQueue.main.async {
+            app.show(Tr("没有找到可打开这个服务码的 App，已保留原始内容"))
+            app.scanTextResult = url.absoluteString
+        }
     }
 }
 
@@ -273,6 +311,23 @@ struct ScannedTextResultView: View {
 
     let text: String
 
+    private var webURL: URL? {
+        guard let raw = scannedWebLink(text),
+              let url = URL(string: raw) else { return nil }
+        return url
+    }
+
+    private var actionableURL: URL? {
+        if let webURL { return webURL }
+        let raw = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let url = URL(string: raw),
+              let scheme = url.scheme?.lowercased(),
+              !["file", "javascript", "data"].contains(scheme) else {
+            return nil
+        }
+        return url
+    }
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
@@ -293,25 +348,33 @@ struct ScannedTextResultView: View {
                         Text(Tr("复制"))
                             .font(pf(15, .medium))
                             .foregroundColor(C.label)
-                            .frame(maxWidth: .infinity)
+                            .frame(maxWidth: actionableURL == nil
+                                   ? CGFloat.infinity : nil)
+                            .frame(minWidth: actionableURL == nil ? nil : 120)
                             .frame(height: 46)
                             .background(C.cardBg)
                             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                     }
                     .buttonStyle(.plain)
 
-                    Button {
-                        showBrowser = true
-                    } label: {
-                        Text(Tr("浏览器打开"))
-                            .font(pf(15, .medium))
-                            .foregroundColor(.white)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 46)
-                            .background(C.green)
-                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    if let target = actionableURL {
+                        Button {
+                            if webURL != nil {
+                                showBrowser = true
+                            } else {
+                                UIApplication.shared.open(target)
+                            }
+                        } label: {
+                            Text(webURL != nil ? Tr("浏览器打开") : Tr("打开"))
+                                .font(pf(15, .medium))
+                                .foregroundColor(.white)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 46)
+                                .background(C.green)
+                                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
                 }
                 .padding(12)
                 .background(C.pageBg)
@@ -709,7 +772,7 @@ private struct NativeQRScanner: UIViewControllerRepresentable {
             recognizedDataTypes: [
                 .barcode(symbologies: [.qr, .ean13, .ean8, .upce,
                                        .code128, .code39, .code93, .itf14,
-                                       .pdf417, .aztec, .dataMatrix])
+                                       .i2of5, .pdf417, .aztec, .dataMatrix])
             ],
             qualityLevel: .balanced,
             recognizesMultipleItems: true,
@@ -901,8 +964,11 @@ private struct CameraPreview: UIViewRepresentable {
             }
             session.addOutput(output)
             output.setMetadataObjectsDelegate(self, queue: DispatchQueue.main)
-            output.metadataObjectTypes = [.qr, .ean13, .ean8, .upce, .code128, .code39, .code93,
-                                          .itf14, .pdf417, .aztec, .dataMatrix]
+            output.metadataObjectTypes = [
+                .qr, .ean13, .ean8, .upce, .code128, .code39, .code93,
+                .itf14, .interleaved2of5, .codabar,
+                .pdf417, .aztec, .dataMatrix
+            ]
             session.commitConfiguration()
             configured = true
             return true

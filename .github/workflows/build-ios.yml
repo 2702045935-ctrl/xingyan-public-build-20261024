@@ -83,6 +83,7 @@ jobs:
           python3 tools/verify-game-runtime.py
           python3 tools/verify-star-map.py
           python3 tools/verify-browser.py
+          python3 tools/verify-scan-service-links.py
           python3 tools/verify-feature-manifest.py
           python3 tools/verify-discover-map-entry.py
           python3 tools/verify-world-liquid-icons.py
