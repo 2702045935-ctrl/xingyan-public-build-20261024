@@ -35,16 +35,16 @@ private struct StarWorldLiquidIcon: View {
                     .onChange(of: spinning) { _ in updateDiskMotion() }
             }
 
-            if reduceTransparency {
-                shape.fill(
-                    C.controlSurface.opacity(preview.isEmpty ? 1 : 0.28)
-                )
-            } else {
-                NativeMediaGlassSurface(
-                    shape: shape,
-                    interactive: true,
-                    showsEdge: false
-                )
+            if preview.isEmpty {
+                if reduceTransparency {
+                    shape.fill(C.controlSurface)
+                } else {
+                    NativeMediaGlassSurface(
+                        shape: shape,
+                        interactive: true,
+                        showsEdge: false
+                    )
+                }
             }
 
             if circular {

@@ -37,6 +37,10 @@ require(
     and "if musicPlayer.playing" in WORLD
     and "showingMusicPlayer = true" in WORLD
     and "ListenView(onLeave:" in WORLD
+    and "if preview.isEmpty {\n                if reduceTransparency" in WORLD
+    and "shape.fill(C.controlSurface)" in WORLD
+    and "NativeMediaGlassSurface(\n                        shape: shape," in WORLD
+    and "C.controlSurface.opacity(preview.isEmpty ? 1 : 0.28)" not in WORLD
     and "$0.isGame && !($0.cover ?? \"\").isEmpty" in WORLD
     and "next[.live] = room.cover" in WORLD
     and "next[.news] = news.cover" in WORLD
@@ -46,9 +50,12 @@ require(
 )
 require(
     "preview: previewPath(item)" in WORLD
-    and "shape.fill(\n                    C.controlSurface" in WORLD
+    and "if preview.isEmpty {\n                if reduceTransparency" in WORLD
+    and "shape.fill(C.controlSurface)" in WORLD
+    and "NativeMediaGlassSurface(\n                        shape: shape," in WORLD
+    and "C.controlSurface.opacity(preview.isEmpty ? 1 : 0.28)" not in WORLD
     and ".background(\n                        item.tint," not in WORLD,
-    "world rows must keep the native glass base and remove the opaque icon tile",
+    "world rows must keep native glass for empty icons and leave previews unobscured",
 )
 require(
     "python3 tools/verify-world-liquid-icons.py" in WORKFLOW,

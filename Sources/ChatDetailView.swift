@@ -1316,6 +1316,7 @@ struct ChatDetailView: View {
     @State private var sendingFileName = ""
     @State private var sendingFileBytes = 0
     @State private var sendingFileProgress: Double? = nil
+    @State private var sendingFileTransfer = FileTransferState()
     @State private var voiceMode = false
     @ObservedObject private var voicePlayer = VoicePlayer.shared
     @State private var pendingVoiceURL: URL?
@@ -3179,7 +3180,7 @@ struct ChatDetailView: View {
         case .sendingVideo:
             return "sending-video:\(sendProgress):\(sendingPreviews.count):\(sendingPreview != nil):\(sendingVideoURL?.lastPathComponent ?? "")"
         case .sendingFile:
-            return "sending-file:\(sendingFileName):\(sendingFileBytes):\(sendingFileProgress ?? 0)"
+            return "sending-file:\(sendingFileName):\(sendingFileBytes)"
         case .bottom:
             return "bottom"
         case .spacer:
@@ -3232,9 +3233,7 @@ struct ChatDetailView: View {
         case .sendingFile:
             HStack(spacing: 8) {
                 Spacer(minLength: 0)
-                SendingFileBubble(name: sendingFileName,
-                                  bytes: sendingFileBytes,
-                                  progress: sendingFileProgress ?? 0)
+                SendingFileBubble(transfer: sendingFileTransfer)
             }
             .padding(.horizontal, L.msgPad)
             .padding(.bottom, 12)
@@ -5364,14 +5363,12 @@ struct ChatDetailView: View {
             .padding(.vertical, 3)
             .background {
                 ZStack {
-                    NativeMediaGlassSurface(
-                        shape: AnyShape(composerBarShape),
-                        showsEdge: false
-                    )
+                    NativeComposerFrostedMaterial()
                     .environment(
                         \.colorScheme,
                         composerUsesLightInk ? .dark : .light
                     )
+                    .clipShape(composerBarShape)
 
                     composerBarShape
                         .fill(
@@ -6794,6 +6791,8 @@ struct ChatDetailView: View {
             sendingFileName = name
             sendingFileBytes = sizeBytes
             sendingFileProgress = 0
+            sendingFileTransfer.begin(index: 1)
+            sendingFileTransfer.prepare(name: name, bytes: sizeBytes)
             scrollTick += 1
         } else {
             transfer?.prepare(name: name, bytes: sizeBytes)
@@ -6818,7 +6817,7 @@ struct ChatDetailView: View {
                             transfer.upload(progress: value)
                         } else {
                             guard sendingFileName == name else { return }
-                            sendingFileProgress = value
+                            sendingFileTransfer.upload(progress: value)
                         }
                     }
                 })
@@ -6852,6 +6851,7 @@ struct ChatDetailView: View {
             appendVisibleMessage(try confirmedSentMessage(sent, kind: Tr("文件")))
             transfer?.sent()
             if transfer == nil {
+                sendingFileTransfer.sent()
                 sendingFileProgress = nil
                 sendingFileName = ""
                 sendingFileBytes = 0
@@ -6861,6 +6861,7 @@ struct ChatDetailView: View {
                 (error as? APIError)?.errorDescription ?? ""
             )
             if transfer == nil {
+                sendingFileTransfer.failed(reason)
                 sendingFileName = ""
                 sendingFileBytes = 0
                 sendingFileProgress = nil

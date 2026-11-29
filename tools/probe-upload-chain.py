@@ -28,6 +28,7 @@ def main() -> None:
     parser.add_argument("--prefs", default=str(DEFAULT_PREFS))
     parser.add_argument("--base", default="")
     parser.add_argument("--sizes", default="")
+    parser.add_argument("--video-file", default="")
     args = parser.parse_args()
 
     with Path(args.prefs).open("rb") as file:
@@ -61,29 +62,32 @@ def main() -> None:
         b"xingyan-upload-probe\n"
         + secrets.token_bytes(file_size_mb * 1024 * 1024)
     )
-    with tempfile.TemporaryDirectory(prefix="xingyan-upload-") as td:
-        video_path = Path(td) / "probe.mp4"
-        subprocess.run(
-            [
-                str(FFMPEG),
-                "-y",
-                "-loglevel",
-                "error",
-                "-f",
-                "lavfi",
-                "-i",
-                "testsrc2=s=640x360:d=3:r=30",
-                "-c:v",
-                "libx264",
-                "-pix_fmt",
-                "yuv420p",
-                "-movflags",
-                "+faststart",
-                str(video_path),
-            ],
-            check=True,
-        )
-        video_bytes = video_path.read_bytes()
+    if args.video_file:
+        video_bytes = Path(args.video_file).read_bytes()
+    else:
+        with tempfile.TemporaryDirectory(prefix="xingyan-upload-") as td:
+            video_path = Path(td) / "probe.mp4"
+            subprocess.run(
+                [
+                    str(FFMPEG),
+                    "-y",
+                    "-loglevel",
+                    "error",
+                    "-f",
+                    "lavfi",
+                    "-i",
+                    "testsrc2=s=640x360:d=3:r=30",
+                    "-c:v",
+                    "libx264",
+                    "-pix_fmt",
+                    "yuv420p",
+                    "-movflags",
+                    "+faststart",
+                    str(video_path),
+                ],
+                check=True,
+            )
+            video_bytes = video_path.read_bytes()
 
     cases = [
         ("image_3mp", image_bytes.getvalue(), "image/jpeg"),

@@ -62,6 +62,8 @@ struct ShopLink: Hashable {
 enum ExternalLinkRouter {
     private static let systemHosts = [
         "meituan.com", "meituan.net", "dianping.com", "dpurl.cn",
+        "hellobike.com", "hellobike.cn", "haluo.com", "mobike.com",
+        "didi.cn", "didiglobal.com", "limebike.com",
         "taobao.com", "tmall.com", "tb.cn",
         "jd.com", "jingdong.com",
         "pinduoduo.com", "yangkeduo.com",

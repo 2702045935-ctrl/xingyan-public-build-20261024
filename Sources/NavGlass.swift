@@ -114,6 +114,32 @@ struct NativeFrostedHeaderMaterial: UIViewRepresentable {
 #endif
 
 #if canImport(UIKit)
+/// 聊天输入条专用的系统磨砂层。输入区需要比顶栏更轻的模糊，
+/// 既要让壁纸透出来，又不能把文字和控件压成实色底板。
+struct NativeComposerFrostedMaterial: UIViewRepresentable {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    func makeUIView(context: Context) -> UIVisualEffectView {
+        let view = UIVisualEffectView(effect: effect)
+        view.isUserInteractionEnabled = false
+        return view
+    }
+
+    func updateUIView(_ view: UIVisualEffectView, context: Context) {
+        view.effect = effect
+    }
+
+    private var effect: UIVisualEffect? {
+        guard !reduceTransparency else { return nil }
+        return UIBlurEffect(style: scheme == .dark
+                            ? .systemMaterialDark
+                            : .systemMaterialLight)
+    }
+}
+#endif
+
+#if canImport(UIKit)
 func nativeSystemGlassEffect(interactive: Bool,
                              dark: Bool) -> UIVisualEffect {
     if #available(iOS 26.0, *) {

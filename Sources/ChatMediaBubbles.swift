@@ -765,11 +765,11 @@ struct SendingVideoBubble: View {
 }
 
 struct SendingFileBubble: View {
-    let name: String
-    let bytes: Int
-    let progress: Double
+    @ObservedObject var transfer: FileTransferState
 
-    private var value: Double { min(1, max(0, progress)) }
+    private var name: String { transfer.name }
+    private var bytes: Int { transfer.bytes }
+    private var value: Double { min(1, max(0, transfer.progress)) }
     private var look: (symbol: String, color: Color, badge: String) {
         FileKind.look(name)
     }
