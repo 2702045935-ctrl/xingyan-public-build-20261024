@@ -1,0 +1,123 @@
+{
+  "date": "2026-11-29",
+  "scope": "Isolated temporary two-node server and client process; 10,000 Moment publishes per run with simultaneous long-lived WebSocket connections",
+  "serverCount": 2,
+  "momentAuthors": 10000,
+  "momentConcurrency": 250,
+  "results": [
+    {
+      "longConnections": 10000,
+      "moments": 10000,
+      "createDurationMs": 22025,
+      "deliveryDurationMs": 61,
+      "serverMemoryMb": 282,
+      "missing": 0,
+      "duplicates": 0,
+      "extra": 0,
+      "unreadMismatch": 0,
+      "eventCountMismatch": 0,
+      "storedMissing": 0,
+      "pass": true
+    },
+    {
+      "longConnections": 30000,
+      "moments": 10000,
+      "createDurationMs": 22016,
+      "deliveryDurationMs": 54,
+      "serverMemoryMb": 417,
+      "missing": 0,
+      "duplicates": 0,
+      "extra": 0,
+      "unreadMismatch": 0,
+      "eventCountMismatch": 0,
+      "storedMissing": 0,
+      "pass": true
+    },
+    {
+      "longConnections": 50000,
+      "moments": 10000,
+      "createDurationMs": 22436,
+      "deliveryDurationMs": 51,
+      "serverMemoryMb": 552,
+      "missing": 0,
+      "duplicates": 0,
+      "extra": 0,
+      "unreadMismatch": 0,
+      "eventCountMismatch": 0,
+      "storedMissing": 0,
+      "pass": true
+    },
+    {
+      "longConnections": 100000,
+      "moments": 10000,
+      "createDurationMs": 21108,
+      "deliveryDurationMs": 58,
+      "serverMemoryMb": 830,
+      "missing": 0,
+      "duplicates": 0,
+      "extra": 0,
+      "unreadMismatch": 0,
+      "eventCountMismatch": 0,
+      "storedMissing": 0,
+      "pass": true
+    },
+    {
+      "longConnections": 150000,
+      "moments": 10000,
+      "createDurationMs": 22731,
+      "deliveryDurationMs": 60,
+      "serverMemoryMb": 929,
+      "missing": 0,
+      "duplicates": 0,
+      "extra": 0,
+      "unreadMismatch": 0,
+      "eventCountMismatch": 0,
+      "storedMissing": 0,
+      "pass": true
+    },
+    {
+      "longConnections": 200000,
+      "moments": 10000,
+      "createDurationMs": 23535,
+      "deliveryDurationMs": 61,
+      "serverMemoryMb": 918,
+      "missing": 0,
+      "duplicates": 0,
+      "extra": 0,
+      "unreadMismatch": 0,
+      "eventCountMismatch": 0,
+      "storedMissing": 0,
+      "pass": true,
+      "note": "Business assertions passed; the harness later hit a Windows temporary-directory cleanup race, fixed after the run"
+    },
+    {
+      "longConnections": 250000,
+      "moments": 10000,
+      "createDurationMs": 23644,
+      "deliveryDurationMs": 53,
+      "serverMemoryMb": 1183,
+      "missing": 0,
+      "duplicates": 0,
+      "extra": 0,
+      "unreadMismatch": 0,
+      "eventCountMismatch": 0,
+      "storedMissing": 0,
+      "pass": true
+    },
+    {
+      "longConnectionsRequested": 300000,
+      "connectionsEstablishedBeforeFailure": 289500,
+      "moments": 10000,
+      "businessTestStarted": false,
+      "failure": "Client-side EADDRINUSE while assigning local source ports",
+      "pass": false
+    }
+  ],
+  "conclusion": {
+    "verifiedCombinedConnections": 250000,
+    "verifiedMomentBurst": 10000,
+    "nextRequestedStage": 300000,
+    "nextStageResult": "not proven; local client source-port exhaustion stopped the run",
+    "productionClaim": "No production SLA should be inferred from this isolated test"
+  }
+}
