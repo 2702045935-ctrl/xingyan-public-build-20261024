@@ -22,7 +22,7 @@ require(
     and "let edge: ChatWallpaperEdge" in CHAT
     and "let base: Color" in CHAT
     and "if reduceTransparency {\n                    base" in CHAT,
-    "both chat edges must use the shared system thin material with an opaque accessibility fallback",
+    "chat must use native top chrome and a system thin-material bottom edge",
 )
 require(
     "private var chatTopMaskBase: Color" in CHAT
@@ -33,12 +33,13 @@ require(
     "chat masks must stay on the system canvas and ignore wallpaper extension colors",
 )
 require(
-    CHAT.count("ChatFrostedEdgeMask(edge: .top, base: chatTopMaskBase)") == 1
+    CHAT.count("ChatFrostedEdgeMask(edge: .top, base: chatTopMaskBase)") == 0
     and CHAT.count("ChatFrostedEdgeMask(edge: .bottom, base: chatBottomMaskBase)") == 1
+    and ".toolbarBackground(.automatic, for: .navigationBar)" in CHAT
     and "edge == .top\n                    ? [" in CHAT
     and ".init(color: base.opacity(0.90), location: 0)" in CHAT
     and ".init(color: base.opacity(0.94), location: 1)" in CHAT,
-    "top and bottom masks must use separate falloff curves for header and composer surfaces",
+    "the native header and native-material composer mask must not use a custom top mask",
 )
 require(
     "python3 tools/verify-chat-edge-masks.py" in WORKFLOW,
