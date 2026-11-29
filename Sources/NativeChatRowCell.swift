@@ -186,6 +186,12 @@ final class NativeChatRowCell: UITableViewCell {
 
     override func prepareForReuse() {
         super.prepareForReuse()
+        transform = .identity
+        contentView.transform = .identity
+        foreground.transform = .identity
+        layer.removeAllAnimations()
+        contentView.layer.removeAllAnimations()
+        foreground.layer.removeAllAnimations()
         configuration = nil
         titleLabel.text = nil
         previewLabel.attributedText = nil
@@ -198,7 +204,6 @@ final class NativeChatRowCell: UITableViewCell {
         unreadLabel.isHidden = true
         unreadFill.isHidden = true
         divider.isHidden = true
-        foreground.transform = .identity
         unreadBell.isHidden = true
         pressOverlay.backgroundColor = .clear
         openGuardUntil = 0

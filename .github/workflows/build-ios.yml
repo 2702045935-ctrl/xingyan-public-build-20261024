@@ -95,6 +95,7 @@ jobs:
           python3 tools/verify-account-security-system.py
           python3 tools/verify-visual-settings-toasts.py
           python3 tools/verify-native-chat-swipe.py
+          python3 tools/verify-chat-row-stability.py
           python3 tools/verify-chat-stress-scroll.py
           python3 tools/verify-duplicate-message-id-safety.py
           python3 tools/verify-stress-eager-100k.py

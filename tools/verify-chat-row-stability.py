@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+LIST = (ROOT / "Sources" / "NativeChatList.swift").read_text(encoding="utf-8")
+CELL = (ROOT / "Sources" / "NativeChatRowCell.swift").read_text(encoding="utf-8")
+WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
+    encoding="utf-8"
+)
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise SystemExit("chat row stability verification failed: " + message)
+
+
+require(
+    "table.rowHeight = NativeChatRowMetrics.rowHeight" in LIST
+    and "table.estimatedRowHeight = 0" in LIST
+    and "table.rowHeight = UITableView.automaticDimension" not in LIST,
+    "conversation rows must use deterministic fixed heights instead of self-sizing",
+)
+require(
+    "table.topEdgeEffect.style = .hard" in LIST
+    and "controller.tableView.topEdgeEffect.style = .hard" in LIST
+    and "table.bottomEdgeEffect.style = .hard" in LIST,
+    "the scroll edge must not deform the conversation rows",
+)
+require(
+    "func tableView(_ tableView: UITableView,\n"
+    "                       willDisplay cell: UITableViewCell" in LIST
+    and "cell.transform = .identity" in LIST
+    and "cell.contentView.transform = .identity" in LIST
+    and "cell.layer.removeAllAnimations()" in LIST,
+    "every displayed conversation cell must clear transforms and implicit animations",
+)
+require(
+    "override func prepareForReuse()" in CELL
+    and "transform = .identity\n"
+        "        contentView.transform = .identity\n"
+        "        foreground.transform = .identity" in CELL
+    and "foreground.layer.removeAllAnimations()" in CELL,
+    "reused rows must reset any system compression transform",
+)
+require(
+    "python3 tools/verify-chat-row-stability.py" in WORKFLOW,
+    "chat row stability must run in the iOS gate",
+)
+
+print("chat-row-stability: passed")

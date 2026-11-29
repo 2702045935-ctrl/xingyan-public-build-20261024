@@ -88,8 +88,8 @@ where Item.ID: Hashable {
         table.overrideUserInterfaceStyle = dark ? .dark : .light
         table.alpha = 0
         table.separatorStyle = .none
-        table.rowHeight = UITableView.automaticDimension
-        table.estimatedRowHeight = 72
+        table.rowHeight = NativeChatRowMetrics.rowHeight
+        table.estimatedRowHeight = 0
         table.alwaysBounceVertical = true
         table.alwaysBounceHorizontal = false
         table.showsVerticalScrollIndicator = false
@@ -104,8 +104,9 @@ where Item.ID: Hashable {
         table.allowsMultipleSelection = false
         table.sectionHeaderTopPadding = 0
         if #available(iOS 26.0, *) {
-            table.topEdgeEffect.style = .automatic
+            table.topEdgeEffect.style = .hard
             table.topEdgeEffect.isHidden = true
+            table.bottomEdgeEffect.style = .hard
             table.bottomEdgeEffect.isHidden = true
         }
         NativeChatListScrollRegistry.shared.chats = table
@@ -126,7 +127,9 @@ where Item.ID: Hashable {
                     withIdentifier: NativeChatCellIdentifier.nativeRow,
                     for: indexPath
                 ) as! NativeChatRowCell
-                cell.configure(configuration)
+                UIView.performWithoutAnimation {
+                    cell.configure(configuration)
+                }
                 return cell
             }
             let cell = tableView.dequeueReusableCell(
@@ -176,9 +179,10 @@ where Item.ID: Hashable {
         context.coordinator.onRefresh = onRefresh
         context.coordinator.allowInsertionDuringScroll = allowInsertionDuringScroll
         if #available(iOS 26.0, *) {
-            controller.tableView.topEdgeEffect.style = .automatic
+            controller.tableView.topEdgeEffect.style = .hard
             controller.tableView.topEdgeEffect.isHidden =
                 controller.tableView.contentOffset.y <= 8
+            controller.tableView.bottomEdgeEffect.style = .hard
             controller.tableView.bottomEdgeEffect.isHidden = true
         }
     }
@@ -725,6 +729,24 @@ where Item.ID: Hashable {
 
         func tableView(_ tableView: UITableView,
                        cancelPrefetchingForRowsAt indexPaths: [IndexPath]) {}
+
+        func tableView(_ tableView: UITableView,
+                       willDisplay cell: UITableViewCell,
+                       forRowAt indexPath: IndexPath) {
+            UIView.performWithoutAnimation {
+                cell.transform = .identity
+                cell.contentView.transform = .identity
+                cell.layer.removeAllAnimations()
+                cell.contentView.layer.removeAllAnimations()
+            }
+        }
+
+        func tableView(_ tableView: UITableView,
+                       didEndDisplaying cell: UITableViewCell,
+                       forRowAt indexPath: IndexPath) {
+            cell.layer.removeAllAnimations()
+            cell.contentView.layer.removeAllAnimations()
+        }
 
         func tableView(_ tableView: UITableView,
                        didHighlightRowAt indexPath: IndexPath) {
