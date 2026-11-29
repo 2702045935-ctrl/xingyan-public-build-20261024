@@ -1,5 +1,86 @@
 import SwiftUI
 
+private struct StarWorldLiquidIcon: View {
+    let symbol: String
+    let tint: Color
+
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: 7.5, style: .continuous)
+    }
+
+    var body: some View {
+        ZStack {
+            if reduceTransparency {
+                shape.fill(C.controlSurface)
+            } else {
+                NativeMediaGlassSurface(
+                    shape: AnyShape(shape),
+                    interactive: true,
+                    showsEdge: false
+                )
+            }
+
+            shape.fill(
+                LinearGradient(
+                    colors: [
+                        tint.opacity(scheme == .dark ? 0.36 : 0.17),
+                        tint.opacity(scheme == .dark ? 0.20 : 0.08)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            )
+
+            shape.fill(
+                LinearGradient(
+                    stops: [
+                        .init(color: Color.white.opacity(0.44), location: 0),
+                        .init(color: Color.white.opacity(0.08), location: 0.42),
+                        .init(color: Color.clear, location: 0.72)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            )
+
+            shape.stroke(
+                LinearGradient(
+                    colors: [
+                        Color.white.opacity(scheme == .dark ? 0.50 : 0.74),
+                        tint.opacity(0.26),
+                        Color.black.opacity(scheme == .dark ? 0.24 : 0.08)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ),
+                lineWidth: 0.7
+            )
+
+            Image(systemName: symbol)
+                .font(.system(size: 15.5, weight: .semibold))
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(scheme == .dark ? Color.white : tint)
+                .shadow(
+                    color: scheme == .dark
+                        ? tint.opacity(0.58)
+                        : Color.white.opacity(0.62),
+                    radius: scheme == .dark ? 3.5 : 1.5,
+                    y: 0.8
+                )
+        }
+        .frame(width: 30, height: 30)
+        .shadow(
+            color: Color.black.opacity(scheme == .dark ? 0.24 : 0.07),
+            radius: 4,
+            y: 2
+        )
+        .accessibilityHidden(true)
+    }
+}
+
 private enum StarWorldRoute: String, Identifiable, Hashable {
     case moments
     case channels
@@ -212,14 +293,7 @@ struct StarWorldSystemView: View {
     private func worldRow(_ item: StarWorldRoute) -> some View {
         NavigationLink(value: item) {
             HStack(spacing: 12) {
-                Image(systemName: item.symbol)
-                    .font(.system(size: 15.5, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 30, height: 30)
-                    .background(
-                        item.tint,
-                        in: RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    )
+                StarWorldLiquidIcon(symbol: item.symbol, tint: item.tint)
 
                 VStack(alignment: .leading, spacing: 1) {
                     Text(item.title)
