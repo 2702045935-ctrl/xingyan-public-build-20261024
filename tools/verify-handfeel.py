@@ -116,5 +116,12 @@ require(
     and "value: scrolled > 0" not in NAV_GLASS,
     "the chats top chrome must keep the opaque fallback without scroll-edge deformation",
 )
+require(
+    "lightweight: true" in CHATS
+    and "paused: lightweight" in (
+        ROOT / "Sources" / "MallFloor.swift"
+    ).read_text(encoding="utf-8"),
+    "the conversation pull-down weather scene must stay static and lightweight",
+)
 
 print("handfeel: passed")

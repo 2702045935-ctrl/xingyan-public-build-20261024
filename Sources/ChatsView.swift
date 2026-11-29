@@ -3140,7 +3140,10 @@ struct ChatsView: View {
                         .clipped()
 
                         .background {
-                            MallSkyBackground(look: MallWeatherLook.current(mallWeather))
+                            MallSkyBackground(
+                                look: MallWeatherLook.current(mallWeather),
+                                lightweight: true
+                            )
                                 .padding(.top, -(L.safeTop + chatsHeaderH + chatsSearchH))
                                 .ignoresSafeArea()
                         }
