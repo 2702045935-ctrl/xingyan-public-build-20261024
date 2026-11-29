@@ -179,6 +179,7 @@ jobs:
           python3 tools/verify-share-sheets.py
           python3 tools/verify-sticker-store-native.py
           python3 tools/verify-profile-fast-preview.py
+          python3 tools/verify-native-avatar-crop.py
           python3 tools/verify-push-multidevice.py
           python3 tools/verify-tab-first-frame.py
           python3 tools/verify-cache-first-pages.py

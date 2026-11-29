@@ -17,7 +17,6 @@ struct ProfileEditViewOld: View {
     @State private var showPhone = false
     @State private var showPhoto = false
     @State private var busy = false
-    @State private var cropImage: UIImage?
     @State private var showMyQR = false
 
     var body: some View {
@@ -198,16 +197,8 @@ struct ProfileEditViewOld: View {
             birthday = app.me?.birthday ?? ""
         }
         .sheet(isPresented: $showPhoto) {
-
-            PhotoPicker { image in cropImage = image }
-        }
-        .sheet(isPresented: Binding(get: { cropImage != nil },
-                                    set: { if !$0 { cropImage = nil } })) {
-            if let img = cropImage {
-                AvatarCropSheet(image: img) { cropped in
-                    changeAvatar(cropped)
-                    cropImage = nil
-                }
+            NativeAvatarPicker { image in
+                changeAvatar(image)
             }
         }
         .sheet(isPresented: $showRingtone) {

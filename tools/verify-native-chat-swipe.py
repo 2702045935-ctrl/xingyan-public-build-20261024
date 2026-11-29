@@ -31,11 +31,17 @@ require(
 )
 require(
     "deleteAction.backgroundColor = .systemRed" in LIST
-    and "hideAction.backgroundColor = .systemGray" in LIST
-    and "unreadAction.backgroundColor = .systemBlue" in LIST
+    and "hideAction.backgroundColor = UIColor(red: 1.0, green: 0.84," in LIST
+    and "blue: 0.04, alpha: 1.0)" in LIST
+    and "unreadAction.backgroundColor = .systemPurple" in LIST
     and "swipe.performsFirstActionWithFullSwipe = true" in LIST
     and ".systemOrange" not in LIST,
-    "native swipe actions must keep distinct native colors without a pin action",
+    "hide must be bright yellow and mark-unread must be native purple",
+)
+require(
+    'UIConfig.colorIfSet("swipeUnread") ?? Color.dyn(0xAF52DE, 0xBF5AF2)' in CHATS
+    and 'UIConfig.colorIfSet("swipeHide") ?? Color(hex: 0xFFD60A)' in CHATS,
+    "the SwiftUI fallback row must match native purple and bright yellow",
 )
 require(
     "foreground.addGestureRecognizer(pan)" not in ROW,

@@ -1,0 +1,39 @@
+#!/usr/bin/env python3
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+PICKERS = (ROOT / "Sources" / "Pickers.swift").read_text(encoding="utf-8")
+PROFILE = (ROOT / "Sources" / "Profile.swift").read_text(encoding="utf-8")
+PROFILE_EDIT = (ROOT / "Sources" / "ProfileEditNew.swift").read_text(encoding="utf-8")
+ONBOARDING = (ROOT / "Sources" / "NewUserOnboardingView.swift").read_text(encoding="utf-8")
+MORE = (ROOT / "Sources" / "MorePages2.swift").read_text(encoding="utf-8")
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise SystemExit("native avatar crop verification failed: " + message)
+
+
+require(
+    "struct NativeAvatarPicker: UIViewControllerRepresentable" in PICKERS
+    and "picker.sourceType = .photoLibrary" in PICKERS
+    and "picker.allowsEditing = true" in PICKERS
+    and "picker.imageExportPreset = .current" in PICKERS
+    and "info[.editedImage] as? UIImage" in PICKERS,
+    "avatar selection must use the native photo picker crop and edited image",
+)
+require(
+    PROFILE.count("NativeAvatarPicker") == 1
+    and PROFILE_EDIT.count("NativeAvatarPicker") == 1
+    and ONBOARDING.count("NativeAvatarPicker") == 1,
+    "profile edit, legacy profile, and onboarding must share the native crop flow",
+)
+require(
+    "struct AvatarCropSheet" not in MORE
+    and "AvatarCropSheet(" not in PROFILE
+    and "AvatarCropSheet(" not in PROFILE_EDIT,
+    "the custom avatar crop surface must be removed",
+)
+
+print("native-avatar-crop: passed")

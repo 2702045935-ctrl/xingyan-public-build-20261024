@@ -60,7 +60,7 @@ struct NewUserOnboardingView: View {
             .padding(.bottom, max(16, L.safeBottom))
         }
         .sheet(isPresented: $showPicker) {
-            PhotoPicker { image in
+            NativeAvatarPicker { image in
                 avatar = image
                 uploadAvatar(image)
             }
