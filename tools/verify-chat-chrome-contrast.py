@@ -23,7 +23,7 @@ require(
     and "base.opacity(0.90)" in CHAT
     and "base.opacity(0.94)" in CHAT
     and "ChatFrostedEdgeMask(edge: .bottom, base: chatBottomMaskBase)" in CHAT
-    and ".toolbarBackground(.automatic, for: .navigationBar)" in CHAT
+    and ".toolbarBackground(.hidden, for: .navigationBar)" in CHAT
     and "ChatTopGlassBackdrop" not in CHAT
     and "ChatImmersiveEdgeMask" not in CHAT
     and "ChatMaterialGrainOverlay()" not in CHAT,
@@ -40,7 +40,7 @@ require(
 require(
     "NativeMediaGlassSurface(shape: AnyShape(capsule))" in CHAT
     and "legacyGlass" not in CHAT
-    and ".toolbarBackground(.automatic, for: .navigationBar)" in CHAT
+    and ".toolbarBackground(.hidden, for: .navigationBar)" in CHAT
     and "ToolbarItemGroup(placement: .topBarTrailing)" in CHAT
     and "ChatFrostedEdgeMask(edge: .bottom, base: chatBottomMaskBase)" in CHAT,
     "all chat header controls must live in the native navigation toolbar",
@@ -50,7 +50,7 @@ require(
     "unsampled custom wallpapers must default to light chrome instead of system light ink",
 )
 require(
-    ".toolbarBackground(.automatic, for: .navigationBar)" in CHAT
+    ".toolbarBackground(.hidden, for: .navigationBar)" in CHAT
     and "ToolbarItem(placement: .topBarLeading)" in CHAT
     and "ToolbarItem(placement: .principal)" in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" not in CHAT

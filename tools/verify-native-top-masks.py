@@ -101,7 +101,7 @@ require(
     and ".systemThinMaterialDark" in CHAT
     and "struct ChatFrostedEdgeMask" in CHAT
     and "ChatFrostedEdgeMask(edge: .bottom, base: chatBottomMaskBase)" in CHAT
-    and ".toolbarBackground(.automatic, for: .navigationBar)" in CHAT
+    and ".toolbarBackground(.hidden, for: .navigationBar)" in CHAT
     and ".toolbar {" in CHAT
     and "ChatImmersiveEdgeMask" not in CHAT
     and "ChatTopGlassBackdrop" not in CHAT,

@@ -35,7 +35,7 @@ require(
 require(
     CHAT.count("ChatFrostedEdgeMask(edge: .top, base: chatTopMaskBase)") == 0
     and CHAT.count("ChatFrostedEdgeMask(edge: .bottom, base: chatBottomMaskBase)") == 1
-    and ".toolbarBackground(.automatic, for: .navigationBar)" in CHAT
+    and ".toolbarBackground(.hidden, for: .navigationBar)" in CHAT
     and "edge == .top\n                    ? [" in CHAT
     and ".init(color: base.opacity(0.90), location: 0)" in CHAT
     and ".init(color: base.opacity(0.94), location: 1)" in CHAT,

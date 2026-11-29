@@ -2453,7 +2453,7 @@ struct ChatDetailView: View {
         .background(NativeInteractivePopEnabler().frame(width: 0, height: 0))
         .hidesTabBar()
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(.automatic, for: .navigationBar)
+        .toolbarBackground(.hidden, for: .navigationBar)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Button {
