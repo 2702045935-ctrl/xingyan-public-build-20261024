@@ -2137,6 +2137,21 @@ struct MomentsView: View {
                 .offset(y: -momentProfileFooterHeight)
                 .allowsHitTesting(false)
 
+            Text(Tr("生活圈"))
+                .font(pf(28, .medium))
+                .tracking(-0.35)
+                .foregroundStyle(Color.white.opacity(0.97))
+                .shadow(color: Color.black.opacity(0.38), radius: 8, x: 0, y: 2)
+                .accessibilityAddTraits(.isHeader)
+                .frame(
+                    maxWidth: .infinity,
+                    maxHeight: .infinity,
+                    alignment: .topLeading
+                )
+                .padding(.leading, 20)
+                .padding(.top, L.safeTop + L.navH + 10)
+                .allowsHitTesting(false)
+
             if coverEditable {
                 Color.clear
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -2353,8 +2368,8 @@ struct MomentsView: View {
 
             if solid {
                 Text(Tr("生活圈"))
-                    .font(pf(UIConfig.num("navTitle", 17)))
-                    .foregroundColor(C.label)
+                    .font(pf(17, .medium))
+                    .foregroundStyle(C.label.opacity(0.96))
             }
 
             HStack(spacing: 0) {

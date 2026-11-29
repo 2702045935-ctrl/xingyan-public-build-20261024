@@ -50,6 +50,14 @@ require(
     "cover artwork must fill the complete moments header without page-colour strips",
 )
 require(
+    'Text(Tr("生活圈"))' in cover
+    and ".font(pf(28, .medium))" in cover
+    and ".tracking(-0.35)" in cover
+    and ".accessibilityAddTraits(.isHeader)" in cover
+    and ".padding(.top, L.safeTop + L.navH + 10)" in cover,
+    "the moments cover must expose a large title that hands off to the pinned title",
+)
+require(
     "struct BottomChoiceSheet: View" in BOTTOM
     and "sheet(item: $coverSheet)" in DISCOVER
     and "private func queueCoverSheet" in DISCOVER
