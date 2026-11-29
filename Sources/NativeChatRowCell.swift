@@ -171,7 +171,7 @@ final class NativeChatRowCell: UITableViewCell {
     private let rowLeading: CGFloat = 16
     private let avatarSize: CGFloat = 48
     private let avatarGap: CGFloat = 12
-    private let rowTrailing: CGFloat = 17
+    private let rowTrailing: CGFloat = 15.5
     private let dividerLeading: CGFloat = 77
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)

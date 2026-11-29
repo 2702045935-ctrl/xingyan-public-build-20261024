@@ -16,9 +16,9 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "static let trailing: CGFloat = 17" in CHATS
+    "static let trailing: CGFloat = 15.5" in CHATS
     and "static let minimumTimeWidth: CGFloat = 52" in CHATS
-    and "private let rowTrailing: CGFloat = 17" in NATIVE,
+    and "private let rowTrailing: CGFloat = 15.5" in NATIVE,
     "native and SwiftUI conversation rows must share the adaptive metadata grid",
 )
 require(

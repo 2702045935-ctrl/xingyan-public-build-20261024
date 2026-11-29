@@ -6,7 +6,7 @@ private enum ChatListVisual {
     static var rowHeight: CGFloat { NativeChatRowMetrics.rowHeight }
     static let rowLeading: CGFloat = 16
     static let headerLeading: CGFloat = 12
-    static let trailing: CGFloat = 17
+    static let trailing: CGFloat = 15.5
     static let minimumTimeWidth: CGFloat = 52
     static let avatarSize: CGFloat = 48
     static let avatarGap: CGFloat = 12
