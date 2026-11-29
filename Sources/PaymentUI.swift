@@ -1202,25 +1202,41 @@ struct PayOfficialView: View {
                 NavigationLink {
                     PayCodePage()
                 } label: {
-                    Label(Tr("收付款"), systemImage: "wave.3.right.circle.fill")
+                    paymentServiceLabel(
+                        Tr("收付款"),
+                        symbol: "wave.3.right.circle.fill",
+                        tint: PayVisual.tint
+                    )
                 }
 
                 NavigationLink {
                     CardsView()
                 } label: {
-                    Label(Tr("卡包"), systemImage: "creditcard.fill")
+                    paymentServiceLabel(
+                        Tr("卡包"),
+                        symbol: "creditcard.fill",
+                        tint: Color(hex: 0x6E5BE8)
+                    )
                 }
 
                 Button {
                     showTransferPicker = true
                 } label: {
-                    Label(Tr("转账"), systemImage: "arrow.left.arrow.right")
+                    paymentServiceLabel(
+                        Tr("转账"),
+                        symbol: "arrow.left.arrow.right",
+                        tint: Color.dyn(0x0F8B65, 0x36CA95)
+                    )
                 }
 
                 Button {
                     showScanner = true
                 } label: {
-                    Label(Tr("扫一扫"), systemImage: "qrcode.viewfinder")
+                    paymentServiceLabel(
+                        Tr("扫一扫"),
+                        symbol: "qrcode.viewfinder",
+                        tint: Color(hex: 0x5F6C78)
+                    )
                 }
             } header: {
                 Text(Tr("常用"))
@@ -1230,19 +1246,31 @@ struct PayOfficialView: View {
                 NavigationLink {
                     RechargeView()
                 } label: {
-                    Label(Tr("充值"), systemImage: "plus.circle.fill")
+                    paymentServiceLabel(
+                        Tr("充值"),
+                        symbol: "plus.circle.fill",
+                        tint: PayVisual.success
+                    )
                 }
 
                 NavigationLink {
                     WithdrawView()
                 } label: {
-                    Label(Tr("提现"), systemImage: "arrow.down.circle.fill")
+                    paymentServiceLabel(
+                        Tr("提现"),
+                        symbol: "arrow.down.circle.fill",
+                        tint: Color.dyn(0x53687E, 0x9CB4CA)
+                    )
                 }
 
                 NavigationLink {
                     BillsView()
                 } label: {
-                    Label(Tr("账单"), systemImage: "list.bullet.rectangle.fill")
+                    paymentServiceLabel(
+                        Tr("账单"),
+                        symbol: "list.bullet.rectangle.fill",
+                        tint: Color(hex: 0x3178E6)
+                    )
                 }
             } header: {
                 Text(Tr("账户"))
@@ -1309,25 +1337,41 @@ struct PayOfficialView: View {
                 NavigationLink {
                     AccountSecurityView()
                 } label: {
-                    Label(Tr("支付安全"), systemImage: "lock.shield.fill")
+                    paymentServiceLabel(
+                        Tr("支付安全"),
+                        symbol: "lock.shield.fill",
+                        tint: Color(hex: 0x3F51B5)
+                    )
                 }
 
                 NavigationLink {
                     VirtualCardView()
                 } label: {
-                    Label(Tr("虚拟卡"), systemImage: "rectangle.on.rectangle.angled")
+                    paymentServiceLabel(
+                        Tr("虚拟卡"),
+                        symbol: "rectangle.on.rectangle.angled",
+                        tint: Color(hex: 0x00A3A3)
+                    )
                 }
 
                 NavigationLink {
                     PayPasswordView()
                 } label: {
-                    Label(Tr("支付密码"), systemImage: "key.fill")
+                    paymentServiceLabel(
+                        Tr("支付密码"),
+                        symbol: "key.fill",
+                        tint: Color(hex: 0x5C6670)
+                    )
                 }
 
                 NavigationLink {
                     PayScoreView()
                 } label: {
-                    Label(Tr("支付分"), systemImage: "chart.bar.fill")
+                    paymentServiceLabel(
+                        Tr("支付分"),
+                        symbol: "chart.bar.fill",
+                        tint: Color(hex: 0x2E9E64)
+                    )
                 }
             } header: {
                 Text(Tr("安全与卡片"))
@@ -1345,7 +1389,11 @@ struct PayOfficialView: View {
                     )
                     .environmentObject(app)
                 } label: {
-                    Label(Tr("钱包管理"), systemImage: "wallet.pass.fill")
+                    paymentServiceLabel(
+                        Tr("钱包管理"),
+                        symbol: "wallet.pass.fill",
+                        tint: PayVisual.gold
+                    )
                 }
             }
         }
@@ -1353,6 +1401,35 @@ struct PayOfficialView: View {
         .scrollContentBackground(.hidden)
         .background(PayVisual.canvas)
         .safeAreaPadding(.bottom, max(20, L.safeBottom + 8))
+    }
+
+    private func paymentServiceLabel(
+        _ title: String,
+        symbol: String,
+        tint: Color
+    ) -> some View {
+        Label {
+            Text(title)
+                .font(.body)
+                .foregroundStyle(C.label)
+        } icon: {
+            Image(systemName: symbol)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 30, height: 30)
+                .background(
+                    LinearGradient(
+                        colors: [tint.opacity(0.92), tint],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+                )
+                .overlay {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .stroke(.white.opacity(0.18), lineWidth: 0.5)
+                }
+        }
     }
 
     private var walletBalanceCard: some View {

@@ -89,18 +89,19 @@ require(
 require(
     "private var financeFunctionsPage" in PAY
     and "List {" in PAY
-    and 'Label(Tr("收付款")' in PAY
-    and 'Label(Tr("扫一扫")' in PAY
-    and 'Label(Tr("转账")' in PAY
+    and "private func paymentServiceLabel(" in PAY
+    and 'paymentServiceLabel(\n                        Tr("收付款")' in PAY
+    and 'paymentServiceLabel(\n                        Tr("扫一扫")' in PAY
+    and 'paymentServiceLabel(\n                        Tr("转账")' in PAY
     and "PaymentTransferPicker()" in PAY
-    and 'Label(Tr("卡包")' in PAY
-    and 'Label(Tr("充值")' in PAY
-    and 'Label(Tr("提现")' in PAY
-    and 'Label(Tr("账单")' in PAY
-    and 'Label(Tr("支付安全")' in PAY
-    and 'Label(Tr("虚拟卡")' in PAY
-    and 'Label(Tr("支付密码")' in PAY
-    and 'Label(Tr("支付分")' in PAY
+    and 'Tr("卡包")' in PAY
+    and 'Tr("充值")' in PAY
+    and 'Tr("提现")' in PAY
+    and 'Tr("账单")' in PAY
+    and 'Tr("支付安全")' in PAY
+    and 'Tr("虚拟卡")' in PAY
+    and 'Tr("支付密码")' in PAY
+    and 'Tr("支付分")' in PAY
     and 'Text(Tr("最近交易"))' in PAY
     and "ForEach(Array(entries.prefix(3)))" in PAY
     and "selectedLedger = entry" in PAY
