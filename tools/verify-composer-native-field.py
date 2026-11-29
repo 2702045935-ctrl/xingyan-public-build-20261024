@@ -4,6 +4,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+STYLE_START = CHAT.index("private struct ComposerIconButtonStyle")
+STYLE_END = CHAT.index("private struct ComposerSendButtonStyle", STYLE_START)
+INLINE_CONTROL_STYLE = CHAT[STYLE_START:STYLE_END]
 
 
 def require(condition: bool, message: str) -> None:
@@ -12,18 +15,25 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "private var composerFieldShape: RoundedRectangle" in CHAT
-    and "NativeMediaGlassSurface(\n                            shape: AnyShape(composerFieldShape),\n                            showsEdge: false\n                        )"
+    "private var composerBarShape: RoundedRectangle" in CHAT
+    and "NativeMediaGlassSurface(\n                    shape: AnyShape(composerBarShape),\n                    showsEdge: false\n                )"
     in CHAT
     and "composerUsesLightInk ? .dark : .light" in CHAT
-    and ".clipShape(composerFieldShape)" in CHAT,
-    "composer field must use a native floating glass capsule",
+    and ".clipShape(composerBarShape)" in CHAT,
+    "the complete composer bar must use one native floating glass capsule",
+)
+require(
+    "NativeMediaGlassSurface" not in INLINE_CONTROL_STYLE
+    and "Circle()\n                    .fill(" in INLINE_CONTROL_STYLE,
+    "microphone, emoji and plus controls must not draw nested glass",
 )
 require(
     "if panel != .none && !(panel == .emoji && emojiPanelExpanded)"
     not in CHAT
     and "ChatFrostedEdgeMask(edge: .bottom, base: chatBottomMaskBase)" not in CHAT
-    and "radius: 9,\n                        x: 0,\n                        y: 4" in CHAT,
+    and "radius: 9" in CHAT
+    and "x: 0" in CHAT
+    and "y: 4" in CHAT,
     "the composer must float without any full-width bottom mask",
 )
 require(

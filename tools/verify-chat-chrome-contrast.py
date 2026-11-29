@@ -31,12 +31,12 @@ require(
     "chat must use the native navigation bar material and native bottom frosted falloff",
 )
 require(
-    "NativeMediaGlassSurface(\n                            shape: AnyShape(composerFieldShape),\n                            showsEdge: false\n                        )"
+    "NativeMediaGlassSurface(\n                    shape: AnyShape(composerBarShape),\n                    showsEdge: false\n                )"
     in CHAT
     and "composerUsesLightInk ? .dark : .light" in CHAT
     and "if panel != .none && !(panel == .emoji && emojiPanelExpanded)"
     not in CHAT,
-    "composer field must use one floating wallpaper-aware native glass surface",
+    "composer controls must share one floating wallpaper-aware native glass surface",
 )
 require(
     ".toolbarBackground(.hidden, for: .navigationBar)" in CHAT
@@ -67,11 +67,11 @@ require(
 require(
     "Self.prefersLightInk(for: backgroundBottomLuminance)" in CHAT
     and "? Color.white\n            : Color(hex: 0x111315)" in CHAT
-    and ".environment(\\.colorScheme, lightInk ? .dark : .light)" in CHAT
-    and "lightInk\n                                   ? Color.black.opacity(0.10)"
+    and "composerUsesLightInk ? .dark : .light" in CHAT
+    and "NativeMediaGlassSurface(\n                    shape: AnyShape(composerBarShape)"
     in CHAT
     and "composerUtilityInk.opacity(0.82)" in CHAT,
-    "composer controls must use contrast-selected solid ink and matching glass",
+    "composer controls must use contrast-selected ink in one matching glass bar",
 )
 require(
     "python3 tools/verify-chat-chrome-contrast.py" in WORKFLOW,

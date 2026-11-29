@@ -563,26 +563,16 @@ private struct QuickIconButtonStyle: ButtonStyle {
 private struct ComposerIconButtonStyle: ButtonStyle {
     let ink: Color
     let active: Bool
-    let lightInk: Bool
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .background {
-                ZStack {
-                    NativeMediaGlassSurface(
-                        shape: AnyShape(Circle()),
-                        interactive: true
+                Circle()
+                    .fill(
+                        (active || configuration.isPressed)
+                            ? ink.opacity(configuration.isPressed ? 0.16 : 0.10)
+                            : Color.clear
                     )
-                    .environment(\.colorScheme, lightInk ? .dark : .light)
-                    Circle()
-                        .fill(
-                            (active || configuration.isPressed)
-                                ? ink.opacity(configuration.isPressed ? 0.16 : 0.10)
-                                : (lightInk
-                                   ? Color.black.opacity(0.10)
-                                   : Color.white.opacity(0.18))
-                        )
-                }
             }
             .scaleEffect(configuration.isPressed ? 0.90 : 1)
             .opacity(configuration.isPressed ? 0.70 : 1)
@@ -4626,18 +4616,11 @@ struct ChatDetailView: View {
             && backgroundPath.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
-    private var composerFieldRadius: CGFloat {
-        min(21, composerInputHeight / 2)
-    }
-
-    private var composerFieldShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: composerFieldRadius, style: .continuous)
-    }
-
-    private var composerFieldBorder: Color {
-        composerUsesLightInk
-            ? Color.white.opacity(0.18)
-            : Color.black.opacity(0.085)
+    private var composerBarShape: RoundedRectangle {
+        RoundedRectangle(
+            cornerRadius: min(24, composerInputHeight / 2 + 3),
+            style: .continuous
+        )
     }
 
     private var draftImagesBar: some View {
@@ -4825,8 +4808,7 @@ struct ChatDetailView: View {
                 }
                 .buttonStyle(ComposerIconButtonStyle(
                     ink: composerUtilityInk,
-                    active: voiceMode || recorder.recording,
-                    lightInk: composerUsesLightInk
+                    active: voiceMode || recorder.recording
                 ))
                 .accessibilityLabel(Tr(voiceMode ? "切换到键盘" : "切换到语音"))
 
@@ -4849,8 +4831,7 @@ struct ChatDetailView: View {
                                     }
                                     .buttonStyle(ComposerIconButtonStyle(
                                         ink: OrbitTheme.jadeDeep,
-                                        active: voicePlayer.playingID == previewID,
-                                        lightInk: composerUsesLightInk
+                                        active: voicePlayer.playingID == previewID
                                     ))
 
                                     PendingVoiceWaveform(
@@ -4879,8 +4860,7 @@ struct ChatDetailView: View {
                                     }
                                     .buttonStyle(ComposerIconButtonStyle(
                                         ink: composerUtilityInk,
-                                        active: false,
-                                        lightInk: composerUsesLightInk
+                                        active: false
                                     ))
                                     .accessibilityLabel(Tr("取消"))
 
@@ -5088,53 +5068,13 @@ struct ChatDetailView: View {
                 .padding(.trailing, composerCanExpand ? 28 : 0)
                 .frame(height: composerInputHeight)
                 .background {
-                    ZStack {
-                        NativeMediaGlassSurface(
-                            shape: AnyShape(composerFieldShape),
-                            showsEdge: false
+                    if recorder.recording {
+                        composerBarShape.fill(
+                            recorder.willCancel
+                                ? Color.red.opacity(0.12)
+                                : Color.white.opacity(0.055)
                         )
-                        .environment(
-                            \.colorScheme,
-                            composerUsesLightInk ? .dark : .light
-                        )
-                        if recorder.recording {
-                            composerFieldShape.fill(
-                                recorder.willCancel
-                                    ? Color.red.opacity(0.12)
-                                    : Color.white.opacity(0.055)
-                            )
-                        }
                     }
-                    .clipShape(composerFieldShape)
-                    .shadow(
-                        color: Color.black.opacity(
-                            composerUsesLightInk ? 0.18 : 0.10
-                        ),
-                        radius: 9,
-                        x: 0,
-                        y: 4
-                    )
-                }
-                .overlay {
-                    composerFieldShape
-                        .stroke(
-                            LinearGradient(
-                                colors: composerUsesLightInk
-                                    ? [
-                                        Color.white.opacity(0.34),
-                                        Color.white.opacity(0.07),
-                                        Color.black.opacity(0.08)
-                                    ]
-                                    : [
-                                        Color.white.opacity(0.62),
-                                        Color.white.opacity(0.16),
-                                        Color.black.opacity(0.055)
-                                    ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            lineWidth: 0.7
-                        )
                 }
                 .overlay(alignment: .trailing) {
                     if composerCanExpand {
@@ -5172,8 +5112,7 @@ struct ChatDetailView: View {
                         }
                         .buttonStyle(ComposerIconButtonStyle(
                             ink: panel == .emoji ? C.green : composerUtilityInk,
-                            active: panel == .emoji,
-                            lightInk: composerUsesLightInk
+                            active: panel == .emoji
                         ))
                         .accessibilityLabel(Tr("表情"))
 
@@ -5193,8 +5132,7 @@ struct ChatDetailView: View {
                         }
                         .buttonStyle(ComposerIconButtonStyle(
                             ink: panel == .plus ? C.green : composerUtilityInk,
-                            active: panel == .plus,
-                            lightInk: composerUsesLightInk
+                            active: panel == .plus
                         ))
                         .accessibilityLabel(Tr("更多功能"))
                     }
@@ -5217,8 +5155,7 @@ struct ChatDetailView: View {
                             }
                             .buttonStyle(ComposerIconButtonStyle(
                                 ink: panel == .emoji ? C.green : composerUtilityInk,
-                                active: panel == .emoji,
-                                lightInk: composerUsesLightInk
+                                active: panel == .emoji
                             ))
                             .accessibilityLabel(Tr("表情"))
                         }
@@ -5255,8 +5192,48 @@ struct ChatDetailView: View {
                     }
                 }
             }
-            .padding(.horizontal, 9)
-            .padding(.vertical, 7)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 3)
+            .background {
+                NativeMediaGlassSurface(
+                    shape: AnyShape(composerBarShape),
+                    showsEdge: false
+                )
+                .environment(
+                    \.colorScheme,
+                    composerUsesLightInk ? .dark : .light
+                )
+                .clipShape(composerBarShape)
+                .shadow(
+                    color: Color.black.opacity(
+                        composerUsesLightInk ? 0.18 : 0.10
+                    ),
+                    radius: 9,
+                    x: 0,
+                    y: 4
+                )
+            }
+            .overlay {
+                composerBarShape
+                    .stroke(
+                        LinearGradient(
+                            colors: composerUsesLightInk
+                                ? [
+                                    Color.white.opacity(0.34),
+                                    Color.white.opacity(0.07),
+                                    Color.black.opacity(0.08)
+                                ]
+                                : [
+                                    Color.white.opacity(0.62),
+                                    Color.white.opacity(0.16),
+                                    Color.black.opacity(0.055)
+                                ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 0.7
+                    )
+            }
             .animation(.spring(response: 0.24, dampingFraction: 0.82),
                        value: input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && draftImages.isEmpty)
 
