@@ -491,8 +491,11 @@ struct NearbyPerson: Decodable, Identifiable, Hashable {
     var friend: Bool?
 
     var km: Double?
+    var bearing: Double?
+    var accuracy: Double?
 
     var minutes: Int?
+    var lastSeenSeconds: Int?
 
     var name: String { (nickname?.isEmpty == false) ? nickname! : "附近的人" }
     var isFemale: Bool { (gender ?? "") == "female" }
@@ -2935,9 +2938,10 @@ final class API {
         return user
     }
 
-    func nearbyReport(lat: Double, lng: Double, visible: Bool = true) async throws {
+    func nearbyReport(lat: Double, lng: Double, accuracy: Double = 0,
+                      visible: Bool = true) async throws {
         _ = try await request("POST", "/api/nearby", body: [
-            "lat": lat, "lng": lng, "visible": visible
+            "lat": lat, "lng": lng, "accuracy": accuracy, "visible": visible
         ])
     }
 

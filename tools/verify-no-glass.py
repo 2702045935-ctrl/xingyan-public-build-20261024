@@ -3,10 +3,15 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCES = "\n".join(
-    path.read_text(encoding="utf-8")
+SOURCE_FILES = {
+    path.name: path.read_text(encoding="utf-8")
     for path in sorted((ROOT / "Sources").glob("*.swift"))
+}
+SOURCES = "\n".join(SOURCE_FILES.values())
+SOURCES_OUTSIDE_MUSIC = "\n".join(
+    text for name, text in SOURCE_FILES.items() if name != "MusicShare.swift"
 )
+MUSIC = SOURCE_FILES["MusicShare.swift"]
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -23,7 +28,16 @@ for token in (
     ".regularMaterial",
     ".glassEffect(",
 ):
-    require(token not in SOURCES, "glass API remains: " + token)
+    require(token not in SOURCES_OUTSIDE_MUSIC,
+            "glass API remains outside the approved music player: " + token)
+
+require(
+    MUSIC.count(".ultraThinMaterial") == 4
+    and ".thinMaterial" not in MUSIC.replace(".ultraThinMaterial", "")
+    and ".regularMaterial" not in MUSIC
+    and ".glassEffect(" not in MUSIC,
+    "the music player may use only the approved glass lyric/presence surfaces",
+)
 
 NAV = (ROOT / "Sources" / "NavGlass.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")

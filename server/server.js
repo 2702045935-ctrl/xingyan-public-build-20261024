@@ -14722,9 +14722,9 @@ async function handleAdmin(req, res, parts, query) {
 
 /* ============================================================ 附近的人
    微信的「发现 → 附近」：进过这个页的人会把位置报到服务器（data/nearby.json），
-   半小时内的算「附近」；别人进来就能看到按距离排的名单，可以打招呼。
+   页面停留期间心跳；异常退出十分钟后自动过期，别人按真实距离和方位看到名单。
    隐私：只存最近一次的位置和时间，超时就自动清掉；本人可以隐身（visible=false）。 */
-const NEARBY_TTL_MS = 30 * 60 * 1000;      // 半小时内报过位置才算「附近」
+const NEARBY_TTL_MS = 10 * 60 * 1000;      // 页面停留期间会心跳；异常退出 10 分钟后自动消失
 const NEARBY_MAX_KM = 5;                   // 只显示 5 公里以内的（用户要求；微信也是这个量级）
 let nearbyCache = null;
 function nearbyFile() { return path.join(DATA_DIR, 'nearby.json'); }
@@ -14757,6 +14757,80 @@ function nearbyKm(a, b) {
   const h = Math.sin(dLat / 2) ** 2
     + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+/** 方位角只用于地图上的“大致方向”，客户端不会拿到对方精确经纬度。 */
+function nearbyBearing(a, b) {
+  const rad = (x) => (x * Math.PI) / 180;
+  const deg = (x) => (x * 180) / Math.PI;
+  const p1 = rad(a.lat);
+  const p2 = rad(b.lat);
+  const dl = rad(b.lng - a.lng);
+  const y = Math.sin(dl) * Math.cos(p2);
+  const x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl);
+  return (deg(Math.atan2(y, x)) + 360) % 360;
+}
+
+function nearbyRound(value) {
+  return Math.round(Number(value) * 10000) / 10000;
+}
+
+/** 只给内部 shard 转发用，不带手机号、密码或精确位置以外的敏感账号字段。 */
+function nearbyLocalSnapshot() {
+  pruneNearby();
+  const map = loadNearby();
+  const rows = [];
+  Object.keys(map).forEach((id) => {
+    const rec = map[id];
+    const user = findUser(id);
+    if (!user || user.banned || user.bot || !rec || rec.visible === false
+        || !isFinite(rec.lat) || !isFinite(rec.lng)) return;
+    rows.push({
+      id: id,
+      lat: Number(rec.lat),
+      lng: Number(rec.lng),
+      at: Number(rec.at) || 0,
+      accuracy: Math.max(0, Math.min(5000, Number(rec.accuracy) || 0)),
+      user: {
+        id: user.id,
+        nickname: user.nickname || user.username || '附近的人',
+        avatar: user.avatar || '',
+        gender: user.gender || '',
+        region: user.region || '',
+        bio: user.bio || '',
+        moodText: user.moodText || '',
+        moments: Math.max(0, Number(user.momentCount) || 0),
+        online: connections.has(user.id)
+      }
+    });
+  });
+  return rows;
+}
+
+/** 当前物理机的 7 个分片一起汇总；跨物理机由网关/总线拓扑继续扩展。 */
+async function nearbySnapshotAcrossShards() {
+  const local = nearbyLocalSnapshot();
+  const ports = Array.from(new Set(chatOwnerPorts))
+    .filter((port) => port && port !== PORT);
+  if (!ports.length) return local;
+  const results = await Promise.all(ports.map(async (port) => {
+    const result = await postShardJson(port, '/__shard/nearby-snapshot', {
+      planHash: chatRoutePlan && chatRoutePlan.hash,
+      fileSha256: chatRoutePlan && chatRoutePlan.fileHash
+    }, 1600);
+    return result.payload && result.payload.ok && result.payload.data
+      && Array.isArray(result.payload.data.records)
+      ? result.payload.data.records : [];
+  }));
+  const unique = new Map();
+  const remoteRows = results.flat();
+  local.concat(remoteRows).forEach((row) => {
+    if (row && row.id && row.user) {
+      unique.set(String(row.id), row);
+      if (!findUser(row.id)) rememberRemoteUser(row.user);
+    }
+  });
+  return Array.from(unique.values());
 }
 
 /* ============================================================ 摇一摇
@@ -16712,10 +16786,16 @@ async function handleApi(req, res, pathname, query) {
       return fail(res, 422, '定位不合法');
     }
     const map = loadNearby();
-    map[user.id] = { lat: lat, lng: lng, at: Date.now(), visible: body.visible !== false };
+    map[user.id] = {
+      lat: nearbyRound(lat),
+      lng: nearbyRound(lng),
+      at: Date.now(),
+      visible: body.visible !== false,
+      accuracy: Math.max(0, Math.min(5000, Number(body.accuracy) || 0))
+    };
     pruneNearby();
     saveNearby();
-    ok(res, { located: true });
+    ok(res, { located: true, expiresIn: Math.floor(NEARBY_TTL_MS / 1000) });
     return;
   }
 
@@ -16742,20 +16822,25 @@ async function handleApi(req, res, pathname, query) {
     const maxKm = (isFinite(maxRaw) && maxRaw >= 0.5) ? Math.min(100, maxRaw) : NEARBY_MAX_KM;
     const map = loadNearby();
     pruneNearby();
+    const snapshot = await nearbySnapshotAcrossShards();
     /* 自己的位置：优先用请求里带的（刚定位完更准），没有就用上次上报的 */
     const mine = (isFinite(lat) && isFinite(lng))
       ? { lat: lat, lng: lng }
       : (map[user.id] ? { lat: map[user.id].lat, lng: map[user.id].lng } : null);
     const friends = new Set(friendIds(user.id));
     const rows = [];
-    Object.keys(map).forEach((id) => {
-      if (id === user.id) return;
-      const rec = map[id];
-      const u = findUser(id);
-      if (!u || u.banned || u.bot || rec.visible === false) return;
+    snapshot.forEach((rec) => {
+      if (!rec || rec.id === user.id) return;
+      const u = rec.user || findUser(rec.id);
+      if (!u || u.banned || u.bot) return;
       if ((gender === 'male' || gender === 'female') && (u.gender || 'male') !== gender) return;
       const km = mine ? nearbyKm(mine, rec) : null;
-      rows.push({ u: u, km: km, at: rec.at });
+      const jitterSeed = Array.from(String(user.id) + '|' + String(rec.id))
+        .reduce((sum, ch) => (sum * 31 + ch.charCodeAt(0)) % 1000003, 7);
+      const bearing = mine
+        ? (nearbyBearing(mine, rec) + ((jitterSeed % 19) - 9) + 360) % 360
+        : null;
+      rows.push({ u: u, km: km, at: rec.at, bearing: bearing, accuracy: rec.accuracy || 0 });
     });
     rows.sort((a, b) => (a.km == null ? 1e9 : a.km) - (b.km == null ? 1e9 : b.km));
     const near = rows.filter((x) => x.km == null || x.km <= maxKm);
@@ -16767,17 +16852,20 @@ async function handleApi(req, res, pathname, query) {
       wider: wider20,
       people: near.slice(0, limit).map((x) => ({
         id: x.u.id,
-        nickname: x.u.nickname || x.u.username || '附近的人',
+        nickname: x.u.nickname || '附近的人',
         avatar: x.u.avatar || '',
         gender: x.u.gender || '',
         region: x.u.region || '',
         bio: x.u.bio || '',
         moodText: x.u.moodText || '',
-        moments: (db.moments || []).filter((m) => m.authorId === x.u.id && m.status !== 'pending').length,
-        online: connections.has(x.u.id),
+        moments: Math.max(0, Number(x.u.moments) || 0),
+        online: x.u.online === true,
         friend: friends.has(x.u.id),
         km: x.km == null ? null : Math.round(x.km * 10) / 10,
-        minutes: Math.max(0, Math.round((Date.now() - x.at) / 60000))
+        bearing: x.bearing == null ? null : Math.round(x.bearing * 10) / 10,
+        accuracy: x.accuracy || 0,
+        minutes: Math.max(0, Math.round((Date.now() - x.at) / 60000)),
+        lastSeenSeconds: Math.max(0, Math.round((Date.now() - x.at) / 1000))
       }))
     });
     return;
@@ -17869,17 +17957,43 @@ async function handleApi(req, res, pathname, query) {
     const user = currentUser(req);
     if (!user) return fail(res, 401, '请先登录');
     const body = await readBody(req);
-    const target = findUser(str(body.userId, 40));
+    const targetId = str(body.userId, 40);
+    if (targetId === user.id) return fail(res, 422, '不能给自己打招呼');
+    const snapshot = await nearbySnapshotAcrossShards();
+    const nearbyRow = snapshot.find((row) => row && row.id === targetId);
+    if (!nearbyRow) {
+      return fail(res, 404, '这个人已经不在附近了');
+    }
+    const target = findUser(targetId) || rememberRemoteUser(nearbyRow.user);
     if (!target) return fail(res, 404, '这个人已经不在附近了');
-    if (target.id === user.id) return fail(res, 422, '不能给自己打招呼');
     const text = str(body.text, 60) || '你好呀，我是在附近的人里看到你的';
     let chat = directChatBetween(user.id, target.id);
-    if (!chat) {
-      chat = createDirectChat(user.id, target.id);
-      sendTo(target.id, { type: 'chat', action: 'created', chat: chatSummary(chat, target.id) });
+    if (!chat) chat = await openChatForFriendshipAnywhere(user.id, target.id, user, target);
+    if (!chat) return fail(res, 503, '暂时建不了会话，请稍后再试');
+    const ownerPort = chatOwnerPort(chat.id);
+    if (ownerPort && ownerPort !== PORT) {
+      const clientId = 'nearby-' + crypto.randomBytes(8).toString('hex');
+      const result = await postShardJson(ownerPort, '/__shard/chat-action', {
+        actorId: user.id,
+        actor: user,
+        deviceId: 'nearby-api:' + user.id,
+        appBuild: 'nearby-api',
+        deviceKind: 'server',
+        payload: {
+          type: 'send',
+          chatId: chat.id,
+          kind: 'text',
+          content: text,
+          clientId: clientId
+        }
+      }, 2200);
+      if (!result.payload || !result.payload.ok) {
+        return fail(res, 503, '打招呼暂时没有送达，请稍后再试');
+      }
+    } else {
+      const result = deliverMessage(user, chat.id, 'text', text, null);
+      if (result && result.error) return fail(res, 422, result.error);
     }
-    const result = deliverMessage(user, chat.id, 'text', text, null);
-    if (result && result.error) return fail(res, 422, result.error);
     ok(res, { chatId: chat.id, text: text });
     return;
   }
@@ -26072,6 +26186,7 @@ async function handleHttpRequest(req, res) {
     || req.method === 'OPTIONS';
   if (shardWriteFrozen && parsed.pathname !== '/__shard/write-freeze'
       && parsed.pathname !== '/__shard/user-lookup'
+      && parsed.pathname !== '/__shard/nearby-snapshot'
       && !readOnlyHttpMethod) {
     return fail(res, 503, '正在切换数据分片，请稍后重试');
   }
@@ -26114,6 +26229,28 @@ async function handleHttpRequest(req, res) {
     });
     } catch (error) {
       return fail(res, 400, '写冻结请求无效');
+    }
+  }
+  if (parsed.pathname === '/__shard/nearby-snapshot') {
+    if (req.method !== 'POST') return fail(res, 405, 'Method Not Allowed');
+    try {
+      const supplied = String(req.headers['x-shard-relay'] || '');
+      const expected = String(db.secret || '');
+      const suppliedBuffer = Buffer.from(supplied);
+      const expectedBuffer = Buffer.from(expected);
+      if (!expected || suppliedBuffer.length !== expectedBuffer.length
+          || !crypto.timingSafeEqual(suppliedBuffer, expectedBuffer)) {
+        return fail(res, 403, '禁止访问');
+      }
+      const body = await readBody(req);
+      if (!chatRoutePlan) return fail(res, 409, '聊天路由计划尚未加载');
+      if (String(body.planHash || '') !== chatRoutePlan.hash
+          || String(body.fileSha256 || '') !== chatRoutePlan.fileHash) {
+        return fail(res, 409, '聊天路由计划哈希不一致');
+      }
+      return ok(res, { records: nearbyLocalSnapshot() });
+    } catch (error) {
+      return fail(res, 400, '附近的人快照请求无效');
     }
   }
   if (parsed.pathname === '/__shard/user-lookup') {

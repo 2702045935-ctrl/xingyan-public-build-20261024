@@ -262,6 +262,7 @@ const WRITE_FREEZE_GATE = `
     || req.method === 'OPTIONS';
   if (shardWriteFrozen && parsed.pathname !== '/__shard/write-freeze'
       && parsed.pathname !== '/__shard/user-lookup'
+      && parsed.pathname !== '/__shard/nearby-snapshot'
       && !readOnlyHttpMethod) {
     return fail(res, 503, '正在切换数据分片，请稍后重试');
   }

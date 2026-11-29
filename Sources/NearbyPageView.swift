@@ -1,5 +1,6 @@
 import SwiftUI
 import CoreLocation
+import MapKit
 import UIKit
 
 struct RadarWedge: Shape {
@@ -20,26 +21,50 @@ struct RadarWedge: Shape {
 final class NearbyLocator: NSObject, ObservableObject, CLLocationManagerDelegate {
     @Published var lat: Double?
     @Published var lng: Double?
+    @Published var accuracy: Double?
     @Published var denied = false
     @Published var asking = false
+    @Published var failureText = ""
 
     private let mgr = CLLocationManager()
+    private var live = false
 
     override init() {
         super.init()
         mgr.delegate = self
-        mgr.desiredAccuracy = kCLLocationAccuracyHundredMeters
+        mgr.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
+        mgr.distanceFilter = 20
     }
 
     func start() {
+        live = false
+        requestAuthorizationOrLocation()
+    }
+
+    func startLive() {
+        live = true
+        requestAuthorizationOrLocation()
+    }
+
+    func stop() {
+        live = false
+        mgr.stopUpdatingLocation()
+    }
+
+    private func requestAuthorizationOrLocation() {
         switch mgr.authorizationStatus {
         case .denied, .restricted:
             denied = true
+            asking = false
+            failureText = "定位权限未开启"
         case .notDetermined:
             asking = true
             mgr.requestWhenInUseAuthorization()
         default:
-            mgr.requestLocation()
+            denied = false
+            asking = false
+            failureText = ""
+            if live { mgr.startUpdatingLocation() } else { mgr.requestLocation() }
         }
     }
 
@@ -49,12 +74,14 @@ final class NearbyLocator: NSObject, ObservableObject, CLLocationManagerDelegate
             case .denied, .restricted:
                 self.denied = true
                 self.asking = false
+                self.failureText = "定位权限未开启"
             case .notDetermined:
                 self.asking = true
             default:
                 self.asking = false
                 self.denied = false
-                m.requestLocation()
+                self.failureText = ""
+                if self.live { m.startUpdatingLocation() } else { m.requestLocation() }
             }
         }
     }
@@ -64,15 +91,25 @@ final class NearbyLocator: NSObject, ObservableObject, CLLocationManagerDelegate
         Task { @MainActor in
             self.lat = loc.coordinate.latitude
             self.lng = loc.coordinate.longitude
+            self.accuracy = max(0, loc.horizontalAccuracy)
+            self.failureText = ""
         }
     }
 
-    nonisolated func locationManager(_ m: CLLocationManager, didFailWithError error: Error) { }
+    nonisolated func locationManager(_ m: CLLocationManager, didFailWithError error: Error) {
+        Task { @MainActor in
+            if self.lat == nil {
+                self.failureText = "暂时没有拿到定位"
+            }
+        }
+    }
 }
 
 struct NearbyPageView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.scenePhase) private var scenePhase
     @StateObject private var loc = NearbyLocator()
 
     @State private var people: [NearbyPerson] = []
@@ -93,6 +130,12 @@ struct NearbyPageView: View {
     @State private var mode = 0
     @State private var selected: NearbyPerson?
     @State private var sweep: Double = 0
+    @State private var region = MKCoordinateRegion(
+        center: CLLocationCoordinate2D(latitude: 31.2304, longitude: 121.4737),
+        span: MKCoordinateSpan(latitudeDelta: 0.08, longitudeDelta: 0.08)
+    )
+    @State private var heartbeat: Task<Void, Never>?
+    @State private var exposureOff = false
 
     private let radarTick = Timer.publish(every: 0.02, on: .main, in: .common).autoconnect()
 
@@ -112,6 +155,99 @@ struct NearbyPageView: View {
     }
 
     var body: some View {
+        VStack(spacing: 0) {
+            nearbyHeader
+
+            ScrollView {
+                VStack(spacing: 16) {
+                    nearbySessionCard
+                    nearbyFilterStrip
+
+                    if mode == 0 {
+                        nearbyMap
+                            .transition(.opacity.combined(with: .scale(scale: 0.985)))
+                    }
+
+                    nearbyPeopleSection
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
+                .padding(.bottom, 32)
+            }
+            .scrollIndicators(.hidden)
+        }
+        .background(C.pageBg.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
+        .hidesTabBar()
+        .swipeBack { closePage() }
+        .navigationDestination(isPresented: Binding(
+            get: { cardUser != nil },
+            set: { if !$0 { cardUser = nil } }
+        )) {
+            if let u = cardUser {
+                ContactCardView(user: u, onOpenChat: { _ in cardUser = nil },
+                                onOpenMoments: { _ in cardUser = nil })
+            }
+        }
+        .sheet(item: $selected) { person in
+            NearbyPersonDetailSheet(person: person) {
+                selected = nil
+                helloFor = person
+            } onProfile: {
+                selected = nil
+                openCard(person)
+            }
+            .presentationDetents([.height(500), .large])
+            .presentationDragIndicator(.visible)
+        }
+        .confirmationDialog("", isPresented: $showMenu, titleVisibility: .hidden) {
+            Button(Tr("全部")) { setFilter("all") }
+            Button(Tr("只看女生")) { setFilter("female") }
+            Button(Tr("只看男生")) { setFilter("male") }
+            Button(Tr("刷新")) { Task { await reload(force: true) } }
+            Button(Tr("清除位置信息并退出"), role: .destructive) { clearLocation() }
+            Button(Tr("取消"), role: .cancel) { }
+        }
+        .alert(Tr("打招呼"), isPresented: Binding(
+            get: { helloFor != nil },
+            set: { if !$0 { helloFor = nil } }
+        )) {
+            TextField(Tr("说点什么…"), text: $helloText)
+            Button(Tr("发送")) { sendHello() }
+            Button(Tr("取消"), role: .cancel) { helloFor = nil }
+        } message: {
+            Text(Lang.isEnglish ? "Send a message to \(helloFor?.name ?? "")"
+                                : "给 \(helloFor?.name ?? "") 发一条消息")
+        }
+        .task { await enterNearby() }
+        .onChange(of: loc.lat) { _ in
+            updateMapRegion()
+            Task { await reload(force: true) }
+        }
+        .onChange(of: scenePhase) { phase in
+            switch phase {
+            case .active:
+                loc.startLive()
+                startHeartbeat()
+                Task { await reload(force: true) }
+            case .background, .inactive:
+                loc.stop()
+                heartbeat?.cancel()
+                heartbeat = nil
+                hideExposure()
+            @unknown default:
+                break
+            }
+        }
+        .onDisappear {
+            loc.stop()
+            heartbeat?.cancel()
+            heartbeat = nil
+            hideExposure()
+        }
+    }
+
+    private var legacyBody: some View {
         VStack(spacing: 0) {
 
             ZStack {
@@ -490,21 +626,33 @@ struct NearbyPageView: View {
         if loading && !force { return }
         loading = true
         defer { loading = false }
+        guard !loc.denied else {
+            tip = "打开定位后才能找到附近的人"
+            return
+        }
+        guard let la = loc.lat, let ln = loc.lng else {
+            tip = loc.failureText.isEmpty ? "正在确认你的位置…" : loc.failureText
+            return
+        }
         do {
-
-            if let la = loc.lat, let ln = loc.lng {
-                try? await API.shared.nearbyReport(lat: la, lng: ln)
-            }
-            let r = try await API.shared.nearby(lat: loc.lat, lng: loc.lng, gender: filter, maxKm: maxKm)
+            try? await API.shared.nearbyReport(lat: la, lng: ln,
+                                               accuracy: loc.accuracy ?? 0, visible: true)
+            exposureOff = false
+            let r = try await API.shared.nearby(lat: la, lng: ln, gender: filter, maxKm: maxKm)
             people = r.people
             wider = r.wider
             tip = ""
+            updateMapRegion()
         } catch {
-            tip = "网络有点忙，稍后再试"
+            tip = people.isEmpty ? "网络有点忙，稍后再试" : ""
         }
     }
 
     private func clearLocation() {
+        exposureOff = true
+        loc.stop()
+        heartbeat?.cancel()
+        heartbeat = nil
         Task {
             try? await API.shared.nearbyClear()
             people = []
@@ -529,9 +677,752 @@ struct NearbyPageView: View {
         }
     }
 
+    private var nearbyHeader: some View {
+        ZStack {
+            VStack(spacing: 1) {
+                Text(Tr(UIConfig.text("nearbyTitle", "附近的人")))
+                    .font(pf(17, .semibold))
+                    .foregroundColor(C.label)
+                Text(Tr("真实定位 · 实时附近"))
+                    .font(pf(10.5))
+                    .foregroundColor(C.subLabel)
+            }
+
+            HStack(spacing: 0) {
+                Button { closePage() } label: {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundColor(C.label)
+                        .frame(width: 44, height: L.navH)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+
+                Spacer(minLength: 0)
+
+                Button {
+                    withAnimation(.easeOut(duration: 0.16)) { mode = mode == 0 ? 1 : 0 }
+                } label: {
+                    Image(systemName: mode == 0 ? "list.bullet" : "map")
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundColor(C.label)
+                        .frame(width: 42, height: L.navH)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+
+                Button { showMenu = true } label: {
+                    WeChatDots(color: C.label)
+                        .frame(width: 44, height: L.navH)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .frame(height: L.navH)
+        .background(C.pageBg)
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(C.hairline.opacity(0.55))
+                .frame(height: 0.5)
+        }
+    }
+
+    private var nearbySessionCard: some View {
+        HStack(spacing: 12) {
+            ZStack {
+                Circle()
+                    .fill(loc.denied ? Color.orange.opacity(0.14) : C.green.opacity(0.14))
+                    .frame(width: 38, height: 38)
+                Image(systemName: loc.denied ? "location.slash.fill" : "location.fill")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(loc.denied ? .orange : C.green)
+            }
+
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(loc.denied ? Color.orange : C.green)
+                        .frame(width: 6, height: 6)
+                    Text(loc.denied ? Tr("定位未开启") : Tr("正在附近展示"))
+                        .font(pf(14.5, .semibold))
+                        .foregroundColor(C.label)
+                }
+                Text(loc.denied
+                     ? Tr("打开定位后才能看到真实距离和方位")
+                     : Tr("只展示约数距离，离开页面立即停止曝光"))
+                    .font(pf(11.5))
+                    .foregroundColor(C.subLabel)
+                    .lineLimit(2)
+            }
+
+            Spacer(minLength: 8)
+
+            if loc.denied {
+                Button(Tr("去设置")) {
+                    if let url = URL(string: UIApplication.openSettingsURLString) {
+                        UIApplication.shared.open(url)
+                    }
+                }
+                .font(pf(12.5, .medium))
+                .foregroundColor(C.green)
+                .padding(.horizontal, 10)
+                .frame(height: 30)
+                .background(Capsule().fill(C.green.opacity(0.11)))
+            } else {
+                Menu {
+                    ForEach([1.0, 3.0, 5.0, 10.0, 20.0], id: \.self) { km in
+                        Button {
+                            maxKm = km
+                            Task { await reload(force: true) }
+                        } label: {
+                            if maxKm == km {
+                                Label(Tr("\(Int(km)) 公里内"), systemImage: "checkmark")
+                            } else {
+                                Text(Tr("\(Int(km)) 公里内"))
+                            }
+                        }
+                    }
+                } label: {
+                    HStack(spacing: 3) {
+                        Text(Tr("\(Int(maxKm)) km"))
+                        Image(systemName: "chevron.up.chevron.down")
+                            .font(.system(size: 8, weight: .semibold))
+                    }
+                    .font(pf(12.5, .medium))
+                    .foregroundColor(C.label)
+                    .padding(.horizontal, 10)
+                    .frame(height: 30)
+                    .background(Capsule().fill(C.searchBg))
+                }
+            }
+        }
+        .padding(14)
+        .background {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(C.cardBg)
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(C.hairline.opacity(0.72), lineWidth: 0.6)
+        }
+    }
+
+    private var nearbyFilterStrip: some View {
+        HStack(spacing: 8) {
+            filterChip("all", title: Tr("全部"), symbol: "person.2.fill")
+            filterChip("female", title: Tr("女生"), symbol: "person.fill")
+            filterChip("male", title: Tr("男生"), symbol: "person.fill")
+            Spacer(minLength: 0)
+            Button { Task { await reload(force: true) } } label: {
+                HStack(spacing: 5) {
+                    if loading {
+                        ProgressView()
+                            .controlSize(.mini)
+                            .tint(C.subLabel)
+                    } else {
+                        Image(systemName: "arrow.clockwise")
+                            .font(.system(size: 11.5, weight: .semibold))
+                    }
+                    Text(Tr("刷新"))
+                        .font(pf(12.5, .medium))
+                }
+                .foregroundColor(C.subLabel)
+                .frame(height: 32)
+            }
+            .buttonStyle(.plain)
+            .disabled(loading)
+        }
+    }
+
+    private func filterChip(_ value: String, title: String, symbol: String) -> some View {
+        Button { setFilter(value) } label: {
+            HStack(spacing: 5) {
+                Image(systemName: symbol)
+                    .font(.system(size: 10.5, weight: .semibold))
+                Text(title)
+                    .font(pf(12.5, .medium))
+            }
+            .foregroundColor(filter == value ? .white : C.subLabel)
+            .padding(.horizontal, 11)
+            .frame(height: 32)
+            .background {
+                Capsule(style: .continuous)
+                    .fill(filter == value ? C.green : C.searchBg)
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder
+    private var nearbyMap: some View {
+        if loc.denied {
+            nearbyStatusCard(
+                icon: "location.slash.fill",
+                title: Tr("先打开定位"),
+                detail: Tr("地图需要定位权限才能显示真实方位")
+            )
+        } else if loc.lat == nil {
+            nearbyStatusCard(
+                icon: "location.magnifyingglass",
+                title: Tr("正在确认你的位置"),
+                detail: loc.failureText.isEmpty ? Tr("通常只需要几秒") : loc.failureText
+            )
+        } else {
+            ZStack(alignment: .topTrailing) {
+                Map(coordinateRegion: $region,
+                    showsUserLocation: true,
+                    annotationItems: Array(people.prefix(18))) { person in
+                    MapAnnotation(coordinate: mapCoordinate(person)) {
+                        Button {
+                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            selected = person
+                        } label: {
+                            VStack(spacing: 4) {
+                                ZStack(alignment: .bottomTrailing) {
+                                    Avatar(path: person.avatar ?? "", size: 38, radius: 19, circle: true)
+                                        .overlay {
+                                            Circle().stroke(Color.white, lineWidth: 2)
+                                        }
+                                    if person.online == true {
+                                        Circle()
+                                            .fill(C.green)
+                                            .frame(width: 9, height: 9)
+                                            .overlay(Circle().stroke(Color.white, lineWidth: 1.5))
+                                    }
+                                }
+                                .shadow(color: .black.opacity(0.28), radius: 7, y: 3)
+
+                                Text(person.name)
+                                    .font(pf(10.5, .semibold))
+                                    .foregroundColor(C.label)
+                                    .lineLimit(1)
+                                    .padding(.horizontal, 7)
+                                    .frame(height: 20)
+                                    .background(Capsule().fill(C.floatingSurface))
+                                    .overlay(Capsule().stroke(C.hairline, lineWidth: 0.5))
+                            }
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .frame(height: 292)
+                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+
+                LinearGradient(
+                    colors: [Color.black.opacity(0.18), .clear, Color.black.opacity(0.08)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .allowsHitTesting(false)
+
+                HStack(spacing: 6) {
+                    Image(systemName: "scope")
+                        .font(.system(size: 11, weight: .semibold))
+                    Text(Tr("方位为约数范围"))
+                        .font(pf(11.5, .medium))
+                }
+                .foregroundColor(.white)
+                .padding(.horizontal, 10)
+                .frame(height: 28)
+                .background(.black.opacity(0.42), in: Capsule())
+                .padding(12)
+
+                VStack {
+                    Spacer()
+                    HStack {
+                        Text(Tr("\(Int(maxKm)) 公里内 · \(people.count) 人"))
+                            .font(pf(12, .semibold))
+                            .foregroundColor(C.label)
+                            .padding(.horizontal, 11)
+                            .frame(height: 30)
+                            .background(C.floatingSurface, in: Capsule())
+                        Spacer()
+                        Button {
+                            updateMapRegion()
+                        } label: {
+                            Image(systemName: "location.fill")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundColor(C.green)
+                                .frame(width: 34, height: 34)
+                                .background(C.floatingSurface, in: Circle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .padding(12)
+                }
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .stroke(C.hairline.opacity(0.85), lineWidth: 0.6)
+            }
+            .shadow(color: Color.black.opacity(scheme == .dark ? 0.28 : 0.08),
+                    radius: 14, y: 7)
+        }
+    }
+
+    private func nearbyStatusCard(icon: String, title: String, detail: String) -> some View {
+        VStack(spacing: 9) {
+            Image(systemName: icon)
+                .font(.system(size: 26, weight: .light))
+                .foregroundColor(C.subLabel)
+            Text(title)
+                .font(pf(15, .semibold))
+                .foregroundColor(C.label)
+            Text(detail)
+                .font(pf(12.5))
+                .foregroundColor(C.subLabel)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 190)
+        .background {
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .fill(C.cardBg)
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(C.hairline.opacity(0.75), lineWidth: 0.6)
+        }
+    }
+
+    private var nearbyPeopleSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(Tr("附近的人"))
+                    .font(pf(22, .bold))
+                    .foregroundColor(C.label)
+                Text(people.isEmpty ? Tr("正在寻找") : "\(people.count) " + Tr("人"))
+                    .font(pf(12.5, .medium))
+                    .foregroundColor(C.subLabel)
+                Spacer()
+                Text(filterTitle)
+                    .font(pf(12))
+                    .foregroundColor(C.subLabel)
+            }
+
+            if loc.denied {
+                nearbyEmptyCard(
+                    icon: "location.slash",
+                    title: Tr("附近的人需要定位"),
+                    detail: Tr("打开定位后，才能按真实距离和方位找到附近的人")
+                )
+            } else if loading && people.isEmpty {
+                VStack(spacing: 0) {
+                    ForEach(0..<3, id: \.self) { _ in
+                        HStack(spacing: 12) {
+                            Circle().fill(C.searchBg).frame(width: 50, height: 50)
+                            VStack(alignment: .leading, spacing: 8) {
+                                Capsule().fill(C.searchBg).frame(width: 106, height: 12)
+                                Capsule().fill(C.searchBg).frame(width: 176, height: 10)
+                            }
+                            Spacer()
+                        }
+                        .padding(14)
+                    }
+                }
+                .background(C.cardBg, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            } else if people.isEmpty {
+                nearbyEmptyCard(
+                    icon: "person.2.slash",
+                    title: Tr("附近暂时没有人"),
+                    detail: tip.isEmpty
+                        ? Tr("附近的人也必须打开这个页面才会出现")
+                        : tip
+                )
+            } else {
+                LazyVStack(spacing: 10) {
+                    ForEach(people) { person in
+                        modernNearbyRow(person)
+                    }
+                }
+            }
+
+            if !people.isEmpty {
+                Text(Tr("为保护隐私，只显示约数距离和大致方位"))
+                    .font(pf(11))
+                    .foregroundColor(C.subLabel.opacity(0.78))
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 2)
+            }
+        }
+    }
+
+    private func modernNearbyRow(_ person: NearbyPerson) -> some View {
+        HStack(spacing: 12) {
+            Button {
+                selected = person
+            } label: {
+                HStack(spacing: 12) {
+                    ZStack(alignment: .bottomTrailing) {
+                        Avatar(path: person.avatar ?? "", size: 50, radius: 25, circle: true)
+                        Circle()
+                            .fill(person.online == true ? C.green : C.subLabel.opacity(0.45))
+                            .frame(width: 12, height: 12)
+                            .overlay(Circle().stroke(C.cardBg, lineWidth: 2))
+                    }
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 6) {
+                            Text(person.name)
+                                .font(pf(16, .semibold))
+                                .foregroundColor(C.label)
+                                .lineLimit(1)
+                            if person.isFemale {
+                                Text(Tr("女生"))
+                                    .font(pf(9.5, .semibold))
+                                    .foregroundColor(Color(hex: 0xD66A86))
+                                    .padding(.horizontal, 6)
+                                    .frame(height: 18)
+                                    .background(Color(hex: 0xD66A86).opacity(0.10), in: Capsule())
+                            }
+                        }
+                        HStack(spacing: 5) {
+                            Text(person.distanceText)
+                            Text("·")
+                            Text(nearbySeenText(person))
+                        }
+                        .font(pf(12))
+                        .foregroundColor(C.subLabel)
+                        .lineLimit(1)
+
+                        if !signature(person).isEmpty {
+                            Text(signature(person))
+                                .font(pf(12.5))
+                                .foregroundColor(C.subLabel)
+                                .lineLimit(1)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            Button { helloFor = person } label: {
+                Image(systemName: person.friend == true ? "bubble.left.fill" : "hand.wave.fill")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(C.green)
+                    .frame(width: 38, height: 38)
+                    .background(C.green.opacity(0.10), in: Circle())
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(13)
+        .background {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .fill(C.cardBg)
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .stroke(C.hairline.opacity(0.75), lineWidth: 0.6)
+        }
+        .contextMenu {
+            Button { selected = person } label: {
+                Label(Tr("查看资料"), systemImage: "person.crop.circle")
+            }
+            Button { helloFor = person } label: {
+                Label(Tr("打招呼"), systemImage: "hand.wave")
+            }
+        }
+    }
+
+    private func nearbyEmptyCard(icon: String, title: String, detail: String) -> some View {
+        VStack(spacing: 8) {
+            Image(systemName: icon)
+                .font(.system(size: 24, weight: .light))
+                .foregroundColor(C.subLabel)
+            Text(title)
+                .font(pf(15, .semibold))
+                .foregroundColor(C.label)
+            Text(detail)
+                .font(pf(12.5))
+                .foregroundColor(C.subLabel)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 20)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 28)
+        .background(C.cardBg, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .stroke(C.hairline.opacity(0.72), lineWidth: 0.6)
+        }
+    }
+
+    private func nearbySeenText(_ person: NearbyPerson) -> String {
+        if person.online == true { return Tr("在线") }
+        if let seconds = person.lastSeenSeconds {
+            if seconds < 60 { return Tr("刚刚活跃") }
+            if seconds < 3600 { return Tr("\(seconds / 60) 分钟前") }
+        }
+        if let minutes = person.minutes {
+            if minutes < 60 { return "\(minutes) " + Tr("分钟前") }
+            return "\(minutes / 60) " + Tr("小时前")
+        }
+        return Tr("最近活跃")
+    }
+
+    private func mapCoordinate(_ person: NearbyPerson) -> CLLocationCoordinate2D {
+        let center = CLLocationCoordinate2D(
+            latitude: loc.lat ?? region.center.latitude,
+            longitude: loc.lng ?? region.center.longitude
+        )
+        let km = max(0.08, person.km ?? 0.8)
+        let seed = person.id.utf8.reduce(0) { ($0 &* 31 &+ Int($1)) & 0x7fffffff }
+        let angle = ((person.bearing ?? Double(seed % 360)) * .pi) / 180
+        let latDelta = cos(angle) * km / 111.0
+        let longitudeScale = max(0.18, cos(center.latitude * .pi / 180))
+        let lngDelta = sin(angle) * km / (111.0 * longitudeScale)
+        return CLLocationCoordinate2D(
+            latitude: min(90, max(-90, center.latitude + latDelta)),
+            longitude: center.longitude + lngDelta
+        )
+    }
+
+    private func updateMapRegion() {
+        guard let lat = loc.lat, let lng = loc.lng else { return }
+        let span = min(0.72, max(0.018, maxKm * 0.022))
+        withAnimation(.easeInOut(duration: 0.28)) {
+            region = MKCoordinateRegion(
+                center: CLLocationCoordinate2D(latitude: lat, longitude: lng),
+                span: MKCoordinateSpan(latitudeDelta: span, longitudeDelta: span)
+            )
+        }
+    }
+
+    private func enterNearby() async {
+        exposureOff = false
+        loc.startLive()
+        startHeartbeat()
+        updateMapRegion()
+        if loc.lat != nil {
+            await reload(force: true)
+        }
+    }
+
+    private func startHeartbeat() {
+        heartbeat?.cancel()
+        heartbeat = Task {
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 20_000_000_000)
+                guard !Task.isCancelled else { return }
+                await reload(force: false)
+            }
+        }
+    }
+
+    private func hideExposure() {
+        guard !exposureOff, let lat = loc.lat, let lng = loc.lng else { return }
+        exposureOff = true
+        let accuracy = loc.accuracy ?? 0
+        Task {
+            try? await API.shared.nearbyReport(lat: lat, lng: lng,
+                                               accuracy: accuracy, visible: false)
+        }
+    }
+
+    private func closePage() {
+        loc.stop()
+        heartbeat?.cancel()
+        heartbeat = nil
+        hideExposure()
+        dismiss()
+    }
+
     private func openCard(_ p: NearbyPerson) {
         Task {
             if let u = try? await API.shared.user(id: p.id) { cardUser = u }
         }
+    }
+}
+
+private struct NearbyPersonDetailSheet: View {
+    let person: NearbyPerson
+    let onHello: () -> Void
+    let onProfile: () -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
+
+    private var signature: String {
+        if let mood = person.moodText, !mood.isEmpty { return mood }
+        if let bio = person.bio, !bio.isEmpty { return bio }
+        if person.friend == true { return Tr("已经是好友") }
+        return Tr("这个人在附近，暂时还没有留下签名")
+    }
+
+    private var seenText: String {
+        if person.online == true { return Tr("此刻在线") }
+        if let seconds = person.lastSeenSeconds {
+            if seconds < 60 { return Tr("刚刚还在附近") }
+            if seconds < 3600 { return "\(seconds / 60) " + Tr("分钟前活跃") }
+        }
+        if let minutes = person.minutes {
+            if minutes < 60 { return "\(minutes) " + Tr("分钟前活跃") }
+            return "\(minutes / 60) " + Tr("小时前活跃")
+        }
+        return Tr("最近活跃")
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Button { dismiss() } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundColor(C.subLabel)
+                        .frame(width: 32, height: 32)
+                        .background(C.searchBg, in: Circle())
+                }
+                .buttonStyle(.plain)
+                Spacer()
+                Text(Tr("附近的人"))
+                    .font(pf(14, .semibold))
+                    .foregroundColor(C.label)
+                Spacer()
+                Button { onProfile() } label: {
+                    Image(systemName: "person.text.rectangle")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundColor(C.subLabel)
+                        .frame(width: 32, height: 32)
+                        .background(C.searchBg, in: Circle())
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 12)
+
+            ZStack {
+                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: scheme == .dark
+                                ? [Color(hex: 0x173229), Color(hex: 0x0F1815)]
+                                : [Color(hex: 0xE8F7EF), Color(hex: 0xF7FBF8)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+
+                Circle()
+                    .stroke(C.green.opacity(0.14), lineWidth: 1)
+                    .frame(width: 190, height: 190)
+                    .offset(x: 112, y: -55)
+                Circle()
+                    .stroke(C.green.opacity(0.08), lineWidth: 1)
+                    .frame(width: 260, height: 260)
+                    .offset(x: 112, y: -55)
+
+                VStack(spacing: 10) {
+                    ZStack(alignment: .bottomTrailing) {
+                        Avatar(path: person.avatar ?? "", size: 88, radius: 44, circle: true)
+                            .overlay(Circle().stroke(Color.white, lineWidth: 3))
+                            .shadow(color: .black.opacity(0.18), radius: 14, y: 7)
+                        Circle()
+                            .fill(person.online == true ? C.green : C.subLabel.opacity(0.55))
+                            .frame(width: 19, height: 19)
+                            .overlay(Circle().stroke(Color.white, lineWidth: 3))
+                    }
+
+                    Text(person.name)
+                        .font(pf(24, .bold))
+                        .foregroundColor(C.label)
+
+                    HStack(spacing: 6) {
+                        Circle()
+                            .fill(person.online == true ? C.green : C.subLabel.opacity(0.55))
+                            .frame(width: 6, height: 6)
+                        Text(seenText)
+                        Text("·")
+                        Text(person.distanceText)
+                    }
+                    .font(pf(12.5, .medium))
+                    .foregroundColor(C.subLabel)
+                }
+                .padding(.vertical, 24)
+            }
+            .frame(height: 250)
+            .padding(.horizontal, 16)
+            .padding(.top, 10)
+
+            VStack(alignment: .leading, spacing: 14) {
+                Text(signature)
+                    .font(pf(15))
+                    .foregroundColor(C.label)
+                    .lineLimit(3)
+
+                HStack(spacing: 0) {
+                    detailMetric(icon: "location.fill",
+                                 value: person.distanceText,
+                                 title: Tr("约数距离"))
+                    Divider().frame(height: 30)
+                    detailMetric(icon: "clock.fill",
+                                 value: seenText,
+                                 title: Tr("活跃状态"))
+                    Divider().frame(height: 30)
+                    detailMetric(icon: "photo.on.rectangle",
+                                 value: "\(person.moments ?? 0)",
+                                 title: Tr("生活圈"))
+                }
+                .frame(height: 58)
+                .background(C.cardBg, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 17, style: .continuous)
+                        .stroke(C.hairline.opacity(0.7), lineWidth: 0.6)
+                }
+
+                HStack(spacing: 10) {
+                    Button {
+                        onProfile()
+                    } label: {
+                        Text(Tr("查看资料"))
+                            .font(pf(15, .semibold))
+                            .foregroundColor(C.label)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 48)
+                            .background(C.searchBg, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+
+                    Button {
+                        onHello()
+                    } label: {
+                        HStack(spacing: 7) {
+                            Image(systemName: "hand.wave.fill")
+                            Text(Tr("打招呼"))
+                        }
+                        .font(pf(15, .semibold))
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 48)
+                        .background(C.green, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 18)
+            .padding(.top, 16)
+
+            Spacer(minLength: 12)
+        }
+        .background(C.pageBg.ignoresSafeArea())
+    }
+
+    private func detailMetric(icon: String, value: String, title: String) -> some View {
+        VStack(spacing: 4) {
+            HStack(spacing: 4) {
+                Image(systemName: icon)
+                    .font(.system(size: 10.5, weight: .semibold))
+                Text(value)
+                    .font(pf(12.5, .semibold))
+                    .lineLimit(1)
+            }
+            .foregroundColor(C.label)
+            Text(title)
+                .font(pf(10.5))
+                .foregroundColor(C.subLabel)
+        }
+        .frame(maxWidth: .infinity)
     }
 }

@@ -87,18 +87,24 @@ require(
     and "private var lyricTrackHeader" in PLAYER
     and "private var lyricSongSwitchGesture" in PLAYER
     and "private func lyricsCard(width: CGFloat, height: CGFloat)" in PLAYER
+    and "private func portraitFlipCard(width: CGFloat, height: CGFloat)" in PLAYER
+    and "private func portraitCoverFace(width: CGFloat, height: CGFloat)" in PLAYER
+    and "rotation3DEffect(.degrees(flipped ? -90 : 0)" in PLAYER
+    and "rotation3DEffect(.degrees(flipped ? 0 : 90)" in PLAYER
     and "let cardWidth = max(280, min(380, size.width - 40))" in PLAYER
     and "let cardHeight = min(380, max(320, L.height * 0.398))" in PLAYER
     and "ZStack(alignment: .bottomTrailing)" in PLAYER
-    and "MusicGreenCompanion(" in portrait
+    and "MusicPresenceSeal(" in PLAYER
     and "lyricsViewport" in portrait
     and "artworkPanel" not in portrait
-    and "size: 17" in PLAYER
-    and "spacing: 15.5" in PLAYER
-    and ".padding(.horizontal, 20)" in PLAYER
+    and "private struct SmoothLyricWindow: View" in PLAYER
+    and "TimelineView(.animation(minimumInterval: 1.0 / 60.0" in PLAYER
+    and "MusicLyricsCache.shared.lines" in PLAYER
+    and ".fill(.ultraThinMaterial)" in PLAYER
+    and 'Tr("翻到歌词")' in PLAYER
     and "MusicPlayer.shared.next()" in PLAYER
     and "MusicPlayer.shared.prev()" in PLAYER,
-    "music player must use a lyric-first hierarchy with horizontal track switching",
+    "the lyric board must flip in 3D, stay glassy/readable and move on a 60fps cached window",
 )
 require(
     "python3 tools/verify-music-kernel.py" in WORKFLOW,
