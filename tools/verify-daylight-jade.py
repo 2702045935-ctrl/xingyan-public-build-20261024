@@ -57,10 +57,12 @@ require(
     "custom glass must be removed while native masks and media glass remain",
 )
 require(
-    "NativeGlassHeaderMaterial(forcedDark: lightInk)" in CHAT
+    "NativeGlassHeaderMaterial(forcedDark: lightInk)" not in CHAT
+    and ".toolbarBackground(.hidden, for: .navigationBar)" in CHAT
+    and "NativeChatFrostedEdgeMaterial()" in CHAT
     and "Color.white.opacity(effectiveDark ? 0.055 : 0.13)" not in CHAT
     and "Color.black.opacity(effectiveDark ? 0.10 : 0.018)" not in CHAT,
-    "chat masks must not restore a mirror highlight",
+    "chat chrome must stay native and must not restore a mirror highlight",
 )
 require(
     "Color.dyn(0x757D78, 0x8E8E93)" in TAB
