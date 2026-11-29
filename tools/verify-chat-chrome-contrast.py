@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+NAV = (ROOT / "Sources" / "NavGlass.swift").read_text(encoding="utf-8")
 NATIVE_LIST = (ROOT / "Sources" / "NativeStaticList.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
@@ -33,12 +34,15 @@ require(
     "chat must restore the original frosted header with no bottom mask",
 )
 require(
-    "shape: AnyShape(composerBarShape)" in CHAT
-    and "showsEdge: false" in CHAT
+    "NativeComposerFrostedMaterial()" in CHAT
+    and ".clipShape(composerBarShape)" in CHAT
     and "composerUsesLightInk ? .dark : .light" in CHAT
+    and "struct NativeComposerFrostedMaterial" in NAV
+    and ".systemMaterialDark" in NAV
+    and ".systemMaterialLight" in NAV
     and "if panel != .none && !(panel == .emoji && emojiPanelExpanded)"
     not in CHAT,
-    "composer controls must share one floating wallpaper-aware native glass surface",
+    "composer controls must share one floating wallpaper-aware native frosted surface",
 )
 require(
     "ChatFrostedEdgeMask(edge: .top, base: chatTopMaskBase)" in CHAT
@@ -67,9 +71,9 @@ require(
     "Self.prefersLightInk(for: backgroundBottomLuminance)" in CHAT
     and "? Color.white.opacity(0.88)\n            : Color(hex: 0x343A3E)" in CHAT
     and "composerUsesLightInk ? .dark : .light" in CHAT
-    and "shape: AnyShape(composerBarShape)" in CHAT
+    and "NativeComposerFrostedMaterial()" in CHAT
     and "composerUtilityInk.opacity(0.82)" in CHAT,
-    "composer controls must use contrast-selected ink in one matching glass bar",
+    "composer controls must use contrast-selected ink in one matching frosted bar",
 )
 require(
     "python3 tools/verify-chat-chrome-contrast.py" in WORKFLOW,
