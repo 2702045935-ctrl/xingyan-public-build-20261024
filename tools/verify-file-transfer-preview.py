@@ -32,6 +32,13 @@ require(
     "file upload progress must remain real and monotonic",
 )
 require(
+    "if transfer == nil {\n                sendingFileName = \"\"\n"
+    "                sendingFileBytes = 0\n"
+    "                sendingFileProgress = nil\n"
+    "                uploading = false" in CHAT,
+    "failed file uploads must remove the chat placeholder immediately",
+)
+require(
     "await uploadAndSendFile(u)" in CHAT
     and "sendingFileProgress != nil && !sendingFileName.isEmpty" in CHAT
     and "case .sendingFile:" in CHAT
