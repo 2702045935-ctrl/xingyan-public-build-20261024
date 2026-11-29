@@ -85,7 +85,7 @@ require(
 )
 require(
     "nativeMessageTime(message.createdAt)" in CHAT
-    and "Text(date, format: .dateTime.hour().minute())" in CHAT
+    and "date.formatted(.dateTime.hour().minute())" in CHAT
     and ".font(.system(.caption, design: .default, weight: .medium).monospacedDigit())" in CHAT
     and ".monospacedDigit()" in CHAT,
     "conversation timestamps must keep stable digits while messages arrive",

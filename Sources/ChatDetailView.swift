@@ -3994,7 +3994,7 @@ struct ChatDetailView: View {
 
     @ViewBuilder
     private func timeLine(_ message: Message) -> some View {
-        nativeMessageTime(message.createdAt)
+        Text(nativeMessageTime(message.createdAt))
             .font(.system(.caption, design: .default, weight: .medium).monospacedDigit())
             .foregroundColor(adaptiveSystemSecondaryInk)
             .lineLimit(1)
@@ -4014,18 +4014,18 @@ struct ChatDetailView: View {
             .padding(.bottom, ChatFeedMetrics.timeGapBottom)
     }
 
-    private func nativeMessageTime(_ raw: String?) -> Text {
+    private func nativeMessageTime(_ raw: String?) -> String {
         guard let date = TimeFmt.date(raw) else {
-            return Text(raw ?? "")
+            return raw ?? ""
         }
         let calendar = Calendar.current
         if calendar.isDateInToday(date) {
-            return Text(date, format: .dateTime.hour().minute())
+            return date.formatted(.dateTime.hour().minute())
         }
         if calendar.isDate(date, equalTo: Date(), toGranularity: .year) {
-            return Text(date, format: .dateTime.month().day().hour().minute())
+            return date.formatted(.dateTime.month().day().hour().minute())
         }
-        return Text(date, format: .dateTime.year().month().day().hour().minute())
+        return date.formatted(.dateTime.year().month().day().hour().minute())
     }
 
     @ViewBuilder

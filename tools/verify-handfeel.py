@@ -105,7 +105,7 @@ time_line = CHAT_DETAIL[time_start:time_end]
 require(
     "nativeMessageTime(message.createdAt)" in time_line
     and ".lineLimit(1)" in time_line
-    and "Text(date, format: .dateTime.hour().minute())" in time_line
+    and "date.formatted(.dateTime.hour().minute())" in time_line
     and "NativeGlassControlMaterial()" in time_line
     and "adaptiveSystemSurface.opacity(" in time_line
     and ".fill(adaptiveSystemSurface)" not in time_line,
