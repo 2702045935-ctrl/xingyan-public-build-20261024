@@ -220,7 +220,8 @@ struct GamesPageView: View {
             if let g = detail {
                 GameDetailView(game: g) { pick in
                     recordPlayed(pick)
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
+                    Task { @MainActor in
+                        await Task.yield()
                         playingGame = pick
                     }
                 }

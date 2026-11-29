@@ -6,6 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MAIN = (ROOT / "Sources" / "MainTab.swift").read_text(encoding="utf-8")
 BAR = (ROOT / "Sources" / "NativeTabBar.swift").read_text(encoding="utf-8")
 VIDEO = (ROOT / "Sources" / "VideoTabView.swift").read_text(encoding="utf-8")
+FEED = (ROOT / "Sources" / "FeedView.swift").read_text(encoding="utf-8")
 
 
 def require(condition: bool, message: str) -> None:
@@ -27,9 +28,7 @@ require(
     "video chrome must use plain system controls without decorative black circles",
 )
 require(
-    "arrow.up.left.and.arrow.down.right" in (
-        ROOT / "Sources" / "FeedView.swift"
-    ).read_text(encoding="utf-8")
+    "arrow.up.left.and.arrow.down.right" in FEED
     and "onIndexChange: { index = $0 }" in (
         ROOT / "Sources" / "FeedView.swift"
     ).read_text(encoding="utf-8")
@@ -40,6 +39,17 @@ require(
         ROOT / "Sources" / "FeedPlayerView.swift"
     ).read_text(encoding="utf-8"),
     "video must support reversible large/small playback while preserving the current item",
+)
+require(
+    "ScrollView(.vertical, showsIndicators: false)" in FEED
+    and "LazyVStack(spacing: 0)" in FEED
+    and ".scrollTargetLayout()" in FEED
+    and ".scrollTargetBehavior(.paging)" in FEED
+    and ".scrollPosition(id: Binding(" in FEED
+    and "private var visible: [Row]" not in FEED
+    and "@State private var drag: CGFloat = 0" not in FEED
+    and "deadline: .now() + 0.2) { index +=" not in FEED,
+    "vertical video paging must use the native paging scroll system without fixed delays",
 )
 
 print("video-tab: passed")

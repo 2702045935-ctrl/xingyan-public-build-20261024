@@ -45,9 +45,10 @@ require(
 )
 require(
     "deadline: .now() + 0.22" in SEARCH
-    and "deadline: .now() + 0.12" in CONTACTS
+    and "deadline: .now() + 0.12" not in CONTACTS
+    and CONTACTS.count("await Task.yield()") >= 2
     and "deadline: .now() + 0.12" in SIDEBAR,
-    "keyboard, contacts and sidebar transitions must avoid visible waits",
+    "keyboard, group creation and sidebar transitions must avoid visible waits",
 )
 require(
     'case "map": ComingSoonView(title: Tr("星轨地图"))' in DISCOVER

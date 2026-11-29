@@ -56,7 +56,6 @@ struct ChannelsView: View {
     @State private var index = 0
 
     @State private var tab = 2
-    @State private var drag: CGFloat = 0
     @State private var loading = true
     @State private var commentFor: FeedItem?
     @State private var commentsExpanded = false
@@ -105,68 +104,49 @@ struct ChannelsView: View {
                         .font(pf(14)).foregroundColor(.white.opacity(0.7))
                         .multilineTextAlignment(.center)
                 } else {
-
-                    ForEach(visible, id: \.item.id) { row in
-                        FeedCell(item: row.item,
-                                 active: row.offset == 0,
-                                 preload: row.offset == 1,
-                                 style: style,
-                                 flags: flags,
-                                 onLike: { toggleLike(row.item) },
-                    onComment: {
-                        commentFor = row.item
-                        commentsExpanded = false
-                        commentText = ""
-                        comments = []
-                    },
-                                 onShare: { share(row.item) },
-                                 onFollow: { follow(row.item) },
-                                 onDelete: { remove(row.item) },
-                                 onPickEpisode: { episodeFor = row.item; seriesEpisodes = [] },
-                                 onFavorite: { toggleFavorite(row.item) },
-                                 videoScale: commentFor?.id == row.item.id
-                                    ? (commentsExpanded ? 0.56 : 0.72)
-                                    : 1)
-                            .frame(width: geo.size.width, height: geo.size.height)
-                            .offset(y: CGFloat(row.offset) * geo.size.height + drag)
+                    ScrollView(.vertical, showsIndicators: false) {
+                        LazyVStack(spacing: 0) {
+                            ForEach(items.indices, id: \.self) { i in
+                                let item = items[i]
+                                FeedCell(item: item,
+                                         active: i == index,
+                                         preload: i == index + 1,
+                                         style: style,
+                                         flags: flags,
+                                         onLike: { toggleLike(item) },
+                                         onComment: {
+                                             commentFor = item
+                                             commentsExpanded = false
+                                             commentText = ""
+                                             comments = []
+                                         },
+                                         onShare: { share(item) },
+                                         onFollow: { follow(item) },
+                                         onDelete: { remove(item) },
+                                         onPickEpisode: {
+                                             episodeFor = item
+                                             seriesEpisodes = []
+                                         },
+                                         onFavorite: { toggleFavorite(item) },
+                                         videoScale: commentFor?.id == item.id
+                                            ? (commentsExpanded ? 0.56 : 0.72)
+                                            : 1)
+                                    .frame(width: geo.size.width, height: geo.size.height)
+                                    .id(i)
+                            }
+                        }
+                        .scrollTargetLayout()
                     }
+                    .scrollTargetBehavior(.paging)
+                    .scrollPosition(id: Binding(
+                        get: { index },
+                        set: { next in if let next { index = next } }
+                    ))
                 }
                 topBar
             }
             .allowsHitTesting(commentFor == nil)
             .contentShape(Rectangle())
-            .gesture(
-                DragGesture(minimumDistance: 12)
-                    .onChanged { v in
-                        guard !items.isEmpty else { return }
-                        drag = v.translation.height
-                    }
-                    .onEnded { v in
-                        guard !items.isEmpty else { return }
-                        let h = geo.size.height
-                        let far = abs(v.translation.height) > h * 0.22
-                        let fast = abs(v.predictedEndTranslation.height) > h * 0.45
-                        if (far || fast), v.translation.height < 0, index < items.count - 1 {
-                            withAnimation(.easeOut(duration: 0.22)) { drag = -h }
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { index += 1; drag = 0 }
-                        } else if (far || fast), v.translation.height > 0, index > 0 {
-                            withAnimation(.easeOut(duration: 0.22)) { drag = h }
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { index -= 1; drag = 0 }
-                        } else if (far || fast), v.translation.height < 0, index >= items.count - 1 {
-
-                            withAnimation(.easeOut(duration: 0.22)) { drag = -h }
-                            Task {
-                                await loadMore()
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                                    if index < items.count - 1 { index += 1 }
-                                    drag = 0
-                                }
-                            }
-                        } else {
-                            withAnimation(.easeOut(duration: 0.22)) { drag = 0 }
-                        }
-                    }
-            )
         }
         .toolbar(.hidden, for: .navigationBar)
         .hidesTabBar(!embedded)
@@ -392,16 +372,6 @@ struct ChannelsView: View {
             .padding(.horizontal, 6)
             Spacer()
         }
-    }
-
-    private struct Row { let item: FeedItem; let offset: Int }
-    private var visible: [Row] {
-        var out: [Row] = []
-        for o in -1...1 {
-            let i = index + o
-            if i >= 0 && i < items.count { out.append(Row(item: items[i], offset: o)) }
-        }
-        return out
     }
 
     private func load() async {
