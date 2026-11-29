@@ -111,10 +111,10 @@ require(
 )
 require(
     "NativeTopGlassMask(active: chatTopScrolled > 0," in CHATS
-    and "NativeChatListScrollRegistry.shared.chats" in CHATS
+    and "NativeScrollEdgeElementBridge(" not in CHATS
     and "NativeChatsTopEdgeChrome" not in NAV_GLASS
     and "value: scrolled > 0" not in NAV_GLASS,
-    "the chats top chrome must use the native scroll edge with an opaque fallback",
+    "the chats top chrome must keep the opaque fallback without scroll-edge deformation",
 )
 
 print("handfeel: passed")
