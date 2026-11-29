@@ -995,8 +995,17 @@ final class NativeMomentRowCell: UITableViewCell {
             control.addAction(UIAction { [weak self] _ in
                 guard let self, let moment = self.moment else { return }
                 let raw = moment.video ?? ""
-                let full = raw.hasPrefix("http") ? raw : API.shared.base + raw
-                if let url = URL(string: full) { actions.openVideo(url) }
+                let url: URL?
+                if raw.hasPrefix("http") {
+                    url = URL(string: raw)
+                } else if FileManager.default.fileExists(atPath: raw) {
+                    url = URL(fileURLWithPath: raw)
+                } else if let parsed = URL(string: raw), parsed.isFileURL {
+                    url = parsed
+                } else {
+                    url = URL(string: API.shared.base + raw)
+                }
+                if let url { actions.openVideo(url) }
             }, for: .touchUpInside)
             mediaCanvas.addSubview(control)
             mediaWidthConstraint.constant = cardWidth

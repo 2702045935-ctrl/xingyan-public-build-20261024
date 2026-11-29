@@ -3080,7 +3080,8 @@ struct PhotoPager: View {
             if data == nil, let url = API.shared.assetURL(path) {
                 data = try? await API.shared.imageData(url)
             }
-            guard let data, let img = UIImage(data: data) else { return }
+            guard let img = data.flatMap(UIImage.init(data:))
+                    ?? ImageStore.shared.getBestAvailable(path) else { return }
             UIImageWriteToSavedPhotosAlbum(img, nil, nil, nil)
             saved = true
             try? await Task.sleep(nanoseconds: 2_000_000_000)
@@ -3103,7 +3104,11 @@ struct PhotoPager: View {
                     .appendingPathComponent("share-\(UUID().uuidString).\(ext)")
                 if (try? d.write(to: f)) != nil { items = [f] }
             }
-            if items.isEmpty, let img = ImageStore.shared.get(path) { items = [img] }
+            if items.isEmpty,
+               let img = ImageStore.shared.get(path)
+                    ?? ImageStore.shared.getBestAvailable(path) {
+                items = [img]
+            }
             if items.isEmpty, let url = API.shared.assetURL(path) { items = [url] }
             guard !items.isEmpty else {
                 app.show(Tr("这张图暂时分享不了，先保存到相册再发"))

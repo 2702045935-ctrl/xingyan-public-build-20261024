@@ -1234,7 +1234,7 @@ struct ListenView: View {
     }
 
     var body: some View {
-        if sendMode {
+        if sendMode || player.current == nil {
             libraryBody
         } else {
             playerOnlyBody

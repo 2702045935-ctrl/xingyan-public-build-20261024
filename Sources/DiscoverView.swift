@@ -3071,6 +3071,94 @@ struct MomentsView: View {
         app.moments = global
     }
 
+    private func removeLocallyPostedMoment(_ id: String) {
+        locallyPostedMoments.removeValue(forKey: id)
+        var next = moments.filter { $0.id != id }
+        if next.count != moments.count {
+            setMomentsWithoutAnimation(next)
+            momentTotal = max(0, momentTotal - 1)
+        }
+        app.moments.removeAll { $0.id == id }
+    }
+
+    private func optimisticMoment(id: String,
+                                  content: String,
+                                  images: [UIImage],
+                                  video: URL?,
+                                  cover: UIImage?,
+                                  videoSeconds: Int,
+                                  videoSize: (w: Int, h: Int)?,
+                                  location: String) -> Moment {
+        var imageKeys: [String] = []
+        var imageSizes: [String: [Int]] = [:]
+        for (index, image) in images.enumerated() {
+            let key = "local-moment-\(id)-\(index)"
+            ImageStore.shared.put(key, image)
+            ImageSizeCache.put(key, ImageBubble.thumb(image.size))
+            imageKeys.append(key)
+            imageSizes[key] = [
+                Int(image.size.width.rounded()),
+                Int(image.size.height.rounded())
+            ]
+        }
+
+        var coverKey: String?
+        if let cover {
+            let key = "local-moment-\(id)-cover"
+            ImageStore.shared.put(key, cover)
+            coverKey = key
+        }
+        return Moment(
+            id: id,
+            authorId: app.me?.id,
+            author: app.me,
+            content: content,
+            images: imageKeys.isEmpty ? nil : imageKeys,
+            imageSizes: imageSizes.isEmpty ? nil : imageSizes,
+            video: video?.path,
+            videoCover: coverKey,
+            videoSeconds: videoSeconds,
+            videoW: videoSize?.w,
+            videoH: videoSize?.h,
+            location: location.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                ? nil : location,
+            pinned: false,
+            createdAt: TimeFmt.isoFrac.string(from: Date()),
+            likes: [],
+            likedByMe: false,
+            comments: [],
+            mine: true
+        )
+    }
+
+    private func restorePublishDraft(requestId: String,
+                                     content: String,
+                                     images: [UIImage],
+                                     video: URL?,
+                                     cover: UIImage?,
+                                     seconds: Int,
+                                     size: (w: Int, h: Int)?,
+                                     visibility: String,
+                                     visibleTo: [String],
+                                     hiddenFrom: [String],
+                                     location: String,
+                                     remindIds: [String]) {
+        draft = content
+        picked = images
+        pickedVideo = video
+        videoCover = cover
+        videoSeconds = seconds
+        videoWH = size
+        self.visibility = visibility
+        self.visibleTo = Set(visibleTo)
+        self.hiddenFrom = Set(hiddenFrom)
+        draftLocation = location
+        self.remindIds = remindIds
+        publishRequestId = requestId
+        uploading = false
+        posting = true
+    }
+
     private func setMomentsWithoutAnimation(_ next: [Moment]) {
         var transaction = Transaction()
         transaction.disablesAnimations = true
@@ -3091,15 +3179,40 @@ struct MomentsView: View {
 
     private func publish() {
         guard !uploading else { return }
+        let requestId = publishRequestId
+        let postingDraft = draft
+        let postingImages = picked
+        let postingVideo = pickedVideo
+        let postingCover = videoCover
+        let postingVideoSeconds = videoSeconds
+        let postingVideoWH = videoWH
+        let postingVisibility = visibility
+        let postingVisibleTo = Array(visibleTo)
+        let postingHiddenFrom = Array(hiddenFrom)
+        let postingLocation = draftLocation
+        let postingRemindIds = remindIds
+        let optimisticID = "local-moment-\(requestId)"
+        let optimistic = optimisticMoment(
+            id: optimisticID,
+            content: postingDraft,
+            images: postingImages,
+            video: postingVideo,
+            cover: postingCover,
+            videoSeconds: postingVideoSeconds,
+            videoSize: postingVideoWH.map { (w: $0.w, h: $0.h) },
+            location: postingLocation
+        )
+        insertLocallyPostedMoment(optimistic)
         uploading = true
         publishError = ""
         publishProgress = 0.02
-        publishStatus = pickedVideo == nil
+        publishStatus = postingVideo == nil
             ? Tr("正在准备图片…")
             : Tr("正在准备视频…")
+        resetComposer()
         Task {
 
-            if let v = pickedVideo {
+            if let v = postingVideo {
                 do {
                     DispatchQueue.main.async { videoProgress = 0.02 }
                     var file = v
@@ -3125,39 +3238,57 @@ struct MomentsView: View {
 
                     var cp = ""
                     let coverImg: UIImage?
-                    if let c = videoCover { coverImg = c } else { coverImg = await MediaTool.firstFrame(file) }
+                    if let c = postingCover { coverImg = c } else { coverImg = await MediaTool.firstFrame(file) }
                     if let c = coverImg { cp = (try? await API.shared.uploadCover(image: c)) ?? "" }
                     await MainActor.run {
                         publishProgress = 0.96
                         publishStatus = Tr("正在发布…")
                     }
-                    let wh = videoWH
+                    let wh = postingVideoWH
                     let created = try await API.shared.postMoment(
-                        content: draft, images: [],
+                        content: postingDraft, images: [],
                         video: up, videoCover: cp,
-                        videoSeconds: videoSeconds,
+                        videoSeconds: postingVideoSeconds,
                         videoW: wh?.w ?? 0, videoH: wh?.h ?? 0,
-                        visibility: visibility,
-                        visibleTo: Array(visibleTo),
-                        hiddenFrom: Array(hiddenFrom),
-                        location: draftLocation,
-                        requestId: publishRequestId
+                        visibility: postingVisibility,
+                        visibleTo: postingVisibleTo,
+                        hiddenFrom: postingHiddenFrom,
+                        location: postingLocation,
+                        requestId: requestId
                     )
-                    if let created {
-                        await MainActor.run { insertLocallyPostedMoment(created) }
+                    guard let created else {
+                        throw APIError.message("服务器没有确认这条生活圈")
                     }
-                    await remindFriends()
+                    await MainActor.run {
+                        removeLocallyPostedMoment(optimisticID)
+                        insertLocallyPostedMoment(created)
+                    }
+                    await remindFriends(ids: postingRemindIds,
+                                        content: postingDraft)
                     app.show(Tr("已发表"))
                 } catch {
                     let message = (error as? APIError)?.errorDescription ?? "视频发表失败"
                     await MainActor.run {
+                        removeLocallyPostedMoment(optimisticID)
+                        restorePublishDraft(
+                            requestId: requestId,
+                            content: postingDraft,
+                            images: postingImages,
+                            video: postingVideo,
+                            cover: postingCover,
+                            seconds: postingVideoSeconds,
+                            size: postingVideoWH,
+                            visibility: postingVisibility,
+                            visibleTo: postingVisibleTo,
+                            hiddenFrom: postingHiddenFrom,
+                            location: postingLocation,
+                            remindIds: postingRemindIds
+                        )
                         publishError = message
-                        uploading = false
                     }
                     app.show(message)
                     return
                 }
-                resetComposer()
                 await reload()
                 await app.loadMoments()
                 return
@@ -3166,13 +3297,13 @@ struct MomentsView: View {
             var sizes: [String: [Int]] = [:]
 
             var mResults: [(idx: Int, url: String, w: Int, h: Int, data: Data)] = []
-            let total = max(1, picked.count)
+            let total = max(1, postingImages.count)
             var completed = 0
             var uploadError: String?
             await withTaskGroup(of: (Int, String, Int, Int, Data, String?).self) { group in
                 var nextIdx = 0
                 func addUpload(_ i: Int) {
-                    let img = picked[i]
+                    let img = postingImages[i]
                     let w = Int(img.size.width.rounded()), h = Int(img.size.height.rounded())
                     group.addTask {
                         do {
@@ -3193,7 +3324,7 @@ struct MomentsView: View {
                         }
                     }
                 }
-                while nextIdx < min(6, picked.count) { addUpload(nextIdx); nextIdx += 1 }
+                while nextIdx < min(6, postingImages.count) { addUpload(nextIdx); nextIdx += 1 }
                 for await r in group {
                     if let failure = r.5 {
                         if uploadError == nil { uploadError = failure }
@@ -3206,15 +3337,29 @@ struct MomentsView: View {
                     let progress = 0.05 + Double(completed) / Double(total) * 0.72
                     await MainActor.run {
                         publishProgress = min(0.78, progress)
-                        publishStatus = Tr("正在上传图片") + " \(min(completed, picked.count))/\(picked.count)"
+                        publishStatus = Tr("正在上传图片") + " \(min(completed, postingImages.count))/\(postingImages.count)"
                     }
-                    if nextIdx < picked.count { addUpload(nextIdx); nextIdx += 1 }
+                    if nextIdx < postingImages.count { addUpload(nextIdx); nextIdx += 1 }
                 }
             }
             if let uploadError {
                 await MainActor.run {
+                    removeLocallyPostedMoment(optimisticID)
+                    restorePublishDraft(
+                        requestId: requestId,
+                        content: postingDraft,
+                        images: postingImages,
+                        video: nil,
+                        cover: nil,
+                        seconds: 0,
+                        size: nil,
+                        visibility: postingVisibility,
+                        visibleTo: postingVisibleTo,
+                        hiddenFrom: postingHiddenFrom,
+                        location: postingLocation,
+                        remindIds: postingRemindIds
+                    )
                     publishError = uploadError
-                    uploading = false
                 }
                 app.show(uploadError)
                 return
@@ -3223,7 +3368,7 @@ struct MomentsView: View {
                 urls.append(r.url)
 
                 sizes[r.url] = [r.w, r.h]
-                let img = picked[r.idx]
+                let img = postingImages[r.idx]
                 ImageStore.shared.put(r.url, img)
                 ImageSizeCache.put(r.url, ImageBubble.thumb(img.size))
                 if !r.data.isEmpty {
@@ -3240,18 +3385,23 @@ struct MomentsView: View {
                     publishStatus = Tr("正在发布…")
                 }
                 let created = try await API.shared.postMoment(
-                    content: draft, images: urls,
+                    content: postingDraft, images: urls,
                     imageSizes: sizes,
-                    visibility: visibility,
-                    visibleTo: Array(visibleTo),
-                    hiddenFrom: Array(hiddenFrom),
-                    location: draftLocation,
-                    requestId: publishRequestId
+                    visibility: postingVisibility,
+                    visibleTo: postingVisibleTo,
+                    hiddenFrom: postingHiddenFrom,
+                    location: postingLocation,
+                    requestId: requestId
                 )
-                if let created {
-                    await MainActor.run { insertLocallyPostedMoment(created) }
+                guard let created else {
+                    throw APIError.message("服务器没有确认这条生活圈")
                 }
-                await remindFriends()
+                await MainActor.run {
+                    removeLocallyPostedMoment(optimisticID)
+                    insertLocallyPostedMoment(created)
+                }
+                await remindFriends(ids: postingRemindIds,
+                                    content: postingDraft)
                 await MainActor.run {
                     publishProgress = 1
                     publishStatus = Tr("已发表")
@@ -3260,23 +3410,39 @@ struct MomentsView: View {
             } catch {
                 let message = (error as? APIError)?.errorDescription ?? "发表失败"
                 await MainActor.run {
+                    removeLocallyPostedMoment(optimisticID)
+                    restorePublishDraft(
+                        requestId: requestId,
+                        content: postingDraft,
+                        images: postingImages,
+                        video: postingVideo,
+                        cover: postingCover,
+                        seconds: postingVideoSeconds,
+                        size: postingVideoWH,
+                        visibility: postingVisibility,
+                        visibleTo: postingVisibleTo,
+                        hiddenFrom: postingHiddenFrom,
+                        location: postingLocation,
+                        remindIds: postingRemindIds
+                    )
                     publishError = message
-                    uploading = false
                 }
                 app.show(message)
                 return
             }
-            resetComposer()
             await reload()
             await app.loadMoments()
         }
     }
 
-    private func remindFriends() async {
-        guard !remindIds.isEmpty else { return }
+    private func remindFriends(ids: [String]? = nil,
+                               content: String? = nil) async {
+        let recipients = ids ?? remindIds
+        guard !recipients.isEmpty else { return }
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        let tip = "我在朋友圈提到了你" + (text.isEmpty ? "" : "：" + String(text.prefix(30)))
-        for fid in remindIds {
+        let body = content ?? text
+        let tip = "我在朋友圈提到了你" + (body.isEmpty ? "" : "：" + String(body.prefix(30)))
+        for fid in recipients {
             if let chat = try? await API.shared.openDirect(userId: fid) {
                 _ = try? await API.shared.send(chatId: chat.id, text: tip)
             }
@@ -3711,7 +3877,7 @@ final class OneShotLocation: NSObject, CLLocationManagerDelegate {
         return await withCheckedContinuation { c in
             cont = c
             mgr.delegate = self
-            mgr.desiredAccuracy = kCLLocationAccuracyHundredMeters
+            mgr.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
             let st = mgr.authorizationStatus
             if st == .notDetermined {
 

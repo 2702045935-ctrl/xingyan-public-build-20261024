@@ -28,6 +28,14 @@ require(
     "a stale server page must not erase a just-published moment",
 )
 require(
+    'let optimisticID = "local-moment-\\(requestId)"' in VIEW
+    and "insertLocallyPostedMoment(optimistic)" in VIEW
+    and "resetComposer()\n        Task {" in VIEW
+    and "removeLocallyPostedMoment(optimisticID)" in VIEW
+    and "video: video?.path" in VIEW,
+    "photos and videos must enter the local Moments timeline before upload",
+)
+require(
     "publishError" in VIEW
     and "Text(publishError)" in VIEW
     and "publishError = message" in VIEW,
@@ -37,7 +45,8 @@ require(
     "requestId: String = UUID().uuidString" in API
     and '"requestId": requestId' in API
     and "publishRequestId" in VIEW
-    and "requestId: publishRequestId" in VIEW
+    and "let requestId = publishRequestId" in VIEW
+    and "requestId: requestId" in VIEW
     and "createRequestId: requestId" in (
         ROOT / "server" / "server.js"
     ).read_text(encoding="utf-8")
@@ -52,6 +61,11 @@ require(
     "constant: CGFloat(index) * 17" in CARD
     and "layer.borderWidth = 2" in CARD,
     "liked-user native avatars must overlap as one connected stack",
+)
+require(
+    "FileManager.default.fileExists(atPath: raw)" in CARD
+    and "URL(fileURLWithPath: raw)" in CARD,
+    "an optimistic video must open from its local file before upload completes",
 )
 
 SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")

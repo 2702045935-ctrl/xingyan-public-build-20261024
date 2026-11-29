@@ -80,7 +80,7 @@ require(
     ).read_text(encoding="utf-8")
     and "struct SendingFileBubble: View" in MEDIA
     and ".frame(width: 218)" in MEDIA
-    and "progress: sendingFileProgress ?? 0" in (
+    and "SendingFileBubble(transfer: sendingFileTransfer)" in (
         ROOT / "Sources" / "ChatDetailView.swift"
     ).read_text(encoding="utf-8"),
     "pending media and files must use the compact local-first media cards",

@@ -37,16 +37,30 @@ final class MallWeather: ObservableObject {
 
             let picked = DDCity.shared.name
             var w: DDWeatherNow? = nil
-            if !picked.isEmpty {
-                w = await API.shared.weather(city: picked)
-            } else {
-                var lat: Double? = nil
-                var lon: Double? = nil
-                if let loc = await OneShotLocation.shared.current() {
+            var lat = DDCity.shared.lat
+            var lon = DDCity.shared.lon
+            var preciseLocation: CLLocation?
+            if !DDCity.shared.manual || lat == 0 || lon == 0 {
+                preciseLocation = await OneShotLocation.shared.current()
+                if let loc = preciseLocation {
                     lat = loc.coordinate.latitude
                     lon = loc.coordinate.longitude
                 }
-                w = await API.shared.weather(lat: lat, lon: lon)
+            }
+            w = await API.shared.weather(
+                city: picked.isEmpty ? nil : picked,
+                lat: lat == 0 ? nil : lat,
+                lon: lon == 0 ? nil : lon
+            )
+            if picked.isEmpty,
+               let loc = preciseLocation,
+               let here = await API.shared.cityHere(
+                   lat: loc.coordinate.latitude,
+                   lon: loc.coordinate.longitude
+               ) {
+                DDCity.shared.adopt(name: here.name,
+                                    lat: loc.coordinate.latitude,
+                                    lon: loc.coordinate.longitude)
             }
             await MainActor.run {
                 if let w {
@@ -58,7 +72,7 @@ final class MallWeather: ObservableObject {
                     self.updatedAt = Date()
                     self.failed = false
 
-                    if let c = w.city, !c.isEmpty {
+                    if !picked.isEmpty, let c = w.city, !c.isEmpty {
                         DDCity.shared.adopt(name: c, lat: w.lat ?? 0, lon: w.lon ?? 0)
                     }
                 } else {

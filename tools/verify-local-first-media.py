@@ -93,7 +93,7 @@ require(
     "DispatchQueue.main.asyncAfter(deadline: .now() + 0.24)" not in CHAT
     and "sendingFileName = name" in CHAT
     and "sendingFileProgress = 0" in CHAT
-    and "sendingFileProgress = value" in CHAT
+    and "sendingFileTransfer.upload(progress: value)" in CHAT
     and "NativeGroupItem(id: \"native-sending-file\"" in CHAT,
     "selected files must enter the chat as a progress card before upload",
 )

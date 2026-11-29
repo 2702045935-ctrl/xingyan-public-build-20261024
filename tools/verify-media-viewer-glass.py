@@ -64,7 +64,8 @@ require(
     and "private func toggleChrome()" in CORE
     and ".statusBarHidden(true)" in CORE
     and ".persistentSystemOverlays(.hidden)" in CORE
-    and "guard let data, let img = UIImage(data: data) else { return }" in CORE,
+    and "guard let img = data.flatMap(UIImage.init(data:))" in CORE
+    and "ImageStore.shared.getBestAvailable(path)" in CORE,
     "the full-screen image viewer must fill the screen and replace the preview with original pixels",
 )
 require(

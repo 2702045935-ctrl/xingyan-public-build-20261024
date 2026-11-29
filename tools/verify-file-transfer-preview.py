@@ -32,7 +32,8 @@ require(
     "file upload progress must remain real and monotonic",
 )
 require(
-    "if transfer == nil {\n                sendingFileName = \"\"\n"
+    "if transfer == nil {\n                sendingFileTransfer.failed(reason)\n"
+    "                sendingFileName = \"\"\n"
     "                sendingFileBytes = 0\n"
     "                sendingFileProgress = nil\n"
     "                uploading = false" in CHAT,

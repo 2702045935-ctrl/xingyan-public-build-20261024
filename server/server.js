@@ -16805,7 +16805,8 @@ async function handleApi(req, res, pathname, query) {
   }
 
   if (parts[0] === 'weather' && method === 'GET') {
-    const city = str(query.get('city'), 40).trim() || '上海';
+    const requestedCity = str(query.get('city'), 40).trim();
+    const city = requestedCity || '上海';
     const lat = Number(query.get('lat'));
     const lon = Number(query.get('lon'));
     let weather = null;
@@ -16846,11 +16847,8 @@ async function handleApi(req, res, pathname, query) {
         weather = null;
       }
     }
-    ok(res, weather || {
-      condition: 'partly', code: 2, isDay: true, temp: 18,
-      cloud: 45, wind: 3, at: now(), city, lat: Number.isFinite(lat) ? lat : 0,
-      lon: Number.isFinite(lon) ? lon : 0
-    });
+    if (!weather) return fail(res, 503, '天气暂时拿不到');
+    ok(res, weather);
     return;
   }
 

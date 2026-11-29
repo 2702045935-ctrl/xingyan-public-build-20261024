@@ -16,12 +16,10 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "private var composerBarShape: RoundedRectangle" in CHAT
-    and "shape: AnyShape(composerBarShape)" in CHAT
-    and "interactive: true" in CHAT
-    and "showsEdge: false" in CHAT
+    and "NativeComposerFrostedMaterial()" in CHAT
     and "composerUsesLightInk ? .dark : .light" in CHAT
     and ".clipShape(composerBarShape)" in CHAT,
-    "the complete composer bar must use one native floating glass capsule",
+    "the complete composer bar must use one native frosted capsule",
 )
 require(
     "NativeMediaGlassSurface" not in INLINE_CONTROL_STYLE
@@ -45,8 +43,8 @@ require(
 require(
     ".blendMode(.overlay)" not in CHAT
     and "composerBarShape\n                        .fill(" not in CHAT
-    and "NativeMediaGlassSurface(\n                    shape: AnyShape(composerBarShape)" in CHAT,
-    "composer must expose the native blur and refraction without a tinted overlayer",
+    and "NativeComposerFrostedMaterial()" in CHAT,
+    "composer must expose native blur without an opaque overlayer",
 )
 
 print("composer-native-field: passed")
