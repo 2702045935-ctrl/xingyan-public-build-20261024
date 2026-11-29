@@ -599,6 +599,134 @@ private struct WeatherRainImpactOverlay: View {
     }
 }
 
+private struct WeatherScreenRainGlassOverlay: View {
+    let heavy: Bool
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 24.0,
+                                paused: reduceMotion)) { timeline in
+            Canvas { context, size in
+                let time = timeline.date.timeIntervalSinceReferenceDate
+                let beadCount = heavy ? 38 : 22
+
+                for index in 0..<beadCount {
+                    let x = unitNoise(index, salt: 2.7) * size.width
+                    let y = unitNoise(index, salt: 7.9) * size.height
+                    let radius = CGFloat(1.8 + unitNoise(index, salt: 12.3) * 4.1)
+                    let bead = CGRect(
+                        x: x - radius,
+                        y: y - radius * (0.86 + unitNoise(index, salt: 17.1) * 0.32),
+                        width: radius * 2,
+                        height: radius * (1.72 + unitNoise(index, salt: 23.5) * 0.64)
+                    )
+                    let path = Path(ellipseIn: bead)
+
+                    context.fill(
+                        path,
+                        with: .radialGradient(
+                            Gradient(colors: [
+                                Color.white.opacity(0.30),
+                                Color(hex: 0xD8E7FA).opacity(0.10),
+                                Color(hex: 0x111A2A).opacity(0.10)
+                            ]),
+                            center: CGPoint(
+                                x: bead.midX - radius * 0.28,
+                                y: bead.midY - radius * 0.34
+                            ),
+                            startRadius: 0,
+                            endRadius: radius * 1.7
+                        )
+                    )
+                    context.stroke(
+                        path,
+                        with: .color(Color.white.opacity(0.30)),
+                        lineWidth: 0.65
+                    )
+
+                    let glint = CGRect(
+                        x: bead.minX + bead.width * 0.22,
+                        y: bead.minY + bead.height * 0.18,
+                        width: max(0.7, radius * 0.46),
+                        height: max(0.7, radius * 0.30)
+                    )
+                    context.fill(
+                        Path(ellipseIn: glint),
+                        with: .color(Color.white.opacity(0.66))
+                    )
+                }
+
+                guard !reduceMotion else { return }
+                let slideCount = heavy ? 9 : 4
+                for index in 0..<slideCount {
+                    let cycle = 5.8 + unitNoise(index, salt: 27.1) * 4.2
+                    let phase = (time / cycle + unitNoise(index, salt: 31.9))
+                        .truncatingRemainder(dividingBy: 1)
+                    let xBase = unitNoise(index, salt: 35.3) * size.width
+                    let x = xBase + CGFloat(sin(time * 0.62 + Double(index))) * 5
+                    let y = -24 + CGFloat(phase) * (size.height + 48)
+                    let radius = CGFloat(2.2 + unitNoise(index, salt: 39.7) * 2.7)
+                    let trail = max(8, radius * (2.4 + CGFloat(phase) * 2.0))
+
+                    var trailPath = Path()
+                    trailPath.move(to: CGPoint(x: x, y: y - trail))
+                    trailPath.addLine(to: CGPoint(x: x, y: y))
+                    context.stroke(
+                        trailPath,
+                        with: .linearGradient(
+                            Gradient(colors: [
+                                Color.white.opacity(0),
+                                Color.white.opacity(0.16)
+                            ]),
+                            startPoint: CGPoint(x: x, y: y - trail),
+                            endPoint: CGPoint(x: x, y: y)
+                        ),
+                        style: StrokeStyle(lineWidth: max(0.65, radius * 0.28),
+                                           lineCap: .round)
+                    )
+
+                    let bead = CGRect(
+                        x: x - radius,
+                        y: y - radius * 1.18,
+                        width: radius * 2,
+                        height: radius * 2.36
+                    )
+                    let path = Path(ellipseIn: bead)
+                    context.fill(
+                        path,
+                        with: .radialGradient(
+                            Gradient(colors: [
+                                Color.white.opacity(0.38),
+                                Color(hex: 0xD5E6FA).opacity(0.12),
+                                Color(hex: 0x0A1322).opacity(0.12)
+                            ]),
+                            center: CGPoint(
+                                x: bead.midX - radius * 0.26,
+                                y: bead.midY - radius * 0.34
+                            ),
+                            startRadius: 0,
+                            endRadius: radius * 1.65
+                        )
+                    )
+                    context.stroke(
+                        path,
+                        with: .color(Color.white.opacity(0.36)),
+                        lineWidth: 0.7
+                    )
+                }
+            }
+        }
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
+    }
+
+    private func unitNoise(_ index: Int, salt: Double) -> CGFloat {
+        let value = sin(Double(index) * 12.9898 + salt * 78.233) * 43758.5453
+        return CGFloat(value - floor(value))
+    }
+}
+
 private extension View {
     func weatherRainImpacts(_ active: Bool, seed: Double) -> some View {
         overlay(alignment: .top) {
@@ -714,6 +842,14 @@ struct WeatherOfficialView: View {
                     try? await Task.sleep(nanoseconds: 650_000_000)
                     await loadForecast()
                 }
+            }
+
+            if current.isWet {
+                WeatherScreenRainGlassOverlay(
+                    heavy: current.isRain || current.isThunder
+                )
+                .ignoresSafeArea()
+                .transition(.opacity)
             }
         }
         .toolbar(.hidden, for: .navigationBar)

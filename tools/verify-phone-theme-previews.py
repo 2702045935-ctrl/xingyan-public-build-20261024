@@ -7,6 +7,7 @@ PRIVACY = (ROOT / "Sources" / "PrivacyView.swift").read_text(encoding="utf-8")
 THEMES = (ROOT / "Sources" / "ChatThemes.swift").read_text(encoding="utf-8")
 WALLPAPER = (ROOT / "Sources" / "ChatBackgroundSheet.swift").read_text(encoding="utf-8")
 WEATHER = (ROOT / "Sources" / "PlatformAcademy.swift").read_text(encoding="utf-8")
+MALL_SKY = (ROOT / "Sources" / "MallFloor.swift").read_text(encoding="utf-8")
 
 
 def require(condition: bool, message: str) -> None:
@@ -49,6 +50,18 @@ require(
     and "WeatherGlassSurface(radius: 16)" in WEATHER
     and "interactive: true" in WEATHER,
     "weather cards and controls must preserve the sky through native glass",
+)
+require(
+    "private struct WeatherSkySun" in MALL_SKY
+    and "private struct WeatherCloudBank" in MALL_SKY
+    and "for index in 0..<520" in MALL_SKY
+    and "for layer in 0..<3" in MALL_SKY,
+    "clear, cloudy, and rainy skies must keep physical sun, cloud depth, and layered rain",
+)
+require(
+    "private struct WeatherScreenRainGlassOverlay" in WEATHER
+    and "private struct WeatherRainImpactOverlay" in WEATHER,
+    "rain must reach the screen glass as droplets without replacing in-card impacts",
 )
 
 print("phone-theme-previews: passed")
