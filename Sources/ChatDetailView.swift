@@ -8420,7 +8420,19 @@ struct MessageRow: View {
 
         default:
 
-            if message.body.hasPrefix("{") {
+            if let link = standaloneWebURL {
+                Button {
+                    onOpenWeb?(link)
+                } label: {
+                    messageLinkCard(link)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(
+                    Text(Tr("网页链接"))
+                        + Text("，")
+                        + Text(link.host ?? link.absoluteString)
+                )
+            } else if message.body.hasPrefix("{") {
                 Text(unknownCardText(message.body))
                     .font(pf(L.chatFontSize))
                     .foregroundColor(bubblePrimaryInk)
@@ -8446,6 +8458,101 @@ struct MessageRow: View {
                 )
                 }
         }
+    }
+
+    private var standaloneWebURL: URL? {
+        let raw = message.body.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !raw.isEmpty,
+              raw.count <= 2048,
+              !raw.contains("\n"),
+              !raw.contains(where: { $0.isWhitespace }) else { return nil }
+        let candidate: String
+        if raw.lowercased().hasPrefix("http://")
+            || raw.lowercased().hasPrefix("https://") {
+            candidate = raw
+        } else if raw.contains(".") {
+            candidate = "https://" + raw
+        } else {
+            return nil
+        }
+        guard let url = URL(string: candidate),
+              let scheme = url.scheme?.lowercased(),
+              scheme == "http" || scheme == "https",
+              let host = url.host,
+              !host.isEmpty,
+              !RichText.looksBadLink(url) else { return nil }
+        return url
+    }
+
+    private func messageLinkCard(_ url: URL) -> some View {
+        let host = (url.host ?? url.absoluteString)
+            .replacingOccurrences(of: "www.", with: "")
+        let detail: String = {
+            var value = url.path
+            if let query = url.query, !query.isEmpty {
+                value += "?" + query
+            }
+            value = value.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+            return value.isEmpty ? Tr("打开网页") : value.removingPercentEncoding ?? value
+        }()
+
+        return HStack(alignment: .center, spacing: 11) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(
+                        mine
+                            ? Color.white.opacity(0.15)
+                            : Color.dyn(0xEEF3F6, 0x262B2E)
+                    )
+                Image(systemName: "safari.fill")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(
+                        mine
+                            ? Color.white.opacity(0.94)
+                            : Color.dyn(0x1676C8, 0x65C8FF)
+                    )
+            }
+            .frame(width: 40, height: 40)
+            .overlay {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .stroke(
+                        mine
+                            ? Color.white.opacity(0.12)
+                            : Color.primary.opacity(0.06),
+                        lineWidth: 0.6
+                    )
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(host)
+                    .font(pf(14.5, .semibold))
+                    .foregroundStyle(bubblePrimaryInk)
+                    .lineLimit(1)
+                Text(detail)
+                    .font(pf(12))
+                    .foregroundStyle(bubbleSecondaryInk)
+                    .lineLimit(1)
+                Text(Tr("网页链接"))
+                    .font(pf(10.5, .medium))
+                    .foregroundStyle(bubbleLinkInk.opacity(mine ? 0.82 : 0.92))
+            }
+
+            Spacer(minLength: 6)
+
+            Image(systemName: "arrow.up.right")
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(bubbleLinkInk)
+                .frame(width: 27, height: 27)
+                .background(
+                    (mine ? Color.white.opacity(0.12) : C.fieldBg),
+                    in: Circle()
+                )
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 11)
+        .frame(maxWidth: min(286, maxBubbleWidth), alignment: .leading)
+        .background(BubbleFill(mine: mine, tail: showTail, glass: false))
+        .contentShape(Rectangle())
     }
 
     private func quotedTextBubble(_ q: QuoteRef, raw: String) -> some View {
