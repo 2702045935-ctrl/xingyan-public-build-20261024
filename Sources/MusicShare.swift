@@ -731,6 +731,7 @@ final class MusicPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate, Syst
     func play(_ t: MusicTrack) {
 
         guard let url = API.shared.assetURL(t.url) else { return }
+        LyricCacheCore.shared.prewarm(id: t.id, raw: t.lyrics ?? "")
         ensureRemote()
         cacheCover(t)
         current = t

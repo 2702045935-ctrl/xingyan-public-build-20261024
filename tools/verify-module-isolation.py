@@ -68,6 +68,12 @@ require(
     "the app must consume the lyrics module parser and bounded cache",
 )
 require(
+    "public func prewarm(" in LYRICS
+    and 'label: "xingyan.music.lyrics.parse"' in LYRICS
+    and "LyricCacheCore.shared.prewarm(" in SOURCES["music"],
+    "timed lyrics must prewarm on the module utility queue",
+)
+require(
     "import XingyanNearbyCore" in SOURCES["api"]
     and "NearbyGeoCore.approximateDistance(" in SOURCES["api"]
     and "NearbyGeoCore.projected(" in SOURCES["nearby"],

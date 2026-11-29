@@ -91,13 +91,17 @@ public final class LyricCacheCore {
     private let lock = NSLock()
     private var values: [String: [CoreLyricLine]] = [:]
     private var order: [String] = []
+    private let workQueue = DispatchQueue(
+        label: "xingyan.music.lyrics.parse",
+        qos: .utility
+    )
 
     private init() {}
 
     public func lines(id: String,
                       raw: String,
                       duration: Double) -> [CoreLyricLine] {
-        let key = "\(id)|\(Int(max(0, duration).rounded()))|\(raw.count)|\(raw.hashValue)"
+        let key = cacheKey(id: id, raw: raw, duration: duration)
         lock.lock()
         if let hit = values[key] {
             lock.unlock()
@@ -115,5 +119,23 @@ public final class LyricCacheCore {
         }
         lock.unlock()
         return parsed
+    }
+
+    /// Timed LRC files do not depend on player duration. Prewarming them on the
+    /// module queue avoids parsing the lyric body on the first render.
+    public func prewarm(id: String, raw: String, duration: Double = 0) {
+        guard !raw.isEmpty else { return }
+        workQueue.async { [weak self] in
+            _ = self?.lines(id: id, raw: raw, duration: duration)
+        }
+    }
+
+    private func cacheKey(id: String, raw: String, duration: Double) -> String {
+        let timed = raw.range(
+            of: #"\[\d{1,2}:\d{1,2}"#,
+            options: .regularExpression
+        ) != nil
+        let bucket = timed ? 0 : Int(max(0, duration).rounded())
+        return "\(id)|\(bucket)|\(raw.count)|\(raw.hashValue)"
     }
 }
