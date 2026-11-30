@@ -1152,29 +1152,63 @@ private struct BrowserBrandMark: View {
     let size: CGFloat
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: size * 0.28,
+                                     style: .continuous)
         ZStack {
-            Circle()
+            shape
                 .fill(
                     LinearGradient(
-                        colors: [Color(hex: 0x1D2B2A), Color(hex: 0x0C1112)],
+                        colors: [Color(hex: 0x25423A),
+                                 Color(hex: 0x10201D),
+                                 Color(hex: 0x090C0D)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
                 )
             Circle()
+                .stroke(Color.white.opacity(0.20), lineWidth: 0.7)
+                .padding(size * 0.17)
+            Circle()
                 .stroke(
                     LinearGradient(
-                        colors: [Color(hex: 0x7BE6BF), Color(hex: 0x4C8BFF)],
+                        colors: [Color(hex: 0x8CF2CF).opacity(0.92),
+                                 Color(hex: 0x4C8BFF).opacity(0.74)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     ),
-                    lineWidth: max(0.7, size * 0.035)
+                    lineWidth: max(0.8, size * 0.040)
                 )
+                .padding(size * 0.11)
             Image(systemName: "sparkle")
-                .font(.system(size: size * 0.36, weight: .semibold))
-                .foregroundStyle(Color(hex: 0x8CF2CF))
+                .font(.system(size: size * 0.14, weight: .bold))
+                .foregroundStyle(Color.white.opacity(0.72))
+                .offset(y: -size * 0.28)
+            Image(systemName: "location.north.fill")
+                .font(.system(size: size * 0.36, weight: .bold))
+                .foregroundStyle(
+                    LinearGradient(
+                        colors: [Color.white, Color(hex: 0x8CF2CF)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .rotationEffect(.degrees(-28))
+            Circle()
+                .fill(Color.white.opacity(0.92))
+                .frame(width: size * 0.075, height: size * 0.075)
+            LinearGradient(
+                colors: [Color.white.opacity(0.22), Color.clear],
+                startPoint: .topLeading,
+                endPoint: .center
+            )
+            .clipShape(shape)
         }
         .frame(width: size, height: size)
+        .overlay {
+            shape.stroke(Color.white.opacity(0.24), lineWidth: 0.65)
+        }
+        .shadow(color: Color.black.opacity(0.20), radius: size * 0.12,
+                y: size * 0.06)
         .accessibilityHidden(true)
     }
 }
