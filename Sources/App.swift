@@ -27,6 +27,8 @@ final class AppState: ObservableObject {
     private var locallyReadAt: [String: Date] = [:]
     private var suspiciousChatDropCount = 0
     private var chatSnapshotGeneration = 0
+    private var relationshipEdges: [String: RelationshipEdge] = [:]
+    private var relationshipSyncTask: Task<Void, Never>?
 
     init() {
         Realtime.shared.setChatEventHandler { [weak self] event in
@@ -477,6 +479,9 @@ final class AppState: ObservableObject {
         locallyHiddenUnread.removeAll()
         suspiciousChatDropCount = 0
         prefetched.removeAll()
+        relationshipEdges.removeAll()
+        relationshipSyncTask?.cancel()
+        relationshipSyncTask = nil
         chats = []
         authoritativeUnreadTotal = nil
         contacts = []
@@ -509,6 +514,55 @@ final class AppState: ObservableObject {
 
     private func isCurrentAccount(_ epoch: Int) -> Bool {
         epoch == accountEpoch && me != nil && !API.shared.token.isEmpty
+    }
+
+    private func relationshipCursorKey(_ userId: String) -> String {
+        "relationship.cursor." + userId
+    }
+
+    @discardableResult
+    private func applyRelationshipEdge(_ incoming: RelationshipEdge) -> Bool {
+        guard let myId = me?.id, incoming.ownerId == myId else { return false }
+        var merged = relationshipEdges[incoming.peerId] ?? RelationshipEdge()
+        merged.ownerId = myId
+        merged.peerId = incoming.peerId
+        var changed = false
+        if incoming.friendVersion > merged.friendVersion {
+            merged.friendState = incoming.friendState
+            merged.friendVersion = incoming.friendVersion
+            merged.updatedAt = incoming.updatedAt
+            changed = true
+        }
+        if incoming.blockVersion > merged.blockVersion {
+            merged.blockState = incoming.blockState
+            merged.blockVersion = incoming.blockVersion
+            merged.updatedAt = incoming.updatedAt
+            changed = true
+        }
+        if changed { relationshipEdges[incoming.peerId] = merged }
+        return changed
+    }
+
+    func syncRelationshipChanges() async {
+        guard let userId = me?.id, !userId.isEmpty else { return }
+        let key = relationshipCursorKey(userId)
+        var cursor = max(0, UserDefaults.standard.integer(forKey: key))
+        let epoch = accountEpoch
+        var changed = false
+        for _ in 0..<100 {
+            guard isCurrentAccount(epoch) else { return }
+            guard let page = try? await API.shared.relationshipChanges(since: cursor) else { return }
+            page.changes.forEach { incoming in
+                if applyRelationshipEdge(incoming) { changed = true }
+            }
+            cursor = max(cursor, page.cursor)
+            UserDefaults.standard.set(cursor, forKey: key)
+            if !page.hasMore || page.changes.isEmpty { break }
+        }
+        if changed {
+            await loadContacts()
+            await loadChats()
+        }
     }
 
     func handle(_ ev: PushEvent) {
@@ -589,6 +643,13 @@ final class AppState: ObservableObject {
                 default: what = "评论了你的朋友圈"
                 }
                 LocalNotify.incoming(title: Tr("生活圈"), body: who + what, badge: unreadForIcon)
+            }
+        case "relationship":
+            if let edge = ev.relationshipEdge, applyRelationshipEdge(edge) {
+                coalesce { [weak self] in
+                    await self?.loadContacts()
+                    await self?.loadChats()
+                }
             }
         case "friend", "presence", "profile":
             if ev.type == "friend", ev.action == "accepted", let user = ev.user {
@@ -3056,6 +3117,11 @@ struct RootView: View {
         .onReceive(NotificationCenter.default.publisher(for: .chrisChatRead)) { note in
             if let id = note.object as? String, !id.isEmpty {
                 Task { @MainActor in app.markChatReadLocally(id) }
+            }
+        }
+        .onChange(of: realtime.ready) { ready in
+            if ready {
+                Task { await app.syncRelationshipChanges() }
             }
         }
         .onChange(of: realtime.event) { ev in

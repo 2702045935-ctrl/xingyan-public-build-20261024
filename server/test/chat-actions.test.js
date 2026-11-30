@@ -555,23 +555,22 @@ async function main() {
       '删除好友后联系人仍立即存在');
     response = await call(base, bob.cookie, 'GET', '/api/contacts');
     assert.equal(response.status, 200, JSON.stringify(response.data));
-    assert.ok(!(response.data.friends || []).some((friend) => friend.id === alice.user.id),
-      '删除好友后对方联系人仍立即存在');
+    assert.ok((response.data.friends || []).some((friend) => friend.id === alice.user.id),
+      '单向删除不能让对方立即失去联系人');
     response = await call(base, bob.cookie, 'GET',
       '/api/chats/' + directId + '/messages?limit=100');
     assert.equal(response.status, 200, JSON.stringify(response.data));
     assert.ok(!(response.data.messages || []).some((message) =>
       message.relation && message.relation.action === 'friend_removed'),
     '删除联系人不应向对方聊天里写入解除关系提示');
-    for (const [account, removedId] of [
-      [alice, bob.user.id],
-      [bob, alice.user.id]
-    ]) {
-      response = await call(base, account.cookie, 'GET', '/api/contacts');
-      assert.equal(response.status, 200, JSON.stringify(response.data));
-      assert.equal((response.data.friends || []).length, friendCounts[account.user.id],
-        '删除好友后好友数量没有恢复到添加前');
-    }
+    response = await call(base, alice.cookie, 'GET', '/api/contacts');
+    assert.equal(response.status, 200, JSON.stringify(response.data));
+    assert.equal((response.data.friends || []).length, friendCounts[alice.user.id],
+      '删除方好友数量没有恢复到添加前');
+    response = await call(base, bob.cookie, 'GET', '/api/contacts');
+    assert.equal(response.status, 200, JSON.stringify(response.data));
+    assert.equal((response.data.friends || []).length, friendCounts[bob.user.id] + 1,
+      '被删除方好友数量不能同步减少');
 
     response = await call(base, alice.cookie, 'POST', '/api/friends/request', {
       username: 'bob_smoke',
@@ -589,8 +588,10 @@ async function main() {
     for (const account of [alice, bob]) {
       response = await call(base, account.cookie, 'GET', '/api/contacts');
       assert.equal(response.status, 200, JSON.stringify(response.data));
-      assert.equal((response.data.friends || []).length, friendCounts[account.user.id],
-        '拒绝好友申请后好友数量发生变化');
+      assert.equal((response.data.friends || []).length,
+        friendCounts[account.user.id] + (account.user.id === bob.user.id ? 1 : 0),
+        '拒绝好友申请后好友数量发生变化：' + account.user.username
+          + ' ' + JSON.stringify(response.data.friends));
     }
     response = await call(base, alice.cookie, 'POST', '/api/friends/request', {
       username: 'bob_smoke',
@@ -675,13 +676,14 @@ async function main() {
     response = await call(base, alice.cookie, 'POST', '/api/friends/clear', {});
     assert.equal(response.status, 200, JSON.stringify(response.data));
     assert.ok(response.data.removed >= 1, '一键清除没有删除好友关系');
-    for (const account of [alice, bob]) {
-      response = await call(base, account.cookie, 'GET', '/api/contacts');
-      assert.equal(response.status, 200, JSON.stringify(response.data));
-      const absentId = account === alice ? bob.user.id : alice.user.id;
-      assert.ok(!(response.data.friends || []).some((friend) => friend.id === absentId),
-        '一键清除后双方通讯录仍保留好友');
-    }
+    response = await call(base, alice.cookie, 'GET', '/api/contacts');
+    assert.equal(response.status, 200, JSON.stringify(response.data));
+    assert.ok(!(response.data.friends || []).some((friend) => friend.id === bob.user.id),
+      '一键清除后执行方通讯录仍保留好友');
+    response = await call(base, bob.cookie, 'GET', '/api/contacts');
+    assert.equal(response.status, 200, JSON.stringify(response.data));
+    assert.ok((response.data.friends || []).some((friend) => friend.id === alice.user.id),
+      '一键清除不能同步删除对方通讯录');
     response = await call(base, bob.cookie, 'GET', '/api/feed?tab=recommend');
     assert.ok(!(response.data.items || []).some((item) => item.id === friendsFeedId),
       '解除朋友关系后仅朋友作品仍然可见');

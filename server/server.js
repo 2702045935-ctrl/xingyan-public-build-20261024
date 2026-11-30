@@ -66,6 +66,7 @@ const {
   RemoteRegistrationAuthority,
   readRegistrationUsersSync
 } = require('./lib/registration-authority');
+const { RelationshipStateStore } = require('./lib/relationship-state');
 
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -90,6 +91,7 @@ let paymentBackupTimer = null;
 let paymentSettlementScheduler = null;
 let paymentRealMoneyReady = false;
 let registrationAuthority = null;
+let relationshipStateStore = null;
 const paymentIntentChallenges = new Map();
 const paymentCoreMode = ['off', 'shadow', 'enforce'].includes(
   String(process.env.PAYMENT_REAL_MONEY_MODE || 'off').toLowerCase()
@@ -1733,6 +1735,67 @@ function getRegistrationAuthority() {
         });
   }
   return registrationAuthority;
+}
+
+function getRelationshipStateStore() {
+  if (!relationshipStateStore) {
+    relationshipStateStore = new RelationshipStateStore({ dataDir: DATA_DIR });
+  }
+  return relationshipStateStore;
+}
+
+function migrateRelationshipStateOnce() {
+  const store = getRelationshipStateStore();
+  if (store.migrated()) return false;
+  db.friendships.forEach((friendship) => {
+    if (!friendship || !friendship.fromId || !friendship.toId) return;
+    if (friendship.status === 'accepted' || friendship.status === 'pending') {
+      if (friendship.status === 'pending') {
+        store.createFriendRequest(
+          friendship.id,
+          friendship.fromId,
+          friendship.toId,
+          friendship.note || ''
+        );
+      } else {
+        store.seedFriendship(friendship.fromId, friendship.toId, false);
+      }
+    }
+  });
+  const byOwner = readFriendMeta().byOwner || {};
+  Object.keys(byOwner).forEach((ownerId) => {
+    const rows = byOwner[ownerId] || {};
+    Object.keys(rows).forEach((peerId) => {
+      if (rows[peerId] && rows[peerId].block === true) {
+        store.seedBlocked(ownerId, peerId);
+      }
+    });
+  });
+  const tombstones = readFriendRemovals();
+  Object.keys(tombstones).forEach((pairKey) => {
+    const parts = String(pairKey).split('|');
+    if (parts.length === 2) {
+      store.seedFriendship(parts[0], parts[1], false);
+      const chat = db.chats.find((row) => row && row.type === 'direct'
+        && row.memberIds && row.memberIds.includes(parts[0])
+        && row.memberIds.includes(parts[1]));
+      const hiddenOwner = chat && Array.isArray(chat.hiddenFor)
+        ? chat.hiddenFor.find((id) => id === parts[0] || id === parts[1])
+        : '';
+      if (hiddenOwner) {
+        const peer = hiddenOwner === parts[0] ? parts[1] : parts[0];
+        store.setFriendState(hiddenOwner, peer, 'deleted',
+          'legacy-tombstone:' + pairKey + ':' + hiddenOwner);
+      } else {
+        store.setFriendState(parts[0], parts[1], 'deleted',
+          'legacy-tombstone:' + pairKey);
+        store.setFriendState(parts[1], parts[0], 'deleted',
+          'legacy-tombstone-peer:' + pairKey);
+      }
+    }
+  });
+  store.markMigrated('1');
+  return true;
 }
 
 function mergePersistedRegistrationUsers() {
@@ -6602,8 +6665,7 @@ function feedVisibleTo(item, viewerId) {
   if (item.authorId === viewerId) return true;
   const visibility = item.visibility || 'public';
   if (visibility === 'friends') {
-    const relation = friendshipBetween(viewerId, item.authorId);
-    return !!(relation && relation.status === 'accepted');
+    return relationshipEdge(item.authorId, viewerId).friendState === 'friend';
   }
   if (visibility === 'private') return false;
   if (visibility === 'partial') return (item.visibleTo || []).includes(viewerId);
@@ -7615,11 +7677,14 @@ function friendshipBetween(a, b) {
 
 function friendIds(userId) {
   refreshFriendshipsFromDisk(false);
-  return friendshipRowsForUser(userId)
-    .filter((f) => f.status === 'accepted'
-      && (f.fromId === userId || f.toId === userId)
-      && !friendPairWasRemoved(f.fromId, f.toId))
-    .map((f) => (f.fromId === userId ? f.toId : f.fromId));
+  const peers = new Set(friendshipRowsForUser(userId)
+    .map((f) => (f.fromId === userId ? f.toId : f.fromId))
+    .filter(Boolean));
+  getRelationshipStateStore().listFriendPeers(userId).forEach((peerId) => {
+    peers.add(peerId);
+  });
+  return Array.from(peers).filter((peerId) =>
+    getRelationshipStateStore().get(userId, peerId).friendState === 'friend');
 }
 
 let remoteFriendshipCacheLoaded = false;
@@ -10082,6 +10147,78 @@ function friendPairWasRemoved(a, b) {
   return !!readFriendRemovals()[friendPairKey(a, b)];
 }
 
+function relationshipEdge(ownerId, peerId) {
+  return getRelationshipStateStore().get(ownerId, peerId);
+}
+
+function relationshipFriendDeleted(ownerId, peerId) {
+  return relationshipEdge(ownerId, peerId).friendState === 'deleted';
+}
+
+function relationshipDeletedBetween(aId, bId) {
+  return relationshipFriendDeleted(aId, bId)
+    || relationshipFriendDeleted(bId, aId);
+}
+
+function relationshipBlocked(ownerId, peerId) {
+  return relationshipEdge(ownerId, peerId).blockState === 'blocked';
+}
+
+function emitRelationshipEdge(edge, action) {
+  if (!edge || !edge.ownerId) return;
+  sendTo(edge.ownerId, {
+    type: 'relationship',
+    action: action || 'sync',
+    edge: {
+      ownerId: edge.ownerId,
+      peerId: edge.peerId,
+      friendState: edge.friendState,
+      friendVersion: edge.friendVersion,
+      blockState: edge.blockState,
+      blockVersion: edge.blockVersion,
+      updatedAt: edge.updatedAt
+    }
+  });
+}
+
+function setFriendshipMachineState(aId, bId, state, operationPrefix) {
+  const store = getRelationshipStateStore();
+  const forward = store.setFriendState(
+    aId,
+    bId,
+    state,
+    operationPrefix + ':' + aId + ':' + bId
+  );
+  const reverse = store.setFriendState(
+    bId,
+    aId,
+    state,
+    operationPrefix + ':' + bId + ':' + aId
+  );
+  emitRelationshipEdge(forward, 'friend');
+  emitRelationshipEdge(reverse, 'friend');
+}
+
+function createFriendshipRequestMachine(id, fromId, toId, note) {
+  const store = getRelationshipStateStore();
+  store.createFriendRequest(id, fromId, toId, note || '');
+  emitRelationshipEdge(store.get(fromId, toId), 'friend');
+}
+
+function acceptFriendshipRequestMachine(id, fromId, toId, note) {
+  const store = getRelationshipStateStore();
+  store.createFriendRequest(id, fromId, toId, note || '');
+  store.respondFriendRequest(id, toId, true);
+  emitRelationshipEdge(store.get(fromId, toId), 'friend');
+  emitRelationshipEdge(store.get(toId, fromId), 'friend');
+}
+
+function rejectFriendshipRequestMachine(id, fromId, toId) {
+  const store = getRelationshipStateStore();
+  store.respondFriendRequest(id, toId, false);
+  emitRelationshipEdge(store.get(fromId, toId), 'friend');
+}
+
 function readFriendMeta() {
   let signature = '';
   try {
@@ -10155,7 +10292,8 @@ function groupNameFor(chat, viewerId, user) {
 
 /** 我有没有拉黑他（拉黑以后他发不进来消息、也看不到我的朋友圈） */
 function blockedByUser(ownerId, otherId) {
-  return metaOf(ownerId, otherId).block === true;
+  return relationshipBlocked(ownerId, otherId)
+    || metaOf(ownerId, otherId).block === true;
 }
 
 /** 两个人之间任何一边拉黑了，就不让单聊消息通过 */
@@ -10166,7 +10304,8 @@ function chatBlockedBetween(aId, bId) {
 /** 他能不能看我的朋友圈：我有没有「不让他看」（这里用 block + noMoments 表示） */
 function momentsHiddenFrom(ownerId, viewerId) {
   const m = metaOf(ownerId, viewerId);
-  return m.block === true || m.hideMyMoments === true;
+  return relationshipBlocked(ownerId, viewerId)
+    || m.block === true || m.hideMyMoments === true;
 }
 
 /* ------------------------------------------------------------ 语音通话 */
@@ -11452,7 +11591,9 @@ function directFriendMessageError(user, chatId) {
     return '你们已解除好友关系，请先添加对方为朋友并等待验证通过';
   }
   const peerId = chat.memberIds.find((id) => id !== user.id);
-  if (chat.friendshipRemovedAt || (peerId && friendPairWasRemoved(user.id, peerId))) {
+  if (chat.friendshipRemovedAt
+      || (peerId && friendPairWasRemoved(user.id, peerId))
+      || (peerId && relationshipDeletedBetween(user.id, peerId))) {
     return '你们已解除好友关系，请先添加对方为朋友并等待验证通过';
   }
   const relation = peerId ? friendshipBetween(user.id, peerId) : null;
@@ -23056,11 +23197,15 @@ async function handleApi(req, res, pathname, query) {
         (String(u.nickname || '').toLowerCase().includes(q) || String(u.username || '').toLowerCase().includes(q)));
     }
     const list = matched.slice(0, 20).map((u) => {
-        const f = friendshipBetween(user.id, u.id);
-        const blocked = blockedByUser(user.id, u.id);
-        const blockedMe = blockedByUser(u.id, user.id);
-        const relation = !f ? 'none'
-          : (f.status === 'accepted' ? 'friend' : (f.fromId === user.id ? 'requested' : 'incoming'));
+      const f = friendshipBetween(user.id, u.id);
+      const blocked = blockedByUser(user.id, u.id);
+      const blockedMe = blockedByUser(u.id, user.id);
+      const mine = relationshipEdge(user.id, u.id);
+      const theirs = relationshipEdge(u.id, user.id);
+      const relation = mine.friendState === 'friend' ? 'friend'
+        : mine.friendState === 'pending' ? 'requested'
+          : theirs.friendState === 'pending' ? 'incoming'
+            : mine.friendState === 'deleted' ? 'deleted' : 'none';
         let addState = 'can_add';
         let addReason = '';
         if (u.id === user.id) { addState = 'self'; addReason = '这是你自己'; }
@@ -23085,11 +23230,22 @@ async function handleApi(req, res, pathname, query) {
   }
 
   if (parts[0] === 'contacts' && method === 'GET') {
-    refreshFriendshipsFromDisk(false);
+    refreshFriendshipsFromDisk(true);
     await syncFriendshipCacheFromOwners([user.id]);
     const relationRows = friendshipRowsForUser(user.id);
+    const relationshipStore = getRelationshipStateStore();
+    const incomingState = relationshipStore.listFriendRequests(user.id, 'incoming', 'pending');
+    const outgoingState = relationshipStore.listFriendRequests(user.id, 'outgoing', 'pending');
+    const addedState = relationshipStore.recentAcceptedRequests(
+      user.id,
+      new Date(Date.now() - 3 * 86400000).toISOString()
+    );
     const relatedIds = relationRows.map((f) =>
-      f.fromId === user.id ? f.toId : f.fromId).filter(Boolean);
+      f.fromId === user.id ? f.toId : f.fromId).filter(Boolean)
+      .concat(incomingState.map((row) => row.from_id))
+      .concat(outgoingState.map((row) => row.to_id))
+      .concat(addedState.map((row) =>
+        row.from_id === user.id ? row.to_id : row.from_id));
     await Promise.all(Array.from(new Set(relatedIds)).map(async (id) => {
       if (!findUser(id)) await lookupRemoteUserById(id);
     }));
@@ -23114,33 +23270,35 @@ async function handleApi(req, res, pathname, query) {
         , qqLevel: qqLevelFor(id)          // 通讯录里昵称后面挂等级图标（QQ 那套）
       }, (m.remark && String(m.remark).trim()) ? { nickname: String(m.remark).trim() } : {});
     }).filter(Boolean);
-    const incoming = relationRows
-      .filter((f) => f.toId === user.id && f.status === 'pending')
-      .map((f) => Object.assign({ requestId: f.id, createdAt: f.createdAt, requestMessage: f.note || '' },
-        publicUserBrief(findUser(f.fromId), user.id)))
+    const incoming = incomingState
+      .map((f) => Object.assign({
+        requestId: f.id,
+        createdAt: f.created_at,
+        requestMessage: f.note || ''
+      }, publicUserBrief(findUser(f.from_id), user.id)))
       .filter((u) => u && u.id);
-    const outgoing = relationRows
-      .filter((f) => f.fromId === user.id && f.status === 'pending')
-      .map((f) => Object.assign({ requestId: f.id, createdAt: f.createdAt, requestMessage: f.note || '' },
-        publicUserBrief(findUser(f.toId), user.id)))
+    const outgoing = outgoingState
+      .map((f) => Object.assign({
+        requestId: f.id,
+        createdAt: f.created_at,
+        requestMessage: f.note || ''
+      }, publicUserBrief(findUser(f.to_id), user.id)))
       .filter((u) => u && u.id);
     /* 刚通过的那几个人：微信上会留在「新的朋友」里显示「已添加」，保留 3 天。
        ⚠ 必须**两侧都算**：以前只查 f.toId === user.id（别人加我、我同意的），
        结果「我加了别人、对方同意了」这种情况在我这边根本不出现 ——
        申请已经不是 pending，又不进「已添加」，那一行就凭空消失了
        （用户反馈的「新的朋友已经接受了但还是没刷新」就是这个）。 */
-    const added = relationRows
-      .filter((f) => f.status === 'accepted'
-        && (f.toId === user.id || f.fromId === user.id)
-        && !friendPairWasRemoved(f.fromId, f.toId)
-        && (Date.parse(f.respondedAt || f.createdAt) || 0) > Date.now() - 3 * 86400000)
-      .sort((a, b) => String(b.respondedAt || b.createdAt).localeCompare(String(a.respondedAt || a.createdAt)))
-      .slice(0, 30)
+    const added = addedState
       .map((f) => {
-        const otherId = f.toId === user.id ? f.fromId : f.toId;   // 对面那个人
+        const otherId = f.to_id === user.id ? f.from_id : f.to_id;
         const u = findUser(otherId);
         if (!u) return null;
-        return Object.assign({ requestId: f.id, createdAt: f.createdAt, requestMessage: f.note || '' },
+        return Object.assign({
+          requestId: f.id,
+          createdAt: f.created_at,
+          requestMessage: f.note || ''
+        },
           publicUserBrief(u, user.id));
       })
       .filter(Boolean);
@@ -23178,6 +23336,36 @@ async function handleApi(req, res, pathname, query) {
     if (str(body.from, 12) === 'group' && !tp.addByGroup) return fail(res, 403, '对方关闭了「通过群聊添加我」');
     const exist = friendshipBetween(user.id, target.id);
     if (exist) {
+      const myFriendState = relationshipEdge(user.id, target.id).friendState;
+      if (myFriendState === 'deleted') {
+        const readd = {
+          id: uid('f'),
+          fromId: user.id,
+          toId: target.id,
+          status: 'pending',
+          createdAt: now(),
+          respondedAt: '',
+          note: str(body.message, 60)
+        };
+        db.friendships.push(readd);
+        if (!await persistFriendshipOnOwner(readd, false)) {
+          return fail(res, 503, '好友分片暂时不可用，请稍后重试');
+        }
+        createFriendshipRequestMachine(
+          readd.id,
+          user.id,
+          target.id,
+          str(body.message, 60)
+        );
+        forgetFriendSetCache(user.id, target.id);
+        sendTo(target.id, {
+          type: 'friend',
+          action: 'request',
+          requestId: readd.id,
+          user: publicUser(user)
+        });
+        return ok(res, { requestId: readd.id, to: publicUser(target) });
+      }
       if (exist.status === 'accepted') {
         return ok(res, {
           accepted: true,
@@ -23198,6 +23386,12 @@ async function handleApi(req, res, pathname, query) {
       if (!await persistFriendshipOnOwner(exist, false)) {
         return fail(res, 503, '好友分片暂时不可用，请稍后重试');
       }
+      acceptFriendshipRequestMachine(
+        exist.id,
+        exist.fromId,
+        exist.toId,
+        exist.note || ''
+      );
       await clearFriendRemoved(exist.fromId, exist.toId);
       forgetFriendSetCache(exist.fromId, exist.toId);
       clearStrangerMessagesBetween(exist.fromId, exist.toId);
@@ -23225,6 +23419,12 @@ async function handleApi(req, res, pathname, query) {
       if (!await persistFriendshipOnOwner(auto, false)) {
         return fail(res, 503, '好友分片暂时不可用，请稍后重试');
       }
+      acceptFriendshipRequestMachine(
+        auto.id,
+        auto.fromId,
+        auto.toId,
+        ''
+      );
       await clearFriendRemoved(target.id, user.id);
       forgetFriendSetCache(target.id, user.id);
       clearStrangerMessagesBetween(target.id, user.id);
@@ -23250,6 +23450,12 @@ async function handleApi(req, res, pathname, query) {
     if (!await persistFriendshipOnOwner(f, false)) {
       return fail(res, 503, '好友分片暂时不可用，请稍后重试');
     }
+    createFriendshipRequestMachine(
+      f.id,
+      user.id,
+      target.id,
+      str(body.message, 60)
+    );
     observeShardShadow('friends.request', { friendship: f, accept: false });
     sendTo(target.id, { type: 'friend', action: 'request', requestId: f.id, user: publicUser(user) });
     /* 对方手机没连着 → 推一条「新的朋友」 */
@@ -23259,6 +23465,13 @@ async function handleApi(req, res, pathname, query) {
       body: (user.nickname || user.username || '有人') + ' 请求添加你为好友' + (f.note ? '：' + f.note : '')
     }).catch(() => { });
     ok(res, { requestId: f.id, to: publicUser(target) });
+    return;
+  }
+
+  if (parts[0] === 'relationships' && parts[1] === 'sync' && method === 'GET') {
+    const since = Math.max(0, Number(query.get('since')) || 0);
+    const limit = Math.max(1, Number(query.get('limit')) || 200);
+    ok(res, getRelationshipStateStore().changesAfter(user.id, since, limit));
     return;
   }
 
@@ -23278,6 +23491,16 @@ async function handleApi(req, res, pathname, query) {
     ['star', 'block', 'noMoments', 'chatOnly', 'hideMyMoments'].forEach((k) => {
       if (body[k] !== undefined) patch[k] = !!body[k];
     });
+    if (patch.block !== undefined) {
+      const blockEdge = getRelationshipStateStore().setBlockState(
+        user.id,
+        target.id,
+        patch.block ? 'blocked' : 'normal',
+        str(body.requestId, 80) || str(body.operationId, 80)
+          || ('block:' + user.id + ':' + target.id + ':' + Date.now())
+      );
+      emitRelationshipEdge(blockEdge, 'block');
+    }
     const saved = setMeta(user.id, target.id, patch);
     /* 拉黑/取消拉黑：会话、通讯录、对方那边都要跟着变 */
     sendTo(user.id, { type: 'friend', action: 'meta', userId: target.id });
@@ -23296,10 +23519,11 @@ async function handleApi(req, res, pathname, query) {
     if (!target) return fail(res, 404, '用户不存在');
     const f = friendshipBetween(user.id, target.id);
     const m = metaOf(user.id, target.id);
+    const machine = relationshipEdge(user.id, target.id);
     ok(res, {
       meta: {
         remark: m.remark || '', tags: m.tags || [],
-        star: m.star === true, block: m.block === true,
+        star: m.star === true, block: m.block === true || machine.blockState === 'blocked',
         noMoments: m.noMoments === true, chatOnly: m.chatOnly === true,
         hideMyMoments: m.hideMyMoments === true
       },
@@ -23312,17 +23536,21 @@ async function handleApi(req, res, pathname, query) {
 
   if (parts[0] === 'friends' && parts[1] === 'blocklist' && method === 'GET') {
     const byOwner = readFriendMeta().byOwner[user.id] || {};
-    const ids = Object.keys(byOwner).filter((id) => byOwner[id] && byOwner[id].block === true);
-    await Promise.all(ids.map(async (id) => {
+    const ids = new Set(Object.keys(byOwner)
+      .filter((id) => byOwner[id] && byOwner[id].block === true));
+    const machineRows = getRelationshipStateStore().listBlocked(user.id);
+    machineRows.forEach((row) => ids.add(row.peerId));
+    await Promise.all(Array.from(ids).map(async (id) => {
       if (!findUser(id)) await lookupRemoteUserById(id);
     }));
     const myFriends = friendSetCached(user.id);
-    const users = ids.map((id) => {
+    const users = Array.from(ids).map((id) => {
       const target = findUser(id);
       if (!target) return null;
+      const machine = getRelationshipStateStore().get(user.id, id);
       return Object.assign(publicUserBrief(target, user.id, myFriends), {
         block: true,
-        blockedAt: byOwner[id].blockedAt || ''
+        blockedAt: (byOwner[id] && byOwner[id].blockedAt) || machine.updatedAt || ''
       });
     }).filter(Boolean);
     ok(res, { users });
@@ -23368,19 +23596,19 @@ async function handleApi(req, res, pathname, query) {
       }
       removeIds.add(otherId);
     });
-    db.friendships = kept;
-    if (removeIds.size) saveFriendships();
     let metaChanged = false;
     let dbm = null;
     if (removeIds.size) {
       dbm = readFriendMeta();
       loadRemoteFriendshipCache();
-      let remoteChanged = false;
       removeIds.forEach((targetId) => {
-        markFriendRemoved(user.id, targetId);
-        if (remoteFriendships.delete(pairKey(user.id, targetId))) {
-          remoteChanged = true;
-        }
+        const removedEdge = getRelationshipStateStore().setFriendState(
+          user.id,
+          targetId,
+          'deleted',
+          'friends-clear:' + user.id + ':' + targetId + ':' + Date.now()
+        );
+        emitRelationshipEdge(removedEdge, 'friend');
         forgetFriendSetCache(user.id, targetId);
         if (dbm.byOwner[user.id] && dbm.byOwner[user.id][targetId]) {
           delete dbm.byOwner[user.id][targetId];
@@ -23391,7 +23619,6 @@ async function handleApi(req, res, pathname, query) {
         if (chat) {
           if (!Array.isArray(chat.hiddenFor)) chat.hiddenFor = [];
           if (!chat.hiddenFor.includes(user.id)) chat.hiddenFor.push(user.id);
-          chat.friendshipRemovedAt = now();
           const messages = loadMessages(chat.id);
           const clearedSeq = messages.length ? messages[messages.length - 1].seq : 0;
           setClearedSeq(user.id, chat.id, clearedSeq);
@@ -23406,21 +23633,14 @@ async function handleApi(req, res, pathname, query) {
           }
         }
         sendTo(user.id, { type: 'friend', action: 'removed', userId: targetId });
-        sendTo(targetId, { type: 'friend', action: 'removed', userId: user.id });
         if (messageReliability) {
           messageReliability.recordEvent('friend.removed',
             user.id + ':' + targetId, 1, {
               ownerId: user.id,
               targetId
             });
-          messageReliability.recordEvent('friend.removed',
-            targetId + ':' + user.id, 1, {
-              ownerId: targetId,
-              targetId: user.id
-            });
         }
       });
-      if (remoteChanged) saveRemoteFriendshipCache();
       saveChats();
       saveReads();
       if (metaChanged) saveFriendMeta();
@@ -23442,23 +23662,23 @@ async function handleApi(req, res, pathname, query) {
     if (!target) return fail(res, 404, '用户不存在');
     await syncFriendshipCacheFromOwners([user.id]);
     const f = friendshipBetween(user.id, target.id);
-    /* 删除必须幂等：多设备或实时事件已经删掉关系时，再点一次仍按成功处理，
-       并继续清理本机可见的会话/备注，避免客户端乐观删除后又整页回滚。 */
-    const removedRelationship = !!f;
-    if (removedRelationship) {
-      db.friendships = db.friendships.filter((x) => x.id !== f.id);
-      if (!await persistFriendshipOnOwner(f, true)) {
-        return fail(res, 503, '好友分片暂时不可用，请稍后重试');
-      }
-    }
-    markFriendRemoved(user.id, target.id, false);
+    const alreadyRemoved =
+      relationshipEdge(user.id, target.id).friendState === 'deleted';
+    const operationId = str(body.requestId, 80) || str(body.operationId, 80)
+      || ('friend-remove:' + user.id + ':' + target.id + ':' + Date.now());
+    const removedEdge = getRelationshipStateStore().setFriendState(
+      user.id,
+      target.id,
+      'deleted',
+      operationId
+    );
+    emitRelationshipEdge(removedEdge, 'friend');
     forgetFriendSetCache(user.id, target.id);
     /* 只动我这边：把会话从我的列表里藏掉（对方那边不受影响，微信就是这样） */
     const chat = db.chats.find((c) => c.type === 'direct' && c.memberIds.includes(user.id) && c.memberIds.includes(target.id));
     if (chat) {
       if (!Array.isArray(chat.hiddenFor)) chat.hiddenFor = [];
       if (!chat.hiddenFor.includes(user.id)) chat.hiddenFor.push(user.id);
-      chat.friendshipRemovedAt = now();
       const messages = loadMessages(chat.id);
       const clearedSeq = messages.length ? messages[messages.length - 1].seq : 0;
       setClearedSeq(user.id, chat.id, clearedSeq);
@@ -23489,18 +23709,11 @@ async function handleApi(req, res, pathname, query) {
       saveFriendMeta();
     }
     sendTo(user.id, { type: 'friend', action: 'removed', userId: target.id });
-    /* 对端也立即刷新，不再等客户端每 10 秒拉通讯录。 */
-    sendTo(target.id, { type: 'friend', action: 'removed', userId: user.id });
     if (messageReliability) {
       messageReliability.recordEvent('friend.removed',
         user.id + ':' + target.id, 1, {
           ownerId: user.id,
           targetId: target.id
-        });
-      messageReliability.recordEvent('friend.removed',
-        target.id + ':' + user.id, 1, {
-          ownerId: target.id,
-          targetId: user.id
         });
     }
     observeShardShadow('friends.remove', {
@@ -23508,7 +23721,7 @@ async function handleApi(req, res, pathname, query) {
       targetId: target.id,
       eventId: 'friend-remove:' + user.id + ':' + target.id + ':' + now()
     });
-    ok(res, { removed: true, alreadyRemoved: !removedRelationship });
+    ok(res, { removed: true, alreadyRemoved });
     return;
   }
 
@@ -23523,12 +23736,29 @@ async function handleApi(req, res, pathname, query) {
                      才能找到 requestId，点一下要等两次网络来回，所以显得很慢 */
     const reqId = str(body.requestId, 40);
     const fromId = str(body.userId, 40);
-    const f = reqId
+    let f = reqId
       ? relationRows.find((x) => x.id === reqId)
       : relationRows.find((x) => x.fromId === fromId && x.toId === user.id
         && x.status === 'pending');
+    const stateRequest = reqId
+      ? getRelationshipStateStore().friendRequest(reqId)
+      : null;
+    if (!f && stateRequest && stateRequest.to_id === user.id
+        && stateRequest.state === 'pending') {
+      f = {
+        id: stateRequest.id,
+        fromId: stateRequest.from_id,
+        toId: stateRequest.to_id,
+        status: 'pending',
+        note: stateRequest.note || '',
+        createdAt: stateRequest.created_at
+      };
+      db.friendships.push(f);
+    }
     if (!f || f.toId !== user.id) return fail(res, 404, '好友请求不存在');
     if (f.status === 'accepted' && body.accept) {
+      setFriendshipMachineState(f.fromId, f.toId, 'friend',
+        'friend-respond-already:' + f.id);
       const existingChat = await openChatForFriendshipAnywhere(
         f.fromId,
         f.toId,
@@ -23549,14 +23779,20 @@ async function handleApi(req, res, pathname, query) {
     if (f.status !== 'pending') return fail(res, 404, '好友请求不存在');
     await lookupRemoteUserById(f.fromId);
     /* 处理完还剩几个待处理：回给客户端，红点数字不用再拉一遍通讯录 */
-    const pendingLeft = () => friendshipRowsForUser(user.id)
-      .filter((x) => x.toId === user.id && x.status === 'pending').length;
+    const pendingLeft = () => getRelationshipStateStore()
+      .listFriendRequests(user.id, 'incoming', 'pending').length;
     if (body.accept) {
       f.status = 'accepted';
       f.respondedAt = now();
       if (!await persistFriendshipOnOwner(f, false)) {
         return fail(res, 503, '好友分片暂时不可用，请稍后重试');
       }
+      acceptFriendshipRequestMachine(
+        f.id,
+        f.fromId,
+        f.toId,
+        f.note || ''
+      );
       await clearFriendRemoved(f.fromId, f.toId);
       forgetFriendSetCache(f.fromId, f.toId);
       clearStrangerMessagesBetween(f.fromId, f.toId);
@@ -23589,6 +23825,7 @@ async function handleApi(req, res, pathname, query) {
       ok(res, { accepted: true, friend: publicUser(findUser(f.fromId)), pending: pendingLeft(),
         chat: newChat ? chatSummary(newChat, user.id) : null });
     } else {
+      rejectFriendshipRequestMachine(f.id, f.fromId, f.toId);
       db.friendships = db.friendships.filter((x) => x.id !== f.id);
       if (!await persistFriendshipOnOwner(f, true)) {
         return fail(res, 503, '好友分片暂时不可用，请稍后重试');
@@ -26218,6 +26455,14 @@ function serveStatic(req, res, pathname) {
 
 loadStore();
 try {
+  if (migrateRelationshipStateOnce()) {
+    console.log('[关系状态] 已从旧好友与拉黑数据完成一次迁移');
+  }
+} catch (error) {
+  console.log('[关系状态] 迁移失败，继续使用兼容读取：'
+    + String(error && error.message || error));
+}
+try {
   const recovered = mergePersistedRegistrationUsers();
   if (recovered) console.log('[注册] 从独立账本恢复 ' + recovered + ' 个账号');
 } catch (error) {
@@ -26683,6 +26928,20 @@ async function handleHttpRequest(req, res) {
         db.friendships = db.friendships.filter((row) => row
           && pairKey(row.fromId, row.toId) !== pair);
         if (body.deleted !== true) db.friendships.push(friendship);
+        if (body.deleted === true) {
+          setFriendshipMachineState(
+            friendship.fromId,
+            friendship.toId,
+            'none',
+            'friend-replicate-delete:' + friendship.id
+          );
+        } else {
+          getRelationshipStateStore().seedFriendship(
+            friendship.fromId,
+            friendship.toId,
+            friendship.status === 'pending'
+          );
+        }
         saveFriendships();
         return ok(res, { stored: body.deleted !== true });
       }
@@ -26727,6 +26986,20 @@ async function handleHttpRequest(req, res) {
         return fail(res, 422, '好友缓存记录不完整');
       }
       upsertRemoteFriendship(friendship, body.deleted === true);
+      if (body.deleted === true) {
+        setFriendshipMachineState(
+          friendship.fromId,
+          friendship.toId,
+          'none',
+          'friend-cache-delete:' + friendship.id
+        );
+      } else {
+        getRelationshipStateStore().seedFriendship(
+          friendship.fromId,
+          friendship.toId,
+          friendship.status === 'pending'
+        );
+      }
       return ok(res, { cached: true, deleted: body.deleted === true });
     } catch (error) {
       return fail(res, 400, '好友索引请求无效');
@@ -29342,12 +29615,26 @@ async function handleOps(req, res, parts, query) {
     if (!can(admin, 'friends')) return fail(res, 403, '你的角色没有查看黑名单的权限');
     const rows = [];
     const byOwner = readFriendMeta().byOwner || {};
+    const seen = new Set();
     Object.keys(byOwner).forEach((owner) => {
       const m = byOwner[owner] || {};
       Object.keys(m).forEach((otherId) => {
         if (m[otherId] && m[otherId].block === true) {
+          seen.add(owner + '|' + otherId);
           rows.push({ ownerId: owner, owner: nm(owner), targetId: otherId, target: nm(otherId) });
         }
+      });
+    });
+    Object.keys(byOwner).forEach((owner) => {
+      getRelationshipStateStore().listBlocked(owner).forEach((edge) => {
+        if (seen.has(owner + '|' + edge.peerId)) return;
+        seen.add(owner + '|' + edge.peerId);
+        rows.push({
+          ownerId: owner,
+          owner: nm(owner),
+          targetId: edge.peerId,
+          target: nm(edge.peerId)
+        });
       });
     });
     ok(res, { rows: rows.slice(0, 500), total: rows.length });
@@ -29359,6 +29646,13 @@ async function handleOps(req, res, parts, query) {
     const ownerId = str(body.ownerId, 40), targetId = str(body.targetId, 40);
     if (!findUser(ownerId) || !findUser(targetId)) return fail(res, 404, '用户不存在');
     setMeta(ownerId, targetId, { block: false });
+    const releasedEdge = getRelationshipStateStore().setBlockState(
+      ownerId,
+      targetId,
+      'normal',
+      'admin-unblock:' + ownerId + ':' + targetId + ':' + Date.now()
+    );
+    emitRelationshipEdge(releasedEdge, 'block');
     audit(req, admin, '解除拉黑', ownerId + ' → ' + targetId, '');
     ok(res, { released: true });
     return;

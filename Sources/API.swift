@@ -21,6 +21,29 @@ private enum APICatalogCache {
     }
 }
 
+struct RelationshipEdge: Equatable {
+    var ownerId = ""
+    var peerId = ""
+    var friendState = ""
+    var friendVersion = 0
+    var blockState = ""
+    var blockVersion = 0
+    var updatedAt = ""
+
+    init() {}
+
+    init?(_ raw: [String: Any]) {
+        ownerId = raw["ownerId"] as? String ?? ""
+        peerId = raw["peerId"] as? String ?? ""
+        friendState = raw["friendState"] as? String ?? ""
+        friendVersion = (raw["friendVersion"] as? NSNumber)?.intValue ?? 0
+        blockState = raw["blockState"] as? String ?? ""
+        blockVersion = (raw["blockVersion"] as? NSNumber)?.intValue ?? 0
+        updatedAt = raw["updatedAt"] as? String ?? ""
+        if ownerId.isEmpty || peerId.isEmpty { return nil }
+    }
+}
+
 struct User: Codable, Identifiable, Hashable {
     var id: String
 
@@ -3159,7 +3182,7 @@ final class API {
 
     @discardableResult
     func addFriend(userId: String, note: String = "") async throws -> (accepted: Bool, friend: User?, chat: Chat?) {
-        var body: [String: Any] = ["userId": userId]
+        var body: [String: Any] = ["userId": userId, "requestId": UUID().uuidString]
         if !note.isEmpty { body["message"] = note }
         let any = try await request("POST", "/api/friends/request", body: body)
         let payload = try decode(any, as: AddFriendPayload.self)
@@ -3214,6 +3237,21 @@ private struct StarredPayload: Decodable {
         return p.users ?? []
     }
 
+    func relationshipChanges(since: Int, limit: Int = 200)
+        async throws -> (changes: [RelationshipEdge], cursor: Int, hasMore: Bool) {
+        let any = try await request(
+            "GET",
+            "/api/relationships/sync?since=\(max(0, since))&limit=\(max(1, min(500, limit)))"
+        )
+        guard let payload = any as? [String: Any] else {
+            return ([], max(0, since), false)
+        }
+        let rows = payload["changes"] as? [[String: Any]] ?? []
+        let changes = rows.compactMap(RelationshipEdge.init)
+        let cursor = (payload["cursor"] as? NSNumber)?.intValue ?? max(0, since)
+        return (changes, cursor, payload["hasMore"] as? Bool ?? false)
+    }
+
     func starredFriends() async throws -> [String] {
         let p: StarredPayload = try await get("/api/friends/starred", as: StarredPayload.self)
         return p.ids ?? []
@@ -3223,7 +3261,7 @@ private struct StarredPayload: Decodable {
     func setFriendMeta(userId: String, remark: String? = nil, tags: [String]? = nil,
                        star: Bool? = nil, block: Bool? = nil,
                        noMoments: Bool? = nil, hideMyMoments: Bool? = nil) async -> Bool {
-        var body: [String: Any] = ["userId": userId]
+        var body: [String: Any] = ["userId": userId, "requestId": UUID().uuidString]
         if let v = remark { body["remark"] = v }
         if let v = tags { body["tags"] = v }
         if let v = star { body["star"] = v }
@@ -3236,7 +3274,10 @@ private struct StarredPayload: Decodable {
 
     func removeFriend(userId: String) async -> String? {
         do {
-            _ = try await request("POST", "/api/friends/remove", body: ["userId": userId])
+            _ = try await request("POST", "/api/friends/remove", body: [
+                "userId": userId,
+                "requestId": UUID().uuidString
+            ])
             return nil
         } catch {
             return (error as? APIError)?.errorDescription ?? "删除失败"

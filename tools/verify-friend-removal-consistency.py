@@ -15,35 +15,45 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "function friendIds(userId)" in SERVER
-    and "!friendPairWasRemoved(f.fromId, f.toId)" in SERVER,
-    "accepted friend lists must exclude tombstoned pairs even on a stale shard",
+    and "friendState === 'friend'" in SERVER
+    and "RelationshipStateStore" in SERVER,
+    "friend lists must read the directional relationship state machine",
 )
 require(
-    "async function broadcastFriendRemovalToPeers(a, b, deleted)" in SERVER
-    and "'/__shard/friend-removal'" in SERVER,
-    "friend tombstones must have a signed cross-shard replication path",
+    "setFriendState(" in SERVER
+    and "setBlockState(" in SERVER
+    and "friend_version" in (ROOT / "server" / "lib" / "relationship-state.js").read_text(
+        encoding="utf-8"
+    )
+    and "block_version" in (ROOT / "server" / "lib" / "relationship-state.js").read_text(
+        encoding="utf-8"
+    ),
+    "friend deletion and blocking must use independent versioned state machines",
 )
 require(
-    "broadcastFriendRemovalToPeers(a, b, true).catch" in SERVER
-    and "broadcastFriendRemovalToPeers(a, b, false).catch" in SERVER,
-    "delete and re-add must replicate both tombstone writes and clears",
+    "function relationshipDeletedBetween(aId, bId)" in SERVER
+    and "relationshipDeletedBetween(user.id, peerId)" in SERVER,
+    "message authorization must reject either direction after unilateral deletion",
 )
 require(
-    "await broadcastFriendRemovalToPeers(" in SERVER
-    and "friendship.toId,\n      true" in SERVER,
-    "relationship deletion must await tombstone replication before success",
+    "ok(res, { removed: true, alreadyRemoved })" in SERVER
+    and "const alreadyRemoved" in SERVER,
+    "friend deletion must be idempotent",
 )
 require(
-    "markFriendRemoved(a, b, false)" in SERVER
-    and "clearFriendRemoved(a, b, false)" in SERVER,
-    "the internal replication endpoint must not recursively rebroadcast",
+    "parts[0] === 'relationships' && parts[1] === 'sync'" in SERVER
+    and "changesAfter(user.id, since, limit)" in SERVER,
+    "relationship state must expose cursor-based multi-device sync",
 )
 require(
-    "markFriendRemoved(user.id, target.id, false)" in SERVER,
-    "the remove route must use the awaited replication performed by the relationship owner",
+    "emitRelationshipEdge(removedEdge, 'friend')" in SERVER
+    and "sendTo(user.id, { type: 'friend', action: 'removed'" in SERVER
+    and "sendTo(target.id, { type: 'friend', action: 'removed'" not in SERVER,
+    "deletion must update the actor direction without notifying the peer",
 )
 require(
-    "deleted friend must not bypass send guard on another shard" in TEST,
+    "unilateral delete must retain the peer direction on another shard" in TEST
+    and "deleted friend must not bypass send guard on another shard" in TEST,
     "cross-shard regression must attempt a send after deletion",
 )
 require(

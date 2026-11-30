@@ -7,6 +7,7 @@ const net = require('net');
 const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
+const { DatabaseSync } = require('node:sqlite');
 
 const SERVER_DIR = path.resolve(__dirname, '..');
 const PASSWORD = 'test123456';
@@ -170,8 +171,9 @@ async function main() {
     }, alice.cookie);
     assert.strictEqual(response.status, 200, JSON.stringify(response.data));
     response = await call(b.base, 'GET', '/api/contacts', undefined, bob.cookie);
-    assert.ok(!(response.data.friends || []).some((u) => u.id === alice.user.id),
-      'deleted friend must disappear on another shard: ' + JSON.stringify(response.data));
+    assert.ok((response.data.friends || []).some((u) => u.id === alice.user.id),
+      'unilateral delete must retain the peer direction on another shard: '
+        + JSON.stringify(response.data));
     response = await call(b.base, 'GET',
       '/api/chats/' + deletedFriendChatId + '/messages?limit=100',
       undefined, bob.cookie);
@@ -191,9 +193,24 @@ async function main() {
       username: 'shard_bob'
     }, alice.cookie);
     assert.strictEqual(response.status, 200, JSON.stringify(response.data));
+    const readdResponse = response.data;
+    assert.ok(readdResponse.requestId,
+      're-add request must create a pending request instead of alreadyFriends: '
+        + JSON.stringify(readdResponse));
     response = await call(b.base, 'GET', '/api/contacts', undefined, bob.cookie);
     const readdRequest = (response.data.incoming || [])[0];
-    assert.ok(readdRequest && readdRequest.requestId);
+    const relationshipDb = new DatabaseSync(
+      path.join(dataDir, 'relationship-state.sqlite'),
+      { readOnly: true }
+    );
+    const requestStates = relationshipDb.prepare(`
+      SELECT id, from_id, to_id, state, note FROM relationship_requests
+      WHERE from_id = ? OR to_id = ?
+    `).all(alice.user.id, bob.user.id);
+    relationshipDb.close();
+    assert.ok(readdRequest && readdRequest.requestId,
+      're-add request must be visible in New Friends: '
+        + JSON.stringify({ contacts: response.data, requestStates }));
     response = await call(b.base, 'POST', '/api/friends/respond', {
       requestId: readdRequest.requestId,
       accept: true

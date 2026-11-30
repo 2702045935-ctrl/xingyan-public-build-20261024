@@ -18,6 +18,7 @@ struct PushEvent: Equatable {
     var balance: Double? = nil
     var announce = ""
     var user: User? = nil
+    var relationshipEdge: RelationshipEdge? = nil
 
     var momentUnread: Int? = nil
     var momentUnreadDelta: Int? = nil
@@ -446,6 +447,9 @@ final class Realtime: ObservableObject {
            let decoded = try? JSONDecoder().decode(User.self, from: d) {
             ev.user = decoded
         }
+        if let rawEdge = obj["edge"] as? [String: Any] {
+            ev.relationshipEdge = RelationshipEdge(rawEdge)
+        }
         ev.announce = (obj["text"] as? String) ?? ""
 
         ev.patFrom = (obj["userId"] as? String) ?? ""
@@ -545,7 +549,7 @@ final class Realtime: ObservableObject {
             }
         }
 
-        let important = ["ui", "friend", "call", "transfer", "transferRemind",
+        let important = ["ui", "friend", "relationship", "call", "transfer", "transferRemind",
                          "toast", "moment", "profile", "pair"]
         if important.contains(ev.type) {
             pending = nil

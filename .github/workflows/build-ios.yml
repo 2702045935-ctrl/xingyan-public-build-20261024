@@ -137,6 +137,7 @@ jobs:
           python3 tools/verify-contacts-derived-cache.py
           python3 tools/verify-contacts-5000.py
           python3 tools/verify-friend-block-semantics.py
+          python3 tools/verify-relationship-state-machine.py
           python3 tools/verify-account-switch-readiness.py
           python3 tools/verify-chat-menu-icon.py
           python3 tools/verify-no-top-green-glow.py
@@ -236,6 +237,7 @@ jobs:
           node server/test/registration-authority.test.js
           node server/test/registration-service-remote.test.js
           node server/test/registration-concurrency.test.js
+          node server/test/relationship-state.test.js
           node server/test/chat-route-plan.test.js
           node server/test/shard-user-directory.test.js
           node server/test/shard-user-router.test.js
