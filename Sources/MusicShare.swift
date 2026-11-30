@@ -5345,10 +5345,10 @@ struct MusicPlayingView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .contentShape(Rectangle())
         .simultaneousGesture(lyricSongSwitchGesture)
-        .accessibilityAction(named: Tr("上一首")) {
+        .accessibilityAction(named: Text(Tr("上一首"))) {
             MusicPlayer.shared.prev()
         }
-        .accessibilityAction(named: Tr("下一首")) {
+        .accessibilityAction(named: Text(Tr("下一首"))) {
             MusicPlayer.shared.next()
         }
     }
@@ -5578,10 +5578,10 @@ struct MusicPlayingView: View {
         .padding(.top, 2)
         .padding(.bottom, max(10, L.safeBottom))
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .accessibilityAction(named: Tr("上一首")) {
+        .accessibilityAction(named: Text(Tr("上一首"))) {
             MusicPlayer.shared.prev()
         }
-        .accessibilityAction(named: Tr("下一首")) {
+        .accessibilityAction(named: Text(Tr("下一首"))) {
             MusicPlayer.shared.next()
         }
     }
