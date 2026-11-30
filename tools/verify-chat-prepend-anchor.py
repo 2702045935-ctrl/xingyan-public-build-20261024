@@ -34,12 +34,16 @@ require(
     "history insertion and tail-window trimming must not run as two snapshots",
 )
 require(
-    "let bounded = merged.count > maxMessageWindow" in WINDOW,
+    "let overflow = max(0, merged.count - maxMessageWindow)" in WINDOW
+    and "let bounded = overflow > 0" in WINDOW,
     "the prepend and bounded message window must be committed atomically",
 )
 require(
     "collection.isDragging || collection.isTracking || collection.isDecelerating" in LIST
-    and "!isPrepending && (commonOrder != order || nextSignatures != signatures)" in LIST,
+    and "!isPrepending,\n"
+        "                   !isSlidingWindow,\n"
+        "                   (commonOrder != order || nextSignatures != signatures)"
+        in LIST,
     "prepends must apply during touch motion through the native anchor compensation path",
 )
 require(

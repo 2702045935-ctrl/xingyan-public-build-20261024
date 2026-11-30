@@ -6,9 +6,9 @@ from __future__ import annotations
 import random
 
 
-PAGE_SIZE = 120
-WINDOW_PAGES = 10
-RUNWAY_PAGES = 3
+PAGE_SIZE = 20
+WINDOW_PAGES = 6
+RUNWAY_PAGES = 1
 WINDOW_LIMIT = PAGE_SIZE * WINDOW_PAGES
 RUNWAY_LIMIT = PAGE_SIZE * RUNWAY_PAGES
 
@@ -131,8 +131,8 @@ def assert_invariants(window: Window) -> None:
 
 
 def main() -> None:
-    total = 300_000
-    window = Window(Server(total))
+    total = 700_000
+    window = Window(Server(total), initial=120)
     seen = set(window.items)
     for _ in range(total // PAGE_SIZE + 200):
         if not window.consume_older():

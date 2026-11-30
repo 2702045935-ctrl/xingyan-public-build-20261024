@@ -15,8 +15,11 @@ def require(condition: bool, message: str) -> None:
 require(
     "private var olderPrefetch: [Message]" in CHAT
     and "private func scheduleOlderPrefetch(" in CHAT
-    and "private func takeOlderPrefetch()" in CHAT,
-    "older history must stay prefetched ahead of the viewport",
+    and "private func takeOlderPrefetch()" in CHAT
+    and "private var newerPrefetch: [Message]" in CHAT
+    and "private func scheduleNewerPrefetch(" in CHAT
+    and "private func takeNewerPrefetch()" in CHAT,
+    "older and newer history must each keep one prefetched page runway",
 )
 require(
     "if olderPrefetch.isEmpty, let pending = olderPrefetchTask" in CHAT
@@ -25,11 +28,13 @@ require(
 )
 require(
     "onApproachingStart: { autoLoadOlder() }" in CHAT
+    and "onApproachingEnd: { autoLoadNewer() }" in CHAT
     and "collection.prefetchDataSource = context.coordinator" in NATIVE
     and "prefetchItemsAt indexPaths" in NATIVE
     and "top < max(2_400, scrollView.bounds.height * 4)" in NATIVE
-    and "indexPath.item <= 24" in NATIVE,
-    "chat must use the proven native prefetch, display and distance triggers",
+    and "indexPath.item <= 24" in NATIVE
+    and "indexPath.item >= max(0, order.count - 25)" in NATIVE,
+    "chat must use native prefetch, display and distance triggers in both directions",
 )
 require(
     "private var oldestHistorySeq: Int" in CHAT
@@ -41,6 +46,7 @@ require(
 require(
     "private let chatHistoryPageSize = 20" in CHAT
     and "private let initialMessageWindow = 120" in CHAT
+    and "private let maxMessageWindow = 120" in CHAT
     and "let target = chatHistoryPageSize" in CHAT
     and "let canContinue = explicitMore ?? hasOlder" in CHAT
     and "guard canContinue, olderPrefetch.isEmpty, olderPrefetchTask == nil" in CHAT

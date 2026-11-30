@@ -63,6 +63,7 @@ where Item.ID: Hashable {
     let onScrollStateChange: ((Bool) -> Void)?
     let onScrollOffset: ((CGFloat) -> Void)?
     let onApproachingStart: (() -> Void)?
+    let onApproachingEnd: (() -> Void)?
     let onSizeChange: (() -> Void)?
     let initiallyPinnedToBottom: Bool
     let signature: (Item) -> String
@@ -77,6 +78,7 @@ where Item.ID: Hashable {
          onScrollStateChange: ((Bool) -> Void)? = nil,
          onScrollOffset: ((CGFloat) -> Void)? = nil,
          onApproachingStart: (() -> Void)? = nil,
+         onApproachingEnd: (() -> Void)? = nil,
          onSizeChange: (() -> Void)? = nil,
          initiallyPinnedToBottom: Bool = false,
          signature: @escaping (Item) -> String,
@@ -90,6 +92,7 @@ where Item.ID: Hashable {
         self.onScrollStateChange = onScrollStateChange
         self.onScrollOffset = onScrollOffset
         self.onApproachingStart = onApproachingStart
+        self.onApproachingEnd = onApproachingEnd
         self.onSizeChange = onSizeChange
         self.initiallyPinnedToBottom = initiallyPinnedToBottom
         self.signature = signature
@@ -103,6 +106,7 @@ where Item.ID: Hashable {
                     onScrollStateChange: onScrollStateChange,
                     onScrollOffset: onScrollOffset,
                     onApproachingStart: onApproachingStart,
+                    onApproachingEnd: onApproachingEnd,
                     onSizeChange: onSizeChange,
                     initiallyPinnedToBottom: initiallyPinnedToBottom,
                     signature: signature,
@@ -183,6 +187,7 @@ where Item.ID: Hashable {
         context.coordinator.onScrollStateChange = onScrollStateChange
         context.coordinator.onScrollOffset = onScrollOffset
         context.coordinator.onApproachingStart = onApproachingStart
+        context.coordinator.onApproachingEnd = onApproachingEnd
         context.coordinator.onSizeChange = onSizeChange
         context.coordinator.prependDetector = prependDetector
         context.coordinator.attachController()
@@ -206,6 +211,7 @@ where Item.ID: Hashable {
         var onScrollStateChange: ((Bool) -> Void)?
         var onScrollOffset: ((CGFloat) -> Void)?
         var onApproachingStart: (() -> Void)?
+        var onApproachingEnd: (() -> Void)?
         var onSizeChange: (() -> Void)?
         var initiallyPinnedToBottom: Bool
         var prependDetector: (([Item], [Item]) -> Bool)?
@@ -221,6 +227,7 @@ where Item.ID: Hashable {
         private var applyGeneration = 0
         private var sizeChangeScheduled = false
         private var olderRequestInFlight = false
+        private var newerRequestInFlight = false
         fileprivate lazy var measurementHost: UIHostingController<AnyView> = {
             let host = UIHostingController(rootView: AnyView(Color.clear))
             host.view.backgroundColor = .clear
@@ -232,6 +239,7 @@ where Item.ID: Hashable {
              onScrollStateChange: ((Bool) -> Void)?,
              onScrollOffset: ((CGFloat) -> Void)?,
              onApproachingStart: (() -> Void)?,
+             onApproachingEnd: (() -> Void)?,
              onSizeChange: (() -> Void)?,
              initiallyPinnedToBottom: Bool,
              signature: @escaping (Item) -> String,
@@ -242,6 +250,7 @@ where Item.ID: Hashable {
             self.onScrollStateChange = onScrollStateChange
             self.onScrollOffset = onScrollOffset
             self.onApproachingStart = onApproachingStart
+            self.onApproachingEnd = onApproachingEnd
             self.onSizeChange = onSizeChange
             self.initiallyPinnedToBottom = initiallyPinnedToBottom
             self.waitsForInitialBottom = initiallyPinnedToBottom
@@ -391,11 +400,19 @@ where Item.ID: Hashable {
                 pending = nil
                 return
             }
+            let oldIDSet = Set(order)
+            let nextIDSet = Set(nextOrder)
+            let isSlidingWindow = !isPureAppend
+                && !isPrepending
+                && order.count == nextOrder.count
+                && order.first != nextOrder.first
+                && order.last.map(nextIDSet.contains) == true
             if !order.isEmpty,
                collection.isDragging || collection.isTracking || collection.isDecelerating {
-                let known = Set(order)
-                let commonOrder = nextOrder.filter { known.contains($0) }
-                if !isPrepending && (commonOrder != order || nextSignatures != signatures) {
+                let commonOrder = nextOrder.filter { oldIDSet.contains($0) }
+                if !isPrepending,
+                   !isSlidingWindow,
+                   (commonOrder != order || nextSignatures != signatures) {
                     pending = uniqueNext
                     return
                 }
@@ -418,6 +435,7 @@ where Item.ID: Hashable {
             order = nextOrder
             pending = nil
             olderRequestInFlight = false
+            newerRequestInFlight = false
             let addedIDs = nextOrder.filter { !knownOld.contains($0) }
             premeasure(widthChanged
                 ? nextOrder
@@ -437,6 +455,22 @@ where Item.ID: Hashable {
                 )
             } else {
                 prependAnchor = nil
+            }
+            let slidingAnchor: (id: Item.ID, delta: CGFloat)?
+            if isSlidingWindow,
+               let indexPath = collection.indexPathsForVisibleItems.min(by: {
+                   $0.item < $1.item
+               }),
+               let id = dataSource.itemIdentifier(for: indexPath),
+               nextOrder.contains(id),
+               let attributes = collection.collectionViewLayout
+                   .layoutAttributesForItem(at: indexPath) {
+                slidingAnchor = (
+                    id,
+                    attributes.frame.minY - collection.contentOffset.y
+                )
+            } else {
+                slidingAnchor = nil
             }
             applyGeneration += 1
             let generation = applyGeneration
@@ -496,6 +530,19 @@ where Item.ID: Hashable {
                       self.collection === collection else { return }
                 collection.layoutIfNeeded()
                 if self.completeOutgoingTailFollowIfNeeded(collection) {
+                    return
+                }
+                if let anchor = slidingAnchor,
+                   let indexPath = dataSource.indexPath(for: anchor.id),
+                   let attributes = collection.collectionViewLayout
+                       .layoutAttributesForItem(at: indexPath) {
+                    collection.setContentOffset(
+                        CGPoint(
+                            x: previousOffset.x,
+                            y: attributes.frame.minY - anchor.delta
+                        ),
+                        animated: false
+                    )
                     return
                 }
                 if isPrepending {
@@ -580,6 +627,7 @@ where Item.ID: Hashable {
             ChatScrollHandle.shared.noteUserMotion()
             waitsForInitialBottom = false
             olderRequestInFlight = false
+            newerRequestInFlight = false
             scrollView.alpha = 1
             publishScrollState(true)
         }
@@ -603,15 +651,26 @@ where Item.ID: Hashable {
                 if top < max(2_400, scrollView.bounds.height * 4) {
                     requestOlderPage()
                 }
+                let remaining = scrollView.contentSize.height
+                    - scrollView.bounds.height
+                    - scrollView.contentOffset.y
+                    + scrollView.adjustedContentInset.bottom
+                if remaining < max(2_400, scrollView.bounds.height * 4) {
+                    requestNewerPage()
+                }
             }
             publishScrollState(active)
         }
 
         func collectionView(_ collectionView: UICollectionView,
                             prefetchItemsAt indexPaths: [IndexPath]) {
-            guard let first = indexPaths.map(\.item).min(),
-                  first <= 40 else { return }
-            requestOlderPage()
+            if let first = indexPaths.map(\.item).min(), first <= 40 {
+                requestOlderPage()
+            }
+            if let last = indexPaths.map(\.item).max(),
+               last >= max(0, order.count - 41) {
+                requestNewerPage()
+            }
         }
 
         func collectionView(_ collectionView: UICollectionView,
@@ -623,6 +682,9 @@ where Item.ID: Hashable {
             if indexPath.item <= 24 {
                 requestOlderPage()
             }
+            if indexPath.item >= max(0, order.count - 25) {
+                requestNewerPage()
+            }
         }
 
         private func requestOlderPage() {
@@ -630,6 +692,14 @@ where Item.ID: Hashable {
             olderRequestInFlight = true
             DispatchQueue.main.async { [weak self] in
                 self?.onApproachingStart?()
+            }
+        }
+
+        private func requestNewerPage() {
+            guard !newerRequestInFlight else { return }
+            newerRequestInFlight = true
+            DispatchQueue.main.async { [weak self] in
+                self?.onApproachingEnd?()
             }
         }
 

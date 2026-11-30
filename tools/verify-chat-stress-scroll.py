@@ -15,9 +15,12 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "!isPrepending && (commonOrder != order || nextSignatures != signatures)" in LIST
+    "!isPrepending,\n"
+    "                   !isSlidingWindow,\n"
+    "                   (commonOrder != order || nextSignatures != signatures)"
+    in LIST
     and "prependAnchor" in LIST,
-    "history prepends must apply during touch motion with atomic anchor compensation",
+    "history prepends and two-way window slides must apply with atomic anchoring",
 )
 require(
     "if isPrepending, !order.isEmpty" in LIST
@@ -68,8 +71,9 @@ require(
     "a one-group stress run must materialize all 100000 messages in that group",
 )
 require(
-    'return "已加载 \\(messages.count) · \\(first)–\\(last) / \\(MessageStressFixture.count)"' in CHAT,
-    "stress chat header must expose the visible sequence range against the 100k total",
+    'return "第 \\(page) 页 · 窗口 \\(messages.count) · \\(first)–\\(last) / \\(MessageStressFixture.count)"' in CHAT
+    and "private let maxMessageWindow = 120" in CHAT,
+    "stress chat header must expose page, bounded window and exact sequence range",
 )
 
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")

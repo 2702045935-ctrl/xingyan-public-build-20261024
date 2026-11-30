@@ -1309,6 +1309,12 @@ struct ChatDetailView: View {
     @State private var olderPrefetchHasMore = false
     @State private var olderPrefetchTask: Task<Void, Never>?
     @State private var olderPrefetchToken = UUID()
+    @State private var hasNewer = false
+    @State private var loadingNewer = false
+    @State private var newerPrefetch: [Message] = []
+    @State private var newerPrefetchHasMore = false
+    @State private var newerPrefetchTask: Task<Void, Never>?
+    @State private var newerPrefetchToken = UUID()
 
     @State private var loadingAllGroupHistory = false
     @State private var holdScroll = false
@@ -1387,9 +1393,9 @@ struct ChatDetailView: View {
 
     private let chatHistoryPageSize = 20
     private let initialMessageWindow = 120
-    /* 采用生活圈已经验证稳定的消费节奏：首屏 120，之后每次 20 条。
-       靠近上边缘自动消费上一页，预取最多保留一页，不一次展开 10 万条。 */
-    private let maxMessageWindow = 3_000
+    /* 固定六页活动窗口，前后各只保留一页跑道。向下返回时按页补回，
+       不会为了所谓“完整窗口”继续堆到三千条。 */
+    private let maxMessageWindow = 120
 
     private var activeInitialMessageWindow: Int {
         initialMessageWindow
@@ -1399,6 +1405,10 @@ struct ChatDetailView: View {
     /// 否则滚到系统提示处会静默停止预取，表现为几千条以后“上不去”。
     private var oldestHistorySeq: Int {
         messages.lazy.compactMap(\.seq).first(where: { $0 > 0 }) ?? 0
+    }
+
+    private var newestHistorySeq: Int {
+        messages.lazy.compactMap(\.seq).max() ?? 0
     }
 
     private var navTitle: String {
@@ -1426,7 +1436,11 @@ struct ChatDetailView: View {
         }
         if MessageStressFixture.isStressChat(chat.id),
            let first = messages.first?.seq, let last = messages.last?.seq {
-            return "已加载 \(messages.count) · \(first)–\(last) / \(MessageStressFixture.count)"
+            let page = max(
+                1,
+                ((MessageStressFixture.count - last) / chatHistoryPageSize) + 1
+            )
+            return "第 \(page) 页 · 窗口 \(messages.count) · \(first)–\(last) / \(MessageStressFixture.count)"
         }
         if isGroup {
             let count = liveChat.memberCount ?? (liveChat.memberIds?.count ?? 0)
@@ -2931,6 +2945,9 @@ struct ChatDetailView: View {
             olderPrefetchTask?.cancel()
             olderPrefetchTask = nil
             olderPrefetchToken = UUID()
+            newerPrefetchTask?.cancel()
+            newerPrefetchTask = nil
+            newerPrefetchToken = UUID()
             persistTask?.cancel()
             persistTask = nil
             draftSaveTask?.cancel()
@@ -3006,6 +3023,7 @@ struct ChatDetailView: View {
                 }
             },
             onApproachingStart: { autoLoadOlder() },
+            onApproachingEnd: { autoLoadNewer() },
             onSizeChange: {
                 let compensated = ChatScrollHandle.shared.compensatePendingPrepend()
                 if initialOpenSettling {
@@ -3322,6 +3340,11 @@ struct ChatDetailView: View {
         guard Date().timeIntervalSince(lastOlderLoad) > 0.08 else { return }
         lastOlderLoad = Date()
         Task { await loadOlder() }
+    }
+
+    private func autoLoadNewer() {
+        guard hasNewer, !loadingNewer, !loading else { return }
+        Task { await loadNewer() }
     }
 
     private func handleSearchJump(_ target: ChatSearchJump.Target) {
@@ -7284,6 +7307,11 @@ struct ChatDetailView: View {
         lastOlderLoad = Date()
         defer { loadingOlder = false }
         do {
+            newerPrefetchTask?.cancel()
+            newerPrefetchTask = nil
+            newerPrefetchToken = UUID()
+            newerPrefetch = []
+            newerPrefetchHasMore = false
             if olderPrefetch.isEmpty, let pending = olderPrefetchTask {
                 await pending.value
             }
@@ -7314,9 +7342,13 @@ struct ChatDetailView: View {
             guard !older.isEmpty else { hasOlder = more; return }
             holdScroll = true
             let merged = visibleMessages(older + messages)
-            let bounded = merged.count > maxMessageWindow
+            let overflow = max(0, merged.count - maxMessageWindow)
+            let bounded = overflow > 0
                 ? Array(merged.prefix(maxMessageWindow))
                 : merged
+            if overflow > 0 {
+                hasNewer = true
+            }
             /* 插入旧页和裁掉尾部窗口必须合成同一次快照。
                分两次 apply 会在后段触发第二次全列表 diff，形成顿挫。 */
             ChatScrollHandle.shared.prepareForPrepend()
@@ -7337,6 +7369,9 @@ struct ChatDetailView: View {
             scheduleOlderPrefetch(before: nextCursor,
                                   knownIds: Set(bounded.map(\.id)),
                                   continues: more)
+            scheduleNewerPrefetch(after: newestHistorySeq,
+                                  knownIds: Set(bounded.map(\.id)),
+                                  continues: hasNewer)
         } catch {
             // Continuous scroll events must not turn one failed prefetch into a
             // request storm. Hold the next automatic retry for a short, silent
@@ -7391,6 +7426,107 @@ struct ChatDetailView: View {
         olderPrefetchToken = UUID()
         let rows = olderPrefetch
         olderPrefetch = []
+        return rows
+    }
+
+    private func loadNewer() async {
+        guard hasNewer, !loadingNewer, newestHistorySeq > 0 else { return }
+        loadingNewer = true
+        defer { loadingNewer = false }
+        do {
+            if newerPrefetch.isEmpty, let pending = newerPrefetchTask {
+                await pending.value
+            }
+            var newer = takeNewerPrefetch()
+            var more = newerPrefetchHasMore
+            if newer.isEmpty {
+                let page = try await API.shared.messagesSince(
+                    chatId: chat.id,
+                    since: newestHistorySeq,
+                    limit: chatHistoryPageSize
+                )
+                newer = visibleMessages(page.messages)
+                more = page.hasMore
+            }
+            hasNewer = more
+            guard !newer.isEmpty else { return }
+
+            olderPrefetchTask?.cancel()
+            olderPrefetchTask = nil
+            olderPrefetchToken = UUID()
+            olderPrefetch = []
+            olderPrefetchHasMore = false
+
+            let merged = visibleMessages(messages + newer)
+            let overflow = max(0, merged.count - maxMessageWindow)
+            let bounded = overflow > 0
+                ? Array(merged.suffix(maxMessageWindow))
+                : merged
+            if overflow > 0 {
+                hasOlder = true
+            }
+            var transaction = Transaction(animation: nil)
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                messages = bounded
+            }
+            rebuildIndex()
+            scheduleNewerPrefetch(after: newestHistorySeq,
+                                  knownIds: Set(bounded.map(\.id)),
+                                  continues: hasNewer)
+            scheduleOlderPrefetch(before: oldestHistorySeq,
+                                  knownIds: Set(bounded.map(\.id)),
+                                  continues: hasOlder)
+        } catch {
+            ChatScrollDiag.shared.note("向下补页失败，保留当前位置")
+        }
+    }
+
+    private func scheduleNewerPrefetch(after explicitSeq: Int? = nil,
+                                       knownIds: Set<String>? = nil,
+                                       continues explicitMore: Bool? = nil) {
+        let canContinue = explicitMore ?? hasNewer
+        guard canContinue,
+              newerPrefetch.isEmpty,
+              newerPrefetchTask == nil else { return }
+        let seq = explicitSeq ?? newestHistorySeq
+        guard seq > 0 else { return }
+        let known = knownIds ?? Set(messages.map(\.id))
+        let token = UUID()
+        newerPrefetchToken = token
+        newerPrefetchTask = Task {
+            defer {
+                if newerPrefetchToken == token {
+                    newerPrefetchTask = nil
+                }
+            }
+            do {
+                let page = try await API.shared.messagesSince(
+                    chatId: chat.id,
+                    since: seq,
+                    limit: chatHistoryPageSize
+                )
+                guard !Task.isCancelled, newerPrefetchToken == token else { return }
+                newerPrefetchHasMore = page.hasMore
+                newerPrefetch = visibleMessages(page.messages)
+                    .filter { !known.contains($0.id) }
+                if page.messages.isEmpty, !page.hasMore {
+                    hasNewer = false
+                }
+            } catch {
+                if newerPrefetchToken == token {
+                    newerPrefetchTask = nil
+                }
+            }
+        }
+    }
+
+    private func takeNewerPrefetch() -> [Message] {
+        newerPrefetchTask?.cancel()
+        newerPrefetchTask = nil
+        newerPrefetchToken = UUID()
+        let rows = newerPrefetch
+        newerPrefetch = []
         return rows
     }
 
