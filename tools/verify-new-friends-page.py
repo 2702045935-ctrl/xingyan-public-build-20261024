@@ -14,10 +14,20 @@ def require(condition: bool, message: str) -> None:
 require(
     "List {" in PROFILE
     and ".listStyle(.plain)" in PROFILE
+    and ".listRowInsets(EdgeInsets())" in PROFILE
+    and ".environment(\\.defaultMinListRowHeight, 0)" in PROFILE
     and ".swipeActions(edge: .trailing, allowsFullSwipe: false)" in PROFILE
     and "deleteRequestRecord(user, isIncoming: isIncoming)" in PROFILE
     and "respond(user, false, quiet: true)" in PROFILE,
     "every friend-request record must use native left-swipe deletion",
+)
+require(
+    "let incomingIds = Set(incomingRows.map(\\.id))" in PROFILE
+    and "let addedIds = Set(shownAdded.map(\\.id))" in PROFILE
+    and "let expiredIds = Set(incomingRows.filter(requestExpired).map(\\.id))" in PROFILE
+    and "shownIncoming.contains" not in PROFILE
+    and "let dated = shownRequests.map" in PROFILE,
+    "long request lists must precompute row state and date buckets once per render",
 )
 require(
     "return days < 3 ? Tr(\"近三天\") : Tr(\"三天前\")" in PROFILE,

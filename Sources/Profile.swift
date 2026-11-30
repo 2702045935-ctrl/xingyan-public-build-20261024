@@ -350,17 +350,17 @@ struct NewFriendsView: View {
         var seen = Set<String>()
         return (shownIncoming + shownAdded + shownOutgoing).filter {
             seen.insert($0.id).inserted
-        }.sorted {
-            requestDate($0) > requestDate($1)
         }
     }
     private var requestGroups: [FriendRequestDateGroup] {
         var order: [String] = []
         var buckets: [String: [User]] = [:]
-        for user in shownRequests {
-            let title = requestDayTitle(user)
+        let dated = shownRequests.map { (user: $0, date: requestDate($0)) }
+            .sorted { $0.date > $1.date }
+        for item in dated {
+            let title = requestDayTitle(item.date)
             if buckets[title] == nil { order.append(title) }
-            buckets[title, default: []].append(user)
+            buckets[title, default: []].append(item.user)
         }
         return order.map {
             FriendRequestDateGroup(title: $0, users: buckets[$0] ?? [])
@@ -372,7 +372,12 @@ struct NewFriendsView: View {
     private var pageRule: Color { Color.dyn(0xE5E5E5, 0x2C2C2E) }
 
     var body: some View {
-        VStack(spacing: 0) {
+        let incomingRows = shownIncoming
+        let incomingIds = Set(incomingRows.map(\.id))
+        let addedIds = Set(shownAdded.map(\.id))
+        let expiredIds = Set(incomingRows.filter(requestExpired).map(\.id))
+
+        return VStack(spacing: 0) {
             newFriendsTopBar
             newFriendsSearchBar
                 .padding(.horizontal, 16)
@@ -416,7 +421,12 @@ struct NewFriendsView: View {
                         .listRowSeparator(.hidden)
                         .listRowBackground(pageCanvas)
                     ForEach(group.users) { user in
-                        requestRow(user)
+                        requestRow(
+                            user,
+                            isIncoming: incomingIds.contains(user.id),
+                            isAdded: locallyAccepted[user.id] != nil || addedIds.contains(user.id),
+                            isExpired: expiredIds.contains(user.id)
+                        )
                             .listRowInsets(EdgeInsets())
                             .listRowSeparator(.hidden)
                             .listRowBackground(pageCanvas)
@@ -573,8 +583,7 @@ struct NewFriendsView: View {
             ?? .distantPast
     }
 
-    private func requestDayTitle(_ user: User) -> String {
-        let date = requestDate(user)
+    private func requestDayTitle(_ date: Date) -> String {
         guard date != .distantPast else { return Tr("三天前") }
         let calendar = Calendar.current
         let days = calendar.dateComponents(
@@ -666,11 +675,12 @@ struct NewFriendsView: View {
         .frame(height: 30)
     }
 
-    private func requestRow(_ user: User) -> some View {
-        let isIncoming = shownIncoming.contains { $0.id == user.id }
-        let isAdded = locallyAccepted[user.id] != nil
-            || shownAdded.contains { $0.id == user.id }
-        let isExpired = isIncoming && !isAdded && requestExpired(user)
+    private func requestRow(
+        _ user: User,
+        isIncoming: Bool,
+        isAdded: Bool,
+        isExpired: Bool
+    ) -> some View {
         let rowHeight: CGFloat = isIncoming && !isExpired ? 66 : 60
 
         return HStack(spacing: 11) {
