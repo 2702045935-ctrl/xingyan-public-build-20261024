@@ -26,18 +26,18 @@ require(
     and "struct FileTransferProgressCard" in CHAT
     and "var transfer: FileTransferState? = nil" in CHAT
     and "transfer: f.transfer" in CHAT
-    and "private func uploadAndSendFile(_ url: URL, transfer: FileTransferState? = nil)"
-    in CHAT
+    and "private func uploadAndSendFile(_ url: URL," in CHAT
+    and "clientId suppliedClientId: String = \"\"" in CHAT
     and "transfer.upload(progress: value)" in CHAT,
     "file upload progress must remain real and monotonic",
 )
 require(
-    "if transfer == nil {\n                sendingFileTransfer.failed(reason)\n"
-    "                sendingFileName = \"\"\n"
-    "                sendingFileBytes = 0\n"
-    "                sendingFileProgress = nil\n"
-    "                uploading = false" in CHAT,
-    "failed file uploads must remove the chat placeholder immediately",
+    "sendingFileTransfer.waiting()" in CHAT
+    and "sendingFileRetryURL = url" in CHAT
+    and "clientId: clientId" in CHAT
+    and "sendingFileTransfer.failed(reason)\n"
+        "                sendingFileName = \"\"" not in CHAT,
+    "file confirmation must retry idempotently and keep the progress card alive",
 )
 require(
     "await uploadAndSendFile(u)" in CHAT
@@ -64,7 +64,9 @@ require(
     "enum FileUploadUX" in RULES
     and "struct FileUploadProgressBar" in RULES
     and "static let maxBytes = 100 * 1024 * 1024" in RULES
-    and "FileUploadUX.uploading(value)" in SENDING_FILE
+    and "FileUploadUX.uploading(value)" in MEDIA
+    and "private var statusText: String" in MEDIA
+    and 'Tr("等待网络 · 点按重试")' in MEDIA
     and "FileUploadProgressBar(progress: value" in SENDING_FILE
     and "FileUploadUX.uploading(transfer.progress)" in CHAT
     and "FileUploadProgressBar(progress: transfer.progress" in CHAT
