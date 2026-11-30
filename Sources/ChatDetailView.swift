@@ -4880,42 +4880,6 @@ struct ChatDetailView: View {
     private var activeComposer: some View {
         VStack(spacing: 0) {
 
-            if let q = quote {
-                HStack(spacing: 8) {
-                    Rectangle().fill(adaptiveMicInk).frame(width: 3, height: 38)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(q.senderId == myId ? Tr("我") : displayName(q))
-                            .font(pf(11.5))
-                            .foregroundColor(adaptiveMicInk)
-                        Text(quoteComposerSummary(q))
-                            .font(pf(12.5))
-                            .foregroundColor(composerUsesLightInk
-                                             ? Color.white.opacity(0.84)
-                                             : Color(hex: 0x4B5055))
-                            .lineLimit(1)
-                    }
-                    Spacer(minLength: 0)
-                    if !quotePreviewThumb(q).isEmpty {
-                        RemoteImage(path: quotePreviewThumb(q), mode: .fill, maxSide: 240)
-                            .frame(width: 38, height: 38)
-                            .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous)
-                                .stroke(Color.black.opacity(0.08), lineWidth: 0.5))
-                    }
-                    Button { quote = nil } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 17))
-                            .foregroundColor(composerUsesLightInk
-                                             ? Color.white.opacity(0.68)
-                                             : C.subLabel)
-                    }
-                    .buttonStyle(.plain)
-                }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(adaptiveComposerSurface)
-            }
-
             if let draft = reEditDraft {
                 HStack(spacing: 8) {
                     Image(systemName: "arrow.uturn.backward")
@@ -5392,8 +5356,17 @@ struct ChatDetailView: View {
                     }
                 }
             }
+            .padding(.top, quote == nil ? 0 : 44)
             .padding(.horizontal, 7)
             .padding(.vertical, 3)
+            .overlay(alignment: .top) {
+                if let q = quote {
+                    inlineQuotePreview(q)
+                        .padding(.horizontal, 6)
+                        .padding(.top, 5)
+                        .transition(.opacity.combined(with: .move(edge: .bottom)))
+                }
+            }
             .background {
                 NativeComposerFrostedMaterial()
                 .environment(
@@ -5633,6 +5606,78 @@ struct ChatDetailView: View {
             try? await Task.sleep(nanoseconds: 260_000_000)
             guard !Task.isCancelled else { return }
             ChatDraftStore.shared.set(value, for: chat.id)
+        }
+    }
+
+    private func inlineQuotePreview(_ q: Message) -> some View {
+        HStack(spacing: 9) {
+            Capsule(style: .continuous)
+                .fill(adaptiveMicInk.opacity(0.88))
+                .frame(width: 3, height: 31)
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text(Tr("引用") + " · " + (q.senderId == myId ? Tr("我") : displayName(q)))
+                    .font(pf(11, .semibold))
+                    .foregroundStyle(
+                        composerUsesLightInk
+                            ? Color.white.opacity(0.76)
+                            : adaptiveMicInk.opacity(0.82)
+                    )
+                    .lineLimit(1)
+                Text(quoteComposerSummary(q))
+                    .font(pf(12.5))
+                    .foregroundStyle(
+                        composerUsesLightInk
+                            ? Color.white.opacity(0.90)
+                            : composerTextInk.opacity(0.76)
+                    )
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            if !quotePreviewThumb(q).isEmpty {
+                RemoteImage(path: quotePreviewThumb(q), mode: .fill, maxSide: 240)
+                    .frame(width: 30, height: 30)
+                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .stroke(Color.primary.opacity(0.08), lineWidth: 0.5)
+                    }
+            }
+
+            Button {
+                quote = nil
+                UISelectionFeedbackGenerator().selectionChanged()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 10.5, weight: .bold))
+                    .foregroundStyle(
+                        composerUsesLightInk
+                            ? Color.white.opacity(0.72)
+                            : composerUtilityInk
+                    )
+                    .frame(width: 26, height: 26)
+                    .background(
+                        composerUsesLightInk
+                            ? Color.white.opacity(0.08)
+                            : Color.primary.opacity(0.045),
+                        in: Circle()
+                    )
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Tr("取消引用"))
+        }
+        .padding(.horizontal, 9)
+        .frame(height: 39)
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(
+                    composerUsesLightInk
+                        ? Color.white.opacity(0.09)
+                        : Color.primary.opacity(0.055)
+                )
+                .frame(height: 0.5)
+                .padding(.leading, 21)
         }
     }
 
