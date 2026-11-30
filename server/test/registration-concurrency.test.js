@@ -6,6 +6,7 @@ const net = require('net');
 const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
+const { DatabaseSync } = require('node:sqlite');
 
 const SERVER_DIR = path.resolve(__dirname, '..');
 const PRELOADED_USERS = 1000;
@@ -99,23 +100,29 @@ async function main() {
     fs.writeFileSync(path.join(dataDir, 'security.json'), JSON.stringify({ sliderLogin: 0 }));
     fs.writeFileSync(path.join(dataDir, 'ui.json'), JSON.stringify({ multiDevice: 1 }));
 
-    child = spawn(process.execPath, ['server.js'], {
+    const serverEnv = Object.assign({}, process.env, {
+      DATA_DIR: dataDir,
+      PORT: String(port),
+      TURN_PORT: String(turnPort),
+      CHRIS_LOCAL_ONLY: '1',
+      AML_RUNTIME_ENABLED: '0',
+      DISABLE_STARTUP_BOT_BACKFILL: '1',
+      DISABLE_WELCOME_PROVISIONING: '1',
+      USERS_SAVE_BATCH_MS: '32',
+      REGISTRATION_WORKERS: '4'
+    });
+    const launchServer = () => {
+      const processHandle = spawn(process.execPath, ['server.js'], {
       cwd: SERVER_DIR,
-      env: Object.assign({}, process.env, {
-        DATA_DIR: dataDir,
-        PORT: String(port),
-        TURN_PORT: String(turnPort),
-        CHRIS_LOCAL_ONLY: '1',
-        AML_RUNTIME_ENABLED: '0',
-        DISABLE_STARTUP_BOT_BACKFILL: '1',
-        DISABLE_WELCOME_PROVISIONING: '1',
-        USERS_SAVE_BATCH_MS: '32'
-      }),
+      env: serverEnv,
       stdio: ['ignore', 'pipe', 'pipe'],
       windowsHide: true
-    });
-    child.stdout.on('data', (chunk) => logs.push(chunk.toString()));
-    child.stderr.on('data', (chunk) => logs.push(chunk.toString()));
+      });
+      processHandle.stdout.on('data', (chunk) => logs.push(chunk.toString()));
+      processHandle.stderr.on('data', (chunk) => logs.push(chunk.toString()));
+      return processHandle;
+    };
+    child = launchServer();
     await waitForServer(base, child, logs);
 
     let next = 0;
@@ -141,10 +148,22 @@ async function main() {
     assert.ok(responses.every((row) => row.response.status === 200),
       JSON.stringify(responses.filter((row) => row.response.status !== 200).slice(0, 5)));
 
-    const stored = JSON.parse(fs.readFileSync(path.join(dataDir, 'users.json'), 'utf8')).users;
-    assert.equal(stored.length, PRELOADED_USERS + REGISTRATIONS);
+    const registrationDb = new DatabaseSync(
+      path.join(dataDir, 'registration-authority.sqlite'),
+      { readOnly: true }
+    );
+    const storedJson = registrationDb.prepare(`
+      SELECT user_json FROM registered_accounts ORDER BY created_at ASC
+    `).all();
+    const states = registrationDb.prepare(`
+      SELECT state, COUNT(*) AS count FROM registration_requests GROUP BY state
+    `).all();
+    registrationDb.close();
+    const stored = storedJson.map((row) => JSON.parse(row.user_json));
+    assert.equal(stored.length, REGISTRATIONS);
     assert.equal(new Set(stored.map((user) => user.id)).size, stored.length);
     assert.equal(new Set(stored.map((user) => user.username)).size, stored.length);
+    assert.ok(states.some((row) => row.state === 'active' && row.count >= REGISTRATIONS));
 
     const duplicateUsername = 'race_same_name';
     const duplicate = await Promise.all([
@@ -152,6 +171,16 @@ async function main() {
       call(base, 'POST', '/api/register', registrationBody(duplicateUsername), '10.250.0.2')
     ]);
     assert.deepEqual(duplicate.map((row) => row.status).sort(), [200, 409]);
+
+    const stateRequestId = 'state-machine-replay';
+    const replays = await Promise.all(Array.from({ length: 20 }, (_, index) =>
+      call(base, 'POST', '/api/register', Object.assign(
+        registrationBody('state_replay'),
+        { requestId: stateRequestId }
+      ), '10.251.0.' + (index + 1))
+    ));
+    assert.ok(replays.every((row) => row.status === 200), JSON.stringify(replays.slice(0, 5)));
+    assert.equal(new Set(replays.map((row) => row.data.user.id)).size, 1);
 
     const phone = '13800009999';
     const codeResult = await call(base, 'POST', '/api/login/phone-code',
@@ -169,6 +198,15 @@ async function main() {
     assert.equal(replay.data.replayed, true);
     assert.equal(replay.data.user.id, first.data.user.id);
 
+    child.kill();
+    await new Promise((resolve) => child.once('exit', resolve));
+    child = launchServer();
+    await waitForServer(base, child, logs);
+    const recoveredLogin = await call(base, 'POST', '/api/login',
+      { username: 'burst_0', password: 'test123456' }, '10.252.0.1');
+    assert.equal(recoveredLogin.status, 200, JSON.stringify(recoveredLogin.data));
+    assert.equal(recoveredLogin.data.user.username, 'burst_0');
+
     console.log(JSON.stringify({
       registrations: REGISTRATIONS,
       concurrency: CONCURRENCY,
@@ -178,7 +216,8 @@ async function main() {
       p95Ms: Math.round(percentile(latencies, 95)),
       p99Ms: Math.round(percentile(latencies, 99)),
       duplicateUsername,
-      phoneReplay: true
+      phoneReplay: true,
+      restartRecovery: true
     }));
     console.log('registration-concurrency: passed');
   } finally {

@@ -61,6 +61,10 @@ const {
   buildMentionIndex,
   hasUnreadMention
 } = require('./lib/mention-index');
+const {
+  RegistrationAuthority,
+  readRegistrationUsersSync
+} = require('./lib/registration-authority');
 
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -84,6 +88,7 @@ let paymentOutboxTimer = null;
 let paymentBackupTimer = null;
 let paymentSettlementScheduler = null;
 let paymentRealMoneyReady = false;
+let registrationAuthority = null;
 const paymentIntentChallenges = new Map();
 const paymentCoreMode = ['off', 'shadow', 'enforce'].includes(
   String(process.env.PAYMENT_REAL_MONEY_MODE || 'off').toLowerCase()
@@ -1559,35 +1564,6 @@ function rememberPhoneRegistration(phone, code, user, expiresAt) {
   }
 }
 
-/* 手机号注册即绑定：验证码校验通过后才建账号，避免未验证号码占用用户名。 */
-function makePhoneUsername(phone) {
-  const base = 'xy' + String(phone || '').slice(-9);
-  let username = base;
-  while (findUserByName(username)) {
-    username = base + crypto.randomBytes(2).toString('hex');
-  }
-  return username;
-}
-
-function createPhoneUser(phone) {
-  const username = makePhoneUsername(phone);
-  const user = {
-    id: uid('u'),
-    username,
-    nickname: '星言用户' + phone.slice(-4),
-    phone,
-    phoneBoundAt: now(),
-    avatar: '',
-    bio: '',
-    gender: 'secret',
-    balance: 0,
-    transferLimit: 20000,
-    createdAt: now()
-  };
-  db.users.push(user);
-  return user;
-}
-
 /* ============================================================
    短信通道（登录验证码 / 找回密码用）
    后台「短信」里填服务商和 Key，填完开关一开就是真发短信。
@@ -1736,6 +1712,42 @@ const db = {
 };
 let adminAuth = null;
 let adminJustCreated = false;
+
+function getRegistrationAuthority() {
+  if (!registrationAuthority) {
+    registrationAuthority = new RegistrationAuthority({
+      dataDir: DATA_DIR,
+      secret: db.secret,
+      workers: Number(process.env.REGISTRATION_WORKERS) || undefined
+    });
+  }
+  return registrationAuthority;
+}
+
+function mergePersistedRegistrationUsers() {
+  const users = readRegistrationUsersSync(DATA_DIR);
+  if (!users.length) return 0;
+  const ids = new Set(db.users.map((user) => String(user.id || '')));
+  const usernames = new Set(db.users.map((user) =>
+    String(user.username || '').toLowerCase()));
+  const phones = new Set(db.users.map((user) =>
+    normalizePhone(openPii(user.phone))).filter(Boolean));
+  let added = 0;
+  users.forEach((user) => {
+    if (!user || !user.id) return;
+    user.phone = openPii(user.phone);
+    const username = String(user.username || '').toLowerCase();
+    const phone = normalizePhone(user.phone);
+    if (ids.has(user.id) || (username && usernames.has(username))
+        || (phone && phones.has(phone))) return;
+    db.users.push(user);
+    ids.add(user.id);
+    if (username) usernames.add(username);
+    if (phone) phones.add(phone);
+    added += 1;
+  });
+  return added;
+}
 
 const BRANDING_FILE = 'branding.json';
 const PLUSPANEL_FILE = 'pluspanel.json';
@@ -6398,16 +6410,6 @@ const QR = (function () {
 
 function hashPassword(password, salt) {
   return crypto.scryptSync(String(password), salt, 64).toString('hex');
-}
-
-/* 注册高峰不能把 scrypt 放在主线程：20 个同步哈希会让所有聊天连接一起排队。 */
-function hashPasswordAsync(password, salt) {
-  return new Promise((resolve, reject) => {
-    crypto.scrypt(String(password), salt, 64, (error, key) => {
-      if (error) reject(error);
-      else resolve(key.toString('hex'));
-    });
-  });
 }
 
 /** 两个字符串等长时用常量时间比较（防时序侧信道） */
@@ -19086,45 +19088,38 @@ async function handleApi(req, res, pathname, query) {
       return fail(res, 422, '为了账号安全，请完成图形验证码');
     }
     if (findUserByName(username)) return fail(res, 409, '该用户名已被占用');
-    const salt = crypto.randomBytes(16).toString('hex');
-    let passwordHash;
+    const registrationRequestKey = str(body.requestId, 80)
+      || ('legacy:' + crypto.randomBytes(16).toString('hex'));
+    let registered;
     try {
-      passwordHash = await hashPasswordAsync(password, salt);
+      registered = await getRegistrationAuthority().call('register-legacy', {
+        username,
+        nickname: nickname.slice(0, 24),
+        avatar: str(body.avatar, 300000),
+        bio: str(body.bio, 60),
+        phone,
+        gender: normalizeGender(body.gender),
+        password,
+        requestKey: registrationRequestKey
+      });
     } catch (error) {
-      console.log('[注册] 密码哈希失败：' + String(error && error.message || error));
+      if (error && error.code === 'username_taken') {
+        return fail(res, 409, '该用户名已被占用');
+      }
+      if (error && error.code === 'phone_taken') {
+        return fail(res, 409, '这个手机号已经绑定过账号');
+      }
+      console.log('[注册] 独立注册服务失败：' + String(error && error.message || error));
       return fail(res, 503, '注册服务繁忙，请稍后重试');
     }
-    /* scrypt 是异步的，完成时必须重新做唯一性检查，防止并发请求抢占同一用户名/手机号。 */
-    if (findUserByName(username)) return fail(res, 409, '该用户名已被占用');
-    if (smsVerified && db.users.some((u) => normalizePhone(u.phone) === normalizePhone(phone))) {
-      return fail(res, 409, '这个手机号已经绑定过账号');
-    }
-    const user = {
-      id: uid('u'),
-      username,
-      nickname: nickname.slice(0, 24),
-      avatar: str(body.avatar, 300000),
-      bio: str(body.bio, 60),
-      phone,
-      gender: normalizeGender(body.gender),
-      balance: 0,                                    // 零钱余额（付款方式里可以选「余额」）
-      transferLimit: 20000,                          // 单笔转账限额（0 = 不限）
-      salt,
-      passwordHash,
-      createdAt: now()
-    };
-    db.users.push(user);
-    try {
-      await persistUsersBatched();
-    } catch (error) {
-      db.users = db.users.filter((row) => row.id !== user.id);
-      console.log('[注册] 用户落盘失败：' + String(error && error.message || error));
-      return fail(res, 503, '注册服务繁忙，请稍后重试');
-    }
+    const user = registered.user;
+    if (!findUser(user.id)) db.users.push(user);
     if (smsVerified) phoneCodes.delete(normalizePhone(phone));
-    queueWelcomeProvision(user);
-    noteSignupRisk(user, req);   // 风控：同 IP 批量注册（要在记安全事件之前算，才算得准）
-    recordSecurity(user.id, req, 'register');
+    if (!registered.replayed) {
+      queueWelcomeProvision(user);
+      noteSignupRisk(user, req);
+      recordSecurity(user.id, req, 'register');
+    }
     ok(res, { user: publicUser(user) },
       { 'Set-Cookie': sessionCookie(signToken(user.id, req), Math.floor(userSessionTtlMs() / 1000)) });
     return;
@@ -19267,8 +19262,32 @@ async function handleApi(req, res, pathname, query) {
           return fail(res, 404, '账号不存在');
         }
         rec.consuming = true;
-        user = createPhoneUser(phone);
-        created = true;
+        const info = clientInfo(req);
+        try {
+          const registered = await getRegistrationAuthority().call('register-phone', {
+            phone,
+            requestKey: 'phone:' + phone + ':' + code,
+            device: {
+              id: info.deviceId || '',
+              ip: info.ip,
+              device: info.device,
+              model: friendlyModelName(info.model) || '',
+              deviceMachine: info.model || '',
+              os: info.os || '',
+              kind: info.kind || '',
+              name: info.name || '',
+              at: now()
+            }
+          });
+          user = registered.user;
+          created = !!registered.created;
+          if (!findUser(user.id)) db.users.push(user);
+        } catch (error) {
+          rec.consuming = false;
+          console.log('[手机号注册] 独立注册服务失败：'
+            + String(error && error.message || error));
+          return fail(res, 503, '注册服务繁忙，请稍后重试');
+        }
       }
     }
     if (user.banned || user.frozen) {
@@ -19276,14 +19295,16 @@ async function handleApi(req, res, pathname, query) {
       rec.consuming = false;
       return fail(res, 403, user.banned ? banMsg(user) : frozenMsg(user));
     }
-    rememberDevice(user, req);      // 短信登录也记设备（换设备登录才会被要求验证）
-    try {
-      await persistUsersBatched();
-    } catch (error) {
-      if (created) db.users = db.users.filter((row) => row.id !== user.id);
-      rec.consuming = false;
-      console.log('[手机号注册] 用户落盘失败：' + String(error && error.message || error));
-      return fail(res, 503, '注册服务繁忙，请稍后重试');
+    if (!created) {
+      rememberDevice(user, req);
+      try {
+        await persistUsersBatched();
+      } catch (error) {
+        rec.consuming = false;
+        console.log('[手机号注册] 登录状态落盘失败：'
+          + String(error && error.message || error));
+        return fail(res, 503, '登录状态保存失败，请重试');
+      }
     }
     phoneCodes.delete(phone);
     if (created) {
@@ -26117,6 +26138,12 @@ function serveStatic(req, res, pathname) {
 /* ------------------------------------------------------------------ 启动 */
 
 loadStore();
+try {
+  const recovered = mergePersistedRegistrationUsers();
+  if (recovered) console.log('[注册] 从独立账本恢复 ' + recovered + ' 个账号');
+} catch (error) {
+  console.log('[注册] 独立账本恢复失败：' + String(error && error.message || error));
+}
 try {
   initPaymentLedger();
   console.log('[支付账本] 启动校验通过');

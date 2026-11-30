@@ -92,9 +92,10 @@ require(
     MAIN_TAB.count(".overlay(CallOverlay())") >= 6
     and "ScannedWebBrowserView(url: url)" in MAIN_TAB
     and "ScannedTextResultView(text: text)" in MAIN_TAB
-    and "DDDetailView(product: p," in MAIN_TAB
-    and "DeferredChatView(chat: c).environmentObject(app)" in MAIN_TAB
-    and "GameWebPage(game: g).environmentObject(app)" in MAIN_TAB,
+    and "DDDetailView(" in MAIN_TAB
+    and "product: product" in MAIN_TAB
+    and "DeferredChatView(chat: chat).environmentObject(app)" in MAIN_TAB
+    and "GameWebPage(game: game).environmentObject(app)" in MAIN_TAB,
     "an active voice call must stay above every app full-screen presentation",
 )
 require(

@@ -2706,7 +2706,8 @@ final class API {
             "password": password,
             "captchaId": captchaId,
             "captcha": captcha,
-            "quick": quick
+            "quick": quick,
+            "requestId": UUID().uuidString
         ]
         if requirePhoneCode {
             body["code"] = smsCode

@@ -233,6 +233,7 @@ jobs:
           node server/test/login-username.test.js
           node server/test/account-registration-sms.test.js
           node server/test/phone-registration.test.js
+          node server/test/registration-authority.test.js
           node server/test/registration-concurrency.test.js
           node server/test/chat-route-plan.test.js
           node server/test/shard-user-directory.test.js

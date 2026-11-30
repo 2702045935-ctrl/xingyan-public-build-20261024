@@ -143,12 +143,10 @@ struct MainTabView: View {
                 : 0)
     }
 
-    var body: some View {
-
+    private var baseShell: some View {
         ZStack(alignment: .bottom) {
             tabRootStack
         }
-
         .background(C.pageBg.ignoresSafeArea())
         .overlay {
             AccountSidebarOverlay(
@@ -158,60 +156,59 @@ struct MainTabView: View {
                         showAccountSidebar = false
                     }
                 },
-                onOpenProfile: {
-                    selectTab(4)
-                }
+                onOpenProfile: { selectTab(4) }
             )
             .environmentObject(app)
             .zIndex(200)
         }
         .overlay(CallOverlay())
-
         .onReceive(NotificationCenter.default.publisher(for: .chrisOpenAccountSidebar)) { _ in
             guard !showAccountSidebar else { return }
             withAnimation(.spring(response: 0.26, dampingFraction: 0.88)) {
                 showAccountSidebar = true
             }
         }
-
         .sheet(isPresented: Binding(
             get: { CrashCatcher.hasUnseenCrash() && !shownCrash },
-            set: { v in
-                if !v {
+            set: { value in
+                if !value {
                     shownCrash = true
                     CrashCatcher.acknowledgeCrashNotice()
                 }
-            })) {
-                CrashLogView()
+            }
+        )) {
+            CrashLogView()
         }
-
         .overlay(CallDialogOverlay())
-
         .overlay(OtherLoginCard().environmentObject(app))
+    }
 
-        .sheet(item: $app.payScan) { info in
-            PayConfirmPage(target: info, scanText: app.payScanText)
-                .environmentObject(app)
-        }
-
-        .sheet(isPresented: Binding(get: { app.scanCardUser != nil },
-                                    set: { if !$0 { app.scanCardUser = nil } })) {
-            if let u = app.scanCardUser {
-                NavigationStack {
-                    ContactCardView(user: u,
-                                    onOpenChat: { chat in
-                                        app.scanCardUser = nil
-                                        app.openChatViaList(chat)
-                                    },
-                                    onOpenMoments: { _ in app.scanCardUser = nil })
+    private var scanShell: some View {
+        baseShell
+            .sheet(item: $app.payScan) { info in
+                PayConfirmPage(target: info, scanText: app.payScanText)
+                    .environmentObject(app)
+            }
+            .sheet(isPresented: Binding(get: { app.scanCardUser != nil },
+                                        set: { if !$0 { app.scanCardUser = nil } })) {
+                if let user = app.scanCardUser {
+                    NavigationStack {
+                        ContactCardView(
+                            user: user,
+                            onOpenChat: { chat in
+                                app.scanCardUser = nil
+                                app.openChatViaList(chat)
+                            },
+                            onOpenMoments: { _ in app.scanCardUser = nil }
+                        )
                         .environmentObject(app)
+                    }
                 }
             }
-        }
-
-        .fullScreenCover(isPresented: Binding(
-            get: { app.scanWebURL != nil },
-            set: { if !$0 { app.scanWebURL = nil } })) {
+            .fullScreenCover(isPresented: Binding(
+                get: { app.scanWebURL != nil },
+                set: { if !$0 { app.scanWebURL = nil } }
+            )) {
                 if let raw = app.scanWebURL,
                    let url = URL(string: raw),
                    let scheme = url.scheme?.lowercased(),
@@ -224,129 +221,135 @@ struct MainTabView: View {
                     .ignoresSafeArea()
                 }
             }
-
-        .sheet(isPresented: Binding(
-            get: { app.scanTextResult != nil },
-            set: { if !$0 { app.scanTextResult = nil } })) {
+            .sheet(isPresented: Binding(
+                get: { app.scanTextResult != nil },
+                set: { if !$0 { app.scanTextResult = nil } }
+            )) {
                 if let text = app.scanTextResult {
                     ScannedTextResultView(text: text)
                         .environmentObject(app)
                         .overlay(CallOverlay())
                 }
             }
-
-        .fullScreenCover(item: $app.nearbyDropInvite) { invite in
-            FaceToFaceFileSheet(rows: [], avatar: "", name: invite.name, mode: .join(invite))
-                .environmentObject(app)
-                .overlay(CallOverlay())
-        }
-
-        .overlay {
-            if musicSheet.open && !musicDock.active {
-                MusicPlayingView()
-                    .transition(.move(edge: .bottom))
-                    .zIndex(60)
+            .fullScreenCover(item: $app.nearbyDropInvite) { invite in
+                FaceToFaceFileSheet(rows: [], avatar: "", name: invite.name, mode: .join(invite))
+                    .environmentObject(app)
+                    .overlay(CallOverlay())
             }
-        }
-        .systemAnimation(.easeOut(duration: 0.22), value: musicSheet.open)
+    }
 
-        .fullScreenCover(item: Binding(
-            get: { mallSheet.open ? mallSheet.product : nil },
-            set: { if $0 == nil { mallSheet.close() } }
-        )) { p in
-            DDDetailView(product: p,
-                         onCart: { mallSheet.close() },
-                         onOpenOther: { mallSheet.product = $0 },
-                         onDismiss: { mallSheet.close() })
-                .environmentObject(app)
-                .overlay(CallOverlay())
-        }
-
-        .overlay(MiniPlayerBall(hidden: app.openMiniApp != nil
-                                || app.openChat != nil || musicSheet.open
-                                || musicDock.foregroundActive))
-
-        .fullScreenCover(item: $app.openChat) { c in
-
-            NavigationStack {
-                DeferredChatView(chat: c).environmentObject(app)
-            }
-            .environmentObject(app)
-            .preferredColorScheme(app.preferredScheme)
-            .modifier(ChatPresentationBackgroundModifier())
-
-            .overlay(MiniPlayerBall())
-
+    private var mediaShell: some View {
+        scanShell
             .overlay {
-                if musicSheet.open {
+                if musicSheet.open && !musicDock.active {
                     MusicPlayingView()
                         .transition(.move(edge: .bottom))
                         .zIndex(60)
                 }
             }
-            .animation(.easeOut(duration: 0.22), value: musicSheet.open)
-            .overlay(CallOverlay())
-        }
-
-        .fullScreenCover(item: $app.openMiniApp, onDismiss: { app.miniAppDidClose() }) { g in
-            GameWebPage(game: g).environmentObject(app)
+            .systemAnimation(.easeOut(duration: 0.22), value: musicSheet.open)
+            .fullScreenCover(item: Binding(
+                get: { mallSheet.open ? mallSheet.product : nil },
+                set: { if $0 == nil { mallSheet.close() } }
+            )) { product in
+                DDDetailView(
+                    product: product,
+                    onCart: { mallSheet.close() },
+                    onOpenOther: { mallSheet.product = $0 },
+                    onDismiss: { mallSheet.close() }
+                )
+                .environmentObject(app)
                 .overlay(CallOverlay())
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .chrisOpenChat)) { note in
+            }
+            .overlay(MiniPlayerBall(hidden: app.openMiniApp != nil
+                                    || app.openChat != nil || musicSheet.open
+                                    || musicDock.foregroundActive))
+    }
+
+    private var navigationShell: some View {
+        mediaShell
+            .fullScreenCover(item: $app.openChat) { chat in
+                NavigationStack {
+                    DeferredChatView(chat: chat).environmentObject(app)
+                }
+                .environmentObject(app)
+                .preferredColorScheme(app.preferredScheme)
+                .modifier(ChatPresentationBackgroundModifier())
+                .overlay(MiniPlayerBall())
+                .overlay {
+                    if musicSheet.open {
+                        MusicPlayingView()
+                            .transition(.move(edge: .bottom))
+                            .zIndex(60)
+                    }
+                }
+                .animation(.easeOut(duration: 0.22), value: musicSheet.open)
+                .overlay(CallOverlay())
+            }
+            .fullScreenCover(
+                item: $app.openMiniApp,
+                onDismiss: { app.miniAppDidClose() }
+            ) { game in
+                GameWebPage(game: game).environmentObject(app)
+                    .overlay(CallOverlay())
+            }
+    }
+
+    private var eventShell: some View {
+        navigationShell
+            .onReceive(NotificationCenter.default.publisher(for: .chrisOpenChat)) { note in
             guard let chatId = note.userInfo?["chatId"] as? String, !chatId.isEmpty else { return }
             CrashCatcher.note("推送", "点通知 chatId=" + chatId)
             Task { @MainActor in
-
                 for _ in 0..<40 {
                     if UIApplication.shared.applicationState == .active { break }
                     try? await Task.sleep(nanoseconds: 200_000_000)
                 }
                 await app.loadChats()
                 CrashCatcher.note("推送", "会话已加载 " + String(app.chats.count) + " 个")
-
                 selectTab(0)
                 app.pendingPushChatId = chatId
             }
         }
-
-        .onChange(of: app.wantChatsTab) { v in
-            if v {
-                selectTab(0)
-                app.wantChatsTab = false
+            .onChange(of: app.wantChatsTab) { value in
+                if value {
+                    selectTab(0)
+                    app.wantChatsTab = false
+                }
             }
-        }
-        .onChange(of: tab) { value in
-            mountedTabs.insert(value)
-            musicDock.setForegroundTab(value)
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)) { _ in
-            lowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoThermalStateDidChange)) { _ in
-            thermalState = ProcessInfo.processInfo.thermalState
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .chrisSwitchMainTab)) { note in
-            guard let next = note.userInfo?["tab"] as? Int,
-                  (0..<5).contains(next),
-                  next != tab else { return }
-            UISelectionFeedbackGenerator().selectionChanged()
-            selectTab(next)
-        }
-
-        .onReceive(NotificationCenter.default.publisher(for: .chrisOpenPair)) { note in
-            guard let code = note.userInfo?["code"] as? String, !code.isEmpty else { return }
-            app.pairApproveCode = code
-        }
-
-        .task {
-            while !Task.isCancelled {
-                await app.checkReachability()
-                try? await Task.sleep(nanoseconds: 15_000_000_000)
+            .onChange(of: tab) { value in
+                mountedTabs.insert(value)
+                musicDock.setForegroundTab(value)
             }
-        }
+            .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)) { _ in
+                lowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoThermalStateDidChange)) { _ in
+                thermalState = ProcessInfo.processInfo.thermalState
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .chrisSwitchMainTab)) { note in
+                guard let next = note.userInfo?["tab"] as? Int,
+                      (0..<5).contains(next),
+                      next != tab else { return }
+                UISelectionFeedbackGenerator().selectionChanged()
+                selectTab(next)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .chrisOpenPair)) { note in
+                guard let code = note.userInfo?["code"] as? String, !code.isEmpty else { return }
+                app.pairApproveCode = code
+            }
+            .task {
+                while !Task.isCancelled {
+                    await app.checkReachability()
+                    try? await Task.sleep(nanoseconds: 15_000_000_000)
+                }
+            }
+            .environment(\.surfaceMotionActive, ambientMotionAllowed)
+            .onAppear { CrashCatcher.note("启动", "7 主界面出现") }
+    }
 
-        .environment(\.surfaceMotionActive, ambientMotionAllowed)
-        .onAppear { CrashCatcher.note("启动", "7 主界面出现") }
+    var body: some View {
+        eventShell
     }
 }
 
