@@ -739,10 +739,6 @@ struct NearbyPageView: View {
                 app.show((error as? APIError)?.errorDescription ?? "发送失败")
             }
         }
-        .overlay {
-            NearbyHelloBubbleBurst(trigger: helloBubbleToken)
-                .allowsHitTesting(false)
-        }
     }
 
     private var nearbyHeader: some View {
@@ -1128,6 +1124,10 @@ struct NearbyPageView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.top, 2)
             }
+        }
+        .overlay {
+            NearbyHelloBubbleBurst(trigger: helloBubbleToken)
+                .allowsHitTesting(false)
         }
     }
 

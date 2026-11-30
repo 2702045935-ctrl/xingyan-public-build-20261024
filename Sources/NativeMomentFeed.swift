@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-private struct MomentFeedHeaderRoot<Content: View>: View {
+struct MomentFeedHeaderRoot<Content: View>: View {
     let content: Content
 
     var body: some View {
