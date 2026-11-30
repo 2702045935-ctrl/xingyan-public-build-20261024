@@ -27,7 +27,7 @@ require(
 require(
     "let strip = Array(paths.dropFirst().prefix(3))" in CHAT
     and 'Text("+\\(total - strip.count - 1)")' in CHAT
-    and "RemoteImage(path: paths[0], maxSide: 1200)" in CHAT
+    and "RemoteImage(path: paths[0], maxSide: 700)" in CHAT
     and "private func stackedMultiImageGlass" in CHAT
     and ".rotationEffect(.degrees(-2.8), anchor: .bottomLeading)" in CHAT
     and ".rotationEffect(.degrees(-1.35), anchor: .bottomLeading)" in CHAT
