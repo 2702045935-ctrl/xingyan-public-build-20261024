@@ -30,11 +30,14 @@ struct LookAroundData: Decodable {
     var moments: [Post]?
     var hotMoments: [Post]?
     var friendRecent: [Post]?
+    var nearbyReady: Bool?
+    var nearbyRadiusKm: Double?
 }
 
 struct LookView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
+    @StateObject private var locator = NearbyLocator()
     @State private var data: LookAroundData?
     @State private var loading = true
     @State private var tab = 0
@@ -49,6 +52,10 @@ struct LookView: View {
             .pickerStyle(.segmented)
             .padding(.horizontal, 12)
             .padding(.bottom, 6)
+
+            nearbyScope
+                .padding(.horizontal, 12)
+                .padding(.bottom, 7)
 
             ScrollView {
                 VStack(spacing: 0) {
@@ -67,6 +74,27 @@ struct LookView: View {
         .swipeBack { dismiss() }
         .hidesTabBar()
         .task { await load() }
+        .onDisappear {
+            locator.stop()
+            Task { try? await API.shared.nearbyClear() }
+        }
+    }
+
+    private var nearbyScope: some View {
+        HStack(spacing: 7) {
+            Image(systemName: data?.nearbyReady == true
+                  ? "location.fill" : "location.slash")
+                .font(.system(size: 11, weight: .semibold))
+            Text(data?.nearbyReady == true
+                 ? Tr("仅显示 \(Int(data?.nearbyRadiusKm ?? 5)) 公里内的人")
+                 : Tr("打开定位后，才能看到真实附近的内容"))
+                .font(pf(11.5, .medium))
+            Spacer(minLength: 0)
+        }
+        .foregroundColor(data?.nearbyReady == true ? C.green : C.subLabel)
+        .padding(.horizontal, 11)
+        .frame(height: 30)
+        .background(C.cardBg, in: Capsule())
     }
 
     private var friendVideos: [LookAroundData.Video] {
@@ -80,9 +108,22 @@ struct LookView: View {
         let recent = data?.friendRecent ?? []
         if vids.isEmpty && liked.isEmpty && hotPosts.isEmpty && recent.isEmpty {
             VStack(spacing: 10) {
-                SVGIcon(markup: I.look, size: 44, color: C.subLabel)
-                Text(Tr("暂时没有可看的内容")).font(pf(15)).foregroundColor(C.subLabel)
-                Text(Tr("朋友看了什么、点赞了什么，会出现在这里")).font(pf(12.5)).foregroundColor(C.subLabel)
+                Image(systemName: data?.nearbyReady == true
+                      ? "location.magnifyingglass" : "location.slash")
+                    .font(.system(size: 34, weight: .light))
+                    .foregroundColor(C.subLabel)
+                Text(data?.nearbyReady == true
+                     ? Tr("附近暂时没有可看的内容")
+                     : Tr("需要真实定位"))
+                    .font(pf(15, .medium))
+                    .foregroundColor(C.subLabel)
+                Text(data?.nearbyReady == true
+                     ? Tr("只有在你附近、并且也打开看一看的人，才会出现在这里")
+                     : Tr("打开位置权限后，才能看到 5 公里内的人发布的内容"))
+                    .font(pf(12.5))
+                    .foregroundColor(C.subLabel)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 36)
             }
             .frame(maxWidth: .infinity).padding(.top, 70)
         }
@@ -196,6 +237,19 @@ struct LookView: View {
 
     private func load() async {
         loading = true
+        locator.start()
+        for _ in 0..<20 {
+            if locator.lat != nil && locator.lng != nil { break }
+            if locator.denied { break }
+            try? await Task.sleep(nanoseconds: 200_000_000)
+        }
+        if let lat = locator.lat, let lng = locator.lng {
+            try? await API.shared.nearbyReport(
+                lat: lat,
+                lng: lng,
+                accuracy: locator.accuracy ?? 0
+            )
+        }
         data = try? await API.shared.lookAround()
         loading = false
     }

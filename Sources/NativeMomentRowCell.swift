@@ -446,6 +446,7 @@ final class NativeMomentRowCell: UITableViewCell {
     private let nameLabel = UILabel()
     private let pinnedIcon = UIImageView(image: UIImage(systemName: "pin.fill"))
     private let timeLabel = UILabel()
+    private let moreButton = UIButton(type: .system)
 
     private let bodyView = UITextView()
     private let mediaCanvas = UIView()
@@ -723,6 +724,19 @@ final class NativeMomentRowCell: UITableViewCell {
         nameRow.addArrangedSubview(nameLabel)
         nameRow.addArrangedSubview(pinnedIcon)
         nameRow.addArrangedSubview(UIView())
+        var moreConfig = UIButton.Configuration.plain()
+        moreConfig.image = UIImage(systemName: "ellipsis")
+        moreConfig.baseForegroundColor = UIColor(C.subLabel)
+        moreConfig.contentInsets = NSDirectionalEdgeInsets(
+            top: 5, leading: 6, bottom: 5, trailing: 0
+        )
+        moreButton.configuration = moreConfig
+        moreButton.translatesAutoresizingMaskIntoConstraints = false
+        moreButton.widthAnchor.constraint(equalToConstant: 30).isActive = true
+        moreButton.heightAnchor.constraint(equalToConstant: 28).isActive = true
+        moreButton.addTarget(self, action: #selector(openMore), for: .touchUpInside)
+        moreButton.accessibilityLabel = Tr("更多")
+        nameRow.addArrangedSubview(moreButton)
         nameRow.axis = .horizontal
         nameRow.alignment = .center
         nameRow.spacing = 5
@@ -768,8 +782,13 @@ final class NativeMomentRowCell: UITableViewCell {
             row.leadingAnchor.constraint(equalTo: headerView.leadingAnchor),
             row.trailingAnchor.constraint(equalTo: headerView.trailingAnchor),
             row.topAnchor.constraint(equalTo: headerView.topAnchor),
-            row.bottomAnchor.constraint(equalTo: headerView.bottomAnchor)
+        row.bottomAnchor.constraint(equalTo: headerView.bottomAnchor)
         ])
+    }
+
+    @objc private func openMore() {
+        guard let moment else { return }
+        actions?.more(moment)
     }
 
     private func updateDetailRhythm() {

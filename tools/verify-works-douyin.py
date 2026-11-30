@@ -18,9 +18,12 @@ require("var createdAt: String?" in FEED,
 require("struct WorksView: View" in MISC,
         "works profile view must remain in place")
 require("private let cols = Array(" in MISC
-        and "count: 3" in MISC
+        and "count: 2" in MISC
+        and "private var heroWork: FeedItem?" in MISC
+        and "private func heroWorkCard(" in MISC
+        and 'Text(Tr("更多作品"))' in MISC
         and ".aspectRatio(3.0 / 4.0" in MISC,
-        "works must use a three-column portrait cover grid")
+        "works must use a featured work plus an adaptive two-column grid")
 require("private var profileCover: String" in MISC
         and "private var coverBanner: some View" in MISC,
         "works profile must have the Douyin-style cover and overlapping avatar")

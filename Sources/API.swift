@@ -80,6 +80,7 @@ struct User: Codable, Identifiable, Hashable {
     var chatBackgrounds: [String: String]?
     var birthday: String?
     var momentCover: String?
+    var momentCoverVideo: String?
 
     var patText: String?
     var bot: Bool?
@@ -650,6 +651,9 @@ struct Moment: Codable, Identifiable, Hashable {
     var location: String?
 
     var pinned: Bool?
+    var visibility: String?
+    var visibleTo: [String]?
+    var hiddenFrom: [String]?
     var createdAt: String?
     var likes: [MomentLike]?
     var likedByMe: Bool?
@@ -917,6 +921,7 @@ private struct VersionPayload: Decodable {
 
 struct BrandInfo: Decodable, Hashable {
     var appName: String?
+    var launchCover: String?
     var logo: String?
 
     var chatBackground: String?
@@ -2653,6 +2658,14 @@ final class API {
     func branding() async -> BrandInfo? {
         guard let payload: BrandingPayload = try? await get("/api/branding", as: BrandingPayload.self) else { return nil }
         return payload.branding
+    }
+
+    func setLaunchCover(image: String) async throws {
+        _ = try await post(
+            "/api/ops/launch-cover",
+            ["image": image],
+            as: [String: String].self
+        )
     }
 
     func ping() async {
@@ -6224,6 +6237,24 @@ private struct StarredPayload: Decodable {
 
     func pinMoment(id: String, pinned: Bool) async {
         _ = try? await request("POST", "/api/moments/\(id)/pin", body: ["pinned": pinned])
+    }
+
+    func updateMomentVisibility(id: String, visibility: String,
+                                visibleTo: [String], hiddenFrom: [String]) async -> String? {
+        do {
+            _ = try await request(
+                "POST",
+                "/api/moments/\(id)/visibility",
+                body: [
+                    "visibility": visibility,
+                    "visibleTo": visibleTo,
+                    "hiddenFrom": hiddenFrom
+                ]
+            )
+            return nil
+        } catch {
+            return (error as? APIError)?.errorDescription ?? "可见范围保存失败"
+        }
     }
 
     func deleteMomentComment(momentId: String, commentId: String) async -> String? {

@@ -1805,8 +1805,8 @@ struct WorksView: View {
     @Environment(\.colorScheme) private var scheme
 
     private let cols = Array(
-        repeating: GridItem(.flexible(), spacing: 1.5),
-        count: 3
+        repeating: GridItem(.flexible(), spacing: 3),
+        count: 2
     )
 
     private var publicWorks: [FeedItem] {
@@ -1823,6 +1823,15 @@ struct WorksView: View {
         case 2: return privateWorks
         default: return publicWorks
         }
+    }
+
+    private var heroWork: FeedItem? {
+        tab == 0 ? publicWorks.first : nil
+    }
+
+    private var gridWorks: [FeedItem] {
+        guard heroWork != nil else { return visibleWorks }
+        return Array(visibleWorks.dropFirst())
     }
 
     private var totalLikes: Int {
@@ -1852,10 +1861,37 @@ struct WorksView: View {
                         } else if visibleWorks.isEmpty {
                             emptyState
                         } else {
-                            LazyVGrid(columns: cols, spacing: 2) {
-                                ForEach(visibleWorks) { w in
-                                    Button { playing = w } label: { tile(w) }
-                                        .buttonStyle(.plain)
+                            VStack(spacing: 0) {
+                                if let work = heroWork {
+                                    Button { playing = work } label: {
+                                        heroWorkCard(work)
+                                    }
+                                    .buttonStyle(.plain)
+                                    .padding(.horizontal, 12)
+                                    .padding(.top, 12)
+                                    .padding(.bottom, gridWorks.isEmpty ? 18 : 16)
+                                }
+
+                                if !gridWorks.isEmpty {
+                                    HStack {
+                                        Text(Tr("更多作品"))
+                                            .font(pf(13, .semibold))
+                                            .foregroundColor(C.label)
+                                        Spacer(minLength: 0)
+                                        Text(metric(gridWorks.count))
+                                            .font(pf(11.5, .medium))
+                                            .foregroundColor(C.subLabel)
+                                    }
+                                    .padding(.horizontal, 14)
+                                    .padding(.bottom, 8)
+
+                                    LazyVGrid(columns: cols, spacing: 3) {
+                                        ForEach(gridWorks) { w in
+                                            Button { playing = w } label: { tile(w) }
+                                                .buttonStyle(.plain)
+                                        }
+                                    }
+                                    .padding(.horizontal, 3)
                                 }
                             }
                         }
@@ -2050,6 +2086,73 @@ struct WorksView: View {
                 .lineLimit(1)
         }
         .frame(maxWidth: .infinity)
+    }
+
+    private func heroWorkCard(_ work: FeedItem) -> some View {
+        ZStack(alignment: .bottomLeading) {
+            FeedWorkThumbnail(item: work)
+
+            LinearGradient(
+                stops: [
+                    .init(color: .clear, location: 0.28),
+                    .init(color: .black.opacity(0.14), location: 0.55),
+                    .init(color: .black.opacity(0.78), location: 1)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+
+            VStack(alignment: .leading, spacing: 7) {
+                HStack(spacing: 7) {
+                    Label(Tr("最新作品"), systemImage: "sparkles")
+                        .font(pf(10.5, .semibold))
+                        .foregroundColor(.white.opacity(0.88))
+                        .padding(.horizontal, 9)
+                        .frame(height: 24)
+                        .background(Color.white.opacity(0.12), in: Capsule())
+                        .overlay(Capsule().stroke(Color.white.opacity(0.18),
+                                                 lineWidth: 0.6))
+                    Spacer(minLength: 0)
+                    if isPrivate(work) {
+                        Image(systemName: "lock.fill")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundColor(.white)
+                    }
+                }
+
+                Text(heroTitle(work))
+                    .font(pf(21, .bold))
+                    .foregroundColor(.white)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+
+                HStack(spacing: 13) {
+                    Label(metric(work.likes ?? 0), systemImage: "heart.fill")
+                    Label(metric(work.comments ?? 0), systemImage: "bubble.right.fill")
+                    Label(metric(work.shares ?? 0), systemImage: "arrowshape.turn.up.right.fill")
+                }
+                .font(pf(11.5, .semibold))
+                .foregroundColor(.white.opacity(0.78))
+            }
+            .padding(15)
+        }
+        .aspectRatio(16.0 / 10.0, contentMode: .fit)
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(Color.white.opacity(scheme == .dark ? 0.16 : 0.30),
+                        lineWidth: 0.7)
+        }
+        .shadow(color: .black.opacity(scheme == .dark ? 0.34 : 0.16),
+                radius: 18, y: 9)
+        .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+
+    private func heroTitle(_ work: FeedItem) -> String {
+        let text = (work.desc ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if !text.isEmpty { return text }
+        let tag = (work.tag ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return tag.isEmpty ? Tr("我的作品") : tag
     }
 
     private var tabs: some View {

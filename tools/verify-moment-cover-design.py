@@ -72,10 +72,21 @@ require(
     and "private func queueCoverSheet" in DISCOVER
     and "case .crop(let img):" in DISCOVER
     and "BottomChoiceSheet(" in DISCOVER
-    and ".height(BottomChoiceSheet.preferredHeight(itemCount: 2))" in DISCOVER
+    and ".height(BottomChoiceSheet.preferredHeight(itemCount: 4))" in DISCOVER
     and ".presentationDetents([.fraction(0.78), .large])" in DISCOVER
     and "confirmationDialog(Tr(\"更换相册封面\")" not in DISCOVER,
     "cover source selection and crop confirmation must rise from the bottom like WeChat",
+)
+require(
+    "case video" in DISCOVER
+    and "case videoCamera" in DISCOVER
+    and "MomentPicker(limit: 1)" in DISCOVER
+    and "selectCoverVideo(url)" in DISCOVER
+    and "skipServerTranscode: true" in DISCOVER
+    and "private struct MomentCoverVideoView: View" in DISCOVER
+    and "AVPlayerLooper(" in DISCOVER
+    and "momentCoverVideo" in DISCOVER,
+    "Moments covers must support original local video playback before background upload",
 )
 require(
     DISCOVER.count(".highPriorityGesture(\n") >= 1

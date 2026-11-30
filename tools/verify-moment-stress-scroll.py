@@ -90,10 +90,10 @@ require(
     and "actionPill.trailingAnchor.constraint(equalTo: actionHost.trailingAnchor)" in ROW
     and "UIImage.SymbolConfiguration(pointSize: 17, weight: .medium)" in ROW
     and "UIImage.SymbolConfiguration(pointSize: 16.5, weight: .medium)" in ROW
-    and "UIImage(systemName: \"ellipsis\")" not in ROW
-    and "moreButton" not in ROW
-    and "actionMoreButton" not in ROW,
-    "moment actions must use one restrained native control system without overflow dots",
+    and "UIImage(systemName: \"ellipsis\")" in ROW
+    and "moreButton" in ROW
+    and "actions?.more(moment)" in ROW,
+    "own moments must expose one native more control for delete and visibility actions",
 )
 require(
     "private static let momentPageSize = 70" in VIEW,

@@ -3,6 +3,7 @@ import SwiftUI
 struct BottlePageView: View {
     @EnvironmentObject private var app: AppState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
 
     @State private var total = 0
     @State private var showThrow = false
@@ -15,118 +16,53 @@ struct BottlePageView: View {
     @State private var fxAt = Date()
 
     var body: some View {
-        VStack(spacing: 0) {
-            NavBar(title: Tr("漂流瓶"), back: { dismiss() }) {
-                Button { showThrow = true } label: {
-                    Image(systemName: "paperplane.fill")
-                        .font(.system(size: 16, weight: .medium))
-                        .foregroundColor(C.label)
-                        .frame(width: 40, height: 32)
-                }
-                .buttonStyle(.plain)
-            }
+        ZStack {
+            BottleSea(mode: fx, actionAt: fxAt, active: scenePhase == .active)
+                .ignoresSafeArea()
 
-            ZStack {
+            LinearGradient(
+                stops: [
+                    .init(color: Color.black.opacity(0.44), location: 0),
+                    .init(color: .clear, location: 0.28),
+                    .init(color: .clear, location: 0.58),
+                    .init(color: Color(hex: 0x021021).opacity(0.72), location: 1)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
 
-                BottleSea(mode: fx, actionAt: fxAt)
-                    .ignoresSafeArea(edges: .bottom)
+            VStack(spacing: 0) {
+                header
+                statusChip
+                    .padding(.top, 12)
 
-                VStack(spacing: 0) {
-                    Spacer(minLength: 0)
-                    Text(picked == nil
-                         ? (emptyNote.isEmpty ? Tr("海里漂着 ") + String(total) + Tr(" 个瓶子") : emptyNote)
-                         : Tr("捞到一个瓶子"))
-                        .font(pf(13.5, .medium))
-                        .foregroundColor(.white.opacity(0.95))
+                Spacer(minLength: 0)
+
+                if let b = picked {
+                    bottleLetter(b)
+                        .padding(.horizontal, 22)
+                        .padding(.bottom, 18)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                } else if !emptyNote.isEmpty {
+                    Text(emptyNote)
+                        .font(pf(12.5, .medium))
+                        .foregroundColor(.white.opacity(0.78))
                         .multilineTextAlignment(.center)
-                        .padding(.horizontal, 30)
-                        .padding(.vertical, 8)
-                        .background(Capsule().fill(C.floatingSurface))
-                        .overlay(Capsule().stroke(Color.white.opacity(0.22), lineWidth: 0.8))
-
-                    if let b = picked {
-
-                        VStack(alignment: .leading, spacing: 12) {
-                            HStack(spacing: 9) {
-                                Circle()
-                                    .fill(C.floatingSurface)
-                                    .frame(width: 30, height: 30)
-                                    .overlay(Image(systemName: "person.fill")
-                                        .font(.system(size: 13))
-                                        .foregroundColor(.white.opacity(0.9)))
-                                VStack(alignment: .leading, spacing: 1) {
-                                    Text((b.fromName ?? "").isEmpty ? Tr("一个陌生人") : (b.fromName ?? ""))
-                                        .font(pf(13.5, .medium)).foregroundColor(C.label)
-                                    Text(shortTime(b.at ?? ""))
-                                        .font(pf(11.5)).foregroundColor(C.subLabel)
-                                }
-                                Spacer(minLength: 0)
-                                Image(systemName: "water.waves")
-                                    .font(.system(size: 13))
-                                    .foregroundColor(C.subLabel.opacity(0.7))
-                            }
-                            Text(b.text)
-                                .font(pf(16.5))
-                                .foregroundColor(C.label)
-                                .lineSpacing(4)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .padding(16)
-                        .frame(maxWidth: .infinity)
-                        .background(C.floatingSurface,
-                                    in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
-                            .stroke(Color.white.opacity(0.28), lineWidth: 0.9))
-                        .shadow(color: Color.black.opacity(0.28), radius: 18, y: 8)
-                        .padding(.horizontal, 24)
-                        .padding(.top, 18)
-                        .transition(.scale(scale: 0.94).combined(with: .opacity))
-                    }
-                    Spacer(minLength: 0)
-
-                    HStack(spacing: 12) {
-                        Button { showThrow = true } label: {
-                            HStack(spacing: 7) {
-                                Image(systemName: "paperplane.fill").font(.system(size: 14, weight: .semibold))
-                                Text(Tr("扔一个"))
-                            }
-                            .font(pf(16, .medium)).foregroundColor(.white)
-                            .frame(maxWidth: .infinity).frame(height: 50)
-                            .background(Capsule().fill(C.floatingSurface))
-                            .overlay(Capsule().stroke(Color.white.opacity(0.34), lineWidth: 0.9))
-                        }
-                        .buttonStyle(.plain)
-                        Button { Task { await pick() } } label: {
-                            HStack(spacing: 7) {
-                                if picking {
-                                    ProgressView().tint(.white).scaleEffect(0.8)
-                                } else {
-                                    Image(systemName: "arrow.down.circle.fill")
-                                        .font(.system(size: 15, weight: .semibold))
-                                }
-                                Text(picking ? Tr("正在捞…") : Tr("捞一个"))
-                            }
-                            .font(pf(16, .semibold)).foregroundColor(.white)
-                            .frame(maxWidth: .infinity).frame(height: 50)
-                            .background(Capsule().fill(LinearGradient(colors: [Color(hex: 0x45BEFF),
-                                                                               Color(hex: 0x1B63D6)],
-                                                                      startPoint: .top, endPoint: .bottom)))
-                            .overlay(Capsule().stroke(Color.white.opacity(0.26), lineWidth: 0.8))
-                            .shadow(color: Color(hex: 0x1B63D6).opacity(0.45), radius: 14, y: 6)
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(picking)
-                    }
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, max(26, L.safeBottom + 14))
+                        .padding(.horizontal, 28)
+                        .padding(.bottom, 14)
+                        .transition(.opacity)
                 }
+
+                pickDock
             }
         }
-        .background(C.pageBg.ignoresSafeArea())
+        .background(Color(hex: 0x020A17).ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .swipeBack { dismiss() }
         .hidesTabBar()
+        .statusBar(hidden: true)
         .task {
             total = await API.shared.bottleCount()
             netOK = total > 0
@@ -151,6 +87,182 @@ struct BottlePageView: View {
             }
             .environmentObject(app)
         }
+        .animation(.spring(response: 0.42, dampingFraction: 0.84), value: picked)
+    }
+
+    private var header: some View {
+        HStack(spacing: 10) {
+            Button { dismiss() } label: {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundColor(.white)
+                    .frame(width: 42, height: 42)
+                    .background(Color.black.opacity(0.22), in: Circle())
+                    .overlay(Circle().stroke(Color.white.opacity(0.18), lineWidth: 0.7))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Tr("返回"))
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(Tr("漂流瓶"))
+                    .font(pf(20, .semibold))
+                    .foregroundColor(.white)
+                Text(Tr("让心事顺着海流走"))
+                    .font(pf(11.5))
+                    .foregroundColor(.white.opacity(0.58))
+            }
+
+            Spacer(minLength: 0)
+
+            Button { showThrow = true } label: {
+                Label(Tr("写一封"), systemImage: "square.and.pencil")
+                    .font(pf(13, .semibold))
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 13)
+                    .frame(height: 38)
+                    .background(Color.white.opacity(0.12), in: Capsule())
+                    .overlay(Capsule().stroke(Color.white.opacity(0.20), lineWidth: 0.7))
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, max(10, L.safeTop + 6))
+    }
+
+    private var statusChip: some View {
+        HStack(spacing: 7) {
+            Circle()
+                .fill(Color(hex: 0x78E7D5))
+                .frame(width: 5, height: 5)
+                .shadow(color: Color(hex: 0x78E7D5).opacity(0.75), radius: 4)
+            Text(total > 0
+                 ? Tr("\(total) 个瓶子正在海面漂流")
+                 : Tr("海面很安静，写下第一封吧"))
+                .font(pf(12, .medium))
+                .foregroundColor(.white.opacity(0.78))
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 30)
+        .background(Color.black.opacity(0.22), in: Capsule())
+        .overlay(Capsule().stroke(Color.white.opacity(0.12), lineWidth: 0.6))
+    }
+
+    private func bottleLetter(_ b: API.APIBottle) -> some View {
+        let ink = Color(hex: 0x342D24)
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 10) {
+                Image(systemName: "waterbottle.fill")
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundColor(Color(hex: 0x1D7890))
+                    .frame(width: 34, height: 34)
+                    .background(Color(hex: 0xD6ECE9), in: Circle())
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text((b.fromName ?? "").isEmpty ? Tr("海面上的陌生人") : (b.fromName ?? ""))
+                        .font(pf(14, .semibold))
+                        .foregroundColor(ink)
+                    Text(shortTime(b.at ?? ""))
+                        .font(pf(11.5))
+                        .foregroundColor(ink.opacity(0.52))
+                }
+
+                Spacer(minLength: 8)
+
+                Button { picked = nil } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundColor(ink.opacity(0.55))
+                        .frame(width: 30, height: 30)
+                        .background(ink.opacity(0.06), in: Circle())
+                }
+                .buttonStyle(.plain)
+            }
+
+            Rectangle().fill(ink.opacity(0.12)).frame(height: 0.7)
+
+            Text(b.text)
+                .font(pf(16.5))
+                .foregroundColor(ink)
+                .lineSpacing(5)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            HStack(spacing: 5) {
+                Image(systemName: "water.waves")
+                    .font(.system(size: 11, weight: .medium))
+                Text(Tr("从海面上捞起"))
+                    .font(pf(11.5, .medium))
+            }
+            .foregroundColor(ink.opacity(0.45))
+        }
+        .padding(18)
+        .background(
+            LinearGradient(
+                colors: [Color(hex: 0xFFFAF0),
+                         Color(hex: 0xF7F0DF),
+                         Color(hex: 0xE8DECB)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            ),
+            in: RoundedRectangle(cornerRadius: 22, style: .continuous)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .stroke(Color.white.opacity(0.54), lineWidth: 0.8)
+        }
+        .shadow(color: .black.opacity(0.32), radius: 24, y: 12)
+    }
+
+    private var pickDock: some View {
+        VStack(spacing: 10) {
+            Text(pickerHint)
+                .font(pf(11.5, .medium))
+                .foregroundColor(.white.opacity(0.56))
+
+            Button {
+                Task { await pick() }
+            } label: {
+                HStack(spacing: 9) {
+                    if picking {
+                        ProgressView().tint(.white).scaleEffect(0.82)
+                    } else {
+                        Image(systemName: "water.waves.and.arrow.down")
+                            .font(.system(size: 17, weight: .semibold))
+                    }
+                    Text(picking ? Tr("正在听海面的声音…")
+                                 : (picked == nil ? Tr("捞一个漂流瓶") : Tr("再捞一个")))
+                        .font(pf(16.5, .semibold))
+                }
+                .foregroundColor(.white)
+                .frame(maxWidth: .infinity)
+                .frame(height: 56)
+                .background(
+                    LinearGradient(
+                        colors: [Color(hex: 0x50D8E8), Color(hex: 0x1979D8)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    in: Capsule(style: .continuous)
+                )
+                .overlay {
+                    Capsule(style: .continuous)
+                        .stroke(Color.white.opacity(0.28), lineWidth: 0.8)
+                }
+                .shadow(color: Color(hex: 0x1677D1).opacity(0.48),
+                        radius: 18, y: 8)
+            }
+            .buttonStyle(.plain)
+            .disabled(picking)
+        }
+        .padding(.horizontal, 24)
+        .padding(.top, 10)
+        .padding(.bottom, max(24, L.safeBottom + 12))
+    }
+
+    private var pickerHint: String {
+        if picked != nil { return Tr("每只瓶子都可能改变今天") }
+        if total == 0 { return Tr("写一封放进海里，等一个人捡到") }
+        return Tr("轻点按钮，听一段陌生人的心事")
     }
 
     private func pick() async {
@@ -198,13 +310,15 @@ struct BottleSea: View {
     var mode: Int
 
     var actionAt: Date
+    var active: Bool
 
     @State private var ripples: [Date] = []
 
     private func clamp01(_ x: Double) -> Double { max(0, min(1, x)) }
 
     var body: some View {
-        TimelineView(.animation) { ctx in
+        TimelineView(.animation(minimumInterval: 1.0 / 24.0,
+                                paused: !active)) { ctx in
             let now = ctx.date
             let t = now.timeIntervalSinceReferenceDate
             Canvas { g, size in
@@ -232,7 +346,7 @@ struct BottleSea: View {
                                      startPoint: .zero,
                                      endPoint: CGPoint(x: 0, y: horizon)))
 
-        for i in 0..<52 {
+        for i in 0..<38 {
             let fx = Double((i * 37) % 100) / 100.0
             let fy = Double((i * 61) % 34) / 100.0
             let r = 0.9 + Double((i * 13) % 10) / 10.0 * 1.1
@@ -263,7 +377,7 @@ struct BottleSea: View {
                                      startPoint: CGPoint(x: 0, y: horizon),
                                      endPoint: CGPoint(x: 0, y: size.height * 0.92)))
 
-        for layer in 0..<4 {
+        for layer in 0..<3 {
             let l = Double(layer)
             let amp = 5.0 + l * 4.5
             let speed = (0.34 + l * 0.20) * (layer % 2 == 0 ? 1 : -1)
@@ -277,7 +391,7 @@ struct BottleSea: View {
                     + sin(xd / 92.0 + t * speed + l) * amp
                     + sin(xd / 37.0 - t * speed * 1.5) * amp * 0.42
                 path.addLine(to: CGPoint(x: x, y: y))
-                x += 8
+                x += 10
             }
             path.addLine(to: CGPoint(x: size.width, y: size.height))
             path.addLine(to: CGPoint(x: 0, y: size.height))
@@ -382,10 +496,95 @@ struct ThrowBottleSheet: View {
 
     @State private var text = ""
     @State private var busy = false
+    @FocusState private var focused: Bool
 
     var body: some View {
-        VStack(spacing: 0) {
-            NavBar(title: Tr("扔一个漂流瓶"), back: { dismiss() }) {
+        ZStack {
+            LinearGradient(
+                colors: [Color(hex: 0x061326),
+                         Color(hex: 0x0B3154),
+                         Color(hex: 0x06101E)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
+
+            VStack(spacing: 0) {
+                HStack(spacing: 10) {
+                    Button { dismiss() } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundColor(.white)
+                            .frame(width: 38, height: 38)
+                            .background(Color.white.opacity(0.10), in: Circle())
+                    }
+                    .buttonStyle(.plain)
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(Tr("写一封漂流信"))
+                            .font(pf(18, .semibold))
+                            .foregroundColor(.white)
+                        Text(Tr("封好后，它会替你消失在海里"))
+                            .font(pf(11.5))
+                            .foregroundColor(.white.opacity(0.52))
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, max(10, L.safeTop + 4))
+
+                Spacer(minLength: 18)
+
+                ZStack(alignment: .topLeading) {
+                    LinearGradient(
+                        colors: [Color(hex: 0xFFFAEE), Color(hex: 0xF0E5D1)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack {
+                            Label(Tr("写给海里的人"), systemImage: "envelope.open")
+                                .font(pf(12.5, .medium))
+                                .foregroundColor(Color(hex: 0x6B5E4E))
+                            Spacer(minLength: 0)
+                            Text("\(text.count)/200")
+                                .font(pf(11.5, .medium))
+                                .foregroundColor(text.count > 180
+                                                 ? Color(hex: 0xB14E38)
+                                                 : Color(hex: 0x8E806D))
+                        }
+
+                        ZStack(alignment: .topLeading) {
+                            if text.isEmpty {
+                                Text(Tr("写下一件想说、但不方便让认识的人看到的事……"))
+                                    .font(pf(16))
+                                    .foregroundColor(Color(hex: 0x9A8D7B))
+                                    .padding(.top, 8)
+                                    .padding(.leading, 5)
+                            }
+                            TextEditor(text: $text)
+                                .focused($focused)
+                                .font(pf(16.5))
+                                .foregroundColor(Color(hex: 0x3B3228))
+                                .tint(Color(hex: 0x1D7890))
+                                .scrollContentBackground(.hidden)
+                                .background(Color.clear)
+                                .frame(minHeight: 210)
+                        }
+                    }
+                    .padding(18)
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .stroke(Color.white.opacity(0.52), lineWidth: 0.8)
+                }
+                .shadow(color: .black.opacity(0.28), radius: 24, y: 12)
+                .padding(.horizontal, 20)
+
+                Spacer(minLength: 16)
+
                 Button {
                     Task {
                         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -396,35 +595,41 @@ struct ThrowBottleSheet: View {
                         if ok { dismiss() }
                     }
                 } label: {
-                    Text(busy ? Tr("发送中…") : Tr("扔出去"))
-                        .font(pf(16, .medium)).foregroundColor(C.green)
-                        .frame(height: 32).padding(.horizontal, 12)
+                    HStack(spacing: 8) {
+                        if busy {
+                            ProgressView().tint(.white).scaleEffect(0.82)
+                        } else {
+                            Image(systemName: "paperplane.fill")
+                                .font(.system(size: 15, weight: .semibold))
+                        }
+                        Text(busy ? Tr("正在封瓶…") : Tr("封进瓶子，扔向海面"))
+                            .font(pf(16, .semibold))
+                    }
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 54)
+                    .background(
+                        LinearGradient(
+                            colors: [Color(hex: 0x51D9E9), Color(hex: 0x1978D7)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        in: Capsule(style: .continuous)
+                    )
+                    .opacity(canSend ? 1 : 0.42)
                 }
                 .buttonStyle(.plain)
-                .disabled(busy || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .disabled(!canSend || busy)
+                .padding(.horizontal, 24)
+                .padding(.bottom, max(22, L.safeBottom + 10))
             }
-            VStack(alignment: .leading, spacing: 8) {
-                TextEditor(text: $text)
-                    .font(pf(16))
-                    .frame(minHeight: 130)
-                    .scrollContentBackground(.hidden)
-                    .background(Color.clear)
-                HStack {
-                    Text(Tr("说点什么，扔进海里，等陌生人捞到"))
-                        .font(pf(12)).foregroundColor(C.subLabel)
-                    Spacer(minLength: 0)
-                    Text(String(text.count) + "/200").font(pf(12))
-                        .foregroundColor(text.count > 200 ? C.red : C.subLabel)
-                }
-            }
-            .padding(14)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(C.cardBg))
-            .padding(14)
-            Spacer(minLength: 0)
         }
-        .background(C.pageBg.ignoresSafeArea())
-
+        .onAppear { focused = true }
         .swipeBack { dismiss() }
         .onChange(of: text) { v in if v.count > 200 { text = String(v.prefix(200)) } }
+    }
+
+    private var canSend: Bool {
+        !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 }

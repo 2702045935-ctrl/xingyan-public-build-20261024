@@ -190,6 +190,13 @@ struct AppleSettingsView: View {
             if app.me?.ops == true {
                 Section(header: Text(Tr("管理"))) {
                     NavigationLink {
+                        LaunchCoverSettingsView()
+                    } label: {
+                        settingsRow(Tr("启动页封面"),
+                                    symbol: "rectangle.inset.filled.and.person.filled",
+                                    color: .blue)
+                    }
+                    NavigationLink {
                         UserManageView()
                     } label: {
                         settingsRow(Tr("用户管理"), symbol: "person.2.badge.gearshape.fill",

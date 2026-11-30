@@ -1395,6 +1395,7 @@ function publicUser(u) {
     moodExpiresAt: Number(u.moodExpiresAt) || 0,
     status: u.status || 'online',
     momentCover: u.momentCover || '',
+    momentCoverVideo: u.momentCoverVideo || '',
     momentCoverPos: u.momentCoverPos === undefined ? 50 : u.momentCoverPos,
     chatBackground: u.chatBackground || '',
     chatBackgrounds: selfChatBackgrounds(u),
@@ -1449,6 +1450,7 @@ function publicUserBrief(u, viewerId, preFriendSet) {
     out.moodExpiresAt = Number(u.moodExpiresAt) || 0;
     out.status = u.status || 'online';
     out.momentCover = u.momentCover || '';
+    out.momentCoverVideo = u.momentCoverVideo || '';
     out.momentCoverPos = u.momentCoverPos === undefined ? 50 : u.momentCoverPos;
   }
   if (self) {
@@ -16646,6 +16648,18 @@ async function handleApi(req, res, pathname, query) {
     ok(res, { key: key, value: value });
     return;
   }
+  if (parts[0] === 'ops' && parts[1] === 'launch-cover' && method === 'POST') {
+    if (!isOpsUser(user)) return fail(res, 403, '没有权限');
+    const body = await readBody(req);
+    const value = safeImageRef(str(body.image, 2000));
+    if (value === null) return fail(res, 422, '启动页封面只能用 App 上传的图片');
+    if (!db.branding || typeof db.branding !== 'object') db.branding = {};
+    db.branding.launchCover = value;
+    db.branding.updatedAt = now();
+    saveBranding();
+    ok(res, { launchCover: value });
+    return;
+  }
 
   /* 管理：深色主题按 ID 一次保存。服务端负责展开整套键，避免客户端多项写入
      因网络中断只保存一半，或者旧版批量接口不可用时整组主题都保存失败。 */
@@ -17369,7 +17383,7 @@ async function handleApi(req, res, pathname, query) {
       if (!rec || rec.id === user.id) return;
       const u = rec.user || findUser(rec.id);
       if (!u || u.banned || u.bot) return;
-      if ((gender === 'male' || gender === 'female') && (u.gender || 'male') !== gender) return;
+      if ((gender === 'male' || gender === 'female') && (u.gender || '') !== gender) return;
       const km = mine ? nearbyKm(mine, rec) : null;
       const jitterSeed = Array.from(String(user.id) + '|' + String(rec.id))
         .reduce((sum, ch) => (sum * 31 + ch.charCodeAt(0)) % 1000003, 7);
@@ -18921,8 +18935,22 @@ async function handleApi(req, res, pathname, query) {
     if (!me) return fail(res, 401, '请先登录');
     const nmx = (id) => { const u = findUser(String(id || '')); return u ? (u.nickname || u.username || '') : ''; };
     const friends = new Set(friendIds(me.id));
+    const nearbyRows = await nearbySnapshotAcrossShards();
+    const myNearby = nearbyRows.find((row) => row && row.id === me.id) || null;
+    const nearbyAuthors = new Set();
+    if (myNearby) {
+      nearbyRows.forEach((row) => {
+        if (!row || !row.id || row.id === me.id) return;
+        if (nearbyKm(myNearby, row) <= NEARBY_MAX_KM) {
+          nearbyAuthors.add(String(row.id));
+        }
+      });
+    }
+    const nearbyReady = Boolean(myNearby);
     const f = readJson(path.join(DATA_DIR, 'feed.json'), { items: [], posts: [] });
-    const allVideos = (f.items || []).concat(f.posts || []).filter((v) => v && v.id);
+    const allVideos = (f.items || []).concat(f.posts || []).filter((v) => {
+      return v && v.id && nearbyReady && nearbyAuthors.has(String(v.authorId || ''));
+    });
     const views = readJson(path.join(DATA_DIR, 'feed-views.json'), {}) || {};
     const videos = allVideos.map((v) => {
       const watchers = Object.keys(views).filter((uid) => friends.has(uid) && ((views[uid] || {})[v.id] || {}).count > 0);
@@ -18942,7 +18970,9 @@ async function handleApi(req, res, pathname, query) {
       .sort((a, b) => (b.watched - a.watched) || (b.likes - a.likes) || String(b.createdAt).localeCompare(String(a.createdAt)))
       .slice(0, 30);
     const friendMoments = (db.moments || [])
-      .filter((m) => m && m.authorId !== me.id && Array.isArray(m.likes) && m.likes.some((id) => friends.has(id)))
+      .filter((m) => m && m.authorId !== me.id
+        && nearbyAuthors.has(String(m.authorId || ''))
+        && Array.isArray(m.likes) && m.likes.some((id) => friends.has(id)))
       .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
       .slice(0, 20)
       .map((m) => ({
@@ -18962,7 +18992,9 @@ async function handleApi(req, res, pathname, query) {
       createdAt: m.createdAt, likeCount: (m.likes || []).length,
       commentCount: (m.comments || []).length
     });
-    const visible = (db.moments || []).filter((m) => m && momentVisibleTo(m, me.id));
+    const visible = (db.moments || []).filter((m) => m
+      && nearbyAuthors.has(String(m.authorId || ''))
+      && momentVisibleTo(m, me.id));
     const hotMoments = visible.slice()
       .sort((a, b) => ((b.likes || []).length + (b.comments || []).length) - ((a.likes || []).length + (a.comments || []).length)
         || String(b.createdAt).localeCompare(String(a.createdAt)))
@@ -18972,7 +19004,8 @@ async function handleApi(req, res, pathname, query) {
       .slice(0, 20).map(pick);
     ok(res, {
       videos: friendVideos, hot: hotVideos, moments: friendMoments,
-      hotMoments: hotMoments, friendRecent: friendRecent
+      hotMoments: hotMoments, friendRecent: friendRecent,
+      nearbyReady: nearbyReady, nearbyRadiusKm: NEARBY_MAX_KM
     });
     return;
   }
@@ -22946,6 +22979,11 @@ async function handleApi(req, res, pathname, query) {
       if (v === null) return fail(res, 422, '朋友圈封面只能用 App 上传的图片');
       user.momentCover = v;
     }
+    if (body.momentCoverVideo !== undefined) {
+      const v = safeImageRef(str(body.momentCoverVideo, 2000));
+      if (v === null) return fail(res, 422, '朋友圈视频封面只能用 App 上传的视频');
+      user.momentCoverVideo = v;
+    }
     if (body.momentCoverPos !== undefined) {
       const p = Number(body.momentCoverPos);
       user.momentCoverPos = isFinite(p) ? Math.min(100, Math.max(0, Math.round(p))) : 50;
@@ -25805,6 +25843,25 @@ async function handleApi(req, res, pathname, query) {
     saveMoments();
     await flushMomentReplication();
     ok(res, { pinned: on });
+    return;
+  }
+
+  if (parts[0] === 'moments' && method === 'POST' && parts[2] === 'visibility') {
+    refreshMomentsFromDisk(false);
+    const m = db.moments.find((x) => x.id === parts[1]);
+    if (!m) return fail(res, 404, '动态不存在');
+    if (m.authorId !== user.id) return fail(res, 403, '只能修改自己动态的可见范围');
+    const body = await readBody(req);
+    const next = ['public', 'private', 'partial', 'exclude'].includes(String(body.visibility))
+      ? String(body.visibility) : 'public';
+    m.visibility = next;
+    m.visibleTo = (Array.isArray(body.visibleTo) ? body.visibleTo : [])
+      .map((x) => str(x, 40)).filter(Boolean).slice(0, 200);
+    m.hiddenFrom = (Array.isArray(body.hiddenFrom) ? body.hiddenFrom : [])
+      .map((x) => str(x, 40)).filter(Boolean).slice(0, 200);
+    saveMoments();
+    await flushMomentReplication();
+    ok(res, { visibility: next });
     return;
   }
 

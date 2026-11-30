@@ -2,6 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 import CoreLocation
 import MapKit
+import AVFoundation
 
 private struct WorldGroupCard<Content: View>: View {
     let content: Content
@@ -1503,6 +1504,8 @@ private enum MomentCoverSheet: Identifiable {
     case source
     case photo
     case camera
+    case video
+    case videoCamera
     case crop(UIImage)
 
     var id: String {
@@ -1510,8 +1513,47 @@ private enum MomentCoverSheet: Identifiable {
         case .source: return "source"
         case .photo: return "photo"
         case .camera: return "camera"
+        case .video: return "video"
+        case .videoCamera: return "video-camera"
         case .crop: return "crop"
         }
+    }
+}
+
+private struct MomentCoverVideoView: View {
+    let asset: AVURLAsset
+    let active: Bool
+    @State private var player: AVQueuePlayer?
+    @State private var looper: AVPlayerLooper?
+
+    var body: some View {
+        PlayerLayerView(player: player)
+            .onAppear {
+                guard player == nil else {
+                    if active { player?.play() }
+                    return
+                }
+                let queue = AVQueuePlayer()
+                queue.isMuted = true
+                queue.actionAtItemEnd = .none
+                queue.allowsExternalPlayback = false
+                looper = AVPlayerLooper(
+                    player: queue,
+                    templateItem: AVPlayerItem(asset: asset)
+                )
+                player = queue
+                if active { queue.play() }
+            }
+            .onChange(of: active) { value in
+                if value {
+                    player?.play()
+                } else {
+                    player?.pause()
+                }
+            }
+            .onDisappear {
+                player?.pause()
+            }
     }
 }
 
@@ -1536,6 +1578,7 @@ struct MomentsView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.scenePhase) private var scenePhase
 
     var target: User? = nil
 
@@ -1572,6 +1615,9 @@ struct MomentsView: View {
     @State private var coverLockPull: CGFloat = 0
     @State private var coverOverride = ""
     @State private var coverPreview: UIImage?
+    @State private var coverVideoURL: URL?
+    @State private var coverVideoOverride = ""
+    @State private var coverVideoProgress = 0.0
 
     @State private var coverPullBox = MomentCoverPullBox()
     @State private var composerPick = false
@@ -1598,6 +1644,7 @@ struct MomentsView: View {
     @State private var showLikes = false
 
     @State private var actionMoment: Moment?
+    @State private var editingVisibilityMoment: Moment?
     @State private var pendingDeleteMoment: Moment?
 
     @State private var viewerPaths: [String] = []
@@ -1663,6 +1710,27 @@ struct MomentsView: View {
 
     private var coverOverrideKey: String {
         "chris.momentCover.override." + (app.me?.id ?? "")
+    }
+
+    private var coverVideoOverrideKey: String {
+        "chris.momentCoverVideo.override." + (app.me?.id ?? "")
+    }
+
+    private var coverVideo: String {
+        if coverEditable, !coverVideoOverride.isEmpty { return coverVideoOverride }
+        return owner?.momentCoverVideo ?? ""
+    }
+
+    private var coverVideoAsset: AVURLAsset? {
+        if let coverVideoURL, FileManager.default.fileExists(atPath: coverVideoURL.path) {
+            return AVURLAsset(url: coverVideoURL)
+        }
+        let value = coverVideo.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty else { return nil }
+        if FileManager.default.fileExists(atPath: value) {
+            return AVURLAsset(url: URL(fileURLWithPath: value))
+        }
+        return API.shared.streamingAsset(value)
     }
 
     private var signature: String? {
@@ -1828,6 +1896,13 @@ struct MomentsView: View {
                coverOverride != (owner?.momentCover ?? "") {
                 clearCoverOverride()
             }
+            let video = UserDefaults.standard.string(
+                forKey: coverVideoOverrideKey
+            ) ?? ""
+            coverVideoOverride = video
+            if !video.isEmpty, FileManager.default.fileExists(atPath: video) {
+                coverVideoURL = URL(fileURLWithPath: video)
+            }
         }
         .onDisappear {
             momentPrefetchTask?.cancel()
@@ -1841,6 +1916,15 @@ struct MomentsView: View {
                   !coverOverride.hasPrefix("local-") else { return }
             if coverOverride != (remote ?? "") {
                 clearCoverOverride()
+            }
+        }
+        .onChange(of: owner?.momentCoverVideo) { remote in
+            guard coverEditable, coverVideoURL == nil,
+                  !coverVideoOverride.isEmpty,
+                  !FileManager.default.fileExists(atPath: coverVideoOverride)
+            else { return }
+            if coverVideoOverride != (remote ?? "") {
+                clearCoverVideoOverride()
             }
         }
         .task {
@@ -1893,18 +1977,37 @@ struct MomentsView: View {
                             tint: C.green
                         ),
                         BottomChoiceItem(
+                            id: "video",
+                            title: Tr("从相册选视频"),
+                            detail: Tr("原视频本机直接播放，后台上传"),
+                            symbol: "play.rectangle.fill",
+                            tint: Color(hex: 0x4DAAFF)
+                        ),
+                        BottomChoiceItem(
                             id: "camera",
                             title: Tr("拍一张"),
                             detail: Tr("打开相机拍摄封面"),
                             symbol: "camera.fill",
                             tint: C.link
+                        ),
+                        BottomChoiceItem(
+                            id: "videoCamera",
+                            title: Tr("拍视频封面"),
+                            detail: Tr("原视频本机直出"),
+                            symbol: "video.fill",
+                            tint: Color(hex: 0x5ED2E8)
                         )
                     ]
                 ) { selected in
-                    queueCoverSheet(selected == "photo" ? .photo : .camera)
+                    switch selected {
+                    case "photo": queueCoverSheet(.photo)
+                    case "video": queueCoverSheet(.video)
+                    case "videoCamera": queueCoverSheet(.videoCamera)
+                    default: queueCoverSheet(.camera)
+                    }
                 }
                 .presentationDetents([
-                    .height(BottomChoiceSheet.preferredHeight(itemCount: 2))
+                    .height(BottomChoiceSheet.preferredHeight(itemCount: 4))
                 ])
                 .presentationDragIndicator(.hidden)
 
@@ -1921,6 +2024,20 @@ struct MomentsView: View {
                 }
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
+
+            case .video:
+                MomentPicker(limit: 1) { result in
+                    if case .video(let url) = result {
+                        selectCoverVideo(url)
+                    }
+                }
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+
+            case .videoCamera:
+                CameraVideoPicker { url in
+                    selectCoverVideo(url)
+                }
 
             case .crop(let img):
                 CoverAdjustSheet(image: img,
@@ -1958,6 +2075,10 @@ struct MomentsView: View {
                     commentsSheet = m
                 }
                 if mineOnly {
+                    Button(Tr("可见范围")) {
+                        editingVisibilityMoment = m
+                        actionMoment = nil
+                    }
                     Button(m.pinned == true ? Tr("取消置顶") : Tr("置顶")) {
                         togglePin(m)
                     }
@@ -1968,6 +2089,12 @@ struct MomentsView: View {
                 }
             }
             Button(Tr("取消"), role: .cancel) { actionMoment = nil }
+        }
+        .sheet(item: $editingVisibilityMoment) { moment in
+            MomentVisibilitySheet(moment: moment) {
+                Task { await reload() }
+            }
+            .environmentObject(app)
         }
         .overlay {
             if let moment = pendingDeleteMoment {
@@ -2010,7 +2137,15 @@ struct MomentsView: View {
     private func coverView(_ extra: CGFloat) -> some View {
         let visualHeight = L.coverH + extra
         return ZStack(alignment: .top) {
-            if let coverPreview {
+            if let coverAsset = coverVideoAsset {
+                MomentCoverVideoView(
+                    asset: coverAsset,
+                    active: scenePhase == .active && !solid
+                )
+                .frame(width: max(1, L.width), height: visualHeight)
+                .clipped()
+                .id("cover-video-\(coverVideo)-\(coverVideoURL?.path ?? "")")
+            } else if let coverPreview {
                 Image(uiImage: coverPreview)
                     .resizable()
                     .scaledToFill()
@@ -3619,6 +3754,9 @@ struct MomentsView: View {
     }
 
     private func changeCover(_ image: UIImage) {
+        coverVideoURL = nil
+        coverVideoOverride = ""
+        clearCoverVideoOverride()
         // Publish the in-memory pixels before any disk or network work so the
         // cover changes in the same touch frame.
         coverPreview = image
@@ -3641,7 +3779,10 @@ struct MomentsView: View {
                 app.me = me
             }
             do {
-                if let updated = try await API.shared.updateMeChecked(["momentCover": url]) {
+                if let updated = try await API.shared.updateMeChecked([
+                    "momentCover": url,
+                    "momentCoverVideo": ""
+                ]) {
                     app.applyMyProfileUser(updated)
                     clearCoverOverride()
                 } else {
@@ -3656,6 +3797,65 @@ struct MomentsView: View {
             }
             uploading = false
         }
+    }
+
+    private func selectCoverVideo(_ url: URL) {
+        coverSheet = nil
+        coverPreview = nil
+        coverVideoURL = url
+        coverVideoOverride = url.path
+        setCoverVideoOverride(url.path)
+        coverVideoProgress = 0.01
+        if var me = app.me {
+            me.momentCoverVideo = url.path
+            app.me = me
+        }
+        Task {
+            let remote = await MediaTool.upload(
+                url,
+                onProgress: { value in
+                    DispatchQueue.main.async {
+                        coverVideoProgress = max(0.01, min(0.99, value))
+                    }
+                },
+                skipServerTranscode: true
+            )
+            guard let remote, !remote.isEmpty else {
+                coverVideoProgress = 0
+                app.show(Tr("视频封面上传失败，本机仍可播放"))
+                return
+            }
+            coverVideoOverride = remote
+            setCoverVideoOverride(remote)
+            if var me = app.me {
+                me.momentCoverVideo = remote
+                app.me = me
+            }
+            if let updated = try? await API.shared.updateMeChecked([
+                "momentCoverVideo": remote
+            ]) {
+                app.applyMyProfileUser(updated)
+            } else {
+                app.applyMyProfileFields(["momentCoverVideo": remote])
+            }
+            coverVideoProgress = 0
+
+            if let frame = await MediaTool.firstFrame(url),
+               let cover = try? await API.shared.uploadCover(image: frame) {
+                _ = try? await API.shared.updateMeChecked(["momentCover": cover])
+                app.applyMyProfileFields(["momentCover": cover])
+            }
+        }
+    }
+
+    private func setCoverVideoOverride(_ path: String) {
+        coverVideoOverride = path
+        UserDefaults.standard.set(path, forKey: coverVideoOverrideKey)
+    }
+
+    private func clearCoverVideoOverride() {
+        coverVideoOverride = ""
+        UserDefaults.standard.removeObject(forKey: coverVideoOverrideKey)
     }
 
     private func setCoverOverride(_ path: String) {
@@ -3734,6 +3934,140 @@ struct MomentGroup: Identifiable {
     var id: String
     var title: String
     var moments: [Moment]
+}
+
+private struct MomentVisibilitySheet: View {
+    let moment: Moment
+    let onSaved: () -> Void
+    @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var app: AppState
+    @State private var mode = "public"
+    @State private var selected: Set<String> = []
+    @State private var busy = false
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    choice("public", Tr("公开"), Tr("所有好友可见"),
+                           "globe.asia.australia.fill")
+                    choice("private", Tr("私密"), Tr("仅自己可见"),
+                           "lock.fill")
+                    choice("partial", Tr("部分可见"), Tr("只给选中的好友看"),
+                           "person.2.fill")
+                    choice("exclude", Tr("不给谁看"), Tr("选中的好友看不到"),
+                           "person.crop.circle.badge.xmark")
+                } header: {
+                    Text(Tr("谁可以看这条动态"))
+                }
+
+                if mode == "partial" || mode == "exclude" {
+                    Section {
+                        ForEach(app.contacts) { contact in
+                            Button {
+                                if selected.contains(contact.id) {
+                                    selected.remove(contact.id)
+                                } else {
+                                    selected.insert(contact.id)
+                                }
+                            } label: {
+                                HStack(spacing: 10) {
+                                    Avatar(path: contact.avatarPath, size: 32, radius: 7)
+                                    Text(contact.name)
+                                        .foregroundStyle(C.label)
+                                    Spacer(minLength: 0)
+                                    Image(systemName: selected.contains(contact.id)
+                                          ? "checkmark.circle.fill" : "circle")
+                                        .foregroundStyle(selected.contains(contact.id)
+                                                         ? C.green : C.subLabel)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    } header: {
+                        Text(mode == "partial" ? Tr("选择可见好友") : Tr("选择不可见好友"))
+                    }
+                }
+            }
+            .navigationTitle(Tr("可见范围"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(Tr("取消")) { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(busy ? Tr("保存中…") : Tr("保存")) {
+                        Task { await save() }
+                    }
+                    .disabled(busy)
+                }
+            }
+            .onAppear {
+                mode = moment.visibility ?? "public"
+                if mode == "partial" {
+                    selected = Set(moment.visibleTo ?? [])
+                } else if mode == "exclude" {
+                    selected = Set(moment.hiddenFrom ?? [])
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+    }
+
+    private func choice(_ value: String, _ title: String,
+                        _ detail: String, _ symbol: String) -> some View {
+        Button {
+            mode = value
+            if value == "public" || value == "private" {
+                selected = []
+            } else if value == "partial" {
+                selected = Set(moment.visibleTo ?? [])
+            } else {
+                selected = Set(moment.hiddenFrom ?? [])
+            }
+        } label: {
+            HStack(spacing: 11) {
+                Image(systemName: symbol)
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundStyle(mode == value ? C.green : C.subLabel)
+                    .frame(width: 28, height: 28)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .foregroundStyle(C.label)
+                    Text(detail)
+                        .font(pf(11.5))
+                        .foregroundStyle(C.subLabel)
+                }
+                Spacer(minLength: 0)
+                if mode == value {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(C.green)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func save() async {
+        busy = true
+        let visible = mode == "partial" ? Array(selected) : []
+        let hidden = mode == "exclude" ? Array(selected) : []
+        if let error = await API.shared.updateMomentVisibility(
+            id: moment.id,
+            visibility: mode,
+            visibleTo: visible,
+            hiddenFrom: hidden
+        ) {
+            app.show(error)
+        } else {
+            onSaved()
+            dismiss()
+        }
+        busy = false
+    }
 }
 
 struct MomentGroupPage: View {

@@ -2209,6 +2209,7 @@ final class AppState: ObservableObject {
         merged.remark = merged.remark ?? old.remark
         merged.relation = merged.relation ?? old.relation
         merged.momentCover = merged.momentCover ?? old.momentCover
+        merged.momentCoverVideo = merged.momentCoverVideo ?? old.momentCoverVideo
         let updated = applyLocalRemarksToContacts([merged]).first ?? merged
         contacts[index] = updated
         for i in chats.indices where (chats[i].type ?? "direct") == "direct"
@@ -2230,7 +2231,7 @@ final class AppState: ObservableObject {
         var changed = false
         for key in ["nickname", "bio", "region", "gender", "birthday",
                     "patText", "phone", "username", "avatar", "momentCover",
-                    "chatBackground"] {
+                    "momentCoverVideo", "chatBackground"] {
             if let value = fields[key] as? String {
                 localProfileOverrides[key] = (value, now)
             }
@@ -2275,6 +2276,10 @@ final class AppState: ObservableObject {
             me.momentCover = value
             changed = true
         }
+        if let value = text("momentCoverVideo"), me.momentCoverVideo != value {
+            me.momentCoverVideo = value
+            changed = true
+        }
         if let value = text("chatBackground"), me.chatBackground != value {
             me.chatBackground = value
             changed = true
@@ -2309,6 +2314,7 @@ final class AppState: ObservableObject {
         merged.username = user.username ?? merged.username
         merged.avatar = user.avatar ?? merged.avatar
         merged.momentCover = user.momentCover ?? merged.momentCover
+        merged.momentCoverVideo = user.momentCoverVideo ?? merged.momentCoverVideo
         merged.chatBackground = user.chatBackground ?? merged.chatBackground
         me = merged
         rememberLastUser()
@@ -2351,6 +2357,7 @@ final class AppState: ObservableObject {
         merge("username", current: user.username) { out.username = $0 }
         merge("avatar", current: user.avatar) { out.avatar = $0 }
         merge("momentCover", current: user.momentCover) { out.momentCover = $0 }
+        merge("momentCoverVideo", current: user.momentCoverVideo) { out.momentCoverVideo = $0 }
         merge("chatBackground", current: user.chatBackground) { out.chatBackground = $0 }
         return out
     }
@@ -2792,6 +2799,7 @@ final class AppState: ObservableObject {
 struct CHRISApp: App {
     @StateObject private var app = AppState()
     @StateObject private var externalFiles = ExternalFileInbox.shared
+    @StateObject private var launchCover = LaunchCoverStore.shared
 
     @UIApplicationDelegateAdaptor(PushCenter.self) private var push
 
@@ -2823,6 +2831,12 @@ struct CHRISApp: App {
                             .environmentObject(app)
                             .environmentObject(externalFiles)
                     }
+
+                if launchCover.visible, !launchCover.image.isEmpty {
+                    LaunchCoverOverlay(path: launchCover.image)
+                        .transition(.opacity)
+                        .zIndex(30)
+                }
 
                 Color.clear
                     .frame(width: 0, height: 0)
@@ -2863,6 +2877,7 @@ struct CHRISApp: App {
                         .zIndex(20)
                 }
             }
+            .onAppear { launchCover.start() }
         }
         .commands {
             CommandMenu(Tr("导航")) {

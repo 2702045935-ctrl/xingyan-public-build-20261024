@@ -5,6 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 VIEW = (ROOT / "Sources" / "NearbyPageView.swift").read_text(encoding="utf-8")
 API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
+LOOK = (ROOT / "Sources" / "LookView.swift").read_text(encoding="utf-8")
 SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
@@ -59,6 +60,18 @@ require(
     and "lat: Number(rec.lat)" in SERVER
     and "jitterSeed" in SERVER,
     "the server must aggregate physical shards, calculate bearing and avoid leaking exact peer coordinates",
+)
+require(
+    "@StateObject private var locator = NearbyLocator()" in LOOK
+    and "API.shared.nearbyReport(" in LOOK
+    and "API.shared.nearbyClear()" in LOOK
+    and "nearbyReady: Bool?" in LOOK
+    and "nearbySnapshotAcrossShards()" in SERVER
+    and "nearbyAuthors.has(String(v.authorId || ''))" in SERVER
+    and "nearbyAuthors.has(String(m.authorId || ''))" in SERVER
+    and "nearbyReady: nearbyReady" in SERVER
+    and "(u.gender || '') !== gender" in SERVER,
+    "look-around must report live location, reject non-nearby authors and never guess unknown gender",
 )
 require(
     "python3 tools/verify-nearby-real.py" in WORKFLOW,
