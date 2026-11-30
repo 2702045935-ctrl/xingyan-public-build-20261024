@@ -90,7 +90,7 @@ where Item.ID: Hashable {
         table.separatorStyle = .none
         table.rowHeight = NativeChatRowMetrics.rowHeight
         table.estimatedRowHeight = 0
-        table.alwaysBounceVertical = true
+        table.alwaysBounceVertical = false
         table.alwaysBounceHorizontal = false
         table.showsVerticalScrollIndicator = false
         table.contentInsetAdjustmentBehavior = .never
@@ -615,6 +615,7 @@ where Item.ID: Hashable {
         }
 
         func scrollViewDidScroll(_ scrollView: UIScrollView) {
+            updateBouncePolicy(for: scrollView)
             let y = scrollView.contentOffset.y
             let topState: CGFloat = y > 8 ? 1 : 0
             if topState != lastReportedTopState {
@@ -671,6 +672,7 @@ where Item.ID: Hashable {
         }
 
         func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
+            updateBouncePolicy(for: scrollView)
             lastReportedTopState = scrollView.contentOffset.y > 8 ? 1 : 0
             // A no-op end request can leave this latch set when the caller is
             // processing a stale SwiftUI snapshot. Every new physical gesture
@@ -695,6 +697,23 @@ where Item.ID: Hashable {
             endRequestInFlight = false
             startRequestInFlight = false
             flushPendingItems()
+        }
+
+        private func updateBouncePolicy(for scrollView: UIScrollView) {
+            let scrollRange = max(
+                0,
+                scrollView.contentSize.height
+                    + scrollView.adjustedContentInset.top
+                    + scrollView.adjustedContentInset.bottom
+                    - scrollView.bounds.height
+            )
+            let hasFullSecondScreen = scrollRange >= scrollView.bounds.height
+            if scrollView.alwaysBounceVertical != hasFullSecondScreen {
+                scrollView.alwaysBounceVertical = hasFullSecondScreen
+            }
+            if scrollView.bounces != hasFullSecondScreen {
+                scrollView.bounces = hasFullSecondScreen
+            }
         }
 
         func tableView(_ tableView: UITableView,

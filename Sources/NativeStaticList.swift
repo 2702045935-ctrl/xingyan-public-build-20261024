@@ -128,7 +128,7 @@ where Item.ID: Hashable {
         controller.overrideUserInterfaceStyle = interfaceStyle ?? .unspecified
         collection.overrideUserInterfaceStyle = interfaceStyle ?? .unspecified
         collection.backgroundColor = .clear
-        collection.alwaysBounceVertical = true
+        collection.alwaysBounceVertical = false
         collection.alwaysBounceHorizontal = false
         collection.isDirectionalLockEnabled = true
         collection.showsVerticalScrollIndicator = true
@@ -278,6 +278,7 @@ where Item.ID: Hashable {
                         if self.waitsForInitialBottom {
                             self.completeInitialBottom(scrollView)
                         }
+                        self.updateBouncePolicy(for: scrollView)
                         self.onSizeChange?()
                     }
                 }
@@ -638,6 +639,7 @@ where Item.ID: Hashable {
         }
 
         func scrollViewDidScroll(_ scrollView: UIScrollView) {
+            updateBouncePolicy(for: scrollView)
             let active = scrollView.isDragging
                 || scrollView.isTracking
                 || scrollView.isDecelerating
@@ -700,6 +702,23 @@ where Item.ID: Hashable {
             newerRequestInFlight = true
             DispatchQueue.main.async { [weak self] in
                 self?.onApproachingEnd?()
+            }
+        }
+
+        private func updateBouncePolicy(for scrollView: UIScrollView) {
+            let scrollRange = max(
+                0,
+                scrollView.contentSize.height
+                    + scrollView.adjustedContentInset.top
+                    + scrollView.adjustedContentInset.bottom
+                    - scrollView.bounds.height
+            )
+            let hasFullSecondScreen = scrollRange >= scrollView.bounds.height
+            if scrollView.alwaysBounceVertical != hasFullSecondScreen {
+                scrollView.alwaysBounceVertical = hasFullSecondScreen
+            }
+            if scrollView.bounces != hasFullSecondScreen {
+                scrollView.bounces = hasFullSecondScreen
             }
         }
 
