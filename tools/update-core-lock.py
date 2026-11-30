@@ -7,30 +7,45 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCK = ROOT / "core.lock.json"
+PROTECTED_LOCK = ROOT / "protected.lock.json"
+
+
+def verify_lock(lock: Path) -> None:
+    data = json.loads(lock.read_text(encoding="utf-8"))
+    changed = []
+    for item in data["files"]:
+        content = (ROOT / item["path"]).read_bytes()
+        content = content.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+        if (
+            len(content) != item["size"]
+            or hashlib.sha256(content).hexdigest() != item["sha256"]
+        ):
+            changed.append(item["path"])
+    if changed:
+        raise SystemExit(
+            f"{lock.name} changed: " + ", ".join(changed)
+        )
+    print(f"{lock.name}: passed")
 
 
 def main() -> None:
-    if sys.argv[1:] == ["--check"]:
-        data = json.loads(LOCK.read_text(encoding="utf-8"))
-        changed = []
-        for item in data["files"]:
-            content = (ROOT / item["path"]).read_bytes()
-            content = content.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
-            if (
-                len(content) != item["size"]
-                or hashlib.sha256(content).hexdigest() != item["sha256"]
-            ):
-                changed.append(item["path"])
-        if changed:
-            raise SystemExit("core lock changed: " + ", ".join(changed))
-        print("core lock: passed")
+    args = sys.argv[1:]
+    if args == ["--check"]:
+        verify_lock(LOCK)
+        verify_lock(PROTECTED_LOCK)
         return
 
-    requested = set(sys.argv[1:])
+    lock = PROTECTED_LOCK if args[:1] == ["--protected"] else LOCK
+    if lock == PROTECTED_LOCK:
+        args = args[1:]
+    requested = set(args)
     if not requested:
-        raise SystemExit("usage: update-core-lock.py <repo-relative-path> [...]")
+        raise SystemExit(
+            "usage: update-core-lock.py [--protected] "
+            "<repo-relative-path> [...]"
+        )
 
-    data = json.loads(LOCK.read_text(encoding="utf-8"))
+    data = json.loads(lock.read_text(encoding="utf-8"))
     found = set()
     for item in data["files"]:
         path = item["path"]
@@ -44,9 +59,11 @@ def main() -> None:
 
     missing = sorted(requested - found)
     if missing:
-        raise SystemExit("paths not present in core.lock.json: " + ", ".join(missing))
+        raise SystemExit(
+            f"paths not present in {lock.name}: " + ", ".join(missing)
+        )
 
-    LOCK.write_text(
+    lock.write_text(
         json.dumps(data, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
