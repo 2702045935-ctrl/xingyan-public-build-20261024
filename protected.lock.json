@@ -68,8 +68,8 @@
     },
     {
       "path": "Sources/DiscoverView.swift",
-      "size": 176601,
-      "sha256": "51d2225075b25e687a8066fc7b7c7d5ad02fb3ad0dfef03f9278cbccbacda082"
+      "size": 177735,
+      "sha256": "f8d526c63f896a8bb80791c8d4de86c54f0fdae702cbbe75ad7caf8d1ecdd834"
     },
     {
       "path": "Sources/MomentMediaLayout.swift",
@@ -93,8 +93,8 @@
     },
     {
       "path": "Sources/MusicPresenceStore.swift",
-      "size": 4023,
-      "sha256": "c7a0d86842d371b73be20ae024a088f1468f4973a5706441bb6a8a74a7972a72"
+      "size": 4194,
+      "sha256": "2b3499c44538069e0b7073cb558e4b00d897801812579efbe2d76f4600c7d570"
     },
     {
       "path": "Sources/NativeStaticList.swift",
