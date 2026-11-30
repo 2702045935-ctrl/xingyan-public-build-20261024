@@ -4084,10 +4084,9 @@ private struct FullPlayerAmbient: View {
                         .offset(x: drifting ? geo.size.width * 0.075 : -geo.size.width * 0.055,
                                  y: drifting ? -geo.size.height * 0.035 : geo.size.height * 0.055)
                         .blur(radius: 76, opaque: false)
-                        .saturation(scheme == .dark ? 1.52 : 1.55)
-                        .brightness(scheme == .dark ? 0.015 : 0.075)
-                        .opacity((scheme == .dark ? 0.64 : 0.68)
-                                 + Double(player.level) * 0.08)
+                        .saturation(scheme == .dark ? 1.52 : 1.58)
+                        .brightness(0.025)
+                        .opacity(0.66 + Double(player.level) * 0.08)
                         .id(ambientCover)
                         .transition(.opacity)
 
@@ -4098,11 +4097,13 @@ private struct FullPlayerAmbient: View {
                         .blur(radius: 110, opaque: false)
                         .saturation(1.46)
                         .blendMode(scheme == .dark ? .screen : .softLight)
-                        .opacity((scheme == .dark ? 0.24 : 0.32)
-                                 + Double(player.level) * 0.12)
+                        .opacity(0.28 + Double(player.level) * 0.12)
                         .id("detail-\(ambientCover)")
                         .transition(.opacity)
                 }
+
+                Color.black
+                    .opacity(scheme == .dark ? 0 : 0.06)
 
                 RadialGradient(
                     colors: [
@@ -4116,8 +4117,8 @@ private struct FullPlayerAmbient: View {
 
                 RadialGradient(
                     colors: [
-                        Color.white.opacity(scheme == .dark ? 0.04 : 0.52),
-                        Color.white.opacity(scheme == .dark ? 0.01 : 0.14),
+                        Color.white.opacity(scheme == .dark ? 0.04 : 0.16),
+                        Color.white.opacity(scheme == .dark ? 0.01 : 0.04),
                         Color.clear
                     ],
                     center: .bottomLeading,
@@ -4127,7 +4128,7 @@ private struct FullPlayerAmbient: View {
 
                 LinearGradient(
                     colors: [
-                        Color.white.opacity(scheme == .dark ? 0.06 : 0.34),
+                        Color.white.opacity(scheme == .dark ? 0.06 : 0.12),
                         Color.clear
                     ],
                     startPoint: .topLeading,
@@ -4138,11 +4139,11 @@ private struct FullPlayerAmbient: View {
                     stops: [
                         .init(color: Color(uiColor: .systemBackground).opacity(0.01), location: 0),
                         .init(color: Color(uiColor: .systemBackground)
-                            .opacity(scheme == .dark ? 0.08 : 0.10), location: 0.42),
+                            .opacity(0.08), location: 0.42),
                         .init(color: Color(uiColor: .systemBackground)
-                            .opacity(scheme == .dark ? 0.42 : 0.46), location: 0.78),
+                            .opacity(scheme == .dark ? 0.42 : 0.44), location: 0.78),
                         .init(color: Color(uiColor: .systemBackground)
-                            .opacity(scheme == .dark ? 0.76 : 0.60), location: 1)
+                            .opacity(scheme == .dark ? 0.76 : 0.72), location: 1)
                     ],
                     startPoint: .top,
                     endPoint: .bottom

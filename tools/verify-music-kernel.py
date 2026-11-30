@@ -138,6 +138,17 @@ require(
     and "MusicPrimaryTransportStyle()" in PLAYER,
     "the playlist and transport controls must share the full-player atmosphere",
 )
+ambient_start = PLAYER.index("private struct FullPlayerAmbient")
+ambient_end = PLAYER.index("private struct MusicPrimaryTransportStyle", ambient_start)
+ambient = PLAYER[ambient_start:ambient_end]
+require(
+    ".brightness(0.025)" in ambient
+    and ".opacity(0.66 + Double(player.level) * 0.08)" in ambient
+    and ".opacity(0.28 + Double(player.level) * 0.12)" in ambient
+    and ".opacity(scheme == .dark ? 0 : 0.06)" in ambient
+    and ".opacity(scheme == .dark ? 0.76 : 0.72), location: 1" in ambient,
+    "light and dark full-player ambience must keep the same visual intensity",
+)
 actions_start = PLAYER.index("private func playerAction(")
 actions_end = PLAYER.index("private func controlDock", actions_start)
 actions = PLAYER[actions_start:actions_end]
