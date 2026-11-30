@@ -11,8 +11,8 @@ private struct StarWorldRouteIconSurface: View {
             shape.fill(
                 LinearGradient(
                     colors: dark
-                        ? [tint.opacity(0.72), tint.opacity(0.38)]
-                        : [tint.opacity(0.96), tint.opacity(0.70)],
+                        ? [tint.opacity(0.88), tint.opacity(0.48), tint.opacity(0.28)]
+                        : [tint.opacity(0.98), tint.opacity(0.78), tint.opacity(0.62)],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
@@ -20,26 +20,51 @@ private struct StarWorldRouteIconSurface: View {
             shape.fill(
                 RadialGradient(
                     colors: [
-                        Color.white.opacity(dark ? 0.18 : 0.30),
-                        Color.white.opacity(0.035),
+                        Color.white.opacity(dark ? 0.26 : 0.40),
+                        Color.white.opacity(0.07),
                         Color.clear
                     ],
-                    center: .topLeading,
+                    center: UnitPoint(x: 0.24, y: 0.16),
                     startRadius: 0,
-                    endRadius: size * 0.82
+                    endRadius: size * 0.76
                 )
             )
             shape.fill(
                 LinearGradient(
                     colors: [
                         Color.clear,
-                        Color.black.opacity(dark ? 0.14 : 0.055)
+                        Color.black.opacity(dark ? 0.22 : 0.11)
                     ],
-                    startPoint: .center,
+                    startPoint: UnitPoint(x: 0.46, y: 0.40),
                     endPoint: .bottomTrailing
                 )
             )
+            shape.fill(
+                LinearGradient(
+                    stops: [
+                        .init(color: Color.white.opacity(dark ? 0.18 : 0.28),
+                              location: 0),
+                        .init(color: Color.white.opacity(0.025), location: 0.42),
+                        .init(color: Color.clear, location: 0.64)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            )
+            shape.stroke(
+                LinearGradient(
+                    colors: [
+                        Color.white.opacity(dark ? 0.38 : 0.55),
+                        Color.white.opacity(0.08),
+                        Color.black.opacity(dark ? 0.24 : 0.10)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ),
+                lineWidth: 0.7
+            )
         }
+        .clipShape(shape)
     }
 }
 
@@ -89,18 +114,23 @@ private struct StarWorldRouteIcon: View {
             }
 
             Image(systemName: symbol)
-                .font(.system(size: size * 0.52, weight: .semibold))
+                .font(.system(size: size * 0.54, weight: .semibold))
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(
-                    preview.isEmpty
-                        ? Color.white
-                        : (scheme == .dark ? Color.white : tint)
+                    LinearGradient(
+                        colors: preview.isEmpty
+                            ? [Color.white, Color.white.opacity(0.82)]
+                            : [Color.white, scheme == .dark
+                                ? Color.white.opacity(0.82)
+                                : tint.opacity(0.92)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
                 )
-                .shadow(
-                    color: Color.black.opacity(preview.isEmpty ? 0.20 : 0.10),
-                    radius: preview.isEmpty ? 1.2 : 0.8,
-                    y: 0.6
-                )
+                .shadow(color: .black.opacity(preview.isEmpty ? 0.28 : 0.16),
+                        radius: 1.15, y: 0.8)
+                .shadow(color: .white.opacity(preview.isEmpty ? 0.16 : 0.08),
+                        radius: 0.6, y: -0.35)
 
             if !preview.isEmpty {
                 RemoteImage(path: preview, mode: .fill, maxSide: 180)
@@ -111,19 +141,48 @@ private struct StarWorldRouteIcon: View {
                     .onAppear { updateDiskMotion() }
                     .onChange(of: spinning) { _ in updateDiskMotion() }
                     .onChange(of: surfaceMotionActive) { _ in updateDiskMotion() }
+
+                shape.fill(
+                    LinearGradient(
+                        stops: [
+                            .init(color: .white.opacity(0.24), location: 0),
+                            .init(color: .clear, location: 0.38),
+                            .init(color: .black.opacity(0.12), location: 1)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .allowsHitTesting(false)
             }
 
             if circular {
                 Circle()
                     .strokeBorder(
-                        Color.primary.opacity(scheme == .dark ? 0.18 : 0.08),
-                        lineWidth: 0.55
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(scheme == .dark ? 0.34 : 0.48),
+                                Color.white.opacity(0.06),
+                                Color.black.opacity(scheme == .dark ? 0.20 : 0.08)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 0.65
                     )
             } else {
                 RoundedRectangle(cornerRadius: size * 0.25, style: .continuous)
                     .strokeBorder(
-                        Color.primary.opacity(scheme == .dark ? 0.18 : 0.08),
-                        lineWidth: 0.55
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(scheme == .dark ? 0.34 : 0.48),
+                                Color.white.opacity(0.06),
+                                Color.black.opacity(scheme == .dark ? 0.20 : 0.08)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 0.65
                     )
             }
 
@@ -157,9 +216,9 @@ private struct StarWorldRouteIcon: View {
         }
         .frame(width: size, height: size)
         .shadow(
-            color: Color.black.opacity(scheme == .dark ? 0.24 : 0.07),
-            radius: preview.isEmpty ? 3 : 2,
-            y: 1.5
+            color: Color.black.opacity(scheme == .dark ? 0.32 : 0.11),
+            radius: preview.isEmpty ? 4 : 3,
+            y: 2
         )
         .accessibilityHidden(true)
     }

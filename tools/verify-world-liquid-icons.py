@@ -25,9 +25,25 @@ require(
     "world list icons must use static layered color surfaces by default",
 )
 require(
+    "center: UnitPoint(x: 0.24, y: 0.16)" in WORLD,
+    "icon surface must place one off-axis specular highlight",
+)
+require(
+    "shape.stroke(" in WORLD and ".clipShape(shape)" in WORLD,
+    "icon surface must carry an inner bevelled rim",
+)
+require(
+    ".shadow(color: .white.opacity(preview.isEmpty ? 0.16 : 0.08)" in WORLD,
+    "the glyph must keep a restrained top light edge",
+)
+require(
+    ".init(color: .white.opacity(0.24), location: 0)" in WORLD,
+    "preview artwork must receive an Apple-icon style glass sheen",
+)
+require(
     "RemoteImage(path: preview, mode: .fill, maxSide: 180)" in WORLD
     and "Image(systemName: symbol)\n"
-        "                .font(.system(size: size * 0.52" in WORLD
+        "                .font(.system(size: size * 0.54" in WORLD
     and WORLD.index("Image(systemName: symbol)") < WORLD.index("RemoteImage(path: preview")
     and "musicPlayer.current?.cover" in WORLD
     and "musicLibrary.recents.first?.cover" in WORLD
