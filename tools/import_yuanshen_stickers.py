@@ -20,54 +20,59 @@ Image.MAX_IMAGE_PIXELS = None
 
 PACKS = [
     {
+        "id": "gif-motion-all",
+        "name": "GIF 动图 · 全部",
+        "category": "gif-motion",
+        "sources": ["Doro表情包", "mygo表情包", "mygo表情包/更新1", ""],
+        "extensions": {".gif", ".webp"},
+        "animated_only": True,
+    },
+    {
         "id": "doro-daily",
-        "name": "Doro · 日常",
+        "name": "Doro · 静态",
         "category": "character-memes",
-        "source": "Doro表情包",
-        "recursive": True,
+        "sources": ["Doro表情包"],
+        "extensions": {".png", ".jpg", ".jpeg", ".webp"},
+        "static_only": True,
     },
     {
         "id": "mygo-daily",
         "name": "MyGO · 日常",
         "category": "character-memes",
-        "source": "mygo表情包",
-        "recursive": False,
+        "sources": ["mygo表情包"],
+        "extensions": {".png", ".jpg", ".jpeg", ".webp"},
+        "static_only": True,
     },
     {
         "id": "mygo-update-01",
         "name": "MyGO · 更新集",
         "category": "character-memes",
-        "source": "mygo表情包/更新1",
-        "recursive": True,
-    },
-    {
-        "id": "yuanshen-motion",
-        "name": "元神经典动图",
-        "category": "classic-memes",
-        "source": "",
-        "recursive": False,
-        "extensions": {".gif"},
+        "sources": ["mygo表情包/更新1"],
+        "extensions": {".png", ".jpg", ".jpeg", ".webp"},
+        "static_only": True,
     },
     {
         "id": "yuanshen-stills",
         "name": "元神经典图集",
         "category": "classic-memes",
-        "source": "",
-        "recursive": False,
+        "sources": [""],
         "extensions": {".png", ".jpg", ".jpeg", ".webp"},
+        "static_only": True,
     },
 ]
 
 
 def source_files(spec: dict) -> list[Path]:
-    source = SOURCE / spec["source"]
-    iterator = source.rglob("*") if spec["recursive"] else source.glob("*")
     extensions = spec.get("extensions", MEDIA_EXT)
-    return sorted(
-        path
-        for path in iterator
-        if path.is_file() and path.suffix.lower() in extensions
-    )
+    found: list[Path] = []
+    for relative in spec.get("sources", [spec.get("source", "")]):
+        source = SOURCE / relative
+        found.extend(
+            path
+            for path in source.glob("*")
+            if path.is_file() and path.suffix.lower() in extensions
+        )
+    return sorted(set(found))
 
 
 def normalized_frames(image: Image.Image) -> tuple[list[Image.Image], int]:
@@ -146,6 +151,10 @@ def import_pack(spec: dict) -> dict:
             with Image.open(source) as image:
                 frames = int(getattr(image, "n_frames", 1))
                 is_animated = frames > 1
+                if spec.get("animated_only") and not is_animated:
+                    continue
+                if spec.get("static_only") and is_animated:
+                    continue
                 output_ext = ".gif" if is_animated else (
                     ".jpg" if source.suffix.lower() in {".jpg", ".jpeg"}
                     and not _has_alpha(ImageOps.exif_transpose(image).convert("RGBA"))
@@ -205,9 +214,11 @@ def import_pack(spec: dict) -> dict:
         "categories": [
             {
                 "id": spec["category"],
-                "name": "角色表情"
-                if spec["category"] == "character-memes"
-                else "经典表情",
+                "name": {
+                    "gif-motion": "GIF 动图",
+                    "character-memes": "角色表情",
+                    "classic-memes": "经典表情",
+                }[spec["category"]],
             }
         ],
         "packs": [
@@ -232,9 +243,13 @@ def main() -> None:
     if not SOURCE.is_dir():
         raise SystemExit(f"source folder not found: {SOURCE}")
     OUTPUT.mkdir(parents=True, exist_ok=True)
+    stale = OUTPUT / "yuanshen-motion"
+    if stale.exists():
+        shutil.rmtree(stale)
 
     manifests = [import_pack(spec) for spec in PACKS]
     category_names = {
+        "gif-motion": "GIF 动图",
         "character-memes": "角色表情",
         "classic-memes": "经典表情",
     }

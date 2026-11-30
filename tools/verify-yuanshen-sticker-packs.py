@@ -10,6 +10,7 @@ CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 CATALOG_SWIFT = (ROOT / "Sources" / "StickerCatalog.swift").read_text(
     encoding="utf-8"
 )
+PANELS = (ROOT / "Sources" / "Panels.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -23,6 +24,10 @@ def require(condition: bool, message: str) -> None:
 payload = json.loads(CATALOG.read_text(encoding="utf-8"))
 packs = payload.get("packs") or []
 require(len(packs) == 5, "five curated public packs are required")
+require(
+    [pack["id"] for pack in packs].count("gif-motion-all") == 1,
+    "GIFs must be isolated in their own store pack",
+)
 require(
     not any((EMOJI / "s-letters-m").exists() for _ in [0]),
     "adult-only source pack must not be published",
@@ -53,7 +58,7 @@ for pack in packs:
         )
         all_files.append(target)
 
-require(len(all_files) == 473, "curated sticker inventory changed unexpectedly")
+require(len(all_files) == 471, "curated sticker inventory changed unexpectedly")
 require(
     len(aspects) >= 20 and len(dimensions) >= 40,
     "stickers must keep a meaningful range of native aspect ratios and sizes",
@@ -65,6 +70,31 @@ require(
     and "? ImageBubble.stickerSize(" in CHAT
     and "stickerLook ? .fit : .fill" in CHAT,
     "chat stickers must retain their own aspect-derived size",
+)
+for pack in packs:
+    manifest = json.loads(
+        (
+            EMOJI
+            / pack["dir"].removeprefix("/emoji/")
+            / "manifest.json"
+        ).read_text(encoding="utf-8")
+    )
+    animated_count = sum(1 for item in manifest["items"] if item["animated"])
+    if pack["id"] == "gif-motion-all":
+        require(
+            animated_count == len(manifest["items"])
+            and all(item["file"].endswith(".gif") for item in manifest["items"]),
+            "the GIF pack must contain only real animated GIF files",
+        )
+    else:
+        require(
+            animated_count == 0,
+            "static packs must not mix GIF animations into still-image packs",
+        )
+require(
+    'url.lowercased().hasSuffix(".gif")' in PANELS
+    and "AnimatedStickerView(image: image)" in PANELS,
+    "the app sticker renderer must use the native animated GIF view",
 )
 require(
     'Bundle.main.url(forResource: "packs"' in CATALOG_SWIFT

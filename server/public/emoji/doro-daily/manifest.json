@@ -1,513 +1,184 @@
 {
   "id": "doro-daily",
-  "name": "Doro · 日常",
+  "name": "Doro · 静态",
   "category": "character-memes",
-  "count": 72,
-  "icon": "emoji-033.gif",
+  "count": 25,
+  "icon": "emoji-003.jpg",
   "items": [
     {
-      "file": "emoji-001.gif",
-      "width": 304,
-      "height": 164,
-      "animated": true,
-      "source": "Doro表情包\\3B66EF1AB67FF5EB2FAA8F4715BB575E.gif"
-    },
-    {
-      "file": "emoji-002.gif",
-      "width": 231,
-      "height": 240,
-      "animated": true,
-      "source": "Doro表情包\\D316E12DDA8C5AA6E11100F773B241D5.gif"
-    },
-    {
-      "file": "emoji-003.gif",
-      "width": 360,
-      "height": 359,
-      "animated": true,
-      "source": "Doro表情包\\doro表情包GIF动图.gif"
-    },
-    {
-      "file": "emoji-004.jpg",
+      "file": "emoji-001.jpg",
       "width": 720,
       "height": 661,
       "animated": false,
       "source": "Doro表情包\\v2-000926e426498b616f04852f206d98d4_1440w.jpg"
     },
     {
-      "file": "emoji-005.jpg",
+      "file": "emoji-002.jpg",
       "width": 720,
       "height": 538,
       "animated": false,
       "source": "Doro表情包\\v2-027dd1320c462df1d0e8b14effe24acf_1440w.jpg"
     },
     {
-      "file": "emoji-006.gif",
-      "width": 300,
-      "height": 354,
-      "animated": true,
-      "source": "Doro表情包\\v2-056c94b5219fd5b3ca38218760b535ed_b.webp"
-    },
-    {
-      "file": "emoji-007.jpg",
+      "file": "emoji-003.jpg",
       "width": 720,
       "height": 720,
       "animated": false,
       "source": "Doro表情包\\v2-05b591577f341bf9f77b75eb59971ae8_1440w.jpg"
     },
     {
-      "file": "emoji-008.jpg",
+      "file": "emoji-004.jpg",
       "width": 720,
       "height": 720,
       "animated": false,
       "source": "Doro表情包\\v2-0d4334310fb087e91cb5456e69392fb9_1440w.jpg"
     },
     {
-      "file": "emoji-009.gif",
-      "width": 240,
-      "height": 240,
-      "animated": true,
-      "source": "Doro表情包\\v2-1542d4fb00765eb0b1fd267f7e6bbb05_b.webp"
-    },
-    {
-      "file": "emoji-010.gif",
-      "width": 144,
-      "height": 175,
-      "animated": true,
-      "source": "Doro表情包\\v2-156b4263494b5a9992a3079621ce7756_b.webp"
-    },
-    {
-      "file": "emoji-011.gif",
-      "width": 223,
-      "height": 223,
-      "animated": true,
-      "source": "Doro表情包\\v2-17211fd30d5980f63dafa2e3a172df9f_b.webp"
-    },
-    {
-      "file": "emoji-012.png",
+      "file": "emoji-005.png",
       "width": 155,
       "height": 155,
       "animated": false,
       "source": "Doro表情包\\v2-1796daac0ef770fd7b3ed1312042f23f_1440w.png"
     },
     {
-      "file": "emoji-013.gif",
-      "width": 236,
-      "height": 211,
-      "animated": true,
-      "source": "Doro表情包\\v2-1bd363a2423d66446e4e1f60b45d2c34_b.webp"
-    },
-    {
-      "file": "emoji-014.jpg",
+      "file": "emoji-006.jpg",
       "width": 720,
       "height": 716,
       "animated": false,
       "source": "Doro表情包\\v2-21790d80d02a6b7416b67e8d0e923ca1_1440w.jpg"
     },
     {
-      "file": "emoji-015.png",
+      "file": "emoji-007.png",
       "width": 155,
       "height": 156,
       "animated": false,
       "source": "Doro表情包\\v2-21f1625f4cb12c0ea7ad8baf0527cf0b_1440w.png"
     },
     {
-      "file": "emoji-016.jpg",
+      "file": "emoji-008.jpg",
       "width": 720,
       "height": 719,
       "animated": false,
       "source": "Doro表情包\\v2-28fd076c177d2dd8ff2018707b565c7c_1440w.jpg"
     },
     {
-      "file": "emoji-017.gif",
-      "width": 255,
-      "height": 195,
-      "animated": true,
-      "source": "Doro表情包\\v2-2ac5d2d9fa811a4406c38d78759ab690_b.webp"
-    },
-    {
-      "file": "emoji-018.gif",
-      "width": 360,
-      "height": 360,
-      "animated": true,
-      "source": "Doro表情包\\v2-3a616dee10ff2a30f34e171c1a8f1303_b.webp"
-    },
-    {
-      "file": "emoji-019.gif",
-      "width": 281,
-      "height": 177,
-      "animated": true,
-      "source": "Doro表情包\\v2-3ae07121371f9093fb4033b1609ea41e_b.webp"
-    },
-    {
-      "file": "emoji-020.gif",
-      "width": 320,
-      "height": 320,
-      "animated": true,
-      "source": "Doro表情包\\v2-3e47a2d818edc09c37f65cd97f5ff6ec_b.webp"
-    },
-    {
-      "file": "emoji-021.gif",
-      "width": 600,
-      "height": 600,
-      "animated": true,
-      "source": "Doro表情包\\v2-449512ed90f5ec7642b2e8060606263b_b.webp"
-    },
-    {
-      "file": "emoji-022.gif",
-      "width": 192,
-      "height": 240,
-      "animated": true,
-      "source": "Doro表情包\\v2-45abc54aec895ed3037f1af7d976d0cd_b.webp"
-    },
-    {
-      "file": "emoji-023.jpg",
+      "file": "emoji-009.jpg",
       "width": 720,
       "height": 713,
       "animated": false,
       "source": "Doro表情包\\v2-4835f907d91ba2c8cca6b880d7767d7d_1440w.jpg"
     },
     {
-      "file": "emoji-024.gif",
-      "width": 222,
-      "height": 224,
-      "animated": true,
-      "source": "Doro表情包\\v2-4ace95d9ede4818e6b8c389f03201db8_b.webp"
-    },
-    {
-      "file": "emoji-025.gif",
-      "width": 80,
-      "height": 80,
-      "animated": true,
-      "source": "Doro表情包\\v2-4e15bdd40c2f1fba164e353d6b266e4a_b.webp"
-    },
-    {
-      "file": "emoji-026.jpg",
+      "file": "emoji-010.jpg",
       "width": 720,
       "height": 716,
       "animated": false,
       "source": "Doro表情包\\v2-505d996a66fd021a422aabe67b47655b_1440w.jpg"
     },
     {
-      "file": "emoji-027.gif",
-      "width": 155,
-      "height": 155,
-      "animated": true,
-      "source": "Doro表情包\\v2-515d807870c8c4f2c72704a0e9b03656_b.webp"
-    },
-    {
-      "file": "emoji-028.jpg",
+      "file": "emoji-011.jpg",
       "width": 720,
       "height": 720,
       "animated": false,
       "source": "Doro表情包\\v2-5f8a11ec6301b62280f1e0e3c02275a6_1440w.jpg"
     },
     {
-      "file": "emoji-029.jpg",
+      "file": "emoji-012.jpg",
       "width": 649,
       "height": 720,
       "animated": false,
       "source": "Doro表情包\\v2-6082fee785fbaf204f981362abe6b9dc_1440w.jpg"
     },
     {
-      "file": "emoji-030.gif",
-      "width": 200,
-      "height": 200,
-      "animated": true,
-      "source": "Doro表情包\\v2-60dd82630ae9c803cfef3c94636efdc2_b.webp"
-    },
-    {
-      "file": "emoji-031.gif",
-      "width": 240,
-      "height": 324,
-      "animated": true,
-      "source": "Doro表情包\\v2-6a65cb5de26c63bb7441876778449398_b.webp"
-    },
-    {
-      "file": "emoji-032.gif",
-      "width": 211,
-      "height": 236,
-      "animated": true,
-      "source": "Doro表情包\\v2-6f4f0aa577aeee5057ea0b0e9e3c1ecb_b.webp"
-    },
-    {
-      "file": "emoji-033.gif",
-      "width": 640,
-      "height": 640,
-      "animated": true,
-      "source": "Doro表情包\\v2-75742066ca32a56ac0eb07b5df022dba_b.gif"
-    },
-    {
-      "file": "emoji-034.gif",
-      "width": 155,
-      "height": 155,
-      "animated": true,
-      "source": "Doro表情包\\v2-760287ca1a9f57ff65528325ff2af8c9_b.webp"
-    },
-    {
-      "file": "emoji-035.gif",
-      "width": 128,
-      "height": 128,
-      "animated": true,
-      "source": "Doro表情包\\v2-7e22ed3087cdc95a563c6d0d78954d8f_b.webp"
-    },
-    {
-      "file": "emoji-036.gif",
-      "width": 335,
-      "height": 335,
-      "animated": true,
-      "source": "Doro表情包\\v2-82b09a2b34e2e4deb4ba093a0ff94e09_b.webp"
-    },
-    {
-      "file": "emoji-037.jpg",
+      "file": "emoji-013.jpg",
       "width": 720,
       "height": 715,
       "animated": false,
       "source": "Doro表情包\\v2-86a7b9e4eea3d5d5ef0b2af1c437c101_1440w.jpg"
     },
     {
-      "file": "emoji-038.gif",
-      "width": 300,
-      "height": 330,
-      "animated": true,
-      "source": "Doro表情包\\v2-89672822fc9e54a8e8469325c9fdf2c5_b.webp"
-    },
-    {
-      "file": "emoji-039.gif",
-      "width": 600,
-      "height": 573,
-      "animated": true,
-      "source": "Doro表情包\\v2-8a630e833c1afa53adf2ede66e4093ec_b.webp"
-    },
-    {
-      "file": "emoji-040.gif",
-      "width": 400,
-      "height": 400,
-      "animated": true,
-      "source": "Doro表情包\\v2-9aad831b72464e2507c9eef44813a535_b.webp"
-    },
-    {
-      "file": "emoji-041.gif",
-      "width": 200,
-      "height": 200,
-      "animated": true,
-      "source": "Doro表情包\\v2-9c6e6a810bacc8e03634e9eb3b7dcc5c_b.webp"
-    },
-    {
-      "file": "emoji-042.gif",
-      "width": 480,
-      "height": 480,
-      "animated": true,
-      "source": "Doro表情包\\v2-9c7e1247b8f290927c92ee283c909abd_b.webp"
-    },
-    {
-      "file": "emoji-043.jpg",
+      "file": "emoji-014.jpg",
       "width": 720,
       "height": 720,
       "animated": false,
       "source": "Doro表情包\\v2-a03008233a91355cce305197742437fa_1440w.jpg"
     },
     {
-      "file": "emoji-044.gif",
-      "width": 452,
-      "height": 452,
-      "animated": true,
-      "source": "Doro表情包\\v2-a0ca7da12ffb98af0607f32f69152e9b_b.webp"
-    },
-    {
-      "file": "emoji-045.jpg",
+      "file": "emoji-015.jpg",
       "width": 720,
       "height": 605,
       "animated": false,
       "source": "Doro表情包\\v2-a3e5c1ebb00dce7a3b0acf7366303b00_1440w.jpg"
     },
     {
-      "file": "emoji-046.jpg",
+      "file": "emoji-016.jpg",
       "width": 720,
       "height": 641,
       "animated": false,
       "source": "Doro表情包\\v2-ab444a277892c19b0913f87ec2f5c1d7_1440w.jpg"
     },
     {
-      "file": "emoji-047.jpg",
+      "file": "emoji-017.jpg",
       "width": 720,
       "height": 712,
       "animated": false,
       "source": "Doro表情包\\v2-aeecb3f1b030b94e4ac226c0f9aa6ee8_1440w.jpg"
     },
     {
-      "file": "emoji-048.gif",
-      "width": 172,
-      "height": 176,
-      "animated": true,
-      "source": "Doro表情包\\v2-b04e7bff9240cca904d1b0606d94a5b7_b.webp"
-    },
-    {
-      "file": "emoji-049.jpg",
+      "file": "emoji-018.jpg",
       "width": 720,
       "height": 709,
       "animated": false,
       "source": "Doro表情包\\v2-b1d70762e3563ef63d4b80a65526cda3_1440w.jpg"
     },
     {
-      "file": "emoji-050.gif",
-      "width": 186,
-      "height": 268,
-      "animated": true,
-      "source": "Doro表情包\\v2-ba8d7df7d5619ae1e39296c762f4d747_b.webp"
-    },
-    {
-      "file": "emoji-051.jpg",
+      "file": "emoji-019.jpg",
       "width": 720,
       "height": 719,
       "animated": false,
       "source": "Doro表情包\\v2-bb36a6cc0f8c71a72047d5636a6294fd_1440w.jpg"
     },
     {
-      "file": "emoji-052.gif",
-      "width": 240,
-      "height": 240,
-      "animated": true,
-      "source": "Doro表情包\\v2-be527fdf0b58a9e4b259f64243c650ad_b.webp"
-    },
-    {
-      "file": "emoji-053.gif",
-      "width": 240,
-      "height": 240,
-      "animated": true,
-      "source": "Doro表情包\\v2-c179bb6d3936155ed3472f46d9ba3e1b_b.webp"
-    },
-    {
-      "file": "emoji-054.gif",
-      "width": 370,
-      "height": 300,
-      "animated": true,
-      "source": "Doro表情包\\v2-c2cde29d4f9c66965df83334acf64634_b.webp"
-    },
-    {
-      "file": "emoji-055.gif",
-      "width": 128,
-      "height": 128,
-      "animated": true,
-      "source": "Doro表情包\\v2-c2d948b9cb73668ed917ebe57a0a6c7a_b.webp"
-    },
-    {
-      "file": "emoji-056.gif",
-      "width": 222,
-      "height": 265,
-      "animated": true,
-      "source": "Doro表情包\\v2-c6817372b6f4b9d1ffd6d0f3797e7866_b.webp"
-    },
-    {
-      "file": "emoji-057.gif",
-      "width": 280,
-      "height": 280,
-      "animated": true,
-      "source": "Doro表情包\\v2-cbfb98c59a9b8d8e639a858398ffea92_b.webp"
-    },
-    {
-      "file": "emoji-058.gif",
-      "width": 408,
-      "height": 408,
-      "animated": true,
-      "source": "Doro表情包\\v2-cd465501241d95b1a66a40dac36b4fda_b.webp"
-    },
-    {
-      "file": "emoji-059.jpg",
+      "file": "emoji-020.jpg",
       "width": 720,
       "height": 631,
       "animated": false,
       "source": "Doro表情包\\v2-cecd92a0a82b3f31360f44d7969bb5d6_1440w.jpg"
     },
     {
-      "file": "emoji-060.gif",
-      "width": 278,
-      "height": 240,
-      "animated": true,
-      "source": "Doro表情包\\v2-d75422a827e91328193f375d8580fc32_b.webp"
-    },
-    {
-      "file": "emoji-061.jpg",
+      "file": "emoji-021.jpg",
       "width": 720,
       "height": 638,
       "animated": false,
       "source": "Doro表情包\\v2-dd031165d9dbfae86098d662446d4a19_1440w.jpg"
     },
     {
-      "file": "emoji-062.gif",
-      "width": 155,
-      "height": 153,
-      "animated": true,
-      "source": "Doro表情包\\v2-dee788f96ffa16ad7f9dfbe201f93d42_b.webp"
-    },
-    {
-      "file": "emoji-063.jpg",
+      "file": "emoji-022.jpg",
       "width": 688,
       "height": 720,
       "animated": false,
       "source": "Doro表情包\\v2-dfe786df6b72b177a903db02a70feb38_1440w.jpg"
     },
     {
-      "file": "emoji-064.gif",
-      "width": 600,
-      "height": 395,
-      "animated": true,
-      "source": "Doro表情包\\v2-e0be12618002dee3dc4f330a99b65bb3_b.webp"
-    },
-    {
-      "file": "emoji-065.gif",
-      "width": 200,
-      "height": 200,
-      "animated": true,
-      "source": "Doro表情包\\v2-e305726c35bedaed2c2fdf619724653f_b.webp"
-    },
-    {
-      "file": "emoji-066.gif",
-      "width": 600,
-      "height": 476,
-      "animated": true,
-      "source": "Doro表情包\\v2-e428c9f9af3413e4e6f2ce111e986641_b.webp"
-    },
-    {
-      "file": "emoji-067.jpg",
+      "file": "emoji-023.jpg",
       "width": 720,
       "height": 717,
       "animated": false,
       "source": "Doro表情包\\v2-e5bbc992a2f051c385b6422d2f2d3e98_1440w.jpg"
     },
     {
-      "file": "emoji-068.png",
+      "file": "emoji-024.png",
       "width": 155,
       "height": 145,
       "animated": false,
       "source": "Doro表情包\\v2-e7f3c75f786253f8bbc6253ff2eadbdf_1440w.png"
     },
     {
-      "file": "emoji-069.gif",
-      "width": 155,
-      "height": 121,
-      "animated": true,
-      "source": "Doro表情包\\v2-ee912e400897a1288adf11cfc02cc25e_b.webp"
-    },
-    {
-      "file": "emoji-070.gif",
-      "width": 223,
-      "height": 223,
-      "animated": true,
-      "source": "Doro表情包\\v2-f7e7422a95aee96f31fb39a5b4c8813c_b.webp"
-    },
-    {
-      "file": "emoji-071.png",
+      "file": "emoji-025.png",
       "width": 155,
       "height": 123,
       "animated": false,
       "source": "Doro表情包\\v2-fa7a4afa369b36900e70b058ac283db9_1440w.png"
-    },
-    {
-      "file": "emoji-072.gif",
-      "width": 240,
-      "height": 240,
-      "animated": true,
-      "source": "Doro表情包\\v2-fb4a8ff9f0974e6c35d3c8c1e3fd1103_b.webp"
     }
   ]
 }

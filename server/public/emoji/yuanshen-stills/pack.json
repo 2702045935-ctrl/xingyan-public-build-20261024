@@ -11,11 +11,11 @@
       "name": "元神经典图集",
       "category": "classic-memes",
       "dir": "/emoji/yuanshen-stills",
-      "icon": "/emoji/yuanshen-stills/emoji-003.gif",
+      "icon": "/emoji/yuanshen-stills/emoji-002.png",
       "files": [
         "emoji-001.jpg",
         "emoji-002.png",
-        "emoji-003.gif",
+        "emoji-003.jpg",
         "emoji-004.jpg",
         "emoji-005.jpg",
         "emoji-006.jpg",
@@ -34,8 +34,8 @@
         "emoji-019.jpg",
         "emoji-020.jpg",
         "emoji-021.jpg",
-        "emoji-022.jpg",
-        "emoji-023.png",
+        "emoji-022.png",
+        "emoji-023.jpg",
         "emoji-024.jpg",
         "emoji-025.jpg",
         "emoji-026.jpg",
@@ -57,9 +57,9 @@
         "emoji-042.jpg",
         "emoji-043.jpg",
         "emoji-044.jpg",
-        "emoji-045.jpg",
+        "emoji-045.png",
         "emoji-046.png",
-        "emoji-047.png",
+        "emoji-047.jpg",
         "emoji-048.jpg",
         "emoji-049.jpg",
         "emoji-050.jpg",
@@ -79,8 +79,7 @@
         "emoji-064.jpg",
         "emoji-065.jpg",
         "emoji-066.jpg",
-        "emoji-067.jpg",
-        "emoji-068.jpg"
+        "emoji-067.jpg"
       ]
     }
   ]
