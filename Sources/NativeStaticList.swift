@@ -62,6 +62,7 @@ where Item.ID: Hashable {
     let onScrollViewReady: ((UIScrollView) -> Void)?
     let onScrollStateChange: ((Bool) -> Void)?
     let onScrollOffset: ((CGFloat) -> Void)?
+    let onApproachingStart: (() -> Void)?
     let onSizeChange: (() -> Void)?
     let initiallyPinnedToBottom: Bool
     let signature: (Item) -> String
@@ -75,6 +76,7 @@ where Item.ID: Hashable {
          onScrollViewReady: ((UIScrollView) -> Void)? = nil,
          onScrollStateChange: ((Bool) -> Void)? = nil,
          onScrollOffset: ((CGFloat) -> Void)? = nil,
+         onApproachingStart: (() -> Void)? = nil,
          onSizeChange: (() -> Void)? = nil,
          initiallyPinnedToBottom: Bool = false,
          signature: @escaping (Item) -> String,
@@ -87,6 +89,7 @@ where Item.ID: Hashable {
         self.onScrollViewReady = onScrollViewReady
         self.onScrollStateChange = onScrollStateChange
         self.onScrollOffset = onScrollOffset
+        self.onApproachingStart = onApproachingStart
         self.onSizeChange = onSizeChange
         self.initiallyPinnedToBottom = initiallyPinnedToBottom
         self.signature = signature
@@ -99,6 +102,7 @@ where Item.ID: Hashable {
                     onScrollViewReady: onScrollViewReady,
                     onScrollStateChange: onScrollStateChange,
                     onScrollOffset: onScrollOffset,
+                    onApproachingStart: onApproachingStart,
                     onSizeChange: onSizeChange,
                     initiallyPinnedToBottom: initiallyPinnedToBottom,
                     signature: signature,
@@ -134,6 +138,7 @@ where Item.ID: Hashable {
         collection.isPrefetchingEnabled = true
         collection.alpha = initiallyPinnedToBottom ? 0 : 1
         collection.delegate = context.coordinator
+        collection.prefetchDataSource = context.coordinator
 
         let registration = UICollectionView.CellRegistration<NativeStaticHostCell, Item.ID> {
             [weak coordinator = context.coordinator] cell, _, id in
@@ -177,6 +182,7 @@ where Item.ID: Hashable {
         context.coordinator.onScrollViewReady = onScrollViewReady
         context.coordinator.onScrollStateChange = onScrollStateChange
         context.coordinator.onScrollOffset = onScrollOffset
+        context.coordinator.onApproachingStart = onApproachingStart
         context.coordinator.onSizeChange = onSizeChange
         context.coordinator.prependDetector = prependDetector
         context.coordinator.attachController()
@@ -188,7 +194,8 @@ where Item.ID: Hashable {
         context.coordinator.apply(items, animated: false)
     }
 
-    final class Coordinator: NSObject, UICollectionViewDelegateFlowLayout {
+    final class Coordinator: NSObject, UICollectionViewDelegateFlowLayout,
+                             UICollectionViewDataSourcePrefetching {
         var lookup: [Item.ID: Item] = [:]
         var row: (Item) -> Row
         var signature: (Item) -> String
@@ -198,6 +205,7 @@ where Item.ID: Hashable {
         var onScrollViewReady: ((UIScrollView) -> Void)?
         var onScrollStateChange: ((Bool) -> Void)?
         var onScrollOffset: ((CGFloat) -> Void)?
+        var onApproachingStart: (() -> Void)?
         var onSizeChange: (() -> Void)?
         var initiallyPinnedToBottom: Bool
         var prependDetector: (([Item], [Item]) -> Bool)?
@@ -212,6 +220,7 @@ where Item.ID: Hashable {
         private var pendingOutgoingTailID: String?
         private var applyGeneration = 0
         private var sizeChangeScheduled = false
+        private var olderRequestInFlight = false
         fileprivate lazy var measurementHost: UIHostingController<AnyView> = {
             let host = UIHostingController(rootView: AnyView(Color.clear))
             host.view.backgroundColor = .clear
@@ -222,6 +231,7 @@ where Item.ID: Hashable {
              onScrollViewReady: ((UIScrollView) -> Void)?,
              onScrollStateChange: ((Bool) -> Void)?,
              onScrollOffset: ((CGFloat) -> Void)?,
+             onApproachingStart: (() -> Void)?,
              onSizeChange: (() -> Void)?,
              initiallyPinnedToBottom: Bool,
              signature: @escaping (Item) -> String,
@@ -231,6 +241,7 @@ where Item.ID: Hashable {
             self.onScrollViewReady = onScrollViewReady
             self.onScrollStateChange = onScrollStateChange
             self.onScrollOffset = onScrollOffset
+            self.onApproachingStart = onApproachingStart
             self.onSizeChange = onSizeChange
             self.initiallyPinnedToBottom = initiallyPinnedToBottom
             self.waitsForInitialBottom = initiallyPinnedToBottom
@@ -406,6 +417,7 @@ where Item.ID: Hashable {
             signatures = nextSignatures
             order = nextOrder
             pending = nil
+            olderRequestInFlight = false
             let addedIDs = nextOrder.filter { !knownOld.contains($0) }
             premeasure(widthChanged
                 ? nextOrder
@@ -567,6 +579,7 @@ where Item.ID: Hashable {
         func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
             ChatScrollHandle.shared.noteUserMotion()
             waitsForInitialBottom = false
+            olderRequestInFlight = false
             scrollView.alpha = 1
             publishScrollState(true)
         }
@@ -577,13 +590,47 @@ where Item.ID: Hashable {
         }
 
         func scrollViewDidScroll(_ scrollView: UIScrollView) {
-            if scrollView.isDragging || scrollView.isTracking || scrollView.isDecelerating {
+            let active = scrollView.isDragging
+                || scrollView.isTracking
+                || scrollView.isDecelerating
+            if active {
                 ChatScrollHandle.shared.noteUserMotion()
             }
             onScrollOffset?(scrollView.contentOffset.y)
-            publishScrollState(
-                scrollView.isDragging || scrollView.isTracking || scrollView.isDecelerating
-            )
+            if active {
+                let top = scrollView.contentOffset.y
+                    + scrollView.adjustedContentInset.top
+                if top < max(2_400, scrollView.bounds.height * 4) {
+                    requestOlderPage()
+                }
+            }
+            publishScrollState(active)
+        }
+
+        func collectionView(_ collectionView: UICollectionView,
+                            prefetchItemsAt indexPaths: [IndexPath]) {
+            guard let first = indexPaths.map(\.item).min(),
+                  first <= 40 else { return }
+            requestOlderPage()
+        }
+
+        func collectionView(_ collectionView: UICollectionView,
+                            cancelPrefetchingForItemsAt indexPaths: [IndexPath]) {}
+
+        func collectionView(_ collectionView: UICollectionView,
+                            willDisplay cell: UICollectionViewCell,
+                            forItemAt indexPath: IndexPath) {
+            if indexPath.item <= 24 {
+                requestOlderPage()
+            }
+        }
+
+        private func requestOlderPage() {
+            guard !olderRequestInFlight else { return }
+            olderRequestInFlight = true
+            DispatchQueue.main.async { [weak self] in
+                self?.onApproachingStart?()
+            }
         }
 
         private func premeasure(_ ids: [Item.ID]) {

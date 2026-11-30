@@ -3005,11 +3005,7 @@ struct ChatDetailView: View {
                     frameCaptureTick &+= 1
                 }
             },
-            onScrollOffset: { y in
-                if y < 4200 {
-                    autoLoadOlder()
-                }
-            },
+            onApproachingStart: { autoLoadOlder() },
             onSizeChange: {
                 let compensated = ChatScrollHandle.shared.compensatePendingPrepend()
                 if initialOpenSettling {

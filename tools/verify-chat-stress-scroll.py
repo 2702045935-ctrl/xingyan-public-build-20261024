@@ -25,8 +25,11 @@ require(
     "prepending must reuse unchanged row signatures and remeasure only the boundary",
 )
 require(
-    "if y < 4200" in CHAT,
-    "B2611191645 group history must use the fixed prefetch trigger",
+    "onApproachingStart: { autoLoadOlder() }" in CHAT
+    and "prefetchItemsAt indexPaths" in LIST
+    and "top < max(2_400, scrollView.bounds.height * 4)" in LIST
+    and "indexPath.item <= 24" in LIST,
+    "group history must use the native approaching-start trigger",
 )
 require(
     "private let chatHistoryPageSize = 20" in CHAT
