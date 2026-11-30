@@ -55,101 +55,6 @@ private struct AccountSidebarShape: Shape {
     }
 }
 
-private struct AccountSidebarFlowLight: View {
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var flowing = false
-
-    var body: some View {
-        ZStack {
-            Circle()
-                .fill(
-                    RadialGradient(
-                        colors: [
-                            Color(hex: 0x2FD6A0)
-                                .opacity(scheme == .dark ? 0.24 : 0.17),
-                            Color.clear
-                        ],
-                        center: .center,
-                        startRadius: 8,
-                        endRadius: 190
-                    )
-                )
-                .frame(width: 360, height: 360)
-                .blur(radius: 42)
-                .offset(
-                    x: flowing ? 122 : -112,
-                    y: flowing ? -210 : -90
-                )
-
-            Circle()
-                .fill(
-                    RadialGradient(
-                        colors: [
-                            Color(hex: scheme == .dark ? 0x6FC7FF : 0x9CD7FF)
-                                .opacity(scheme == .dark ? 0.12 : 0.10),
-                            Color.clear
-                        ],
-                        center: .center,
-                        startRadius: 6,
-                        endRadius: 170
-                    )
-                )
-                .frame(width: 320, height: 320)
-                .blur(radius: 48)
-                .offset(
-                    x: flowing ? -128 : 88,
-                    y: flowing ? 250 : 370
-                )
-
-            LinearGradient(
-                colors: scheme == .dark
-                    ? [
-                        Color.white.opacity(0.045),
-                        Color.clear,
-                        Color.black.opacity(0.20)
-                    ]
-                    : [
-                        Color.white.opacity(0.22),
-                        Color.clear,
-                        Color(hex: 0xD7EEE5).opacity(0.09)
-                    ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-
-            Rectangle()
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            Color.clear,
-                            Color.white.opacity(scheme == .dark ? 0.055 : 0.14),
-                            Color.clear
-                        ],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    )
-                )
-                .frame(width: 78, height: 560)
-                .rotationEffect(.degrees(11))
-                .blur(radius: 22)
-                .offset(x: flowing ? 156 : -176)
-                .blendMode(.screen)
-        }
-        .onAppear {
-            guard !reduceMotion else { return }
-            withAnimation(
-                .easeInOut(duration: 9.5)
-                    .repeatForever(autoreverses: true)
-            ) {
-                flowing = true
-            }
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}
-
 struct AccountSidebarOverlay: View {
     @EnvironmentObject private var app: AppState
     @Environment(\.colorScheme) private var scheme
@@ -251,6 +156,29 @@ private struct AccountSidebarPanel: View {
     private var rule: Color { Color.dyn(0xE8EAED, 0x24282B) }
     private var accent: Color { Color.dyn(0x0F8B65, 0x36CA95) }
     private var danger: Color { Color.dyn(0xFF3B30, 0xFF453A) }
+    private var panelTint: Color {
+        scheme == .dark
+            ? Color.black.opacity(0.42)
+            : Color.white.opacity(0.62)
+    }
+    private var panelColorGlow: LinearGradient {
+        LinearGradient(
+            colors: scheme == .dark
+                ? [
+                    accent.opacity(0.07),
+                    Color.clear,
+                    Color.black.opacity(0.08)
+                ]
+                : [
+                    accent.opacity(0.055),
+                    Color.white.opacity(0.06),
+                    Color.white.opacity(0.12)
+                ],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
+
     private var accountLine: String {
         let username = (app.me?.username ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         if !username.isEmpty { return Tr("星言号") + " " + username }
@@ -322,39 +250,12 @@ private struct AccountSidebarPanel: View {
         .padding(.bottom, max(4, L.safeBottom))
         .background {
             ZStack {
-                AccountSidebarFlowLight()
-
-                NativeMediaGlassSurface(
-                    shape: AnyShape(AccountSidebarShape()),
-                    interactive: true,
-                    showsEdge: false
-                )
-                .environment(\.colorScheme, scheme)
-
-                Color(
-                    uiColor: scheme == .dark
-                        ? UIColor.black.withAlphaComponent(0.10)
-                        : UIColor.white.withAlphaComponent(0.08)
-                )
+                NativeGlassHeaderMaterial(forcedDark: scheme == .dark)
+                Rectangle().fill(panelColorGlow)
+                panelTint
             }
         }
         .clipShape(AccountSidebarShape())
-        .overlay {
-            AccountSidebarShape()
-                .stroke(
-                    LinearGradient(
-                        colors: [
-                            Color.white.opacity(scheme == .dark ? 0.20 : 0.54),
-                            Color.white.opacity(scheme == .dark ? 0.035 : 0.10),
-                            Color.black.opacity(scheme == .dark ? 0.18 : 0.045)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 0.7
-                )
-                .allowsHitTesting(false)
-        }
         .overlay(alignment: .trailing) {
             LinearGradient(
                 colors: [
@@ -418,20 +319,9 @@ private struct AccountSidebarPanel: View {
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(secondaryInk)
                     .frame(width: 36, height: 36)
-                    .background {
-                        NativeMediaGlassSurface(
-                            shape: AnyShape(Circle()),
-                            interactive: true,
-                            showsEdge: false
-                        )
-                        .environment(\.colorScheme, scheme)
-                    }
-                    .overlay {
-                        Circle().stroke(
-                            Color.primary.opacity(scheme == .dark ? 0.16 : 0.07),
-                            lineWidth: 0.55
-                        )
-                    }
+                    .background(
+                        Circle().fill(primaryInk.opacity(scheme == .dark ? 0.075 : 0.05))
+                    )
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }

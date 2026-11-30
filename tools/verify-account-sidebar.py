@@ -62,16 +62,13 @@ require(
     "opening the drawer must push the active conversation page by the sidebar width",
 )
 require(
-    "private struct AccountSidebarFlowLight" in SIDEBAR
-    and "RadialGradient(" in SIDEBAR
-    and ".repeatForever(autoreverses: true)" in SIDEBAR
-    and "NativeMediaGlassSurface(" in SIDEBAR
-    and "AnyShape(AccountSidebarShape())" in SIDEBAR
-    and "interactive: true" in SIDEBAR
-    and "accessibilityReduceMotion" in SIDEBAR
-    and "blendMode(.screen)" in SIDEBAR
-    and "Color.white.opacity(scheme == .dark ? 0.055 : 0.14)" in SIDEBAR,
-    "sidebar must layer a restrained flowing light field under native glass",
+    "private struct AccountSidebarFlowLight" not in SIDEBAR
+    and ".repeatForever(autoreverses: true)" not in SIDEBAR
+    and "NativeMediaGlassSurface(" not in SIDEBAR
+    and "NativeGlassHeaderMaterial(forcedDark: scheme == .dark)" in SIDEBAR
+    and "Rectangle().fill(panelColorGlow)" in SIDEBAR
+    and "panelTint" in SIDEBAR,
+    "closed account sidebar must stay on the static lightweight material path",
 )
 require(
     ".frame(width: 28, height: 28)" in SIDEBAR
