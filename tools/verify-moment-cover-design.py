@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DISCOVER = (ROOT / "Sources" / "DiscoverView.swift").read_text(encoding="utf-8")
+NATIVE = (ROOT / "Sources" / "NativeMomentFeed.swift").read_text(encoding="utf-8")
 BOTTOM = (ROOT / "Sources" / "BottomSheetSystem.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
@@ -53,6 +54,17 @@ require(
     and "Color.black.opacity(0.22)" in cover
     and "Color.black.opacity(0.36)" in cover,
     "the 11/20 cover must not add a duplicate large-title overlay or heavier falloff",
+)
+require(
+    "struct MomentFeedHeaderRoot<Content: View>: View" in NATIVE
+    and "content\n        }\n        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)"
+        "\n        .ignoresSafeArea(edges: .top)" in NATIVE
+    and "UIHostingController(\n            rootView: MomentFeedHeaderRoot(content: header(0))"
+        in NATIVE
+    and "headerHost.rootView = MomentFeedHeaderRoot(content: header(extra))" in NATIVE
+    and "topOverdraw" not in cover
+    and "bottomOverdraw" not in cover,
+    "the existing single cover view must extend through the top safe area without splicing",
 )
 require(
     "struct BottomChoiceSheet: View" in BOTTOM

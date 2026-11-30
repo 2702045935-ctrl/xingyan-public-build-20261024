@@ -1,6 +1,18 @@
 import SwiftUI
 import UIKit
 
+private struct MomentFeedHeaderRoot<Content: View>: View {
+    let content: Content
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            content
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .ignoresSafeArea(edges: .top)
+    }
+}
+
 struct NativeMomentFeedItem {
     let id: String
     let moment: Moment
@@ -88,9 +100,12 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         let headerContainer = UIView()
         headerContainer.backgroundColor = .clear
         headerContainer.clipsToBounds = false
-        let headerHost = UIHostingController(rootView: header(0))
+        let headerHost = UIHostingController(
+            rootView: MomentFeedHeaderRoot(content: header(0))
+        )
         headerHost.overrideUserInterfaceStyle = interfaceStyle
         headerHost.view.backgroundColor = .clear
+        headerHost.view.clipsToBounds = false
         headerHost.view.insetsLayoutMarginsFromSafeArea = false
         headerContainer.addSubview(headerHost.view)
         controller.addChild(headerHost)
@@ -156,7 +171,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                              UITableViewDataSourcePrefetching {
         weak var table: UITableView?
         weak var headerContainer: UIView?
-        var headerHost: UIHostingController<Header>?
+        var headerHost: UIHostingController<MomentFeedHeaderRoot<Header>>?
         var dataSource: UITableViewDiffableDataSource<Int, String>?
         var header: (CGFloat) -> Header
         var dayLabel: (Moment) -> String
@@ -426,7 +441,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             if !headerContainer.bounds.isEmpty {
                 headerContainer.frame = frame
             }
-            headerHost.rootView = header(extra)
+            headerHost.rootView = MomentFeedHeaderRoot(content: header(extra))
         }
 
         func scrollViewDidScroll(_ scrollView: UIScrollView) {
