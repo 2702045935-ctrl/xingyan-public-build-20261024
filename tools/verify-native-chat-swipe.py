@@ -34,7 +34,7 @@ require(
     and "hideAction.backgroundColor = UIColor(red: 1.0, green: 0.84," in LIST
     and "blue: 0.04, alpha: 1.0)" in LIST
     and "unreadAction.backgroundColor = .systemPurple" in LIST
-    and "swipe.performsFirstActionWithFullSwipe = true" in LIST
+    and "swipe.performsFirstActionWithFullSwipe = false" in LIST
     and ".systemOrange" not in LIST,
     "hide must be bright yellow and mark-unread must be native purple",
 )

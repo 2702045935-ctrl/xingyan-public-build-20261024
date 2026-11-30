@@ -808,7 +808,7 @@ where Item.ID: Hashable {
             }
 
             let swipe = UISwipeActionsConfiguration(actions: actions)
-            swipe.performsFirstActionWithFullSwipe = true
+            swipe.performsFirstActionWithFullSwipe = false
             return swipe
         }
 
