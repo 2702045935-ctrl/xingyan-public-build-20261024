@@ -6183,13 +6183,10 @@ struct ChatDetailView: View {
             }
             if uploaded.count >= 2 {
                 let body = "{\"paths\":" + Self.jsonStringArray(uploaded) + "}"
-                return try await API.shared.send(
-                    chatId: chat.id,
+                return try await sendPendingMediaMessage(
                     kind: "images",
                     content: body,
-                    mentions: pending.mentions,
-                    clientId: pending.id,
-                    quote: Self.quoteDict(pending.quoteJSON)
+                    pending: pending
                 )
             }
             guard let url = uploaded.first else {
@@ -6197,15 +6194,12 @@ struct ChatDetailView: View {
             }
             let width = payload.widths.first ?? 0
             let height = payload.heights.first ?? 0
-            return try await API.shared.send(
-                chatId: chat.id,
+            return try await sendPendingMediaMessage(
                 kind: "image",
                 content: url,
-                mentions: pending.mentions,
-                clientId: pending.id,
+                pending: pending,
                 imgW: width,
-                imgH: height,
-                quote: Self.quoteDict(pending.quoteJSON)
+                imgH: height
             )
         }
 
@@ -6228,6 +6222,18 @@ struct ChatDetailView: View {
             let width = payload.widths.first ?? 0
             let height = payload.heights.first ?? 0
             let from = uploadFrom
+            let coverTask = Task { () -> (url: String, data: Data, image: UIImage)? in
+                guard let path = payload.coverPath,
+                      let data = try? Data(contentsOf: URL(fileURLWithPath: path)),
+                      let image = UIImage(data: data),
+                      let uploaded = try? await API.shared.uploadImageForSend(
+                          image,
+                          original: false
+                      ) else {
+                    return nil
+                }
+                return (uploaded.url, uploaded.data, image)
+            }
             guard let remote = await MediaTool.upload(
                 file,
                 onProgress: { value in
@@ -6243,16 +6249,9 @@ struct ChatDetailView: View {
             LocalStore.keepOriginal(remote, from: file)
 
             var coverURL: String?
-            if let path = payload.coverPath,
-               let data = try? Data(contentsOf: URL(fileURLWithPath: path)),
-               let image = UIImage(data: data) {
-                if let up = try? await API.shared.uploadImageForSend(
-                    image,
-                    original: false
-                ) {
-                    seedLocalImage(up.url, image, data: up.data)
-                    coverURL = up.url
-                }
+            if let cover = await coverTask.value {
+                seedLocalImage(cover.url, cover.image, data: cover.data)
+                coverURL = cover.url
             }
 
             var body: [String: Any] = ["url": remote, "seconds": seconds]
@@ -6263,17 +6262,45 @@ struct ChatDetailView: View {
             if let coverURL { body["cover"] = coverURL }
             let json = (try? JSONSerialization.data(withJSONObject: body))
                 .flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
-            return try await API.shared.send(
-                chatId: chat.id,
+            return try await sendPendingMediaMessage(
                 kind: "video",
                 content: json,
-                mentions: pending.mentions,
-                clientId: pending.id,
-                quote: Self.quoteDict(pending.quoteJSON)
+                pending: pending
             )
         }
 
         throw APIError.message(Tr("不支持的本地媒体类型"))
+    }
+
+    private func sendPendingMediaMessage(kind: String,
+                                         content: String,
+                                         pending: PendingMsg,
+                                         imgW: Int = 0,
+                                         imgH: Int = 0) async throws -> Message? {
+        var lastError: Error = APIError.message(Tr("服务器没有确认这条媒体消息"))
+        for attempt in 0..<3 {
+            do {
+                return try await API.shared.send(
+                    chatId: chat.id,
+                    kind: kind,
+                    content: content,
+                    mentions: pending.mentions,
+                    clientId: pending.id,
+                    imgW: imgW,
+                    imgH: imgH,
+                    quote: Self.quoteDict(pending.quoteJSON)
+                )
+            } catch {
+                lastError = error
+                if Task.isCancelled { throw error }
+                if attempt < 2 {
+                    try? await Task.sleep(
+                        nanoseconds: UInt64(attempt + 1) * 450_000_000
+                    )
+                }
+            }
+        }
+        throw lastError
     }
 
     private func cleanupOptimisticMedia(_ payload: PendingMediaPayload) {

@@ -39,6 +39,9 @@ require(
     and "withThrowingTaskGroup(of: (Int, String).self)" in CHAT
     and "while next < min(6, total)" in CHAT
     and "seedLocalImage(uploaded[index], image, data: datasets[index])" in CHAT
+    and "private func sendPendingMediaMessage(" in CHAT
+    and "let coverTask = Task" in CHAT
+    and "await coverTask.value" in CHAT
     and "clientId: pending.id" in CHAT
     and "// 文件 URL 在安全作用域内直接流式上传，不在发送前复制整份文件。" in CHAT
     and "var uploadURL = url" in CHAT
@@ -81,6 +84,7 @@ require(
     and "kind: \"video\"" in CHAT
     and "localURL: videoURL" in CHAT
     and "LocalStore.keepOriginal(remote, from: file)" in CHAT
+    and "await coverTask.value" in CHAT
     and "var localURL: URL? = nil" in VIDEO_BUBBLE
     and "if let localURL { onOpen?(localURL) }" in VIDEO_BUBBLE,
     "a video must be locally playable immediately after send and while its upload row is visible",
