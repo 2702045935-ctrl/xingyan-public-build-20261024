@@ -9887,7 +9887,10 @@ struct ImageBubble: View {
         var seed: CGSize? = nil
         var sticker = false
         if let p = pixel, p.width > 1, p.height > 1 {
-            if ImageBubble.looksLikeSticker(p) { sticker = true; seed = CGSize(width: 120, height: 120) }
+            if ImageBubble.looksLikeSticker(p) {
+                sticker = true
+                seed = ImageBubble.stickerSize(p)
+            }
             else { seed = ImageBubble.thumb(p) }
         }
         _box = State(initialValue: seed)
@@ -9899,11 +9902,13 @@ struct ImageBubble: View {
     }
 
     private var stickerLook: Bool { isSticker || smallSticker }
-    private let stickerSide: CGFloat = 120
+    private let stickerSide: CGFloat = 128
 
     var body: some View {
         let size = stickerLook
-            ? CGSize(width: stickerSide, height: stickerSide)
+            ? ImageBubble.stickerSize(
+                box ?? CGSize(width: stickerSide, height: stickerSide)
+            )
             : ImageBubble.thumb(box ?? CGSize(width: 150, height: 150))
 
         Button(action: onTap) {
@@ -9915,11 +9920,13 @@ struct ImageBubble: View {
                                 mode: stickerLook ? .fit : .fill,
                                 maxSide: stickerLook ? 360 : 640,
                                 onLoaded: { img in
-                        guard !isSticker else { return }
                         if ImageBubble.looksLikeSticker(img.size) {
                             smallSticker = true
-                        } else if box == nil {
-                            let normalized = ImageBubble.thumb(img.size)
+                        }
+                        if box == nil {
+                            let normalized = stickerLook
+                                ? ImageBubble.stickerSize(img.size)
+                                : ImageBubble.thumb(img.size)
                             box = normalized
                             ImageSizeCache.put(path, normalized)
                         }
@@ -9992,6 +9999,18 @@ struct ImageBubble: View {
             th = (th * k).rounded()
         }
         return CGSize(width: min(200, tw), height: min(200, th))
+    }
+
+    static func stickerSize(_ size: CGSize) -> CGSize {
+        let w = max(1, size.width)
+        let h = max(1, size.height)
+        let aspect = w / h
+        let longest: CGFloat = 128
+        let shortest = max(54, longest / max(1, max(aspect, 1 / aspect)))
+        if aspect >= 1 {
+            return CGSize(width: longest, height: shortest.rounded())
+        }
+        return CGSize(width: shortest.rounded(), height: longest)
     }
 }
 

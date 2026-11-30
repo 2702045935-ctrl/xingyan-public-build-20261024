@@ -54,6 +54,15 @@ final class StickerCatalog: ObservableObject {
             didLoad = true
         }
 
+        if let url = Bundle.main.url(forResource: "packs",
+                                     withExtension: "json",
+                                     subdirectory: "emoji"),
+           let data = try? Data(contentsOf: url),
+           let payload = try? JSONDecoder().decode(StickerCatalogPayload.self, from: data) {
+            merge(payload)
+            didLoad = true
+        }
+
         if let url = API.shared.assetURL("emoji/packs.json"),
            let data = try? await API.shared.assetData(url),
            let payload = try? JSONDecoder().decode(StickerCatalogPayload.self, from: data) {

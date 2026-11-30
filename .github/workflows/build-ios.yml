@@ -194,6 +194,7 @@ jobs:
           python3 tools/verify-composer-native-field.py
           python3 tools/verify-share-sheets.py
           python3 tools/verify-sticker-store-native.py
+          python3 tools/verify-yuanshen-sticker-packs.py
           python3 tools/verify-profile-fast-preview.py
           python3 tools/verify-native-avatar-crop.py
           python3 tools/verify-push-multidevice.py
@@ -337,9 +338,8 @@ jobs:
           cp moments-cover.jpg "$APP/"
           cp PrivacyInfo.xcprivacy "$APP/PrivacyInfo.xcprivacy"
           cp levelicons/*.png "$APP/"
-          mkdir -p "$APP/emoji/nova-courier"
-          cp server/public/emoji/nova-courier/*.gif "$APP/emoji/nova-courier/"
-          cp server/public/emoji/nova-courier/pack.json "$APP/emoji/nova-courier/"
+          mkdir -p "$APP/emoji"
+          cp -R server/public/emoji/* "$APP/emoji/"
           rm -rf Assets.xcassets
           mkdir -p Assets.xcassets/LaunchBg.colorset
           cat > Assets.xcassets/Contents.json <<'JSON'

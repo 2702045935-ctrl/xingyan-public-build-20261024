@@ -1,0 +1,46 @@
+{
+  "categories": [
+    {
+      "id": "classic-memes",
+      "name": "经典表情"
+    }
+  ],
+  "packs": [
+    {
+      "id": "yuanshen-motion",
+      "name": "元神经典动图",
+      "category": "classic-memes",
+      "dir": "/emoji/yuanshen-motion",
+      "icon": "/emoji/yuanshen-motion/emoji-002.gif",
+      "files": [
+        "emoji-001.gif",
+        "emoji-002.gif",
+        "emoji-003.gif",
+        "emoji-004.gif",
+        "emoji-005.gif",
+        "emoji-006.gif",
+        "emoji-007.gif",
+        "emoji-008.gif",
+        "emoji-009.gif",
+        "emoji-010.gif",
+        "emoji-011.gif",
+        "emoji-012.gif",
+        "emoji-013.gif",
+        "emoji-014.gif",
+        "emoji-015.gif",
+        "emoji-016.gif",
+        "emoji-017.gif",
+        "emoji-018.gif",
+        "emoji-019.gif",
+        "emoji-020.gif",
+        "emoji-021.gif",
+        "emoji-022.gif",
+        "emoji-023.gif",
+        "emoji-024.gif",
+        "emoji-025.gif",
+        "emoji-026.gif",
+        "emoji-027.gif"
+      ]
+    }
+  ]
+}
