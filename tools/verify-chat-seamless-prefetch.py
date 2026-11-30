@@ -13,37 +13,34 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "private var olderPrefetch: [Message]" in CHAT
-    and "private func scheduleOlderPrefetch(" in CHAT
-    and "private func takeOlderPrefetch()" in CHAT
-    and "private var newerPrefetch: [Message]" in CHAT
-    and "private func scheduleNewerPrefetch(" in CHAT
-    and "private func takeNewerPrefetch()" in CHAT,
-    "older and newer history must each keep one prefetched page runway",
-)
-require(
-    "if olderPrefetch.isEmpty, let pending = olderPrefetchTask" in CHAT
-    and "await pending.value" in CHAT,
-    "foreground paging must reuse an in-flight prefetch instead of waiting twice",
+    "olderPrefetch" not in CHAT
+    and "newerPrefetch" not in CHAT
+    and "scheduleOlderPrefetch(" not in CHAT
+    and "scheduleNewerPrefetch(" not in CHAT,
+    "the chat layer must not maintain a second custom prefetch runway",
 )
 require(
     "onApproachingStart: { autoLoadOlder() }" in CHAT
     and "onApproachingEnd: { autoLoadNewer() }" in CHAT
     and "collection.prefetchDataSource = context.coordinator" in NATIVE
     and "prefetchItemsAt indexPaths" in NATIVE
-    and "top < max(2_400, scrollView.bounds.height * 4)" in NATIVE
-    and "indexPath.item <= 24" in NATIVE
-    and "indexPath.item >= max(0, order.count - 25)" in NATIVE,
-    "chat must use native prefetch, display and distance triggers in both directions",
+    and "if let first = indexPaths.map(\\.item).min(), first <= 24" in NATIVE
+    and "last >= max(0, order.count - 25)" in NATIVE
+    and "top < max(2_400, scrollView.bounds.height * 4)" not in NATIVE
+    and "if indexPath.item <= 24" not in NATIVE
+    and ".onAppear { autoLoadOlder() }" not in CHAT
+    and "messages.prefix(24).contains" not in CHAT,
+    "chat must use UICollectionView prefetch as the only page trigger",
 )
 require(
     "olderPageRequestFinishedHandler" in NATIVE
     and "newerPageRequestFinishedHandler" in NATIVE
-    and "func finishOlderPageRequest()" in NATIVE
-    and "func finishNewerPageRequest()" in NATIVE
-    and "nativeMessageController.finishOlderPageRequest()" in CHAT
-    and "nativeMessageController.finishNewerPageRequest()" in CHAT,
-    "prefetch request latches must clear when accepted work finishes or is rejected",
+    and "func finishOlderPageRequest(consumed: Int = 0)" in NATIVE
+    and "func finishNewerPageRequest(consumed: Int = 0)" in NATIVE
+    and "nativeMessageController.finishOlderPageRequest(" in CHAT
+    and "nativeMessageController.finishNewerPageRequest(" in CHAT
+    and "collection.collectionViewLayout.invalidateLayout()" in NATIVE,
+    "each consumed page must acknowledge the system and release the prefetch latch",
 )
 require(
     "private var oldestHistorySeq: Int" in CHAT
@@ -56,19 +53,10 @@ require(
     "private let chatHistoryPageSize = 20" in CHAT
     and "private let initialMessageWindow = 120" in CHAT
     and "private let maxMessageWindow = 120" in CHAT
-    and "let target = chatHistoryPageSize" in CHAT
-    and "let canContinue = explicitMore ?? hasOlder" in CHAT
-    and "guard canContinue, olderPrefetch.isEmpty, olderPrefetchTask == nil" in CHAT
-    and "olderPrefetch = visibleMessages(page.messages)" in CHAT
+    and "limit: chatHistoryPageSize" in CHAT
     and "before: seq" in CHAT
     and "let maxPages" not in CHAT,
-    "chat prefetch must keep exactly one automatic page in the runway",
-)
-require(
-    "scheduleOlderPrefetch(before: nextCursor" in CHAT
-    and "knownIds: Set(bounded.map(\\.id))" in CHAT
-    and "continues: more" in CHAT,
-    "each consumed history page must enqueue exactly one fresh prefetch page",
+    "every native prefetch acknowledgement must materialize exactly twenty messages",
 )
 require(
     "prependAnchor =" in NATIVE

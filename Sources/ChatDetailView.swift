@@ -1305,16 +1305,8 @@ struct ChatDetailView: View {
     @State private var settleTask: Task<Void, Never>? = nil
     @State private var hasOlder = false
     @State private var loadingOlder = false
-    @State private var olderPrefetch: [Message] = []
-    @State private var olderPrefetchHasMore = false
-    @State private var olderPrefetchTask: Task<Void, Never>?
-    @State private var olderPrefetchToken = UUID()
     @State private var hasNewer = false
     @State private var loadingNewer = false
-    @State private var newerPrefetch: [Message] = []
-    @State private var newerPrefetchHasMore = false
-    @State private var newerPrefetchTask: Task<Void, Never>?
-    @State private var newerPrefetchToken = UUID()
 
     @State private var loadingAllGroupHistory = false
     @State private var holdScroll = false
@@ -2944,12 +2936,6 @@ struct ChatDetailView: View {
             }
             historySyncTask?.cancel()
             historySyncTask = nil
-            olderPrefetchTask?.cancel()
-            olderPrefetchTask = nil
-            olderPrefetchToken = UUID()
-            newerPrefetchTask?.cancel()
-            newerPrefetchTask = nil
-            newerPrefetchToken = UUID()
             persistTask?.cancel()
             persistTask = nil
             draftSaveTask?.cancel()
@@ -3171,8 +3157,8 @@ struct ChatDetailView: View {
         return clientId.isEmpty ? message.id : nativePendingItemID(clientId)
     }
 
-    private var olderPrefetchWaitingVisible: Bool {
-        loadingOlder && olderPrefetch.isEmpty
+    private var olderPageLoadingVisible: Bool {
+        loadingOlder
     }
 
     private func nativeGroupSignature(_ item: NativeGroupItem) -> String {
@@ -3180,7 +3166,7 @@ struct ChatDetailView: View {
         case .securityNotice:
             return "security-notice"
         case .older:
-            return "older:\(hasOlder):\(olderPrefetchWaitingVisible)"
+            return "older:\(hasOlder):\(olderPageLoadingVisible)"
         case .message(let message):
             return [
                 "message",
@@ -3229,19 +3215,15 @@ struct ChatDetailView: View {
 
         case .older:
             PrefetchWaitingIndicator(
-                waiting: olderPrefetchWaitingVisible,
+                waiting: olderPageLoadingVisible,
                 label: Tr("正在加载更早消息…")
             )
                 .frame(height: 44)
-                .onAppear { autoLoadOlder() }
 
         case .message(let message):
             messageBlock(message)
                 .padding(.horizontal, L.msgPad)
                 .onAppear {
-                    if hasOlder, messages.prefix(24).contains(where: { $0.id == message.id }) {
-                        autoLoadOlder()
-                    }
                     if message.id == messages.last?.id { atBottom = true }
                 }
 
@@ -7360,7 +7342,6 @@ struct ChatDetailView: View {
         initialRetryTask = nil
         }
         rebuildIndex()
-        scheduleOlderPrefetch()
         prefetchRecentFiles()
         loading = false
         autoOpenShopCard()
@@ -7433,44 +7414,30 @@ struct ChatDetailView: View {
         let seq = oldestHistorySeq
         loadingOlder = true
         lastOlderLoad = Date()
+        var consumedOlderCount = 0
         defer {
             loadingOlder = false
-            nativeMessageController.finishOlderPageRequest()
+            nativeMessageController.finishOlderPageRequest(
+                consumed: consumedOlderCount
+            )
         }
         do {
-            newerPrefetchTask?.cancel()
-            newerPrefetchTask = nil
-            newerPrefetchToken = UUID()
-            newerPrefetch = []
-            newerPrefetchHasMore = false
-            if olderPrefetch.isEmpty, let pending = olderPrefetchTask {
-                await pending.value
+            let page = try await API.shared.messages(
+                chatId: chat.id,
+                limit: chatHistoryPageSize,
+                before: seq,
+                all: false
+            )
+            var olderIds = Set<String>()
+            var older: [Message] = []
+            for message in page.messages where olderIds.insert(message.id).inserted {
+                older.append(message)
             }
-            var older = takeOlderPrefetch()
-            var more = olderPrefetchHasMore
-            if older.isEmpty {
-                var cursor = seq
-                var olderIds = Set<String>()
-                more = true
-                /* 预取没有命中时也只取一页；下一次预取在第一页落位后再开始。 */
-                let page = try await API.shared.messages(
-                    chatId: chat.id,
-                    limit: chatHistoryPageSize,
-                    before: cursor,
-                    all: false
-                )
-                if page.messages.isEmpty {
-                    more = false
-                } else {
-                    for message in page.messages where olderIds.insert(message.id).inserted {
-                        older.append(message)
-                    }
-                    more = page.hasMore
-                }
-            }
+            let more = page.messages.isEmpty ? false : page.hasMore
             hasOlder = more
 
             guard !older.isEmpty else { hasOlder = more; return }
+            consumedOlderCount = older.count
             holdScroll = true
             let merged = visibleMessages(older + messages)
             let overflow = max(0, merged.count - maxMessageWindow)
@@ -7496,13 +7463,6 @@ struct ChatDetailView: View {
             }
 
             ChatScrollDiag.shared.note("上翻加载完 → 原子补偿当前位置")
-            let nextCursor = bounded.lazy.compactMap(\.seq).first(where: { $0 > 0 }) ?? 0
-            scheduleOlderPrefetch(before: nextCursor,
-                                  knownIds: Set(bounded.map(\.id)),
-                                  continues: more)
-            scheduleNewerPrefetch(after: newestHistorySeq,
-                                  knownIds: Set(bounded.map(\.id)),
-                                  continues: hasNewer)
         } catch {
             // Continuous scroll events must not turn one failed prefetch into a
             // request storm. Hold the next automatic retry for a short, silent
@@ -7512,87 +7472,30 @@ struct ChatDetailView: View {
         }
     }
 
-    private func scheduleOlderPrefetch(before explicitSeq: Int? = nil,
-                                       knownIds: Set<String>? = nil,
-                                       continues explicitMore: Bool? = nil) {
-        let canContinue = explicitMore ?? hasOlder
-        guard canContinue, olderPrefetch.isEmpty, olderPrefetchTask == nil else { return }
-        let seq = explicitSeq ?? oldestHistorySeq
-        guard seq > 0 else { return }
-        let target = chatHistoryPageSize
-        let known = knownIds ?? Set(messages.map(\.id))
-        let token = UUID()
-        olderPrefetchToken = token
-        olderPrefetchTask = Task {
-            defer {
-                if olderPrefetchToken == token {
-                    olderPrefetchTask = nil
-                }
-            }
-            do {
-                let page = try await API.shared.messages(
-                    chatId: chat.id,
-                    limit: target,
-                    before: seq,
-                    all: false
-                )
-                guard !Task.isCancelled, olderPrefetchToken == token else { return }
-                olderPrefetchHasMore = page.hasMore
-                olderPrefetch = visibleMessages(page.messages)
-                    .filter { !known.contains($0.id) }
-                if page.messages.isEmpty, !page.hasMore {
-                    hasOlder = false
-                }
-            } catch {
-                if olderPrefetchToken == token {
-                    olderPrefetchTask = nil
-                }
-            }
-        }
-    }
-
-    private func takeOlderPrefetch() -> [Message] {
-        olderPrefetchTask?.cancel()
-        olderPrefetchTask = nil
-        olderPrefetchToken = UUID()
-        let rows = olderPrefetch
-        olderPrefetch = []
-        return rows
-    }
-
     private func loadNewer() async {
         guard hasNewer, !loadingNewer, newestHistorySeq > 0 else {
             nativeMessageController.finishNewerPageRequest()
             return
         }
         loadingNewer = true
+        var consumedNewerCount = 0
         defer {
             loadingNewer = false
-            nativeMessageController.finishNewerPageRequest()
+            nativeMessageController.finishNewerPageRequest(
+                consumed: consumedNewerCount
+            )
         }
         do {
-            if newerPrefetch.isEmpty, let pending = newerPrefetchTask {
-                await pending.value
-            }
-            var newer = takeNewerPrefetch()
-            var more = newerPrefetchHasMore
-            if newer.isEmpty {
-                let page = try await API.shared.messagesSince(
-                    chatId: chat.id,
-                    since: newestHistorySeq,
-                    limit: chatHistoryPageSize
-                )
-                newer = visibleMessages(page.messages)
-                more = page.hasMore
-            }
+            let page = try await API.shared.messagesSince(
+                chatId: chat.id,
+                since: newestHistorySeq,
+                limit: chatHistoryPageSize
+            )
+            let newer = visibleMessages(page.messages)
+            let more = page.hasMore
             hasNewer = more
             guard !newer.isEmpty else { return }
-
-            olderPrefetchTask?.cancel()
-            olderPrefetchTask = nil
-            olderPrefetchToken = UUID()
-            olderPrefetch = []
-            olderPrefetchHasMore = false
+            consumedNewerCount = newer.count
 
             let merged = visibleMessages(messages + newer)
             let overflow = max(0, merged.count - maxMessageWindow)
@@ -7608,63 +7511,9 @@ struct ChatDetailView: View {
                 messages = bounded
             }
             rebuildIndex()
-            scheduleNewerPrefetch(after: newestHistorySeq,
-                                  knownIds: Set(bounded.map(\.id)),
-                                  continues: hasNewer)
-            scheduleOlderPrefetch(before: oldestHistorySeq,
-                                  knownIds: Set(bounded.map(\.id)),
-                                  continues: hasOlder)
         } catch {
             ChatScrollDiag.shared.note("向下补页失败，保留当前位置")
         }
-    }
-
-    private func scheduleNewerPrefetch(after explicitSeq: Int? = nil,
-                                       knownIds: Set<String>? = nil,
-                                       continues explicitMore: Bool? = nil) {
-        let canContinue = explicitMore ?? hasNewer
-        guard canContinue,
-              newerPrefetch.isEmpty,
-              newerPrefetchTask == nil else { return }
-        let seq = explicitSeq ?? newestHistorySeq
-        guard seq > 0 else { return }
-        let known = knownIds ?? Set(messages.map(\.id))
-        let token = UUID()
-        newerPrefetchToken = token
-        newerPrefetchTask = Task {
-            defer {
-                if newerPrefetchToken == token {
-                    newerPrefetchTask = nil
-                }
-            }
-            do {
-                let page = try await API.shared.messagesSince(
-                    chatId: chat.id,
-                    since: seq,
-                    limit: chatHistoryPageSize
-                )
-                guard !Task.isCancelled, newerPrefetchToken == token else { return }
-                newerPrefetchHasMore = page.hasMore
-                newerPrefetch = visibleMessages(page.messages)
-                    .filter { !known.contains($0.id) }
-                if page.messages.isEmpty, !page.hasMore {
-                    hasNewer = false
-                }
-            } catch {
-                if newerPrefetchToken == token {
-                    newerPrefetchTask = nil
-                }
-            }
-        }
-    }
-
-    private func takeNewerPrefetch() -> [Message] {
-        newerPrefetchTask?.cancel()
-        newerPrefetchTask = nil
-        newerPrefetchToken = UUID()
-        let rows = newerPrefetch
-        newerPrefetch = []
-        return rows
     }
 
     private func autoOpenShopCard() {

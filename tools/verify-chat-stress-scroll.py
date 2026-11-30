@@ -30,18 +30,18 @@ require(
 require(
     "onApproachingStart: { autoLoadOlder() }" in CHAT
     and "prefetchItemsAt indexPaths" in LIST
-    and "top < max(2_400, scrollView.bounds.height * 4)" in LIST
-    and "indexPath.item <= 24" in LIST,
-    "group history must use the native approaching-start trigger",
+    and "if let first = indexPaths.map(\\.item).min(), first <= 24" in LIST
+    and "top < max(2_400, scrollView.bounds.height * 4)" not in LIST,
+    "group history must use UICollectionView prefetch as the only page trigger",
 )
 require(
     "private let chatHistoryPageSize = 20" in CHAT
     and "private let initialMessageWindow = 120" in CHAT
-    and "let target = chatHistoryPageSize" in CHAT
-    and "let canContinue = explicitMore ?? hasOlder" in CHAT
-    and "guard canContinue, olderPrefetch.isEmpty, olderPrefetchTask == nil" in CHAT
-    and "scheduleOlderPrefetch(before: nextCursor" in CHAT,
-    "group history must keep one automatic, one-page consumption runway",
+    and "limit: chatHistoryPageSize" in CHAT
+    and "olderPrefetch" not in CHAT
+    and "scheduleOlderPrefetch(" not in CHAT
+    and "nativeMessageController.finishOlderPageRequest(" in CHAT,
+    "group history must consume one system-requested page and acknowledge it",
 )
 require(
     "ChatScrollHandle.shared.prepareForPrepend()" in CHAT

@@ -29,8 +29,8 @@ final class NativeStaticListController {
     fileprivate var scrollToIDHandler: ((String, UICollectionView.ScrollPosition, Bool) -> Bool)?
     fileprivate var scrollToBottomHandler: ((Bool) -> Bool)?
     fileprivate var prepareForOutgoingTailAppendHandler: ((String) -> Void)?
-    fileprivate var olderPageRequestFinishedHandler: (() -> Void)?
-    fileprivate var newerPageRequestFinishedHandler: (() -> Void)?
+    fileprivate var olderPageRequestFinishedHandler: ((Int) -> Void)?
+    fileprivate var newerPageRequestFinishedHandler: ((Int) -> Void)?
 
     @discardableResult
     func scrollToID(_ id: String,
@@ -48,12 +48,12 @@ final class NativeStaticListController {
         prepareForOutgoingTailAppendHandler?(id)
     }
 
-    func finishOlderPageRequest() {
-        olderPageRequestFinishedHandler?()
+    func finishOlderPageRequest(consumed: Int = 0) {
+        olderPageRequestFinishedHandler?(consumed)
     }
 
-    func finishNewerPageRequest() {
-        newerPageRequestFinishedHandler?()
+    func finishNewerPageRequest(consumed: Int = 0) {
+        newerPageRequestFinishedHandler?(consumed)
     }
 
     fileprivate func clear() {
@@ -338,11 +338,19 @@ where Item.ID: Hashable {
                 self.flush()
                 collection.layoutIfNeeded()
             }
-            controller.olderPageRequestFinishedHandler = { [weak self] in
+            controller.olderPageRequestFinishedHandler = { [weak self] consumed in
                 self?.olderRequestInFlight = false
+                guard consumed > 0, let collection = self?.collection else { return }
+                DispatchQueue.main.async {
+                    collection.collectionViewLayout.invalidateLayout()
+                }
             }
-            controller.newerPageRequestFinishedHandler = { [weak self] in
+            controller.newerPageRequestFinishedHandler = { [weak self] consumed in
                 self?.newerRequestInFlight = false
+                guard consumed > 0, let collection = self?.collection else { return }
+                DispatchQueue.main.async {
+                    collection.collectionViewLayout.invalidateLayout()
+                }
             }
         }
 
@@ -665,20 +673,6 @@ where Item.ID: Hashable {
                 ChatScrollHandle.shared.noteUserMotion()
             }
             onScrollOffset?(scrollView.contentOffset.y)
-            if active {
-                let top = scrollView.contentOffset.y
-                    + scrollView.adjustedContentInset.top
-                if top < max(2_400, scrollView.bounds.height * 4) {
-                    requestOlderPage()
-                }
-                let remaining = scrollView.contentSize.height
-                    - scrollView.bounds.height
-                    - scrollView.contentOffset.y
-                    + scrollView.adjustedContentInset.bottom
-                if remaining < max(2_400, scrollView.bounds.height * 4) {
-                    requestNewerPage()
-                }
-            }
             publishScrollState(active)
         }
 
@@ -698,14 +692,7 @@ where Item.ID: Hashable {
 
         func collectionView(_ collectionView: UICollectionView,
                             willDisplay cell: UICollectionViewCell,
-                            forItemAt indexPath: IndexPath) {
-            if indexPath.item <= 24 {
-                requestOlderPage()
-            }
-            if indexPath.item >= max(0, order.count - 25) {
-                requestNewerPage()
-            }
-        }
+                            forItemAt indexPath: IndexPath) {}
 
         private func requestOlderPage() {
             guard !olderRequestInFlight else { return }
