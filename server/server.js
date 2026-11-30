@@ -63,6 +63,7 @@ const {
 } = require('./lib/mention-index');
 const {
   RegistrationAuthority,
+  RemoteRegistrationAuthority,
   readRegistrationUsersSync
 } = require('./lib/registration-authority');
 
@@ -1715,11 +1716,17 @@ let adminJustCreated = false;
 
 function getRegistrationAuthority() {
   if (!registrationAuthority) {
-    registrationAuthority = new RegistrationAuthority({
-      dataDir: DATA_DIR,
-      secret: db.secret,
-      workers: Number(process.env.REGISTRATION_WORKERS) || undefined
-    });
+    const remoteUrl = String(process.env.REGISTRATION_AUTHORITY_URL || '').trim();
+    registrationAuthority = remoteUrl
+      ? new RemoteRegistrationAuthority({
+          baseUrl: remoteUrl,
+          key: process.env.REGISTRATION_AUTHORITY_KEY || ''
+        })
+      : new RegistrationAuthority({
+          dataDir: DATA_DIR,
+          secret: db.secret,
+          workers: Number(process.env.REGISTRATION_WORKERS) || undefined
+        });
   }
   return registrationAuthority;
 }

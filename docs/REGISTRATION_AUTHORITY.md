@@ -38,10 +38,37 @@ received -> hashing -> active
 
 注册洪峰不再让聊天消息、上传或页面接口等待密码哈希。
 
+## 独立进程
+
+启动独立注册服务：
+
+```text
+DATA_DIR=/opt/xingyan-mainline/data \
+REGISTRATION_HOST=127.0.0.1 \
+REGISTRATION_PORT=5190 \
+REGISTRATION_WORKERS=4 \
+REGISTRATION_AUTHORITY_KEY=<本地随机密钥> \
+node server/registration-service.js
+```
+
+聊天主进程改为远程模式：
+
+```text
+REGISTRATION_AUTHORITY_URL=http://127.0.0.1:5190
+REGISTRATION_AUTHORITY_KEY=<同一个本地随机密钥>
+```
+
+未配置 URL 时继续使用进程内 Worker 池，便于开发和小规模部署。独立服务只监听
+`127.0.0.1`，不直接暴露公网；聊天进程和注册服务必须挂载同一个 DATA_DIR。
+
+当前 SQLite 账本适用于单机多 Worker 和独立进程隔离。跨物理机水平扩容仍需把
+同一个状态机表迁移到 PostgreSQL 等中心数据库，不能把 SQLite 文件放到多机共享盘。
+
 ## 验证
 
 ```text
 node server/test/registration-authority.test.js
+node server/test/registration-service-remote.test.js
 node server/test/registration-concurrency.test.js
 node server/test/account-registration-sms.test.js
 node server/test/phone-registration.test.js

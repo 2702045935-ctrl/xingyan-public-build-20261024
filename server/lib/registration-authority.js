@@ -130,8 +130,40 @@ class RegistrationAuthority {
   }
 }
 
+class RemoteRegistrationAuthority {
+  constructor(options) {
+    const opts = options || {};
+    this.baseUrl = String(opts.baseUrl || '').replace(/\/+$/, '');
+    this.key = String(opts.key || '');
+    if (!this.baseUrl) throw new Error('registration authority URL is required');
+  }
+
+  async call(operation, payload) {
+    const response = await fetch(
+      this.baseUrl + '/v1/' + encodeURIComponent(operation),
+      {
+        method: 'POST',
+        headers: Object.assign(
+          { 'Content-Type': 'application/json' },
+          this.key ? { 'x-registration-key': this.key } : {}
+        ),
+        body: JSON.stringify(payload || {}),
+        signal: AbortSignal.timeout(30000)
+      }
+    );
+    const body = await response.json().catch(() => ({}));
+    if (response.ok && body.ok === true) return body.result;
+    const error = new Error(body.error || ('registration service HTTP ' + response.status));
+    error.code = body.code || 'registration_failed';
+    throw error;
+  }
+
+  async close() {}
+}
+
 module.exports = {
   RegistrationAuthority,
+  RemoteRegistrationAuthority,
   readRegistrationUsersSync,
   registrationDatabaseFile
 };
