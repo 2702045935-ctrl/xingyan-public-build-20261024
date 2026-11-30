@@ -2236,7 +2236,10 @@ struct DDHomeTab: View {
             .environmentObject(appState)
         }
         .fullScreenCover(isPresented: $showMusicAd) {
-            NavigationStack { ListenView().environmentObject(appState) }
+            NavigationStack {
+                ListenView(onLeave: { showMusicAd = false })
+                    .environmentObject(appState)
+            }
         }
         .sheet(isPresented: $showAdOrders) {
             DDOrdersView().environmentObject(appState)
@@ -2489,7 +2492,10 @@ struct DDHomeTab: View {
                 .environmentObject(appState)
             }
             .fullScreenCover(isPresented: $showMusicAd) {
-                NavigationStack { ListenView().environmentObject(appState) }
+                NavigationStack {
+                    ListenView(onLeave: { showMusicAd = false })
+                        .environmentObject(appState)
+                }
             }
 
             .sheet(isPresented: $showAdOrders) { DDOrdersView().environmentObject(appState) }

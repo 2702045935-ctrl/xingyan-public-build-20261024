@@ -4247,8 +4247,8 @@ struct MusicPlayingView: View {
     var onModeChange: ((CopyMode) -> Void)? = nil
     @State private var dragging = false
     @State private var dragValue: Double = 0
-    @State private var lyricSwipeX: CGFloat = 0
-    @State private var lyricSwipeOpacity: Double = 1
+    @State private var songSwipeY: CGFloat = 0
+    @State private var songSwipeOpacity: Double = 1
 
     @State private var flipped = true
 
@@ -4292,12 +4292,12 @@ struct MusicPlayingView: View {
 
     private func closeMe() {
         PushCenter.setMusicLandscape(false)
-        MusicSheet.shared.close()
         if let onExit {
             onExit()
         } else {
             dismiss()
         }
+        MusicSheet.shared.close()
     }
 
     private var liked: Bool {
@@ -5032,34 +5032,45 @@ struct MusicPlayingView: View {
         .padding(.bottom, 32)
     }
 
-    private var lyricSongSwitchGesture: some Gesture {
-        DragGesture(minimumDistance: 14)
+    private var songSwitchGesture: some Gesture {
+        DragGesture(minimumDistance: 18)
             .onChanged { value in
                 let horizontal = value.translation.width
                 let vertical = value.translation.height
-                guard abs(horizontal) > abs(vertical) * 1.18 else { return }
-                lyricSwipeX = min(24, max(-24, horizontal * 0.16))
-                lyricSwipeOpacity = 1 - min(
+                guard abs(vertical) > abs(horizontal) * 1.18 else { return }
+                songSwipeY = min(28, max(-28, vertical * 0.18))
+                songSwipeOpacity = 1 - min(
                     0.18,
-                    Double(abs(horizontal)) / 520
+                    Double(abs(vertical)) / 520
                 )
             }
             .onEnded { value in
                 let horizontal = value.translation.width
                 let vertical = value.translation.height
-                let shouldSwitch = abs(horizontal) > 64
-                    && abs(horizontal) > abs(vertical) * 1.35
+                let shouldSwitch = abs(vertical) > 72
+                    && abs(vertical) > abs(horizontal) * 1.35
                 withAnimation(.spring(response: 0.30, dampingFraction: 0.88)) {
-                    lyricSwipeX = 0
-                    lyricSwipeOpacity = 1
+                    songSwipeY = 0
+                    songSwipeOpacity = 1
                 }
                 guard shouldSwitch else { return }
                 UISelectionFeedbackGenerator().selectionChanged()
-                if horizontal < 0 {
+                if vertical < 0 {
                     MusicPlayer.shared.next()
                 } else {
                     MusicPlayer.shared.prev()
                 }
+            }
+    }
+
+    private var exitSwipeGesture: some Gesture {
+        DragGesture(minimumDistance: 24)
+            .onEnded { value in
+                let horizontal = value.translation.width
+                let vertical = value.translation.height
+                guard horizontal < -72,
+                      abs(horizontal) > abs(vertical) * 1.30 else { return }
+                closeMe()
             }
     }
 
@@ -5239,7 +5250,7 @@ struct MusicPlayingView: View {
             }
             .buttonStyle(MusicPrimaryTransportStyle())
             .accessibilityLabel(player.playing ? Tr("暂停") : Tr("播放"))
-            .accessibilityHint(Tr("在封面或歌词上左右滑动切歌"))
+            .accessibilityHint(Tr("在封面或歌词上上下滑动切歌，左滑返回"))
             Spacer(minLength: 0)
         }
     }
@@ -5320,14 +5331,15 @@ struct MusicPlayingView: View {
 
             portraitFlipCard(width: cardWidth, height: cardHeight)
                 .frame(width: cardWidth, height: cardHeight)
-                .offset(x: lyricSwipeX)
-                .opacity(lyricSwipeOpacity)
+                .offset(y: songSwipeY)
+                .opacity(songSwipeOpacity)
 
             Spacer(minLength: 8)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .contentShape(Rectangle())
-        .simultaneousGesture(lyricSongSwitchGesture)
+        .simultaneousGesture(songSwitchGesture)
+        .simultaneousGesture(exitSwipeGesture)
         .accessibilityAction(named: Text(Tr("上一首"))) {
             MusicPlayer.shared.prev()
         }
@@ -5408,7 +5420,7 @@ struct MusicPlayingView: View {
                     .accessibilityLabel(Tr("翻到歌词"))
                 }
                 Spacer()
-                Text(Tr("左右滑动切歌 · 轻点右上角翻到歌词"))
+                Text(Tr("上滑下一首 · 下滑上一首 · 左滑返回"))
                     .font(pf(11.5, .medium))
                     .foregroundColor(.white.opacity(0.68))
                     .padding(.bottom, 12)
@@ -5540,7 +5552,8 @@ struct MusicPlayingView: View {
         return HStack(spacing: max(20, min(38, size.width * 0.035))) {
             artworkPanel(side: side)
                 .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                .simultaneousGesture(lyricSongSwitchGesture)
+                .simultaneousGesture(songSwitchGesture)
+                .simultaneousGesture(exitSwipeGesture)
                 .onTapGesture {
                     withAnimation(.easeInOut(duration: 0.22)) {
                         flipped.toggle()
@@ -5551,7 +5564,8 @@ struct MusicPlayingView: View {
                 compactTitleBlock
                 lyricsViewport(active: true)
                     .contentShape(Rectangle())
-                    .simultaneousGesture(lyricSongSwitchGesture)
+                    .simultaneousGesture(songSwitchGesture)
+                    .simultaneousGesture(exitSwipeGesture)
                 progressBlock(compact: true)
                 landscapeControlStrip
             }
