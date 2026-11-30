@@ -22,7 +22,8 @@ private func stickerAsset(_ value: String) -> some View {
         StickerThumb(url: value)
     } else {
         Text(value)
-            .font(.title2)
+            .font(.system(size: 30))
+            .shadow(color: .black.opacity(0.08), radius: 1, y: 1)
             .minimumScaleFactor(0.65)
     }
 }
@@ -43,13 +44,34 @@ struct StickerStore: View {
     @State private var confirmRemove: String?
     @State private var loading = true
     @State private var busyPackIds: Set<String> = []
+    @State private var storeMode = 0
 
     var body: some View {
         NavigationStack {
             List {
-                myPacksSection
-                singleStickersSection
-                storeSection
+                stickerHero
+                    .listRowInsets(EdgeInsets(top: 6, leading: 16,
+                                              bottom: 4, trailing: 16))
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+
+                stickerModePicker
+                    .listRowInsets(EdgeInsets(top: 2, leading: 16,
+                                              bottom: 4, trailing: 16))
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+
+                if storeMode == 0 {
+                    myPacksSection
+                    singleStickersSection
+                } else {
+                    stickerCategoryRail
+                        .listRowInsets(EdgeInsets(top: 0, leading: 0,
+                                                  bottom: 2, trailing: 0))
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                    storeSection
+                }
             }
             .listStyle(.insetGrouped)
             .navigationTitle(Tr("表情商店"))
@@ -120,6 +142,159 @@ struct StickerStore: View {
         }
     }
 
+    private var stickerHero: some View {
+        ZStack {
+            LinearGradient(
+                colors: [
+                    Color(hex: 0x103E36),
+                    Color(hex: 0x155F50),
+                    Color(hex: 0x279C7D)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+
+            RadialGradient(
+                colors: [Color.white.opacity(0.17), Color.clear],
+                center: UnitPoint(x: 0.78, y: 0.18),
+                startRadius: 0,
+                endRadius: 170
+            )
+
+            HStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(Tr("表情，让表达更有温度"))
+                        .font(pf(21, .bold))
+                        .foregroundStyle(.white)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Text(Tr("收藏成组表情，系统 Emoji 保持原样"))
+                        .font(pf(12, .medium))
+                        .foregroundStyle(.white.opacity(0.76))
+                        .lineLimit(2)
+
+                    Button {
+                        addingPhoto = true
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: "plus")
+                                .font(.system(size: 10.5, weight: .bold))
+                            Text(Tr("创建单个表情"))
+                                .font(pf(12.5, .semibold))
+                        }
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 12)
+                        .frame(height: 33)
+                        .background(.white.opacity(0.13), in: Capsule())
+                        .overlay {
+                            Capsule()
+                                .stroke(.white.opacity(0.18), lineWidth: 0.6)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                Spacer(minLength: 0)
+
+                ZStack {
+                    RoundedRectangle(cornerRadius: 23, style: .continuous)
+                        .fill(.white.opacity(0.10))
+                        .frame(width: 86, height: 86)
+                        .rotationEffect(.degrees(-7))
+                        .offset(x: -5, y: 4)
+
+                    RoundedRectangle(cornerRadius: 23, style: .continuous)
+                        .fill(.white.opacity(0.16))
+                        .frame(width: 86, height: 86)
+                        .rotationEffect(.degrees(5))
+                        .offset(x: 5, y: -2)
+
+                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .fill(.white.opacity(0.94))
+                        .frame(width: 84, height: 84)
+
+                    stickerAsset(heroSticker)
+                        .frame(width: 70, height: 70)
+
+                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .stroke(.white.opacity(0.45), lineWidth: 0.8)
+                        .frame(width: 84, height: 84)
+                }
+                .frame(width: 104, height: 104)
+                .shadow(color: .black.opacity(0.20), radius: 12, y: 7)
+            }
+            .padding(.horizontal, 18)
+        }
+        .frame(height: 164)
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(.white.opacity(0.14), lineWidth: 0.8)
+        }
+        .shadow(color: Color(hex: 0x0B3B31).opacity(0.24),
+                radius: 15, y: 8)
+    }
+
+    private var heroSticker: String {
+        installedPacks.flatMap(\.stickers).first
+            ?? storePacks.flatMap(\.stickers).first
+            ?? "😀"
+    }
+
+    private var stickerModePicker: some View {
+        Picker("", selection: $storeMode) {
+            Text(Tr("我的表情")).tag(0)
+            Text(Tr("发现表情")).tag(1)
+        }
+        .pickerStyle(.segmented)
+        .accessibilityLabel(Tr("表情商店分区"))
+    }
+
+    private var stickerCategoryRail: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                stickerCategoryChip("all", title: Tr("全部"))
+                stickerCategoryChip("builtin", title: Tr("内置"))
+                if !serverShop.isEmpty {
+                    stickerCategoryChip("server", title: Tr("线上"))
+                }
+                ForEach(catalog.categories) { item in
+                    stickerCategoryChip(item.id, title: item.name)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+        }
+    }
+
+    private func stickerCategoryChip(_ value: String,
+                                     title: String) -> some View {
+        Button {
+            withAnimation(.easeOut(duration: 0.16)) {
+                category = value
+            }
+            UISelectionFeedbackGenerator().selectionChanged()
+        } label: {
+            Text(title)
+                .font(pf(12.5, .semibold))
+                .foregroundStyle(category == value ? .white : C.label)
+                .padding(.horizontal, 13)
+                .frame(height: 33)
+                .background(
+                    category == value ? C.green : C.cardBg,
+                    in: Capsule(style: .continuous)
+                )
+                .overlay {
+                    Capsule(style: .continuous)
+                        .stroke(category == value
+                                ? Color.white.opacity(0.18)
+                                : C.hairline.opacity(0.76),
+                                lineWidth: 0.55)
+                }
+        }
+        .buttonStyle(.plain)
+    }
+
     private var myPacksSection: some View {
         Section {
             if installedPacks.isEmpty {
@@ -171,12 +346,18 @@ struct StickerStore: View {
                         } label: {
                             stickerAsset(sticker)
                                 .frame(maxWidth: .infinity)
-                                .frame(height: 54)
+                                .frame(height: 58)
                                 .background(
-                                    Color(uiColor: .tertiarySystemFill),
-                                    in: RoundedRectangle(cornerRadius: 10,
+                                    C.cardBg,
+                                    in: RoundedRectangle(cornerRadius: 13,
                                                          style: .continuous)
                                 )
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 13,
+                                                     style: .continuous)
+                                        .stroke(C.hairline.opacity(0.72),
+                                                lineWidth: 0.5)
+                                }
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(Tr("删除这个表情？"))
@@ -188,8 +369,19 @@ struct StickerStore: View {
             Button {
                 addingPhoto = true
             } label: {
-                Label(Tr("从相册添加"), systemImage: "photo.badge.plus")
+                Label(Tr("从相册添加一个表情"),
+                      systemImage: "photo.badge.plus")
+                    .font(pf(14.5, .medium))
+                    .foregroundStyle(C.green)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .frame(height: 42)
+                    .background(
+                        C.green.opacity(0.08),
+                        in: RoundedRectangle(cornerRadius: 12,
+                                             style: .continuous)
+                    )
             }
+            .buttonStyle(.plain)
         } header: {
             Text(Tr("单个表情"))
         }
@@ -209,34 +401,18 @@ struct StickerStore: View {
                 .foregroundStyle(.secondary)
             }
 
-            ForEach(storePacks) { pack in
-                HStack(spacing: 12) {
-                    Button {
-                        preview = pack
-                    } label: {
-                        packRow(pack)
-                    }
-                    .buttonStyle(.plain)
-
-                    if busyPackIds.contains(pack.id) {
-                        ProgressView()
-                            .controlSize(.small)
-                            .frame(width: 30, height: 30)
-                            .accessibilityLabel(Tr("正在添加…"))
-                    } else {
-                        Button {
-                            toggle(pack)
-                        } label: {
-                            Image(systemName: "plus.circle.fill")
-                                .font(.title3)
-                                .foregroundStyle(Color.accentColor)
-                                .frame(width: 30, height: 30)
-                        }
-                        .buttonStyle(.borderless)
-                        .accessibilityLabel(Tr("添加"))
-                    }
+            LazyVGrid(
+                columns: [
+                    GridItem(.flexible(), spacing: 12),
+                    GridItem(.flexible(), spacing: 12)
+                ],
+                spacing: 12
+            ) {
+                ForEach(storePacks) { pack in
+                    storePackCard(pack)
                 }
             }
+            .padding(.vertical, 4)
         } header: {
             HStack {
                 Text(Tr("表情商店"))
@@ -249,24 +425,144 @@ struct StickerStore: View {
         }
     }
 
-    private func packRow(_ pack: StickerStorePack) -> some View {
-        HStack(spacing: 12) {
-            stickerAsset(pack.icon)
-                .frame(width: 42, height: 42)
+    private func storePackCard(_ pack: StickerStorePack) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                preview = pack
+            } label: {
+                ZStack {
+                    LinearGradient(
+                        colors: [
+                            packAccent(pack).opacity(0.20),
+                            packAccent(pack).opacity(0.055)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
 
-            VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: -7) {
+                        ForEach(
+                            Array(pack.stickers.prefix(3).enumerated()),
+                            id: \.offset
+                        ) { index, sticker in
+                            stickerAsset(sticker)
+                                .frame(width: 38, height: 38)
+                                .padding(5)
+                                .background(.white.opacity(0.92),
+                                            in: RoundedRectangle(
+                                                cornerRadius: 12,
+                                                style: .continuous
+                                            ))
+                                .shadow(color: .black.opacity(0.10),
+                                        radius: 4, y: 2)
+                                .rotationEffect(.degrees(
+                                    Double(index - 1) * 5
+                                ))
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 104)
+                .clipShape(
+                    UnevenRoundedRectangle(
+                        topLeadingRadius: 17,
+                        bottomLeadingRadius: 0,
+                        bottomTrailingRadius: 0,
+                        topTrailingRadius: 17,
+                        style: .continuous
+                    )
+                )
+            }
+            .buttonStyle(.plain)
+
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(pack.name)
+                        .font(pf(14.5, .semibold))
+                        .foregroundStyle(C.label)
+                        .lineLimit(1)
+                    Text("\(pack.count) " + Tr("个表情"))
+                        .font(pf(10.8))
+                        .foregroundStyle(C.subLabel)
+                }
+
+                Spacer(minLength: 0)
+
+                if busyPackIds.contains(pack.id) {
+                    ProgressView()
+                        .controlSize(.mini)
+                        .frame(width: 30, height: 30)
+                        .accessibilityLabel(Tr("正在添加…"))
+                } else {
+                    Button {
+                        toggle(pack)
+                    } label: {
+                        Image(systemName: "plus")
+                            .font(.system(size: 11.5, weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 30, height: 30)
+                            .background(C.green, in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Tr("添加"))
+                }
+            }
+            .padding(.horizontal, 11)
+            .frame(height: 58)
+        }
+        .background(C.cardBg)
+        .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 17, style: .continuous)
+                .stroke(C.hairline.opacity(0.76), lineWidth: 0.55)
+        }
+        .shadow(color: .black.opacity(0.055), radius: 7, y: 3)
+        .contentShape(RoundedRectangle(cornerRadius: 17,
+                                       style: .continuous))
+    }
+
+    private func packAccent(_ pack: StickerStorePack) -> Color {
+        let palette: [Color] = [
+            Color(hex: 0x42B98A),
+            Color(hex: 0x4D8FF7),
+            Color(hex: 0xE46D9C),
+            Color(hex: 0xD99A3D),
+            Color(hex: 0x8A73E8)
+        ]
+        let seed = pack.id.unicodeScalars.reduce(0) {
+            ($0 &* 31 &+ Int($1.value)) & 0x7fffffff
+        }
+        return palette[seed % palette.count]
+    }
+
+    private func packRow(_ pack: StickerStorePack) -> some View {
+        HStack(spacing: 13) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 13, style: .continuous)
+                    .fill(C.controlSurface)
+                stickerAsset(pack.icon)
+                    .padding(7)
+            }
+            .frame(width: 48, height: 48)
+            .overlay {
+                RoundedRectangle(cornerRadius: 13, style: .continuous)
+                    .stroke(C.hairline.opacity(0.72), lineWidth: 0.5)
+            }
+
+            VStack(alignment: .leading, spacing: 3) {
                 Text(pack.name)
+                    .font(pf(15.5, .medium))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
                 Text("\(pack.count) " + Tr("个表情"))
-                    .font(.caption)
+                    .font(pf(11.5))
                     .foregroundStyle(.secondary)
             }
 
             Spacer(minLength: 8)
 
             Image(systemName: "chevron.right")
-                .font(.caption.weight(.semibold))
+                .font(.system(size: 10.5, weight: .semibold))
                 .foregroundStyle(.tertiary)
         }
         .contentShape(Rectangle())
@@ -281,19 +577,27 @@ struct StickerStore: View {
             List {
                 Section {
                     HStack(spacing: 14) {
-                        stickerAsset(pack.icon)
-                            .frame(width: 58, height: 58)
-                            .background(
-                                Color(uiColor: .tertiarySystemFill),
-                                in: RoundedRectangle(cornerRadius: 14,
-                                                     style: .continuous)
-                            )
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 17,
+                                             style: .continuous)
+                                .fill(C.controlSurface)
+                            stickerAsset(pack.icon)
+                                .padding(9)
+                        }
+                        .frame(width: 68, height: 68)
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 17,
+                                             style: .continuous)
+                                .stroke(C.hairline.opacity(0.74),
+                                        lineWidth: 0.55)
+                        }
 
                         VStack(alignment: .leading, spacing: 4) {
                             Text(pack.name)
-                                .font(.headline)
-                            Text("\(pack.count) " + Tr("个表情"))
-                                .font(.subheadline)
+                                .font(pf(18, .semibold))
+                            Text("\(pack.count) " + Tr("个表情")
+                                 + " · " + Tr("收录完整表情"))
+                                .font(pf(12))
                                 .foregroundStyle(.secondary)
                         }
                     }
@@ -311,12 +615,18 @@ struct StickerStore: View {
                         ForEach(pack.stickers.indices, id: \.self) { index in
                             stickerAsset(pack.stickers[index])
                                 .frame(maxWidth: .infinity)
-                                .frame(height: 62)
+                                .frame(height: 68)
                                 .background(
-                                    Color(uiColor: .tertiarySystemFill),
-                                    in: RoundedRectangle(cornerRadius: 12,
+                                    C.cardBg,
+                                    in: RoundedRectangle(cornerRadius: 14,
                                                          style: .continuous)
                                 )
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 14,
+                                                     style: .continuous)
+                                        .stroke(C.hairline.opacity(0.68),
+                                                lineWidth: 0.5)
+                                }
                         }
                     }
                     .padding(.vertical, 4)
@@ -333,9 +643,17 @@ struct StickerStore: View {
                             installed ? Tr("移除这个表情包") : Tr("添加到我的表情"),
                             systemImage: installed ? "trash" : "plus.circle.fill"
                         )
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .font(pf(15, .semibold))
+                        .foregroundStyle(installed ? C.red : .white)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .frame(height: 44)
+                        .background(
+                            installed ? C.controlSurface : C.green,
+                            in: RoundedRectangle(cornerRadius: 12,
+                                                 style: .continuous)
+                        )
                     }
-                    .tint(installed ? .red : .accentColor)
+                    .buttonStyle(.plain)
                 }
             }
             .listStyle(.insetGrouped)

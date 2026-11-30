@@ -2897,6 +2897,7 @@ struct ChatsView: View {
             onUnread: { markUnread(chat) },
             onHide: { hide(chat, clear: false) },
             onDelete: { remove(chat) },
+            onPin: { pinned in togglePin(chat, pinned: pinned) },
             isPinned: chat.pinned == true
         )
     }
