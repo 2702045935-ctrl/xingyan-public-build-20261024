@@ -433,6 +433,10 @@ struct InAppBrowserView: View {
 
     private func addressOverlay(top: CGFloat) -> some View {
         HStack(spacing: 8) {
+            BrowserBrandMark(size: 24)
+            Rectangle()
+                .fill(C.hairline)
+                .frame(width: 0.5, height: 16)
             Image(systemName: currentURL?.scheme == "https"
                   ? "lock.fill" : "globe")
                 .font(.system(size: 12.5, weight: .semibold))
@@ -505,6 +509,7 @@ struct InAppBrowserView: View {
 
     private func bottomToolbar(bottom: CGFloat) -> some View {
         HStack(spacing: 14) {
+            BrowserBrandMark(size: 26)
             Button {
                 BrowserCommands.shared.back()
             } label: {
@@ -1064,8 +1069,11 @@ private struct BrowserStartPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(Tr("星言浏览器"))
-                        .font(pf(30, .bold))
+                    HStack(spacing: 9) {
+                        BrowserBrandMark(size: 32)
+                        Text(Tr("星言浏览器"))
+                            .font(pf(30, .bold))
+                    }
                     Text(Tr("快速、安静，同时守住你的隐私"))
                         .font(pf(14))
                         .foregroundStyle(.secondary)
@@ -1137,6 +1145,37 @@ private struct BrowserStartPage: View {
             .padding(.bottom, 36)
         }
         .background(C.pageBg)
+    }
+}
+
+private struct BrowserBrandMark: View {
+    let size: CGFloat
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(
+                    LinearGradient(
+                        colors: [Color(hex: 0x1D2B2A), Color(hex: 0x0C1112)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+            Circle()
+                .stroke(
+                    LinearGradient(
+                        colors: [Color(hex: 0x7BE6BF), Color(hex: 0x4C8BFF)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: max(0.7, size * 0.035)
+                )
+            Image(systemName: "sparkle")
+                .font(.system(size: size * 0.36, weight: .semibold))
+                .foregroundStyle(Color(hex: 0x8CF2CF))
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
 }
 
