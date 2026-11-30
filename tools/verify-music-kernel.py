@@ -130,7 +130,6 @@ require(
     "FullPlayerAmbient(track: player.current ?? t)" in queue
     and ".scrollContentBackground(.hidden)" in queue
     and "chromeButtonFill" in queue
-    and ".presentationBackground(.clear)" in queue
     and "MusicTransportGlyph(" in PLAYER
     and "MusicPrimaryTransportStyle()" in PLAYER,
     "the playlist and transport controls must share the full-player atmosphere",

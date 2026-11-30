@@ -4680,7 +4680,6 @@ struct MusicPlayingView: View {
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
-        .presentationBackground(.clear)
     }
 
     private var musicCardJSON: String {
