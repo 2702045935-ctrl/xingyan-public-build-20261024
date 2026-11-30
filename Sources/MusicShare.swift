@@ -4294,7 +4294,7 @@ struct MusicPlayingView: View {
             VStack(spacing: compact ? 3 : 5) {
                 ZStack(alignment: .topTrailing) {
                     Circle()
-                        .fill(.ultraThinMaterial)
+                        .fill(chromeButtonFill)
                         .frame(width: compact ? 38 : 42,
                                height: compact ? 38 : 42)
                         .overlay {
@@ -4573,9 +4573,11 @@ struct MusicPlayingView: View {
                             }
                             .frame(maxWidth: .infinity, minHeight: 164)
                             .padding(.horizontal, 18)
-                            .background(.ultraThinMaterial,
-                                        in: RoundedRectangle(cornerRadius: 24,
-                                                             style: .continuous))
+                            .background(
+                                chromeButtonFill,
+                                in: RoundedRectangle(cornerRadius: 24,
+                                                     style: .continuous)
+                            )
                             .overlay {
                                 RoundedRectangle(cornerRadius: 24, style: .continuous)
                                     .strokeBorder(chromeInk.opacity(0.10),
@@ -4629,7 +4631,7 @@ struct MusicPlayingView: View {
                                     .frame(minHeight: 66)
                                     .background {
                                         RoundedRectangle(cornerRadius: 20, style: .continuous)
-                                            .fill(.ultraThinMaterial)
+                                            .fill(chromeButtonFill)
                                             .overlay {
                                                 RoundedRectangle(cornerRadius: 20,
                                                                  style: .continuous)
@@ -5210,7 +5212,7 @@ struct MusicPlayingView: View {
             } label: {
                 ZStack {
                     Circle()
-                        .fill(.ultraThinMaterial)
+                        .fill(chromeButtonFill)
                         .frame(width: playSize + 12, height: playSize + 12)
                         .overlay {
                             Circle()

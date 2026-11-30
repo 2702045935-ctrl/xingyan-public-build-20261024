@@ -129,7 +129,7 @@ queue = PLAYER[queue_start:queue_end]
 require(
     "FullPlayerAmbient(track: player.current ?? t)" in queue
     and ".scrollContentBackground(.hidden)" in queue
-    and ".fill(.ultraThinMaterial)" in queue
+    and "chromeButtonFill" in queue
     and ".presentationBackground(.clear)" in queue
     and "MusicTransportGlyph(" in PLAYER
     and "MusicPrimaryTransportStyle()" in PLAYER,
