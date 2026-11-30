@@ -51,13 +51,15 @@ require(
     "weather must use the previous lightweight flat card surfaces",
 )
 require(
-    "minimumInterval: 1.0 / 20.0" in MALL_SKY
+    "minimumInterval: lightweight ? 1.0 / 8.0 : 1.0 / 12.0" in MALL_SKY
+    and "Canvas(opaque: false, rendersAsynchronously: true)" in MALL_SKY
+    and "1.0 / 20.0" not in MALL_SKY
     and "legacySkyGradient" in MALL_SKY
     and "legacyClouds" in MALL_SKY
     and "legacyRain" in MALL_SKY
     and "legacySnow" in MALL_SKY
     and "paused: paused" in MALL_SKY,
-    "weather must use the previous lightweight sky renderer",
+    "weather must use the bounded asynchronous lightweight sky renderer",
 )
 require(
     "WeatherScreenRainGlassOverlay(" not in WEATHER
