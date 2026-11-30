@@ -2743,16 +2743,13 @@ struct ChatsView: View {
             payOfficialConversationRow
         case .chat:
             if let chat = entry.chat {
-                SwipeChatRow(
+                ChatRow(
                     chat: chat,
                     app: app,
-                    onOpen: { openRow(chat) },
-                    onTapAvatar: ((chat.botRank ?? 9) < 9) ? { botCardChat = chat } : nil,
-                    onUnread: { markUnread(chat) },
-                    onHide: { clear in hide(chat, clear: clear) },
-                    onDelete: { remove(chat) },
-                    cardStyle: chatsCardStyle,
-                    horizontalInset: chatsCardStyle ? chatsCardInset : chatsContentSideInset
+                    contactRevision: app.contactVisualRevision,
+                    draft: ChatDraftStore.shared.text(for: chat.id),
+                    onTapAvatar: ((chat.botRank ?? 9) < 9)
+                        ? { botCardChat = chat } : nil
                 )
             }
         case .empty:
