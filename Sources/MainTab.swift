@@ -261,9 +261,6 @@ struct MainTabView: View {
                 .environmentObject(app)
                 .overlay(CallOverlay())
             }
-            .overlay(MiniPlayerBall(hidden: app.openMiniApp != nil
-                                    || app.openChat != nil || musicSheet.open
-                                    || musicDock.foregroundActive))
     }
 
     private var navigationShell: some View {
