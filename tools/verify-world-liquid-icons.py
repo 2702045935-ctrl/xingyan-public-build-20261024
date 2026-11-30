@@ -66,8 +66,10 @@ require(
 require(
     "if item == .music {" in WORLD
     and "NavigationLink {\n                ListenView(onLeave: { dismiss() })" in WORLD
-    and "if sendMode || player.current == nil {\n            libraryBody" in MUSIC,
-    "the main music row must open the full library when no track is active",
+    and "if sendMode {\n            libraryBody" in MUSIC
+    and "} else {\n            playerOnlyBody" in MUSIC
+    and "sendMode || player.current == nil" not in MUSIC,
+    "the main music row must enter the full player directly while send mode keeps picking",
 )
 require(
     "python3 tools/verify-world-liquid-icons.py" in WORKFLOW,
