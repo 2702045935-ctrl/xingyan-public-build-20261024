@@ -3803,6 +3803,25 @@ struct ChatDetailView: View {
 
     private func loadOutbox() {
         outbox = LocalPersistence.loadOutbox(chat.id)
+        purgeTerminalMediaPlaceholders()
+    }
+
+    private func purgeTerminalMediaPlaceholders() {
+        let terminal = outbox.filter { pending in
+            pending.failed && PendingMediaPayload(json: pending.content) != nil
+        }
+        guard !terminal.isEmpty else { return }
+
+        for pending in terminal {
+            if let payload = PendingMediaPayload(json: pending.content) {
+                cleanupOptimisticMedia(payload)
+            }
+            pendingMediaPreviews.removeValue(forKey: pending.id)
+            pendingMediaProgress.removeValue(forKey: pending.id)
+        }
+        let ids = Set(terminal.map(\.id))
+        outbox.removeAll { ids.contains($0.id) }
+        persistOutboxAfterFrame()
     }
 
     private static func quoteDict(_ json: String?) -> [String: Any]? {
@@ -6059,12 +6078,15 @@ struct ChatDetailView: View {
             } catch {
                 let reason = (error as? APIError)?.errorDescription
                     ?? Tr("媒体没有发出去")
-                if let index = outbox.firstIndex(where: { $0.id == pending.id }) {
-                    outbox[index].sending = false
-                    outbox[index].failed = true
-                    outbox[index].failureReason = reason
+                var commit = Transaction(animation: nil)
+                commit.disablesAnimations = true
+                withTransaction(commit) {
+                    outbox.removeAll { $0.id == pending.id }
+                    pendingMediaPreviews.removeValue(forKey: pending.id)
+                    pendingMediaProgress.removeValue(forKey: pending.id)
                 }
-                pendingMediaProgress[pending.id] = 0.02
+                cleanupOptimisticMedia(payload)
+                app.show(reason)
             }
             persistOutboxAfterFrame()
             await app.loadChats()

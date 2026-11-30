@@ -95,6 +95,7 @@ jobs:
           python3 tools/verify-transfer-checkout.py
           python3 tools/verify-critical-state-machines.py
           python3 tools/verify-payment-gold-card.py
+          python3 tools/verify-star-pay-bank-home.py
           python3 tools/verify-wallet-layout.py
           python3 tools/verify-account-security-system.py
           python3 tools/verify-visual-settings-toasts.py
@@ -107,6 +108,7 @@ jobs:
           python3 tools/verify-chat-first-frame-stability.py
           python3 tools/verify-first-frame-appearance.py
           python3 tools/verify-chat-message-system-layout.py
+          python3 tools/verify-failed-media-placeholder-cleanup.py
           python3 tools/verify-chat-native-time.py
           python3 tools/verify-chat-link-card.py
           python3 tools/verify-chat-feed-skeleton.py
