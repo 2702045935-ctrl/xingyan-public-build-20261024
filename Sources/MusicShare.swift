@@ -4183,6 +4183,28 @@ private struct MusicControlPressStyle: ButtonStyle {
     }
 }
 
+private struct MusicTriangleFacet: Shape {
+    func path(in rect: CGRect) -> Path {
+        let inset = min(rect.width, rect.height) * 0.07
+        var path = Path()
+        path.move(to: CGPoint(x: rect.midX, y: inset))
+        path.addQuadCurve(
+            to: CGPoint(x: rect.maxX - inset, y: rect.maxY - inset),
+            control: CGPoint(x: rect.width * 0.82, y: rect.height * 0.36)
+        )
+        path.addQuadCurve(
+            to: CGPoint(x: rect.minX + inset, y: rect.maxY - inset),
+            control: CGPoint(x: rect.midX, y: rect.height * 0.88)
+        )
+        path.addQuadCurve(
+            to: CGPoint(x: rect.midX, y: inset),
+            control: CGPoint(x: rect.width * 0.18, y: rect.height * 0.36)
+        )
+        path.closeSubpath()
+        return path
+    }
+}
+
 private struct MusicTransportGlyph: View {
     let playing: Bool
     let size: CGFloat
@@ -4293,27 +4315,27 @@ struct MusicPlayingView: View {
         Button { tap() } label: {
             VStack(spacing: compact ? 3 : 5) {
                 ZStack(alignment: .topTrailing) {
-                    Circle()
+                    MusicTriangleFacet()
                         .fill(chromeButtonFill)
-                        .frame(width: compact ? 38 : 42,
-                               height: compact ? 38 : 42)
+                        .frame(width: compact ? 42 : 46,
+                               height: compact ? 37 : 40)
                         .overlay {
-                            Circle()
-                                .strokeBorder(chromeInk.opacity(0.11),
-                                              lineWidth: 0.7)
+                            MusicTriangleFacet()
+                                .stroke(chromeInk.opacity(0.13),
+                                        style: StrokeStyle(lineWidth: 0.7,
+                                                           lineJoin: .round))
                         }
-                        .shadow(color: .black.opacity(0.08),
-                                radius: 5, y: 2)
 
                     ZStack {
                         if burst { HeartBurst(intensity: 1.35) }
                         Image(systemName: icon)
-                            .font(.system(size: compact ? 16 : 18,
+                            .font(.system(size: compact ? 15.5 : 17.5,
                                           weight: .semibold))
                             .foregroundColor(tint)
                     }
-                    .frame(width: compact ? 38 : 42,
-                           height: compact ? 38 : 42)
+                    .frame(width: compact ? 42 : 46,
+                           height: compact ? 37 : 40)
+                    .offset(y: 2)
 
                     if let c = count, c > 0 {
                         Text("\(c)")
@@ -4335,8 +4357,8 @@ struct MusicPlayingView: View {
                 }
 
                 Text(name)
-                    .font(pf(compact ? 10 : 11, .medium))
-                    .foregroundColor(chromeInk.opacity(0.68))
+                    .font(pf(compact ? 9.5 : 10.5, .semibold))
+                    .foregroundColor(chromeInk.opacity(0.72))
             }
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
@@ -4507,48 +4529,9 @@ struct MusicPlayingView: View {
     }
 
     private var landscapeControlStrip: some View {
-        HStack(spacing: 0) {
-            transportControls(playSize: 54)
-
-            Spacer(minLength: 14)
-
-            Button {
-                likeIt()
-            } label: {
-                ZStack {
-                    if heartBurst { HeartBurst(intensity: 1.15) }
-                    Image(systemName: liked ? "heart.fill" : "heart")
-                        .font(.system(size: 20, weight: .semibold))
-                        .foregroundStyle(liked ? Color(hex: 0xFF4868) : Color.primary)
-                }
-                .frame(width: 40, height: 40)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(liked ? Tr("取消赞") : Tr("赞"))
-
-            Button {
-                showQueue = true
-            } label: {
-                Image(systemName: "list.bullet")
-                    .font(.system(size: 19, weight: .semibold))
-                    .frame(width: 40, height: 40)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Tr("播放列表"))
-
-            Button {
-                shareSystem = true
-            } label: {
-                Image(systemName: "square.and.arrow.up")
-                    .font(.system(size: 19, weight: .semibold))
-                    .frame(width: 40, height: 40)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Tr("分享"))
-        }
-        .padding(.horizontal, 16)
-        .frame(height: 60)
+        transportControls(playSize: 54)
+            .padding(.horizontal, max(24, L.width * 0.10))
+            .frame(height: 60)
     }
 
     private var queueEmptyCard: some View {
@@ -5262,7 +5245,7 @@ struct MusicPlayingView: View {
     }
 
     private func playerActions(compact: Bool) -> some View {
-        HStack(spacing: 0) {
+        HStack(spacing: compact ? 8 : 14) {
             playerAction(
                 icon: liked ? "heart.fill" : "heart",
                 name: Tr("赞"),
@@ -5301,6 +5284,9 @@ struct MusicPlayingView: View {
                 shareSystem = true
             }
         }
+        .padding(.horizontal, compact ? 20 : 28)
+        .padding(.top, compact ? 1 : 3)
+        .padding(.bottom, compact ? 0 : 2)
     }
 
     private func controlDock(compact: Bool) -> some View {
@@ -5309,11 +5295,9 @@ struct MusicPlayingView: View {
 
             transportControls(playSize: compact ? 56 : 64)
             .frame(maxWidth: .infinity)
-
-            playerActions(compact: true)
         }
         .padding(.horizontal, compact ? 14 : 18)
-        .padding(.vertical, compact ? 9 : 10)
+        .padding(.vertical, compact ? 8 : 9)
     }
 
     private func portraitPlayer(size: CGSize) -> some View {
@@ -5579,11 +5563,11 @@ struct MusicPlayingView: View {
                 let landscape = geo.size.width > geo.size.height
                 let contentSize = CGSize(
                     width: geo.size.width,
-                    height: max(1, geo.size.height - 52)
+                    height: max(1, geo.size.height - 112)
                 )
                 let portraitStageHeight = max(
                     300,
-                    contentSize.height - max(226, L.safeBottom + 198)
+                    contentSize.height - max(178, L.safeBottom + 154)
                 )
                 ZStack {
                     FullPlayerAmbient(track: t)
@@ -5594,6 +5578,8 @@ struct MusicPlayingView: View {
                         } else {
                             lyricTopBar
                         }
+
+                        playerActions(compact: landscape)
 
                         Group {
                             if landscape {

@@ -134,6 +134,19 @@ require(
     and "MusicPrimaryTransportStyle()" in PLAYER,
     "the playlist and transport controls must share the full-player atmosphere",
 )
+actions_start = PLAYER.index("private func playerAction(")
+actions_end = PLAYER.index("private func controlDock", actions_start)
+actions = PLAYER[actions_start:actions_end]
+dock_start = PLAYER.index("private func controlDock", actions_start)
+dock_end = PLAYER.index("private func portraitPlayer", dock_start)
+dock = PLAYER[dock_start:dock_end]
+require(
+    "MusicTriangleFacet()" in actions
+    and "HStack(spacing: compact ? 8 : 14)" in actions
+    and "playerActions(compact: landscape)" in PLAYER
+    and "playerActions(" not in dock,
+    "the like, forward, queue and share controls must use the top triangular rail",
+)
 require(
     "python3 tools/verify-music-kernel.py" in WORKFLOW,
     "music kernel regression must run in the iOS gate",
