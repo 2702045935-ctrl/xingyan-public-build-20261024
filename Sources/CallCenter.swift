@@ -160,6 +160,7 @@ final class CallCenter: NSObject, ObservableObject {
     }
 
     private var serverAudioOn = false
+    private var mediaReadySent = false
 
     func dismissDialog() {
         dialogTask?.cancel()
@@ -309,9 +310,11 @@ final class CallCenter: NSObject, ObservableObject {
         peerName = name
         peerAvatar = avatar
         isVideo = video
+        mediaReadySent = false
         iAmCaller = true
         relayOK = false
         muted = false
+        mediaReadySent = false
         micBlocked = false
         cameraOff = false
         seconds = 0
@@ -335,6 +338,7 @@ final class CallCenter: NSObject, ObservableObject {
         relayOK = false
 
         muted = false
+        mediaReadySent = false
         micBlocked = false
         phase = .connecting
         tip = "正在接通…"
@@ -963,6 +967,13 @@ final class CallCenter: NSObject, ObservableObject {
         Realtime.shared.sendJSON(msg)
     }
 
+    private func sendMediaReady(_ kind: String) {
+        guard !mediaReadySent, !callId.isEmpty, !isGroupCall else { return }
+        mediaReadySent = true
+        sendCall(["action": "media-ready", "media": kind])
+        note("媒体已就绪：" + kind)
+    }
+
     private func startInviteRetry() {
         guard inviteRetryTask == nil else { return }
         inviteRetryTask = Task { @MainActor [weak self] in
@@ -1015,11 +1026,10 @@ final class CallCenter: NSObject, ObservableObject {
 
         if phase != .active {
             Ringtone.shared.stop()
-            phase = .active
-            tip = "通话中"
+            phase = .connecting
+            tip = "正在接通…"
             ringTimer?.invalidate()
             ringTimer = nil
-            startTimer()
         }
 
         reportMicState(prefix: "App 语音走服务器转发")
@@ -1049,6 +1059,9 @@ final class CallCenter: NSObject, ObservableObject {
         if ok {
             micBlocked = false
             note("语音走服务器转发 ✓")
+            if !isVideo {
+                sendMediaReady("audio")
+            }
 
             Task { @MainActor [weak self] in
                 try? await Task.sleep(nanoseconds: 6_000_000_000)
@@ -1122,6 +1135,7 @@ final class CallCenter: NSObject, ObservableObject {
             cameraOff = false
             peerMuted = false
             peerCameraOff = false
+            mediaReadySent = false
             seconds = 0
             remoteOfferSDP = ev.callSDP
             tip = isVideo ? "邀请你视频通话…" : "邀请你语音通话…"
@@ -1247,15 +1261,26 @@ final class CallCenter: NSObject, ObservableObject {
 
                 if !serverAudioOn { startServerAudioIfVoice() }
                 if phase != .active {
-                    phase = .active
-                    tip = "通话中"
+                    phase = .connecting
+                    tip = "正在接通…"
                     ringTimer?.invalidate()
                     ringTimer = nil
                     connectTimer?.invalidate()
                     connectTimer = nil
-                    startTimer()
                 }
                 reportMicState(prefix: "App 语音走服务器转发（对方已接）")
+            }
+
+        case "active":
+            guard ev.callId == callId else { return }
+            acknowledgeInvite()
+            Ringtone.shared.stop()
+            connectTimer?.invalidate()
+            connectTimer = nil
+            if phase != .active {
+                phase = .active
+                tip = isVideo ? "视频通话中" : "通话中"
+                startTimer()
             }
 
         case "audio":
@@ -1658,6 +1683,7 @@ final class CallCenter: NSObject, ObservableObject {
             Task { await API.shared.callDiag(line) }
         }
         callId = ""
+        mediaReadySent = false
         callOwnerId = ""
         peerId = ""
         remoteOfferSDP = nil
@@ -1782,7 +1808,13 @@ extension CallCenter: RTCPeerConnectionDelegate {
     nonisolated func peerConnection(_ pc: RTCPeerConnection, didChange state: RTCSignalingState) { }
 
     nonisolated func peerConnection(_ pc: RTCPeerConnection, didChange state: RTCIceConnectionState) {
-        Task { @MainActor in self.note("ice=" + CallCenter.iceName(state)) }
+        Task { @MainActor in
+            self.note("ice=" + CallCenter.iceName(state))
+            if state == .connected, self.isVideo, !self.isGroupCall,
+               self.phase != .idle {
+                self.sendMediaReady("video")
+            }
+        }
     }
 
     nonisolated func peerConnection(_ pc: RTCPeerConnection, didChange newState: RTCIceGatheringState) {

@@ -221,6 +221,16 @@ async function main() {
     }));
     await waitEvent(aliceSocket.events, (event) =>
       event.type === 'call' && event.action === 'accepted' && event.callId === callId);
+    aliceSocket.socket.send(JSON.stringify({
+      type: 'call', action: 'media-ready', callId, media: 'audio'
+    }));
+    bobSocket.socket.send(JSON.stringify({
+      type: 'call', action: 'media-ready', callId, media: 'audio'
+    }));
+    await waitEvent(aliceSocket.events, (event) =>
+      event.type === 'call' && event.action === 'active' && event.callId === callId);
+    await waitEvent(bobSocket.events, (event) =>
+      event.type === 'call' && event.action === 'active' && event.callId === callId);
 
     const uplink = Buffer.alloc(1282);
     uplink[0] = 0x12;

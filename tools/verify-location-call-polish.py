@@ -126,9 +126,27 @@ require(
 require(
     "const CALL_STATE_RANK = { ringing: 0, accepting: 1, active: 2, ended: 3 }" in SERVER
     and "function callTransition(call, next, reason)" in SERVER
-    and "if (!callTransition(call, 'active', 'first-audio')) return;" in SERVER
+    and "callTransition(call, 'accepting', 'accept');" in SERVER
+    and "function markCallMediaReady(call, userId, kind)" in SERVER
+    and "callTransition(call, 'active', 'media-ready')" in SERVER
+    and "action === 'media-ready'" in SERVER
     and "callTransition(call, 'ended', reason);" in SERVER,
-    "one-to-one call state must be monotonic and terminal after ending",
+    "one-to-one calls must activate only after both media sides are ready",
+)
+require(
+    "sendMediaReady(\"audio\")" in CALL_CENTER
+    and 'self.sendMediaReady("video")' in CALL_CENTER
+    and 'case "active":' in CALL_CENTER,
+    "the client must report media readiness and wait for server active",
+)
+require(
+    "function callSessionPorts(userId)" in SERVER
+    and "syncCallSession(user.id, socket, 'register')" in SERVER
+    and "syncCallSession(user.id, socket, 'heartbeat')" in SERVER
+    and "syncCallSession(user.id, socket, 'unregister')" in SERVER
+    and "'/__shard/call-session'" in SERVER
+    and "const targetPort =" not in SERVER,
+    "call signaling must target live device session leases instead of a guessed shard",
 )
 
 print("location-call-polish: passed")

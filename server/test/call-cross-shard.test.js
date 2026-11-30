@@ -314,9 +314,18 @@ async function main() {
       action: 'accept',
       callId
     }));
+    aliceSocket.socket.send(JSON.stringify({
+      type: 'call', action: 'media-ready', callId, media: 'audio'
+    }));
+    bobSocket.socket.send(JSON.stringify({
+      type: 'call', action: 'media-ready', callId, media: 'audio'
+    }));
     await waitEvent(aliceSocket.events, (event) =>
       event.type === 'call' && event.action === 'accepted' && event.callId === callId,
     '接通同步');
+    await waitEvent(aliceSocket.events, (event) =>
+      event.type === 'call' && event.action === 'active' && event.callId === callId,
+    '双向媒体就绪');
     const activeHealthA = await request(shardA.base, '', 'GET', '/api/health');
     const activeHealthB = await request(shardB.base, '', 'GET', '/api/health');
     assert.equal(activeHealthA.data.activeCalls, 1);
@@ -425,6 +434,15 @@ async function main() {
         event.type === 'call' && event.action === 'accepted' && event.callId === repeatedId,
       '压力接听');
       latency.accept.push(Date.now() - acceptStarted);
+      aliceSocket.socket.send(JSON.stringify({
+        type: 'call', action: 'media-ready', callId: repeatedId, media: 'audio'
+      }));
+      bobSocket.socket.send(JSON.stringify({
+        type: 'call', action: 'media-ready', callId: repeatedId, media: 'audio'
+      }));
+      await waitEvent(aliceSocket.events, (event) =>
+        event.type === 'call' && event.action === 'active' && event.callId === repeatedId,
+      '压力双向媒体');
 
       const callerAudioStarted = Date.now();
       aliceSocket.socket.send(JSON.stringify({
@@ -525,6 +543,15 @@ async function main() {
         event.type === 'call' && event.action === 'accepted' && event.callId === pair.callId,
       '并发接听');
       concurrentLatency.accept.push(Date.now() - acceptedAt);
+      pair.callerSocket.socket.send(JSON.stringify({
+        type: 'call', action: 'media-ready', callId: pair.callId, media: 'audio'
+      }));
+      pair.calleeSocket.socket.send(JSON.stringify({
+        type: 'call', action: 'media-ready', callId: pair.callId, media: 'audio'
+      }));
+      await waitEvent(pair.callerSocket.events, (event) =>
+        event.type === 'call' && event.action === 'active' && event.callId === pair.callId,
+      '并发双向媒体');
 
       const audioAt = Date.now();
       pair.callerSocket.socket.send(JSON.stringify({

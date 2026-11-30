@@ -67,6 +67,7 @@ const {
   readRegistrationUsersSync
 } = require('./lib/registration-authority');
 const { RelationshipStateStore } = require('./lib/relationship-state');
+const { CallSessionDirectory } = require('./lib/call-session-directory');
 
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -9173,6 +9174,7 @@ function relayToShardPorts(userId, payload, ports) {
       port,
       path: '/__shard/relay',
       method: 'POST',
+      agent: chatOwnerAgent,
       headers: {
         'Content-Type': 'application/json',
         'Content-Length': Buffer.byteLength(body),
@@ -10355,6 +10357,29 @@ function momentsHiddenFrom(ownerId, viewerId) {
 // 进行中的通话：callId -> { id, from, to, state, startedAt, timer }
 const calls = new Map();
 const CALL_STATE_RANK = { ringing: 0, accepting: 1, active: 2, ended: 3 };
+const CALL_SESSION_TTL_MS = 45000;
+const callSessionDirectory = new CallSessionDirectory({ ttlMs: CALL_SESSION_TTL_MS });
+function updateCallSession(body) {
+  return callSessionDirectory.update(body);
+}
+function callSessionPorts(userId) {
+  return callSessionDirectory.ports(userId);
+}
+function syncCallSession(userId, socket, action) {
+  if (!userId || !socket || !socket.__callSessionId) return;
+  const body = {
+    action,
+    userId: String(userId),
+    connectionId: String(socket.__callSessionId),
+    deviceId: String(socket.__deviceId || ''),
+    port: PORT
+  };
+  if (PORT === CALL_SIGNAL_PORT) {
+    updateCallSession(body);
+    return;
+  }
+  forwardToCallSignalShard('/__shard/call-session', body);
+}
 function callTransition(call, next, reason) {
   if (!call) return false;
   const current = String(call.state || 'ringing');
@@ -10371,6 +10396,34 @@ function callTransition(call, next, reason) {
     callTrace('state ' + (call.id || '?') + ' ' + current + '->' + next
       + ' reason=' + (reason || ''));
   }
+  return true;
+}
+
+function markCallMediaReady(call, userId, kind) {
+  if (!call || (call.from !== userId && call.to !== userId)) return false;
+  if (!call.mediaReady) call.mediaReady = {};
+  call.mediaReady[userId] = {
+    at: Date.now(),
+    kind: String(kind || call.media || 'audio')
+  };
+  callTrace('media-ready ' + call.id + ' ' + userId + ' kind=' + call.mediaReady[userId].kind);
+  const bothReady = !!(call.mediaReady[call.from] && call.mediaReady[call.to]);
+  if (!bothReady || call.state === 'ringing') return false;
+  if (call.mediaTimer) {
+    clearTimeout(call.mediaTimer);
+    call.mediaTimer = null;
+  }
+  if (!callTransition(call, 'active', 'media-ready')) return call.state === 'active';
+  call.startedAt = Date.now();
+  const active = {
+    type: 'call',
+    action: 'active',
+    callId: call.id,
+    media: call.media || 'audio',
+    confirmed: true
+  };
+  callSend(call.from, Object.assign({}, active, { peerId: call.to }));
+  callSend(call.to, Object.assign({}, active, { peerId: call.from }));
   return true;
 }
 /* 微信式通话归属：所有一对一通话信令和 PCM 帧统一进同一个通话分片，
@@ -10627,14 +10680,13 @@ function checkCaptcha(id, answer) {
 
 function callSend(userId, payload) {
   const sent = sendToLocal(userId, payload);
-  const ports = onlineShardPorts(userId);
-  if (sent > 0 || !ports.length) return sent > 0;
-  /* 一对一通话只投递到对端当前所在的一个分片。没有在线分片就是离线，
-     交给 pending call / APNs 恢复；绝不能把通话状态广播到所有分片。 */
-  const ownerPort = routeOwnerPort('user', userId);
-  const targetPort = ports.indexOf(ownerPort) >= 0 ? ownerPort : ports[0];
-  relayToShardPorts(userId, payload, [targetPort]);
-  return true;
+  /* 优先使用带心跳租约的设备 session 端口；只有目录尚未热起来时才兼容回退到
+     presence 缓存，避免旧分片缓存导致的单通，也不做无条件全局广播。 */
+  const sessionPorts = callSessionPorts(userId);
+  const ports = (sessionPorts.length ? sessionPorts : onlineShardPorts(userId))
+    .filter((port) => port !== PORT);
+  if (ports.length) relayToShardPorts(userId, payload, ports);
+  return sent > 0 || ports.length > 0;
 }
 
 async function publishReadCursor(chat, user, seq) {
@@ -10753,6 +10805,10 @@ setInterval(() => {
 function callEnd(call, reason, extra) {
   callTransition(call, 'ended', reason);
   if (call.timer) clearTimeout(call.timer);
+  if (call.mediaTimer) {
+    clearTimeout(call.mediaTimer);
+    call.mediaTimer = null;
+  }
   /* 宽限期定时器要清掉：不然通话都结束了它还会再结束一次（日志里会出现重复的 end） */
   if (call.dcTimer) { clearTimeout(call.dcTimer); call.dcTimer = null; }
   calls.delete(call.id);
@@ -10797,6 +10853,8 @@ function callEnd(call, reason, extra) {
     /* 对面根本没在线（App 没开 / 长连接断着）：以前这里什么都不记，
        所以用户打完一看聊天页「没有提示」。微信这种也会留一条。 */
     callLog(call.from, call.to, '对方不在线', { media: media, state: 'offline' });
+  } else if (reason === 'media-failed') {
+    callLog(call.from, call.to, '通话连接失败', { media: media, state: 'failed' });
   }
 }
 
@@ -10838,6 +10896,7 @@ function handleClientMessage(user, socket, raw) {
   }
 
   if (msg.type === 'ping') {
+    syncCallSession(user.id, socket, 'heartbeat');
     ws.sendText(socket, JSON.stringify({ type: 'pong', t: Date.now() }));
     return;
   }
@@ -11308,9 +11367,18 @@ function handleClientMessage(user, socket, raw) {
       call.acceptedAt = call.acceptedAt || Date.now();
       const callInfo = ' 接通耗时=' + Math.max(0, call.acceptedAt - (call.inviteAt || call.acceptedAt)) + 'ms';
       callTrace('accept ' + user.id + ' callId=' + callId + callInfo);
-      callTransition(call, 'active', 'accept');
-      call.startedAt = Date.now();
+      callTransition(call, 'accepting', 'accept');
       if (call.timer) { clearTimeout(call.timer); call.timer = null; }
+      if (!call.mediaTimer) {
+        call.mediaTimer = setTimeout(() => {
+          const current = calls.get(call.id);
+          if (current && current.state === 'accepting') {
+            callTrace('media-timeout ' + call.id + ' ready='
+              + Object.keys(current.mediaReady || {}).join(','));
+            callEnd(current, 'media-failed');
+          }
+        }, 10000);
+      }
       const accepted = {
         type: 'call', action: 'accepted', callId, media: call.media || 'audio',
         peerId: user.id, confirmed: true
@@ -11318,6 +11386,14 @@ function handleClientMessage(user, socket, raw) {
       callSend(peer, accepted);
       callSend(user.id, Object.assign({}, accepted, { peerId: peer, echoed: true }));
       if (msg.sdp) callSend(call.from, { type: 'call', action: 'sdp', callId, peerId: user.id, sdp: msg.sdp });
+      if (call.mediaReady && call.mediaReady[call.from] && call.mediaReady[call.to]) {
+        markCallMediaReady(call, user.id, call.media);
+      }
+      return;
+    }
+
+    if (action === 'media-ready') {
+      markCallMediaReady(call, user.id, msg.media || call.media);
       return;
     }
 
@@ -11382,14 +11458,25 @@ function handleClientMessage(user, socket, raw) {
          的音频帧全部丢掉 —— 表现就是「双方界面都写着通话中，但一个字都听不见」，
          主叫那边还一直停在「正在呼叫…」。 */
       if (call.state === 'ringing' && call.to === user.id) {
-        if (!callTransition(call, 'active', 'first-audio')) return;
-        call.startedAt = Date.now();
+        if (!callTransition(call, 'accepting', 'first-audio')) return;
+        call.acceptedAt = call.acceptedAt || Date.now();
         if (call.timer) { clearTimeout(call.timer); call.timer = null; }
         callTrace('被叫开始推语音帧，视为已接听 ' + callId + '（老客户端不发 accept）');
         [call.from, call.to].forEach((id) => callSend(id, {
           type: 'call', action: 'accepted', callId, media: call.media || 'audio',
           peerId: id === call.from ? call.to : call.from, confirmed: true
         }));
+        if (!call.mediaTimer) {
+          call.mediaTimer = setTimeout(() => {
+            const current = calls.get(call.id);
+            if (current && current.state === 'accepting') {
+              callEnd(current, 'media-failed');
+            }
+          }, 10000);
+        }
+      }
+      if (call.state === 'accepting') {
+        markCallMediaReady(call, user.id, 'audio');
       }
       if (call.state !== 'active') return;
       const data = typeof msg.data === 'string' ? msg.data : '';
@@ -11530,6 +11617,7 @@ async function handleSocket(user, socket) {
   }
   callTrace('ws 连上 ' + user.id + '（' + (user.nickname || user.username) + '）'
     + (socket.encrypted ? ' wss' : ' ws'));
+  syncCallSession(user.id, socket, 'register');
 
   const callActive = await authoritativeCallActiveFor(user.id);
   if (!socket || socket.destroyed) return;
@@ -11552,6 +11640,7 @@ async function handleSocket(user, socket) {
   ws.attach(socket, {
     onMessage: (text) => handleClientMessage(user, socket, text),
     onClose: () => {
+      syncCallSession(user.id, socket, 'unregister');
       const s = connections.get(user.id);
       if (!s) return;
       s.delete(socket);
@@ -27213,6 +27302,18 @@ async function handleHttpRequest(req, res) {
       });
       return ok(res, { pinned: chat.pinnedFor.includes(userId), forced: hasBot });
     }
+    if (parsed.pathname === '/__shard/call-session') {
+      if (req.method !== 'POST') return fail(res, 405, 'Method Not Allowed');
+      const supplied = String(req.headers['x-shard-relay'] || '');
+      const expected = String(db.secret || '');
+      const a = Buffer.from(supplied);
+      const b = Buffer.from(expected);
+      if (!expected || a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+        return fail(res, 403, '禁止访问');
+      }
+      const body = await readBody(req);
+      return ok(res, { updated: updateCallSession(body) });
+    }
     if (parsed.pathname === '/__shard/call-signal') {
       if (req.method !== 'POST') return fail(res, 405, 'Method Not Allowed');
       const supplied = String(req.headers['x-shard-relay'] || '');
@@ -28072,6 +28173,7 @@ function handleWsUpgrade(req, socket) {
      记在 socket 上，通话日志里打出来，排查「两台手机版本不一样」时一眼可见 */
   socket.__appBuild = String(req.headers['x-app-build'] || '').slice(0, 40);
   socket.__deviceId = String(req.headers['x-device-id'] || '').slice(0, 64);
+  socket.__callSessionId = crypto.randomBytes(16).toString('hex');
   /* 端类型（手机 / 平板 / 电脑）：顶下线时只踢手机，平板电脑留着 */
   socket.__kind = deviceKindOf(req);
   callTrace('ws 连上(带IP) ' + user.id + ' ip=' + wsIp + (socket.encrypted ? ' wss' : ' ws')
