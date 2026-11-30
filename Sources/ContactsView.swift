@@ -73,6 +73,8 @@ private struct ContactDirectorySnapshot {
         contactByID.reserveCapacity(contacts.count)
         var sorted: [User] = []
         sorted.reserveCapacity(contacts.count)
+        var initialCache: [Character: String] = [:]
+        initialCache.reserveCapacity(96)
         for user in contacts where !contactIsHidden(user) {
             contactByID[user.id] = user
             sorted.append(user)
@@ -91,7 +93,7 @@ private struct ContactDirectorySnapshot {
         var groups: [String: [User]] = [:]
         groups.reserveCapacity(28)
         for user in sorted {
-            let key = pinyinInitial(user.name)
+            let key = initial(for: user.name, cache: &initialCache)
             if groups[key] == nil {
                 order.append(key)
             }
@@ -111,6 +113,36 @@ private struct ContactDirectorySnapshot {
             letters: Set(order),
             isEmpty: sorted.isEmpty
         )
+    }
+
+    private static func initial(
+        for text: String,
+        cache: inout [Character: String]
+    ) -> String {
+        guard let first = text.first else { return "#" }
+        if let hit = cache[first] { return hit }
+        let value: String
+        if first.isASCII, first.isLetter {
+            value = String(first).uppercased()
+        } else {
+            var latin = String(first).applyingTransform(
+                StringTransform.toLatin,
+                reverse: false
+            ) ?? String(first)
+            latin = latin.applyingTransform(
+                StringTransform.stripDiacritics,
+                reverse: false
+            ) ?? latin
+            if let letter = latin.trimmingCharacters(
+                in: .whitespacesAndNewlines
+            ).first, letter.isLetter {
+                value = String(letter).uppercased()
+            } else {
+                value = "#"
+            }
+        }
+        cache[first] = value
+        return value
     }
 }
 
@@ -180,13 +212,11 @@ struct ContactsView: View {
 
     @State private var starIds: [String] = []
     @State private var directory = ContactDirectorySnapshot()
+    @State private var directoryBuildTask: Task<Void, Never>?
 
     init(initialContacts: [User]) {
-        _directory = State(initialValue: ContactDirectorySnapshot.build(
-            contacts: initialContacts,
-            keyword: ""
-        ))
-        _initialLoading = State(initialValue: initialContacts.isEmpty)
+        _ = initialContacts
+        _initialLoading = State(initialValue: true)
     }
 
     private var contactsHeaderHeight: CGFloat {
@@ -289,10 +319,17 @@ private var funcs: [(String, String, Color, String)] {
     }
 
     private func rebuildDirectory() {
-        directory = ContactDirectorySnapshot.build(
-            contacts: app.contacts,
-            keyword: keyword
-        )
+        directoryBuildTask?.cancel()
+        let contacts = app.contacts
+        let query = keyword
+        directoryBuildTask = Task {
+            let snapshot = await Task.detached(priority: .userInitiated) {
+                ContactDirectorySnapshot.build(contacts: contacts, keyword: query)
+            }.value
+            guard !Task.isCancelled else { return }
+            directory = snapshot
+            initialLoading = false
+        }
     }
 
     private func contactDetailLine(_ label: String, _ value: String) -> String {
@@ -590,10 +627,9 @@ private var funcs: [(String, String, Color, String)] {
         }
         .task {
             rebuildDirectory()
-            initialLoading = app.contacts.isEmpty
+            initialLoading = true
             await app.loadContacts()
             rebuildDirectory()
-            initialLoading = false
 
             if let ids = try? await API.shared.starredFriends() { starIds = ids }
 
@@ -609,6 +645,9 @@ private var funcs: [(String, String, Color, String)] {
         }
         .onChange(of: keyword) { _ in
             rebuildDirectory()
+        }
+        .onDisappear {
+            directoryBuildTask?.cancel()
         }
 
         .onChange(of: realtime.event) { ev in

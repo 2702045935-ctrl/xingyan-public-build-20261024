@@ -40,8 +40,9 @@ require(
     in CONTACTS
     and "directory.usersByID[id]" in CONTACTS
     and "ContactDirectorySnapshot.build(" in CONTACTS
-    and CONTACTS.count("pinyinInitial(") == 1,
-    "5000-contact rendering must reuse one compiled directory snapshot",
+    and "Task.detached(priority: .userInitiated)" in CONTACTS
+    and "initial(for: user.name, cache: &initialCache)" in CONTACTS,
+    "10k-contact rendering must build one directory snapshot off the main thread",
 )
 
 print("contacts-5000: passed")
