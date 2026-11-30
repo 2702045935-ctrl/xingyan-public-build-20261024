@@ -142,7 +142,8 @@ dock_end = PLAYER.index("private func portraitPlayer", dock_start)
 dock = PLAYER[dock_start:dock_end]
 require(
     "MusicTriangleFacet()" in actions
-    and "HStack(spacing: compact ? 8 : 14)" in actions
+    and "HStack(alignment: .top, spacing: compact ? 5 : 10)" in actions
+    and ".offset(y: compact ? 3 : 5)" in actions
     and "playerActions(compact: landscape)" in PLAYER
     and "playerActions(" not in dock,
     "the like, forward, queue and share controls must use the top triangular rail",

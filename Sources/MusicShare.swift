@@ -5245,7 +5245,7 @@ struct MusicPlayingView: View {
     }
 
     private func playerActions(compact: Bool) -> some View {
-        HStack(spacing: compact ? 8 : 14) {
+        HStack(alignment: .top, spacing: compact ? 5 : 10) {
             playerAction(
                 icon: liked ? "heart.fill" : "heart",
                 name: Tr("赞"),
@@ -5256,6 +5256,8 @@ struct MusicPlayingView: View {
             ) {
                 likeIt()
             }
+            .offset(y: compact ? 3 : 5)
+
             playerAction(
                 icon: "arrowshape.turn.up.right",
                 name: Tr("转发"),
@@ -5265,6 +5267,7 @@ struct MusicPlayingView: View {
             ) {
                 shareTo = true
             }
+
             playerAction(
                 icon: "list.bullet",
                 name: Tr("播放列表"),
@@ -5274,6 +5277,7 @@ struct MusicPlayingView: View {
             ) {
                 showQueue = true
             }
+
             playerAction(
                 icon: "square.and.arrow.up",
                 name: Tr("分享"),
@@ -5283,10 +5287,18 @@ struct MusicPlayingView: View {
             ) {
                 shareSystem = true
             }
+            .offset(y: compact ? 3 : 5)
         }
         .padding(.horizontal, compact ? 20 : 28)
         .padding(.top, compact ? 1 : 3)
         .padding(.bottom, compact ? 0 : 2)
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(chromeInk.opacity(0.07))
+                .frame(maxWidth: compact ? 190 : 240, maxHeight: 0.5)
+                .offset(y: compact ? 1 : 2)
+                .allowsHitTesting(false)
+        }
     }
 
     private func controlDock(compact: Bool) -> some View {
