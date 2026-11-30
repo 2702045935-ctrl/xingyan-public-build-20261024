@@ -1795,23 +1795,41 @@ struct MomentsView: View {
             navBar
 
             if pullY > 0 || pulling {
-                ZStack {
-                    Circle()
-                        .fill(C.pageBg)
-                        .frame(width: 36, height: 36)
-                        .overlay(Circle().stroke(C.hairline, lineWidth: 0.5))
-                    if pulling {
-                        ProgressView()
-                            .controlSize(.regular)
-                            .tint(C.label.opacity(0.72))
-                    } else {
-                        Image(systemName: "arrow.down")
-                            .font(.system(size: 12.5, weight: .semibold))
-                            .foregroundColor(C.subLabel)
-                            .rotationEffect(.degrees(pullY > 60 ? 180 : 0))
+                HStack(spacing: 8) {
+                    ZStack {
+                        Circle()
+                            .stroke(C.hairline, lineWidth: 1)
+                            .frame(width: 24, height: 24)
+
+                        if pulling {
+                            ProgressView()
+                                .tint(C.label.opacity(0.72))
+                                .scaleEffect(0.72)
+                        } else {
+                            Circle()
+                                .trim(from: 0, to: min(1, pullY / 72))
+                                .stroke(C.label.opacity(0.72),
+                                        style: StrokeStyle(lineWidth: 1.6,
+                                                           lineCap: .round))
+                                .rotationEffect(.degrees(-90))
+                                .frame(width: 24, height: 24)
+                            Image(systemName: "arrow.down")
+                                .font(.system(size: 9.5, weight: .bold))
+                                .foregroundColor(C.subLabel)
+                                .rotationEffect(.degrees(pullY > 60 ? 180 : 0))
+                        }
                     }
+
+                    Text(pulling ? Tr("正在刷新")
+                         : (pullY > 60 ? Tr("松开刷新") : Tr("下拉刷新")))
+                        .font(pf(11.5, .medium))
+                        .foregroundColor(C.subLabel)
                 }
-                    .scaleEffect(0.78 + min(1, pullY / 90) * 0.22)
+                    .padding(.horizontal, 12)
+                    .frame(height: 36)
+                    .background(C.controlSurface, in: Capsule())
+                    .overlay(Capsule().stroke(C.hairline, lineWidth: 0.6))
+                    .scaleEffect(0.86 + min(1, pullY / 90) * 0.14)
                     .offset(y: min(96, pullY * 0.8) + L.safeTop + 6)
                     .systemAnimation(.easeOut(duration: 0.12), value: pullY)
                     .allowsHitTesting(false)

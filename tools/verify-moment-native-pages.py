@@ -29,7 +29,10 @@ require(
 require(
     "struct ColorBall" not in DISCOVER
     and "if pulling {\n                        ProgressView()" in DISCOVER
-    and 'Image(systemName: "arrow.down")' in DISCOVER,
+    and 'Image(systemName: "arrow.down")' in DISCOVER
+    and ".stroke(C.hairline, lineWidth: 1)" in DISCOVER
+    and "pullY / 72" in DISCOVER
+    and 'Text(pulling ? Tr("正在刷新")' in DISCOVER,
     "Moments pull-to-refresh must use the restrained native spinner instead of the colored ball",
 )
 require(
