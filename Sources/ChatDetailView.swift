@@ -9902,7 +9902,7 @@ struct ImageBubble: View {
     }
 
     private var stickerLook: Bool { isSticker || smallSticker }
-    private let stickerSide: CGFloat = 128
+    private let stickerSide: CGFloat = 112
 
     var body: some View {
         let size = stickerLook
@@ -10005,8 +10005,8 @@ struct ImageBubble: View {
         let w = max(1, size.width)
         let h = max(1, size.height)
         let aspect = w / h
-        let longest: CGFloat = 128
-        let shortest = max(54, longest / max(1, max(aspect, 1 / aspect)))
+        let longest: CGFloat = 112
+        let shortest = max(48, longest / max(1, max(aspect, 1 / aspect)))
         if aspect >= 1 {
             return CGSize(width: longest, height: shortest.rounded())
         }

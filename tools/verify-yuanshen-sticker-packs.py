@@ -60,6 +60,8 @@ require(
 )
 require(
     "static func stickerSize(_ size: CGSize) -> CGSize" in CHAT
+    and "let longest: CGFloat = 112" in CHAT
+    and "let shortest = max(48, longest" in CHAT
     and "? ImageBubble.stickerSize(" in CHAT
     and "stickerLook ? .fit : .fill" in CHAT,
     "chat stickers must retain their own aspect-derived size",
