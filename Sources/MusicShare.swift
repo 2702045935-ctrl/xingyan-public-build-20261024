@@ -4508,7 +4508,7 @@ struct MusicPlayingView: View {
 
     private var landscapeControlStrip: some View {
         HStack(spacing: 0) {
-            transportControls(playSize: 54, iconSize: 21, spacing: 25)
+            transportControls(playSize: 54)
 
             Spacer(minLength: 14)
 
@@ -5202,21 +5202,9 @@ struct MusicPlayingView: View {
         .animation(.linear(duration: 0.24), value: player.progress)
     }
 
-    private func transportControls(playSize: CGFloat,
-                                   iconSize: CGFloat,
-                                   spacing: CGFloat) -> some View {
-        let canSkip = player.queue.count > 1
-        return HStack(spacing: spacing) {
-            transportSideControl(
-                icon: "backward.fill",
-                size: playSize * 0.62,
-                iconSize: iconSize,
-                enabled: canSkip,
-                label: Tr("上一首")
-            ) {
-                MusicPlayer.shared.prev()
-            }
-
+    private func transportControls(playSize: CGFloat) -> some View {
+        HStack {
+            Spacer(minLength: 0)
             Button {
                 if let t { MusicPlayer.shared.toggle(t) }
             } label: {
@@ -5279,51 +5267,9 @@ struct MusicPlayingView: View {
             }
             .buttonStyle(MusicPrimaryTransportStyle())
             .accessibilityLabel(player.playing ? Tr("暂停") : Tr("播放"))
-
-            transportSideControl(
-                icon: "forward.fill",
-                size: playSize * 0.62,
-                iconSize: iconSize,
-                enabled: canSkip,
-                label: Tr("下一首")
-            ) {
-                MusicPlayer.shared.next()
-            }
+            .accessibilityHint(Tr("在封面或歌词上左右滑动切歌"))
+            Spacer(minLength: 0)
         }
-    }
-
-    private func transportSideControl(
-        icon: String,
-        size: CGFloat,
-        iconSize: CGFloat,
-        enabled: Bool,
-        label: String,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button {
-            action()
-        } label: {
-            ZStack {
-                Circle()
-                    .fill(.ultraThinMaterial)
-                    .frame(width: size, height: size)
-                    .overlay {
-                        Circle()
-                            .strokeBorder(chromeInk.opacity(enabled ? 0.13 : 0.06),
-                                          lineWidth: 0.7)
-                    }
-                    .shadow(color: .black.opacity(enabled ? 0.09 : 0),
-                            radius: 5, y: 2)
-
-                Image(systemName: icon)
-                    .font(.system(size: iconSize * 0.86, weight: .semibold))
-                    .foregroundStyle(chromeInk.opacity(enabled ? 0.86 : 0.26))
-            }
-            .contentShape(Circle())
-        }
-        .buttonStyle(MusicControlPressStyle(pressedScale: 0.92))
-        .disabled(!enabled)
-        .accessibilityLabel(label)
     }
 
     private func playerActions(compact: Bool) -> some View {
@@ -5372,11 +5318,7 @@ struct MusicPlayingView: View {
         VStack(spacing: compact ? 7 : 9) {
             progressBlock(compact: compact)
 
-            transportControls(
-                playSize: compact ? 56 : 64,
-                iconSize: compact ? 21 : 23,
-                spacing: compact ? 30 : 34
-            )
+            transportControls(playSize: compact ? 56 : 64)
             .frame(maxWidth: .infinity)
 
             playerActions(compact: true)
@@ -5395,11 +5337,18 @@ struct MusicPlayingView: View {
                 .frame(width: cardWidth, height: cardHeight)
                 .offset(x: lyricSwipeX)
                 .opacity(lyricSwipeOpacity)
-                .simultaneousGesture(lyricSongSwitchGesture)
 
             Spacer(minLength: 8)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .contentShape(Rectangle())
+        .simultaneousGesture(lyricSongSwitchGesture)
+        .accessibilityAction(named: Tr("上一首")) {
+            MusicPlayer.shared.prev()
+        }
+        .accessibilityAction(named: Tr("下一首")) {
+            MusicPlayer.shared.next()
+        }
     }
 
     private func portraitFlipCard(width: CGFloat, height: CGFloat) -> some View {
@@ -5474,7 +5423,7 @@ struct MusicPlayingView: View {
                     .accessibilityLabel(Tr("翻到歌词"))
                 }
                 Spacer()
-                Text(Tr("轻点右上角翻到歌词"))
+                Text(Tr("左右滑动切歌 · 轻点右上角翻到歌词"))
                     .font(pf(11.5, .medium))
                     .foregroundColor(.white.opacity(0.68))
                     .padding(.bottom, 12)
@@ -5606,6 +5555,7 @@ struct MusicPlayingView: View {
         return HStack(spacing: max(20, min(38, size.width * 0.035))) {
             artworkPanel(side: side)
                 .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .simultaneousGesture(lyricSongSwitchGesture)
                 .onTapGesture {
                     withAnimation(.easeInOut(duration: 0.22)) {
                         flipped.toggle()
@@ -5615,6 +5565,8 @@ struct MusicPlayingView: View {
             VStack(spacing: 8) {
                 compactTitleBlock
                 lyricsViewport(active: true)
+                    .contentShape(Rectangle())
+                    .simultaneousGesture(lyricSongSwitchGesture)
                 progressBlock(compact: true)
                 landscapeControlStrip
             }
@@ -5624,6 +5576,12 @@ struct MusicPlayingView: View {
         .padding(.top, 2)
         .padding(.bottom, max(10, L.safeBottom))
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityAction(named: Tr("上一首")) {
+            MusicPlayer.shared.prev()
+        }
+        .accessibilityAction(named: Tr("下一首")) {
+            MusicPlayer.shared.next()
+        }
     }
 
     var body: some View {

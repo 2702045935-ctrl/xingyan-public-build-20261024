@@ -118,8 +118,10 @@ require(
     and ".fill(.ultraThinMaterial)" in PLAYER
     and 'Tr("翻到歌词")' in PLAYER
     and "MusicPlayer.shared.next()" in PLAYER
-    and "MusicPlayer.shared.prev()" in PLAYER,
-    "the lyric board must flip in 3D, stay glassy/readable and move on a 60fps cached window",
+    and "MusicPlayer.shared.prev()" in PLAYER
+    and "transportSideControl" not in PLAYER
+    and ".simultaneousGesture(lyricSongSwitchGesture)" in PLAYER,
+    "the lyric board must flip in 3D and switch songs by swipe rather than arrow controls",
 )
 queue_start = PLAYER.index("private var queueSheet")
 queue_end = PLAYER.index("private var musicCardJSON", queue_start)
