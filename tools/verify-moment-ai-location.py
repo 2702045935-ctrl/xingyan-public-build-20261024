@@ -22,7 +22,9 @@ require(
     and 'Tr("AI 润色")' in VIEW
     and "private func writeMomentDraft()" in VIEW
     and "aiPreviousDraft = draft" in VIEW
-    and 'Text(Tr("撤销"))' in VIEW,
+    and 'Text(Tr("撤销"))' in VIEW
+    and "localMomentDraft(" in VIEW
+    and 'Tr("已生成可编辑草稿")' in VIEW,
     "the composer must expose a compact AI draft/polish action with undo",
 )
 require(

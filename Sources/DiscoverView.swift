@@ -2859,11 +2859,37 @@ struct MomentsView: View {
                 let message = (error as? APIError)?.errorDescription ?? "AI 帮写暂时不可用"
                 await MainActor.run {
                     aiWriting = false
-                    aiWriterHint = ""
-                    app.show(message)
+                    if current.isEmpty {
+                        aiPreviousDraft = draft
+                        draft = localMomentDraft(
+                            imageCount: imageCount,
+                            hasVideo: hasVideo,
+                            location: location
+                        )
+                        aiWriterHint = Tr("已生成可编辑草稿")
+                        app.show(Tr("AI 暂时不可用，已放入草稿"))
+                    } else {
+                        aiWriterHint = ""
+                        app.show(message)
+                    }
                 }
             }
         }
+    }
+
+    private func localMomentDraft(imageCount: Int,
+                                  hasVideo: Bool,
+                                  location: String) -> String {
+        if hasVideo {
+            return Tr("有些瞬间不用多说，镜头已经替我把这一刻留住了。")
+        }
+        if !location.isEmpty {
+            return Tr("在") + location + Tr("，把今天这一刻轻轻记下来。")
+        }
+        if imageCount > 0 {
+            return Tr("把今天的光影收进相册，也收进心里。")
+        }
+        return Tr("把这一刻留下来，等以后再慢慢想起。")
     }
 
     private var visibilityName: String {
