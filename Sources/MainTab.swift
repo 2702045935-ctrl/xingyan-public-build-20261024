@@ -324,7 +324,9 @@ struct MainTabView: View {
             .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)) { _ in
                 lowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
             }
-            .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoThermalStateDidChange)) { _ in
+            .onReceive(NotificationCenter.default.publisher(
+                for: ProcessInfo.thermalStateDidChangeNotification
+            )) { _ in
                 thermalState = ProcessInfo.processInfo.thermalState
             }
             .onReceive(NotificationCenter.default.publisher(for: .chrisSwitchMainTab)) { note in

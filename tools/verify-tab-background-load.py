@@ -66,7 +66,7 @@ require(
     and "scenePhase == .active" in MAIN
     and "thermalState != .critical" in MAIN
     and ".NSProcessInfoPowerStateDidChange" in MAIN
-    and ".NSProcessInfoThermalStateDidChange" in MAIN
+    and "ProcessInfo.thermalStateDidChangeNotification" in MAIN
     and "paused: paused || !surfaceMotionActive" in MALL_SKY
     and ".task(id: shouldAnimate)" in JARVIS
     and "guard !staticOnly && surfaceMotionActive" not in JARVIS
