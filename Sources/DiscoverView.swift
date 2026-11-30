@@ -1468,38 +1468,6 @@ private final class MomentDragClock {
     var lastDragAt = Date(timeIntervalSince1970: 0)
 }
 
-struct ColorBall: View {
-    var size: CGFloat = 34
-    var spin: Double = 0
-
-    var body: some View {
-        ZStack {
-            Circle().fill(AngularGradient(
-                gradient: Gradient(colors: [
-                    Color(hex: 0xFF6B6B), Color(hex: 0xFFD166),
-                    Color(hex: 0x5FD07A), Color(hex: 0x4AB6FF),
-                    Color(hex: 0xA06DE0), Color(hex: 0xFF6BD6),
-                    Color(hex: 0xFF6B6B)
-                ]),
-                center: .center
-            ))
-            Circle().fill(RadialGradient(
-                gradient: Gradient(colors: [
-                    .white.opacity(0.95),
-                    .white.opacity(0)
-                ]),
-                center: UnitPoint(x: 0.37, y: 0.3),
-                startRadius: 0.5,
-                endRadius: size * 0.36
-            ))
-            .padding(size * 0.14)
-        }
-        .frame(width: size, height: size)
-        .rotationEffect(.degrees(spin))
-        .shadow(color: .black.opacity(0.28), radius: 7, y: 4)
-    }
-}
-
 private enum MomentCoverSheet: Identifiable {
     case source
     case photo
@@ -1682,8 +1650,6 @@ struct MomentsView: View {
 
     @State private var pullY: CGFloat = 0
     @State private var pulling = false
-    @State private var spin: Double = 0
-    @State private var spinTask: Task<Void, Never>?
 
     @State private var dragClock = MomentDragClock()
     @State private var scrollGateActive = false
@@ -1777,7 +1743,6 @@ struct MomentsView: View {
                     guard abs(next - pullY) >= 2 else { return }
                     dragClock.lastDragAt = Date()
                     pullY = next
-                    spin = Double(next) * 3.2
                 },
                 onPullEnd: { pull in
                     dragClock.lastDragAt = Date()
@@ -1814,15 +1779,13 @@ struct MomentsView: View {
 
                         if Date().timeIntervalSince(dragClock.lastDragAt) > 10 {
                             CrashCatcher.note("朋友圈", "下拉刷新超过 10 秒没回来，先收球")
-                            pulling = false
-                            pullY = 0
-                            spin = 0
+                        pulling = false
+                        pullY = 0
                         }
                         continue
                     }
                     if pullY > 0 && Date().timeIntervalSince(dragClock.lastDragAt) > 0.4 {
                         pullY = 0
-                        spin = 0
                         return
                     }
                     if pullY <= 0 { return }
@@ -1832,8 +1795,23 @@ struct MomentsView: View {
             navBar
 
             if pullY > 0 || pulling {
-                ColorBall(size: 34, spin: spin)
-                    .scaleEffect(0.72 + min(1, pullY / 90) * 0.28)
+                ZStack {
+                    Circle()
+                        .fill(C.pageBg)
+                        .frame(width: 36, height: 36)
+                        .overlay(Circle().stroke(C.hairline, lineWidth: 0.5))
+                    if pulling {
+                        ProgressView()
+                            .controlSize(.regular)
+                            .tint(C.label.opacity(0.72))
+                    } else {
+                        Image(systemName: "arrow.down")
+                            .font(.system(size: 12.5, weight: .semibold))
+                            .foregroundColor(C.subLabel)
+                            .rotationEffect(.degrees(pullY > 60 ? 180 : 0))
+                    }
+                }
+                    .scaleEffect(0.78 + min(1, pullY / 90) * 0.22)
                     .offset(y: min(96, pullY * 0.8) + L.safeTop + 6)
                     .systemAnimation(.easeOut(duration: 0.12), value: pullY)
                     .allowsHitTesting(false)
@@ -3071,26 +3049,15 @@ struct MomentsView: View {
 
     private func startPullRefresh() {
         pulling = true
-        spinTask?.cancel()
-        spinTask = Task { @MainActor in
-            var angle = spin
-            let started = Date()
-            while !Task.isCancelled {
-                angle += 14
-                spin = angle
-                try? await Task.sleep(nanoseconds: 16_000_000)
-                if Date().timeIntervalSince(started) > 1.0 { break }
-            }
-
+        Task { @MainActor in
             let finished = await withPullTimeout(seconds: 6) {
                 if self.coverEditable { self.app.me = try? await API.shared.me() }
                 await self.reload()
             }
             if !finished {
-                CrashCatcher.note("朋友圈", "下拉刷新的网络请求超 6 秒，先把彩球收掉")
+                CrashCatcher.note("朋友圈", "下拉刷新的网络请求超 6 秒，先结束刷新状态")
             }
             pullY = 0
-            spin = 0
             pulling = false
         }
     }

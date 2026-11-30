@@ -27,6 +27,12 @@ require(
     "the moment group page must use the native feed with no SwiftUI list fallback",
 )
 require(
+    "struct ColorBall" not in DISCOVER
+    and "if pulling {\n                        ProgressView()" in DISCOVER
+    and 'Image(systemName: "arrow.down")' in DISCOVER,
+    "Moments pull-to-refresh must use the restrained native spinner instead of the colored ball",
+)
+require(
     "struct MomentRow" not in DISCOVER
     and "struct MomentImageGrid" not in DISCOVER
     and "struct MomentSingleImage" not in DISCOVER,
