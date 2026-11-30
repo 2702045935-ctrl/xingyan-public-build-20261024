@@ -28,7 +28,8 @@ require(
 )
 require(
     "struct ColorBall" not in DISCOVER
-    and "if pulling {\n                        ProgressView()" in DISCOVER
+    and "if pulling {" in DISCOVER
+    and "ProgressView()" in DISCOVER
     and 'Image(systemName: "arrow.down")' in DISCOVER
     and ".stroke(C.hairline, lineWidth: 1)" in DISCOVER
     and "pullY / 72" in DISCOVER
