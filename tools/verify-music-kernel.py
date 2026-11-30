@@ -157,6 +157,14 @@ require(
         "\n                        .frame(width: dragging ? 10 : 8" in PLAYER,
     "dark chrome masks must use the page base color and the progress marker must share the triangle language",
 )
+require(
+    "private struct MusicTransportOrbit: View" in PLAYER
+    and "TimelineView(.animation(minimumInterval: 1.0 / 24.0" in PLAYER
+    and "MusicTriangleFacet()\n                        .stroke(" in PLAYER
+    and "private struct MusicPlayBubbleField: View" not in PLAYER
+    and ".opacity(playing ? 1 : 0.72)" in PLAYER,
+    "the primary transport must use one low-cost triangular orbit that rests when paused",
+)
 actions_start = PLAYER.index("private func playerAction(")
 actions_end = PLAYER.index("private func controlDock", actions_start)
 actions = PLAYER[actions_start:actions_end]

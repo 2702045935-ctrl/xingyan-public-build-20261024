@@ -4028,33 +4028,60 @@ private struct MusicPresenceSeal: View {
     }
 }
 
-private struct MusicPlayBubbleField: View {
+private struct MusicTransportOrbit: View {
     let playing: Bool
     let tint: Color
+    let size: CGFloat
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0,
+        TimelineView(.animation(minimumInterval: 1.0 / 24.0,
                                 paused: !playing)) { timeline in
             let time = timeline.date.timeIntervalSinceReferenceDate
-            ZStack {
-                ForEach(0..<5, id: \.self) { index in
-                    let raw = time * 0.48 + Double(index) * 0.19
-                    let phase = raw - floor(raw)
-                    let size = 3.0 + Double(index % 3) * 1.4
-                    Circle()
-                        .fill(tint.opacity((1 - phase) * 0.26))
-                        .frame(width: size, height: size)
-                        .overlay {
-                            Circle().stroke(tint.opacity((1 - phase) * 0.22),
-                                            lineWidth: 0.5)
-                        }
-                        .offset(
-                            x: sin(raw * .pi * 2) * (5 + Double(index)),
-                            y: 13 - phase * 38
+            let pulse = playing
+                ? CGFloat((sin(time * 2.35) + 1) * 0.5)
+                : 0
+
+            GeometryReader { geo in
+                let w = geo.size.width
+                let h = geo.size.height
+                ZStack {
+                    MusicTriangleFacet()
+                        .fill(tint.opacity(playing ? 0.025 + pulse * 0.025 : 0.018))
+
+                    MusicTriangleFacet()
+                        .stroke(
+                            LinearGradient(
+                                colors: [
+                                    tint.opacity(playing ? 0.56 : 0.28),
+                                    Color.white.opacity(playing ? 0.12 : 0.06),
+                                    tint.opacity(playing ? 0.20 : 0.12)
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            ),
+                            style: StrokeStyle(lineWidth: 0.85,
+                                               lineJoin: .round)
                         )
+
+                    MusicTriangleFacet()
+                        .fill(tint.opacity(playing ? 0.42 + pulse * 0.28 : 0.20))
+                        .frame(width: 5, height: 5)
+                        .position(x: w * 0.5, y: 4)
+
+                    MusicTriangleFacet()
+                        .fill(tint.opacity(playing ? 0.34 + pulse * 0.20 : 0.16))
+                        .frame(width: 4.5, height: 4.5)
+                        .position(x: 7, y: h - 6)
+
+                    MusicTriangleFacet()
+                        .fill(tint.opacity(playing ? 0.34 + (1 - pulse) * 0.20 : 0.16))
+                        .frame(width: 4.5, height: 4.5)
+                        .position(x: w - 7, y: h - 6)
                 }
             }
-            .opacity(playing ? 1 : 0)
+            .frame(width: size + 38, height: size + 30)
+            .opacity(playing ? 1 : 0.72)
+            .animation(.easeOut(duration: 0.24), value: playing)
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -5247,12 +5274,12 @@ struct MusicPlayingView: View {
                     }
                 }
                 .background {
-                    MusicPlayBubbleField(
+                    MusicTransportOrbit(
                         playing: player.playing && player.loadingId != (t?.id ?? ""),
-                        tint: OrbitTheme.jade
+                        tint: OrbitTheme.jade,
+                        size: playSize
                     )
-                    .frame(width: 92, height: 88)
-                    .offset(y: -8)
+                    .offset(y: -2)
                 }
             }
             .buttonStyle(MusicPrimaryTransportStyle())
