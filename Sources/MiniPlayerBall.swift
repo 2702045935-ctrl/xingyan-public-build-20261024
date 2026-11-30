@@ -88,6 +88,8 @@ struct MiniPlayerBall: View {
 
     @AppStorage("miniBallSide") private var side: Int = 1
     @AppStorage("miniBallBottom") private var storedBottom: Double = -1
+    @AppStorage("miniBallX") private var storedX: Double = -1
+    @AppStorage("miniBallY") private var storedY: Double = -1
 
     @State private var dx: CGFloat = 0
     @State private var dy: CGFloat = 0
@@ -128,8 +130,10 @@ struct MiniPlayerBall: View {
         GeometryReader { geo in
             let w = max(geo.size.width, 1), h = max(geo.size.height, 1)
             let pad = dia / 2 + 6
-            let restX = side == 0 ? pad : w - pad
-            let restY = h - (storedBottom < 0 ? defaultBottom : CGFloat(storedBottom))
+            let fallbackX = side == 0 ? pad : w - pad
+            let fallbackY = h - (storedBottom < 0 ? defaultBottom : CGFloat(storedBottom))
+            let restX = storedX < 0 ? fallbackX : min(max(w * CGFloat(storedX), pad), w - pad)
+            let restY = storedY < 0 ? fallbackY : min(max(h * CGFloat(storedY), L.safeTop + pad), h - pad)
             let cx = min(max(restX + dx, pad), w - pad)
             let cy = min(max(restY + dy, L.safeTop + pad), h - pad)
 
@@ -201,20 +205,16 @@ struct MiniPlayerBall: View {
             }
             .onEnded { v in
                 let pad = dia / 2 + 6
-                let restX = side == 0 ? pad : w - pad
-                let restY = h - (storedBottom < 0 ? defaultBottom : CGFloat(storedBottom))
-
-                if v.translation.height > 96 && abs(v.translation.height) > abs(v.translation.width) * 1.4 {
-                    dx = 0; dy = 0; dragging = false
-                    MusicPlayer.shared.stop()
-                    return
-                }
+                let fallbackX = side == 0 ? pad : w - pad
+                let fallbackY = h - (storedBottom < 0 ? defaultBottom : CGFloat(storedBottom))
+                let restX = storedX < 0 ? fallbackX : min(max(w * CGFloat(storedX), pad), w - pad)
+                let restY = storedY < 0 ? fallbackY : min(max(h * CGFloat(storedY), L.safeTop + pad), h - pad)
 
                 let nx = min(max(restX + v.translation.width, pad), w - pad)
                 let ny = min(max(restY + v.translation.height, L.safeTop + pad), h - pad)
                 withAnimation(.easeOut(duration: 0.16)) {
-                    side = nx < w / 2 ? 0 : 1
-                    storedBottom = Double(min(max(h - ny, pad + 4), h - L.safeTop - pad))
+                    storedX = Double(nx / w)
+                    storedY = Double(ny / h)
                     dx = 0; dy = 0
                 }
                 dragging = false

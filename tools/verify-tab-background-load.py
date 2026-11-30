@@ -14,6 +14,9 @@ GROWTH = (ROOT / "Sources" / "Growth.swift").read_text(encoding="utf-8")
 MUSIC_PRESENCE = (
     ROOT / "Sources" / "MusicPresenceStore.swift"
 ).read_text(encoding="utf-8")
+MINI_PLAYER = (
+    ROOT / "Sources" / "MiniPlayerBall.swift"
+).read_text(encoding="utf-8")
 MEMBER_CENTER = (
     ROOT / "Sources" / "MemberCenterView.swift"
 ).read_text(encoding="utf-8")
@@ -86,6 +89,15 @@ require(
     and "func trimForMemoryPressure()" in CORE
     and "cache.removeAll(keepingCapacity: false)" in CORE,
     "image caching must account for decoded Retina pixels and trim on memory pressure",
+)
+require(
+    '@AppStorage("miniBallX")' in MINI_PLAYER
+    and '@AppStorage("miniBallY")' in MINI_PLAYER
+    and "storedX = Double(nx / w)" in MINI_PLAYER
+    and "storedY = Double(ny / h)" in MINI_PLAYER
+    and "side = nx < w / 2" not in MINI_PLAYER
+    and "v.translation.height > 96" not in MINI_PLAYER,
+    "the music orb must keep free normalized coordinates without snapping or drag-to-stop",
 )
 require(
     "python3 tools/verify-tab-background-load.py" in WORKFLOW,
