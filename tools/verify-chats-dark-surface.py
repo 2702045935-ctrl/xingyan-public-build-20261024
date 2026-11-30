@@ -15,6 +15,10 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "chatsIsDark\n            ? C.pageBg\n            : Color(uiColor: .systemGroupedBackground)" in CHATS
+    and "private var chatsTopFill: Color" in CHATS
+    and "Color(uiColor: .secondarySystemBackground)" in CHATS
+    and "base: chatsTopFill" in CHATS
+    and ".background(chatsTopFill.ignoresSafeArea(edges: .horizontal))" in CHATS
     and "private var chatsRowFill: Color" in CHATS
     and "Color(uiColor: .secondarySystemGroupedBackground)" in CHATS
     and "chatsIsDark\n            ? C.chatRowBg" in CHATS
