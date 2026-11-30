@@ -29,11 +29,12 @@ require(
     "B2611191645 group history must use the fixed prefetch trigger",
 )
 require(
-    "let target = isGroup ? 300 : 200" in CHAT
+    "private let chatHistoryPageSize = 100" in CHAT
+    and "let target = chatHistoryPageSize" in CHAT
     and "let canContinue = explicitMore ?? hasOlder" in CHAT
     and "guard canContinue, olderPrefetch.isEmpty, olderPrefetchTask == nil" in CHAT
     and "scheduleOlderPrefetch(before: nextCursor" in CHAT,
-    "group prefetch must keep the B2611191645 single-page history runway",
+    "group history must keep one automatic, one-page consumption runway",
 )
 require(
     "ChatScrollHandle.shared.prepareForPrepend()" in CHAT

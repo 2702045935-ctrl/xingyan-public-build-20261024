@@ -1385,16 +1385,14 @@ struct ChatDetailView: View {
     /// 群历史按需分页，不在进群时一次性合并最多 5000 条。
     private var shouldLoadCompleteGroupHistory: Bool { false }
 
-    private let initialMessageWindow = 200
-    /* 首屏只放最近 200 条，更早历史由用户继续上滑按页加载。
-       这能避免进群时一次合并数千条消息造成明显掉帧。 */
+    private let chatHistoryPageSize = 100
+    private let initialMessageWindow = 100
+    /* 进入聊天只消费最新一页；上滑接近边缘时自动消费上一页。
+       预取最多保留一页，绝不为了追求“完整历史”一次性展开 10 万条。 */
     private let maxMessageWindow = 3_000
 
     private var activeInitialMessageWindow: Int {
-        MessageStressFixture.isActive
-            && StressTestConfiguration.eagerMessageMaterialization
-            ? max(initialMessageWindow, MessageStressFixture.count)
-            : initialMessageWindow
+        initialMessageWindow
     }
 
     /// 群聊顶部可能先出现没有 seq 的系统提示。分页游标必须跳过这些行，
@@ -7156,21 +7154,14 @@ struct ChatDetailView: View {
 
             let cachedLastSeq = messages.compactMap { $0.seq }.max() ?? 0
             let result: (chat: Chat?, messages: [Message], hasMore: Bool)
-            if cachedLastSeq > 0 {
-                var incoming: [Message] = []
-                var latestChat: Chat? = nil
-                var more = false
-                var since = cachedLastSeq
-                for _ in 0..<100 {
-                    let page = try await API.shared.messagesSince(chatId: chat.id, since: since, limit: 200)
-                    if let c = page.chat { latestChat = c }
-                    incoming.append(contentsOf: page.messages)
-                    more = page.hasMore
-                    let next = page.messages.compactMap { $0.seq }.max() ?? since
-                    if !more || page.messages.isEmpty || next <= since { break }
-                    since = next
-                }
-                result = (latestChat, incoming, more)
+            if initial {
+                result = try await initialMessageBatch()
+            } else if cachedLastSeq > 0 {
+                result = try await API.shared.messagesSince(
+                    chatId: chat.id,
+                    since: cachedLastSeq,
+                    limit: chatHistoryPageSize
+                )
             } else {
                 result = try await initialMessageBatch()
             }
@@ -7181,7 +7172,9 @@ struct ChatDetailView: View {
             let merged = mergedById.values.sorted(by: messageSortsBefore)
             let visible = visibleMessages(merged)
 
-            let nextMessages = Array(visible.suffix(activeInitialMessageWindow))
+            let nextMessages = initial
+                ? Array(visible.suffix(activeInitialMessageWindow))
+                : Array(visible.suffix(maxMessageWindow))
             let same = !initial && nextMessages.count == messages.count
                 && zip(nextMessages, messages).allSatisfy { $0.id == $1.id && $0.body == $1.body }
             if initial || !same {
@@ -7257,37 +7250,14 @@ struct ChatDetailView: View {
         }
     }
 
-    /// 首屏优先一次拿 300 条，避免连续三次独立网络往返。
-    /// 旧服务器不认识 all=1 时只回 100 条，这里会自动续拉剩余两页。
+    /// 首屏只拿一页。更早历史由接近上边缘时的自动消费链路补入。
     private func initialMessageBatch() async throws
         -> (chat: Chat?, messages: [Message], hasMore: Bool) {
-        var incoming: [Message] = []
-        var incomingIds = Set<String>()
-        var latestChat: Chat?
-        var more = false
-        var before = 0
-        for _ in 0..<3 {
-            let page = try await API.shared.messages(
-                chatId: chat.id,
-                limit: activeInitialMessageWindow,
-                before: before > 0 ? before : nil,
-                all: true
-            )
-            if let c = page.chat { latestChat = c }
-            if page.messages.isEmpty {
-                more = false
-                break
-            }
-            for message in page.messages where incomingIds.insert(message.id).inserted {
-                incoming.append(message)
-            }
-            more = page.hasMore
-            if incoming.count >= activeInitialMessageWindow { break }
-            let next = page.messages.compactMap(\.seq).min() ?? 0
-            if !more || next <= 0 || (before > 0 && next >= before) { break }
-            before = next
-        }
-        return (latestChat, incoming, more)
+        try await API.shared.messages(
+            chatId: chat.id,
+            limit: chatHistoryPageSize,
+            all: false
+        )
     }
 
     private func burnCountText(_ deadline: Date, now: Date) -> String {
@@ -7327,28 +7297,20 @@ struct ChatDetailView: View {
                 var cursor = seq
                 var olderIds = Set<String>()
                 more = true
-                /* 首屏之外始终保持一页预取；只有预取尚未完成时才现场补拉。 */
-                let target = isGroup ? 300 : 200
-                let maxPages = isGroup ? 2 : 3
-                for _ in 0..<maxPages {
-                    let page = try await API.shared.messages(
-                        chatId: chat.id,
-                        limit: target,
-                        before: cursor,
-                        all: true
-                    )
-                    if page.messages.isEmpty {
-                        more = false
-                        break
-                    }
+                /* 预取没有命中时也只取一页；下一次预取在第一页落位后再开始。 */
+                let page = try await API.shared.messages(
+                    chatId: chat.id,
+                    limit: chatHistoryPageSize,
+                    before: cursor,
+                    all: false
+                )
+                if page.messages.isEmpty {
+                    more = false
+                } else {
                     for message in page.messages where olderIds.insert(message.id).inserted {
                         older.append(message)
                     }
                     more = page.hasMore
-                    let next = page.messages.compactMap(\.seq).min() ?? 0
-                    if !more || next <= 0 || next >= cursor { break }
-                    cursor = next
-                    if older.count >= target { break }
                 }
             }
             hasOlder = more
@@ -7395,7 +7357,7 @@ struct ChatDetailView: View {
         guard canContinue, olderPrefetch.isEmpty, olderPrefetchTask == nil else { return }
         let seq = explicitSeq ?? oldestHistorySeq
         guard seq > 0 else { return }
-        let target = isGroup ? 300 : 200
+        let target = chatHistoryPageSize
         let known = knownIds ?? Set(messages.map(\.id))
         let token = UUID()
         olderPrefetchToken = token
@@ -7410,7 +7372,7 @@ struct ChatDetailView: View {
                     chatId: chat.id,
                     limit: target,
                     before: seq,
-                    all: true
+                    all: false
                 )
                 guard !Task.isCancelled, olderPrefetchToken == token else { return }
                 olderPrefetchHasMore = page.hasMore
@@ -7464,9 +7426,9 @@ struct ChatDetailView: View {
         var before = oldestHistorySeq
         var pages = 0
         var consecutiveFailures = 0
-        /* 每页 5000 条，并且客户端只保留最近 5000 条。这样后台同步
-           只有一个完整批次，低内存机型不会继续累积到两万条。 */
-        let pageSize = 5_000
+        /* Compatibility path only. It follows the same one-page contract and
+           never asks the server for an unbounded history batch. */
+        let pageSize = chatHistoryPageSize
         while hasOlder, pages < 64, !Task.isCancelled, before > 0,
               messages.count < maxMessageWindow,
               consecutiveFailures < 5 {
@@ -7475,7 +7437,7 @@ struct ChatDetailView: View {
                     chatId: chat.id,
                     limit: pageSize,
                     before: before,
-                    all: true
+                    all: false
                 )
                 consecutiveFailures = 0
                 if page.messages.isEmpty {

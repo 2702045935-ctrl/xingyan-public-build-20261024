@@ -242,12 +242,9 @@ enum MessageStressFixture {
         let size = groupSize(group)
         guard size > 0 else { return (nil, [], false) }
         let me = rememberUser(myId)
-        let cap = max(1, min(
-            StressTestConfiguration.eagerMessageMaterialization && all
-                ? size
-                : (all ? 20_000 : 500),
-            limit
-        ))
+        /* The stress source must behave like the real server even when a
+           legacy caller still sends all=1: never materialize the full chat. */
+        let cap = max(1, min(500, limit))
         let start: Int
         let end: Int
         let hasMore: Bool

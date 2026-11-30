@@ -26,15 +26,19 @@ require(
     "stress harness must expose an explicit eager materialisation switch",
 )
 require(
-    "StressTestConfiguration.eagerMessageMaterialization && all" in FIXTURE
-    and "? size" in FIXTURE,
-    "eager mode must materialise the complete fixture range rather than one page",
+    "StressTestConfiguration.eagerMessageMaterialization && all" not in FIXTURE
+    and "let cap = max(1, min(500, limit))" in FIXTURE,
+    "stress mode must never materialise the complete chat in one request",
 )
 require(
     "private var activeInitialMessageWindow: Int" in CHAT
-    and "MessageStressFixture.count" in CHAT
-    and CHAT.count("activeInitialMessageWindow") >= 6,
-    "eager mode must bypass the normal 200-row / 3000-row stress window",
+    and "private let chatHistoryPageSize = 100" in CHAT
+    and "private let initialMessageWindow = 100" in CHAT
+    and "MessageStressFixture.count" not in CHAT[
+        CHAT.index("private var activeInitialMessageWindow: Int"):
+        CHAT.index("private var oldestHistorySeq: Int")
+    ],
+    "stress chat must start from one page and consume history incrementally",
 )
 require(
     "python3 tools/verify-stress-eager-100k.py" in WORKFLOW,

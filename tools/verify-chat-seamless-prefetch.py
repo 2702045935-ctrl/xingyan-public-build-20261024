@@ -35,13 +35,14 @@ require(
     "history cursors must skip leading system rows that have no sequence",
 )
 require(
-    "let target = isGroup ? 300 : 200" in CHAT
+    "private let chatHistoryPageSize = 100" in CHAT
+    and "let target = chatHistoryPageSize" in CHAT
     and "let canContinue = explicitMore ?? hasOlder" in CHAT
     and "guard canContinue, olderPrefetch.isEmpty, olderPrefetchTask == nil" in CHAT
     and "olderPrefetch = visibleMessages(page.messages)" in CHAT
     and "before: seq" in CHAT
-    and "let maxPages = isGroup ? 2 : 3" in CHAT,
-    "chat prefetch must keep the B2611191645 single-page runway",
+    and "let maxPages" not in CHAT,
+    "chat prefetch must keep exactly one automatic page in the runway",
 )
 require(
     "scheduleOlderPrefetch(before: nextCursor" in CHAT
