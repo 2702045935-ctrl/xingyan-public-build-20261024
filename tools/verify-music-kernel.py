@@ -123,7 +123,7 @@ require(
     and ".simultaneousGesture(lyricSongSwitchGesture)" in PLAYER,
     "the lyric board must flip in 3D and switch songs by swipe rather than arrow controls",
 )
-queue_start = PLAYER.index("private var queueSheet")
+queue_start = PLAYER.index("private var queueEmptyCard")
 queue_end = PLAYER.index("private var musicCardJSON", queue_start)
 queue = PLAYER[queue_start:queue_end]
 require(

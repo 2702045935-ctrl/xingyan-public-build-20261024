@@ -4320,7 +4320,7 @@ struct MusicPlayingView: View {
                             .font(pf(8.5, .bold))
                             .foregroundColor(scheme == .dark ? .black : .white)
                             .padding(.horizontal, 4.5)
-                            .frame(minWidth: 16, height: 16)
+                            .frame(minWidth: 16, minHeight: 16)
                             .background(
                                 scheme == .dark ? Color.white : Color.black,
                                 in: Capsule()
@@ -4551,6 +4551,93 @@ struct MusicPlayingView: View {
         .frame(height: 60)
     }
 
+    private var queueEmptyCard: some View {
+        VStack(spacing: 9) {
+            Image(systemName: "music.note.list")
+                .font(.system(size: 27, weight: .light))
+                .foregroundStyle(chromeInk.opacity(0.78))
+            Text(Tr("还没有播放列表"))
+                .font(pf(17, .semibold))
+                .foregroundStyle(chromeInk)
+            Text(Tr("去「听一听」里点一首歌，就能在这里切上一首/下一首"))
+                .font(pf(13))
+                .foregroundStyle(chromeSecondary)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity, minHeight: 164)
+        .padding(.horizontal, 18)
+        .background(
+            chromeButtonFill,
+            in: RoundedRectangle(cornerRadius: 24, style: .continuous)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .strokeBorder(chromeInk.opacity(0.10), lineWidth: 0.7)
+        }
+    }
+
+    private var queueCountHeader: some View {
+        HStack {
+            Text(String(format: Tr("%d 首"), player.queue.count))
+            Spacer()
+            Text(Tr(modeName))
+        }
+        .font(pf(11.5, .semibold))
+        .foregroundStyle(chromeSecondary)
+        .textCase(nil)
+        .padding(.horizontal, 4)
+    }
+
+    private func queueRow(_ track: MusicTrack) -> some View {
+        let active = player.current?.id == track.id
+        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        return Button {
+            MusicPlayer.shared.play(track)
+        } label: {
+            HStack(spacing: 12) {
+                MusicCover(path: track.cover ?? "", size: 46, radius: 10)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .strokeBorder(.white.opacity(0.18), lineWidth: 0.6)
+                    }
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(track.title)
+                        .font(pf(16.5, .semibold))
+                        .foregroundStyle(chromeInk)
+                        .lineLimit(1)
+                    Text(track.artistText)
+                        .font(pf(12.5))
+                        .foregroundStyle(chromeSecondary)
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 8)
+
+                if active {
+                    Image(systemName: "waveform")
+                        .font(.system(size: 17, weight: .semibold))
+                        .symbolRenderingMode(.hierarchical)
+                        .foregroundStyle(OrbitTheme.jade)
+                        .opacity(player.playing ? 1 : 0.58)
+                }
+            }
+            .padding(.horizontal, 12)
+            .frame(minHeight: 66)
+            .background(shape.fill(chromeButtonFill))
+            .overlay {
+                shape.strokeBorder(chromeInk.opacity(active ? 0.19 : 0.09),
+                                   lineWidth: 0.7)
+            }
+            .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .listRowInsets(EdgeInsets(top: 4, leading: 16,
+                                  bottom: 4, trailing: 16))
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+    }
+
     private var queueSheet: some View {
         NavigationStack {
             ZStack {
@@ -4559,30 +4646,7 @@ struct MusicPlayingView: View {
                 List {
                     if player.queue.isEmpty {
                         Section {
-                            VStack(spacing: 9) {
-                                Image(systemName: "music.note.list")
-                                    .font(.system(size: 27, weight: .light))
-                                    .foregroundStyle(chromeInk.opacity(0.78))
-                                Text(Tr("还没有播放列表"))
-                                    .font(pf(17, .semibold))
-                                    .foregroundStyle(chromeInk)
-                                Text(Tr("去「听一听」里点一首歌，就能在这里切上一首/下一首"))
-                                    .font(pf(13))
-                                    .foregroundStyle(chromeSecondary)
-                                    .multilineTextAlignment(.center)
-                            }
-                            .frame(maxWidth: .infinity, minHeight: 164)
-                            .padding(.horizontal, 18)
-                            .background(
-                                chromeButtonFill,
-                                in: RoundedRectangle(cornerRadius: 24,
-                                                     style: .continuous)
-                            )
-                            .overlay {
-                                RoundedRectangle(cornerRadius: 24, style: .continuous)
-                                    .strokeBorder(chromeInk.opacity(0.10),
-                                                  lineWidth: 0.7)
-                            }
+                            queueEmptyCard
                         }
                         .listRowInsets(EdgeInsets(top: 8, leading: 16,
                                                   bottom: 8, trailing: 16))
@@ -4591,86 +4655,10 @@ struct MusicPlayingView: View {
                     } else {
                         Section {
                             ForEach(player.queue) { track in
-                                Button {
-                                    MusicPlayer.shared.play(track)
-                                } label: {
-                                    HStack(spacing: 12) {
-                                        MusicCover(path: track.cover ?? "",
-                                                   size: 46,
-                                                   radius: 10)
-                                            .overlay {
-                                                RoundedRectangle(cornerRadius: 10,
-                                                                 style: .continuous)
-                                                    .strokeBorder(.white.opacity(0.18),
-                                                                  lineWidth: 0.6)
-                                            }
-
-                                        VStack(alignment: .leading, spacing: 4) {
-                                            Text(track.title)
-                                                .font(pf(16.5, .semibold))
-                                                .foregroundStyle(chromeInk)
-                                                .lineLimit(1)
-                                            Text(track.artistText)
-                                                .font(pf(12.5))
-                                                .foregroundStyle(chromeSecondary)
-                                                .lineLimit(1)
-                                        }
-
-                                        Spacer(minLength: 8)
-
-                                        if player.current?.id == track.id {
-                                            Image(systemName: "waveform")
-                                                .font(.system(size: 17, weight: .semibold))
-                                                .symbolEffect(.variableColor.iterative,
-                                                              options: .repeating,
-                                                              isActive: player.playing)
-                                                .foregroundStyle(OrbitTheme.jade)
-                                        }
-                                    }
-                                    .padding(.horizontal, 12)
-                                    .frame(minHeight: 66)
-                                    .background {
-                                        RoundedRectangle(cornerRadius: 20, style: .continuous)
-                                            .fill(chromeButtonFill)
-                                            .overlay {
-                                                RoundedRectangle(cornerRadius: 20,
-                                                                 style: .continuous)
-                                                    .fill(chromeInk.opacity(
-                                                        player.current?.id == track.id
-                                                        ? (scheme == .dark ? 0.045 : 0.035)
-                                                        : 0
-                                                    ))
-                                            }
-                                    }
-                                    .overlay {
-                                        RoundedRectangle(cornerRadius: 20, style: .continuous)
-                                            .strokeBorder(
-                                                chromeInk.opacity(
-                                                    player.current?.id == track.id
-                                                    ? 0.19 : 0.09
-                                                ),
-                                                lineWidth: 0.7
-                                            )
-                                    }
-                                    .contentShape(RoundedRectangle(cornerRadius: 20,
-                                                                  style: .continuous))
-                                }
-                                .buttonStyle(.plain)
-                                .listRowInsets(EdgeInsets(top: 4, leading: 16,
-                                                          bottom: 4, trailing: 16))
-                                .listRowBackground(Color.clear)
-                                .listRowSeparator(.hidden)
+                                queueRow(track)
                             }
                         } header: {
-                            HStack {
-                                Text(String(format: Tr("%d 首"), player.queue.count))
-                                Spacer()
-                                Text(Tr(modeName))
-                            }
-                            .font(pf(11.5, .semibold))
-                            .foregroundStyle(chromeSecondary)
-                            .textCase(nil)
-                            .padding(.horizontal, 4)
+                            queueCountHeader
                         }
                     }
                 }
