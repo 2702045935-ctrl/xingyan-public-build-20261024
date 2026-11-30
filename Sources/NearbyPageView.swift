@@ -1002,6 +1002,10 @@ struct NearbyPageView: View {
                     .foregroundColor(C.subLabel)
             }
 
+            if !people.isEmpty {
+                blindBoxCard
+            }
+
             if loc.denied {
                 nearbyEmptyCard(
                     icon: "location.slash",
@@ -1032,15 +1036,22 @@ struct NearbyPageView: View {
                         : tip
                 )
             } else {
-                LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: 104), spacing: 12)],
-                    spacing: 14
-                ) {
-                    ForEach(people) { person in
-                        nearbyBubble(person)
-                    }
+                if let lead = people.first {
+                    nearbyBubble(lead, hero: true)
+                        .padding(.vertical, 8)
                 }
-                .padding(.vertical, 8)
+                if people.count > 1 {
+                    LazyVGrid(
+                        columns: [GridItem(.adaptive(minimum: 108), spacing: 10)],
+                        spacing: 14
+                    ) {
+                        ForEach(Array(people.dropFirst().enumerated()), id: \.element.id) {
+                            index, person in
+                            nearbyBubble(person, index: index)
+                        }
+                    }
+                    .padding(.vertical, 8)
+                }
             }
 
             if !people.isEmpty {
@@ -1053,19 +1064,89 @@ struct NearbyPageView: View {
         }
     }
 
-    private func nearbyBubble(_ person: NearbyPerson) -> some View {
-        let diameter = nearbyBubbleSize(person)
+    private var blindBoxCard: some View {
+        Button {
+            let pool = people.filter { $0.friend != true }
+            guard let picked = (pool.isEmpty ? people : pool).randomElement() else {
+                return
+            }
+            UISelectionFeedbackGenerator().selectionChanged()
+            helloFor = picked
+        } label: {
+            HStack(spacing: 12) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [Color(hex: 0x6FE3C4),
+                                         Color(hex: 0x3A9CF1)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                    Image(systemName: "shippingbox.fill")
+                        .font(.system(size: 22, weight: .semibold))
+                        .foregroundColor(.white)
+                }
+                .frame(width: 48, height: 48)
+                .shadow(color: C.green.opacity(0.20), radius: 9, y: 4)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(Tr("开盲盒打招呼"))
+                        .font(pf(15, .semibold))
+                        .foregroundColor(C.label)
+                    Text(Tr("随机遇见一位真实附近的人"))
+                        .font(pf(11.5))
+                        .foregroundColor(C.subLabel)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "arrow.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(C.subLabel)
+            }
+            .padding(12)
+            .background(C.cardBg, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .stroke(C.hairline.opacity(0.75), lineWidth: 0.6)
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func nearbyBubble(_ person: NearbyPerson,
+                              hero: Bool = false,
+                              index: Int = 0) -> some View {
+        let diameter = hero ? CGFloat(132) : nearbyBubbleSize(person)
+        let drift: CGFloat = hero ? 0 : [0, 10, -6, 5][index % 4]
         return Button {
             selected = person
         } label: {
-            VStack(spacing: 7) {
+            VStack(spacing: hero ? 10 : 7) {
                 ZStack(alignment: .bottomTrailing) {
                     Circle()
                         .fill(
                             RadialGradient(
                                 colors: [
-                                    C.green.opacity(person.online == true ? 0.28 : 0.12),
-                                    C.cardBg
+                                    C.green.opacity(person.online == true ? 0.22 : 0.08),
+                                    Color.clear
+                                ],
+                                center: .center,
+                                startRadius: diameter * 0.26,
+                                endRadius: diameter * 0.72
+                            )
+                        )
+                        .frame(width: diameter + 18, height: diameter + 18)
+                        .blur(radius: hero ? 13 : 8)
+
+                    Circle()
+                        .fill(
+                            RadialGradient(
+                                colors: [
+                                    Color.white.opacity(hero ? 0.20 : 0.13),
+                                    C.green.opacity(person.online == true ? 0.24 : 0.10),
+                                    C.cardBg.opacity(0.96)
                                 ],
                                 center: .topLeading,
                                 startRadius: 2,
@@ -1089,35 +1170,52 @@ struct NearbyPageView: View {
                                 )
                         }
                         .shadow(color: C.green.opacity(person.online == true ? 0.14 : 0.04),
-                                radius: 10, y: 4)
+                                radius: hero ? 16 : 10, y: hero ? 7 : 4)
 
                     Avatar(path: person.avatar ?? "",
-                           size: diameter - 12,
-                           radius: (diameter - 12) / 2,
+                           size: diameter - (hero ? 16 : 12),
+                           radius: (diameter - (hero ? 16 : 12)) / 2,
                            circle: true)
-                        .padding(6)
+                        .padding(hero ? 8 : 6)
+
+                    Circle()
+                        .fill(Color.white.opacity(hero ? 0.24 : 0.16))
+                        .frame(width: diameter * 0.22, height: diameter * 0.22)
+                        .blur(radius: diameter * 0.08)
+                        .offset(x: -diameter * 0.18, y: -diameter * 0.20)
+                        .allowsHitTesting(false)
 
                     Circle()
                         .fill(person.online == true ? C.green : C.subLabel.opacity(0.42))
-                        .frame(width: 11, height: 11)
+                        .frame(width: hero ? 14 : 11, height: hero ? 14 : 11)
                         .overlay(Circle().stroke(C.cardBg, lineWidth: 2))
-                        .padding(7)
+                        .padding(hero ? 10 : 7)
                 }
-                .frame(width: diameter, height: diameter)
+                .frame(width: diameter + 18, height: diameter + 18)
 
                 Text(person.name)
-                    .font(pf(12.5, .semibold))
+                    .font(pf(hero ? 16 : 12.5, .semibold))
                     .foregroundColor(C.label)
                     .lineLimit(1)
                     .minimumScaleFactor(0.78)
-                    .frame(maxWidth: 106)
+                    .frame(maxWidth: hero ? 230 : 106)
 
                 Text(person.distanceText.isEmpty ? nearbySeenText(person) : person.distanceText)
-                    .font(pf(10.5, .medium))
+                    .font(pf(hero ? 12 : 10.5, .medium))
                     .foregroundColor(C.subLabel)
                     .lineLimit(1)
+
+                if hero, !signature(person).isEmpty {
+                    Text(signature(person))
+                        .font(pf(12))
+                        .foregroundColor(C.subLabel)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: 240)
+                }
             }
             .frame(maxWidth: .infinity)
+            .offset(y: drift)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
