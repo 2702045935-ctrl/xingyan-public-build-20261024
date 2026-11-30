@@ -107,6 +107,18 @@ async function main() {
     assert.ok(url && url.startsWith('/uploads/'), JSON.stringify(uploaded));
     assert.equal(uploaded.data.bytes, payload.length);
 
+    const storedName = path.basename(new URL(url, base).pathname);
+    const stored = fs.readFileSync(path.join(dataDir, 'uploads', storedName));
+    assert.equal(stored.subarray(0, 4).toString(), 'LUC1',
+      '完整接收后必须在落盘阶段完成加密封存');
+    assert.equal(
+      fs.readdirSync(path.join(dataDir, 'uploads')).some(
+        (name) => name.includes('.upload.tmp') || name.includes('.seal-')
+      ),
+      false,
+      '恢复 11/20 逻辑后不应保留上传或封存临时文件'
+    );
+
     const download = await fetch(base + url, { headers: { Cookie: cookie } });
     assert.equal(download.status, 200);
     const downloaded = Buffer.from(await download.arrayBuffer());

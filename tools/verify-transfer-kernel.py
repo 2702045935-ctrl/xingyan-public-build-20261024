@@ -118,10 +118,7 @@ require(
     "media and file placeholders must use the compact local-first cards",
 )
 require(
-    "fs.createWriteStream(stagingPath)" in SERVER
-    and "const streamSealedVideo = ctype.indexOf('video/') === 0 && clientSaidCompressed" in SERVER
-    and "req.pipe(streamCipher).pipe(ws2)" in SERVER
-    and "if (streamSealedVideo) fs.renameSync(stagingPath, outPath)" in SERVER
+    "fs.createWriteStream(outPath)" in SERVER
     and "req.pipe(ws2)" in SERVER
     and "fs.readFileSync(outPath)" in SERVER
     and "fs.writeFileSync(outPath, final2)" in SERVER
@@ -129,9 +126,13 @@ require(
     and "const videoTooBig = video && size > 2 * 1024 * 1024 && !videoCanPass;" in SERVER
     and "videoCanPass = clientCompressed && videoCanSkipServerShrink" not in SERVER
     and "const tmpIn = path.join(os.tmpdir()" in SERVER
-    and "if (!streamSealedVideo) sealUploadInPlace(name)" in SERVER
+    and "async function sealReceivedUpload(name)" in SERVER
+    and "await sealReceivedUpload(name)" in SERVER
+    and "文件加密落盘失败，请重试" in SERVER
+    and "streamSealedVideo" not in SERVER
+    and "streamSealedUpload" not in SERVER
     and "parts[0] === 'transfer'" not in SERVER,
-    "the server upload path must stream encrypted videos and retain the 1120 checks",
+    "the server upload path must receive fully then seal and retain the 1120 checks",
 )
 require(
     "onOpenFile: { body in openFile(body) }" in CHAT
@@ -147,8 +148,8 @@ require(
 require(
     "size <= 8 * 1024 * 1024" in MEDIA_PICKER
     and "min(Int64(7_500_000), targetBytes)" in MEDIA_PICKER
-    and "streamSealedVideo" in SERVER,
-    "normal chat video exports must use the streaming encrypted upload path",
+    and "sealUploadInPlace(name)" in SERVER,
+    "normal chat video exports must use the 11/20 receive-then-seal upload path",
 )
 
 print("upload-baseline-1121: passed")

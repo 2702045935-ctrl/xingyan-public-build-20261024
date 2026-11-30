@@ -80,12 +80,14 @@ require(
     "feed video uploads must distinguish network completion from server confirmation",
 )
 require(
-    "const streamSealedUpload = clientSaidCompressed && ctype.indexOf('image/') !== 0" in SERVER
-    and "req.pipe(streamCipher).pipe(ws2)" in SERVER
-    and "if (streamSealedUpload) fs.renameSync(stagingPath, outPath)" in SERVER
-    and "if (uploadIsSealed(file)) return fs.statSync(file).size" in SERVER
-    and "if (!streamSealedUpload) sealUploadInPlace(name)" in SERVER,
-    "compressed video, audio and file bytes must be encrypted while streaming",
+    "const ws2 = fs.createWriteStream(outPath)" in SERVER
+    and "req.pipe(ws2)" in SERVER
+    and "async function sealReceivedUpload(name)" in SERVER
+    and "await sealReceivedUpload(name)" in SERVER
+    and "文件加密落盘失败，请重试" in SERVER
+    and "streamSealedUpload" not in SERVER
+    and "req.pipe(streamCipher).pipe(ws2)" not in SERVER,
+    "uploads must receive completely then asynchronously seal disk storage",
 )
 require(
     "python3 tools/verify-upload-fallback.py" in WORKFLOW,

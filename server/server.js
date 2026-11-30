@@ -5734,6 +5734,40 @@ function sealUploadInPlace(name) {
   }
 }
 
+/** 完整接收后的异步加密封存：保持 11/20 的落盘时序，不阻塞并发的其他上传。 */
+async function sealReceivedUpload(name) {
+  const file = path.join(UPLOAD_DIR, name);
+  if (uploadIsSealed(file)) return (await fs.promises.stat(file)).size;
+
+  const iv = crypto.randomBytes(16);
+  const cipher = crypto.createCipheriv('aes-256-ctr', uploadFileKey(name), iv);
+  const temp = file + '.seal-' + crypto.randomBytes(6).toString('hex');
+  try {
+    await new Promise((resolve, reject) => {
+      let done = false;
+      const finish = (error) => {
+        if (done) return;
+        done = true;
+        if (error) reject(error);
+        else resolve();
+      };
+      const reader = fs.createReadStream(file);
+      const writer = fs.createWriteStream(temp, { flags: 'wx' });
+      reader.on('error', finish);
+      cipher.on('error', finish);
+      writer.on('error', finish);
+      writer.on('finish', () => finish());
+      writer.write(Buffer.concat([UPLOAD_MAGIC, iv]));
+      reader.pipe(cipher).pipe(writer);
+    });
+    await fs.promises.rename(temp, file);
+    return (await fs.promises.stat(file)).size;
+  } catch (error) {
+    try { await fs.promises.unlink(temp); } catch (_) { }
+    throw error;
+  }
+}
+
 /** ffmpeg 读不了加密文件：先解到临时文件，跑完必须删掉（调用方负责） */
 function uploadTempPlain(name) {
   const base = path.basename(name).replace(/[^A-Za-z0-9._-]/g, '');
@@ -25344,16 +25378,8 @@ async function handleApi(req, res, pathname, query) {
     let name = uid('file') + '.' + ext;
     const outPath = path.join(UPLOAD_DIR, name);
     const MAX = 60 * 1024 * 1024;
-    /* Compressed videos, audio and arbitrary files can be encrypted while the
-       request is still streaming. Images stay plain until validation. */
-    const streamSealedUpload = clientSaidCompressed && ctype.indexOf('image/') !== 0;
-    const stagingPath = streamSealedUpload ? outPath + '.upload.tmp' : outPath;
-    const streamIV = streamSealedUpload ? crypto.randomBytes(16) : null;
-    const streamCipher = streamIV
-      ? crypto.createCipheriv('aes-256-ctr', uploadFileKey(name), streamIV)
-      : null;
     let size = 0, tooBig = false;
-    const ws2 = fs.createWriteStream(stagingPath);
+    const ws2 = fs.createWriteStream(outPath);
     try {
       await new Promise((resolve, reject) => {
       let done = false;
@@ -25368,37 +25394,25 @@ async function handleApi(req, res, pathname, query) {
         if (size > MAX) {
           tooBig = true;
           try { ws2.destroy(); } catch (err) { }
-          try { if (streamCipher) streamCipher.destroy(); } catch (err) { }
           req.destroy();
           finish();
         }
       });
       req.on('error', finish);
-      if (streamCipher) streamCipher.on('error', finish);
       ws2.on('error', finish);
       ws2.on('finish', () => finish());
-      if (streamCipher) {
-        ws2.write(Buffer.concat([UPLOAD_MAGIC, streamIV]));
-        req.pipe(streamCipher).pipe(ws2);
-      } else {
-        req.pipe(ws2);
-      }
+      req.pipe(ws2);
       });
-      if (streamSealedUpload) fs.renameSync(stagingPath, outPath);
     } catch (err) {
       try { ws2.destroy(); } catch (_) { }
-      try { if (streamCipher) streamCipher.destroy(); } catch (_) { }
-      try { fs.unlinkSync(stagingPath); } catch (_) { }
       try { fs.unlinkSync(outPath); } catch (_) { }
       return fail(res, 422, '文件上传中断，请重试');
     }
     if (tooBig) {
-      try { fs.unlinkSync(stagingPath); } catch (err) { }
       try { fs.unlinkSync(outPath); } catch (err) { }
       return fail(res, 413, '文件超过 60MB');
     }
     if (!size) {
-      try { fs.unlinkSync(stagingPath); } catch (err) { }
       try { fs.unlinkSync(outPath); } catch (err) { }
       return fail(res, 422, '没有收到文件');
     }
@@ -25463,9 +25477,15 @@ async function handleApi(req, res, pathname, query) {
         callTrace('聊天视频压缩失败，用原文件：' + String(err && err.message || err).slice(0, 120));
       }
     }
-    /* Compressed non-images are already sealed by the receive stream. Images
-       finish validation first and are sealed afterwards. */
-    if (!streamSealedUpload) sealUploadInPlace(name);
+    /* 11/20 upload contract: receive the complete file first, then seal it.
+       Use asynchronous file I/O so concurrent uploads do not queue behind one
+       another on the Node event loop. */
+    try {
+      await sealReceivedUpload(name);
+    } catch (_) {
+      try { fs.unlinkSync(path.join(UPLOAD_DIR, name)); } catch (_) { }
+      return fail(res, 422, '文件加密落盘失败，请重试');
+    }
     try {
       const uploaded = fs.statSync(path.join(UPLOAD_DIR, name));
       if (!uploaded.isFile() || uploaded.size <= 20) {
