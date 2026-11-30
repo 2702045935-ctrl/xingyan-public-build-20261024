@@ -44,6 +44,9 @@ require(
     and "nearbyBubbleSize(person)" in VIEW
     and "private var blindBoxCard" in VIEW
     and "randomElement()" in VIEW
+    and "private struct NearbyHelloBubbleBurst" in VIEW
+    and "helloBubbleToken &+= 1" in VIEW
+    and "withAnimation(.easeOut(duration: 0.78))" in VIEW
     and "struct NearbyPersonDetailSheet" in VIEW
     and "presentationDetents([.height(500), .large])" in VIEW,
     "the page must provide a production map/list/profile experience rather than the legacy radar demo",

@@ -106,6 +106,67 @@ final class NearbyLocator: NSObject, ObservableObject, CLLocationManagerDelegate
     }
 }
 
+private struct NearbyHelloBubbleBurst: View {
+    let trigger: Int
+    @State private var expanded = false
+    @State private var visible = false
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack {
+                ForEach(0..<7, id: \.self) { index in
+                    let angle = Double(index) / 7.0 * .pi * 2
+                    let radius = expanded ? CGFloat(48 + (index % 3) * 13) : 2
+                    Circle()
+                        .stroke(
+                            Color(hex: 0x6FE3C4).opacity(
+                                expanded ? 0 : 0.68 - Double(index) * 0.045
+                            ),
+                            lineWidth: 0.9
+                        )
+                        .frame(width: CGFloat(12 + index % 4 * 3),
+                               height: CGFloat(12 + index % 4 * 3))
+                        .offset(
+                            x: cos(angle) * radius,
+                            y: sin(angle) * radius
+                        )
+                }
+
+                HStack(spacing: 5) {
+                    Image(systemName: "hand.wave.fill")
+                        .font(.system(size: 11, weight: .semibold))
+                    Text(Tr("打个招呼"))
+                        .font(pf(12, .semibold))
+                }
+                .foregroundColor(Color(hex: 0x2D715E))
+                .padding(.horizontal, 11)
+                .frame(height: 28)
+                .background(Color(hex: 0xDDF6ED), in: Capsule())
+                .overlay(Capsule().stroke(Color(hex: 0x6FE3C4).opacity(0.42),
+                                            lineWidth: 0.7))
+                .offset(y: expanded ? -44 : 0)
+                .opacity(visible && !expanded ? 1 : 0)
+            }
+            .position(x: geo.size.width / 2, y: geo.size.height / 2)
+        }
+        .opacity(visible ? 1 : 0)
+        .onChange(of: trigger) { value in
+            guard value > 0 else { return }
+            visible = true
+            expanded = false
+            DispatchQueue.main.async {
+                withAnimation(.easeOut(duration: 0.78)) {
+                    expanded = true
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.82) {
+                visible = false
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
 struct NearbyPageView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
@@ -126,6 +187,7 @@ struct NearbyPageView: View {
 
     @State private var helloFor: NearbyPerson?
     @State private var helloText = "你好呀，我是在附近的人里看到你的"
+    @State private var helloBubbleToken = 0
     @State private var cardUser: User?
 
     @State private var mode = 0
@@ -666,6 +728,7 @@ struct NearbyPageView: View {
         guard let p = helloFor else { return }
         let text = helloText.trimmingCharacters(in: .whitespacesAndNewlines)
         let say = text.isEmpty ? "你好呀，我是在附近的人里看到你的" : text
+        helloBubbleToken &+= 1
         helloFor = nil
         Task {
             do {
@@ -675,6 +738,10 @@ struct NearbyPageView: View {
             } catch {
                 app.show((error as? APIError)?.errorDescription ?? "发送失败")
             }
+        }
+        .overlay {
+            NearbyHelloBubbleBurst(trigger: helloBubbleToken)
+                .allowsHitTesting(false)
         }
     }
 
