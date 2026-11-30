@@ -316,6 +316,7 @@ struct NewFriendsView: View {
     @State private var clearingFriends = false
     @State private var pendingRemoveFriend: User?
     @State private var showAddFriend = false
+    @State private var hiddenRequestIds: Set<String> = []
 
     @State private var locallyAccepted: [String: User] = [:]
     private var clearableFriends: [User] {
@@ -336,11 +337,15 @@ struct NewFriendsView: View {
             where !rows.contains(where: { $0.id == user.id }) {
             rows.insert(user, at: 0)
         }
-        return rows
+        return rows.filter { !hiddenRequestIds.contains(requestKey($0)) }
     }
     private var shownIncoming: [User] { effectiveIncoming.filter(hit) }
-    private var shownOutgoing: [User] { outgoing.filter(hit) }
-    private var shownAdded: [User] { added.filter(hit) }
+    private var shownOutgoing: [User] {
+        outgoing.filter { hit($0) && !hiddenRequestIds.contains(requestKey($0)) }
+    }
+    private var shownAdded: [User] {
+        added.filter { hit($0) && !hiddenRequestIds.contains(requestKey($0)) }
+    }
     private var shownRequests: [User] {
         var seen = Set<String>()
         return (shownIncoming + shownAdded + shownOutgoing).filter {
@@ -415,6 +420,7 @@ struct NewFriendsView: View {
             AddFriendView()
         }
         .task {
+            loadHiddenRequests()
             await load()
 
             while !Task.isCancelled {
@@ -535,7 +541,7 @@ struct NewFriendsView: View {
         }
         .padding(.horizontal, 16)
         .frame(height: 30)
-        .background(C.pageBg)
+        .background(pageCanvas)
     }
 
     private func requestDate(_ user: User) -> Date {
@@ -546,24 +552,14 @@ struct NewFriendsView: View {
 
     private func requestDayTitle(_ user: User) -> String {
         let date = requestDate(user)
-        guard date != .distantPast else { return Tr("较早") }
+        guard date != .distantPast else { return Tr("三天前") }
         let calendar = Calendar.current
-        if calendar.isDateInToday(date) { return Tr("今天") }
-        if calendar.isDateInYesterday(date) { return Tr("昨天") }
         let days = calendar.dateComponents(
             [.day],
             from: calendar.startOfDay(for: date),
             to: calendar.startOfDay(for: Date())
         ).day ?? 0
-        if days > 1, days < 7 {
-            if Lang.code == "zh" { return "\(days)天前" }
-            return "\(days)d"
-        }
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: Lang.code == "zh" ? "zh_CN" : "en_US")
-        formatter.dateFormat = calendar.component(.year, from: date)
-            == calendar.component(.year, from: Date()) ? "M月d日" : "yyyy年M月d日"
-        return formatter.string(from: date)
+        return days < 3 ? Tr("近三天") : Tr("三天前")
     }
 
     private var orbitHeader: some View {
@@ -651,57 +647,71 @@ struct NewFriendsView: View {
         let isIncoming = shownIncoming.contains { $0.id == user.id }
         let isAdded = locallyAccepted[user.id] != nil
             || shownAdded.contains { $0.id == user.id }
+        let isExpired = isIncoming && !isAdded && requestExpired(user)
+        let rowHeight: CGFloat = isIncoming && !isExpired ? 66 : 60
 
-        return HStack(spacing: 13) {
-            Avatar(path: user.avatarPath, size: 40, radius: 6)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(user.name)
-                    .font(pfStyled(size: 16.5, weight: .regular))
-                    .foregroundColor(C.label)
-                    .lineLimit(1)
-                Text(noteOf(user))
-                    .font(pfStyled(size: 13, weight: .regular))
-                    .foregroundColor(C.subLabel)
-                    .lineLimit(1)
+        return SwipeDeleteFriendRequestRow(
+            id: user.id,
+            rowHeight: rowHeight,
+            onTap: {
+                if isAdded { openChat(user) }
+            },
+            onDelete: {
+                deleteRequestRecord(user, isIncoming: isIncoming)
             }
-            Spacer(minLength: 8)
-            if isAdded {
-                Text(Tr("已添加"))
-                    .font(pfStyled(size: 14, weight: .regular))
-                    .foregroundColor(C.green)
-            } else if busy.contains(user.id) {
-                ProgressView().scaleEffect(0.72)
-            } else if isIncoming {
-                Button {
-                    respond(user, true)
-                } label: {
-                    Text(Tr("接受"))
-                        .font(pfStyled(size: 14, weight: .semibold))
-                        .foregroundColor(C.green)
-                        .frame(height: 28)
+        ) {
+            HStack(spacing: 11) {
+                Avatar(path: user.avatarPath, size: 40, radius: 6)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(user.name)
+                        .font(pfStyled(size: 17, weight: .regular))
+                        .foregroundColor(C.label)
+                        .lineLimit(1)
+                    Text(noteOf(user))
+                        .font(pfStyled(size: 14, weight: .regular))
+                        .foregroundColor(C.subLabel)
+                        .lineLimit(1)
                 }
-                .buttonStyle(.plain)
-            } else {
-                Text(Tr("等待验证"))
-                    .font(pfStyled(size: 14, weight: .regular))
-                    .foregroundColor(C.subLabel)
+                Spacer(minLength: 8)
+                if isAdded {
+                    Text(Tr("已添加"))
+                        .font(pfStyled(size: 15, weight: .regular))
+                        .foregroundColor(C.subLabel)
+                } else if busy.contains(user.id) {
+                    ProgressView().scaleEffect(0.72)
+                } else if isIncoming && !isExpired {
+                    Button {
+                        respond(user, true)
+                    } label: {
+                        Text(Tr("接受"))
+                            .font(pfStyled(size: 15, weight: .medium))
+                            .foregroundColor(C.green)
+                            .frame(height: 28)
+                    }
+                    .buttonStyle(.plain)
+                } else if isExpired {
+                    Text(Tr("已过期"))
+                        .font(pfStyled(size: 15, weight: .regular))
+                        .foregroundColor(C.subLabel)
+                } else {
+                    Text(Tr("等待验证"))
+                        .font(pfStyled(size: 15, weight: .regular))
+                        .foregroundColor(C.subLabel)
+                }
             }
+            .padding(.leading, 16)
+            .padding(.trailing, 24)
+            .frame(height: rowHeight)
+            .background(pageCanvas)
         }
-        .padding(.leading, 16)
-        .padding(.trailing, 18)
-        .frame(height: 60)
-        .background(pageCanvas)
         .overlay(alignment: .bottom) {
             Rectangle()
                 .fill(pageRule)
                 .frame(height: 0.5)
-                .padding(.leading, 69)
+                .padding(.leading, 20)
         }
         .contentShape(Rectangle())
-        .onTapGesture {
-            if isAdded { openChat(user) }
-        }
         .contextMenu {
             if isIncoming {
                 Button(role: .destructive) {
@@ -710,6 +720,54 @@ struct NewFriendsView: View {
                     Label(Tr("拒绝"), systemImage: "xmark")
                 }
             }
+        }
+    }
+
+    private func requestKey(_ user: User) -> String {
+        let requestId = user.requestId ?? ""
+        return requestId.isEmpty ? user.id : requestId
+    }
+
+    private func requestExpired(_ user: User) -> Bool {
+        let date = requestDate(user)
+        guard date != .distantPast else { return true }
+        let days = Calendar.current.dateComponents(
+            [.day],
+            from: Calendar.current.startOfDay(for: date),
+            to: Calendar.current.startOfDay(for: Date())
+        ).day ?? 0
+        return days >= 3
+    }
+
+    private func loadHiddenRequests() {
+        let raw = UserDefaults.standard.string(forKey: hiddenRequestsStorageKey) ?? ""
+        hiddenRequestIds = Set(raw.split(separator: "\n").map(String.init))
+    }
+
+    private func saveHiddenRequests() {
+        UserDefaults.standard.set(
+            hiddenRequestIds.sorted().joined(separator: "\n"),
+            forKey: hiddenRequestsStorageKey
+        )
+    }
+
+    private var hiddenRequestsStorageKey: String {
+        "chris.newFriends.hidden.v1." + (app.me?.id ?? "anonymous")
+    }
+
+    private func deleteRequestRecord(_ user: User, isIncoming: Bool) {
+        let key = requestKey(user)
+        hiddenRequestIds.insert(key)
+        saveHiddenRequests()
+        if isIncoming {
+            respond(user, false, quiet: true)
+            return
+        }
+        withAnimation(.easeOut(duration: 0.18)) {
+            outgoing.removeAll { $0.id == user.id }
+            added.removeAll { $0.id == user.id }
+            locallyAccepted.removeValue(forKey: user.id)
+            app.friendRequests = effectiveIncoming.filter(hit).count
         }
     }
 
@@ -818,7 +876,7 @@ struct NewFriendsView: View {
         outgoing = merged
     }
 
-    private func respond(_ user: User, _ accept: Bool) {
+    private func respond(_ user: User, _ accept: Bool, quiet: Bool = false) {
 
         guard !busy.contains(user.id) else { return }
 
@@ -846,7 +904,9 @@ struct NewFriendsView: View {
                 return
             }
             if let n = res.pending { app.friendRequests = n }
-            app.show(accept ? Tr("已通过朋友验证") : Tr("已拒绝朋友验证"))
+            if !quiet {
+                app.show(accept ? Tr("已通过朋友验证") : Tr("已拒绝朋友验证"))
+            }
             if accept { UINotification.lightTap() }
 
             await app.loadContacts()
@@ -864,6 +924,131 @@ struct NewFriendsView: View {
 
             await load()
         }
+    }
+}
+
+private struct SwipeDeleteFriendRequestRow<Content: View>: View {
+    let id: String
+    let rowHeight: CGFloat
+    let onTap: () -> Void
+    let onDelete: () -> Void
+    let content: Content
+
+    @State private var offset: CGFloat = 0
+    @State private var startOffset: CGFloat = 0
+    @State private var crossedOpen = false
+
+    private let deleteWidth: CGFloat = 80
+    private let haptic = UIImpactFeedbackGenerator(style: .light)
+
+    private var swipeAnimation: Animation {
+        .interactiveSpring(response: 0.28, dampingFraction: 0.82, blendDuration: 0.08)
+    }
+
+    init(
+        id: String,
+        rowHeight: CGFloat,
+        onTap: @escaping () -> Void,
+        onDelete: @escaping () -> Void,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.id = id
+        self.rowHeight = rowHeight
+        self.onTap = onTap
+        self.onDelete = onDelete
+        self.content = content()
+    }
+
+    var body: some View {
+        ZStack(alignment: .trailing) {
+            content
+                .frame(maxWidth: .infinity)
+                .frame(height: rowHeight)
+                .offset(x: offset)
+                .contentShape(Rectangle())
+                .zIndex(1)
+
+            Button {
+                close()
+                onDelete()
+            } label: {
+                VStack(spacing: 4) {
+                    Image(systemName: "trash.fill")
+                        .font(.system(size: 17, weight: .medium))
+                    Text(Tr("删除"))
+                        .font(pf(14, .medium))
+                        .lineLimit(1)
+                }
+                .foregroundColor(.white)
+                .frame(width: deleteWidth, height: rowHeight)
+                .background(C.red)
+            }
+            .buttonStyle(.plain)
+            .frame(width: max(0, -offset), height: rowHeight, alignment: .trailing)
+            .clipped()
+            .allowsHitTesting(offset < -1)
+            .zIndex(2)
+        }
+        .frame(height: rowHeight)
+        .background(C.pageBg)
+        .overlay(alignment: .leading) {
+            GeometryReader { geo in
+                RowSwipeCatcher(
+                    onTap: { _ in
+                        if offset != 0 {
+                            close()
+                        } else {
+                            onTap()
+                        }
+                    },
+                    onBegan: {
+                        startOffset = offset
+                        crossedOpen = -offset > deleteWidth * 0.42
+                        NotificationCenter.default.post(name: .chrisRowSwipe, object: id)
+                    },
+                    onChanged: { dx in
+                        var next = startOffset + dx
+                        if next > 0 {
+                            next = min(8, next * 0.22)
+                        } else if next < -deleteWidth {
+                            next = -(deleteWidth + min(42, (-next - deleteWidth) * 0.28))
+                        }
+                        offset = next
+
+                        let nowOpen = -offset > deleteWidth * 0.42
+                        if nowOpen != crossedOpen {
+                            crossedOpen = nowOpen
+                            haptic.impactOccurred(intensity: nowOpen ? 0.55 : 0.32)
+                        }
+                    },
+                    onEnded: { _, velocity in
+                        let shouldOpen: Bool
+                        if velocity <= -420 {
+                            shouldOpen = true
+                        } else if velocity >= 420 {
+                            shouldOpen = false
+                        } else {
+                            shouldOpen = -offset > deleteWidth * 0.42
+                        }
+                        if shouldOpen { haptic.impactOccurred() }
+                        withAnimation(swipeAnimation) {
+                            offset = shouldOpen ? -deleteWidth : 0
+                        }
+                    }
+                )
+                .frame(width: max(0, geo.size.width + offset), height: geo.size.height)
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .chrisRowSwipe)) { note in
+            if let other = note.object as? String, other != id {
+                close()
+            }
+        }
+    }
+
+    private func close() {
+        guard offset != 0 else { return }
+        withAnimation(swipeAnimation) { offset = 0 }
     }
 }
 

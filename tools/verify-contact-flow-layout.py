@@ -26,11 +26,11 @@ require(
     ".frame(height: 44)" in NEW
     and ".frame(height: 36)" in NEW
     and ".frame(height: 30)" in NEW
-    and ".frame(height: 60)" in NEW
+    and "isIncoming && !isExpired ? 66 : 60" in NEW
     and "Avatar(path: user.avatarPath, size: 40, radius: 6)" in NEW
-    and ".padding(.leading, 69)" in NEW
+    and ".padding(.leading, 20)" in NEW
     and "private var pageChrome: Color { C.pageBg }" in PROFILE,
-    "New Friends must keep the measured 44/36/30/60 pt hierarchy",
+    "New Friends must keep the measured 44/36/30/66+60 pt hierarchy",
 )
 require(
     "LazyVStack(spacing: 0)" in NEW
