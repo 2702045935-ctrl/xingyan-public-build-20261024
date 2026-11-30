@@ -1208,236 +1208,378 @@ struct PayOfficialView: View {
     }
 
     private var financeFunctionsPage: some View {
-        List {
-            Section {
-                NavigationLink {
-                    PayCodePage()
-                } label: {
-                    paymentServiceLabel(
-                        Tr("收付款"),
-                        symbol: "wave.3.right.circle.fill",
-                        tint: PayVisual.tint
-                    )
+        ScrollView(showsIndicators: false) {
+            VStack(spacing: 14) {
+                financeAccountCard
+
+                financeSection(Tr("快捷服务")) {
+                    financeQuickActions
                 }
 
-                NavigationLink {
-                    CardsView()
-                } label: {
-                    paymentServiceLabel(
-                        Tr("卡包"),
-                        symbol: "creditcard.fill",
-                        tint: Color(hex: 0x6E5BE8)
-                    )
+                financeSection(Tr("常用服务")) {
+                    financeCommonActions
                 }
 
-                Button {
-                    showTransferPicker = true
-                } label: {
-                    paymentServiceLabel(
-                        Tr("转账"),
-                        symbol: "arrow.left.arrow.right",
-                        tint: Color.dyn(0x0F8B65, 0x36CA95)
-                    )
-                }
-
-                Button {
-                    showScanner = true
-                } label: {
-                    paymentServiceLabel(
-                        Tr("扫一扫"),
-                        symbol: "qrcode.viewfinder",
-                        tint: Color(hex: 0x5F6C78)
-                    )
-                }
-            } header: {
-                Text(Tr("常用"))
-            }
-
-            Section {
-                NavigationLink {
-                    RechargeView()
-                } label: {
-                    paymentServiceLabel(
-                        Tr("充值"),
-                        symbol: "plus.circle.fill",
-                        tint: PayVisual.success
-                    )
-                }
-
-                NavigationLink {
-                    WithdrawView()
-                } label: {
-                    paymentServiceLabel(
-                        Tr("提现"),
-                        symbol: "arrow.down.circle.fill",
-                        tint: Color.dyn(0x53687E, 0x9CB4CA)
-                    )
-                }
-
-                NavigationLink {
-                    BillsView()
-                } label: {
-                    paymentServiceLabel(
-                        Tr("账单"),
-                        symbol: "list.bullet.rectangle.fill",
-                        tint: Color(hex: 0x3178E6)
-                    )
-                }
-            } header: {
-                Text(Tr("账户"))
-            }
-
-            if let entries = ledger?.entries, !entries.isEmpty {
-                Section {
-                    ForEach(Array(entries.prefix(3))) { entry in
-                        Button {
-                            selectedLedger = entry
-                        } label: {
-                            HStack(spacing: 12) {
-                                Image(systemName: entry.direction == "in"
-                                      ? "arrow.down.left.circle.fill"
-                                      : "arrow.up.right.circle.fill")
-                                    .font(.system(size: 20, weight: .semibold))
-                                    .foregroundStyle(
-                                        entry.direction == "in"
-                                            ? PayVisual.success
-                                            : PayVisual.tint
-                                    )
-
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text(entry.reason.isEmpty
-                                         ? Tr("支付交易")
-                                         : entry.reason)
-                                        .font(.body)
-                                        .foregroundStyle(C.label)
-                                        .lineLimit(1)
-                                    Text(TimeFmt.bill(entry.at))
-                                        .font(.caption)
-                                        .foregroundStyle(PayVisual.secondaryInk)
-                                }
-
-                                Spacer(minLength: 8)
-
-                                Text((entry.direction == "in" ? "+" : "-")
-                                     + "¥" + moneyFmt(abs(entry.delta)))
-                                    .font(pfMoney(15, .semibold))
-                                    .foregroundStyle(
-                                        entry.direction == "in"
-                                            ? PayVisual.success
-                                            : C.label
-                                    )
-                                    .monospacedDigit()
-                            }
-                            .padding(.vertical, 3)
-                        }
-                        .buttonStyle(.plain)
+                if let entries = ledger?.entries, !entries.isEmpty {
+                    financeSection(Tr("最近交易")) {
+                        financeRecentTransactions(Array(entries.prefix(3)))
                     }
+                }
 
+                financeSection(Tr("安全中心")) {
                     NavigationLink {
-                        BillsView()
+                        AccountSecurityView()
                     } label: {
-                        Text(Tr("查看全部账单"))
-                            .foregroundStyle(PayVisual.tint)
+                        financeRow(
+                            Tr("支付安全"),
+                            subtitle: Tr("设备、密码与账户保护"),
+                            symbol: "lock.shield.fill",
+                            tint: Color.dyn(0x315C9B, 0x75A7F0)
+                        )
                     }
-                } header: {
-                    Text(Tr("最近交易"))
+                    HairLine(inset: 62)
+                    NavigationLink {
+                        VirtualCardView()
+                    } label: {
+                        financeRow(
+                            Tr("虚拟卡"),
+                            subtitle: Tr("管理设备内安全卡号"),
+                            symbol: "rectangle.on.rectangle.angled",
+                            tint: Color.dyn(0x147C78, 0x39BEB4)
+                        )
+                    }
+                    HairLine(inset: 62)
+                    NavigationLink {
+                        PayPasswordView()
+                    } label: {
+                        financeRow(
+                            Tr("支付密码"),
+                            subtitle: Tr("修改并保护支付密码"),
+                            symbol: "key.fill",
+                            tint: Color.dyn(0x606875, 0xADB6C2)
+                        )
+                    }
+                }
+
+                financeSection(Tr("账户管理")) {
+                    NavigationLink {
+                        PayWalletManagementView(
+                            showGoldCard: goldUnlocked,
+                            cardholder: (app.me?.name ?? app.me?.username ?? "STAR PAY")
+                                .uppercased(),
+                            last4: XYPay.tail(app.me?.id ?? app.me?.username ?? "xingyan"),
+                            cumulativeSpend: cumulativeSpend,
+                            adminGoldPreview: adminGoldPreview
+                        )
+                        .environmentObject(app)
+                    } label: {
+                        financeRow(
+                            Tr("钱包管理"),
+                            subtitle: Tr("卡包、额度与账户设置"),
+                            symbol: "wallet.pass.fill",
+                            tint: PayVisual.gold
+                        )
+                    }
                 }
             }
-
-            Section {
-                NavigationLink {
-                    AccountSecurityView()
-                } label: {
-                    paymentServiceLabel(
-                        Tr("支付安全"),
-                        symbol: "lock.shield.fill",
-                        tint: Color(hex: 0x3F51B5)
-                    )
-                }
-
-                NavigationLink {
-                    VirtualCardView()
-                } label: {
-                    paymentServiceLabel(
-                        Tr("虚拟卡"),
-                        symbol: "rectangle.on.rectangle.angled",
-                        tint: Color(hex: 0x00A3A3)
-                    )
-                }
-
-                NavigationLink {
-                    PayPasswordView()
-                } label: {
-                    paymentServiceLabel(
-                        Tr("支付密码"),
-                        symbol: "key.fill",
-                        tint: Color(hex: 0x5C6670)
-                    )
-                }
-
-                NavigationLink {
-                    PayScoreView()
-                } label: {
-                    paymentServiceLabel(
-                        Tr("支付分"),
-                        symbol: "chart.bar.fill",
-                        tint: Color(hex: 0x2E9E64)
-                    )
-                }
-            } header: {
-                Text(Tr("安全与卡片"))
-            }
-
-            Section {
-                NavigationLink {
-                    PayWalletManagementView(
-                        showGoldCard: goldUnlocked,
-                        cardholder: (app.me?.name ?? app.me?.username ?? "STAR PAY")
-                            .uppercased(),
-                        last4: XYPay.tail(app.me?.id ?? app.me?.username ?? "xingyan"),
-                        cumulativeSpend: cumulativeSpend,
-                        adminGoldPreview: adminGoldPreview
-                    )
-                    .environmentObject(app)
-                } label: {
-                    paymentServiceLabel(
-                        Tr("钱包管理"),
-                        symbol: "wallet.pass.fill",
-                        tint: PayVisual.gold
-                    )
-                }
-            }
+            .padding(.horizontal, 12)
+            .padding(.top, 4)
+            .padding(.bottom, max(34, L.safeBottom + 20))
         }
-        .listStyle(.insetGrouped)
-        .scrollContentBackground(.hidden)
         .background(PayVisual.canvas)
     }
 
-    private func paymentServiceLabel(
+    private var financeAccountCard: some View {
+        let bankRed = Color.dyn(0xA9232A, 0xFF626B)
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 10) {
+                Image(systemName: "building.columns.fill")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(bankRed)
+                    .frame(width: 34, height: 34)
+                    .background(bankRed.opacity(0.09),
+                                in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(Tr("我的账户"))
+                        .font(pf(16, .semibold))
+                        .foregroundStyle(C.label)
+                    Text(XYPay.cardLine + " · " + name)
+                        .font(pf(11.5))
+                        .foregroundStyle(PayVisual.secondaryInk)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 8)
+                Text(ledger?.verified == true ? Tr("账户正常") : Tr("待核对"))
+                    .font(pf(10.5, .semibold))
+                    .foregroundStyle(ledger?.verified == true ? PayVisual.success : PayVisual.warning)
+                    .padding(.horizontal, 9)
+                    .frame(height: 25)
+                    .background(
+                        (ledger?.verified == true ? PayVisual.success : PayVisual.warning)
+                            .opacity(0.10),
+                        in: Capsule()
+                    )
+            }
+
+            HairLine(inset: 0)
+                .padding(.vertical, 15)
+
+            Button {
+                toggleBalancePrivacy()
+            } label: {
+                HStack(alignment: .bottom, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(Tr("可用余额"))
+                            .font(pf(11.5, .medium))
+                            .foregroundStyle(PayVisual.secondaryInk)
+                        Text(balanceVisible ? "¥" + moneyFmt(balance) : "¥ ••••••")
+                            .font(pfMoney(29, .bold))
+                            .foregroundStyle(C.label)
+                            .monospacedDigit()
+                    }
+                    Spacer(minLength: 0)
+                    VStack(alignment: .trailing, spacing: 5) {
+                        Text(faceBusy
+                             ? Tr("验证中")
+                             : balanceVisible ? Tr("已隐藏") : Tr("查看余额"))
+                            .font(pf(11.5, .medium))
+                            .foregroundStyle(PayVisual.tint)
+                        Image(systemName: balanceVisible ? "eye.slash.fill" : "faceid")
+                            .font(.system(size: 18, weight: .medium))
+                            .foregroundStyle(PayVisual.tint)
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            HStack(spacing: 0) {
+                financeMetric(Tr("账户尾号"),
+                              value: "••" + XYPay.tail(app.me?.id ?? app.me?.username ?? "xingyan"))
+                Rectangle()
+                    .fill(PayVisual.separator)
+                    .frame(width: 0.7, height: 28)
+                financeMetric(Tr("累计支出"), value: "¥" + moneyFmt(cumulativeSpend))
+            }
+            .padding(.top, 16)
+        }
+        .padding(17)
+        .background(PayVisual.card,
+                    in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(PayVisual.separator, lineWidth: 0.7)
+        }
+    }
+
+    private func financeMetric(_ title: String, value: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(pf(10.5))
+                .foregroundStyle(PayVisual.secondaryInk)
+            Text(value)
+                .font(pf(12.5, .semibold))
+                .foregroundStyle(C.label)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 4)
+    }
+
+    private var financeQuickActions: some View {
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 4)
+        return LazyVGrid(columns: columns, spacing: 0) {
+            NavigationLink {
+                PayCodePage()
+            } label: {
+                financeActionTile(Tr("收付款"), symbol: "wave.3.right.circle.fill",
+                                  tint: PayVisual.tint)
+            }
+            Button {
+                showScanner = true
+            } label: {
+                financeActionTile(Tr("扫一扫"), symbol: "qrcode.viewfinder",
+                                  tint: Color.dyn(0x315D72, 0x6CB5CF))
+            }
+            Button {
+                showTransferPicker = true
+            } label: {
+                financeActionTile(Tr("转账"), symbol: "arrow.left.arrow.right",
+                                  tint: PayVisual.success)
+            }
+            NavigationLink {
+                CardsView()
+            } label: {
+                financeActionTile(Tr("卡包"), symbol: "creditcard.fill",
+                                  tint: Color.dyn(0x6856B8, 0xA799F2))
+            }
+        }
+        .padding(.vertical, 14)
+    }
+
+    private func financeActionTile(
         _ title: String,
         symbol: String,
         tint: Color
     ) -> some View {
-        Label {
-            Text(title)
-                .font(.body)
-                .foregroundStyle(C.label)
-        } icon: {
+        VStack(spacing: 9) {
             Image(systemName: symbol)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 30, height: 30)
-                .background(
-                    LinearGradient(
-                        colors: [tint.opacity(0.92), tint],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    in: RoundedRectangle(cornerRadius: 8, style: .continuous)
-                )
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(tint)
+                .frame(width: 43, height: 43)
+                .background(tint.opacity(0.09),
+                            in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+            Text(title)
+                .font(pf(12.5, .medium))
+                .foregroundStyle(C.label)
+        }
+        .frame(maxWidth: .infinity)
+        .contentShape(Rectangle())
+    }
+
+    private var financeCommonActions: some View {
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 4)
+        return LazyVGrid(columns: columns, spacing: 18) {
+            NavigationLink {
+                RechargeView()
+            } label: {
+                financeActionTile(Tr("充值"), symbol: "plus.circle.fill",
+                                  tint: PayVisual.success)
+            }
+            NavigationLink {
+                WithdrawView()
+            } label: {
+                financeActionTile(Tr("提现"), symbol: "arrow.down.circle.fill",
+                                  tint: Color.dyn(0x4C6682, 0x91B6D8))
+            }
+            NavigationLink {
+                BillsView()
+            } label: {
+                financeActionTile(Tr("账单"), symbol: "list.bullet.rectangle.fill",
+                                  tint: Color.dyn(0x2C68B5, 0x75A9F4))
+            }
+            NavigationLink {
+                PayScoreView()
+            } label: {
+                financeActionTile(Tr("支付分"), symbol: "chart.bar.fill",
+                                  tint: Color.dyn(0x2E7C57, 0x65C493))
+            }
+        }
+        .padding(.vertical, 16)
+    }
+
+    private func financeRecentTransactions(_ entries: [LedgerBillEntry]) -> some View {
+        VStack(spacing: 0) {
+            ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
+                Button {
+                    selectedLedger = entry
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: entry.direction == "in"
+                              ? "arrow.down.left"
+                              : "arrow.up.right")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(entry.direction == "in"
+                                             ? PayVisual.success
+                                             : PayVisual.secondaryInk)
+                            .frame(width: 38, height: 38)
+                            .background(
+                                (entry.direction == "in"
+                                 ? PayVisual.success
+                                 : PayVisual.secondaryInk).opacity(0.09),
+                                in: Circle()
+                            )
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(entry.reason.isEmpty ? Tr("支付交易") : entry.reason)
+                                .font(pf(14, .medium))
+                                .foregroundStyle(C.label)
+                                .lineLimit(1)
+                            Text(TimeFmt.bill(entry.at))
+                                .font(pf(10.5))
+                                .foregroundStyle(PayVisual.secondaryInk)
+                        }
+                        Spacer(minLength: 8)
+                        Text((entry.direction == "in" ? "+" : "-")
+                             + "¥" + moneyFmt(abs(entry.delta)))
+                            .font(pfMoney(14.5, .semibold))
+                            .foregroundStyle(entry.direction == "in" ? PayVisual.success : C.label)
+                            .monospacedDigit()
+                    }
+                    .padding(.horizontal, 15)
+                    .frame(height: 60)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                if index < entries.count - 1 {
+                    HairLine(inset: 65)
+                }
+            }
+            HairLine(inset: 0)
+            NavigationLink {
+                BillsView()
+            } label: {
+                HStack {
+                    Text(Tr("查看全部账单"))
+                        .font(pf(12.5, .medium))
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .semibold))
+                }
+                .foregroundStyle(PayVisual.tint)
+                .padding(.horizontal, 15)
+                .frame(height: 44)
+            }
+        }
+    }
+
+    private func financeRow(
+        _ title: String,
+        subtitle: String,
+        symbol: String,
+        tint: Color
+    ) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbol)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(tint)
+                .frame(width: 36, height: 36)
+                .background(tint.opacity(0.09),
+                            in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(pf(14, .medium))
+                    .foregroundStyle(C.label)
+                Text(subtitle)
+                    .font(pf(10.5))
+                    .foregroundStyle(PayVisual.secondaryInk)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(PayVisual.secondaryInk.opacity(0.62))
+        }
+        .padding(.horizontal, 15)
+        .frame(height: 58)
+        .contentShape(Rectangle())
+    }
+
+    private func financeSection<Content: View>(
+        _ title: String,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(pf(12.5, .semibold))
+                .foregroundStyle(PayVisual.secondaryInk)
+                .padding(.horizontal, 4)
+            content()
+                .background(PayVisual.card,
+                            in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .overlay {
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .stroke(.white.opacity(0.18), lineWidth: 0.5)
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .stroke(PayVisual.separator, lineWidth: 0.7)
                 }
         }
     }

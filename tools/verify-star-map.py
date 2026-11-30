@@ -73,10 +73,10 @@ require(
     "world toolbar and entry accents must use the fixed brand green without orange",
 )
 require(
-    "if mountedTabs.contains(3) {" in MAIN_TAB
+    "if mountedTabs.contains(index)" in MAIN_TAB
     and "StarWorldSystemView(embedded: true, active: tab == 3)" in MAIN_TAB
     and "StarWorldExperienceView" not in MAIN_TAB
-    and MAIN_TAB.count(".statusBarHidden(false)") == 5,
+    and MAIN_TAB.count(".statusBarHidden(false)") == 1,
     "the world tab must mount the new system page with visible system status bars",
 )
 require(

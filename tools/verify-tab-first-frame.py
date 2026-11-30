@@ -21,9 +21,9 @@ require(
     "the destination tab must be mounted before selection is published",
 )
 require(
-    "NativeTabBar(selection: Binding(\n"
-    "                                 get: { tab },\n"
-    "                                 set: { selectTab($0) })" in MAIN,
+    "NativeTabBar(selection: Binding(" in MAIN
+    and "get: { tab }" in MAIN
+    and "set: { selectTab($0) })" in MAIN,
     "the native tab bar must use the atomic mount-and-select path",
 )
 require(

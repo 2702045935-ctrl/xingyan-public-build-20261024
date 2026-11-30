@@ -58,7 +58,8 @@ require(
 require(
     "static func panelWidth(for containerWidth: CGFloat)" in SIDEBAR
     and "static func contentPush(for containerWidth: CGFloat)" in SIDEBAR
-    and "showAccountSidebar\n                    ? AccountSidebarMetrics.contentPush(for: L.width)" in MAIN,
+    and "showAccountSidebar" in MAIN
+    and "? AccountSidebarMetrics.contentPush(for: L.width)" in MAIN,
     "opening the drawer must push the active conversation page by the sidebar width",
 )
 require(

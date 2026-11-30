@@ -92,12 +92,18 @@ require(
 )
 require(
     "private var financeFunctionsPage" in PAY
-    and "List {" in PAY
-    and "private func paymentServiceLabel(" in PAY
-    and 'paymentServiceLabel(\n                        Tr("收付款")' in PAY
-    and 'paymentServiceLabel(\n                        Tr("扫一扫")' in PAY
-    and 'paymentServiceLabel(\n                        Tr("转账")' in PAY
+    and "private var financeAccountCard" in PAY
+    and 'financeSection(Tr("快捷服务"))' in PAY
+    and 'financeSection(Tr("常用服务"))' in PAY
+    and 'financeSection(Tr("最近交易"))' in PAY
+    and 'financeSection(Tr("安全中心"))' in PAY
+    and 'financeSection(Tr("账户管理"))' in PAY
+    and "LazyVGrid(" in PAY
+    and "private func financeRow(" in PAY
     and "PaymentTransferPicker()" in PAY
+    and 'Tr("收付款")' in PAY
+    and 'Tr("扫一扫")' in PAY
+    and 'Tr("转账")' in PAY
     and 'Tr("卡包")' in PAY
     and 'Tr("充值")' in PAY
     and 'Tr("提现")' in PAY
@@ -106,11 +112,10 @@ require(
     and 'Tr("虚拟卡")' in PAY
     and 'Tr("支付密码")' in PAY
     and 'Tr("支付分")' in PAY
-    and 'Text(Tr("最近交易"))' in PAY
-    and "ForEach(Array(entries.prefix(3)))" in PAY
+    and "ForEach(Array(entries.enumerated())" in PAY
     and "selectedLedger = entry" in PAY
-    and "LazyVGrid(" not in PAY,
-    "the second payment page must use native grouped List controls for every real finance page",
+    and "private func paymentServiceLabel(" not in PAY,
+    "the second payment page must use the bank-style account overview, shortcut grid and grouped service cards",
 )
 require(
     "private var payOfficialConversationPreview" in CHATS
