@@ -238,6 +238,7 @@ jobs:
           node server/test/registration-service-remote.test.js
           node server/test/registration-concurrency.test.js
           node server/test/relationship-state.test.js
+          node server/test/relationship-replication.test.js
           node server/test/chat-route-plan.test.js
           node server/test/shard-user-directory.test.js
           node server/test/shard-user-router.test.js

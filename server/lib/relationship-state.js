@@ -269,6 +269,99 @@ class RelationshipStateStore {
     };
   }
 
+  outboxBatch(limit) {
+    const cap = Math.max(1, Math.min(1000, Number(limit) || 200));
+    return this.db.prepare(`
+      SELECT sequence, pair_key, owner_id, peer_id, event_type,
+             version, payload_json, created_at
+      FROM relationship_outbox
+      WHERE delivered_at = ''
+      ORDER BY sequence ASC
+      LIMIT ?
+    `).all(cap).map((row) => {
+      let payload = {};
+      try { payload = JSON.parse(row.payload_json); } catch (_) {}
+      return {
+        sequence: Number(row.sequence),
+        pairKey: row.pair_key,
+        eventType: row.event_type,
+        version: Number(row.version || 0),
+        createdAt: row.created_at,
+        edge: {
+          ownerId: payload.ownerId || row.owner_id,
+          peerId: payload.peerId || row.peer_id,
+          friendState: payload.friendState || 'none',
+          friendVersion: Number(payload.friendVersion || 0),
+          blockState: payload.blockState || 'normal',
+          blockVersion: Number(payload.blockVersion || 0),
+          updatedAt: payload.updatedAt || row.created_at
+        }
+      };
+    });
+  }
+
+  markOutboxDelivered(sequences) {
+    const values = Array.from(new Set((sequences || []).map(Number)
+      .filter((value) => Number.isSafeInteger(value) && value > 0)));
+    if (!values.length) return 0;
+    return this.transaction(() => {
+      const statement = this.db.prepare(`
+        UPDATE relationship_outbox
+        SET delivered_at = ?
+        WHERE sequence = ? AND delivered_at = ''
+      `);
+      const at = this.now();
+      let changed = 0;
+      values.forEach((sequence) => {
+        changed += Number(statement.run(at, sequence).changes || 0);
+      });
+      return changed;
+    });
+  }
+
+  applyReplicaEdge(input) {
+    const edge = input || {};
+    const ownerId = String(edge.ownerId || '');
+    const peerId = String(edge.peerId || '');
+    if (!ownerId || !peerId || ownerId === peerId) {
+      throw new Error('invalid replica relationship edge');
+    }
+    const friendState = FRIEND_STATES.has(String(edge.friendState))
+      ? String(edge.friendState) : 'none';
+    const blockState = BLOCK_STATES.has(String(edge.blockState))
+      ? String(edge.blockState) : 'normal';
+    const friendVersion = Math.max(0, Number(edge.friendVersion) || 0);
+    const blockVersion = Math.max(0, Number(edge.blockVersion) || 0);
+    return this.transaction(() => {
+      this.ensureEdge(ownerId, peerId);
+      const before = this.get(ownerId, peerId);
+      const applyFriend = friendVersion > before.friendVersion;
+      const applyBlock = blockVersion > before.blockVersion;
+      if (!applyFriend && !applyBlock) {
+        return { applied: false, edge: before };
+      }
+      const nextFriendState = applyFriend ? friendState : before.friendState;
+      const nextFriendVersion = applyFriend ? friendVersion : before.friendVersion;
+      const nextBlockState = applyBlock ? blockState : before.blockState;
+      const nextBlockVersion = applyBlock ? blockVersion : before.blockVersion;
+      this.db.prepare(`
+        UPDATE relationship_edges
+        SET friend_state = ?, friend_version = ?,
+            block_state = ?, block_version = ?, updated_at = ?
+        WHERE owner_id = ? AND peer_id = ?
+      `).run(
+        nextFriendState,
+        nextFriendVersion,
+        nextBlockState,
+        nextBlockVersion,
+        String(edge.updatedAt || this.now()),
+        ownerId,
+        peerId
+      );
+      return { applied: true, edge: this.get(ownerId, peerId) };
+    });
+  }
+
   ensureEdge(ownerId, peerId) {
     const at = this.now();
     this.db.prepare(`

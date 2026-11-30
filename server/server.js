@@ -10164,6 +10164,47 @@ function relationshipBlocked(ownerId, peerId) {
   return relationshipEdge(ownerId, peerId).blockState === 'blocked';
 }
 
+let relationshipReplicationTimer = null;
+let relationshipReplicationInFlight = false;
+function scheduleRelationshipReplication(delayMs) {
+  if (relationshipReplicationTimer || relationshipReplicationInFlight) return;
+  relationshipReplicationTimer = setTimeout(async () => {
+    relationshipReplicationTimer = null;
+    if (relationshipReplicationInFlight) return;
+    relationshipReplicationInFlight = true;
+    let retry = false;
+    try {
+      const store = getRelationshipStateStore();
+      const batch = store.outboxBatch(500);
+      if (batch.length) {
+        const ports = Array.from(new Set(chatOwnerPorts))
+          .filter((port) => port && port !== PORT);
+        let delivered = true;
+        if (ports.length) {
+          const results = await Promise.all(ports.map((port) =>
+            postShardJson(port, '/__shard/relationship-replicate', {
+              planHash: chatRoutePlan && chatRoutePlan.hash,
+              fileSha256: chatRoutePlan && chatRoutePlan.fileHash,
+              records: batch
+            }, 1800)));
+          delivered = results.every((result) =>
+            result.payload && result.payload.ok === true);
+        }
+        if (delivered) store.markOutboxDelivered(batch.map((row) => row.sequence));
+        else retry = true;
+      }
+    } catch (error) {
+      retry = true;
+      callTrace('relationship-replicate-error '
+        + String(error && error.message || error));
+    } finally {
+      relationshipReplicationInFlight = false;
+      if (retry) scheduleRelationshipReplication(500);
+    }
+  }, Math.max(0, Number(delayMs) || 0));
+  if (relationshipReplicationTimer.unref) relationshipReplicationTimer.unref();
+}
+
 function emitRelationshipEdge(edge, action) {
   if (!edge || !edge.ownerId) return;
   sendTo(edge.ownerId, {
@@ -10179,6 +10220,7 @@ function emitRelationshipEdge(edge, action) {
       updatedAt: edge.updatedAt
     }
   });
+  scheduleRelationshipReplication(0);
 }
 
 function setFriendshipMachineState(aId, bId, state, operationPrefix) {
@@ -26899,6 +26941,22 @@ async function handleHttpRequest(req, res) {
         return ok(res, {
           users: db.users.map(cacheUserRecord).filter(Boolean)
         });
+      }
+      if (parsed.pathname === '/__shard/relationship-replicate') {
+        const records = Array.isArray(body.records) ? body.records : [];
+        let applied = 0;
+        records.forEach((record) => {
+          if (!record || !record.edge) return;
+          const result = getRelationshipStateStore().applyReplicaEdge(record.edge);
+          if (!result.applied) return;
+          applied += 1;
+          sendTo(result.edge.ownerId, {
+            type: 'relationship',
+            action: 'replica',
+            edge: result.edge
+          });
+        });
+        return ok(res, { applied });
       }
       if (parsed.pathname === '/__shard/friend-removal') {
         const a = str(body.a, 80);

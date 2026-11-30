@@ -51,3 +51,12 @@ GET /api/relationships/sync?since=<cursor>
 
 客户端按 `friendVersion` 和 `blockVersion` 单调应用，低版本事件丢弃。
 断线重连后从每账号独立游标补拉。
+
+## 分片复制
+
+- 每次状态迁移在同一个 SQLite 事务中写入 `relationship_outbox`。
+- 后台按批读取未投递记录，通过带分片密钥的
+  `/__shard/relationship-replicate` 投递。
+- 接收端按 `friendVersion`、`blockVersion` 做 LWW，旧版本直接丢弃。
+- 只有全部目标分片确认后才标记 `delivered_at`；失败保留并重试。
+- 复制应用不会再产生新的 outbox，避免循环广播。

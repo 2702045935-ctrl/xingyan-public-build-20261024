@@ -48,6 +48,13 @@ require(
     "relationship state must expose cursor synchronization",
 )
 require(
+    "outboxBatch(500)" in SERVER
+    and "markOutboxDelivered" in SERVER
+    and "'/__shard/relationship-replicate'" in SERVER
+    and "applyReplicaEdge(record.edge)" in SERVER,
+    "distributed relationship state requires durable outbox replication",
+)
+require(
     "struct RelationshipEdge" in API
     and "func relationshipChanges(since:" in API
     and "friendVersion" in API
