@@ -15,14 +15,17 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "chatsIsDark\n            ? C.pageBg\n            : Color(uiColor: .systemGroupedBackground)" in CHATS
-    and "base: chatsPageFill" in CHATS
-    and ".background(chatsPageFill.ignoresSafeArea(edges: .horizontal))" in CHATS
+    and "private var chatsTopFill: Color" in CHATS
+    and "chatsIsDark\n            ? Color(uiColor: .secondarySystemBackground)\n            : chatsPageFill" in CHATS
+    and "base: chatsTopFill" in CHATS
+    and ".background(chatsTopFill.ignoresSafeArea(edges: .horizontal))" in CHATS
+    and ".background(chatsTopFill.ignoresSafeArea())" in CHATS
     and "private var chatsRowFill: Color" in CHATS
     and "Color(uiColor: .secondarySystemGroupedBackground)" in CHATS
     and "chatsIsDark\n            ? C.chatRowBg" in CHATS
     and "let rowBg = isDark\n            ? UIColor(C.chatRowBg)\n            : UIColor.secondarySystemGroupedBackground" in CHATS
     and "AppInfo.isIPhoneAir" not in CHATS,
-    "chat canvas must use Apple grouped white surfaces without environment delay",
+    "light must keep its grouped top/row contrast while dark adds one quiet chrome step",
 )
 require(
     "showsDivider: true" in CHATS

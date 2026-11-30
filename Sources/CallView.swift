@@ -328,7 +328,9 @@ struct CallView: View {
                         .fill(OrbitTheme.jade)
                         .frame(width: 6, height: 6)
                 }
-                Text(statusText)
+                Text(call.phase == .active
+                     ? "\(callModeText) · \(statusText)"
+                     : statusText)
                     .font(pfExact(13, .medium))
                     .foregroundColor(.white.opacity(0.78))
             }
@@ -367,111 +369,140 @@ struct CallView: View {
 
     private var videoLayer: some View {
         ZStack {
-
             VideoSurface(track: call.remoteVideo)
                 .ignoresSafeArea()
+
             if call.remoteVideo == nil {
-                VStack(spacing: 10) {
-                    ProgressView().tint(.white)
-                    Text(Tr("正在连接画面…"))
-                        .font(pfExact(14))
-                        .foregroundColor(.white.opacity(0.75))
-                }
+                videoPlaceholder
             }
+
+            LinearGradient(
+                colors: [
+                    Color.black.opacity(0.42),
+                    Color.black.opacity(0.10),
+                    Color.clear
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .frame(maxHeight: .infinity, alignment: .top)
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+
+            LinearGradient(
+                colors: [
+                    Color.clear,
+                    Color.black.opacity(0.16),
+                    Color.black.opacity(0.58)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .frame(maxHeight: .infinity, alignment: .bottom)
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+
             VStack {
                 HStack {
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: 5) {
                         Text(call.peerName)
-                            .font(pfExact(17, .medium))
+                            .font(pfExact(18, .semibold))
                             .foregroundColor(.white)
-                        Text(statusText)
-                            .font(pfExact(13))
-                            .foregroundColor(.white.opacity(0.7))
+                            .lineLimit(1)
+                        HStack(spacing: 6) {
+                            Text(callModeText)
+                                .font(pfExact(12.5, .medium))
+                            Circle()
+                                .fill(Color.white.opacity(0.44))
+                                .frame(width: 3, height: 3)
+                            Text(statusText)
+                                .font(pfExact(12.5))
+                        }
+                        .foregroundColor(.white.opacity(0.74))
                     }
+                    .shadow(color: .black.opacity(0.42), radius: 5, y: 1)
                     Spacer()
                 }
                 .padding(.horizontal, 20)
-                .padding(.top, 14)
+                .padding(.top, L.navH + 30)
                 Spacer()
-
-                GeometryReader { geo in
-                    let w: CGFloat = 104
-                    let h: CGFloat = 148
-                    let maxX = max(8, geo.size.width - w - 12)
-                    let minY: CGFloat = 74
-                    let maxY = max(minY, geo.size.height - h - 150)
-                    let homeX = geo.size.width - w - 16
-                    let homeY = geo.size.height - h - 150
-                    let x = min(max((pipX ?? homeX) + pipDrag.width, 8), maxX)
-                    let y = min(max((pipY ?? homeY) + pipDrag.height, minY), maxY)
-                    pipBody(w: w, h: h)
-                        .position(x: x + w / 2, y: y + h / 2)
-                        .gesture(
-                            DragGesture(minimumDistance: 5)
-                                .onChanged { v in pipDrag = v.translation }
-                                .onEnded { v in
-                                    let nx = (pipX ?? homeX) + v.translation.width
-                                    let ny = (pipY ?? homeY) + v.translation.height
-
-                                    pipX = nx + w / 2 < geo.size.width / 2 ? 8 : maxX
-                                    pipY = min(max(ny, minY), maxY)
-                                    pipDrag = .zero
-                                }
-                        )
-                }
             }
 
-            VStack {
-                HStack {
-                    Spacer(minLength: 0)
-                    HStack(spacing: 8) {
-                        topPill(symbol: "arrow.triangle.2.circlepath.camera",
-                                on: false,
-                                hint: "翻转") { call.flipCamera() }
-                        topPill(symbol: call.cameraOff ? "video.slash.fill" : "video.fill",
-                                on: call.cameraOff,
-                                hint: call.cameraOff ? "摄像头已关" : "摄像头已开") { call.toggleCamera() }
-                    }
-                    .padding(.trailing, 14)
-                }
-                .padding(.top, L.navH + 52)
-                Spacer(minLength: 0)
+            GeometryReader { geo in
+                let w: CGFloat = 108
+                let h: CGFloat = 150
+                let maxX = max(12, geo.size.width - w - 16)
+                let minY: CGFloat = 82
+                let maxY = max(minY, geo.size.height - h - 196)
+                let homeX = geo.size.width - w - 16
+                let homeY = minY
+                let x = min(max((pipX ?? homeX) + pipDrag.width, 12), maxX)
+                let y = min(max((pipY ?? homeY) + pipDrag.height, minY), maxY)
+                pipBody(w: w, h: h)
+                    .position(x: x + w / 2, y: y + h / 2)
+                    .gesture(
+                        DragGesture(minimumDistance: 5)
+                            .onChanged { v in pipDrag = v.translation }
+                            .onEnded { v in
+                                let nx = (pipX ?? homeX) + v.translation.width
+                                let ny = (pipY ?? homeY) + v.translation.height
+                                pipX = nx + w / 2 < geo.size.width / 2 ? 12 : maxX
+                                pipY = min(max(ny, minY), maxY)
+                                pipDrag = .zero
+                            }
+                    )
             }
         }
+    }
+
+    private var videoPlaceholder: some View {
+        VStack(spacing: 14) {
+            ZStack {
+                Circle()
+                    .fill(Color.white.opacity(0.07))
+                    .frame(width: 128, height: 128)
+                Avatar(
+                    path: call.peerAvatar,
+                    size: 104,
+                    radius: 52,
+                    circle: true
+                )
+                .overlay {
+                    Circle()
+                        .stroke(Color.white.opacity(0.22), lineWidth: 0.8)
+                }
+            }
+            if !call.peerCameraOff {
+                ProgressView()
+                    .tint(.white)
+            }
+            Text(call.peerCameraOff ? Tr("对方已关闭摄像头") : Tr("正在连接画面…"))
+                .font(pfExact(13.5, .medium))
+                .foregroundColor(.white.opacity(0.74))
+        }
+        .shadow(color: .black.opacity(0.38), radius: 18, y: 8)
     }
 
     private func pipBody(w: CGFloat, h: CGFloat) -> some View {
         VideoSurface(track: call.localVideo)
         .frame(width: w, height: h)
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 10)
-            .stroke(Color.white.opacity(0.22), lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
+            .stroke(Color.white.opacity(0.18), lineWidth: 0.8))
 
         .overlay {
             if call.cameraOff {
                 ZStack {
-                    Color.black.opacity(0.72)
+                    Color.black.opacity(0.76)
                     Image(systemName: "video.slash.fill")
                         .font(.system(size: 20))
                         .foregroundColor(.white.opacity(0.9))
                 }
             }
         }
+        .shadow(color: .black.opacity(0.36), radius: 14, y: 7)
         .contentShape(Rectangle())
         .onTapGesture { call.flipCamera() }
-    }
-
-    private func topPill(symbol: String, on: Bool, hint: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 18, weight: .medium))
-                .foregroundColor(on ? .black : .white)
-                .frame(width: 30, height: 52)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(on ? Color.white : Color.black.opacity(0.28)))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(hint))
     }
 
     private var groupLayer: some View {
@@ -523,6 +554,13 @@ struct CallView: View {
         return lv >= top
     }
 
+    private var callModeText: String {
+        if call.isGroupCall {
+            return call.isVideo ? Tr("群视频通话") : Tr("群语音通话")
+        }
+        return call.isVideo ? Tr("视频通话") : Tr("语音通话")
+    }
+
     private var statusText: String {
         if call.isGroupCall {
             switch call.phase {
@@ -562,124 +600,145 @@ struct CallView: View {
     private var bottomBar: some View {
         Group {
             if call.phase == .incoming {
-                VStack(spacing: 16) {
-                    HStack(spacing: 51) {
+                VStack(spacing: 18) {
+                    HStack(spacing: 62) {
                         roundKey(label: "拒绝", bg: Color(hex: 0xFA5151)) { call.reject() }
                         roundKey(label: "接听", bg: Color(hex: 0x19A47A), ink: .white,
                                  action: {
                                      if call.isGroupCall { call.acceptGroupCall() } else { call.accept() }
                                  }) {
-                            Image(systemName: "phone.fill")
+                            Image(systemName: call.isVideo ? "video.fill" : "phone.fill")
                                 .font(.system(size: 27, weight: .medium))
                         }
                     }
 
-                    Button { showReplies = true } label: {
-                        Text(Tr("拒绝并回复"))
-                            .font(pf(14))
-                            .foregroundColor(.white.opacity(0.9))
-                            .padding(.horizontal, 16).frame(height: 34)
-                            .background(Capsule().fill(Color.white.opacity(0.16)))
-                    }
-                    .buttonStyle(.plain)
-
-                    if call.isVideo && !call.isGroupCall {
-                        Button { call.accept(asAudio: true) } label: {
-                            Text(Tr("语音接听"))
-                                .font(pf(15, .medium))
-                                .foregroundColor(.white.opacity(0.92))
-                                .padding(.horizontal, 18)
-                                .frame(height: 34)
-                                .background(Capsule().fill(Color.white.opacity(0.16)))
+                    HStack(spacing: 10) {
+                        if call.isVideo && !call.isGroupCall {
+                            callSecondaryPill(
+                                title: Tr("仅语音接听"),
+                                symbol: "mic.fill",
+                                active: false
+                            ) {
+                                call.accept(asAudio: true)
+                            }
                         }
-                        .buttonStyle(.plain)
+                        callSecondaryPill(
+                            title: Tr("拒绝并回复"),
+                            symbol: "text.bubble.fill",
+                            active: false
+                        ) {
+                            showReplies = true
+                        }
                     }
                 }
-                .padding(.bottom, 54)
+                .padding(.bottom, 42)
             } else if call.isVideo {
-
-                VStack(spacing: 16) {
-                    HStack(spacing: 0) {
-                        if call.phase == .active {
-                            micKey
-                            Spacer(minLength: 0)
-                            speakerKey
-                        } else {
-                            HStack(spacing: 0) {
-                                micKey
-                                Spacer(minLength: 0)
-                                flipKey
-                                Spacer(minLength: 0)
-                                cameraKey
+                VStack(spacing: 14) {
+                    if call.phase == .active {
+                        HStack(spacing: 10) {
+                            callSecondaryPill(
+                                title: call.blurBackground ? Tr("关闭背景模糊") : Tr("模糊背景"),
+                                symbol: "person.crop.rectangle",
+                                active: call.blurBackground
+                            ) {
+                                call.toggleBlurBackground()
+                            }
+                            callSecondaryPill(
+                                title: Tr("切换为语音"),
+                                symbol: "phone.fill",
+                                active: false
+                            ) {
+                                call.switchVideo()
                             }
                         }
                     }
-                    .padding(.horizontal, call.phase == .active ? 48 : 16)
-                    hangupKey
-                    if call.phase == .active && !call.isGroupCall {
-                        Button { call.switchVideo() } label: { switchLabel }
-                            .buttonStyle(.plain)
-                            .padding(.top, 10)
-                    }
 
-                    if call.phase == .active {
-                        Button { call.toggleBlurBackground() } label: {
-                            Text(call.blurBackground ? Tr("关闭背景模糊") : Tr("模糊背景"))
-                                .font(pf(14))
-                                .foregroundColor(.white.opacity(0.9))
-                                .padding(.horizontal, 16)
-                                .frame(height: 32)
-                                .background(Capsule().fill(Color.white.opacity(call.blurBackground ? 0.34 : 0.16)))
-                        }
-                        .buttonStyle(.plain)
+                    HStack(spacing: 2) {
+                        dockMicKey
+                        dockSpeakerKey
+                        dockHangupKey
+                        dockCameraKey
+                        dockFlipKey
                     }
+                    .padding(.horizontal, 10)
                 }
-                .padding(.bottom, 40)
+                .padding(.top, 18)
+                .padding(.bottom, 26)
+                .background(callBottomFalloff)
             } else {
                 if call.phase == .active {
-
-                    VStack(spacing: 17) {
-                        HStack(spacing: 46) {
-                            micKey
-                            hangupKey
-                            speakerKey
-                        }
-
+                    VStack(spacing: 16) {
                         if !call.isGroupCall {
-                            Button { call.switchVideo() } label: { switchLabel }
-                                .buttonStyle(.plain)
+                            callSecondaryPill(
+                                title: Tr("切换为视频通话"),
+                                symbol: "video.fill",
+                                active: false
+                            ) {
+                                call.switchVideo()
+                            }
                         }
-                    }
-                    .padding(.top, 18)
-                    .padding(.bottom, 46)
-                    .frame(maxWidth: .infinity)
-                    .background {
-                        LinearGradient(
-                            colors: [Color.clear, Color.black.opacity(0.26)],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                        .ignoresSafeArea(edges: .bottom)
-                    }
-                } else {
 
-                    HStack(spacing: 72) {
+                        HStack(spacing: 8) {
+                            dockMicKey
+                            dockSpeakerKey
+                            dockHangupKey
+                        }
+                        .padding(.horizontal, 28)
+                    }
+                    .padding(.top, 20)
+                    .padding(.bottom, 42)
+                    .frame(maxWidth: .infinity)
+                    .background(callBottomFalloff)
+                } else {
+                    HStack(spacing: 34) {
                         micKey
                         hangupKey
                     }
-                    .padding(.bottom, 54)
+                    .padding(.bottom, 42)
                 }
             }
         }
     }
 
-    private var switchLabel: some View {
-        Text(call.isVideo ? Tr("切换为语音通话") : Tr("切换为视频通话"))
-            .font(pf(14))
-            .foregroundColor(.white.opacity(0.9))
-            .padding(.horizontal, 16)
+    private var callBottomFalloff: some View {
+        LinearGradient(
+            colors: [
+                Color.clear,
+                Color.black.opacity(0.20),
+                Color.black.opacity(0.56)
+            ],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+        .ignoresSafeArea(edges: .bottom)
+        .allowsHitTesting(false)
+    }
+
+    private func callSecondaryPill(title: String, symbol: String,
+                                   active: Bool,
+                                   action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: symbol)
+                    .font(.system(size: 11.5, weight: .semibold))
+                Text(title)
+                    .font(pf(12.5, .medium))
+                    .lineLimit(1)
+            }
+            .foregroundColor(active ? .black : .white.opacity(0.88))
+            .padding(.horizontal, 12)
             .frame(height: 32)
-            .background(Capsule().fill(Color.white.opacity(0.16)))
+            .background(
+                Capsule().fill(
+                    active ? Color.white : Color.white.opacity(0.14)
+                )
+            )
+            .overlay {
+                Capsule()
+                    .stroke(Color.white.opacity(active ? 0 : 0.10), lineWidth: 0.6)
+            }
+        }
+        .buttonStyle(.plain)
     }
 
     private var micKey: some View {
@@ -688,6 +747,149 @@ struct CallView: View {
                  builtin: call.muted ? I.callMicOff : I.callMic,
                  label: call.muted ? "麦克风已关" : "麦克风已开",
                  engaged: call.muted) { call.toggleMute() }
+    }
+
+    private var dockMicKey: some View {
+        dockKey(
+            key: call.muted ? "ui.callMicOff" : "ui.callMic",
+            symbol: call.muted ? "mic.slash.fill" : "mic.fill",
+            builtin: call.muted ? I.callMicOff : I.callMic,
+            label: call.muted ? Tr("取消静音") : Tr("静音"),
+            engaged: call.muted
+        ) {
+            call.toggleMute()
+        }
+    }
+
+    private var dockSpeakerKey: some View {
+        dockKey(
+            key: call.speakerOn ? "ui.callSpeaker" : "ui.callSpeakerOff",
+            symbol: call.speakerOn ? "speaker.wave.2.fill" : "speaker.fill",
+            builtin: call.speakerOn ? I.callSpeaker : I.callSpeakerOff,
+            label: call.speakerOn ? Tr("扬声器") : Tr("听筒"),
+            engaged: call.speakerOn
+        ) {
+            call.toggleSpeaker()
+        }
+        .onLongPressGesture(minimumDuration: 0.35) {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            audioDevices = call.audioDevices()
+            showAudioDevices = true
+        }
+    }
+
+    private var dockHangupKey: some View {
+        dockKey(
+            label: call.phase == .active ? Tr("挂断") : Tr("取消"),
+            bg: Color(hex: 0xFA5151),
+            ink: .white,
+            accessibilityLabel: call.phase == .active ? Tr("挂断通话") : Tr("取消通话"),
+            prominent: true
+        ) {
+            call.hangup()
+        } icon: {
+            CallIcon(
+                key: "ui.callHangup",
+                symbol: "phone.down.fill",
+                builtin: I.callHangup,
+                size: 28
+            )
+        }
+    }
+
+    private var dockCameraKey: some View {
+        dockKey(
+            label: call.cameraOff ? Tr("打开视频") : Tr("关闭视频"),
+            bg: call.cameraOff ? Color.white : Color.white.opacity(0.18),
+            ink: call.cameraOff ? .black : .white,
+            accessibilityLabel: call.cameraOff ? Tr("打开摄像头") : Tr("关闭摄像头"),
+            engaged: call.cameraOff
+        ) {
+            call.toggleCamera()
+        } icon: {
+            Image(systemName: call.cameraOff ? "video.slash.fill" : "video.fill")
+                .font(.system(size: 22, weight: .medium))
+        }
+    }
+
+    private var dockFlipKey: some View {
+        dockKey(
+            label: Tr("翻转"),
+            bg: Color.white.opacity(0.18),
+            ink: .white,
+            accessibilityLabel: Tr("翻转摄像头")
+        ) {
+            call.flipCamera()
+        } icon: {
+            Image(systemName: "arrow.triangle.2.circlepath.camera")
+                .font(.system(size: 22, weight: .medium))
+        }
+    }
+
+    private func dockKey(
+        key: String = "",
+        symbol: String,
+        builtin: String? = nil,
+        label: String,
+        engaged: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        let ink: Color = engaged ? .black : .white
+        return dockKey(
+            label: label,
+            bg: engaged ? Color.white : Color.white.opacity(0.18),
+            ink: ink,
+            accessibilityLabel: label,
+            engaged: engaged,
+            action: action
+        ) {
+            CallIcon(key: key, symbol: symbol, builtin: builtin, size: 24, color: ink)
+        }
+    }
+
+    private func dockKey<Icon: View>(
+        label: String,
+        bg: Color,
+        ink: Color = .white,
+        accessibilityLabel: String,
+        engaged: Bool = false,
+        prominent: Bool = false,
+        action: @escaping () -> Void,
+        @ViewBuilder icon: () -> Icon
+    ) -> some View {
+        VStack(spacing: 8) {
+            Button(action: action) {
+                icon()
+                    .foregroundColor(ink)
+                    .frame(width: 58, height: 58)
+                    .background(Circle().fill(bg))
+                    .overlay {
+                        Circle()
+                            .stroke(
+                                LinearGradient(
+                                    colors: [
+                                        Color.white.opacity(0.20),
+                                        Color.white.opacity(0.03),
+                                        Color.black.opacity(0.14)
+                                    ],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                ),
+                                lineWidth: 0.7
+                            )
+                    }
+                    .shadow(color: Color.black.opacity(0.28), radius: 10, y: 5)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(accessibilityLabel))
+
+            Text(label)
+                .font(pfExact(11.5, prominent ? .semibold : .medium))
+                .foregroundColor(engaged ? .white.opacity(0.96) : .white.opacity(0.76))
+                .lineLimit(1)
+                .minimumScaleFactor(0.82)
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private var micBanner: some View {
@@ -826,9 +1028,9 @@ struct CallView: View {
             } label: {
                 CallIcon(key: "ui.callMinimize", symbol: "rectangle.inset.bottomright.filled",
                          builtin: I.callMinimize, size: 20)
-                    .frame(width: 44, height: 44)
-                    .background(Circle().fill(Color.black.opacity(0.22)))
-                    .overlay(Circle().stroke(Color.white.opacity(0.10), lineWidth: 0.6))
+                    .frame(width: 42, height: 42)
+                    .background(Circle().fill(Color.black.opacity(0.26)))
+                    .overlay(Circle().stroke(Color.white.opacity(0.12), lineWidth: 0.6))
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -840,15 +1042,29 @@ struct CallView: View {
                 showInvite = true
             } label: {
                 CallIcon(key: "ui.callAdd", symbol: "plus", builtin: I.callAdd, size: 17)
-                    .frame(width: 44, height: 44)
-                    .background(Circle().fill(Color.black.opacity(0.22)))
-                    .overlay(Circle().stroke(Color.white.opacity(0.10), lineWidth: 0.6))
+                    .frame(width: 42, height: 42)
+                    .background(Circle().fill(Color.black.opacity(0.26)))
+                    .overlay(Circle().stroke(Color.white.opacity(0.12), lineWidth: 0.6))
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .padding(.trailing, 6)
+            .padding(.trailing, 16)
         }
-        .padding(.top, 19)
+        .overlay {
+            HStack(spacing: 6) {
+                Image(systemName: call.isVideo ? "video.fill" : "phone.fill")
+                    .font(.system(size: 11.5, weight: .semibold))
+                Text(callModeText)
+                    .font(pfExact(12.5, .medium))
+                    .lineLimit(1)
+            }
+            .foregroundColor(.white.opacity(0.82))
+            .padding(.horizontal, 12)
+            .frame(height: 30)
+            .background(Capsule().fill(Color.black.opacity(0.24)))
+            .overlay(Capsule().stroke(Color.white.opacity(0.09), lineWidth: 0.5))
+        }
+        .padding(.top, 17)
     }
 
     private var miniBarOld: some View {

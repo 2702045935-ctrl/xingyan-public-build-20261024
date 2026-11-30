@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
+CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+MEDIA = (ROOT / "Sources" / "ChatMediaBubbles.swift").read_text(encoding="utf-8")
+WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
+    encoding="utf-8"
+)
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise SystemExit("chat local media verification failed: " + message)
+
+
+require(
+    "ImageStore.shared.diskRead(stable)\n"
+    "                    ?? LocalStore.read(stable)" in CORE
+    and "ImageStore.shared.diskRead(stableRequestedKey)\n"
+    "                ?? LocalStore.read(stableRequestedKey)" in CORE,
+    "image display must prefer the private local media store before network",
+)
+require(
+    "private func prefetchRecentChatMedia()" in CHAT
+    and "prefetchRecentChatMedia()" in CHAT
+    and "ImageStore.shared.prefetchImage(path, maxSide: 720)" in CHAT
+    and "maxSide: stickerLook ? 360 : 640" in CHAT
+    and "RemoteImage(path: paths[0], maxSide: 700)" in CHAT
+    and "RemoteImage(path: path, maxSide: 520)" in CHAT,
+    "recent chat thumbnails must be local-prewarmed and decoded at bubble size",
+)
+require(
+    "if let local = LocalStore.localURL(path)" in MEDIA
+    and "return local" in MEDIA
+    and "if url.scheme == \"http\" || url.scheme == \"https\",\n"
+    "           let local = LocalStore.localURL(url.path)" in MEDIA,
+    "video bubbles and the player must use an existing local file first",
+)
+require(
+    "python3 tools/verify-chat-local-media.py" in WORKFLOW,
+    "local-first chat media verification must run in the iOS gate",
+)
+
+print("chat-local-media: passed")

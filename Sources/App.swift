@@ -75,6 +75,9 @@ final class AppState: ObservableObject {
         didSet {
             rememberLastUser()
             contactVisualRevision &+= 1
+            if let cover = me?.momentCover, !cover.isEmpty {
+                ImageStore.shared.prefetchImage(cover, maxSide: 720)
+            }
 
             if me != nil { startDotWatch() } else { dotTask?.cancel() }
         }

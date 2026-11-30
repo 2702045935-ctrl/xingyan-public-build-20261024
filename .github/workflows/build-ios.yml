@@ -88,6 +88,7 @@ jobs:
           python3 tools/verify-scan-service-links.py
           python3 tools/verify-feature-manifest.py
           python3 tools/verify-discover-map-entry.py
+          python3 tools/verify-nearby-stress.py
           python3 tools/verify-world-liquid-icons.py
           python3 tools/verify-weather-accuracy.py
           python3 tools/verify-search-recommendation.py
@@ -107,6 +108,7 @@ jobs:
           python3 tools/verify-chat-first-frame-stability.py
           python3 tools/verify-first-frame-appearance.py
           python3 tools/verify-chat-message-system-layout.py
+          python3 tools/verify-chat-local-media.py
           python3 tools/verify-chat-native-time.py
           python3 tools/verify-chat-link-card.py
           python3 tools/verify-chat-feed-skeleton.py

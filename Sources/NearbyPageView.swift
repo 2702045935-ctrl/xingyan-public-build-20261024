@@ -209,6 +209,8 @@ struct NearbyPageView: View {
     private let nameInk = Color.white
     private let subInk = Color(hex: 0x929292)
 
+    private var stressMode: Bool { NearbyStressFixture.isActive }
+
     private var filterTitle: String {
         switch filter {
         case "female": return "只看女生"
@@ -288,6 +290,7 @@ struct NearbyPageView: View {
             Task { await reload(force: true) }
         }
         .onChange(of: scenePhase) { phase in
+            guard !stressMode else { return }
             switch phase {
             case .active:
                 loc.startLive()
@@ -303,6 +306,7 @@ struct NearbyPageView: View {
             }
         }
         .onDisappear {
+            guard !stressMode else { return }
             loc.stop()
             heartbeat?.cancel()
             heartbeat = nil
@@ -689,6 +693,16 @@ struct NearbyPageView: View {
         if loading && !force { return }
         loading = true
         defer { loading = false }
+        if stressMode {
+            people = NearbyStressFixture.people(gender: filter, maxKm: maxKm)
+            wider = 0
+            tip = ""
+            region = MKCoordinateRegion(
+                center: CLLocationCoordinate2D(latitude: 31.2304, longitude: 121.4737),
+                span: MKCoordinateSpan(latitudeDelta: 0.08, longitudeDelta: 0.08)
+            )
+            return
+        }
         guard !loc.denied else {
             tip = "打开定位后才能找到附近的人"
             return
@@ -712,6 +726,10 @@ struct NearbyPageView: View {
     }
 
     private func clearLocation() {
+        if stressMode {
+            dismiss()
+            return
+        }
         exposureOff = true
         loc.stop()
         heartbeat?.cancel()
@@ -730,6 +748,10 @@ struct NearbyPageView: View {
         let say = text.isEmpty ? "你好呀，我是在附近的人里看到你的" : text
         helloBubbleToken &+= 1
         helloFor = nil
+        if stressMode {
+            app.show(Tr("已打招呼（压力夹）"))
+            return
+        }
         Task {
             do {
                 _ = try await API.shared.nearbyHello(userId: p.id, text: say)
@@ -795,25 +817,29 @@ struct NearbyPageView: View {
         HStack(spacing: 12) {
             ZStack {
                 Circle()
-                    .fill(loc.denied ? Color.orange.opacity(0.14) : C.green.opacity(0.14))
+                    .fill((!stressMode && loc.denied) ? Color.orange.opacity(0.14) : C.green.opacity(0.14))
                     .frame(width: 38, height: 38)
-                Image(systemName: loc.denied ? "location.slash.fill" : "location.fill")
+                Image(systemName: (!stressMode && loc.denied) ? "location.slash.fill" : "location.fill")
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundColor(loc.denied ? .orange : C.green)
+                    .foregroundColor((!stressMode && loc.denied) ? .orange : C.green)
             }
 
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Circle()
-                        .fill(loc.denied ? Color.orange : C.green)
+                        .fill((!stressMode && loc.denied) ? Color.orange : C.green)
                         .frame(width: 6, height: 6)
-                    Text(loc.denied ? Tr("定位未开启") : Tr("正在附近展示"))
+                    Text(stressMode
+                         ? Tr("压力夹 · \(NearbyStressFixture.count) 人")
+                         : (loc.denied ? Tr("定位未开启") : Tr("正在附近展示")))
                         .font(pf(14.5, .semibold))
                         .foregroundColor(C.label)
                 }
-                Text(loc.denied
-                     ? Tr("打开定位后才能看到真实距离和方位")
-                     : Tr("只展示约数距离，离开页面立即停止曝光"))
+                Text(stressMode
+                     ? Tr("本地注入 · 不写入服务器")
+                     : (loc.denied
+                        ? Tr("打开定位后才能看到真实距离和方位")
+                        : Tr("只展示约数距离，离开页面立即停止曝光")))
                     .font(pf(11.5))
                     .foregroundColor(C.subLabel)
                     .lineLimit(2)
@@ -821,7 +847,7 @@ struct NearbyPageView: View {
 
             Spacer(minLength: 8)
 
-            if loc.denied {
+            if !stressMode && loc.denied {
                 Button(Tr("去设置")) {
                     if let url = URL(string: UIApplication.openSettingsURLString) {
                         UIApplication.shared.open(url)
@@ -919,13 +945,13 @@ struct NearbyPageView: View {
 
     @ViewBuilder
     private var nearbyMap: some View {
-        if loc.denied {
+        if !stressMode && loc.denied {
             nearbyStatusCard(
                 icon: "location.slash.fill",
                 title: Tr("先打开定位"),
                 detail: Tr("地图需要定位权限才能显示真实方位")
             )
-        } else if loc.lat == nil {
+        } else if !stressMode && loc.lat == nil {
             nearbyStatusCard(
                 icon: "location.magnifyingglass",
                 title: Tr("正在确认你的位置"),
@@ -1069,7 +1095,7 @@ struct NearbyPageView: View {
                 blindBoxCard
             }
 
-            if loc.denied {
+            if !stressMode && loc.denied {
                 nearbyEmptyCard(
                     icon: "location.slash",
                     title: Tr("附近的人需要定位"),
@@ -1370,6 +1396,11 @@ struct NearbyPageView: View {
     }
 
     private func enterNearby() async {
+        if stressMode {
+            exposureOff = false
+            await reload(force: true)
+            return
+        }
         exposureOff = false
         loc.startLive()
         startHeartbeat()
@@ -1380,6 +1411,7 @@ struct NearbyPageView: View {
     }
 
     private func startHeartbeat() {
+        guard !stressMode else { return }
         heartbeat?.cancel()
         heartbeat = Task {
             while !Task.isCancelled {
@@ -1391,6 +1423,7 @@ struct NearbyPageView: View {
     }
 
     private func hideExposure() {
+        guard !stressMode else { return }
         guard !exposureOff, let lat = loc.lat, let lng = loc.lng else { return }
         exposureOff = true
         let accuracy = loc.accuracy ?? 0
@@ -1409,6 +1442,10 @@ struct NearbyPageView: View {
     }
 
     private func openCard(_ p: NearbyPerson) {
+        if stressMode {
+            cardUser = NearbyStressFixture.user(p)
+            return
+        }
         Task {
             if let u = try? await API.shared.user(id: p.id) { cardUser = u }
         }

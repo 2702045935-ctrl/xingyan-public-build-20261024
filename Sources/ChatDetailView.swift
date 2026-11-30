@@ -7366,6 +7366,7 @@ struct ChatDetailView: View {
     }
 
     private func prefetchRecentFiles() {
+        prefetchRecentChatMedia()
         var started = 0
         for message in messages.suffix(80).reversed()
         where message.kindName == "file" && started < 3 {
@@ -7381,6 +7382,43 @@ struct ChatDetailView: View {
                                                       preferredName: name,
                                                       bytes: bytes)
             }
+        }
+    }
+
+    private func prefetchRecentChatMedia() {
+        var paths: [String] = []
+        var seen = Set<String>()
+
+        func add(_ raw: String) {
+            let path = ImageCacheKey.stablePath(raw)
+            guard !path.isEmpty, seen.insert(path).inserted else { return }
+            paths.append(path)
+        }
+
+        for message in messages.suffix(80).reversed() {
+            switch message.kindName {
+            case "image", "livephoto":
+                add(message.imagePath)
+            case "images":
+                if let data = message.body.data(using: .utf8),
+                   let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                   let list = object["paths"] as? [String] {
+                    for path in list.prefix(6) { add(path) }
+                }
+            case "video":
+                if let data = message.body.data(using: .utf8),
+                   let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                   let cover = object["cover"] as? String {
+                    add(cover)
+                }
+            default:
+                break
+            }
+            if paths.count >= 24 { break }
+        }
+
+        for path in paths.prefix(24) {
+            ImageStore.shared.prefetchImage(path, maxSide: 720)
         }
     }
 
@@ -9482,7 +9520,7 @@ struct MessageRow: View {
                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
                 onOpenImage?(paths[0])
             } label: {
-                RemoteImage(path: paths[0], maxSide: 1200)
+                RemoteImage(path: paths[0], maxSide: 700)
                     .frame(width: width, height: 171)
                     .clipped()
                     .contentShape(Rectangle())
@@ -9498,7 +9536,7 @@ struct MessageRow: View {
                         UIImpactFeedbackGenerator(style: .light).impactOccurred()
                         onOpenImage?(path)
                     } label: {
-                        RemoteImage(path: path, maxSide: 900)
+                        RemoteImage(path: path, maxSide: 520)
                             .frame(width: tileWidth, height: 156)
                             .clipped()
                             .contentShape(Rectangle())
@@ -9527,7 +9565,7 @@ struct MessageRow: View {
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
                     onOpenImage?(paths[0])
                 } label: {
-                    RemoteImage(path: paths[0], maxSide: 1200)
+                    RemoteImage(path: paths[0], maxSide: 700)
                         .frame(width: width, height: 142)
                         .clipped()
                         .contentShape(Rectangle())
@@ -9542,7 +9580,7 @@ struct MessageRow: View {
                             onOpenImage?(path)
                         } label: {
                             ZStack(alignment: .bottomTrailing) {
-                                RemoteImage(path: path, maxSide: 900)
+                                RemoteImage(path: path, maxSide: 420)
                                     .frame(width: tileWidth, height: 69)
                                     .clipped()
 
@@ -9875,6 +9913,7 @@ struct ImageBubble: View {
                 } else {
                     RemoteImage(path: path, icon: "photo",
                                 mode: stickerLook ? .fit : .fill,
+                                maxSide: stickerLook ? 360 : 640,
                                 onLoaded: { img in
                         guard !isSticker else { return }
                         if ImageBubble.looksLikeSticker(img.size) {

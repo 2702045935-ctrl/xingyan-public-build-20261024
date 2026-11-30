@@ -1097,6 +1097,21 @@ final class ImageStore {
         }
     }
 
+    func prefetchImage(_ path: String, maxSide: CGFloat = 720) {
+        let stable = ImageCacheKey.stablePath(path)
+        guard !stable.isEmpty else { return }
+        let previewKey = stable + "#preview-720"
+        if getBestAvailable(stable) != nil { return }
+        Task.detached(priority: .utility) { [stable, previewKey, maxSide] in
+            if ImageStore.shared.get(previewKey) != nil { return }
+            guard let data = ImageStore.shared.diskRead(stable)
+                    ?? LocalStore.read(stable),
+                  let image = RemoteImage.downsampled(data, maxSide: maxSide)
+            else { return }
+            ImageStore.shared.put(previewKey, image)
+        }
+    }
+
     func clear() {
         lock.lock(); defer { lock.unlock() }
         cache.removeAll(keepingCapacity: false)
@@ -1329,12 +1344,37 @@ struct RemoteImage: View {
             return
         }
 
+        let stableRequestedKey = ImageCacheKey.stablePath(requestedKey)
         let diskBytes: Data? = await Task.detached(priority: .userInitiated) { () -> Data? in
-            ImageStore.shared.diskRead(ImageCacheKey.stablePath(requestedKey))
+            ImageStore.shared.diskRead(stableRequestedKey)
+                ?? LocalStore.read(stableRequestedKey)
         }.value
         guard !Task.isCancelled,
               Self.cacheIdentity(path: path, cacheKey: cacheKey) == requestedKey else { return }
         if let diskBytes = diskBytes {
+            // Large cached covers and photos should paint a lightweight preview
+            // while the full-size decode finishes on a detached task.
+            if image == nil, side >= 1200 {
+                let previewSide = min(side, 720)
+                let previewKey = requestedKey + "#preview-720"
+                let previewImg: UIImage? = await Task.detached(
+                    priority: .userInitiated
+                ) { () -> UIImage? in
+                    RemoteImage.downsampled(
+                        diskBytes,
+                        maxSide: previewSide
+                    )
+                }.value
+                guard !Task.isCancelled,
+                      Self.cacheIdentity(
+                        path: path,
+                        cacheKey: cacheKey
+                      ) == requestedKey else { return }
+                if let previewImg {
+                    ImageStore.shared.put(previewKey, previewImg)
+                    image = previewImg
+                }
+            }
             let diskImg: UIImage? = await Task.detached(priority: .userInitiated) { () -> UIImage? in
                 RemoteImage.downsampled(diskBytes, maxSide: side)
             }.value

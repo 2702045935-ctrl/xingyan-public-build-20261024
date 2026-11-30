@@ -148,5 +148,20 @@ require(
     and "const targetPort =" not in SERVER,
     "call signaling must target live device session leases instead of a guessed shard",
 )
+require(
+    "private var callModeText" in CALL
+    and "private var callBottomFalloff" in CALL
+    and "private var videoPlaceholder" in CALL
+    and "private var dockMicKey" in CALL
+    and "private var dockSpeakerKey" in CALL
+    and "private var dockHangupKey" in CALL
+    and "private var dockCameraKey" in CALL
+    and "private var dockFlipKey" in CALL
+    and "callSecondaryPill(" in CALL
+    and "topPill(" not in CALL
+    and "RoundedRectangle(cornerRadius: 18, style: .continuous)" in CALL,
+    "voice and video must share one immersive call language with a mode label, "
+    "stable primary controls, secondary actions, readable falloffs and a rounded PiP",
+)
 
 print("location-call-polish: passed")

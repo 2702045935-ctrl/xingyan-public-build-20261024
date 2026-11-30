@@ -1193,6 +1193,13 @@ struct ChatsView: View {
             ? C.pageBg
             : Color(uiColor: .systemGroupedBackground)
     }
+    private var chatsTopFill: Color {
+        // Match Apple's light grouped hierarchy in dark mode: the navigation
+        // chrome sits one quiet step above the conversation row surface.
+        chatsIsDark
+            ? Color(uiColor: .secondarySystemBackground)
+            : chatsPageFill
+    }
     private var chatsRowFill: Color {
         chatsIsDark
             ? C.chatRowBg
@@ -1559,7 +1566,7 @@ struct ChatsView: View {
         .padding(.top, 7)
         .padding(.bottom, 5)
         .frame(height: chatFilterH)
-        .background(chatsPageFill.ignoresSafeArea(edges: .horizontal))
+        .background(chatsTopFill.ignoresSafeArea(edges: .horizontal))
         .zIndex(2)
     }
 
@@ -3045,7 +3052,7 @@ struct ChatsView: View {
                         .clipped()
 
                         .background {
-                            C.pageBg
+                            chatsTopFill
                                 .padding(.top, -(L.safeTop + chatsHeaderH + chatsSearchH))
                                 .ignoresSafeArea()
                         }
@@ -3066,7 +3073,7 @@ struct ChatsView: View {
                                         .contentShape(Rectangle())
                                 }
                                 NativeTopGlassMask(active: chatTopScrolled > 0,
-                                                   base: chatsPageFill)
+                                                   base: chatsTopFill)
                             }
                         }
                         .opacity(navFadeForFloor)
@@ -3096,7 +3103,7 @@ struct ChatsView: View {
                 .zIndex(3)
             }
 
-            .background(chatsPageFill.ignoresSafeArea())
+            .background(chatsTopFill.ignoresSafeArea())
             .fullScreenCover(isPresented: $showSearch) {
                 SearchPage(onOpenChat: { c in
                     app.prepareChatForImmediatePresentation(c)

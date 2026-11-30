@@ -17,35 +17,55 @@ struct BottomChoiceSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     static func preferredHeight(itemCount: Int) -> CGFloat {
-        CGFloat(154 + max(1, itemCount) * 58)
+        CGFloat(154 + max(1, itemCount) * 64)
     }
 
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 12) {
             Capsule()
                 .fill(C.subLabel.opacity(0.24))
                 .frame(width: 36, height: 4)
-                .padding(.top, 10)
+                .padding(.top, 8)
 
-            HStack(spacing: 10) {
-                Image(systemName: headerSymbol)
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 38, height: 38)
-                    .background(C.green,
-                                in: RoundedRectangle(cornerRadius: 11,
-                                                     style: .continuous))
-                Text(title)
-                    .font(pf(18, .semibold))
-                    .foregroundColor(C.label)
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 18)
-            .padding(.top, 2)
+            VStack(spacing: 0) {
+                HStack(spacing: 10) {
+                    Image(systemName: headerSymbol)
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(C.green)
 
-            ForEach(items) { item in
-                choiceRow(item)
+                    Text(title)
+                        .font(pf(17, .semibold))
+                        .foregroundColor(C.label)
+
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 17)
+                .frame(height: 54)
+
+                Divider()
+                    .overlay(C.hairline.opacity(0.72))
+                    .padding(.leading, 17)
+
+                ForEach(items.indices, id: \.self) { index in
+                    choiceRow(items[index])
+
+                    if index < items.count - 1 {
+                        Divider()
+                            .overlay(C.hairline.opacity(0.72))
+                            .padding(.leading, 55)
+                    }
+                }
             }
+            .background(
+                C.cardBg,
+                in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .stroke(C.hairline.opacity(0.58), lineWidth: 0.5)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .padding(.horizontal, 16)
 
             Button {
                 dismiss()
@@ -55,14 +75,20 @@ struct BottomChoiceSheet: View {
                     .foregroundColor(C.label)
                     .frame(maxWidth: .infinity)
                     .frame(height: 50)
-                    .background(C.controlSurface,
-                                in: RoundedRectangle(cornerRadius: 15,
-                                                     style: .continuous))
+                    .background(
+                        C.cardBg,
+                        in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    )
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .stroke(C.hairline.opacity(0.58), lineWidth: 0.5)
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
-            .buttonStyle(.plain)
-            .padding(.horizontal, 18)
+            .buttonStyle(BottomChoicePressStyle())
+            .padding(.horizontal, 16)
 
-            Spacer(minLength: 8)
+            Spacer(minLength: 4)
         }
         .background(C.pageBg.ignoresSafeArea())
     }
@@ -74,40 +100,42 @@ struct BottomChoiceSheet: View {
                 onSelect(item.id)
             }
         } label: {
-            HStack(spacing: 12) {
+            HStack(spacing: 14) {
                 Image(systemName: item.symbol)
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.system(size: 17, weight: .semibold))
                     .foregroundColor(item.tint)
-                    .frame(width: 36, height: 36)
-                    .background(item.tint.opacity(0.11),
-                                in: RoundedRectangle(cornerRadius: 10,
-                                                     style: .continuous))
+                    .frame(width: 24)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.title)
-                        .font(pf(15.5, .medium))
+                        .font(pf(16, .medium))
                         .foregroundColor(C.label)
                     if !item.detail.isEmpty {
                         Text(item.detail)
-                            .font(pf(11.5))
+                            .font(pf(12))
                             .foregroundColor(C.subLabel)
+                            .lineLimit(1)
                     }
                 }
 
                 Spacer(minLength: 0)
 
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundColor(C.subLabel.opacity(0.7))
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(C.subLabel.opacity(0.62))
             }
-            .padding(.horizontal, 13)
-            .frame(height: 58)
-            .background(C.cardBg,
-                        in: RoundedRectangle(cornerRadius: 15,
-                                             style: .continuous))
+            .padding(.horizontal, 17)
+            .frame(minHeight: 64)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .padding(.horizontal, 18)
+        .buttonStyle(BottomChoicePressStyle())
+    }
+}
+
+private struct BottomChoicePressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(configuration.isPressed ? C.label.opacity(0.055) : Color.clear)
+            .contentShape(Rectangle())
     }
 }

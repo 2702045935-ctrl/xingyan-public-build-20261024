@@ -1491,11 +1491,36 @@ private enum MomentCoverSheet: Identifiable {
 private struct MomentCoverVideoView: View {
     let asset: AVURLAsset
     let active: Bool
+    let poster: String
+    let posterImage: UIImage?
     @State private var player: AVQueuePlayer?
     @State private var looper: AVPlayerLooper?
+    @State private var videoReady = false
 
     var body: some View {
-        PlayerLayerView(player: player)
+        ZStack {
+            if let posterImage {
+                Image(uiImage: posterImage)
+                    .resizable()
+                    .scaledToFill()
+            } else if !poster.isEmpty {
+                RemoteImage(
+                    path: poster,
+                    icon: "photo",
+                    mode: .fill,
+                    maxSide: 1600
+                )
+            } else {
+                Color.black
+            }
+
+            MomentCoverPlayerLayerView(player: player) {
+                withAnimation(.easeOut(duration: 0.18)) {
+                    videoReady = true
+                }
+            }
+            .opacity(videoReady ? 1 : 0)
+        }
             .onAppear {
                 guard player == nil else {
                     if active { player?.play() }
@@ -1522,6 +1547,84 @@ private struct MomentCoverVideoView: View {
             .onDisappear {
                 player?.pause()
             }
+    }
+}
+
+private final class MomentCoverPlayerHost: UIView {
+    override class var layerClass: AnyClass { AVPlayerLayer.self }
+}
+
+private struct MomentCoverPlayerLayerView: UIViewRepresentable {
+    let player: AVPlayer?
+    let onReady: () -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onReady: onReady)
+    }
+
+    func makeUIView(context: Context) -> MomentCoverPlayerHost {
+        let view = MomentCoverPlayerHost()
+        view.backgroundColor = .black
+        guard let layer = view.layer as? AVPlayerLayer else { return view }
+        layer.player = player
+        layer.videoGravity = .resizeAspectFill
+        context.coordinator.observe(layer)
+        return view
+    }
+
+    func updateUIView(_ view: MomentCoverPlayerHost,
+                      context: Context) {
+        context.coordinator.onReady = onReady
+        guard let layer = view.layer as? AVPlayerLayer else { return }
+        if layer.player !== player { layer.player = player }
+        context.coordinator.observe(layer)
+    }
+
+    static func dismantleUIView(_ view: MomentCoverPlayerHost,
+                                coordinator: Coordinator) {
+        coordinator.stopObserving()
+        (view.layer as? AVPlayerLayer)?.player = nil
+    }
+
+    final class Coordinator {
+        var onReady: () -> Void
+        private weak var observedLayer: AVPlayerLayer?
+        private var observation: NSKeyValueObservation?
+        private var reported = false
+
+        init(onReady: @escaping () -> Void) {
+            self.onReady = onReady
+        }
+
+        func observe(_ layer: AVPlayerLayer) {
+            if observedLayer === layer {
+                reportIfReady(layer)
+                return
+            }
+            stopObserving()
+            observedLayer = layer
+            observation = layer.observe(
+                \.isReadyForDisplay,
+                options: [.initial, .new]
+            ) { [weak self, weak layer] _, _ in
+                guard let layer else { return }
+                DispatchQueue.main.async {
+                    self?.reportIfReady(layer)
+                }
+            }
+        }
+
+        func stopObserving() {
+            observation?.invalidate()
+            observation = nil
+            observedLayer = nil
+        }
+
+        private func reportIfReady(_ layer: AVPlayerLayer) {
+            guard layer.isReadyForDisplay, !reported else { return }
+            reported = true
+            onReady()
+        }
     }
 }
 
@@ -1586,6 +1689,7 @@ struct MomentsView: View {
     @State private var coverVideoURL: URL?
     @State private var coverVideoOverride = ""
     @State private var coverVideoProgress = 0.0
+    @State private var coverMutationGeneration = 0
 
     @State private var coverPullBox = MomentCoverPullBox()
     @State private var composerPick = false
@@ -1683,6 +1787,13 @@ struct MomentsView: View {
     }
 
     private var coverVideo: String {
+        // A chosen image owns the cover until the user explicitly chooses a
+        // video again. This also covers a local image that is still waiting
+        // for upload while the cached profile still contains the old video.
+        if coverPreview != nil
+            || (coverEditable && !coverOverride.isEmpty) {
+            return ""
+        }
         if coverEditable, !coverVideoOverride.isEmpty { return coverVideoOverride }
         return owner?.momentCoverVideo ?? ""
     }
@@ -2136,7 +2247,9 @@ struct MomentsView: View {
             if let coverAsset = coverVideoAsset {
                 MomentCoverVideoView(
                     asset: coverAsset,
-                    active: scenePhase == .active && !solid
+                    active: scenePhase == .active && !solid,
+                    poster: cover,
+                    posterImage: coverPreview
                 )
                 .frame(width: max(1, L.width), height: visualHeight)
                 .clipped()
@@ -3739,9 +3852,16 @@ struct MomentsView: View {
     }
 
     private func changeCover(_ image: UIImage) {
+        coverMutationGeneration += 1
+        let generation = coverMutationGeneration
         coverVideoURL = nil
         coverVideoOverride = ""
         clearCoverVideoOverride()
+        uploading = false
+        if var me = app.me {
+            me.momentCoverVideo = ""
+            app.me = me
+        }
         // Publish the in-memory pixels before any disk or network work so the
         // cover changes in the same touch frame.
         coverPreview = image
@@ -3754,9 +3874,16 @@ struct MomentsView: View {
         Task {
             uploading = true
             guard let url = try? await API.shared.uploadCover(image: image) else {
-                uploading = false
+                if generation == coverMutationGeneration { uploading = false }
                 return
             }
+            guard generation == coverMutationGeneration else { return }
+            await cacheUploadedImage(
+                image,
+                path: url,
+                maxSide: 1600
+            )
+            guard generation == coverMutationGeneration else { return }
 
             setCoverOverride(url)
             if var me = app.me {
@@ -3764,29 +3891,37 @@ struct MomentsView: View {
                 app.me = me
             }
             do {
+                guard generation == coverMutationGeneration else { return }
                 if let updated = try await API.shared.updateMeChecked([
                     "momentCover": url,
                     "momentCoverVideo": ""
                 ]) {
+                    guard generation == coverMutationGeneration else { return }
                     app.applyMyProfileUser(updated)
                     clearCoverOverride()
                 } else {
+                    guard generation == coverMutationGeneration else { return }
                     app.applyMyProfileFields(["momentCover": url])
                 }
             } catch {
+                guard generation == coverMutationGeneration else { return }
                 setCoverOverride(localPath)
                 if var me = app.me {
                     me.momentCover = localPath
                     app.me = me
                 }
             }
-            uploading = false
+            if generation == coverMutationGeneration { uploading = false }
         }
     }
 
     private func selectCoverVideo(_ url: URL) {
+        coverMutationGeneration += 1
+        let generation = coverMutationGeneration
+        uploading = false
         coverSheet = nil
         coverPreview = nil
+        clearCoverOverride()
         coverVideoURL = url
         coverVideoOverride = url.path
         setCoverVideoOverride(url.path)
@@ -3805,6 +3940,7 @@ struct MomentsView: View {
                 },
                 skipServerTranscode: true
             )
+            guard generation == coverMutationGeneration else { return }
             guard let remote, !remote.isEmpty else {
                 coverVideoProgress = 0
                 app.show(Tr("视频封面上传失败，本机仍可播放"))
@@ -3816,18 +3952,31 @@ struct MomentsView: View {
                 me.momentCoverVideo = remote
                 app.me = me
             }
+            guard generation == coverMutationGeneration else { return }
             if let updated = try? await API.shared.updateMeChecked([
                 "momentCoverVideo": remote
             ]) {
+                guard generation == coverMutationGeneration else { return }
                 app.applyMyProfileUser(updated)
             } else {
+                guard generation == coverMutationGeneration else { return }
                 app.applyMyProfileFields(["momentCoverVideo": remote])
             }
             coverVideoProgress = 0
 
+            guard generation == coverMutationGeneration else { return }
             if let frame = await MediaTool.firstFrame(url),
+               generation == coverMutationGeneration,
                let cover = try? await API.shared.uploadCover(image: frame) {
+                guard generation == coverMutationGeneration else { return }
+                await cacheUploadedImage(
+                    frame,
+                    path: cover,
+                    maxSide: 1600
+                )
+                guard generation == coverMutationGeneration else { return }
                 _ = try? await API.shared.updateMeChecked(["momentCover": cover])
+                guard generation == coverMutationGeneration else { return }
                 app.applyMyProfileFields(["momentCover": cover])
             }
         }
