@@ -8,8 +8,8 @@
     },
     {
       "path": "Sources/App.swift",
-      "size": 214898,
-      "sha256": "6688576dd000f6fbb75d7df6cb914ee6752c54408a06b98a2bb73ee613de0637"
+      "size": 215194,
+      "sha256": "ca40b3f8cea649801c2889bee9ffc6eb316744328f6b84025c4283d0fc9a5ff0"
     },
     {
       "path": "Sources/Realtime.swift",
@@ -33,8 +33,8 @@
     },
     {
       "path": "Sources/CallView.swift",
-      "size": 46775,
-      "sha256": "758346dd6bffb8ee8539b6175a4df3ed8089cc1a661827748238e61c71656984"
+      "size": 53740,
+      "sha256": "59a1f90de83cdb4c4b9c55bfa7567c0747f11c0c13438b2ab354f48c9806f83f"
     },
     {
       "path": "Sources/AICall.swift",
@@ -78,8 +78,8 @@
     },
     {
       "path": "Sources/InAppBrowser.swift",
-      "size": 48371,
-      "sha256": "81a7e408d371c45f2c06703988f4a828fc8c60c9c62fcf98dc208e63a71c5cf2"
+      "size": 51145,
+      "sha256": "021fc2ebebad6133352a61a10c74144534cca60b13facf917826eff88c25ac6c"
     },
     {
       "path": "Sources/MallWebPage.swift",
@@ -93,8 +93,8 @@
     },
     {
       "path": "Sources/StressTestConfiguration.swift",
-      "size": 2913,
-      "sha256": "cb9a6c0021a03ef04c32f1d53075468483c89dbad976e5c09bf078e32d58a799"
+      "size": 3090,
+      "sha256": "8f94354cf40d3e9938e8cf0b058674ce1b2036a9efb1476f1832b3e8bc7b4cf8"
     },
     {
       "path": "Sources/VideoPlaybackKernel.swift",
