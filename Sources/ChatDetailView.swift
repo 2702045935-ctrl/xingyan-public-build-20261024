@@ -1353,6 +1353,8 @@ struct ChatDetailView: View {
     @State private var sendingFileName = ""
     @State private var sendingFileBytes = 0
     @State private var sendingFileProgress: Double? = nil
+    @State private var sendingFileRetryURL: URL?
+    @State private var sendingFileClientId = ""
     @State private var sendingFileTransfer = FileTransferState()
     @State private var voiceMode = false
     @ObservedObject private var voicePlayer = VoicePlayer.shared
@@ -3264,7 +3266,11 @@ struct ChatDetailView: View {
         case .sendingFile:
             HStack(spacing: 8) {
                 Spacer(minLength: 0)
-                SendingFileBubble(transfer: sendingFileTransfer)
+                SendingFileBubble(transfer: sendingFileTransfer) {
+                    guard let url = sendingFileRetryURL else { return }
+                    let clientId = sendingFileClientId
+                    Task { await uploadAndSendFile(url, clientId: clientId) }
+                }
             }
             .padding(.horizontal, L.msgPad)
             .padding(.bottom, 12)
@@ -6098,26 +6104,82 @@ struct ChatDetailView: View {
         }
 
         if payload.kind == "image" || payload.kind == "images" {
-            var uploaded: [String] = []
             let total = max(1, payload.paths.count)
-            for (index, path) in payload.paths.enumerated() {
-                let data = try Data(contentsOf: URL(fileURLWithPath: path))
-                guard let image = UIImage(data: data) else {
-                    throw APIError.message(Tr("图片读取失败"))
-                }
-                let url = try await API.shared.uploadPreparedImageForSend(
-                    data,
-                    uploadGroup: payload.kind == "images" ? pending.id : nil,
-                    onProgress: { value in
-                        let done = Double(index) + min(1, max(0, value))
-                        DispatchQueue.main.async {
-                            pendingMediaProgress[pending.id] =
-                                min(0.97, max(0.03, done / Double(total)))
+            let datasets = try await withThrowingTaskGroup(of: (Int, Data).self) { group in
+                for (index, path) in payload.paths.enumerated() {
+                    group.addTask(priority: .userInitiated) {
+                        let data = try Data(contentsOf: URL(fileURLWithPath: path))
+                        guard UIImage(data: data) != nil else {
+                            throw APIError.message(Tr("图片读取失败"))
                         }
+                        return (index, data)
                     }
-                )
-                seedLocalImage(url, image, data: data)
-                uploaded.append(url)
+                }
+                var values = Array<Data?>(repeating: nil, count: total)
+                for try await (index, data) in group {
+                    values[index] = data
+                }
+                return values.map { $0 ?? Data() }
+            }
+
+            let progress = ImageUploadProgress(count: total)
+            var uploaded = Array(repeating: "", count: total)
+            try await withThrowingTaskGroup(of: (Int, String).self) { group in
+                var next = 0
+                while next < min(6, total) {
+                    let index = next
+                    let data = datasets[index]
+                    let groupId = payload.kind == "images" ? pending.id : nil
+                    group.addTask(priority: .userInitiated) {
+                        let url = try await API.shared.uploadPreparedImageForSend(
+                            data,
+                            uploadGroup: groupId,
+                            onProgress: { value in
+                                let snapshot = progress.update(index: index, value: value)
+                                DispatchQueue.main.async {
+                                    pendingMediaProgress[pending.id] =
+                                        min(0.97, max(0.03, snapshot.progress))
+                                }
+                            }
+                        )
+                        return (index, url)
+                    }
+                    next += 1
+                }
+                while let (index, url) = try await group.next() {
+                    uploaded[index] = url
+                    if next < total {
+                        let index = next
+                        let data = datasets[index]
+                        let groupId = payload.kind == "images" ? pending.id : nil
+                        group.addTask(priority: .userInitiated) {
+                            let url = try await API.shared.uploadPreparedImageForSend(
+                                data,
+                                uploadGroup: groupId,
+                                onProgress: { value in
+                                    let snapshot = progress.update(index: index, value: value)
+                                    DispatchQueue.main.async {
+                                        pendingMediaProgress[pending.id] =
+                                            min(0.97, max(0.03, snapshot.progress))
+                                    }
+                                }
+                            )
+                            return (index, url)
+                        }
+                        next += 1
+                    }
+                }
+            }
+
+            for (index, path) in payload.paths.enumerated() {
+                if let image = UIImage(data: datasets[index]) {
+                    seedLocalImage(uploaded[index], image, data: datasets[index])
+                } else {
+                    LocalStore.keep(uploaded[index], data: datasets[index])
+                    if !path.isEmpty {
+                        LocalStore.keep(path, data: datasets[index])
+                    }
+                }
             }
             if uploaded.count >= 2 {
                 let body = "{\"paths\":" + Self.jsonStringArray(uploaded) + "}"
@@ -6816,7 +6878,9 @@ struct ChatDetailView: View {
         send(kind: "file", content: content)
     }
 
-    private func uploadAndSendFile(_ url: URL, transfer: FileTransferState? = nil) async {
+    private func uploadAndSendFile(_ url: URL,
+                                   transfer: FileTransferState? = nil,
+                                   clientId suppliedClientId: String = "") async {
         let ok = url.startAccessingSecurityScopedResource()
         defer { if ok { url.stopAccessingSecurityScopedResource() } }
 
@@ -6861,6 +6925,10 @@ struct ChatDetailView: View {
             sendingFileName = name
             sendingFileBytes = sizeBytes
             sendingFileProgress = 0
+            sendingFileRetryURL = nil
+            sendingFileClientId = suppliedClientId.isEmpty
+                ? UUID().uuidString
+                : suppliedClientId
             sendingFileTransfer.begin(index: 1)
             sendingFileTransfer.prepare(name: name, bytes: sizeBytes)
             scrollTick += 1
@@ -6869,15 +6937,16 @@ struct ChatDetailView: View {
         }
         defer {
             uploading = false
-            if transfer == nil {
-                sendingFileName = ""
-                sendingFileBytes = 0
-                sendingFileProgress = nil
-            }
         }
 
         let sourceMime = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType
             ?? "application/octet-stream"
+        let clientId = suppliedClientId.isEmpty
+            ? (sendingFileClientId.isEmpty ? UUID().uuidString : sendingFileClientId)
+            : suppliedClientId
+        if transfer == nil {
+            sendingFileClientId = clientId
+        }
         do {
             let uploadedURL = try await API.shared.uploadBinaryFile(
                 uploadURL, mime: "application/octet-stream", skipTranscode: true, onProgress: { p in
@@ -6909,15 +6978,36 @@ struct ChatDetailView: View {
                 "mime": sourceMime
             ]
             transfer?.processing()
+            if transfer == nil {
+                sendingFileTransfer.processing()
+            }
             let jsonData = try JSONSerialization.data(withJSONObject: body)
             guard let content = String(data: jsonData, encoding: .utf8) else {
                 throw APIError.message("文件信息生成失败")
             }
-            let sent = try await API.shared.send(
-                chatId: chat.id,
-                kind: "file",
-                content: content
-            )
+            var sendAttempt = 0
+            var sent: Message?
+            while sent == nil {
+                do {
+                    sent = try await API.shared.send(
+                        chatId: chat.id,
+                        kind: "file",
+                        content: content,
+                        clientId: clientId
+                    )
+                } catch {
+                    sendAttempt += 1
+                    if transfer == nil {
+                        sendingFileTransfer.waiting()
+                    } else {
+                        transfer?.waiting()
+                    }
+                    if sendAttempt >= 3 { throw error }
+                    try? await Task.sleep(
+                        nanoseconds: UInt64(sendAttempt) * 700_000_000
+                    )
+                }
+            }
             appendVisibleMessage(try confirmedSentMessage(sent, kind: Tr("文件")))
             transfer?.sent()
             if transfer == nil {
@@ -6925,20 +7015,18 @@ struct ChatDetailView: View {
                 sendingFileProgress = nil
                 sendingFileName = ""
                 sendingFileBytes = 0
+                sendingFileRetryURL = nil
+                sendingFileClientId = ""
             }
         } catch {
-            let reason = FileUploadUX.failure(
-                (error as? APIError)?.errorDescription ?? ""
-            )
             if transfer == nil {
-                sendingFileTransfer.failed(reason)
-                sendingFileName = ""
-                sendingFileBytes = 0
-                sendingFileProgress = nil
+                sendingFileTransfer.waiting()
+                sendingFileRetryURL = url
                 uploading = false
                 scrollTick += 1
+            } else {
+                transfer?.waiting()
             }
-            transfer?.failed(reason)
         }
         await app.loadChats()
     }
@@ -10099,6 +10187,7 @@ final class FileTransferState: ObservableObject {
         case preparing
         case uploading
         case processing
+        case waiting
         case sent
         case failed(String)
     }
@@ -10136,6 +10225,11 @@ final class FileTransferState: ObservableObject {
     func processing() {
         progress = 1
         phase = .processing
+    }
+
+    func waiting() {
+        progress = max(progress, 0.97)
+        phase = .waiting
     }
 
     func sent() {
@@ -10539,6 +10633,7 @@ private struct FileTransferProgressCard: View {
         case .preparing: return Tr("准备发送")
         case .uploading: return FileUploadUX.uploading(transfer.progress)
         case .processing: return Tr("发送中…")
+        case .waiting: return Tr("等待网络…")
         case .sent: return Tr("已发送")
         case .failed: return Tr("发送失败")
         }

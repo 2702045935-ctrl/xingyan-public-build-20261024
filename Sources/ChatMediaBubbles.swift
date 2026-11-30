@@ -941,6 +941,7 @@ struct SendingVideoBubble: View {
 
 struct SendingFileBubble: View {
     @ObservedObject var transfer: FileTransferState
+    var onRetry: (() -> Void)? = nil
 
     private var name: String { transfer.name }
     private var bytes: Int { transfer.bytes }
@@ -979,7 +980,7 @@ struct SendingFileBubble: View {
                             .font(pf(11))
                             .foregroundColor(C.subLabel)
                         Spacer(minLength: 4)
-                        Text(FileUploadUX.uploading(value))
+                        Text(statusText)
                             .font(pf(10.5, .medium))
                             .foregroundColor(look.color)
                     }
@@ -1002,13 +1003,30 @@ struct SendingFileBubble: View {
                         radius: 6, x: 0, y: 3)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(Tr("上传中") + " " + name))
+        .accessibilityLabel(Text(statusText + " " + name))
         .accessibilityValue(Text("\(Int(value * 100))%"))
+        .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .onTapGesture {
+            if transfer.phase == .waiting {
+                onRetry?()
+            }
+        }
     }
 
     private func byteText(_ n: Int) -> String {
         if n > 1024 * 1024 { return String(format: "%.1f MB", Double(n) / 1024 / 1024) }
         if n > 1024 { return "\(n / 1024) KB" }
         return "\(n) B"
+    }
+
+    private var statusText: String {
+        switch transfer.phase {
+        case .processing:
+            return Tr("服务器确认中…")
+        case .waiting:
+            return Tr("等待网络 · 点按重试")
+        default:
+            return FileUploadUX.uploading(value)
+        }
     }
 }

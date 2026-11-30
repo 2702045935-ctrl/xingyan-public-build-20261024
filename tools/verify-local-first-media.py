@@ -36,7 +36,9 @@ require(
     and "outbox.first(where: { !$0.sending })" in CHAT
     and "private func sendPendingMedia(" in CHAT
     and "API.shared.uploadPreparedImageForSend(" in CHAT
-    and "seedLocalImage(url, image, data: data)" in CHAT
+    and "withThrowingTaskGroup(of: (Int, String).self)" in CHAT
+    and "while next < min(6, total)" in CHAT
+    and "seedLocalImage(uploaded[index], image, data: datasets[index])" in CHAT
     and "clientId: pending.id" in CHAT
     and "// 文件 URL 在安全作用域内直接流式上传，不在发送前复制整份文件。" in CHAT
     and "var uploadURL = url" in CHAT
@@ -95,6 +97,9 @@ require(
     "DispatchQueue.main.asyncAfter(deadline: .now() + 0.24)" not in CHAT
     and "sendingFileName = name" in CHAT
     and "sendingFileProgress = 0" in CHAT
+    and "sendingFileRetryURL = url" in CHAT
+    and "sendingFileTransfer.waiting()" in CHAT
+    and "clientId: clientId" in CHAT
     and "sendingFileTransfer.upload(progress: value)" in CHAT
     and "NativeGroupItem(id: \"native-sending-file\"" in CHAT,
     "selected files must enter the chat as a progress card before upload",
