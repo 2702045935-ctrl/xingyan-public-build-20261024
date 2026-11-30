@@ -37,6 +37,15 @@ require(
     "chat must use native prefetch, display and distance triggers in both directions",
 )
 require(
+    "olderPageRequestFinishedHandler" in NATIVE
+    and "newerPageRequestFinishedHandler" in NATIVE
+    and "func finishOlderPageRequest()" in NATIVE
+    and "func finishNewerPageRequest()" in NATIVE
+    and "nativeMessageController.finishOlderPageRequest()" in CHAT
+    and "nativeMessageController.finishNewerPageRequest()" in CHAT,
+    "prefetch request latches must clear when accepted work finishes or is rejected",
+)
+require(
     "private var oldestHistorySeq: Int" in CHAT
     and "messages.lazy.compactMap(\\.seq).first(where: { $0 > 0 })" in CHAT
     and CHAT.count("oldestHistorySeq") >= 4

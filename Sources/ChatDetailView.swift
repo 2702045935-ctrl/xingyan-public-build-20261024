@@ -3342,14 +3342,24 @@ struct ChatDetailView: View {
     }
 
     private func autoLoadOlder() {
-        guard hasOlder, !loadingOlder, !loadingAllGroupHistory, !loading else { return }
-        guard Date().timeIntervalSince(lastOlderLoad) > 0.08 else { return }
+        guard hasOlder, !loadingOlder, !loadingAllGroupHistory, !loading,
+              oldestHistorySeq > 0 else {
+            nativeMessageController.finishOlderPageRequest()
+            return
+        }
+        guard Date().timeIntervalSince(lastOlderLoad) > 0.08 else {
+            nativeMessageController.finishOlderPageRequest()
+            return
+        }
         lastOlderLoad = Date()
         Task { await loadOlder() }
     }
 
     private func autoLoadNewer() {
-        guard hasNewer, !loadingNewer, !loading else { return }
+        guard hasNewer, !loadingNewer, !loading, newestHistorySeq > 0 else {
+            nativeMessageController.finishNewerPageRequest()
+            return
+        }
         Task { await loadNewer() }
     }
 
@@ -7416,11 +7426,17 @@ struct ChatDetailView: View {
 
     private func loadOlder() async {
         guard !loadingOlder, !loadingAllGroupHistory,
-              oldestHistorySeq > 0 else { return }
+              oldestHistorySeq > 0 else {
+            nativeMessageController.finishOlderPageRequest()
+            return
+        }
         let seq = oldestHistorySeq
         loadingOlder = true
         lastOlderLoad = Date()
-        defer { loadingOlder = false }
+        defer {
+            loadingOlder = false
+            nativeMessageController.finishOlderPageRequest()
+        }
         do {
             newerPrefetchTask?.cancel()
             newerPrefetchTask = nil
@@ -7545,9 +7561,15 @@ struct ChatDetailView: View {
     }
 
     private func loadNewer() async {
-        guard hasNewer, !loadingNewer, newestHistorySeq > 0 else { return }
+        guard hasNewer, !loadingNewer, newestHistorySeq > 0 else {
+            nativeMessageController.finishNewerPageRequest()
+            return
+        }
         loadingNewer = true
-        defer { loadingNewer = false }
+        defer {
+            loadingNewer = false
+            nativeMessageController.finishNewerPageRequest()
+        }
         do {
             if newerPrefetch.isEmpty, let pending = newerPrefetchTask {
                 await pending.value

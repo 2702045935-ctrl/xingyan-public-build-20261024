@@ -29,6 +29,8 @@ final class NativeStaticListController {
     fileprivate var scrollToIDHandler: ((String, UICollectionView.ScrollPosition, Bool) -> Bool)?
     fileprivate var scrollToBottomHandler: ((Bool) -> Bool)?
     fileprivate var prepareForOutgoingTailAppendHandler: ((String) -> Void)?
+    fileprivate var olderPageRequestFinishedHandler: (() -> Void)?
+    fileprivate var newerPageRequestFinishedHandler: (() -> Void)?
 
     @discardableResult
     func scrollToID(_ id: String,
@@ -46,10 +48,20 @@ final class NativeStaticListController {
         prepareForOutgoingTailAppendHandler?(id)
     }
 
+    func finishOlderPageRequest() {
+        olderPageRequestFinishedHandler?()
+    }
+
+    func finishNewerPageRequest() {
+        newerPageRequestFinishedHandler?()
+    }
+
     fileprivate func clear() {
         scrollToIDHandler = nil
         scrollToBottomHandler = nil
         prepareForOutgoingTailAppendHandler = nil
+        olderPageRequestFinishedHandler = nil
+        newerPageRequestFinishedHandler = nil
     }
 }
 
@@ -325,6 +337,12 @@ where Item.ID: Hashable {
                 self.pendingOutgoingTailID = tailID
                 self.flush()
                 collection.layoutIfNeeded()
+            }
+            controller.olderPageRequestFinishedHandler = { [weak self] in
+                self?.olderRequestInFlight = false
+            }
+            controller.newerPageRequestFinishedHandler = { [weak self] in
+                self?.newerRequestInFlight = false
             }
         }
 
@@ -666,11 +684,11 @@ where Item.ID: Hashable {
 
         func collectionView(_ collectionView: UICollectionView,
                             prefetchItemsAt indexPaths: [IndexPath]) {
-            if let first = indexPaths.map(\.item).min(), first <= 40 {
+            if let first = indexPaths.map(\.item).min(), first <= 24 {
                 requestOlderPage()
             }
             if let last = indexPaths.map(\.item).max(),
-               last >= max(0, order.count - 41) {
+               last >= max(0, order.count - 25) {
                 requestNewerPage()
             }
         }
