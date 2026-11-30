@@ -380,36 +380,59 @@ struct NewFriendsView: View {
                 .padding(.bottom, 14)
                 .background(pageChrome.ignoresSafeArea(edges: .top))
 
-            ScrollView(showsIndicators: false) {
-                LazyVStack(spacing: 0) {
-                    if loading && requestGroups.isEmpty {
-                        HStack {
-                            Spacer()
-                            ProgressView()
-                            Spacer()
-                        }
-                        .frame(height: 76)
-                    } else if !loading && requestGroups.isEmpty {
-                        Text(keyword.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                             ? Tr("暂无朋友验证消息")
-                             : Tr("没有匹配的朋友验证消息"))
-                            .font(pf(15))
-                            .foregroundColor(C.subLabel)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 120)
-                    }
+            List {
+                Color.clear
+                    .frame(height: 8)
+                    .listRowInsets(EdgeInsets())
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
 
-                    ForEach(requestGroups) { group in
-                        requestSectionHeader(group.title)
-                        ForEach(group.users) { user in
-                            requestRow(user)
-                        }
+                if loading && requestGroups.isEmpty {
+                    HStack {
+                        Spacer()
+                        ProgressView()
+                        Spacer()
                     }
-
-                    Color.clear.frame(height: max(24, L.safeBottom + 12))
+                    .frame(height: 76)
+                    .listRowInsets(EdgeInsets())
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(pageCanvas)
+                } else if !loading && requestGroups.isEmpty {
+                    Text(keyword.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                         ? Tr("暂无朋友验证消息")
+                         : Tr("没有匹配的朋友验证消息"))
+                        .font(pf(15))
+                        .foregroundColor(C.subLabel)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 120)
+                        .listRowInsets(EdgeInsets())
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(pageCanvas)
                 }
-                .padding(.top, 8)
+
+                ForEach(requestGroups) { group in
+                    requestSectionHeader(group.title)
+                        .listRowInsets(EdgeInsets())
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(pageCanvas)
+                    ForEach(group.users) { user in
+                        requestRow(user)
+                            .listRowInsets(EdgeInsets())
+                            .listRowSeparator(.hidden)
+                            .listRowBackground(pageCanvas)
+                    }
+                }
+
+                Color.clear
+                    .frame(height: max(24, L.safeBottom + 12))
+                    .listRowInsets(EdgeInsets())
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
             }
+            .listStyle(.plain)
+            .environment(\.defaultMinListRowHeight, 0)
+            .scrollContentBackground(.hidden)
+            .scrollIndicators(.hidden)
             .refreshable { await load() }
         }
         .background(pageCanvas.ignoresSafeArea())
@@ -650,61 +673,50 @@ struct NewFriendsView: View {
         let isExpired = isIncoming && !isAdded && requestExpired(user)
         let rowHeight: CGFloat = isIncoming && !isExpired ? 66 : 60
 
-        return SwipeDeleteFriendRequestRow(
-            id: user.id,
-            rowHeight: rowHeight,
-            onTap: {
-                if isAdded { openChat(user) }
-            },
-            onDelete: {
-                deleteRequestRecord(user, isIncoming: isIncoming)
-            }
-        ) {
-            HStack(spacing: 11) {
-                Avatar(path: user.avatarPath, size: 40, radius: 6)
+        return HStack(spacing: 11) {
+            Avatar(path: user.avatarPath, size: 40, radius: 6)
 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(user.name)
-                        .font(pfStyled(size: 17, weight: .regular))
-                        .foregroundColor(C.label)
-                        .lineLimit(1)
-                    Text(noteOf(user))
-                        .font(pfStyled(size: 14, weight: .regular))
-                        .foregroundColor(C.subLabel)
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 8)
-                if isAdded {
-                    Text(Tr("已添加"))
-                        .font(pfStyled(size: 15, weight: .regular))
-                        .foregroundColor(C.subLabel)
-                } else if busy.contains(user.id) {
-                    ProgressView().scaleEffect(0.72)
-                } else if isIncoming && !isExpired {
-                    Button {
-                        respond(user, true)
-                    } label: {
-                        Text(Tr("接受"))
-                            .font(pfStyled(size: 15, weight: .medium))
-                            .foregroundColor(C.green)
-                            .frame(height: 28)
-                    }
-                    .buttonStyle(.plain)
-                } else if isExpired {
-                    Text(Tr("已过期"))
-                        .font(pfStyled(size: 15, weight: .regular))
-                        .foregroundColor(C.subLabel)
-                } else {
-                    Text(Tr("等待验证"))
-                        .font(pfStyled(size: 15, weight: .regular))
-                        .foregroundColor(C.subLabel)
-                }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(user.name)
+                    .font(pfStyled(size: 17, weight: .regular))
+                    .foregroundColor(C.label)
+                    .lineLimit(1)
+                Text(noteOf(user))
+                    .font(pfStyled(size: 14, weight: .regular))
+                    .foregroundColor(C.subLabel)
+                    .lineLimit(1)
             }
-            .padding(.leading, 16)
-            .padding(.trailing, 24)
-            .frame(height: rowHeight)
-            .background(pageCanvas)
+            Spacer(minLength: 8)
+            if isAdded {
+                Text(Tr("已添加"))
+                    .font(pfStyled(size: 15, weight: .regular))
+                    .foregroundColor(C.subLabel)
+            } else if busy.contains(user.id) {
+                ProgressView().scaleEffect(0.72)
+            } else if isIncoming && !isExpired {
+                Button {
+                    respond(user, true)
+                } label: {
+                    Text(Tr("接受"))
+                        .font(pfStyled(size: 15, weight: .medium))
+                        .foregroundColor(C.green)
+                        .frame(height: 28)
+                }
+                .buttonStyle(.plain)
+            } else if isExpired {
+                Text(Tr("已过期"))
+                    .font(pfStyled(size: 15, weight: .regular))
+                    .foregroundColor(C.subLabel)
+            } else {
+                Text(Tr("等待验证"))
+                    .font(pfStyled(size: 15, weight: .regular))
+                    .foregroundColor(C.subLabel)
+            }
         }
+        .padding(.leading, 16)
+        .padding(.trailing, 24)
+        .frame(height: rowHeight)
+        .background(pageCanvas)
         .overlay(alignment: .bottom) {
             Rectangle()
                 .fill(pageRule)
@@ -712,6 +724,16 @@ struct NewFriendsView: View {
                 .padding(.leading, 20)
         }
         .contentShape(Rectangle())
+        .onTapGesture {
+            if isAdded { openChat(user) }
+        }
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            Button(role: .destructive) {
+                deleteRequestRecord(user, isIncoming: isIncoming)
+            } label: {
+                Label(Tr("删除"), systemImage: "trash")
+            }
+        }
         .contextMenu {
             if isIncoming {
                 Button(role: .destructive) {
@@ -924,131 +946,6 @@ struct NewFriendsView: View {
 
             await load()
         }
-    }
-}
-
-private struct SwipeDeleteFriendRequestRow<Content: View>: View {
-    let id: String
-    let rowHeight: CGFloat
-    let onTap: () -> Void
-    let onDelete: () -> Void
-    let content: Content
-
-    @State private var offset: CGFloat = 0
-    @State private var startOffset: CGFloat = 0
-    @State private var crossedOpen = false
-
-    private let deleteWidth: CGFloat = 80
-    private let haptic = UIImpactFeedbackGenerator(style: .light)
-
-    private var swipeAnimation: Animation {
-        .interactiveSpring(response: 0.28, dampingFraction: 0.82, blendDuration: 0.08)
-    }
-
-    init(
-        id: String,
-        rowHeight: CGFloat,
-        onTap: @escaping () -> Void,
-        onDelete: @escaping () -> Void,
-        @ViewBuilder content: () -> Content
-    ) {
-        self.id = id
-        self.rowHeight = rowHeight
-        self.onTap = onTap
-        self.onDelete = onDelete
-        self.content = content()
-    }
-
-    var body: some View {
-        ZStack(alignment: .trailing) {
-            content
-                .frame(maxWidth: .infinity)
-                .frame(height: rowHeight)
-                .offset(x: offset)
-                .contentShape(Rectangle())
-                .zIndex(1)
-
-            Button {
-                close()
-                onDelete()
-            } label: {
-                VStack(spacing: 4) {
-                    Image(systemName: "trash.fill")
-                        .font(.system(size: 17, weight: .medium))
-                    Text(Tr("删除"))
-                        .font(pf(14, .medium))
-                        .lineLimit(1)
-                }
-                .foregroundColor(.white)
-                .frame(width: deleteWidth, height: rowHeight)
-                .background(C.red)
-            }
-            .buttonStyle(.plain)
-            .frame(width: max(0, -offset), height: rowHeight, alignment: .trailing)
-            .clipped()
-            .allowsHitTesting(offset < -1)
-            .zIndex(2)
-        }
-        .frame(height: rowHeight)
-        .background(C.pageBg)
-        .overlay(alignment: .leading) {
-            GeometryReader { geo in
-                RowSwipeCatcher(
-                    onTap: { _ in
-                        if offset != 0 {
-                            close()
-                        } else {
-                            onTap()
-                        }
-                    },
-                    onBegan: {
-                        startOffset = offset
-                        crossedOpen = -offset > deleteWidth * 0.42
-                        NotificationCenter.default.post(name: .chrisRowSwipe, object: id)
-                    },
-                    onChanged: { dx in
-                        var next = startOffset + dx
-                        if next > 0 {
-                            next = min(8, next * 0.22)
-                        } else if next < -deleteWidth {
-                            next = -(deleteWidth + min(42, (-next - deleteWidth) * 0.28))
-                        }
-                        offset = next
-
-                        let nowOpen = -offset > deleteWidth * 0.42
-                        if nowOpen != crossedOpen {
-                            crossedOpen = nowOpen
-                            haptic.impactOccurred(intensity: nowOpen ? 0.55 : 0.32)
-                        }
-                    },
-                    onEnded: { _, velocity in
-                        let shouldOpen: Bool
-                        if velocity <= -420 {
-                            shouldOpen = true
-                        } else if velocity >= 420 {
-                            shouldOpen = false
-                        } else {
-                            shouldOpen = -offset > deleteWidth * 0.42
-                        }
-                        if shouldOpen { haptic.impactOccurred() }
-                        withAnimation(swipeAnimation) {
-                            offset = shouldOpen ? -deleteWidth : 0
-                        }
-                    }
-                )
-                .frame(width: max(0, geo.size.width + offset), height: geo.size.height)
-            }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .chrisRowSwipe)) { note in
-            if let other = note.object as? String, other != id {
-                close()
-            }
-        }
-    }
-
-    private func close() {
-        guard offset != 0 else { return }
-        withAnimation(swipeAnimation) { offset = 0 }
     }
 }
 

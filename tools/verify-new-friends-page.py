@@ -12,11 +12,12 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "SwipeDeleteFriendRequestRow(" in PROFILE
-    and "struct SwipeDeleteFriendRequestRow<Content: View>: View" in PROFILE
+    "List {" in PROFILE
+    and ".listStyle(.plain)" in PROFILE
+    and ".swipeActions(edge: .trailing, allowsFullSwipe: false)" in PROFILE
     and "deleteRequestRecord(user, isIncoming: isIncoming)" in PROFILE
     and "respond(user, false, quiet: true)" in PROFILE,
-    "every friend-request record must support left-swipe deletion",
+    "every friend-request record must use native left-swipe deletion",
 )
 require(
     "return days < 3 ? Tr(\"近三天\") : Tr(\"三天前\")" in PROFILE,

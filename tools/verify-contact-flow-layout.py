@@ -33,10 +33,12 @@ require(
     "New Friends must keep the measured 44/36/30/66+60 pt hierarchy",
 )
 require(
-    "LazyVStack(spacing: 0)" in NEW
+    "List {" in NEW
+    and ".listStyle(.plain)" in NEW
+    and ".swipeActions(" in NEW
     and "OrbitTheme.cardBackground()" not in NEW
     and "RoundedRectangle(cornerRadius: 16" not in NEW,
-    "New Friends must be a full-width grouped list without card chrome",
+    "New Friends must be a native full-width List with native swipe actions",
 )
 require(
     ".frame(height: 44)" in GROUP_FULL
