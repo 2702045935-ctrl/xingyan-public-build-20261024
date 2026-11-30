@@ -7,7 +7,7 @@ enum StressTestConfiguration {
     private static let profile = (environment["XINGYAN_STRESS_PROFILE"] ?? "").lowercased()
     private static let eagerMessages100K = profile == "messages-100000-eager"
     private static let largeGroupPressure = profile == "group-300000-members-10000"
-    private static let hardCap = 300_000
+    private static let hardCap = 700_000
 
     private static func value(_ key: String) -> Int? {
         guard let raw = environment[key], let number = Int(raw) else { return nil }
