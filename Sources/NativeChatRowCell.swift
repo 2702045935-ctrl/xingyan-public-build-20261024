@@ -1043,17 +1043,23 @@ private final class NativeGroupAvatarCache {
         }
         let ids = Array(memberIds.prefix(4))
         let task = Task { () -> [String] in
-            guard let result = try? await API.shared.chatMembers(chatId: chatId) else {
+            guard let result = try? await API.shared.chatMembersPage(
+                chatId: chatId,
+                limit: 4,
+                cursor: 0
+            ) else {
                 return ids.map { _ in "" }
             }
             let byId = Dictionary(
-                result.members.map { ($0.id, $0) },
+                result.members.prefix(4).map { ($0.id, $0) },
                 uniquingKeysWith: { _, latest in latest }
             )
-            let ordered = ids.count >= 4
-                ? ids
-                : Array(result.members.prefix(4)).map(\.id)
-            return ordered.map { byId[$0]?.avatarPath ?? "" }
+            var ordered = ids.compactMap { byId[$0]?.id }
+            for member in result.members.prefix(4)
+                where ordered.count < 4 && !ordered.contains(member.id) {
+                ordered.append(member.id)
+            }
+            return ordered.prefix(4).map { byId[$0]?.avatarPath ?? "" }
         }
         running[chatId] = task
         Task {

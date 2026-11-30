@@ -4327,6 +4327,15 @@ struct ChatDetailView: View {
     private func loadGroupSenderProfilesIfNeeded() async {
         guard isGroup, !groupSenderProfilesLoaded else { return }
         groupSenderProfilesLoaded = true
+        rememberSenderAvatars(messages)
+        let unresolved = Set(messages.compactMap { message -> String? in
+            guard message.kindName != "system",
+                  let senderId = message.senderId,
+                  !senderId.isEmpty,
+                  senderAvatarCache[senderId] == nil else { return nil }
+            return senderId
+        })
+        guard !unresolved.isEmpty else { return }
         guard let result = try? await API.shared.chatMembers(chatId: chat.id) else {
             groupSenderProfilesLoaded = false
             return

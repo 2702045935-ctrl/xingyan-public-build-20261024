@@ -3,8 +3,8 @@
   "files": [
     {
       "path": "Sources/ChatDetailView.swift",
-      "size": 421080,
-      "sha256": "aaad3faa359b2904b8fc031f8e085b4723e3aa300386afe665ddb8c8ee3d67eb"
+      "size": 421491,
+      "sha256": "b181b849076661214e1ce5cee53fc86c3e0812a8c57c4c60d9283458a29791ec"
     },
     {
       "path": "Sources/ChatDeferred.swift",
@@ -58,8 +58,8 @@
     },
     {
       "path": "Sources/NativeChatRowCell.swift",
-      "size": 45409,
-      "sha256": "1f05f3bf341200b64fcb60ed8a335b2872b3e2cc722a24bd90d5de590491d15f"
+      "size": 45632,
+      "sha256": "0eee41dc15e9eec55d9d2345a1ab21d77ef9ff7a0036a209361a7124bde4f63d"
     },
     {
       "path": "Sources/WeChatMessageCards.swift",
@@ -88,8 +88,8 @@
     },
     {
       "path": "Sources/MessageStressFixture.swift",
-      "size": 11770,
-      "sha256": "f9bf4015ca0a7760c6c5d2613ea870a5c7a6258cbef85025be97ed23a02d1196"
+      "size": 11857,
+      "sha256": "cbd1be93d5c182638ad24911d668e46265c8a326fe52d443e7d8595faba36c9a"
     },
     {
       "path": "Sources/MusicPresenceStore.swift",

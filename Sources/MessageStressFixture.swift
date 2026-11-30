@@ -208,7 +208,9 @@ enum MessageStressFixture {
             burn: false,
             burnAt: nil,
             senderName: mine ? "我" : (kind == "system" ? "系统" : "压力成员 \(peerIndex(ordinal) + 1)"),
-            senderAvatar: nil,
+            senderAvatar: kind == "system"
+                ? nil
+                : StressAvatarFixture.path(ordinal),
             call: nil,
             mentions: mention,
             imgW: nil,

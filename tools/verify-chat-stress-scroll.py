@@ -67,7 +67,15 @@ require(
     and "avatar: StressAvatarFixture.path(900_000 + index)" in (
         ROOT / "Sources" / "ChatStressFixture.swift"
     ).read_text(encoding="utf-8")
+    and "senderAvatar: kind == \"system\"" in FIXTURE
+    and "StressAvatarFixture.path(ordinal)" in FIXTURE
     and "private func inlineAvatarData" in (
+        ROOT / "Sources" / "NativeChatRowCell.swift"
+    ).read_text(encoding="utf-8")
+    and "API.shared.chatMembersPage(" in (
+        ROOT / "Sources" / "NativeChatRowCell.swift"
+    ).read_text(encoding="utf-8")
+    and "limit: 4" in (
         ROOT / "Sources" / "NativeChatRowCell.swift"
     ).read_text(encoding="utf-8"),
     "member, group and conversation stress rows must load unique inline avatars",
