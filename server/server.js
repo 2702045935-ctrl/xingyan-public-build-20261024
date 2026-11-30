@@ -1476,6 +1476,7 @@ function forgetFriendSetCache(...userIds) {
 }
 
 let friendshipsDiskSignature = '';
+let friendshipsSignatureCheckedAt = 0;
 
 function friendshipsFileSignature() {
   try {
@@ -1489,6 +1490,9 @@ function friendshipsFileSignature() {
 /* 六个分片共享 friendships.json，但各自有内存副本。读好友关系或鉴权发消息前
    按文件版本刷新，避免一个分片已删好友，另一个分片仍拿旧表放行。 */
 function refreshFriendshipsFromDisk(force) {
+  const checkedAt = Date.now();
+  if (!force && checkedAt - friendshipsSignatureCheckedAt < 100) return false;
+  friendshipsSignatureCheckedAt = checkedAt;
   const signature = friendshipsFileSignature();
   if (!signature || (!force && signature === friendshipsDiskSignature)) return false;
   try {
@@ -3187,7 +3191,10 @@ function persistUsersBatched() {
 
 const saveFriendships = () => {
   writeJson(path.join(DATA_DIR, 'friendships.json'), { friendships: db.friendships });
+  friendshipMutationVersion += 1;
+  friendSetCache.clear();
   friendshipsDiskSignature = friendshipsFileSignature();
+  friendshipsSignatureCheckedAt = Date.now();
   captureShardSnapshots(['friendships'], { friendships: db.friendships });
 };
 let chatsAccessSignature = '';
@@ -3421,6 +3428,10 @@ let momentReplicationOutbox = null;
 let momentReplicationPromise = null;
 let momentReplicationRetryTimer = null;
 let momentReplicationSaveTimer = null;
+let momentAppendBuffer = [];
+let momentAppendWaiters = [];
+let momentAppendTimer = null;
+let momentAppendWriting = false;
 
 function momentsStorageSignature() {
   const fileSig = (file) => {
@@ -3499,19 +3510,47 @@ function replayMomentsLog() {
   return added;
 }
 
-/** 发一条新动态：只追加一行 + 放进内存 */
-function appendMoment(moment) {
+const MOMENT_APPEND_BATCH_MS = Math.max(0, Math.min(50,
+  Number(process.env.MOMENT_APPEND_BATCH_MS) || 8));
+function scheduleMomentAppendFlush() {
+  if (momentAppendTimer || momentAppendWriting || !momentAppendBuffer.length) return;
+  momentAppendTimer = setTimeout(flushMomentAppendBuffer, MOMENT_APPEND_BATCH_MS);
+}
+async function flushMomentAppendBuffer() {
+  momentAppendTimer = null;
+  if (momentAppendWriting || !momentAppendBuffer.length) return;
+  momentAppendWriting = true;
+  const lines = momentAppendBuffer;
+  const waiters = momentAppendWaiters;
+  momentAppendBuffer = [];
+  momentAppendWaiters = [];
   try {
-    fs.appendFileSync(momentsLogPath(), JSON.stringify({ op: 'publish', moment }) + '\n', 'utf8');
-    momentsLogCount++;
-  } catch (err) { /* 写不进日志就让下次整体保存兜底 */ }
+    await fs.promises.appendFile(momentsLogPath(), lines.join(''), 'utf8');
+    momentsLogCount += lines.length;
+    momentsDiskSignature = momentsStorageSignature();
+    waiters.forEach((waiter) => waiter.resolve());
+  } catch (error) {
+    waiters.forEach((waiter) => waiter.reject(error));
+  } finally {
+    momentAppendWriting = false;
+    scheduleMomentAppendFlush();
+  }
+}
+
+/** 发一条新动态：进入短窗口合批追加，落盘完成后再返回成功 */
+function appendMoment(moment) {
+  momentAppendBuffer.push(JSON.stringify({ op: 'publish', moment }) + '\n');
+  const persisted = new Promise((resolve, reject) => {
+    momentAppendWaiters.push({ resolve, reject });
+  });
+  scheduleMomentAppendFlush();
   db.moments.unshift(moment);
-  momentsDiskSignature = momentsStorageSignature();
   queueMomentReplicationRecords([{ moment }]);
   if (momentReplicationState != null) {
     momentReplicationState.set(String(moment.id), JSON.stringify(moment));
   }
   flushMomentReplication().catch(() => {});
+  return persisted;
 }
 
 function momentReplicationMap() {
@@ -7585,6 +7624,28 @@ function friendIds(userId) {
 
 let remoteFriendshipCacheLoaded = false;
 const remoteFriendships = new Map();
+let friendshipIndexSource = null;
+let friendshipIndexVersion = -1;
+let friendshipMutationVersion = 0;
+let friendshipIndexByUser = new Map();
+
+function rebuildFriendshipIndex() {
+  const index = new Map();
+  const put = (friendship) => {
+    if (!friendship || !friendship.fromId || !friendship.toId) return;
+    const fromId = String(friendship.fromId);
+    const toId = String(friendship.toId);
+    if (!index.has(fromId)) index.set(fromId, []);
+    if (!index.has(toId)) index.set(toId, []);
+    index.get(fromId).push(friendship);
+    if (fromId !== toId) index.get(toId).push(friendship);
+  };
+  db.friendships.forEach(put);
+  remoteFriendships.forEach(put);
+  friendshipIndexByUser = index;
+  friendshipIndexSource = db.friendships;
+  friendshipIndexVersion = friendshipMutationVersion;
+}
 
 function friendshipCacheKey(friendship) {
   if (!friendship || !friendship.fromId || !friendship.toId) return '';
@@ -7616,6 +7677,7 @@ function upsertRemoteFriendship(friendship, deleted) {
   if (!key) return false;
   if (deleted) remoteFriendships.delete(key);
   else remoteFriendships.set(key, friendship);
+  friendshipMutationVersion += 1;
   saveRemoteFriendshipCache();
   forgetFriendSetCache(friendship.fromId, friendship.toId);
   return true;
@@ -7623,16 +7685,15 @@ function upsertRemoteFriendship(friendship, deleted) {
 
 function friendshipRowsForUser(userId) {
   loadRemoteFriendshipCache();
+  if (friendshipIndexSource !== db.friendships
+      || friendshipIndexVersion !== friendshipMutationVersion) {
+    rebuildFriendshipIndex();
+  }
+  const keyed = friendshipIndexByUser.get(String(userId || '')) || [];
   const rows = new Map();
-  db.friendships.forEach((friendship) => {
-    if (!friendship || (friendship.fromId !== userId && friendship.toId !== userId)) return;
+  keyed.forEach((friendship) => {
     const key = friendshipCacheKey(friendship);
     if (key) rows.set(key, friendship);
-  });
-  remoteFriendships.forEach((friendship) => {
-    if (!friendship || (friendship.fromId !== userId && friendship.toId !== userId)) return;
-    const key = friendshipCacheKey(friendship);
-    if (key && !rows.has(key)) rows.set(key, friendship);
   });
   return Array.from(rows.values());
 }
@@ -9963,6 +10024,7 @@ function pushForMessage(sender, chat, message) {
 const FRIEND_META_FILE = path.join(DATA_DIR, 'friendmeta.json');
 const FRIEND_REMOVALS_FILE = path.join(DATA_DIR, 'friend-removals.json');
 let friendRemovalCache = { signature: '', pairs: {} };
+let friendRemovalCheckedAt = 0;
 let friendMetaCache = null;
 let friendMetaSignature = '';
 
@@ -9971,6 +10033,9 @@ function friendPairKey(a, b) {
 }
 
 function readFriendRemovals() {
+  const checkedAt = Date.now();
+  if (checkedAt - friendRemovalCheckedAt < 100) return friendRemovalCache.pairs;
+  friendRemovalCheckedAt = checkedAt;
   let signature = '';
   try {
     const st = fs.statSync(FRIEND_REMOVALS_FILE, { bigint: true });
@@ -9991,6 +10056,7 @@ function markFriendRemoved(a, b, replicate = true) {
   pairs[friendPairKey(a, b)] = now();
   writeJson(FRIEND_REMOVALS_FILE, { pairs });
   friendRemovalCache = { signature: '', pairs };
+  friendRemovalCheckedAt = Date.now();
   if (replicate) {
     broadcastFriendRemovalToPeers(a, b, true).catch(() => {});
   }
@@ -10003,6 +10069,7 @@ function clearFriendRemoved(a, b, replicate = true) {
     delete pairs[key];
     writeJson(FRIEND_REMOVALS_FILE, { pairs });
     friendRemovalCache = { signature: '', pairs };
+    friendRemovalCheckedAt = Date.now();
   }
   /* 即使本分片已经没有墓碑，也要通知所有对端。重新加好友时，
      墓碑可能只在其中一路分片存在；只清本地会让另一路继续拦截发送。 */
@@ -25237,7 +25304,6 @@ async function handleApi(req, res, pathname, query) {
   }
 
   if (parts[0] === 'moments' && method === 'POST' && parts.length === 1) {
-    refreshMomentsFromDisk(false);
     if (!momentRateAllow(user.id)) {
       return fail(res, 429, '发朋友圈太频繁了（1 分钟最多 20 条）');
     }
@@ -25303,7 +25369,13 @@ async function handleApi(req, res, pathname, query) {
       likes: [],
       comments: []
     };
-    appendMoment(moment);          // 只追加一行日志，不再整体重写 moments.json
+    try {
+      await appendMoment(moment);  // 合批追加日志，落盘完成后才确认发布成功
+    } catch (error) {
+      db.moments = db.moments.filter((row) => row.id !== moment.id);
+      try { momentReplicationMap().delete(String(moment.id)); } catch (_) {}
+      return fail(res, 503, '动态保存失败，请重试');
+    }
     await flushMomentReplication();
     broadcastMoment(user.id, {
       type: 'moment', action: 'new', authorId: user.id, moment: visibleMoment(moment, user.id)
