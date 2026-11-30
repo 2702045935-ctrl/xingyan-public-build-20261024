@@ -804,27 +804,39 @@ struct MallSkyBackground: View {
         Canvas { context, canvasSize in
             let visibility = max(0, 1 - look.overcastAmt * 0.85)
             for index in 0..<48 {
-                let x = unitNoise(index, salt: 1.7) * canvasSize.width
-                let y = unitNoise(index, salt: 5.3) * canvasSize.height * 0.68
-                let pulse = 0.5 + 0.5 * sin(
-                    time * (0.7 + Double(index % 5) * 0.11)
-                        + unitNoise(index, salt: 8.9) * Double.pi * 2
-                )
-                let radius = CGFloat(0.7 + unitNoise(index, salt: 11.2) * 1.4)
-                let rect = CGRect(
-                    x: x - radius,
-                    y: y - radius,
-                    width: radius * 2,
-                    height: radius * 2
-                )
+                let star = legacyStarGeometry(index: index,
+                                              canvasSize: canvasSize,
+                                              time: time,
+                                              visibility: visibility)
                 context.fill(
-                    Path(ellipseIn: rect),
-                    with: .color(Color.white.opacity((0.28 + pulse * 0.58) * visibility))
+                    Path(ellipseIn: star.rect),
+                    with: .color(Color.white.opacity(star.opacity))
                 )
             }
         }
         .frame(width: size.width, height: size.height)
         .allowsHitTesting(false)
+    }
+
+    private func legacyStarGeometry(
+        index: Int,
+        canvasSize: CGSize,
+        time: Double,
+        visibility: Double
+    ) -> (rect: CGRect, opacity: Double) {
+        let x = unitNoise(index, salt: 1.7) * canvasSize.width
+        let y = unitNoise(index, salt: 5.3) * canvasSize.height * 0.68
+        let speed = 0.7 + Double(index % 5) * 0.11
+        let phase = unitNoise(index, salt: 8.9) * Double.pi * 2
+        let pulse = 0.5 + 0.5 * sin(time * speed + phase)
+        let radius = CGFloat(0.7 + unitNoise(index, salt: 11.2) * 1.4)
+        let rect = CGRect(
+            x: x - radius,
+            y: y - radius,
+            width: radius * 2,
+            height: radius * 2
+        )
+        return (rect, (0.28 + pulse * 0.58) * visibility)
     }
 
     private func legacyMoon(size: CGSize, time: Double) -> some View {

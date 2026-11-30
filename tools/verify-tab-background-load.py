@@ -57,7 +57,10 @@ require(
 )
 require(
     "surfaceMotionActive" in CORE
-    and MAIN.count(".environment(\\.surfaceMotionActive, ambientMotionAllowed && tab ==") == 5
+    and MAIN.count(".environment(\\.surfaceMotionActive, ambientMotionAllowed && tab ==") == 1
+    and "private func mountedTab<Content: View>" in MAIN
+    and "mountedTab(0) { ChatsView() }" in MAIN
+    and "mountedTab(4) { MeView() }" in MAIN
     and "let lowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled" not in MAIN
     and "lowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled" in MAIN
     and "scenePhase == .active" in MAIN

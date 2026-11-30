@@ -59,132 +59,94 @@ struct MainTabView: View {
             && thermalState != .critical
     }
 
+    @ViewBuilder
+    private func mountedTab<Content: View>(
+        _ index: Int,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        Group {
+            if mountedTabs.contains(index) {
+                content()
+            } else {
+                Color.clear
+            }
+        }
+        .opacity(tab == index ? 1 : 0)
+        .allowsHitTesting(tab == index)
+        .accessibilityHidden(tab != index)
+        .zIndex(tab == index ? 1 : 0)
+        .statusBarHidden(false)
+        .environment(\.surfaceMotionActive, ambientMotionAllowed && tab == index)
+    }
+
+    private var tabRootStack: some View {
+        ZStack {
+            mountedTab(0) { ChatsView() }
+            mountedTab(1) { ContactsView(initialContacts: app.contacts) }
+            mountedTab(2) { VideoTabView(active: tab == 2) }
+            mountedTab(3) { StarWorldSystemView(embedded: true, active: tab == 3) }
+            mountedTab(4) { MeView() }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(C.pageBg.ignoresSafeArea())
+        .ignoresSafeArea(edges: rootTabBarVisible ? [] : .bottom)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if rootTabBarVisible {
+                NativeTabBar(selection: Binding(
+                             get: { tab },
+                             set: { selectTab($0) }),
+                             badge: app.showDot("chats", auto: unreadTotal > 0) ? unreadTotal : 0,
+                             contactsDot: app.showDot("contacts", auto: app.friendRequests > 0),
+                             momentsDot: app.showDot("discover", auto: app.momentsUnread > 0),
+                             meDot: app.showDot("me", auto: false),
+                             avatarPath: tabAvatarPath)
+                    .frame(height: 49 + L.safeBottom)
+                    .offset(y: L.safeBottom)
+                    .ignoresSafeArea(edges: .bottom)
+                    .transition(.move(edge: .bottom))
+            }
+        }
+        .overlay(alignment: .top) {
+            if tab == 0 && rootTabBarVisible &&
+               (app.syncing || !app.syncText.isEmpty) {
+                HStack(spacing: 7) {
+                    if app.syncing {
+                        ProgressView().scaleEffect(0.68)
+                    } else {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(C.green)
+                    }
+                    Text(app.syncing ? "正在同步…" : "同步完成")
+                        .font(pf(12.5, .medium))
+                        .foregroundColor(C.label)
+                }
+                .padding(.horizontal, 14)
+                .frame(height: 30)
+                .background(Capsule().fill(C.cardBg.opacity(0.96)))
+                .overlay(Capsule().stroke(C.hairline, lineWidth: 0.5))
+                .shadow(color: .black.opacity(0.10), radius: 8, y: 3)
+                .padding(.top, 6)
+                .transition(.opacity)
+                .allowsHitTesting(false)
+            }
+        }
+        .overlay(alignment: .top) {
+            if rootTabBarVisible {
+                StatusBarTapScrollTop()
+                    .frame(height: max(20, L.safeTop))
+                    .ignoresSafeArea(edges: .top)
+            }
+        }
+        .offset(x: showAccountSidebar
+                ? AccountSidebarMetrics.contentPush(for: L.width)
+                : 0)
+    }
+
     var body: some View {
 
         ZStack(alignment: .bottom) {
-
-            ZStack {
-                Group {
-                    if mountedTabs.contains(0) { ChatsView() } else { Color.clear }
-                }
-                .opacity(tab == 0 ? 1 : 0)
-                .allowsHitTesting(tab == 0)
-                .accessibilityHidden(tab != 0)
-                .zIndex(tab == 0 ? 1 : 0)
-                .statusBarHidden(false)
-                .environment(\.surfaceMotionActive, ambientMotionAllowed && tab == 0)
-
-                Group {
-                    if mountedTabs.contains(1) {
-                        ContactsView(initialContacts: app.contacts)
-                    } else {
-                        Color.clear
-                    }
-                }
-                .opacity(tab == 1 ? 1 : 0)
-                .allowsHitTesting(tab == 1)
-                .accessibilityHidden(tab != 1)
-                .zIndex(tab == 1 ? 1 : 0)
-                .statusBarHidden(false)
-                .environment(\.surfaceMotionActive, ambientMotionAllowed && tab == 1)
-
-                Group {
-                    if mountedTabs.contains(2) {
-                        VideoTabView(active: tab == 2)
-                    } else {
-                        Color.clear
-                    }
-                }
-                .opacity(tab == 2 ? 1 : 0)
-                .allowsHitTesting(tab == 2)
-                .accessibilityHidden(tab != 2)
-                .zIndex(tab == 2 ? 1 : 0)
-                .statusBarHidden(false)
-                .environment(\.surfaceMotionActive, ambientMotionAllowed && tab == 2)
-
-                Group {
-                    if mountedTabs.contains(3) {
-                        StarWorldSystemView(embedded: true, active: tab == 3)
-                    } else {
-                        Color.clear
-                    }
-                }
-                .opacity(tab == 3 ? 1 : 0)
-                .allowsHitTesting(tab == 3)
-                .accessibilityHidden(tab != 3)
-                .zIndex(tab == 3 ? 1 : 0)
-                .statusBarHidden(false)
-                .environment(\.surfaceMotionActive, ambientMotionAllowed && tab == 3)
-
-                Group {
-                    if mountedTabs.contains(4) { MeView() } else { Color.clear }
-                }
-                .opacity(tab == 4 ? 1 : 0)
-                .allowsHitTesting(tab == 4)
-                .accessibilityHidden(tab != 4)
-                .zIndex(tab == 4 ? 1 : 0)
-                .statusBarHidden(false)
-                .environment(\.surfaceMotionActive, ambientMotionAllowed && tab == 4)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(C.pageBg.ignoresSafeArea())
-
-            .ignoresSafeArea(edges: rootTabBarVisible ? [] : .bottom)
-
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                if rootTabBarVisible {
-                    NativeTabBar(selection: Binding(
-                                 get: { tab },
-                                 set: { selectTab($0) }),
-                                 badge: app.showDot("chats", auto: unreadTotal > 0) ? unreadTotal : 0,
-                                 contactsDot: app.showDot("contacts", auto: app.friendRequests > 0),
-                                 momentsDot: app.showDot("discover", auto: app.momentsUnread > 0),
-                                 meDot: app.showDot("me", auto: false),
-                                 avatarPath: tabAvatarPath)
-                        .frame(height: 49 + L.safeBottom)
-                        .offset(y: L.safeBottom)
-                        .ignoresSafeArea(edges: .bottom)
-                        .transition(.move(edge: .bottom))
-                }
-            }
-
-            .overlay(alignment: .top) {
-                if tab == 0 && rootTabBarVisible &&
-                   (app.syncing || !app.syncText.isEmpty) {
-                    HStack(spacing: 7) {
-                        if app.syncing {
-                            ProgressView().scaleEffect(0.68)
-                        } else {
-                            Image(systemName: "checkmark.circle.fill")
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundColor(C.green)
-                        }
-                        Text(app.syncing ? "正在同步…" : "同步完成")
-                            .font(pf(12.5, .medium))
-                            .foregroundColor(C.label)
-                    }
-                    .padding(.horizontal, 14)
-                    .frame(height: 30)
-                    .background(Capsule().fill(C.cardBg.opacity(0.96)))
-                    .overlay(Capsule().stroke(C.hairline, lineWidth: 0.5))
-                    .shadow(color: .black.opacity(0.10), radius: 8, y: 3)
-                    .padding(.top, 6)
-                    .transition(.opacity)
-                    .allowsHitTesting(false)
-                }
-            }
-
-            .overlay(alignment: .top) {
-                if rootTabBarVisible {
-                    StatusBarTapScrollTop()
-                        .frame(height: max(20, L.safeTop))
-                        .ignoresSafeArea(edges: .top)
-                }
-            }
-            .offset(x: showAccountSidebar
-                    ? AccountSidebarMetrics.contentPush(for: L.width)
-                    : 0)
-
+            tabRootStack
         }
 
         .background(C.pageBg.ignoresSafeArea())

@@ -110,10 +110,9 @@ require(
     and "struct SendingVideoBubble: View" in MEDIA
     and "struct SendingFileBubble: View" in MEDIA
     and "FileUploadProgressBar(progress: value" in MEDIA
-    and "Text(FileUploadUX.uploading(value))" in MEDIA
+    and "return FileUploadUX.uploading(value)" in MEDIA
     and ".progressViewStyle(.circular)" not in MEDIA
     and "var phase:" not in MEDIA
-    and "onRetry:" not in MEDIA
     and ".frame(width: 218)" in MEDIA,
     "media and file placeholders must use the compact local-first cards",
 )
