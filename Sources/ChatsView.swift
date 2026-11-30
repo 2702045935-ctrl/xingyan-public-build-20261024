@@ -790,7 +790,6 @@ struct SwipeChatRow: View {
     var onUnread: () -> Void
     var onHide: (Bool) -> Void
     var onDelete: () -> Void
-    var onPin: (Bool) -> Void
     var cardStyle: Bool = false
     var horizontalInset: CGFloat = 0
 
@@ -820,14 +819,9 @@ struct SwipeChatRow: View {
         UIConfig.colorIfSet("swipeDelete") ?? Color(uiColor: .systemRed)
     }
 
-    private var pinBg: Color {
-        UIConfig.colorIfSet("swipePin") ?? Color(hex: 0x0A84FF)
-    }
-
     @State private var crossedOpen = false
 
     @State private var dragVelocity: CGFloat = 0
-    @State private var fullSwipeArmed = false
 
     private var swipeSpring: Animation? {
         UIAccessibility.isReduceMotionEnabled ? nil : swipeSpringFor(velocity: dragVelocity)
@@ -850,9 +844,6 @@ struct SwipeChatRow: View {
         default:
             return scheme == .dark
         }
-    }
-    private var pinStretch: CGFloat {
-        max(0, offset - fullW)
     }
     private var deleteStretch: CGFloat {
         max(0, -offset - leadingFullW)
@@ -877,35 +868,8 @@ struct SwipeChatRow: View {
         return direction * (base + damped)
     }
 
-    private func updateFullSwipeIntent(raw: CGFloat) {
-        let base = raw >= 0 ? fullW : leadingFullW
-        let distance = abs(raw)
-        guard distance > base else {
-            fullSwipeArmed = false
-            return
-        }
-
-        // 首动作只在接近屏幕边缘时预备，正常展开三个动作绝不会误触。
-        let trigger = max(126, rowWidth * 0.73)
-        let armed = distance >= trigger
-        if armed != fullSwipeArmed {
-            fullSwipeArmed = armed
-            if armed {
-                ChatSwipeFeedback.impact.impactOccurred(intensity: 0.72)
-            }
-        }
-    }
-
     var body: some View {
         ZStack(alignment: .trailing) {
-            if offset > 0 {
-                pinActionButtons
-                    .frame(width: rowWidth,
-                           height: ChatListVisual.rowHeight,
-                           alignment: .leading)
-                    .zIndex(2)
-            }
-
             EquatableView(content: ChatRow(
                 chat: chat,
                 app: app,
@@ -950,23 +914,17 @@ struct SwipeChatRow: View {
                 onBegan: {
                     startOffset = offset
                     dragVelocity = 0
-                    fullSwipeArmed = false
-                    crossedOpen = abs(offset) > (offset >= 0
-                                                 ? fullW * 0.42
-                                                 : leadingFullW * 0.38)
+                    crossedOpen = abs(offset) > leadingFullW * 0.38
                     ChatSwipeFeedback.selection.prepare()
                     NotificationCenter.default.post(name: .chrisRowSwipe, object: chat.id)
                 },
                 onChanged: { dx in
-                    // 固定方向：右滑（offset > 0）只露出置顶；左滑（offset < 0）
-                    // 只露出“标为未读 / 不显示 / 删除”。后续调整不得交换。
-                    let raw = startOffset + dx
+                    // All conversation rows use one direction: swipe left to
+                    // reveal unread, hide and delete. Swipe right stays at rest.
+                    let raw = min(0, startOffset + dx)
                     offset = resistedOffset(raw)
-                    updateFullSwipeIntent(raw: raw)
 
-                    let threshold = offset >= 0
-                        ? fullW * 0.42
-                        : leadingFullW * 0.38
+                    let threshold = leadingFullW * 0.38
                     let nowCrossed = abs(offset) > threshold
                     if nowCrossed != crossedOpen {
                         crossedOpen = nowCrossed
@@ -979,7 +937,6 @@ struct SwipeChatRow: View {
                 }
             )
             .frame(width: max(0, rowWidth - abs(offset)), height: ChatListVisual.rowHeight)
-            .offset(x: offset > 0 ? offset : 0)
         }
 
         .onReceive(NotificationCenter.default.publisher(for: .chrisRowSwipe)) { note in
@@ -998,21 +955,6 @@ struct SwipeChatRow: View {
             offset = 0
             mode = .none
         }
-    }
-
-    private var pinActionButtons: some View {
-        HStack(spacing: 0) {
-            pinSwipeButton(stretch: pinStretch) {
-                ChatSwipeFeedback.selection.selectionChanged()
-                onPin(chat.pinned != true)
-                close()
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(.leading, actionInset)
-        .frame(height: ChatListVisual.rowHeight)
-        .frame(width: rowWidth, height: ChatListVisual.rowHeight, alignment: .leading)
-        .clipped()
     }
 
     private var chatActionButtons: some View {
@@ -1053,17 +995,6 @@ struct SwipeChatRow: View {
         .clipped()
     }
 
-    private func pinSwipeButton(stretch: CGFloat,
-                                action: @escaping () -> Void) -> some View {
-        circleAction(
-            symbol: chat.pinned == true ? "pin.slash.fill" : "pin.fill",
-            title: chat.pinned == true ? Tr("取消置顶") : Tr("置顶"),
-            background: pinBg,
-            width: actionSide + stretch,
-            action: action
-        )
-    }
-
     private func circleAction(symbol: String, title: String, background: Color,
                               width: CGFloat,
                               action: @escaping () -> Void) -> some View {
@@ -1089,37 +1020,12 @@ struct SwipeChatRow: View {
             withAnimation(swipeSpring) { offset = -fullW }
             return
         }
-        if offset >= 0 {
-            let projected = offset + vx * 0.14
-            let open: Bool
-            if fullSwipeArmed && vx > -120 {
-                ChatSwipeFeedback.impact.impactOccurred(intensity: 0.82)
-                onPin(chat.pinned != true)
-                close()
-                return
-            }
-            if vx >= 320 {
-                open = true
-            } else if vx <= -320 {
-                open = false
-            } else {
-                open = projected > fullW * 0.42
-            }
-            if open { ChatSwipeFeedback.selection.selectionChanged() }
-            withAnimation(swipeSpring) {
-                offset = open ? fullW : 0
-                if !open { mode = .none }
-            }
+        guard offset < 0 else {
+            withAnimation(swipeSpring) { offset = 0 }
             return
         }
         let open: Bool
         let projected = offset + vx * 0.14
-        if fullSwipeArmed && vx < 120 {
-            ChatSwipeFeedback.impact.impactOccurred(intensity: 0.82)
-            onDelete()
-            close()
-            return
-        }
         if vx <= -300 {
             open = true
         } else if vx >= 300 {
@@ -2845,7 +2751,6 @@ struct ChatsView: View {
                     onUnread: { markUnread(chat) },
                     onHide: { clear in hide(chat, clear: clear) },
                     onDelete: { remove(chat) },
-                    onPin: { pinned in togglePin(chat, pinned: pinned) },
                     cardStyle: chatsCardStyle,
                     horizontalInset: chatsCardStyle ? chatsCardInset : chatsContentSideInset
                 )
@@ -2993,7 +2898,6 @@ struct ChatsView: View {
             onUnread: { markUnread(chat) },
             onHide: { hide(chat, clear: false) },
             onDelete: { remove(chat) },
-            onPin: { pinned in togglePin(chat, pinned: pinned) },
             isPinned: chat.pinned == true
         )
     }
