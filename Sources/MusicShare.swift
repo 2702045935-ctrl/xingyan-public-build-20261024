@@ -4828,6 +4828,7 @@ struct MusicPlayingView: View {
 
     private var chromeInk: Color { scheme == .dark ? .white : C.label }
     private var chromeSecondary: Color { scheme == .dark ? .white.opacity(0.62) : C.subLabel }
+    private var playerChromeBase: Color { Color(uiColor: .systemBackground) }
     private var chromeButtonFill: Color {
         scheme == .dark ? .white.opacity(0.10) : .white.opacity(0.64)
     }
@@ -4956,8 +4957,8 @@ struct MusicPlayingView: View {
         .background {
             LinearGradient(
                 colors: [
-                    Color.black.opacity(scheme == .dark ? 0.12 : 0.02),
-                    Color.white.opacity(scheme == .dark ? 0 : 0.18),
+                    playerChromeBase.opacity(scheme == .dark ? 0.54 : 0.22),
+                    playerChromeBase.opacity(scheme == .dark ? 0.16 : 0.05),
                     .clear
                 ],
                 startPoint: .top,
@@ -5006,7 +5007,11 @@ struct MusicPlayingView: View {
         .frame(height: 56)
         .background {
             LinearGradient(
-                    colors: [.black.opacity(0.14), .clear],
+                colors: [
+                    playerChromeBase.opacity(scheme == .dark ? 0.54 : 0.22),
+                    playerChromeBase.opacity(scheme == .dark ? 0.16 : 0.05),
+                    .clear
+                ],
                 startPoint: .top,
                 endPoint: .bottom
             )
@@ -5128,14 +5133,15 @@ struct MusicPlayingView: View {
                         .shadow(color: chromeInk.opacity(0.30),
                                 radius: dragging ? 7 : 3)
 
-                    if dragging {
-                        Capsule()
-                            .fill(chromeInk)
-                            .frame(width: 1.5, height: 18)
-                            .shadow(color: chromeInk.opacity(0.42), radius: 5)
-                            .offset(x: min(max(width * value - 0.75, 0),
-                                          max(0, width - 1.5)))
-                    }
+                    MusicTriangleFacet()
+                        .fill(chromeInk)
+                        .frame(width: dragging ? 10 : 8,
+                               height: dragging ? 10 : 8)
+                        .rotationEffect(.degrees(90))
+                        .shadow(color: chromeInk.opacity(0.42),
+                                radius: dragging ? 6 : 3)
+                        .offset(x: min(max(width * value - (dragging ? 5 : 4), 0),
+                                      max(0, width - (dragging ? 10 : 8))))
                 }
                 .frame(maxHeight: .infinity)
                 .contentShape(Rectangle())

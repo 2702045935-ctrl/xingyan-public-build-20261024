@@ -149,6 +149,14 @@ require(
     and ".opacity(scheme == .dark ? 0.76 : 0.72), location: 1" in ambient,
     "light and dark full-player ambience must keep the same visual intensity",
 )
+require(
+    "private var playerChromeBase: Color { Color(uiColor: .systemBackground) }" in PLAYER
+    and "playerChromeBase.opacity(scheme == .dark ? 0.54 : 0.22)" in PLAYER
+    and "playerChromeBase.opacity(scheme == .dark ? 0.16 : 0.05)" in PLAYER
+    and "MusicTriangleFacet()\n                        .fill(chromeInk)"
+        "\n                        .frame(width: dragging ? 10 : 8" in PLAYER,
+    "dark chrome masks must use the page base color and the progress marker must share the triangle language",
+)
 actions_start = PLAYER.index("private func playerAction(")
 actions_end = PLAYER.index("private func controlDock", actions_start)
 actions = PLAYER[actions_start:actions_end]
