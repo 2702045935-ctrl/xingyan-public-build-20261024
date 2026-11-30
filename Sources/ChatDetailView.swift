@@ -1385,10 +1385,10 @@ struct ChatDetailView: View {
     /// 群历史按需分页，不在进群时一次性合并最多 5000 条。
     private var shouldLoadCompleteGroupHistory: Bool { false }
 
-    private let chatHistoryPageSize = 100
-    private let initialMessageWindow = 100
-    /* 进入聊天只消费最新一页；上滑接近边缘时自动消费上一页。
-       预取最多保留一页，绝不为了追求“完整历史”一次性展开 10 万条。 */
+    private let chatHistoryPageSize = 20
+    private let initialMessageWindow = 120
+    /* 采用生活圈已经验证稳定的消费节奏：首屏 120，之后每次 20 条。
+       靠近上边缘自动消费上一页，预取最多保留一页，不一次展开 10 万条。 */
     private let maxMessageWindow = 3_000
 
     private var activeInitialMessageWindow: Int {
@@ -7255,7 +7255,7 @@ struct ChatDetailView: View {
         -> (chat: Chat?, messages: [Message], hasMore: Bool) {
         try await API.shared.messages(
             chatId: chat.id,
-            limit: chatHistoryPageSize,
+            limit: activeInitialMessageWindow,
             all: false
         )
     }

@@ -3,8 +3,8 @@
   "files": [
     {
       "path": "Sources/ChatDetailView.swift",
-      "size": 416262,
-      "sha256": "6a1ba0340ac113af4305315613e2709e31b808e4c2a4718a1868c25bc2f2d45f"
+      "size": 416276,
+      "sha256": "a32a684df8bf74c3988b73ae0a043dd4a3de6d44369fbd5135364bf667024edf"
     },
     {
       "path": "Sources/ChatDeferred.swift",

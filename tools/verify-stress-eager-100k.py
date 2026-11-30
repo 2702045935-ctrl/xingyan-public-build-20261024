@@ -32,8 +32,8 @@ require(
 )
 require(
     "private var activeInitialMessageWindow: Int" in CHAT
-    and "private let chatHistoryPageSize = 100" in CHAT
-    and "private let initialMessageWindow = 100" in CHAT
+    and "private let chatHistoryPageSize = 20" in CHAT
+    and "private let initialMessageWindow = 120" in CHAT
     and "MessageStressFixture.count" not in CHAT[
         CHAT.index("private var activeInitialMessageWindow: Int"):
         CHAT.index("private var oldestHistorySeq: Int")

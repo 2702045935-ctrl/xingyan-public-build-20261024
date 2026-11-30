@@ -35,7 +35,8 @@ require(
     "history cursors must skip leading system rows that have no sequence",
 )
 require(
-    "private let chatHistoryPageSize = 100" in CHAT
+    "private let chatHistoryPageSize = 20" in CHAT
+    and "private let initialMessageWindow = 120" in CHAT
     and "let target = chatHistoryPageSize" in CHAT
     and "let canContinue = explicitMore ?? hasOlder" in CHAT
     and "guard canContinue, olderPrefetch.isEmpty, olderPrefetchTask == nil" in CHAT
