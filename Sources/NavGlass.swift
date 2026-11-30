@@ -98,17 +98,19 @@ struct NativeFrostedHeaderMaterial: UIViewRepresentable {
     func makeUIView(context: Context) -> UIVisualEffectView {
         let view = UIVisualEffectView(effect: effect)
         view.isUserInteractionEnabled = false
+        view.overrideUserInterfaceStyle = scheme == .dark ? .dark : .light
         return view
     }
 
     func updateUIView(_ view: UIVisualEffectView, context: Context) {
         view.effect = effect
+        view.overrideUserInterfaceStyle = scheme == .dark ? .dark : .light
     }
 
     private var effect: UIVisualEffect {
         UIBlurEffect(style: scheme == .dark
-                     ? .systemMaterialDark
-                     : .systemMaterialLight)
+                     ? .systemThinMaterialDark
+                     : .systemThinMaterialLight)
     }
 }
 #endif
@@ -216,6 +218,7 @@ struct NativeTopGlassMask: View {
     var active: Bool
     var base: Color = C.pageBg
 
+    @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
@@ -228,7 +231,27 @@ struct NativeTopGlassMask: View {
                     if !reduceTransparency {
                         NativeFrostedHeaderMaterial()
                     }
-                    base.opacity(reduceTransparency ? 1 : 0.90)
+                    if reduceTransparency {
+                        base
+                    } else {
+                        LinearGradient(
+                            stops: scheme == .dark
+                                ? [
+                                    .init(color: base.opacity(0.64), location: 0),
+                                    .init(color: base.opacity(0.52), location: 0.50),
+                                    .init(color: base.opacity(0.24), location: 0.80),
+                                    .init(color: .clear, location: 1)
+                                ]
+                                : [
+                                    .init(color: base.opacity(0.56), location: 0),
+                                    .init(color: base.opacity(0.46), location: 0.50),
+                                    .init(color: base.opacity(0.20), location: 0.80),
+                                    .init(color: .clear, location: 1)
+                                ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    }
                 }
             }
         }
