@@ -76,6 +76,12 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         table.sectionHeaderTopPadding = 0
         table.showsVerticalScrollIndicator = true
         table.verticalScrollIndicatorInsets.top = headerHeight
+        if #available(iOS 26.0, *) {
+            table.topEdgeEffect.style = .hard
+            table.topEdgeEffect.isHidden = true
+            table.bottomEdgeEffect.style = .hard
+            table.bottomEdgeEffect.isHidden = true
+        }
         table.register(NativeMomentRowCell.self,
                        forCellReuseIdentifier: NativeMomentRowCell.reuseIdentifier)
 

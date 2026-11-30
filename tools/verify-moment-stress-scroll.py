@@ -78,6 +78,13 @@ require(
     "moment rows must clear scroll and reuse compression transforms without changing adaptive height",
 )
 require(
+    "table.topEdgeEffect.style = .hard" in FEED
+    and "table.topEdgeEffect.isHidden = true" in FEED
+    and "table.bottomEdgeEffect.style = .hard" in FEED
+    and "table.bottomEdgeEffect.isHidden = true" in FEED,
+    "moment rows must disable the iOS 26 deforming scroll-edge effect",
+)
+require(
     "let actionSurface = UIColor(Color.dyn(0xF2F2F4, 0x1F1F22))" in ROW
     and "actionPill.layer.cornerRadius = 15" in ROW
     and "actionPill.trailingAnchor.constraint(equalTo: actionHost.trailingAnchor)" in ROW
