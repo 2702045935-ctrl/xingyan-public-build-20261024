@@ -727,7 +727,7 @@ struct MallSkyBackground: View {
 
     var body: some View {
         TimelineView(.animation(
-            minimumInterval: 1.0 / 20.0,
+            minimumInterval: lightweight ? 1.0 / 8.0 : 1.0 / 12.0,
             paused: paused || !surfaceMotionActive
         )) { timeline in
             let time = timeline.date.timeIntervalSinceReferenceDate
@@ -801,9 +801,9 @@ struct MallSkyBackground: View {
     }
 
     private func legacyStars(size: CGSize, time: Double) -> some View {
-        Canvas { context, canvasSize in
+        Canvas(opaque: false, rendersAsynchronously: true) { context, canvasSize in
             let visibility = max(0, 1 - look.overcastAmt * 0.85)
-            for index in 0..<48 {
+            for index in 0..<(lightweight ? 28 : 40) {
                 let star = legacyStarGeometry(index: index,
                                               canvasSize: canvasSize,
                                               time: time,
@@ -930,7 +930,7 @@ struct MallSkyBackground: View {
     }
 
     private func legacyRain(size: CGSize, time: Double) -> some View {
-        Canvas { context, canvasSize in
+        Canvas(opaque: false, rendersAsynchronously: true) { context, canvasSize in
             for index in 0..<32 {
                 let x = unitNoise(index, salt: 3.1) * canvasSize.width
                 let speed = 0.78 + unitNoise(index, salt: 7.4) * 0.44
@@ -952,7 +952,7 @@ struct MallSkyBackground: View {
     }
 
     private func legacySnow(size: CGSize, time: Double) -> some View {
-        Canvas { context, canvasSize in
+        Canvas(opaque: false, rendersAsynchronously: true) { context, canvasSize in
             for index in 0..<30 {
                 let baseX = unitNoise(index, salt: 5.6) * canvasSize.width
                 let phase = (
@@ -1177,7 +1177,7 @@ struct MallSkyBackground: View {
 
     @ViewBuilder private func thunderFlash(w: CGFloat, h: CGFloat, t: Double) -> some View {
         let pulse = thunderPulse(t)
-        Canvas { context, size in
+        Canvas(opaque: false, rendersAsynchronously: true) { context, size in
             guard pulse > 0.01 else { return }
 
             context.fill(
@@ -1332,7 +1332,7 @@ struct MallSkyBackground: View {
 
     @ViewBuilder private func fog(w: CGFloat, h: CGFloat, t: Double) -> some View {
         let strength = look.isFog ? 1.0 : 0.34
-        Canvas { context, size in
+        Canvas(opaque: false, rendersAsynchronously: true) { context, size in
             for index in 0..<11 {
                 let xSeed = unitNoise(index, salt: 4.3)
                 let ySeed = unitNoise(index, salt: 9.7)
@@ -1370,9 +1370,14 @@ struct MallSkyBackground: View {
     }
 
     @ViewBuilder private func rain(w: CGFloat, h: CGFloat, t: Double) -> some View {
-        Canvas { context, size in
+        Canvas(opaque: false, rendersAsynchronously: true) { context, size in
             let heavy = look.isThunder || look.isRain
-            let counts = heavy ? [104, 82, 44] : [54, 38, 18]
+            let counts: [Int]
+            if lightweight {
+                counts = heavy ? [36, 22, 10] : [24, 14, 8]
+            } else {
+                counts = heavy ? [72, 48, 24] : [42, 28, 14]
+            }
 
             for layer in 0..<3 {
                 for index in 0..<counts[layer] {
@@ -1423,8 +1428,8 @@ struct MallSkyBackground: View {
     }
 
     @ViewBuilder private func snow(w: CGFloat, h: CGFloat, t: Double) -> some View {
-        Canvas { context, size in
-            for index in 0..<180 {
+        Canvas(opaque: false, rendersAsynchronously: true) { context, size in
+            for index in 0..<(lightweight ? 90 : 140) {
                 let layer = index % 3
                 let xSeed = unitNoise(index, salt: 2.3)
                 let ySeed = unitNoise(index, salt: 7.1)
@@ -1530,7 +1535,7 @@ struct DDMallFloor: View {
     var body: some View {
         let L2 = look
         ZStack {
-            MallSkyBackground(look: L2)
+            MallSkyBackground(look: L2, lightweight: true)
 
             VStack(spacing: 0) {
                 Spacer().frame(height: L.safeTop + 6)

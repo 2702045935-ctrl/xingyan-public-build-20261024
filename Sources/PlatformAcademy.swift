@@ -537,7 +537,7 @@ private struct WeatherRainImpactOverlay: View {
 
     var body: some View {
         TimelineView(.animation(
-            minimumInterval: 1.0 / 12.0,
+            minimumInterval: 1.0 / 10.0,
             paused: !active || reduceMotion
         )) { timeline in
             Canvas { context, size in
@@ -545,7 +545,7 @@ private struct WeatherRainImpactOverlay: View {
                     return
                 }
                 let time = timeline.date.timeIntervalSinceReferenceDate
-                let count = heavy ? 18 : 9
+                let count = heavy ? 14 : 7
                 for index in 0..<count {
                     let indexValue = Double(index)
                     let x = unitNoise(index, salt: 12.9898 + seed * 4.17) * size.width
@@ -622,12 +622,12 @@ private struct WeatherScreenRainGlassOverlay: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 18.0,
+        TimelineView(.animation(minimumInterval: 1.0 / 12.0,
                                 paused: reduceMotion || !active)) { timeline in
             Canvas { context, size in
                 guard active, !reduceMotion else { return }
                 let time = timeline.date.timeIntervalSinceReferenceDate
-                let beadCount = heavy ? 38 : 22
+                let beadCount = heavy ? 28 : 16
 
                 for index in 0..<beadCount {
                     let x = unitNoise(index, salt: 2.7) * size.width
@@ -676,7 +676,7 @@ private struct WeatherScreenRainGlassOverlay: View {
                 }
 
                 guard !reduceMotion else { return }
-                let slideCount = heavy ? 9 : 4
+                let slideCount = heavy ? 7 : 3
                 for index in 0..<slideCount {
                     let cycle = 5.8 + unitNoise(index, salt: 27.1) * 4.2
                     let phase = (time / cycle + unitNoise(index, salt: 31.9))
