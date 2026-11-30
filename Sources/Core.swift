@@ -936,6 +936,15 @@ final class ImageStore {
     private var memoryObserver: NSObjectProtocol?
 
     private init() {
+        let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
+        let d = base?.appendingPathComponent("imgcache", isDirectory: true)
+        if let d {
+            try? FileManager.default.createDirectory(
+                at: d,
+                withIntermediateDirectories: true
+            )
+        }
+        diskDir = d
         memoryObserver = NotificationCenter.default.addObserver(
             forName: UIApplication.didReceiveMemoryWarningNotification,
             object: nil,
@@ -1104,12 +1113,6 @@ final class ImageStore {
     }
 
     private let diskDir: URL?
-    private init() {
-        let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
-        let d = base?.appendingPathComponent("imgcache", isDirectory: true)
-        if let d = d { try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true) }
-        diskDir = d
-    }
 
     func diskFile(_ key: String) -> URL? {
         guard let dir = diskDir, !key.isEmpty else { return nil }

@@ -4167,7 +4167,6 @@ struct MusicPlayingView: View {
     @ObservedObject private var sheet = MusicSheet.shared
     @ObservedObject private var copyVoice = CopyVoiceStore.shared
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
     var onExit: (() -> Void)? = nil
     var onModeChange: ((CopyMode) -> Void)? = nil
