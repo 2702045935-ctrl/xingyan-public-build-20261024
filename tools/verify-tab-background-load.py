@@ -8,6 +8,14 @@ VIDEO_TAB = (ROOT / "Sources" / "VideoTabView.swift").read_text(encoding="utf-8"
 FEED = (ROOT / "Sources" / "FeedView.swift").read_text(encoding="utf-8")
 WORLD = (ROOT / "Sources" / "StarWorldSystemView.swift").read_text(encoding="utf-8")
 CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
+JARVIS = (ROOT / "Sources" / "JarvisEyes.swift").read_text(encoding="utf-8")
+GROWTH = (ROOT / "Sources" / "Growth.swift").read_text(encoding="utf-8")
+MUSIC_PRESENCE = (
+    ROOT / "Sources" / "MusicPresenceStore.swift"
+).read_text(encoding="utf-8")
+MEMBER_CENTER = (
+    ROOT / "Sources" / "MemberCenterView.swift"
+).read_text(encoding="utf-8")
 PERFORMANCE_MODULE = (
     ROOT / "Modules" / "PerformanceModule" / "PerformanceModule.swift"
 ).read_text(encoding="utf-8")
@@ -45,6 +53,19 @@ require(
     and "if active && musicPlayer.playing" in WORLD
     and ".task(id: active)" in WORLD,
     "hidden world-tab animations and preview refreshes must stop",
+)
+require(
+    "surfaceMotionActive" in CORE
+    and MAIN.count(".environment(\\.surfaceMotionActive, tab ==") == 5
+    and ".task(id: shouldAnimate)" in JARVIS
+    and "guard !staticOnly && surfaceMotionActive" not in JARVIS
+    and "private var shouldAnimate: Bool { !staticOnly && surfaceMotionActive }" in JARVIS
+    and ".onChange(of: surfaceMotionActive)" in CORE
+    and ".onChange(of: surfaceMotionActive)" in GROWTH
+    and ".onChange(of: surfaceMotionActive)" in WORLD
+    and ".onChange(of: surfaceMotionActive)" in MUSIC_PRESENCE
+    and ".onChange(of: surfaceMotionActive)" in MEMBER_CENTER,
+    "hidden tabs must stop avatar, level and music ambient animations without unmounting",
 )
 require(
     "DecodedImageCost.bytes(" in CORE

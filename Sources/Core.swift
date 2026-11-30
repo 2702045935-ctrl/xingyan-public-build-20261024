@@ -3,6 +3,17 @@ import UIKit
 import ImageIO
 import XingyanPerformanceCore
 
+private struct SurfaceMotionActiveKey: EnvironmentKey {
+    static let defaultValue = true
+}
+
+extension EnvironmentValues {
+    var surfaceMotionActive: Bool {
+        get { self[SurfaceMotionActiveKey.self] }
+        set { self[SurfaceMotionActiveKey.self] = newValue }
+    }
+}
+
 enum MomentsPref {
     private static let key = "chris.momentsOn"
 
@@ -1692,6 +1703,7 @@ struct QQAvatarFrame: View {
     var circle: Bool = true
     var radius: CGFloat = 6
 
+    @Environment(\.surfaceMotionActive) private var surfaceMotionActive
     @State private var breathe = false
     @State private var sweep = false
     @State private var floaty = false
@@ -1705,6 +1717,7 @@ struct QQAvatarFrame: View {
     }
 
     private var motionOn: Bool { size >= 52 }
+    private var animationsOn: Bool { motionOn && surfaceMotionActive }
 
     private var band: CGFloat {
         switch tier {
@@ -1785,7 +1798,7 @@ struct QQAvatarFrame: View {
                     .allowsHitTesting(false)
             }
 
-            if tier >= 2, motionOn {
+            if tier >= 2, animationsOn {
                 SunBurstShape(rays: tier >= 3 ? 14 : 12)
                     .fill(Color.white.opacity(0.85))
                     .frame(width: size * 1.16, height: size * 1.16)
@@ -1834,7 +1847,7 @@ struct QQAvatarFrame: View {
                     .allowsHitTesting(false)
             }
 
-            if tier >= 2, motionOn {
+            if tier >= 2, animationsOn {
                 TwinkleStar(side: max(5, size * 0.16), color: glowColor, duration: 0.80)
                     .offset(x: -size * 0.44, y: -size * 0.20)
                 TwinkleStar(side: max(4, size * 0.12), color: glowColor, duration: 1.10)
@@ -1846,26 +1859,38 @@ struct QQAvatarFrame: View {
 
         .frame(width: size, height: size)
         .onAppear {
-            guard tier >= 1 else { return }
-
-            guard motionOn else { return }
-
-            withAnimation(.linear(duration: 3.6).repeatForever(autoreverses: false)) { sweep = true }
-            if tier >= 2 {
-
-                withAnimation(.linear(duration: 24).repeatForever(autoreverses: false)) { rays = true }
-            }
-            if tier >= 2 {
-
-                withAnimation(.easeInOut(duration: 2.6).repeatForever(autoreverses: true)) { breathe = true }
-            }
-            if tier >= 1 {
-
-                withAnimation(.easeInOut(duration: 1.9).repeatForever(autoreverses: true)) { floaty = true }
-            }
+            updateMotion(animationsOn)
+        }
+        .onChange(of: animationsOn) { active in
+            updateMotion(active)
         }
     }
 
+    private func updateMotion(_ active: Bool) {
+        guard active, tier >= 1 else {
+            withAnimation(.easeOut(duration: 0.18)) {
+                sweep = false
+                rays = false
+                breathe = false
+                floaty = false
+            }
+            return
+        }
+        withAnimation(.linear(duration: 3.6).repeatForever(autoreverses: false)) {
+            sweep = true
+        }
+        if tier >= 2 {
+            withAnimation(.linear(duration: 24).repeatForever(autoreverses: false)) {
+                rays = true
+            }
+            withAnimation(.easeInOut(duration: 2.6).repeatForever(autoreverses: true)) {
+                breathe = true
+            }
+        }
+        withAnimation(.easeInOut(duration: 1.9).repeatForever(autoreverses: true)) {
+            floaty = true
+        }
+    }
 }
 
 struct TwinkleStar: View {
@@ -1873,6 +1898,7 @@ struct TwinkleStar: View {
     var color: Color
     var duration: Double
 
+    @Environment(\.surfaceMotionActive) private var surfaceMotionActive
     @State private var on = false
 
     var body: some View {
@@ -1884,7 +1910,17 @@ struct TwinkleStar: View {
             .scaleEffect(on ? 1 : 0.5)
             .allowsHitTesting(false)
             .onAppear {
+                guard surfaceMotionActive else { return }
                 withAnimation(.easeInOut(duration: duration).repeatForever(autoreverses: true)) { on = true }
+            }
+            .onChange(of: surfaceMotionActive) { active in
+                if active {
+                    withAnimation(.easeInOut(duration: duration).repeatForever(autoreverses: true)) {
+                        on = true
+                    }
+                } else {
+                    withAnimation(.easeOut(duration: 0.16)) { on = false }
+                }
             }
     }
 }
@@ -1976,6 +2012,7 @@ struct CrownShape: Shape {
 
 struct CrownBadge: View {
     var size: CGFloat
+    @Environment(\.surfaceMotionActive) private var surfaceMotionActive
     @State private var glint = false
     @State private var floaty = false
     @State private var tilt = false
@@ -2047,9 +2084,23 @@ struct CrownBadge: View {
         .rotation3DEffect(.degrees(tilt ? 9 : -7), axis: (x: 0.15, y: 1, z: 0), perspective: 0.55)
         .offset(y: floaty ? -1.2 : 0.6)
         .onAppear {
+            guard surfaceMotionActive else { return }
             withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { glint = true }
             withAnimation(.easeInOut(duration: 2.0).repeatForever(autoreverses: true)) { floaty = true }
             withAnimation(.easeInOut(duration: 3.4).repeatForever(autoreverses: true)) { tilt = true }
+        }
+        .onChange(of: surfaceMotionActive) { active in
+            if active {
+                withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { glint = true }
+                withAnimation(.easeInOut(duration: 2.0).repeatForever(autoreverses: true)) { floaty = true }
+                withAnimation(.easeInOut(duration: 3.4).repeatForever(autoreverses: true)) { tilt = true }
+            } else {
+                withAnimation(.easeOut(duration: 0.16)) {
+                    glint = false
+                    floaty = false
+                    tilt = false
+                }
+            }
         }
     }
 }
@@ -2125,6 +2176,7 @@ struct Glyph3D: View {
 
 struct MoonBadge: View {
     var size: CGFloat
+    @Environment(\.surfaceMotionActive) private var surfaceMotionActive
     @State private var glow = false
 
     var body: some View {
@@ -2155,7 +2207,17 @@ struct MoonBadge: View {
         .frame(width: size, height: size)
         .shadow(color: Color(hex: 0xBBD4FF).opacity(glow ? 0.7 : 0.28), radius: size * 0.30)
         .onAppear {
+            guard surfaceMotionActive else { return }
             withAnimation(.easeInOut(duration: 2.4).repeatForever(autoreverses: true)) { glow = true }
+        }
+        .onChange(of: surfaceMotionActive) { active in
+            if active {
+                withAnimation(.easeInOut(duration: 2.4).repeatForever(autoreverses: true)) {
+                    glow = true
+                }
+            } else {
+                withAnimation(.easeOut(duration: 0.16)) { glow = false }
+            }
         }
     }
 }

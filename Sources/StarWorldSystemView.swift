@@ -57,6 +57,7 @@ private struct StarWorldRouteIcon: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.surfaceMotionActive) private var surfaceMotionActive
     @State private var diskRotation = 0.0
 
     private var shape: AnyShape {
@@ -109,6 +110,7 @@ private struct StarWorldRouteIcon: View {
                     .rotationEffect(.degrees(diskRotation))
                     .onAppear { updateDiskMotion() }
                     .onChange(of: spinning) { _ in updateDiskMotion() }
+                    .onChange(of: surfaceMotionActive) { _ in updateDiskMotion() }
             }
 
             if circular {
@@ -167,7 +169,7 @@ private struct StarWorldRouteIcon: View {
             diskRotation = 0
             return
         }
-        if spinning && !reduceMotion {
+        if spinning && surfaceMotionActive && !reduceMotion {
             diskRotation = 0
             withAnimation(
                 .linear(duration: 9)

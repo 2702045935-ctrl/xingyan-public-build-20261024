@@ -419,6 +419,7 @@ private struct WeatherMotionIcon: View {
     var halo: CGFloat = 30
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.surfaceMotionActive) private var surfaceMotionActive
     @State private var active = false
 
     var body: some View {
@@ -439,9 +440,18 @@ private struct WeatherMotionIcon: View {
         .frame(width: max(halo, size + 10), height: max(halo, size + 10))
         .accessibilityHidden(true)
         .onAppear {
-            guard !reduceMotion else { return }
+            guard !reduceMotion, surfaceMotionActive else { return }
             withAnimation(.easeInOut(duration: 2.8).repeatForever(autoreverses: true)) {
                 active = true
+            }
+        }
+        .onChange(of: surfaceMotionActive) { value in
+            if value, !reduceMotion {
+                withAnimation(.easeInOut(duration: 2.8).repeatForever(autoreverses: true)) {
+                    active = true
+                }
+            } else {
+                withAnimation(.easeOut(duration: 0.16)) { active = false }
             }
         }
     }
@@ -470,6 +480,7 @@ private struct WeatherAnimatedBackdrop: View {
     let tint: Color
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.surfaceMotionActive) private var surfaceMotionActive
     @State private var drifting = false
 
     var body: some View {
@@ -500,9 +511,18 @@ private struct WeatherAnimatedBackdrop: View {
         }
         .ignoresSafeArea()
         .onAppear {
-            guard !reduceMotion else { return }
+            guard !reduceMotion, surfaceMotionActive else { return }
             withAnimation(.easeInOut(duration: 6.4).repeatForever(autoreverses: true)) {
                 drifting = true
+            }
+        }
+        .onChange(of: surfaceMotionActive) { value in
+            if value, !reduceMotion {
+                withAnimation(.easeInOut(duration: 6.4).repeatForever(autoreverses: true)) {
+                    drifting = true
+                }
+            } else {
+                withAnimation(.easeOut(duration: 0.16)) { drifting = false }
             }
         }
     }

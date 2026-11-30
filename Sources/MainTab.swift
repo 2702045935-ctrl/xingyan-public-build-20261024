@@ -60,6 +60,7 @@ struct MainTabView: View {
                 .accessibilityHidden(tab != 0)
                 .zIndex(tab == 0 ? 1 : 0)
                 .statusBarHidden(false)
+                .environment(\.surfaceMotionActive, tab == 0)
 
                 Group {
                     if mountedTabs.contains(1) {
@@ -73,6 +74,7 @@ struct MainTabView: View {
                 .accessibilityHidden(tab != 1)
                 .zIndex(tab == 1 ? 1 : 0)
                 .statusBarHidden(false)
+                .environment(\.surfaceMotionActive, tab == 1)
 
                 Group {
                     if mountedTabs.contains(2) {
@@ -86,6 +88,7 @@ struct MainTabView: View {
                 .accessibilityHidden(tab != 2)
                 .zIndex(tab == 2 ? 1 : 0)
                 .statusBarHidden(false)
+                .environment(\.surfaceMotionActive, tab == 2)
 
                 Group {
                     if mountedTabs.contains(3) {
@@ -99,6 +102,7 @@ struct MainTabView: View {
                 .accessibilityHidden(tab != 3)
                 .zIndex(tab == 3 ? 1 : 0)
                 .statusBarHidden(false)
+                .environment(\.surfaceMotionActive, tab == 3)
 
                 Group {
                     if mountedTabs.contains(4) { MeView() } else { Color.clear }
@@ -108,6 +112,7 @@ struct MainTabView: View {
                 .accessibilityHidden(tab != 4)
                 .zIndex(tab == 4 ? 1 : 0)
                 .statusBarHidden(false)
+                .environment(\.surfaceMotionActive, tab == 4)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(C.pageBg.ignoresSafeArea())

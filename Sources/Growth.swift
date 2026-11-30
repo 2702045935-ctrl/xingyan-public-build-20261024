@@ -222,6 +222,7 @@ struct QQGlyph: View {
     private var shines: Bool { kind == .sun || kind == .crown }
     private var glowColor: Color { kind == .sun ? Color(hex: 0xFFB01F) : Color(hex: 0xF2C64B) }
 
+    @Environment(\.surfaceMotionActive) private var surfaceMotionActive
     @State private var pulse = false
     @State private var spin = false
     @State private var glint = false
@@ -278,11 +279,19 @@ struct QQGlyph: View {
         }
         .frame(width: size, height: size)
         .shadow(color: Color.black.opacity(0.18), radius: size * 0.12, y: size * 0.06)
-        .onAppear { startShine() }
+        .onAppear { updateShine(surfaceMotionActive) }
+        .onChange(of: surfaceMotionActive) { updateShine($0) }
     }
 
-    private func startShine() {
-        guard shines else { return }
+    private func updateShine(_ active: Bool) {
+        guard shines, active else {
+            withAnimation(.easeOut(duration: 0.16)) {
+                pulse = false
+                spin = false
+                glint = false
+            }
+            return
+        }
         withAnimation(.easeInOut(duration: 1.5).repeatForever(autoreverses: true)) { pulse = true }
         if kind == .sun {
             withAnimation(.linear(duration: 24).repeatForever(autoreverses: false)) { spin = true }

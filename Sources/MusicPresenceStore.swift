@@ -72,7 +72,12 @@ struct MusicListeningRing: View {
     var size: CGFloat
     var active: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.surfaceMotionActive) private var surfaceMotionActive
     @State private var rotating = false
+
+    private var shouldRotate: Bool {
+        active && surfaceMotionActive && !reduceMotion
+    }
 
     var body: some View {
         ZStack {
@@ -109,18 +114,16 @@ struct MusicListeningRing: View {
         .opacity(active ? 1 : 0)
         .allowsHitTesting(false)
         .onAppear {
-            guard !reduceMotion else { return }
-            rotating = true
+            rotating = shouldRotate
         }
         .onChange(of: active) { value in
-            guard !reduceMotion else {
-                rotating = false
-                return
-            }
-            rotating = value
+            rotating = value && surfaceMotionActive && !reduceMotion
+        }
+        .onChange(of: surfaceMotionActive) { value in
+            rotating = active && value && !reduceMotion
         }
         .animation(
-            active && !reduceMotion
+            shouldRotate
                 ? .linear(duration: 3.2).repeatForever(autoreverses: false)
                 : .easeOut(duration: 0.18),
             value: rotating

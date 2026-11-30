@@ -4,6 +4,7 @@ import UIKit
 struct MemberCenterView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.surfaceMotionActive) private var surfaceMotionActive
     @ObservedObject private var store = MemberStore.shared
     @ObservedObject private var growth = GrowthStore.shared
 
@@ -68,9 +69,30 @@ struct MemberCenterView: View {
             await store.refresh()
             if tierId.isEmpty { tierId = store.me?.tier ?? store.tiers.first?.id ?? "" }
 
-            withAnimation(.linear(duration: 1.5).delay(1.2).repeatForever(autoreverses: false)) { shine = true }
-            withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) { glow = true }
+            if surfaceMotionActive {
+                withAnimation(.linear(duration: 1.5).delay(1.2).repeatForever(autoreverses: false)) {
+                    shine = true
+                }
+                withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) {
+                    glow = true
+                }
+            }
             withAnimation(.easeOut(duration: 0.4)) { appear = true }
+        }
+        .onChange(of: surfaceMotionActive) { active in
+            if active {
+                withAnimation(.linear(duration: 1.5).delay(1.2).repeatForever(autoreverses: false)) {
+                    shine = true
+                }
+                withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) {
+                    glow = true
+                }
+            } else {
+                withAnimation(.easeOut(duration: 0.16)) {
+                    shine = false
+                    glow = false
+                }
+            }
         }
         .sheet(isPresented: $showPay) {
             MemberPaySheet(amount: price,

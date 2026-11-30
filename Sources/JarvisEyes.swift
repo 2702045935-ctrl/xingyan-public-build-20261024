@@ -8,6 +8,7 @@ struct JarvisEyesAvatar: View {
     var staticOnly: Bool = false
 
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.surfaceMotionActive) private var surfaceMotionActive
 
     private var eyeTint: Color {
         if let t = tint { return t }
@@ -31,6 +32,7 @@ struct JarvisEyesAvatar: View {
 
     private var eyeW: CGFloat { size * 0.20 }
     private var eyeH: CGFloat { size * 0.30 }
+    private var shouldAnimate: Bool { !staticOnly && surfaceMotionActive }
 
     var body: some View {
         ZStack {
@@ -44,8 +46,18 @@ struct JarvisEyesAvatar: View {
         .frame(width: size, height: size)
         .scaleEffect(1 + breathe * 0.05)
         .offset(y: nod * size * 0.03)
-        .task {
-            if staticOnly { return }
+        .task(id: shouldAnimate) {
+            guard shouldAnimate else {
+                alive = false
+                withAnimation(.easeOut(duration: 0.18)) {
+                    blink = 0
+                    breathe = 0
+                    nod = 0
+                    lookX = 0
+                    lookY = 0.15
+                }
+                return
+            }
             await runLoops()
         }
     }
@@ -73,9 +85,10 @@ struct JarvisEyesAvatar: View {
     }
 
     private func runLoops() async {
-        if staticOnly { return }
+        guard shouldAnimate else { return }
         guard !alive else { return }
         alive = true
+        defer { alive = false }
 
         withAnimation(.easeInOut(duration: 2.1).repeatForever(autoreverses: true)) { breathe = 1 }
         withAnimation(.easeInOut(duration: 2.9).repeatForever(autoreverses: true)) { nod = 1 }
