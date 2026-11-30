@@ -1193,11 +1193,6 @@ struct ChatsView: View {
             ? C.pageBg
             : Color(uiColor: .systemGroupedBackground)
     }
-    private var chatsTopFill: Color {
-        chatsIsDark
-            ? Color(uiColor: .secondarySystemBackground)
-            : Color(uiColor: .systemGroupedBackground)
-    }
     private var chatsRowFill: Color {
         chatsIsDark
             ? C.chatRowBg
@@ -1564,7 +1559,7 @@ struct ChatsView: View {
         .padding(.top, 7)
         .padding(.bottom, 5)
         .frame(height: chatFilterH)
-        .background(chatsTopFill.ignoresSafeArea(edges: .horizontal))
+        .background(chatsPageFill.ignoresSafeArea(edges: .horizontal))
         .zIndex(2)
     }
 
@@ -3071,7 +3066,7 @@ struct ChatsView: View {
                                         .contentShape(Rectangle())
                                 }
                                 NativeTopGlassMask(active: chatTopScrolled > 0,
-                                                   base: chatsTopFill)
+                                                   base: chatsPageFill)
                             }
                         }
                         .opacity(navFadeForFloor)
