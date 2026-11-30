@@ -90,7 +90,8 @@ where Item.ID: Hashable {
         table.separatorStyle = .none
         table.rowHeight = NativeChatRowMetrics.rowHeight
         table.estimatedRowHeight = 0
-        table.alwaysBounceVertical = false
+        table.alwaysBounceVertical = true
+        table.bounces = true
         table.alwaysBounceHorizontal = false
         table.showsVerticalScrollIndicator = false
         table.contentInsetAdjustmentBehavior = .never
@@ -697,23 +698,6 @@ where Item.ID: Hashable {
             endRequestInFlight = false
             startRequestInFlight = false
             flushPendingItems()
-        }
-
-        private func updateBouncePolicy(for scrollView: UIScrollView) {
-            let scrollRange = max(
-                0,
-                scrollView.contentSize.height
-                    + scrollView.adjustedContentInset.top
-                    + scrollView.adjustedContentInset.bottom
-                    - scrollView.bounds.height
-            )
-            let hasFullSecondScreen = scrollRange >= scrollView.bounds.height
-            if scrollView.alwaysBounceVertical != hasFullSecondScreen {
-                scrollView.alwaysBounceVertical = hasFullSecondScreen
-            }
-            if scrollView.bounces != hasFullSecondScreen {
-                scrollView.bounces = hasFullSecondScreen
-            }
         }
 
         func tableView(_ tableView: UITableView,
