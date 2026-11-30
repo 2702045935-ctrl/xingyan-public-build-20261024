@@ -350,10 +350,23 @@ private struct AccountSidebarPanel: View {
                         .font(pf(17, .semibold))
                         .foregroundStyle(primaryInk)
                         .lineLimit(1)
-                    Text(accountLine)
-                        .font(pf(12.5))
+                    if let username = app.me?.username, !username.isEmpty {
+                        HStack(spacing: 4) {
+                            Text(Tr("星言号"))
+                                .font(pf(12.5))
+                            Text(username)
+                                .font(pfStyled(size: 12.5, weight: .medium,
+                                               design: .monospaced))
+                                .tracking(0.42)
+                        }
                         .foregroundStyle(tertiaryInk)
                         .lineLimit(1)
+                    } else {
+                        Text(accountLine)
+                            .font(pf(12.5))
+                            .foregroundStyle(tertiaryInk)
+                            .lineLimit(1)
+                    }
                     HStack(spacing: 5) {
                         Circle()
                             .fill(app.offline ? tertiaryInk : accent)

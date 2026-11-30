@@ -411,7 +411,10 @@ struct AccountSecurityView: View {
 
             if !value.isEmpty {
                 Text(value)
-                    .font(pf(13.5))
+                    .font(title == Tr("账号")
+                          ? pfStyled(size: 13.5, weight: .medium, design: .monospaced)
+                          : pf(13.5))
+                    .tracking(title == Tr("账号") ? 0.42 : 0)
                     .foregroundColor(C.subLabel)
                     .lineLimit(1)
             }
