@@ -4709,7 +4709,7 @@ struct MusicPlayingView: View {
 
     private func artworkSize(in size: CGSize) -> CGFloat {
         if size.width > size.height {
-            return min(size.height - 44, size.width * 0.38)
+            return min(size.height - 24, size.width * 0.46)
         }
         return portraitArtworkSide
     }
@@ -5583,8 +5583,9 @@ struct MusicPlayingView: View {
 
     private func landscapePlayer(size: CGSize) -> some View {
         let side = artworkSize(in: size)
-        return HStack(spacing: max(20, min(38, size.width * 0.035))) {
+        return HStack(spacing: max(14, min(30, size.width * 0.025))) {
             artworkPanel(side: side)
+                .frame(maxHeight: .infinity)
                 .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .simultaneousGesture(songSwitchGesture)
                 .simultaneousGesture(exitSwipeGesture)
@@ -5605,9 +5606,10 @@ struct MusicPlayingView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .padding(.horizontal, max(20, size.width * 0.04))
-        .padding(.top, 2)
-        .padding(.bottom, max(10, L.safeBottom))
+        .padding(.leading, max(6, size.width * 0.008))
+        .padding(.trailing, max(14, size.width * 0.018))
+        .padding(.top, 0)
+        .padding(.bottom, max(6, L.safeBottom))
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityAction(named: Text(Tr("上一首"))) {
             MusicPlayer.shared.prev()

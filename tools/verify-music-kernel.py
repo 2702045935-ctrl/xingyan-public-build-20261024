@@ -109,6 +109,8 @@ require(
     and "rotation3DEffect(.degrees(flipped ? 0 : 90)" in PLAYER
     and "let cardWidth = max(280, min(380, size.width - 40))" in PLAYER
     and "let cardHeight = min(380, max(320, L.height * 0.398))" in PLAYER
+    and "return min(size.height - 24, size.width * 0.46)" in PLAYER
+    and ".padding(.leading, max(6, size.width * 0.008))" in PLAYER
     and "ZStack(alignment: .bottomTrailing)" in PLAYER
     and "MusicPresenceSeal(" in PLAYER
     and "lyricsViewport" in portrait
