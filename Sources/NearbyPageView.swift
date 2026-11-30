@@ -1032,11 +1032,15 @@ struct NearbyPageView: View {
                         : tip
                 )
             } else {
-                LazyVStack(spacing: 10) {
+                LazyVGrid(
+                    columns: [GridItem(.adaptive(minimum: 104), spacing: 12)],
+                    spacing: 14
+                ) {
                     ForEach(people) { person in
-                        modernNearbyRow(person)
+                        nearbyBubble(person)
                     }
                 }
+                .padding(.vertical, 8)
             }
 
             if !people.isEmpty {
@@ -1049,75 +1053,74 @@ struct NearbyPageView: View {
         }
     }
 
-    private func modernNearbyRow(_ person: NearbyPerson) -> some View {
-        HStack(spacing: 12) {
-            Button {
-                selected = person
-            } label: {
-                HStack(spacing: 12) {
-                    ZStack(alignment: .bottomTrailing) {
-                        Avatar(path: person.avatar ?? "", size: 50, radius: 25, circle: true)
-                        Circle()
-                            .fill(person.online == true ? C.green : C.subLabel.opacity(0.45))
-                            .frame(width: 12, height: 12)
-                            .overlay(Circle().stroke(C.cardBg, lineWidth: 2))
-                    }
+    private func nearbyBubble(_ person: NearbyPerson) -> some View {
+        let diameter = nearbyBubbleSize(person)
+        return Button {
+            selected = person
+        } label: {
+            VStack(spacing: 7) {
+                ZStack(alignment: .bottomTrailing) {
+                    Circle()
+                        .fill(
+                            RadialGradient(
+                                colors: [
+                                    C.green.opacity(person.online == true ? 0.28 : 0.12),
+                                    C.cardBg
+                                ],
+                                center: .topLeading,
+                                startRadius: 2,
+                                endRadius: diameter * 0.72
+                            )
+                        )
+                        .frame(width: diameter, height: diameter)
+                        .overlay {
+                            Circle()
+                                .stroke(
+                                    LinearGradient(
+                                        colors: [
+                                            Color.white.opacity(0.46),
+                                            C.green.opacity(0.20),
+                                            Color.white.opacity(0.06)
+                                        ],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    ),
+                                    lineWidth: 0.9
+                                )
+                        }
+                        .shadow(color: C.green.opacity(person.online == true ? 0.14 : 0.04),
+                                radius: 10, y: 4)
 
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack(spacing: 6) {
-                            Text(person.name)
-                                .font(pf(16, .semibold))
-                                .foregroundColor(C.label)
-                                .lineLimit(1)
-                            if person.isFemale {
-                                Text(Tr("女生"))
-                                    .font(pf(9.5, .semibold))
-                                    .foregroundColor(Color(hex: 0xD66A86))
-                                    .padding(.horizontal, 6)
-                                    .frame(height: 18)
-                                    .background(Color(hex: 0xD66A86).opacity(0.10), in: Capsule())
-                            }
-                        }
-                        HStack(spacing: 5) {
-                            Text(person.distanceText)
-                            Text("·")
-                            Text(nearbySeenText(person))
-                        }
-                        .font(pf(12))
-                        .foregroundColor(C.subLabel)
-                        .lineLimit(1)
+                    Avatar(path: person.avatar ?? "",
+                           size: diameter - 12,
+                           radius: (diameter - 12) / 2,
+                           circle: true)
+                        .padding(6)
 
-                        if !signature(person).isEmpty {
-                            Text(signature(person))
-                                .font(pf(12.5))
-                                .foregroundColor(C.subLabel)
-                                .lineLimit(1)
-                        }
-                    }
-                    Spacer(minLength: 0)
+                    Circle()
+                        .fill(person.online == true ? C.green : C.subLabel.opacity(0.42))
+                        .frame(width: 11, height: 11)
+                        .overlay(Circle().stroke(C.cardBg, lineWidth: 2))
+                        .padding(7)
                 }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
+                .frame(width: diameter, height: diameter)
 
-            Button { helloFor = person } label: {
-                Image(systemName: person.friend == true ? "bubble.left.fill" : "hand.wave.fill")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(C.green)
-                    .frame(width: 38, height: 38)
-                    .background(C.green.opacity(0.10), in: Circle())
+                Text(person.name)
+                    .font(pf(12.5, .semibold))
+                    .foregroundColor(C.label)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.78)
+                    .frame(maxWidth: 106)
+
+                Text(person.distanceText.isEmpty ? nearbySeenText(person) : person.distanceText)
+                    .font(pf(10.5, .medium))
+                    .foregroundColor(C.subLabel)
+                    .lineLimit(1)
             }
-            .buttonStyle(.plain)
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
         }
-        .padding(13)
-        .background {
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .fill(C.cardBg)
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .stroke(C.hairline.opacity(0.75), lineWidth: 0.6)
-        }
+        .buttonStyle(.plain)
         .contextMenu {
             Button { selected = person } label: {
                 Label(Tr("查看资料"), systemImage: "person.crop.circle")
@@ -1126,6 +1129,12 @@ struct NearbyPageView: View {
                 Label(Tr("打招呼"), systemImage: "hand.wave")
             }
         }
+    }
+
+    private func nearbyBubbleSize(_ person: NearbyPerson) -> CGFloat {
+        let km = max(0, person.km ?? maxKm)
+        let normalized = min(1, km / max(0.1, maxKm))
+        return CGFloat(104 - normalized * 24)
     }
 
     private func nearbyEmptyCard(icon: String, title: String, detail: String) -> some View {

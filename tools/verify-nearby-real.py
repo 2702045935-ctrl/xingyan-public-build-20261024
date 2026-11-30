@@ -39,7 +39,9 @@ require(
     "private var nearbySessionCard" in VIEW
     and "private var nearbyFilterStrip" in VIEW
     and "private var nearbyPeopleSection" in VIEW
-    and "private func modernNearbyRow" in VIEW
+    and "private func nearbyBubble" in VIEW
+    and "LazyVGrid(" in VIEW
+    and "nearbyBubbleSize(person)" in VIEW
     and "struct NearbyPersonDetailSheet" in VIEW
     and "presentationDetents([.height(500), .large])" in VIEW,
     "the page must provide a production map/list/profile experience rather than the legacy radar demo",
