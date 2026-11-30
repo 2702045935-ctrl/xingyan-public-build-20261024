@@ -1346,15 +1346,20 @@ struct ContactCardView: View {
                     }
                     VStack(alignment: .leading, spacing: 3) {
                         Text(displayName)
-                            .font(pf(15.5, .medium))
+                            .font(pf(16.5, .semibold))
                             .foregroundColor(C.label)
                             .lineLimit(1)
-                        Text(Tr("星言号") + "：" + (u.username ?? "-"))
-                            .font(pf(12))
-                            .foregroundColor(C.subLabel)
-                            .lineLimit(1)
-
-                            .copyOnLongPress(u.username ?? "") { app.show($0) }
+                        HStack(spacing: 4) {
+                            Text(Tr("星言号"))
+                                .font(pf(11.5))
+                            Text(u.username ?? "-")
+                                .font(pfStyled(size: 11.5, weight: .medium,
+                                               design: .monospaced))
+                                .tracking(0.40)
+                        }
+                        .foregroundColor(C.subLabel.opacity(0.86))
+                        .lineLimit(1)
+                        .copyOnLongPress(u.username ?? "") { app.show($0) }
                     }
                     Spacer(minLength: 0)
                 }

@@ -228,8 +228,9 @@ struct ContactCardWechat: View {
                         .font(pf(11.5, .medium))
                         .foregroundColor(gray)
                     Text(wxId)
-                        .font(pfStyled(size: 12.5, weight: .medium, design: .monospaced))
-                        .foregroundColor(ink.opacity(0.78))
+                        .font(pfStyled(size: 11.5, weight: .medium, design: .monospaced))
+                        .tracking(0.42)
+                        .foregroundColor(gray)
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
                         .copyOnLongPress(wxId) { msg in

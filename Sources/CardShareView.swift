@@ -201,9 +201,9 @@ struct CardShareView: View {
                                 .font(pf(10.5))
                                 .foregroundColor(C.subLabel)
                             Text(decode(user.username ?? "—"))
-                                .font(pfStyled(size: 11, weight: .medium, design: .monospaced))
+                                .font(pfStyled(size: 10.5, weight: .medium, design: .monospaced))
                                 .tracking(0.42)
-                                .foregroundColor(C.label.opacity(0.76))
+                                .foregroundColor(C.subLabel.opacity(0.82))
                                 .lineLimit(1)
                         }
                     }

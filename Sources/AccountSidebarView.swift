@@ -347,7 +347,7 @@ private struct AccountSidebarPanel: View {
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(app.me?.name ?? Tr("星言用户"))
-                        .font(pf(17, .semibold))
+                        .font(pf(17.5, .semibold))
                         .foregroundStyle(primaryInk)
                         .lineLimit(1)
                     if let username = app.me?.username, !username.isEmpty {
@@ -355,7 +355,7 @@ private struct AccountSidebarPanel: View {
                             Text(Tr("星言号"))
                                 .font(pf(12.5))
                             Text(username)
-                                .font(pfStyled(size: 12.5, weight: .medium,
+                                .font(pfStyled(size: 11.5, weight: .medium,
                                                design: .monospaced))
                                 .tracking(0.42)
                         }
