@@ -56,13 +56,13 @@ require(
 )
 require(
     "@State private var initialLoading = false" in CONTACTS
-    and "initialLoading = app.contacts.isEmpty" in CONTACTS
-    and "initialLoading = false" in CONTACTS
+    and "_initialLoading = State(initialValue: true)" in CONTACTS
+    and "directory = snapshot\n            initialLoading = false" in CONTACTS
     and "PrefetchWaitingIndicator(\n"
     "                                        waiting: true,\n"
     "                                        label: Tr(\"正在加载联系人…\")\n"
     "                                    )" in CONTACTS,
-    "contacts must show a native waiter only for a first load with no cache",
+    "contacts must show a native waiter until the off-main directory is ready",
 )
 require(
     "python3 tools/verify-prefetch-waiting.py" in WORKFLOW,
