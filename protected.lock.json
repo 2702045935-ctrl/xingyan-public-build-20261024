@@ -38,13 +38,13 @@
     },
     {
       "path": "Sources/ChatThemes.swift",
-      "size": 22786,
-      "sha256": "7f20d5f80414d158ac20a2f3d52986c25f6f4f796e5b0ebfefc853850ed993b5"
+      "size": 22795,
+      "sha256": "0702130eb054244c991fbe65251c11a0f51f8ed88e96746763f2f69a28533dd1"
     },
     {
       "path": "Sources/ChatWallpaperEffect.swift",
       "size": 39502,
-      "sha256": "3da7497748554e4960f53f640c35267e2bedabce6f5010209502f3f8bbfe3e68"
+      "sha256": "6558deae780192930b37b64a2f467b4805303573445e98da2f2d53196a44d292"
     },
     {
       "path": "Sources/ChatsView.swift",

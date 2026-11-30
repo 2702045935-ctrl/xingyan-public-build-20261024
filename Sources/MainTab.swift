@@ -707,6 +707,21 @@ private struct XingyanWorldBadge: View {
     }
 }
 
+private struct SystemTabDotBadge: View {
+    var body: some View {
+        Circle()
+            .fill(Color(uiColor: .systemRed))
+            .frame(width: 9, height: 9)
+            .overlay {
+                Circle()
+                    .stroke(C.tabBg, lineWidth: 1.5)
+                    .padding(-1.5)
+            }
+            .offset(x: 5, y: -3)
+            .accessibilityHidden(true)
+    }
+}
+
 struct TabBar: View {
     @ObservedObject private var lang = LangStore.shared
     @EnvironmentObject var app: AppState
@@ -935,15 +950,15 @@ struct TabBar: View {
                             }
 
                             if i == 2 && momentsDot {
-                                XingyanWorldBadge()
+                                SystemTabDotBadge()
                             }
 
                             if i == 1 && contactsDot {
-                                XingyanTabDotBadge()
+                                SystemTabDotBadge()
                             }
 
                             if i == 3 && meDot {
-                                XingyanTabDotBadge()
+                                SystemTabDotBadge()
                             }
                         }
                         .frame(width: L.tabIconBox + 10, height: L.tabIconBox + 3)

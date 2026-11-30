@@ -166,8 +166,8 @@ struct ChatThemeBackdrop: View {
         ZStack {
             LinearGradient(
                 colors: dark
-                    ? [Color(hex: 0x050B09), Color(hex: 0x0A1113), Color(hex: 0x0D1411)]
-                    : [Color(hex: 0xF7F3EC), Color(hex: 0xEFEBE3), Color(hex: 0xE8E4DA)],
+                    ? [Color(hex: 0x000000), Color(hex: 0x050706), Color(hex: 0x080A09)]
+                    : [Color(hex: 0xFFFFFF), Color(hex: 0xF8F9F8), Color(hex: 0xF0F2F1)],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )

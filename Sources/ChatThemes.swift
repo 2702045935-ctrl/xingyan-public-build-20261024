@@ -20,7 +20,7 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .whatsapp: return Tr("WhatsApp")
+        case .whatsapp: return Tr("黑白")
         case .aurora: return Tr("极光")
         case .porcelain: return Tr("瓷釉")
         case .olive: return Tr("橄榄墨")
@@ -39,7 +39,7 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
 
     var subtitle: String {
         switch self {
-        case .whatsapp: return Tr("经典绿色收发气泡")
+        case .whatsapp: return Tr("原生黑白画布与绿色收发层级")
         case .aurora: return Tr("青绿流光与深空紫，浅深都有玻璃层次")
         case .porcelain: return Tr("冷白瓷面与石墨气泡，克制的系统级层次")
         case .olive: return Tr("低饱和橄榄与象牙纸感，深浅都安静")
@@ -115,7 +115,7 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
 
     var canvas: Color {
         switch self {
-        case .whatsapp: return Color.dyn(0xEFEAE2, 0x0B141A)
+        case .whatsapp: return Color.dyn(0xFFFFFF, 0x000000)
         case .aurora: return Color.dyn(0xF1F8F7, 0x04090A)
         case .porcelain: return Color.dyn(0xF1F3F4, 0x090A0B)
         case .olive: return Color.dyn(0xF4F3EC, 0x090A07)
@@ -153,7 +153,7 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
 
     var previewBackground: Color {
         switch self {
-        case .whatsapp: return Color(hex: 0xEFEAE2)
+        case .whatsapp: return Color(hex: 0xFFFFFF)
         case .aurora: return Color(hex: 0xEAF5F3)
         case .porcelain: return Color(hex: 0xF2F4F5)
         case .olive: return Color(hex: 0xF1F0E7)
@@ -301,7 +301,7 @@ struct ChatThemePickerView: View {
                     }
                     .buttonStyle(.plain)
                     .disabled(selected == .whatsapp)
-                    .accessibilityHint(Tr("恢复 WhatsApp 经典主题"))
+                    .accessibilityHint(Tr("恢复默认黑白主题"))
                 }
             }
             .listStyle(.insetGrouped)
