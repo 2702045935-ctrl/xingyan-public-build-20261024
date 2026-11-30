@@ -18,7 +18,7 @@ enum ContactStressFixture {
         return User(
             id: "stress-contact-\(index)",
             nickname: display,
-            avatar: ""
+            avatar: StressAvatarFixture.path(index)
         )
     }
 }

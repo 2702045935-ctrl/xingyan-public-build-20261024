@@ -1355,7 +1355,10 @@ struct RemoteImage: View {
         let data: Data
         if path.hasPrefix("data:") {
             guard let comma = path.firstIndex(of: ","),
-                  let d = Data(base64Encoded: String(path[path.index(after: comma)...]),
+                  let payload = String(path[path.index(after: comma)...])
+                    .split(separator: "#", maxSplits: 1,
+                           omittingEmptySubsequences: false).first,
+                  let d = Data(base64Encoded: String(payload),
                                options: .ignoreUnknownCharacters) else { return }
             data = d
         } else {

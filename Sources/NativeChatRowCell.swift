@@ -1,5 +1,16 @@
 import UIKit
 
+private func inlineAvatarData(_ path: String) -> Data? {
+    guard path.hasPrefix("data:"),
+          let comma = path.firstIndex(of: ",") else { return nil }
+    let payload = String(path[path.index(after: comma)...])
+        .split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false)
+    return Data(
+        base64Encoded: payload.isEmpty ? "" : String(payload[0]),
+        options: .ignoreUnknownCharacters
+    )
+}
+
 enum NativeChatRowMetrics {
     private static var cachedDynamicScale: CGFloat?
     private static var cachedCombinedScale: CGFloat?
@@ -100,10 +111,13 @@ private final class NativeChatAvatarPrefetchLoader {
             lock.unlock()
 
             Task(priority: .utility) {
-                var data = await Task.detached(priority: .utility) {
-                    ImageStore.shared.diskRead(key)
-                        ?? ImageStore.shared.diskRead(path)
-                }.value
+                var data = inlineAvatarData(path)
+                if data == nil {
+                    data = await Task.detached(priority: .utility) {
+                        ImageStore.shared.diskRead(key)
+                            ?? ImageStore.shared.diskRead(path)
+                    }.value
+                }
                 if data == nil, let url = API.shared.assetURL(path) {
                     data = try? await API.shared.imageData(url)
                 }
@@ -973,11 +987,13 @@ private final class NativeChatAvatarView: UIView {
             return
         }
         Task {
-            let diskData = await Task.detached(priority: .userInitiated) {
-                ImageStore.shared.diskRead(cacheKey)
-                    ?? ImageStore.shared.diskRead(path)
-            }.value
-            var data = diskData
+            var data = inlineAvatarData(path)
+            if data == nil {
+                data = await Task.detached(priority: .userInitiated) {
+                    ImageStore.shared.diskRead(cacheKey)
+                        ?? ImageStore.shared.diskRead(path)
+                }.value
+            }
             if let url = API.shared.assetURL(path) {
                 let diskImage = data.flatMap {
                     RemoteImage.downsampled($0, maxSide: 150)

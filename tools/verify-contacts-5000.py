@@ -36,6 +36,13 @@ require(
     "contact scrolling must notify SwiftUI only when crossing the top-chrome edge",
 )
 require(
+    "avatar: StressAvatarFixture.path(index)" in FIXTURE
+    and "base + \"#stress-avatar-\\(index)\"" in (
+        ROOT / "Sources" / "StressAvatarFixture.swift"
+    ).read_text(encoding="utf-8"),
+    "large-contact stress must exercise unique avatar decode and cache keys",
+)
+require(
     "private var sections: [ContactSection] {\n        directory.sections\n    }"
     in CONTACTS
     and "directory.usersByID[id]" in CONTACTS

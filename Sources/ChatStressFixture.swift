@@ -71,7 +71,7 @@ enum ChatStressFixture {
             id: "stress-chat-\(index)",
             type: isGroup ? "group" : "direct",
             title: String(format: "压力会话 %04d", index + 1),
-            avatar: "",
+            avatar: StressAvatarFixture.path(900_000 + index),
             unread: index % 11 == 0 ? (index % 97) + 1 : 0,
             pinned: false,
             botRank: 9,

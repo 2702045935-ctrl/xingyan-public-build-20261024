@@ -62,6 +62,17 @@ require(
     "the realistic single-group stress fixture must default to an 8-member family group",
 )
 require(
+    "avatar: StressAvatarFixture.path(index)" in FIXTURE
+    and "avatar: StressAvatarFixture.path(500_000 + group)" in FIXTURE
+    and "avatar: StressAvatarFixture.path(900_000 + index)" in (
+        ROOT / "Sources" / "ChatStressFixture.swift"
+    ).read_text(encoding="utf-8")
+    and "private func inlineAvatarData" in (
+        ROOT / "Sources" / "NativeChatRowCell.swift"
+    ).read_text(encoding="utf-8"),
+    "member, group and conversation stress rows must load unique inline avatars",
+)
+require(
     'environment["XINGYAN_STRESS_GROUPS"].flatMap(Int.init) ?? 1' in CHAT
     or 'environment["XINGYAN_STRESS_GROUPS"].flatMap(Int.init) ?? 1' in CONFIG,
     "the default 100k stress run must be one exact single-group chat",

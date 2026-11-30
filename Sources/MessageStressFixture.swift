@@ -27,7 +27,7 @@ enum MessageStressFixture {
         User(
             id: "stress-member-\(index)",
             nickname: "压力成员 \(index + 1)",
-            avatar: ""
+            avatar: StressAvatarFixture.path(index)
         )
     }
 
@@ -40,7 +40,7 @@ enum MessageStressFixture {
                 id: id,
                 type: "group",
                 title: "消息压力 \(group + 1) · \(count) 条",
-                avatar: "",
+                avatar: StressAvatarFixture.path(500_000 + group),
                 unread: group == 0 ? 0 : group % 97,
                 pinned: group == 0,
                 botRank: 9,

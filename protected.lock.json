@@ -33,8 +33,8 @@
     },
     {
       "path": "Sources/ChatStressFixture.swift",
-      "size": 3171,
-      "sha256": "a7ef48649427d7ad5c20174932d6ff84a8299134a380e8a6dda64a0038610b43"
+      "size": 3210,
+      "sha256": "8442298335b647e767615192efda0528f878abacb11bc35cb701f7a97a36cd23"
     },
     {
       "path": "Sources/ChatThemes.swift",
@@ -58,8 +58,8 @@
     },
     {
       "path": "Sources/NativeChatRowCell.swift",
-      "size": 44799,
-      "sha256": "794d17b50c0d54c84712c2678f29a4a7a538fdf8e5d0f98ad123f7a4da183956"
+      "size": 45409,
+      "sha256": "1f05f3bf341200b64fcb60ed8a335b2872b3e2cc722a24bd90d5de590491d15f"
     },
     {
       "path": "Sources/WeChatMessageCards.swift",
@@ -88,8 +88,8 @@
     },
     {
       "path": "Sources/MessageStressFixture.swift",
-      "size": 11702,
-      "sha256": "7ccdfa7c7415aaaee1b26cc459ab90bf4bb2775e5001d3e7af13ef3831c22868"
+      "size": 11770,
+      "sha256": "f9bf4015ca0a7760c6c5d2613ea870a5c7a6258cbef85025be97ed23a02d1196"
     },
     {
       "path": "Sources/MusicPresenceStore.swift",
