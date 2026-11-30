@@ -720,39 +720,248 @@ private struct WeatherForegroundStarField: View {
 struct MallSkyBackground: View {
     let look: MallWeatherLook
     var lightweight = false
+    var paused = false
 
     private var phase: MallSkyPhase { look.phase }
 
     var body: some View {
         TimelineView(.animation(
-            minimumInterval: lightweight ? 1.0 / 10.0 : 1.0 / 20.0,
-            paused: lightweight
-        )) { tl in
-            let t = tl.date.timeIntervalSinceReferenceDate
-            GeometryReader { geo in
-                let w = geo.size.width
-                let h = geo.size.height
+            minimumInterval: 1.0 / 20.0,
+            paused: paused
+        )) { timeline in
+            let time = timeline.date.timeIntervalSinceReferenceDate
+            GeometryReader { geometry in
                 ZStack {
-                    sky
+                    legacySkyGradient
                     if phase.isNight {
-                        if !lightweight {
-                            nightAir(w: w, h: h, t: t)
-                        }
-                        stars(w: w, h: h, t: t)
-                        moon(w: w, h: h, t: t)
-                        if look.isClear { shootingStar(w: w, h: h, t: t) }
+                        legacyStars(size: geometry.size, time: time)
+                        legacyMoon(size: geometry.size, time: time)
                     } else {
-                        orb(w: w, h: h, t: t)
+                        legacySun(size: geometry.size, time: time)
                     }
-                    clouds(w: w, h: h, t: t)
-                    if look.isThunder { thunderFlash(w: w, h: h, t: t) }
-                    if look.isFog || look.isOvercast { fog(w: w, h: h, t: t) }
-                    if look.isWet { rain(w: w, h: h, t: t) }
-                    if look.isSnow { snow(w: w, h: h, t: t) }
+                    legacyClouds(size: geometry.size, time: time)
+                    if look.isFog || look.isOvercast {
+                        legacyFog(size: geometry.size, time: time)
+                    }
+                    if look.isWet {
+                        legacyRain(size: geometry.size, time: time)
+                    }
+                    if look.isSnow {
+                        legacySnow(size: geometry.size, time: time)
+                    }
+                    if look.isThunder,
+                       time.truncatingRemainder(dividingBy: 6.5) < 0.16 {
+                        Color.white.opacity(0.42)
+                    }
                 }
             }
             .ignoresSafeArea()
         }
+    }
+
+    @ViewBuilder
+    private var legacySkyGradient: some View {
+        ZStack {
+            switch phase {
+            case .dawn:
+                LinearGradient(
+                    colors: [Color(hex: 0x2A2E63), Color(hex: 0x8A5A86),
+                             Color(hex: 0xF09A6A), Color(hex: 0xFFD9A8)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            case .day:
+                LinearGradient(
+                    colors: [Color(hex: 0x2E86E0), Color(hex: 0x63B4F2),
+                             Color(hex: 0xBFE3FF), Color(hex: 0xEAF6FF)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            case .dusk:
+                LinearGradient(
+                    colors: [Color(hex: 0x1E2A5A), Color(hex: 0x6B3A78),
+                             Color(hex: 0xE2603A), Color(hex: 0xFFC178)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            case .night:
+                LinearGradient(
+                    colors: [Color(hex: 0x070B1E), Color(hex: 0x141C46),
+                             Color(hex: 0x2A2159), Color(hex: 0x120E2A)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            }
+
+            if look.overcastAmt > 0.05 {
+                Color(hex: 0x465064).opacity(look.overcastAmt * 0.42)
+            }
+        }
+    }
+
+    private func legacyStars(size: CGSize, time: Double) -> some View {
+        Canvas { context, canvasSize in
+            let visibility = max(0, 1 - look.overcastAmt * 0.85)
+            for index in 0..<48 {
+                let x = unitNoise(index, salt: 1.7) * canvasSize.width
+                let y = unitNoise(index, salt: 5.3) * canvasSize.height * 0.68
+                let pulse = 0.5 + 0.5 * sin(
+                    time * (0.7 + Double(index % 5) * 0.11)
+                        + unitNoise(index, salt: 8.9) * Double.pi * 2
+                )
+                let radius = CGFloat(0.7 + unitNoise(index, salt: 11.2) * 1.4)
+                let rect = CGRect(
+                    x: x - radius,
+                    y: y - radius,
+                    width: radius * 2,
+                    height: radius * 2
+                )
+                context.fill(
+                    Path(ellipseIn: rect),
+                    with: .color(Color.white.opacity((0.28 + pulse * 0.58) * visibility))
+                )
+            }
+        }
+        .frame(width: size.width, height: size.height)
+        .allowsHitTesting(false)
+    }
+
+    private func legacyMoon(size: CGSize, time: Double) -> some View {
+        let breath = 0.5 + 0.5 * sin(time * 0.8)
+        return ZStack {
+            Circle()
+                .fill(Color(hex: 0xFFF2C4).opacity(0.10 + breath * 0.06))
+                .frame(width: 96, height: 96)
+                .blur(radius: 10)
+            Circle()
+                .fill(
+                    LinearGradient(
+                        colors: [Color(hex: 0xFFF9E2), Color(hex: 0xE8DCB0)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .frame(width: 58, height: 58)
+        }
+        .position(x: size.width * 0.78, y: size.height * 0.15)
+        .opacity(max(0, 1 - look.overcastAmt * 0.8))
+        .allowsHitTesting(false)
+    }
+
+    private func legacySun(size: CGSize, time: Double) -> some View {
+        let breath = 0.5 + 0.5 * sin(time * 0.65)
+        let color = phase == .dusk
+            ? Color(hex: 0xFF9A3C)
+            : (phase == .dawn ? Color(hex: 0xFFC46B) : Color(hex: 0xFFF3B0))
+        return ZStack {
+            Circle()
+                .fill(color.opacity(0.16 + breath * 0.08))
+                .frame(width: 112, height: 112)
+                .blur(radius: 14)
+            Circle()
+                .fill(color)
+                .frame(width: 56, height: 56)
+        }
+        .position(
+            x: size.width * 0.76,
+            y: size.height * (phase == .dawn ? 0.30 : (phase == .day ? 0.14 : 0.34))
+        )
+        .opacity(max(0, 1 - look.overcastAmt * 0.85))
+        .allowsHitTesting(false)
+    }
+
+    private func legacyClouds(size: CGSize, time: Double) -> some View {
+        let amount = look.overcastAmt
+        let driftA = sin(time / 11) * size.width * 0.12
+        let driftB = cos(time / 15) * size.width * 0.10
+        let ink = look.isWet || look.isOvercast
+            ? Color(hex: 0x5B6478)
+            : (phase.isNight ? Color(hex: 0x2A3252) : Color.white)
+        return ZStack {
+            Capsule()
+                .fill(ink.opacity(0.18 + amount * 0.30))
+                .frame(width: size.width * 0.52, height: 28)
+                .blur(radius: 7)
+                .position(x: size.width * 0.48 + driftA, y: size.height * 0.25)
+            Capsule()
+                .fill(ink.opacity(0.14 + amount * 0.28))
+                .frame(width: size.width * 0.38, height: 22)
+                .blur(radius: 6)
+                .position(x: size.width * 0.35 + driftB, y: size.height * 0.40)
+            if amount > 0.45 {
+                Capsule()
+                    .fill(ink.opacity(0.12 + amount * 0.24))
+                    .frame(width: size.width * 0.62, height: 20)
+                    .blur(radius: 8)
+                    .position(x: size.width * 0.58 + driftB, y: size.height * 0.58)
+            }
+        }
+        .allowsHitTesting(false)
+    }
+
+    private func legacyFog(size: CGSize, time: Double) -> some View {
+        let drift = sin(time / 12) * size.width * 0.08
+        return ZStack {
+            Capsule()
+                .fill(Color.white.opacity(0.10))
+                .frame(width: size.width * 1.12, height: 72)
+                .blur(radius: 18)
+                .position(x: size.width * 0.5 + drift, y: size.height * 0.66)
+            Capsule()
+                .fill(Color.white.opacity(0.07))
+                .frame(width: size.width * 1.08, height: 54)
+                .blur(radius: 16)
+                .position(x: size.width * 0.5 - drift, y: size.height * 0.82)
+        }
+        .allowsHitTesting(false)
+    }
+
+    private func legacyRain(size: CGSize, time: Double) -> some View {
+        Canvas { context, canvasSize in
+            for index in 0..<32 {
+                let x = unitNoise(index, salt: 3.1) * canvasSize.width
+                let speed = 0.78 + unitNoise(index, salt: 7.4) * 0.44
+                let phase = (time * speed + unitNoise(index, salt: 11.8))
+                    .truncatingRemainder(dividingBy: 1)
+                let y = CGFloat(phase) * (canvasSize.height + 36) - 18
+                var path = Path()
+                path.move(to: CGPoint(x: x, y: y))
+                path.addLine(to: CGPoint(x: x - 2.5, y: y + 13))
+                context.stroke(
+                    path,
+                    with: .color(Color.white.opacity(0.34)),
+                    style: StrokeStyle(lineWidth: 1.2, lineCap: .round)
+                )
+            }
+        }
+        .frame(width: size.width, height: size.height)
+        .allowsHitTesting(false)
+    }
+
+    private func legacySnow(size: CGSize, time: Double) -> some View {
+        Canvas { context, canvasSize in
+            for index in 0..<30 {
+                let baseX = unitNoise(index, salt: 5.6) * canvasSize.width
+                let phase = (
+                    time * (0.045 + unitNoise(index, salt: 9.2) * 0.035)
+                        + unitNoise(index, salt: 13.1)
+                ).truncatingRemainder(dividingBy: 1)
+                let y = CGFloat(phase) * (canvasSize.height + 30) - 15
+                let x = baseX + CGFloat(sin(time * 0.45 + Double(index))) * 7
+                let radius = CGFloat(1.2 + unitNoise(index, salt: 17.7) * 1.4)
+                context.fill(
+                    Path(ellipseIn: CGRect(
+                        x: x - radius,
+                        y: y - radius,
+                        width: radius * 2,
+                        height: radius * 2
+                    )),
+                    with: .color(Color.white.opacity(0.78))
+                )
+            }
+        }
+        .frame(width: size.width, height: size.height)
+        .allowsHitTesting(false)
     }
 
     private func wave(_ t: Double, period: Double, mid: Double, amp: Double) -> CGFloat {

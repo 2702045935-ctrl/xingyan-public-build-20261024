@@ -510,90 +510,102 @@ private struct WeatherAnimatedBackdrop: View {
 
 private struct WeatherRainImpactOverlay: View {
     let active: Bool
+    var heavy = false
     let seed: Double
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        if active && !reduceMotion {
-            TimelineView(.animation(minimumInterval: 1.0 / 12.0)) { timeline in
-                Canvas { context, size in
-                    guard size.width > 20 else { return }
-                    let time = timeline.date.timeIntervalSinceReferenceDate
-                    for index in 0..<5 {
-                        let indexValue = Double(index)
-                        let raw = sin((indexValue + seed * 17) * 12.9898) * 43758.5453
-                        let fraction = abs(raw.truncatingRemainder(dividingBy: 1))
-                        let x = 8 + CGFloat(fraction) * max(1, size.width - 16)
-                        let cycle = 1.8 + Double(index % 3) * 0.42
-                        let phase = (time / cycle + seed + indexValue * 0.19)
-                            .truncatingRemainder(dividingBy: 1)
+        TimelineView(.animation(
+            minimumInterval: 1.0 / 12.0,
+            paused: !active || reduceMotion
+        )) { timeline in
+            Canvas { context, size in
+                guard active, !reduceMotion, size.width > 20, size.height > 20 else {
+                    return
+                }
+                let time = timeline.date.timeIntervalSinceReferenceDate
+                let count = heavy ? 18 : 9
+                for index in 0..<count {
+                    let indexValue = Double(index)
+                    let x = unitNoise(index, salt: 12.9898 + seed * 4.17) * size.width
+                    let restingY = 18 + unitNoise(index, salt: 27.31 + seed * 2.3)
+                        * max(1, size.height - 36)
+                    let cycle = 1.8 + Double(index % 3) * 0.42
+                    let phase = (time / cycle + seed + indexValue * 0.19)
+                        .truncatingRemainder(dividingBy: 1)
 
-                        if phase < 0.24 {
-                            let fall = phase / 0.24
-                            let drop = CGRect(
-                                x: x - 0.9,
-                                y: -4 + fall * 8,
-                                width: 1.8,
-                                height: 4.5
-                            )
-                            context.fill(
-                                Path(ellipseIn: drop),
-                                with: .color(Color.white.opacity(0.88))
-                            )
-                        } else if phase < 0.50 {
-                            let splash = (phase - 0.24) / 0.26
-                            let alpha = 1 - splash
-                            let spread = CGFloat(2.5 + splash * 4.5)
-                            for direction in [-1.0, 0.0, 1.0] {
-                                var path = Path()
-                                path.move(to: CGPoint(x: x, y: 4))
-                                path.addQuadCurve(
-                                    to: CGPoint(
-                                        x: x + CGFloat(direction) * spread,
-                                        y: 4 - CGFloat(direction == 0 ? 4.8 : 3.4)
-                                    ),
-                                    control: CGPoint(
-                                        x: x + CGFloat(direction) * spread * 0.55,
-                                        y: 0.5 - splash * 1.2
-                                    )
+                    if phase < 0.24 {
+                        let fall = phase / 0.24
+                        let drop = CGRect(
+                            x: x - 0.9,
+                            y: restingY - 8 + fall * 8,
+                            width: 1.8,
+                            height: 4.5
+                        )
+                        context.fill(
+                            Path(ellipseIn: drop),
+                            with: .color(Color.white.opacity(0.72))
+                        )
+                    } else if phase < 0.50 {
+                        let splash = (phase - 0.24) / 0.26
+                        let alpha = 1 - splash
+                        let spread = CGFloat(2.5 + splash * 4.5)
+                        for direction in [-1.0, 0.0, 1.0] {
+                            var path = Path()
+                            path.move(to: CGPoint(x: x, y: restingY))
+                            path.addQuadCurve(
+                                to: CGPoint(
+                                    x: x + CGFloat(direction) * spread,
+                                    y: restingY - CGFloat(direction == 0 ? 4.8 : 3.4)
+                                ),
+                                control: CGPoint(
+                                    x: x + CGFloat(direction) * spread * 0.55,
+                                    y: restingY - 3.5 - splash * 1.2
                                 )
-                                context.stroke(
-                                    path,
-                                    with: .color(Color.white.opacity(alpha * 0.72)),
-                                    style: StrokeStyle(lineWidth: 0.8, lineCap: .round)
-                                )
-                            }
-                            let ripple = CGRect(
-                                x: x - spread,
-                                y: 2.8,
-                                width: spread * 2,
-                                height: 2.4
                             )
                             context.stroke(
-                                Path(ellipseIn: ripple),
-                                with: .color(Color.white.opacity(alpha * 0.34)),
-                                lineWidth: 0.55
+                                path,
+                                with: .color(Color.white.opacity(alpha * 0.56)),
+                                style: StrokeStyle(lineWidth: 0.8, lineCap: .round)
                             )
                         }
+                        let ripple = CGRect(
+                            x: x - spread,
+                            y: restingY - 1.2,
+                            width: spread * 2,
+                            height: 2.4
+                        )
+                        context.stroke(
+                            Path(ellipseIn: ripple),
+                            with: .color(Color.white.opacity(alpha * 0.28)),
+                            lineWidth: 0.55
+                        )
                     }
                 }
             }
-            .frame(height: 19)
-            .allowsHitTesting(false)
         }
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
+    }
+
+    private func unitNoise(_ index: Int, salt: Double) -> CGFloat {
+        let value = sin(Double(index) * 12.9898 + salt * 78.233) * 43758.5453
+        return CGFloat(value - floor(value))
     }
 }
 
 private struct WeatherScreenRainGlassOverlay: View {
     let heavy: Bool
+    let active: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 18.0,
-                                paused: reduceMotion)) { timeline in
+                                paused: reduceMotion || !active)) { timeline in
             Canvas { context, size in
+                guard active, !reduceMotion else { return }
                 let time = timeline.date.timeIntervalSinceReferenceDate
                 let beadCount = heavy ? 38 : 22
 
@@ -713,17 +725,10 @@ private struct WeatherScreenRainGlassOverlay: View {
     }
 }
 
-private extension View {
-    func weatherRainImpacts(_ active: Bool, seed: Double) -> some View {
-        overlay(alignment: .top) {
-            WeatherRainImpactOverlay(active: active, seed: seed)
-        }
-    }
-}
-
 struct WeatherOfficialView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var weather = MallWeather.shared
     @ObservedObject private var city = DDCity.shared
 
@@ -735,6 +740,7 @@ struct WeatherOfficialView: View {
     @State private var forecast: WeatherForecastResponse?
     @State private var forecastLoading = false
     @State private var appeared = false
+    @State private var pageVisible = false
     @AppStorage("weatherFahrenheit") private var fahrenheit = false
 
     private var look: MallWeatherLook {
@@ -788,14 +794,7 @@ struct WeatherOfficialView: View {
                             .font(.system(size: 16, weight: .semibold))
                             .foregroundStyle(.primary)
                             .frame(width: 38, height: 38)
-                            .background {
-                                NativeMediaGlassSurface(
-                                    shape: AnyShape(Circle()),
-                                    interactive: false,
-                                    showsEdge: false
-                                )
-                                .environment(\.colorScheme, scheme)
-                            }
+                            .background(C.controlSurface, in: Circle())
                     }
                     .buttonStyle(.plain)
                 }
@@ -830,19 +829,16 @@ struct WeatherOfficialView: View {
                 }
             }
 
-            if current.isWet {
-                WeatherScreenRainGlassOverlay(
-                    heavy: current.isRain || current.isThunder
-                )
-                .ignoresSafeArea()
-                .transition(.opacity)
-            }
         }
         .toolbar(.hidden, for: .navigationBar)
         .hidesTabBar()
         .onAppear {
+            pageVisible = true
             MallWeather.shared.refresh()
             appeared = true
+        }
+        .onDisappear {
+            pageVisible = false
         }
         .task(id: "\(city.lat),\(city.lon),\(city.name)") {
             await loadForecast()
@@ -861,7 +857,10 @@ struct WeatherOfficialView: View {
         case .night: tint = Color(hex: 0x41548F)
         }
         return ZStack {
-            MallSkyBackground(look: current)
+            MallSkyBackground(
+                look: current,
+                paused: !pageVisible || scenePhase != .active
+            )
             LinearGradient(
                 stops: [
                     .init(color: tint.opacity(scheme == .dark ? 0.24 : 0.14), location: 0),
@@ -909,10 +908,14 @@ struct WeatherOfficialView: View {
         }
         .foregroundStyle(.primary)
         .padding(14)
-        .background {
-            WeatherGlassSurface(radius: 18)
+        .background(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(C.floatingSurface)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(Color.primary.opacity(0.08), lineWidth: 0.7)
         }
-        .weatherRainImpacts(current.isWet, seed: 0.11)
     }
 
     private func temperatureHero(_ current: MallWeatherLook) -> some View {
@@ -967,7 +970,6 @@ struct WeatherOfficialView: View {
             metric("clock.fill", Tr("更新"),
                    weather.updatedAt.map { timeText($0) } ?? "—", current)
         }
-        .weatherRainImpacts(current.isWet, seed: 0.29)
     }
 
     private func metric(_ symbol: String, _ title: String,
@@ -987,8 +989,13 @@ struct WeatherOfficialView: View {
         .foregroundStyle(.primary)
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            WeatherGlassSurface(radius: 16)
+        .background(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(C.controlSurface)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(Color.primary.opacity(0.08), lineWidth: 0.6)
         }
     }
 
@@ -999,16 +1006,10 @@ struct WeatherOfficialView: View {
                 .font(.system(size: 22, weight: .semibold))
                 .foregroundStyle(current.accent)
                 .frame(width: 44, height: 44)
-                .background {
-                    NativeMediaGlassSurface(
-                        shape: AnyShape(
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        ),
-                        interactive: false,
-                        showsEdge: false
-                    )
-                    .environment(\.colorScheme, scheme)
-                }
+                .background(
+                    C.controlSurface,
+                    in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                )
             VStack(alignment: .leading, spacing: 4) {
                 Text(info.title)
                     .font(.headline)
@@ -1021,10 +1022,14 @@ struct WeatherOfficialView: View {
         }
         .foregroundStyle(.primary)
         .padding(15)
-        .background {
-            WeatherGlassSurface(radius: 18)
+        .background(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(C.floatingSurface)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(Color.primary.opacity(0.08), lineWidth: 0.7)
         }
-        .weatherRainImpacts(current.isWet, seed: 0.81)
     }
 
     private func hourlyForecast(_ data: WeatherForecastResponse,
@@ -1042,8 +1047,8 @@ struct WeatherOfficialView: View {
                                 .foregroundStyle(.secondary)
                             Image(systemName: weatherIcon(item.code, isDay: true))
                                 .font(.system(size: 22, weight: .medium))
-                                .symbolRenderingMode(.multicolor)
-                                .shadow(color: Color.black.opacity(0.08), radius: 0.7, y: 0.5)
+                                .symbolRenderingMode(.hierarchical)
+                                .foregroundStyle(.primary)
                             Text(forecastTemp(item.temp))
                                 .font(.system(size: 17, weight: .semibold, design: .rounded))
                                 .monospacedDigit()
@@ -1060,11 +1065,15 @@ struct WeatherOfficialView: View {
             }
         }
         .padding(15)
-        .background {
-            WeatherGlassSurface(radius: 18)
+        .background(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(C.floatingSurface)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(Color.primary.opacity(0.08), lineWidth: 0.7)
         }
         .foregroundStyle(.primary)
-        .weatherRainImpacts(current.isWet, seed: 0.43)
     }
 
     private func dailyForecast(_ data: WeatherForecastResponse,
@@ -1084,7 +1093,7 @@ struct WeatherOfficialView: View {
                         .frame(width: 66, alignment: .leading)
                     Image(systemName: weatherIcon(item.code, isDay: true))
                         .font(.system(size: 20, weight: .medium))
-                        .symbolRenderingMode(.multicolor)
+                        .symbolRenderingMode(.hierarchical)
                         .frame(width: 30)
                     if item.precip > 0 {
                         Text("\(item.precip)%")
@@ -1104,11 +1113,15 @@ struct WeatherOfficialView: View {
             }
         }
         .padding(15)
-        .background {
-            WeatherGlassSurface(radius: 18)
+        .background(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(C.floatingSurface)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(Color.primary.opacity(0.08), lineWidth: 0.7)
         }
         .foregroundStyle(.primary)
-        .weatherRainImpacts(current.isWet, seed: 0.67)
     }
 
     private func loadForecast() async {

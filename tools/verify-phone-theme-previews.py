@@ -44,28 +44,27 @@ require(
     "the bundled weather system must include hourly and daily forecasts",
 )
 require(
-    "private struct WeatherGlassSurface" in WEATHER
-    and "NativeMediaGlassSurface(" in WEATHER
-    and "WeatherGlassSurface(radius: 18)" in WEATHER
-    and "WeatherGlassSurface(radius: 16)" in WEATHER
-    and "interactive: false" in WEATHER,
-    "weather cards and controls must preserve the sky through native glass",
+    "RoundedRectangle(cornerRadius: 18, style: .continuous)" in WEATHER
+    and "RoundedRectangle(cornerRadius: 16, style: .continuous)" in WEATHER
+    and ".fill(C.floatingSurface)" in WEATHER
+    and ".fill(C.controlSurface)" in WEATHER,
+    "weather must use the previous lightweight flat card surfaces",
 )
 require(
-    "private struct WeatherSkySun" in MALL_SKY
-    and "private struct WeatherCloudBank" in MALL_SKY
-    and "MeshGradient(" in MALL_SKY
-    and "var count = 520" in MALL_SKY
-    and "for index in 0..<count" in MALL_SKY
-    and "for layer in 0..<3" in MALL_SKY
-    and "for index in 0..<180" in MALL_SKY,
-    "weather must keep native gradients, physical sun, cloud depth, snow, and layered rain",
+    "minimumInterval: 1.0 / 20.0" in MALL_SKY
+    and "legacySkyGradient" in MALL_SKY
+    and "legacyClouds" in MALL_SKY
+    and "legacyRain" in MALL_SKY
+    and "legacySnow" in MALL_SKY
+    and "paused: paused" in MALL_SKY,
+    "weather must use the previous lightweight sky renderer",
 )
 require(
-    "private struct WeatherScreenRainGlassOverlay" in WEATHER
-    and "private struct WeatherRainImpactOverlay" in WEATHER
-    and ".symbolRenderingMode(.multicolor)" in WEATHER,
-    "weather must use native symbols and rain on the screen glass without losing card impacts",
+    "WeatherScreenRainGlassOverlay(" not in WEATHER
+    and "WeatherRainImpactOverlay(" not in WEATHER
+    and ".weatherRainImpacts(" not in WEATHER
+    and ".symbolRenderingMode(.hierarchical)" in WEATHER,
+    "weather must not attach independent rain canvases to every card",
 )
 
 print("phone-theme-previews: passed")
