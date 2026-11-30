@@ -242,7 +242,7 @@ struct MainTabView: View {
         scanShell
             .overlay {
                 if musicSheet.open && !musicDock.active {
-                    MusicPlayingView()
+                    MusicPlayingView(onExit: { musicSheet.close() })
                         .transition(.move(edge: .bottom))
                         .zIndex(60)
                 }
@@ -278,7 +278,7 @@ struct MainTabView: View {
                 .overlay(MiniPlayerBall())
                 .overlay {
                     if musicSheet.open {
-                        MusicPlayingView()
+                        MusicPlayingView(onExit: { musicSheet.close() })
                             .transition(.move(edge: .bottom))
                             .zIndex(60)
                     }

@@ -5,6 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 KERNEL = (ROOT / "Sources" / "SystemMusicKernel.swift").read_text(encoding="utf-8")
 PLAYER = (ROOT / "Sources" / "MusicShare.swift").read_text(encoding="utf-8")
+MAIN_TAB = (ROOT / "Sources" / "MainTab.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 PRESENCE = (ROOT / "Sources" / "MusicPresenceStore.swift").read_text(encoding="utf-8")
 NATIVE_CHAT = (ROOT / "Sources" / "NativeChatRowCell.swift").read_text(encoding="utf-8")
@@ -79,6 +80,20 @@ require(
     and "musicOrbit.isHidden = !listening" in NATIVE_CHAT,
     "friends who are listening must animate their chat avatars and stop on pause",
 )
+listen_start = PLAYER.index("struct ListenView: View")
+listen_end = PLAYER.index("private var libraryBody", listen_start)
+listen_entry = PLAYER[listen_start:listen_end]
+require(
+    "if sendMode {" in listen_entry
+    and "playerOnlyBody" in listen_entry
+    and "sendMode || player.current == nil" not in listen_entry
+    and "MusicPlayingView(onExit: leaveListen" in listen_entry,
+    "the music tab must enter the full player directly while keeping send-mode picking",
+)
+require(
+    MAIN_TAB.count("MusicPlayingView(onExit: { musicSheet.close() })") >= 2,
+    "overlay players must close through an explicit exit action",
+)
 portrait_start = PLAYER.index("private func portraitPlayer")
 portrait_end = PLAYER.index("private func landscapePlayer", portrait_start)
 portrait = PLAYER[portrait_start:portrait_end]
@@ -105,6 +120,18 @@ require(
     and "MusicPlayer.shared.next()" in PLAYER
     and "MusicPlayer.shared.prev()" in PLAYER,
     "the lyric board must flip in 3D, stay glassy/readable and move on a 60fps cached window",
+)
+queue_start = PLAYER.index("private var queueSheet")
+queue_end = PLAYER.index("private var musicCardJSON", queue_start)
+queue = PLAYER[queue_start:queue_end]
+require(
+    "FullPlayerAmbient(track: player.current ?? t)" in queue
+    and ".scrollContentBackground(.hidden)" in queue
+    and ".fill(.ultraThinMaterial)" in queue
+    and ".presentationBackground(.clear)" in queue
+    and "MusicTransportGlyph(" in PLAYER
+    and "MusicPrimaryTransportStyle()" in PLAYER,
+    "the playlist and transport controls must share the full-player atmosphere",
 )
 require(
     "python3 tools/verify-music-kernel.py" in WORKFLOW,

@@ -1295,7 +1295,7 @@ struct ListenView: View {
     }
 
     var body: some View {
-        if sendMode || player.current == nil {
+        if sendMode {
             libraryBody
         } else {
             playerOnlyBody
@@ -4161,6 +4161,59 @@ private struct FullPlayerAmbient: View {
     }
 }
 
+private struct MusicPrimaryTransportStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.93 : 1)
+            .brightness(configuration.isPressed ? -0.035 : 0)
+            .animation(.spring(response: 0.22, dampingFraction: 0.76),
+                       value: configuration.isPressed)
+    }
+}
+
+private struct MusicControlPressStyle: ButtonStyle {
+    let pressedScale: CGFloat
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? pressedScale : 1)
+            .opacity(configuration.isPressed ? 0.82 : 1)
+            .animation(.spring(response: 0.20, dampingFraction: 0.78),
+                       value: configuration.isPressed)
+    }
+}
+
+private struct MusicTransportGlyph: View {
+    let playing: Bool
+    let size: CGFloat
+    let tint: Color
+
+    var body: some View {
+        ZStack {
+            HStack(spacing: size * 0.13) {
+                Capsule()
+                    .fill(tint)
+                    .frame(width: size * 0.13, height: size * 0.36)
+                Capsule()
+                    .fill(tint)
+                    .frame(width: size * 0.13, height: size * 0.36)
+            }
+            .opacity(playing ? 1 : 0)
+            .scaleEffect(playing ? 1 : 0.72)
+
+            Image(systemName: "play.fill")
+                .font(.system(size: size * 0.34, weight: .semibold))
+                .foregroundStyle(tint)
+                .offset(x: size * 0.025)
+                .opacity(playing ? 0 : 1)
+                .scaleEffect(playing ? 0.72 : 1)
+        }
+        .animation(.spring(response: 0.24, dampingFraction: 0.80),
+                   value: playing)
+        .accessibilityHidden(true)
+    }
+}
+
 struct MusicPlayingView: View {
     @EnvironmentObject private var app: AppState
     @ObservedObject private var player = MusicPlayer.shared
@@ -4238,26 +4291,57 @@ struct MusicPlayingView: View {
                               tint: Color, burst: Bool = false, compact: Bool = false,
                               tap: @escaping () -> Void) -> some View {
         Button { tap() } label: {
-            VStack(spacing: compact ? 1 : 3) {
-                ZStack {
-                    if burst { HeartBurst(intensity: 1.35) }
-                    Image(systemName: icon)
-                        .font(.system(size: compact ? 17.5 : 21, weight: .semibold))
-                        .foregroundColor(tint)
+            VStack(spacing: compact ? 3 : 5) {
+                ZStack(alignment: .topTrailing) {
+                    Circle()
+                        .fill(.ultraThinMaterial)
+                        .frame(width: compact ? 38 : 42,
+                               height: compact ? 38 : 42)
+                        .overlay {
+                            Circle()
+                                .strokeBorder(chromeInk.opacity(0.11),
+                                              lineWidth: 0.7)
+                        }
+                        .shadow(color: .black.opacity(0.08),
+                                radius: 5, y: 2)
+
+                    ZStack {
+                        if burst { HeartBurst(intensity: 1.35) }
+                        Image(systemName: icon)
+                            .font(.system(size: compact ? 16 : 18,
+                                          weight: .semibold))
+                            .foregroundColor(tint)
+                    }
+                    .frame(width: compact ? 38 : 42,
+                           height: compact ? 38 : 42)
+
+                    if let c = count, c > 0 {
+                        Text("\(c)")
+                            .font(pf(8.5, .bold))
+                            .foregroundColor(scheme == .dark ? .black : .white)
+                            .padding(.horizontal, 4.5)
+                            .frame(minWidth: 16, height: 16)
+                            .background(
+                                scheme == .dark ? Color.white : Color.black,
+                                in: Capsule()
+                            )
+                            .overlay {
+                                Capsule()
+                                    .strokeBorder(.black.opacity(0.08),
+                                                  lineWidth: 0.5)
+                            }
+                            .offset(x: 5, y: -2)
+                    }
                 }
-                if let c = count, c > 0 {
-                    Text("\(c)")
-                        .font(pf(compact ? 10 : 11.5))
-                        .foregroundColor(chromeSecondary)
-                }
+
                 Text(name)
-                    .font(pf(compact ? 10.5 : 12))
-                    .foregroundColor(chromeSecondary)
+                    .font(pf(compact ? 10 : 11, .medium))
+                    .foregroundColor(chromeInk.opacity(0.68))
             }
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(MusicControlPressStyle(pressedScale: 0.90))
     }
 
     private func likeIt() {
@@ -4469,63 +4553,144 @@ struct MusicPlayingView: View {
 
     private var queueSheet: some View {
         NavigationStack {
-            List {
-                if player.queue.isEmpty {
-                    Section {
-                        VStack(spacing: 8) {
-                            Image(systemName: "music.note.list")
-                                .font(.title2)
-                                .foregroundStyle(.secondary)
-                            Text(Tr("还没有播放列表"))
-                                .font(pfStyled(size: 17))
-                            Text(Tr("去「听一听」里点一首歌，就能在这里切上一首/下一首"))
-                                .font(pfStyled(size: 13))
-                                .foregroundStyle(.secondary)
-                                .multilineTextAlignment(.center)
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 150)
-                    }
-                } else {
-                    Section {
-                        ForEach(player.queue) { track in
-                            Button {
-                                MusicPlayer.shared.play(track)
-                            } label: {
-                                HStack(spacing: 12) {
-                                    MusicCover(path: track.cover ?? "", size: 44, radius: 7)
-                                    VStack(alignment: .leading, spacing: 3) {
-                                        Text(track.title)
-                                            .font(pfStyled(size: 17))
-                                            .lineLimit(1)
-                                        Text(track.artistText)
-                                            .font(pfStyled(size: 12))
-                                            .foregroundStyle(.secondary)
-                                            .lineLimit(1)
-                                    }
-                                    Spacer(minLength: 8)
-                                    if player.current?.id == track.id {
-                                        Image(systemName: "waveform")
-                                            .foregroundStyle(OrbitTheme.jade)
-                                    }
-                                }
-                                .contentShape(Rectangle())
+            ZStack {
+                FullPlayerAmbient(track: player.current ?? t)
+
+                List {
+                    if player.queue.isEmpty {
+                        Section {
+                            VStack(spacing: 9) {
+                                Image(systemName: "music.note.list")
+                                    .font(.system(size: 27, weight: .light))
+                                    .foregroundStyle(chromeInk.opacity(0.78))
+                                Text(Tr("还没有播放列表"))
+                                    .font(pf(17, .semibold))
+                                    .foregroundStyle(chromeInk)
+                                Text(Tr("去「听一听」里点一首歌，就能在这里切上一首/下一首"))
+                                    .font(pf(13))
+                                    .foregroundStyle(chromeSecondary)
+                                    .multilineTextAlignment(.center)
                             }
-                            .buttonStyle(.plain)
+                            .frame(maxWidth: .infinity, minHeight: 164)
+                            .padding(.horizontal, 18)
+                            .background(.ultraThinMaterial,
+                                        in: RoundedRectangle(cornerRadius: 24,
+                                                             style: .continuous))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                                    .strokeBorder(chromeInk.opacity(0.10),
+                                                  lineWidth: 0.7)
+                            }
+                        }
+                        .listRowInsets(EdgeInsets(top: 8, leading: 16,
+                                                  bottom: 8, trailing: 16))
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                    } else {
+                        Section {
+                            ForEach(player.queue) { track in
+                                Button {
+                                    MusicPlayer.shared.play(track)
+                                } label: {
+                                    HStack(spacing: 12) {
+                                        MusicCover(path: track.cover ?? "",
+                                                   size: 46,
+                                                   radius: 10)
+                                            .overlay {
+                                                RoundedRectangle(cornerRadius: 10,
+                                                                 style: .continuous)
+                                                    .strokeBorder(.white.opacity(0.18),
+                                                                  lineWidth: 0.6)
+                                            }
+
+                                        VStack(alignment: .leading, spacing: 4) {
+                                            Text(track.title)
+                                                .font(pf(16.5, .semibold))
+                                                .foregroundStyle(chromeInk)
+                                                .lineLimit(1)
+                                            Text(track.artistText)
+                                                .font(pf(12.5))
+                                                .foregroundStyle(chromeSecondary)
+                                                .lineLimit(1)
+                                        }
+
+                                        Spacer(minLength: 8)
+
+                                        if player.current?.id == track.id {
+                                            Image(systemName: "waveform")
+                                                .font(.system(size: 17, weight: .semibold))
+                                                .symbolEffect(.variableColor.iterative,
+                                                              options: .repeating,
+                                                              isActive: player.playing)
+                                                .foregroundStyle(OrbitTheme.jade)
+                                        }
+                                    }
+                                    .padding(.horizontal, 12)
+                                    .frame(minHeight: 66)
+                                    .background {
+                                        RoundedRectangle(cornerRadius: 20, style: .continuous)
+                                            .fill(.ultraThinMaterial)
+                                            .overlay {
+                                                RoundedRectangle(cornerRadius: 20,
+                                                                 style: .continuous)
+                                                    .fill(chromeInk.opacity(
+                                                        player.current?.id == track.id
+                                                        ? (scheme == .dark ? 0.045 : 0.035)
+                                                        : 0
+                                                    ))
+                                            }
+                                    }
+                                    .overlay {
+                                        RoundedRectangle(cornerRadius: 20, style: .continuous)
+                                            .strokeBorder(
+                                                chromeInk.opacity(
+                                                    player.current?.id == track.id
+                                                    ? 0.19 : 0.09
+                                                ),
+                                                lineWidth: 0.7
+                                            )
+                                    }
+                                    .contentShape(RoundedRectangle(cornerRadius: 20,
+                                                                  style: .continuous))
+                                }
+                                .buttonStyle(.plain)
+                                .listRowInsets(EdgeInsets(top: 4, leading: 16,
+                                                          bottom: 4, trailing: 16))
+                                .listRowBackground(Color.clear)
+                                .listRowSeparator(.hidden)
+                            }
+                        } header: {
+                            HStack {
+                                Text(String(format: Tr("%d 首"), player.queue.count))
+                                Spacer()
+                                Text(Tr(modeName))
+                            }
+                            .font(pf(11.5, .semibold))
+                            .foregroundStyle(chromeSecondary)
+                            .textCase(nil)
+                            .padding(.horizontal, 4)
                         }
                     }
                 }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+                .background(Color.clear)
             }
-            .listStyle(.insetGrouped)
             .navigationTitle(Tr("播放列表"))
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(.hidden, for: .navigationBar)
+            .toolbarColorScheme(scheme, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button(Tr("完成")) { showQueue = false }
+                        .font(pf(15, .semibold))
+                        .foregroundStyle(chromeInk)
                 }
             }
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
+        .presentationBackground(.clear)
     }
 
     private var musicCardJSON: String {
@@ -5040,33 +5205,67 @@ struct MusicPlayingView: View {
     private func transportControls(playSize: CGFloat,
                                    iconSize: CGFloat,
                                    spacing: CGFloat) -> some View {
-        HStack(spacing: spacing) {
-            Button {
+        let canSkip = player.queue.count > 1
+        return HStack(spacing: spacing) {
+            transportSideControl(
+                icon: "backward.fill",
+                size: playSize * 0.62,
+                iconSize: iconSize,
+                enabled: canSkip,
+                label: Tr("上一首")
+            ) {
                 MusicPlayer.shared.prev()
-            } label: {
-                Image(systemName: "backward.fill")
-                    .font(.system(size: iconSize, weight: .semibold))
             }
-            .foregroundStyle(player.queue.count > 1
-                             ? chromeInk : chromeInk.opacity(0.34))
-            .accessibilityLabel(Tr("上一首"))
 
             Button {
                 if let t { MusicPlayer.shared.toggle(t) }
             } label: {
                 ZStack {
                     Circle()
-                        .fill(scheme == .dark ? Color.white : C.label)
+                        .fill(.ultraThinMaterial)
+                        .frame(width: playSize + 12, height: playSize + 12)
+                        .overlay {
+                            Circle()
+                                .strokeBorder(
+                                    Color.white.opacity(scheme == .dark ? 0.24 : 0.52),
+                                    lineWidth: 0.7
+                                )
+                        }
+                        .shadow(color: .black.opacity(0.12),
+                                radius: 12, y: 5)
+
+                    Circle()
+                        .fill(
+                            LinearGradient(
+                                colors: scheme == .dark
+                                    ? [Color.white, Color(hex: 0xF1F5F2)]
+                                    : [Color(hex: 0x242725), Color(hex: 0x101211)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
                         .frame(width: playSize, height: playSize)
-                        .shadow(color: .black.opacity(0.20),
-                                radius: 10, y: 4)
+                        .overlay {
+                            Circle()
+                                .strokeBorder(
+                                    Color.white.opacity(scheme == .dark ? 0.72 : 0.13),
+                                    lineWidth: 0.8
+                                )
+                        }
+                        .shadow(color: .black.opacity(0.22),
+                                radius: 11, y: 5)
+
                     if player.loadingId == (t?.id ?? "") {
-                        ProgressView().tint(.black)
+                        ProgressView()
+                            .tint(scheme == .dark ? .black : .white)
                     } else {
-                        Image(systemName: player.playing ? "pause.fill" : "play.fill")
-                            .font(.system(size: playSize * 0.40, weight: .bold))
-                            .foregroundColor(scheme == .dark ? .black : .white)
-                            .offset(x: player.playing ? 0 : 2)
+                        MusicTransportGlyph(
+                            playing: player.playing,
+                            size: playSize,
+                            tint: scheme == .dark
+                                ? Color.black.opacity(0.84)
+                                : Color.white.opacity(0.94)
+                        )
                     }
                 }
                 .background {
@@ -5078,20 +5277,53 @@ struct MusicPlayingView: View {
                     .offset(y: -8)
                 }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(MusicPrimaryTransportStyle())
             .accessibilityLabel(player.playing ? Tr("暂停") : Tr("播放"))
 
-            Button {
+            transportSideControl(
+                icon: "forward.fill",
+                size: playSize * 0.62,
+                iconSize: iconSize,
+                enabled: canSkip,
+                label: Tr("下一首")
+            ) {
                 MusicPlayer.shared.next()
-            } label: {
-                Image(systemName: "forward.fill")
-                    .font(.system(size: iconSize, weight: .semibold))
             }
-            .foregroundStyle(player.queue.count > 1
-                             ? chromeInk : chromeInk.opacity(0.34))
-            .accessibilityLabel(Tr("下一首"))
         }
-        .buttonStyle(.plain)
+    }
+
+    private func transportSideControl(
+        icon: String,
+        size: CGFloat,
+        iconSize: CGFloat,
+        enabled: Bool,
+        label: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button {
+            action()
+        } label: {
+            ZStack {
+                Circle()
+                    .fill(.ultraThinMaterial)
+                    .frame(width: size, height: size)
+                    .overlay {
+                        Circle()
+                            .strokeBorder(chromeInk.opacity(enabled ? 0.13 : 0.06),
+                                          lineWidth: 0.7)
+                    }
+                    .shadow(color: .black.opacity(enabled ? 0.09 : 0),
+                            radius: 5, y: 2)
+
+                Image(systemName: icon)
+                    .font(.system(size: iconSize * 0.86, weight: .semibold))
+                    .foregroundStyle(chromeInk.opacity(enabled ? 0.86 : 0.26))
+            }
+            .contentShape(Circle())
+        }
+        .buttonStyle(MusicControlPressStyle(pressedScale: 0.92))
+        .disabled(!enabled)
+        .accessibilityLabel(label)
     }
 
     private func playerActions(compact: Bool) -> some View {
