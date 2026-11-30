@@ -111,7 +111,9 @@ final class CallCenter: NSObject, ObservableObject {
 
     private func refreshLiveDiag() {
         var d = CallLiveDiag()
-        d.channel = serverAudioOn ? "自研语音中继" : "自研媒体（WebRTC/TURN）"
+        d.channel = webRTCAudioActive
+            ? "Opus / AEC / NS（WebRTC）"
+            : (serverAudioOn ? "PCM 兜底中继" : "自研媒体（WebRTC/TURN）")
         d.ice = pc.map { String(describing: $0.iceConnectionState) } ?? "-"
         d.audioEnabled = audioTrack?.isEnabled ?? false
         d.wsOK = Realtime.shared.connected
@@ -161,6 +163,10 @@ final class CallCenter: NSObject, ObservableObject {
 
     private var serverAudioOn = false
     private var mediaReadySent = false
+    private var webRTCAudioActive = false
+    private var voiceInitialSignalSent = false
+    private var voiceMicReady = false
+    private var voiceNegotiationTimer: Timer?
 
     func dismissDialog() {
         dialogTask?.cancel()
@@ -311,6 +317,7 @@ final class CallCenter: NSObject, ObservableObject {
         peerAvatar = avatar
         isVideo = video
         mediaReadySent = false
+        resetVoiceTransportState()
         iAmCaller = true
         relayOK = false
         muted = false
@@ -339,6 +346,7 @@ final class CallCenter: NSObject, ObservableObject {
 
         muted = false
         mediaReadySent = false
+        resetVoiceTransportState()
         micBlocked = false
         phase = .connecting
         tip = "正在接通…"
@@ -577,6 +585,7 @@ final class CallCenter: NSObject, ObservableObject {
             tip = "正在切换为视频通话…"
         } else {
             localVideoTrack?.isEnabled = false
+            webRTCAudioActive = pc?.connectionState == .connected
             tip = "已切换为语音通话"
         }
     }
@@ -1015,6 +1024,7 @@ final class CallCenter: NSObject, ObservableObject {
 
     private func startServerAudioIfVoice() {
         guard !isVideo else { return }
+        guard !webRTCAudioActive else { return }
         guard !serverAudioOn else { return }
         serverAudioOn = true
         audioTrack?.isEnabled = false
@@ -1060,7 +1070,10 @@ final class CallCenter: NSObject, ObservableObject {
             micBlocked = false
             note("语音走服务器转发 ✓")
             if !isVideo {
-                sendMediaReady("audio")
+                voiceMicReady = true
+                if voiceInitialSignalSent {
+                    sendMediaReady("audio")
+                }
             }
 
             Task { @MainActor [weak self] in
@@ -1136,6 +1149,7 @@ final class CallCenter: NSObject, ObservableObject {
             peerMuted = false
             peerCameraOff = false
             mediaReadySent = false
+            resetVoiceTransportState()
             seconds = 0
             remoteOfferSDP = ev.callSDP
             tip = isVideo ? "邀请你视频通话…" : "邀请你语音通话…"
@@ -1164,6 +1178,7 @@ final class CallCenter: NSObject, ObservableObject {
                 isVideo = ev.callPeerVideo
                 tip = isVideo ? "对方切换成了视频通话" : "对方切换成了语音通话"
                 if isVideo { Task { await beginMedia() } }
+                else { webRTCAudioActive = pc?.connectionState == .connected }
             }
 
         case "media":
@@ -1176,6 +1191,7 @@ final class CallCenter: NSObject, ObservableObject {
                     Task { await beginMedia() }
                 } else {
                     localVideoTrack?.isEnabled = false
+                    webRTCAudioActive = pc?.connectionState == .connected
                 }
             }
 
@@ -1284,14 +1300,18 @@ final class CallCenter: NSObject, ObservableObject {
             }
 
         case "audio":
-
+            guard !webRTCAudioActive else { return }
             guard let b64 = ev.callAudioData, let d = Data(base64Encoded: b64) else { return }
             CallAudioPipe.shared.play(d)
 
         case "sdp":
             guard ev.callId == callId, let sdp = ev.callSDP else { return }
+            guard let pc else {
+                remoteOfferSDP = sdp
+                return
+            }
             let desc = RTCSessionDescription(type: .answer, sdp: sdp)
-            pc?.setRemoteDescription(desc) { [weak self] err in
+            pc.setRemoteDescription(desc) { [weak self] err in
                 Task { @MainActor in
                     guard let self = self else { return }
                     if let err = err { self.errorText = "接通失败：\(err.localizedDescription)" }
@@ -1404,7 +1424,11 @@ final class CallCenter: NSObject, ObservableObject {
                 if self.tip != "通话中" && self.tip != "视频通话中" { self.tip = "网络切换，正在重连…" }
                 try? await Task.sleep(nanoseconds: 600_000_000)
                 guard self.phase == .active else { return }
-                self.voicePipeRepair()
+                if self.webRTCAudioActive {
+                    self.deactivateWebRTCAudio("网络切换")
+                } else {
+                    self.voicePipeRepair()
+                }
                 Task { @MainActor [weak self] in
                     try? await Task.sleep(nanoseconds: 3_000_000_000)
                     guard let self = self, self.phase == .active else { return }
@@ -1425,6 +1449,169 @@ final class CallCenter: NSObject, ObservableObject {
                                         decoderFactory: RTCDefaultVideoDecoderFactory())
         factory = f
         return f
+    }
+
+    private var voiceMediaConstraints: RTCMediaConstraints {
+        RTCMediaConstraints(
+            mandatoryConstraints: [
+                "googEchoCancellation": "true",
+                "googAutoGainControl": "true",
+                "googNoiseSuppression": "true",
+                "googHighpassFilter": "true",
+                "googTypingNoiseDetection": "true"
+            ],
+            optionalConstraints: nil
+        )
+    }
+
+    private func beginVoicePeer() {
+        guard !isVideo, !isGroupCall, phase != .idle, pc == nil else { return }
+
+        let f = makeFactory()
+        let cfg = RTCConfiguration()
+        cfg.iceServers = iceServers
+        cfg.iceTransportPolicy = .all
+        cfg.sdpSemantics = .unifiedPlan
+        let peer = f.peerConnection(
+            with: cfg,
+            constraints: RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil),
+            delegate: self
+        )
+        guard let peer else {
+            sendInitialVoiceSignalFallback()
+            return
+        }
+        pc = peer
+
+        let source = f.audioSource(with: voiceMediaConstraints)
+        let track = f.audioTrack(with: source, trackId: "audio-quality")
+        audioTrack = track
+        peer.add(track, streamIds: ["chris-voice"])
+        track.isEnabled = !muted
+        note("语音优先协商 Opus + AEC/NS，PCM 保持热备")
+
+        voiceInitialSignalSent = false
+        voiceNegotiationTimer?.invalidate()
+        voiceNegotiationTimer = Timer.scheduledTimer(withTimeInterval: 3, repeats: false) {
+            [weak self] _ in
+            guard let self, self.phase != .idle, !self.voiceInitialSignalSent else { return }
+            self.note("Opus 协商超时，保留已启动的 PCM 通道")
+            self.sendInitialVoiceSignalFallback()
+        }
+
+        if iAmCaller {
+            peer.offer(for: voiceMediaConstraints) { [weak self] sdp, error in
+                Task { @MainActor in
+                    guard let self, self.pc === peer else { return }
+                    guard let sdp, error == nil else {
+                        self.sendInitialVoiceSignalFallback()
+                        return
+                    }
+                    peer.setLocalDescription(sdp) { [weak self] error in
+                        Task { @MainActor in
+                            guard let self, self.pc === peer else { return }
+                            guard error == nil, let local = peer.localDescription else {
+                                self.sendInitialVoiceSignalFallback()
+                                return
+                            }
+                            self.sendInitialVoiceSignal(
+                                action: "invite",
+                                sdp: ["type": local.type.rawValue, "sdp": local.sdp]
+                            )
+                        }
+                    }
+                }
+            }
+            return
+        }
+
+        guard let rawOffer = remoteOfferSDP, !rawOffer.isEmpty else {
+            sendInitialVoiceSignalFallback()
+            return
+        }
+        let offer = RTCSessionDescription(type: .offer, sdp: rawOffer)
+        peer.setRemoteDescription(offer) { [weak self] error in
+            Task { @MainActor in
+                guard let self, self.pc === peer else { return }
+                guard error == nil else {
+                    self.sendInitialVoiceSignalFallback()
+                    return
+                }
+                self.flushIce()
+                peer.answer(for: self.voiceMediaConstraints) { [weak self] sdp, error in
+                    Task { @MainActor in
+                        guard let self, self.pc === peer else { return }
+                        guard let sdp, error == nil else {
+                            self.sendInitialVoiceSignalFallback()
+                            return
+                        }
+                        peer.setLocalDescription(sdp) { [weak self] error in
+                            Task { @MainActor in
+                                guard let self, self.pc === peer else { return }
+                                guard error == nil, let local = peer.localDescription else {
+                                    self.sendInitialVoiceSignalFallback()
+                                    return
+                                }
+                                self.sendInitialVoiceSignal(
+                                    action: "accept",
+                                    sdp: ["type": local.type.rawValue, "sdp": local.sdp]
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func sendInitialVoiceSignal(action: String, sdp: [String: Any]? = nil) {
+        guard !voiceInitialSignalSent, phase != .idle else { return }
+        voiceInitialSignalSent = true
+        voiceNegotiationTimer?.invalidate()
+        voiceNegotiationTimer = nil
+        if action == "invite" {
+            var body: [String: Any] = ["action": "invite", "toUserId": peerId, "media": "audio"]
+            if let sdp { body["sdp"] = sdp }
+            sendCall(body)
+        } else if sdp == nil {
+            sendCall(["action": "accept"])
+        } else {
+            var body: [String: Any] = ["action": "accept"]
+            if let sdp { body["sdp"] = sdp }
+            sendCall(body)
+        }
+        if voiceMicReady {
+            sendMediaReady("audio")
+        }
+    }
+
+    private func sendInitialVoiceSignalFallback() {
+        guard !voiceInitialSignalSent else { return }
+        note("Opus 暂时不可用，使用已验证的 PCM 通道")
+        sendInitialVoiceSignal(action: iAmCaller ? "invite" : "accept")
+    }
+
+    private func activateWebRTCAudio() {
+        guard !isVideo, !isGroupCall, phase != .idle, !webRTCAudioActive else { return }
+        webRTCAudioActive = true
+        audioTrack?.isEnabled = !muted
+        CallAudioPipe.shared.suspendForWebRTC()
+        note("语音已切到 Opus/AEC/NS，PCM 帧通道热备")
+    }
+
+    private func deactivateWebRTCAudio(_ reason: String) {
+        guard webRTCAudioActive else { return }
+        webRTCAudioActive = false
+        CallAudioPipe.shared.resumeAfterWebRTC()
+        note("WebRTC " + reason + "，已恢复 PCM 兜底")
+    }
+
+    private func resetVoiceTransportState() {
+        voiceNegotiationTimer?.invalidate()
+        voiceNegotiationTimer = nil
+        voiceInitialSignalSent = false
+        voiceMicReady = false
+        webRTCAudioActive = false
     }
 
     private func beginMedia() async {
@@ -1462,9 +1649,7 @@ final class CallCenter: NSObject, ObservableObject {
                         return
                     }
                 }
-                sendCall(["action": "invite", "toUserId": peerId, "media": "audio"])
                 tip = "正在呼叫…"
-                return
             }
 
             serverAudioOn = true
@@ -1473,24 +1658,24 @@ final class CallCenter: NSObject, ObservableObject {
                 self.sendCall(["action": "audio", "data": data.base64EncodedString()])
             }
             CallAudioPipe.shared.start()
-            if iAmCaller {
-
-                sendCall(["action": "invite", "toUserId": peerId, "media": "audio"])
-                tip = "正在呼叫…"
-            } else {
-
-                sendCall(["action": "accept"])
-
+            beginVoicePeer()
+            if !iAmCaller {
                 Ringtone.shared.stop()
                 phase = .connecting
                 tip = "正在接通…"
                 ringTimer?.invalidate()
                 ringTimer = nil
             }
-            reportMicState(prefix: "App 语音走服务器转发")
+            reportMicState(prefix: "App 语音启动 Opus 优先 / PCM 兜底")
             return
         }
 
+        if let existing = pc {
+            existing.close()
+            pc = nil
+            audioTrack = nil
+            pendingIce.removeAll()
+        }
         let f = makeFactory()
         let cfg = RTCConfiguration()
         cfg.iceServers = iceServers
@@ -1659,6 +1844,8 @@ final class CallCenter: NSObject, ObservableObject {
         ringTimer = nil
         connectTimer?.invalidate()
         connectTimer = nil
+        voiceNegotiationTimer?.invalidate()
+        voiceNegotiationTimer = nil
         pendingGroupInviteUserId = ""
 
         if !wasIdle || seconds > 0 {
@@ -1669,6 +1856,7 @@ final class CallCenter: NSObject, ObservableObject {
         GroupAudioPipe.shared.onFrame = nil
         GroupAudioPipe.shared.stop()
         serverAudioOn = false
+        webRTCAudioActive = false
 
         stopProximity()
         if blurBackground { setBlurBackground(false) }
@@ -1684,6 +1872,8 @@ final class CallCenter: NSObject, ObservableObject {
         }
         callId = ""
         mediaReadySent = false
+        voiceInitialSignalSent = false
+        voiceMicReady = false
         callOwnerId = ""
         peerId = ""
         remoteOfferSDP = nil
@@ -1796,6 +1986,7 @@ final class CallCenter: NSObject, ObservableObject {
     }
 
     private func voicePipeRepair() {
+        guard !webRTCAudioActive else { return }
         if isGroupCall {
             GroupAudioPipe.shared.repairAudioNow()
         } else {
@@ -1813,6 +2004,8 @@ extension CallCenter: RTCPeerConnectionDelegate {
             if state == .connected, self.isVideo, !self.isGroupCall,
                self.phase != .idle {
                 self.sendMediaReady("video")
+            } else if state == .connected, !self.isVideo, !self.isGroupCall {
+                self.activateWebRTCAudio()
             }
         }
     }
@@ -1870,7 +2063,9 @@ extension CallCenter: RTCPeerConnectionDelegate {
             switch newState {
             case .connected:
                 self.weakNet = false
-                if self.phase != .active {
+                if !self.isVideo {
+                    self.activateWebRTCAudio()
+                } else if self.phase != .active {
                     Ringtone.shared.stop()
                     self.phase = .active
                     self.tip = self.isVideo ? "视频通话中" : "通话中"
@@ -1885,9 +2080,7 @@ extension CallCenter: RTCPeerConnectionDelegate {
             case .failed:
 
                 if !self.isVideo {
-                    self.weakNet = true
-                    if self.tip != "通话中" { self.tip = "网络不太稳定，正在重连…" }
-                    self.note("WebRTC failed（语音继续走自研中继）")
+                    self.deactivateWebRTCAudio("连接失败")
                 } else {
                     self.weakNet = true
                     if self.tip != "视频通话中" { self.tip = "网络不太稳定，正在重连…" }
@@ -1899,12 +2092,16 @@ extension CallCenter: RTCPeerConnectionDelegate {
                 }
             case .disconnected:
 
-                self.weakNet = true
-                if self.tip != "通话中" && self.tip != "视频通话中" { self.tip = "网络不太稳定，正在重连…" }
-                try? await Task.sleep(nanoseconds: 8_000_000_000)
-                if self.phase == .active && self.pc?.connectionState == .disconnected {
+                if !self.isVideo {
+                    self.deactivateWebRTCAudio("连接抖动")
+                } else {
+                    self.weakNet = true
+                    if self.tip != "通话中" && self.tip != "视频通话中" { self.tip = "网络不太稳定，正在重连…" }
+                    try? await Task.sleep(nanoseconds: 8_000_000_000)
                     if self.phase == .active && self.pc?.connectionState == .disconnected {
-                        self.finish(tip: "通话已断开")
+                        if self.phase == .active && self.pc?.connectionState == .disconnected {
+                            self.finish(tip: "通话已断开")
+                        }
                     }
                 }
             default:

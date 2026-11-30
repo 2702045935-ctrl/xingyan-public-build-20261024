@@ -91,13 +91,14 @@ final class CallAudioPipe: NSObject, AVCaptureAudioDataOutputSampleBufferDelegat
     private var started = false
     private let lifecycleLock = NSLock()
     private var starting = false
+    private var suspendedForWebRTC = false
 
     private var startTask: Task<Void, Never>?
 
     private var handedOver = false
     var hasHandedOver: Bool { handedOver }
 
-    var isRunning: Bool { started && capture.isRunning }
+    var isRunning: Bool { started && (suspendedForWebRTC || capture.isRunning) }
 
     private(set) var lastError = ""
     private var pending = Data()
@@ -132,6 +133,7 @@ final class CallAudioPipe: NSObject, AVCaptureAudioDataOutputSampleBufferDelegat
     private func cleanupAudioResources() {
         startTask?.cancel()
         startTask = nil
+        suspendedForWebRTC = false
         for o in observers { NotificationCenter.default.removeObserver(o) }
         observers.removeAll()
         watchdog?.cancel()
@@ -241,6 +243,31 @@ final class CallAudioPipe: NSObject, AVCaptureAudioDataOutputSampleBufferDelegat
         cleanupAudioResources()
     }
 
+    /// WebRTC 已建立 Opus/AEC/NS 通道时暂停旧 PCM 采集与播放。
+    /// 帧格式、序号和发送节奏保持不变，只释放麦克风，避免两个采集栈互抢。
+    func suspendForWebRTC() {
+        guard started, !suspendedForWebRTC else { return }
+        suspendedForWebRTC = true
+        captureQueue.sync {
+            if capture.isRunning { capture.stopRunning() }
+        }
+        playQueue.sync {
+            playerNode.stop()
+            pendingFrames.removeAll()
+            framesInFlight = 0
+            queuedUntil = Date.distantPast
+        }
+    }
+
+    /// WebRTC 抖动、断网或 ICE 失败时，恢复原来的 PCM 通道作为无缝兜底。
+    func resumeAfterWebRTC() {
+        guard started, suspendedForWebRTC else { return }
+        suspendedForWebRTC = false
+        configureSession()
+        _ = startCaptureBlocking()
+        startPlayback()
+    }
+
     private func startWatchdog() {
         guard watchdog == nil else { return }
         let t = DispatchSource.makeTimerSource(queue: playQueue)
@@ -253,6 +280,7 @@ final class CallAudioPipe: NSObject, AVCaptureAudioDataOutputSampleBufferDelegat
         var playbackStallTicks = 0
         t.setEventHandler { [weak self] in
             guard let self = self, self.started, !self.handedOver else { return }
+            guard !self.suspendedForWebRTC else { return }
             self.startPlaybackOnQueue()
 
             if !self.capture.isRunning {
