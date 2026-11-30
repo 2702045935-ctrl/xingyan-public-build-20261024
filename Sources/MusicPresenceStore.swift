@@ -45,7 +45,9 @@ final class MusicPresenceStore: ObservableObject {
         for item in list where (item.at ?? 0) >= cutoff {
             next[item.id] = item
         }
-        byUser = next
+        if byUser != next {
+            byUser = next
+        }
     }
 
     func refresh() async {

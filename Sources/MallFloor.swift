@@ -722,12 +722,13 @@ struct MallSkyBackground: View {
     var lightweight = false
     var paused = false
 
+    @Environment(\.surfaceMotionActive) private var surfaceMotionActive
     private var phase: MallSkyPhase { look.phase }
 
     var body: some View {
         TimelineView(.animation(
             minimumInterval: 1.0 / 20.0,
-            paused: paused
+            paused: paused || !surfaceMotionActive
         )) { timeline in
             let time = timeline.date.timeIntervalSinceReferenceDate
             GeometryReader { geometry in

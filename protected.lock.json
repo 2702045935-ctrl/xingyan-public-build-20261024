@@ -93,8 +93,8 @@
     },
     {
       "path": "Sources/MusicPresenceStore.swift",
-      "size": 4194,
-      "sha256": "2b3499c44538069e0b7073cb558e4b00d897801812579efbe2d76f4600c7d570"
+      "size": 4236,
+      "sha256": "87c21a3c6211bfa808da3d2c5cdd452ecc9a5500fab5abd881fe30cfa6958a96"
     },
     {
       "path": "Sources/NativeStaticList.swift",

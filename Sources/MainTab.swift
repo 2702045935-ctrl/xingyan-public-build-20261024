@@ -3,10 +3,14 @@ import UIKit
 
 struct MainTabView: View {
     @EnvironmentObject var app: AppState
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var tab = 0
     @State private var mountedTabs: Set<Int> = [0]
     @State private var shownCrash = false
     @State private var showAccountSidebar = false
+    @State private var lowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
+    @State private var thermalState = ProcessInfo.processInfo.thermalState
 
     @ObservedObject private var lang = LangStore.shared
 
@@ -47,6 +51,14 @@ struct MainTabView: View {
         !app.tabBarHidden && app.openChat == nil && app.openMiniApp == nil
     }
 
+    private var ambientMotionAllowed: Bool {
+        scenePhase == .active
+            && !reduceMotion
+            && !lowPowerMode
+            && thermalState != .serious
+            && thermalState != .critical
+    }
+
     var body: some View {
 
         ZStack(alignment: .bottom) {
@@ -60,7 +72,7 @@ struct MainTabView: View {
                 .accessibilityHidden(tab != 0)
                 .zIndex(tab == 0 ? 1 : 0)
                 .statusBarHidden(false)
-                .environment(\.surfaceMotionActive, tab == 0)
+                .environment(\.surfaceMotionActive, ambientMotionAllowed && tab == 0)
 
                 Group {
                     if mountedTabs.contains(1) {
@@ -74,7 +86,7 @@ struct MainTabView: View {
                 .accessibilityHidden(tab != 1)
                 .zIndex(tab == 1 ? 1 : 0)
                 .statusBarHidden(false)
-                .environment(\.surfaceMotionActive, tab == 1)
+                .environment(\.surfaceMotionActive, ambientMotionAllowed && tab == 1)
 
                 Group {
                     if mountedTabs.contains(2) {
@@ -88,7 +100,7 @@ struct MainTabView: View {
                 .accessibilityHidden(tab != 2)
                 .zIndex(tab == 2 ? 1 : 0)
                 .statusBarHidden(false)
-                .environment(\.surfaceMotionActive, tab == 2)
+                .environment(\.surfaceMotionActive, ambientMotionAllowed && tab == 2)
 
                 Group {
                     if mountedTabs.contains(3) {
@@ -102,7 +114,7 @@ struct MainTabView: View {
                 .accessibilityHidden(tab != 3)
                 .zIndex(tab == 3 ? 1 : 0)
                 .statusBarHidden(false)
-                .environment(\.surfaceMotionActive, tab == 3)
+                .environment(\.surfaceMotionActive, ambientMotionAllowed && tab == 3)
 
                 Group {
                     if mountedTabs.contains(4) { MeView() } else { Color.clear }
@@ -112,7 +124,7 @@ struct MainTabView: View {
                 .accessibilityHidden(tab != 4)
                 .zIndex(tab == 4 ? 1 : 0)
                 .statusBarHidden(false)
-                .environment(\.surfaceMotionActive, tab == 4)
+                .environment(\.surfaceMotionActive, ambientMotionAllowed && tab == 4)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(C.pageBg.ignoresSafeArea())
@@ -345,6 +357,12 @@ struct MainTabView: View {
             mountedTabs.insert(value)
             musicDock.setForegroundTab(value)
         }
+        .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)) { _ in
+            lowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoThermalStateDidChange)) { _ in
+            thermalState = ProcessInfo.processInfo.thermalState
+        }
         .onReceive(NotificationCenter.default.publisher(for: .chrisSwitchMainTab)) { note in
             guard let next = note.userInfo?["tab"] as? Int,
                   (0..<5).contains(next),
@@ -365,6 +383,7 @@ struct MainTabView: View {
             }
         }
 
+        .environment(\.surfaceMotionActive, ambientMotionAllowed)
         .onAppear { CrashCatcher.note("启动", "7 主界面出现") }
     }
 }

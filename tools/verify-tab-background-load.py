@@ -8,6 +8,7 @@ VIDEO_TAB = (ROOT / "Sources" / "VideoTabView.swift").read_text(encoding="utf-8"
 FEED = (ROOT / "Sources" / "FeedView.swift").read_text(encoding="utf-8")
 WORLD = (ROOT / "Sources" / "StarWorldSystemView.swift").read_text(encoding="utf-8")
 CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
+MALL_SKY = (ROOT / "Sources" / "MallFloor.swift").read_text(encoding="utf-8")
 JARVIS = (ROOT / "Sources" / "JarvisEyes.swift").read_text(encoding="utf-8")
 GROWTH = (ROOT / "Sources" / "Growth.swift").read_text(encoding="utf-8")
 MUSIC_PRESENCE = (
@@ -56,7 +57,14 @@ require(
 )
 require(
     "surfaceMotionActive" in CORE
-    and MAIN.count(".environment(\\.surfaceMotionActive, tab ==") == 5
+    and MAIN.count(".environment(\\.surfaceMotionActive, ambientMotionAllowed && tab ==") == 5
+    and "let lowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled" not in MAIN
+    and "lowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled" in MAIN
+    and "scenePhase == .active" in MAIN
+    and "thermalState != .critical" in MAIN
+    and ".NSProcessInfoPowerStateDidChange" in MAIN
+    and ".NSProcessInfoThermalStateDidChange" in MAIN
+    and "paused: paused || !surfaceMotionActive" in MALL_SKY
     and ".task(id: shouldAnimate)" in JARVIS
     and "guard !staticOnly && surfaceMotionActive" not in JARVIS
     and "private var shouldAnimate: Bool { !staticOnly && surfaceMotionActive }" in JARVIS
@@ -64,7 +72,8 @@ require(
     and ".onChange(of: surfaceMotionActive)" in GROWTH
     and ".onChange(of: surfaceMotionActive)" in WORLD
     and ".onChange(of: surfaceMotionActive)" in MUSIC_PRESENCE
-    and ".onChange(of: surfaceMotionActive)" in MEMBER_CENTER,
+    and ".onChange(of: surfaceMotionActive)" in MEMBER_CENTER
+    and "if byUser != next {" in MUSIC_PRESENCE,
     "hidden tabs must stop avatar, level and music ambient animations without unmounting",
 )
 require(

@@ -194,7 +194,7 @@ private func recommendedMusicQueue(_ tracks: [MusicTrack],
     return output
 }
 
-struct FriendNowPlaying: Decodable, Identifiable {
+struct FriendNowPlaying: Decodable, Identifiable, Equatable {
     var id: String
     var name: String
     var avatar: String?

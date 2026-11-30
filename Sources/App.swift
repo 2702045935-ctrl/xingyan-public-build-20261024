@@ -916,7 +916,10 @@ final class AppState: ObservableObject {
         }
 
         if let b = await API.shared.branding() {
-            defaultChatBackground = b.chatBackground ?? ""
+            let next = b.chatBackground ?? ""
+            if defaultChatBackground != next {
+                defaultChatBackground = next
+            }
         }
 
         await loadChatQuick()
@@ -2579,8 +2582,12 @@ final class AppState: ObservableObject {
 
     func loadChatQuick() async {
         guard let c = try? await API.shared.plusConfig() else { return }
-        if !c.quick.isEmpty { quickChips = c.quick }
-        plusButton = c.plus
+        if !c.quick.isEmpty, quickChips != c.quick {
+            quickChips = c.quick
+        }
+        if plusButton != c.plus {
+            plusButton = c.plus
+        }
     }
 
     func logout(keepSavedAccount: Bool = true) async {
@@ -3012,7 +3019,7 @@ struct RootView: View {
         .task {
             // 后台改图标等界面配置时实时事件可能被弱网丢掉；前台定时校准一次。
             while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 20_000_000_000)
+                try? await Task.sleep(nanoseconds: 60_000_000_000)
                 guard !Task.isCancelled else { break }
                 if scenePhase == .active && app.me != nil {
                     await app.refreshUI()
