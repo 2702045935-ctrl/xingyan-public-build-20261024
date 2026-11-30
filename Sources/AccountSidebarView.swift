@@ -78,6 +78,7 @@ struct AccountSidebarOverlay: View {
                     }
 
                 AccountSidebarPanel(
+                    active: isOpen,
                     onClose: close,
                     onOpenProfile: {
                         routeToProfile()
@@ -138,6 +139,7 @@ private struct AccountSidebarPanel: View {
     @Environment(\.colorScheme) private var scheme
     @ObservedObject private var lang = LangStore.shared
 
+    let active: Bool
     let onClose: () -> Void
     let onOpenProfile: () -> Void
 
@@ -340,7 +342,7 @@ private struct AccountSidebarPanel: View {
                     size: AccountSidebarMetrics.avatarSize,
                     radius: AccountSidebarMetrics.avatarSize / 2,
                     circle: true,
-                    level: max(0, app.me?.qqLevel ?? 0)
+                    level: active ? max(0, app.me?.qqLevel ?? 0) : 0
                 )
 
                 VStack(alignment: .leading, spacing: 3) {

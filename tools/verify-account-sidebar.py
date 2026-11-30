@@ -67,7 +67,9 @@ require(
     and "NativeMediaGlassSurface(" not in SIDEBAR
     and "NativeGlassHeaderMaterial(forcedDark: scheme == .dark)" in SIDEBAR
     and "Rectangle().fill(panelColorGlow)" in SIDEBAR
-    and "panelTint" in SIDEBAR,
+    and "panelTint" in SIDEBAR
+    and "active: isOpen" in SIDEBAR
+    and "level: active ? max(0, app.me?.qqLevel ?? 0) : 0" in SIDEBAR,
     "closed account sidebar must stay on the static lightweight material path",
 )
 require(
