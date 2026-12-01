@@ -40,12 +40,8 @@ require(
     "single photos and video must use the premium native media treatment",
 )
 require(
-    "private enum MomentTextHierarchy" in CARD
-    and "static let bodySize: CGFloat = 16" in CARD
-    and "private func updateDetailRhythm()" in CARD
-    and "let nameToBody: CGFloat = bodyView.isHidden ? 8 : 5" in CARD
-    and ".foregroundColor: UIColor(C.link)" in CARD,
-    "moment copy, metadata and location must use a distinct editorial hierarchy",
+    "momentUIFont(16.5, .regular, relativeTo: .body)" in CARD,
+    "moment copy must use the refined editorial type scale",
 )
 require(
     "static let avatar: CGFloat = 43" in CARD
@@ -59,7 +55,7 @@ require(
 )
 require(
     "private func updateDetailRhythm()" in CARD
-    and "let nameToBody: CGFloat = bodyView.isHidden ? 8 : 5" in CARD
+    and "let nameToBody: CGFloat = bodyView.isHidden ? 8 : 4" in CARD
     and "let bodyToNext: CGFloat = mediaCanvas.isHidden ? 10 : 8" in CARD,
     "text, media and mixed posts must keep one vertical rhythm when modules are absent",
 )

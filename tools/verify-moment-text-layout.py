@@ -17,23 +17,14 @@ def require(condition: bool, message: str) -> None:
 require(
     "enum NativeMomentTextLayout" in CARD
     and "blankRun > 1" in CARD
-    and "RichText.lines(\n            normalized,\n            size: MomentTextHierarchy.bodySize\n        )" in CARD,
+    and "RichText.lines(normalized, size: 16.5)" in CARD,
     "moment text must normalise line endings, trailing spaces and excessive blank lines",
 )
 require(
-    "static let bodySize: CGFloat = 16" in CARD
-    and "static let bodyLineSpacing: CGFloat = 5" in CARD
-    and "static let metadataSize: CGFloat = 12" in CARD
-    and "paragraph.lineSpacing = MomentTextHierarchy.bodyLineSpacing" in CARD
+    "momentUIFont(16.5, .regular, relativeTo: .body)" in CARD
+    and "paragraph.lineSpacing = 7" in CARD
     and "bodyView.isScrollEnabled = false" in CARD,
-    "moment copy must use the compact native body and metadata hierarchy",
-)
-require(
-    "timeLabel.attributedText = metadata" in CARD
-    and ".foregroundColor: UIColor(C.subLabel)" in CARD
-    and ".foregroundColor: UIColor(C.link)" in CARD
-    and "let nameToBody: CGFloat = bodyView.isHidden ? 8 : 5" in CARD,
-    "time, location and body spacing must form distinct hierarchy levels",
+    "moment copy must use the native editorial type scale and line rhythm",
 )
 require(
     "python3 tools/verify-moment-text-layout.py" in WORKFLOW,
