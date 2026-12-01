@@ -93,7 +93,7 @@ require(
     and "usesDarkContacts ? C.searchBg : Color(uiColor: .systemGray5)" in CONTACTS
     and "Color(uiColor: .systemGroupedBackground)" in CONTACTS
     and "chatsIsDark\n            ? C.pageBg" in CHATS
-    and "chatsIsDark\n            ? C.searchBg" in CHATS
+    and "chatsIsDark\n            ? Color(hex: 0x242426)" in CHATS
     and "chatsIsDark\n            ? C.chatRowBg" in CHATS,
     "root tab pages must share the same app canvas without changing the native tab bar",
 )

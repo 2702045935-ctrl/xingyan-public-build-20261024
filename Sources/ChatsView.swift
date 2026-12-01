@@ -1194,11 +1194,9 @@ struct ChatsView: View {
             : Color(uiColor: .systemGroupedBackground)
     }
     private var chatsTopFill: Color {
-        // Match Apple's light grouped hierarchy in dark mode: the navigation
-        // chrome sits one quiet step above the conversation row surface.
-        chatsIsDark
-            ? Color(uiColor: .secondarySystemBackground)
-            : chatsPageFill
+        // Keep the user's pure-black canvas continuous through the header.
+        // The search field is the only intentionally elevated surface.
+        chatsIsDark ? C.pageBg : chatsPageFill
     }
     private var chatsRowFill: Color {
         chatsIsDark
@@ -1210,14 +1208,14 @@ struct ChatsView: View {
     }
     private var chatsSearchFill: Color {
         chatsIsDark
-            ? C.searchBg
+            ? Color(hex: 0x242426)
             : Color(uiColor: .systemGray5)
     }
     private var chatsSearchBorder: Color {
-        chatsIsDark ? Color.white.opacity(0.045) : Color.clear
+        chatsIsDark ? Color.white.opacity(0.07) : Color.clear
     }
     private var chatsSearchInk: Color {
-        chatsIsDark ? Color(hex: 0x8E8E93) : Color(uiColor: .secondaryLabel)
+        chatsIsDark ? Color(hex: 0xAEAEB2) : Color(uiColor: .secondaryLabel)
     }
     private var chatsCardFill: Color {
         chatsRowFill

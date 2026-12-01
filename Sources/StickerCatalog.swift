@@ -32,26 +32,22 @@ final class StickerCatalog: ObservableObject {
     @Published private(set) var packs: [RemoteStickerPack] = []
     @Published private(set) var loading = false
     private var loaded = false
+    private var bundledLoaded = false
 
-    func loadIfNeeded() async {
-        if loaded || loading { return }
-        loading = true
-        defer { loading = false }
+    /// The curated packs ship in the app. Load them synchronously before any
+    /// network work so the panel and store can never be blank while offline.
+    func loadBundledIfNeeded() {
+        guard !bundledLoaded else { return }
+        bundledLoaded = true
 
-        var didLoad = false
-
-        // The first-party pack ships inside the app. Load it before any network
-        // request so opening the emoji panel never waits for or depends on the
-        // production server.
         if let url = Bundle.main.url(forResource: "pack",
                                      withExtension: "json",
                                      subdirectory: "emoji/nova-courier"),
            let data = try? Data(contentsOf: url),
-            let payload = try? JSONDecoder().decode(StickerCatalogPayload.self, from: data) {
+           let payload = try? JSONDecoder().decode(StickerCatalogPayload.self, from: data) {
             merge(payload)
             StickerLib.removeBundledStarPackIfNeeded()
             StickerLib.installNovaPackIfNeeded()
-            didLoad = true
         }
 
         if let url = Bundle.main.url(forResource: "packs",
@@ -60,8 +56,16 @@ final class StickerCatalog: ObservableObject {
            let data = try? Data(contentsOf: url),
            let payload = try? JSONDecoder().decode(StickerCatalogPayload.self, from: data) {
             merge(payload)
-            didLoad = true
         }
+    }
+
+    func loadIfNeeded() async {
+        if loaded || loading { return }
+        loading = true
+        defer { loading = false }
+
+        loadBundledIfNeeded()
+        var didLoad = bundledLoaded
 
         if let url = API.shared.assetURL("emoji/packs.json"),
            let data = try? await API.shared.assetData(url),

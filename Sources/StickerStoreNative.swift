@@ -772,12 +772,20 @@ struct StickerStore: View {
     }
 
     private func load() async {
-        defer { loading = false }
-        if let response = try? await API.shared.stickerShop() {
+        /* IPA 里已经带了精选表情包。先把它们同步装进界面，网络只负责补
+           线上商店和“我的表情”，不能因为服务器慢就让商店一直空白。 */
+        StickerCatalog.shared.loadBundledIfNeeded()
+        builtinIds = StickerLib.ids
+        remoteIds = StickerLib.remoteIds
+        loading = false
+
+        async let serverResponse: (shop: [StickerPack], mine: StickerMine)? =
+            try? await API.shared.stickerShop()
+        await StickerCatalog.shared.loadIfNeeded()
+        if let response = await serverResponse {
             serverShop = response.shop.filter { !($0.id ?? "").isEmpty }
             mineServer = response.mine
         }
-        await StickerCatalog.shared.loadIfNeeded()
         builtinIds = StickerLib.ids
         remoteIds = StickerLib.remoteIds
     }

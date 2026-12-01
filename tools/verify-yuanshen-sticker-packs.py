@@ -100,6 +100,8 @@ require(
 require(
     'Bundle.main.url(forResource: "packs"' in CATALOG_SWIFT
     and 'subdirectory: "emoji"' in CATALOG_SWIFT
+    and "func loadBundledIfNeeded()" in CATALOG_SWIFT
+    and "loadBundledIfNeeded()\n        var didLoad = bundledLoaded" in CATALOG_SWIFT
     and "let fileName = ns.lastPathComponent as NSString" in API_SWIFT
     and "forResource: fileName.deletingPathExtension" in API_SWIFT
     and "subdirectory: ns.deletingLastPathComponent" in API_SWIFT

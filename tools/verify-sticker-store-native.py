@@ -55,5 +55,10 @@ require(
     "python3 tools/verify-sticker-store-native.py" in WORKFLOW,
     "native sticker store regression must run in the iOS gate",
 )
+require(
+    "StickerCatalog.shared.loadBundledIfNeeded()" in STORE
+    and "loading = false\n\n        async let serverResponse" in STORE,
+    "the store must render bundled packs before waiting for the network",
+)
 
 print("sticker-store-native: passed")
