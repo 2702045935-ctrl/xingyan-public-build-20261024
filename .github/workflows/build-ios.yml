@@ -139,6 +139,7 @@ jobs:
           python3 tools/verify-new-friends-page.py
           python3 tools/verify-contacts-derived-cache.py
           python3 tools/verify-contacts-5000.py
+          python3 tools/verify-miniapp-architecture.py
           python3 tools/verify-friend-block-semantics.py
           python3 tools/verify-relationship-state-machine.py
           python3 tools/verify-account-switch-readiness.py

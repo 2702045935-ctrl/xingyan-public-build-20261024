@@ -651,7 +651,10 @@ struct MiniAppRuntimeView: View {
             GameRuntimeWarmup.warm()
             StatusBarStyle.shared.set(light: true)
         }
-        .onDisappear { StatusBarStyle.shared.set(light: false) }
+        .onDisappear {
+            box.shutdown()
+            StatusBarStyle.shared.set(light: false)
+        }
         .confirmationDialog(title.isEmpty ? app.name : title, isPresented: $capsuleMenu, titleVisibility: .visible) {
             Button(Tr("好友排名")) { box.web?.evaluateJavaScript("window.chrisRank && chrisRank.show()") }
             Button(Tr("重新进入")) { Task { await prepare(force: true) } }
@@ -743,7 +746,8 @@ struct MiniAppWebView: UIViewRepresentable {
         }
         if injectBridge {
             cfg.userContentController.add(context.coordinator, name: "wx")
-            let js = miniAppWxBridge(token: API.shared.token, base: API.shared.base)
+            cfg.userContentController.add(context.coordinator, name: "wxRequest")
+            let js = miniAppWxBridge(base: API.shared.base)
             cfg.userContentController.addUserScript(
                 WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
@@ -751,12 +755,22 @@ struct MiniAppWebView: UIViewRepresentable {
         GameRuntimeConfiguration.configure(v)
         v.loadFileURL(index, allowingReadAccessTo: dir ?? index.deletingLastPathComponent())
         context.coordinator.web = v
+        context.coordinator.controller = cfg.userContentController
         context.coordinator.rank.web = v
         box.web = v
         return v
     }
 
     func updateUIView(_ v: WKWebView, context: Context) { }
+
+    static func dismantleUIView(_ webView: WKWebView,
+                                coordinator: Coord) {
+        webView.stopLoading()
+        webView.navigationDelegate = nil
+        webView.uiDelegate = nil
+        coordinator.shutdown()
+        webView.removeFromSuperview()
+    }
 
     func makeCoordinator() -> Coord { Coord(onMessage: onMessage) }
 
@@ -765,11 +779,181 @@ struct MiniAppWebView: UIViewRepresentable {
 
         let rank = RankBridge()
         weak var web: WKWebView?
+        weak var controller: WKUserContentController?
+        private static let requestSession: URLSession = {
+            let configuration = URLSessionConfiguration.ephemeral
+            configuration.httpShouldSetCookies = false
+            configuration.httpCookieAcceptPolicy = .never
+            configuration.urlCache = nil
+            return URLSession(
+                configuration: configuration,
+                delegate: DirectOnlySessionDelegate(),
+                delegateQueue: nil
+            )
+        }()
         init(onMessage: @escaping ([String: Any]) -> Void) { self.onMessage = onMessage }
+
+        func shutdown() {
+            controller?.removeAllScriptMessageHandlers()
+            controller?.removeAllUserScripts()
+            controller = nil
+            web = nil
+        }
+
         func userContentController(_ uc: WKUserContentController, didReceive message: WKScriptMessage) {
+            if message.name == "wxRequest" {
+                handleRequest(message.body)
+                return
+            }
             if let d = message.body as? [String: Any] { onMessage(d) }
             else if let s = message.body as? String { onMessage(["fn": s]) }
         }
+
+        private func handleRequest(_ body: Any) {
+            guard let request = body as? [String: Any],
+                  let id = request["id"] as? String,
+                  !id.isEmpty,
+                  let rawURL = request["url"] as? String,
+                  let url = allowedAPIURL(rawURL) else {
+                failRequest(body, message: "只允许访问星言 API")
+                return
+            }
+            let method = ((request["method"] as? String) ?? "GET").uppercased()
+            guard ["GET", "POST", "PUT", "PATCH", "DELETE"].contains(method) else {
+                failRequest(id: id, message: "不支持的请求方法")
+                return
+            }
+
+            var native = URLRequest(url: url)
+            native.httpMethod = method
+            native.timeoutInterval = 20
+            if let headers = request["header"] as? [String: Any] {
+                for (key, value) in headers {
+                    let lower = key.lowercased()
+                    if ["authorization", "cookie", "host", "content-length"]
+                        .contains(lower) {
+                        continue
+                    }
+                    native.setValue(String(describing: value),
+                                    forHTTPHeaderField: key)
+                }
+            }
+            if method != "GET", let payload = request["data"],
+               !(payload is NSNull) {
+                if JSONSerialization.isValidJSONObject(payload) {
+                    native.httpBody = try? JSONSerialization.data(
+                        withJSONObject: payload
+                    )
+                } else if let text = payload as? String {
+                    native.httpBody = Data(text.utf8)
+                }
+                if native.value(forHTTPHeaderField: "Content-Type") == nil {
+                    native.setValue("application/json",
+                                    forHTTPHeaderField: "Content-Type")
+                }
+            }
+            let token = API.shared.token
+            if !token.isEmpty {
+                native.setValue("Bearer " + token,
+                                forHTTPHeaderField: "Authorization")
+            }
+
+            Task { [weak self] in
+                do {
+                    let (data, response) = try await Self.requestSession.data(
+                        for: native
+                    )
+                    let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+                    let value: Any
+                    if let object = try? JSONSerialization.jsonObject(
+                        with: data
+                    ) {
+                        value = object
+                    } else {
+                        value = String(data: data, encoding: .utf8) ?? ""
+                    }
+                    await MainActor.run {
+                        self?.finishRequest(
+                            id: id,
+                            payload: [
+                                "ok": true,
+                                "statusCode": status,
+                                "data": value
+                            ]
+                        )
+                    }
+                } catch {
+                    await MainActor.run {
+                        self?.finishRequest(
+                            id: id,
+                            payload: [
+                                "ok": false,
+                                "errMsg": error.localizedDescription
+                            ]
+                        )
+                    }
+                }
+            }
+        }
+
+        private func failRequest(_ body: Any, message: String) {
+            guard let request = body as? [String: Any],
+                  let id = request["id"] as? String else { return }
+            failRequest(id: id, message: message)
+        }
+
+        private func failRequest(id: String, message: String) {
+            finishRequest(id: id, payload: ["ok": false, "errMsg": message])
+        }
+
+        private func finishRequest(id: String, payload: [String: Any]) {
+            guard let data = try? JSONSerialization.data(withJSONObject: payload),
+                  let text = String(data: data, encoding: .utf8),
+                  let idData = try? JSONEncoder().encode(id),
+                  let idLiteral = String(data: idData, encoding: .utf8),
+                  let payloadData = try? JSONEncoder().encode(text),
+                  let payloadLiteral = String(
+                    data: payloadData,
+                    encoding: .utf8
+                  ) else { return }
+            web?.evaluateJavaScript(
+                "window.__chrisRequestResolve(\(idLiteral),\(payloadLiteral));"
+            )
+        }
+
+        private func allowedAPIURL(_ raw: String) -> URL? {
+            let value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !value.isEmpty, !value.hasPrefix("//"),
+                  let base = URL(string: API.shared.base),
+                  let target = URL(string: value, relativeTo: base)?.absoluteURL,
+                  target.user == nil, target.password == nil,
+                  target.scheme?.lowercased() == base.scheme?.lowercased(),
+                  target.host?.lowercased() == base.host?.lowercased(),
+                  effectivePort(target) == effectivePort(base) else {
+                return nil
+            }
+            return target
+        }
+
+        private func effectivePort(_ url: URL) -> Int {
+            if let port = url.port { return port }
+            switch url.scheme?.lowercased() {
+            case "https": return 443
+            case "http": return 80
+            default: return -1
+            }
+        }
+    }
+}
+
+private final class DirectOnlySessionDelegate: NSObject,
+                                               URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession,
+                    task: URLSessionTask,
+                    willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest,
+                    completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(nil)
     }
 }
 
@@ -781,15 +965,31 @@ func miniAppFileList(baseDir: URL) async -> [String] {
     return arr
 }
 
-func miniAppWxBridge(token: String, base: String) -> String {
-    let t = token.replacingOccurrences(of: "\"", with: "\\\"")
+func miniAppWxBridge(base: String) -> String {
     let b = base.replacingOccurrences(of: "\"", with: "\\\"")
     return """
     (function () {
       if (window.wx && window.wx.__chris) return;
-      var TOKEN = "\(t)", BASE = "\(b)";
+      var BASE = "\(b)", REQUEST_SEQ = 0, REQUESTS = {};
       function post(o) { try { window.webkit.messageHandlers.wx.postMessage(o); } catch (e) { } }
       function abs(u) { return /^https?:/i.test(u) ? u : (BASE + (u.charAt(0) === '/' ? u : '/' + u)); }
+      window.__chrisRequestResolve = function (id, text) {
+        var item = REQUESTS[id];
+        if (!item) return;
+        delete REQUESTS[id];
+        var response;
+        try { response = JSON.parse(text || '{}'); }
+        catch (e) { response = { ok: false, errMsg: '响应解析失败' }; }
+        if (response.ok) {
+          if (item.success) item.success({
+            statusCode: Number(response.statusCode) || 0,
+            data: response.data
+          });
+        } else if (item.fail) {
+          item.fail({ errMsg: response.errMsg || 'request:fail' });
+        }
+        if (item.complete) item.complete();
+      };
       var api = {
         __chris: true,
         setNavigationBarTitle: function (o) { post({ fn: 'title', title: (o && o.title) || '' }); },
@@ -839,15 +1039,21 @@ func miniAppWxBridge(token: String, base: String) -> String {
         },
         request: function (o) {
           o = o || {};
-          var h = {}; var hh = o.header || {};
-          for (var k in hh) h[k] = hh[k];
-          if (TOKEN) h['Authorization'] = 'Bearer ' + TOKEN;
-          if (o.data && (o.method || 'GET').toUpperCase() !== 'GET') h['Content-Type'] = 'application/json';
-          fetch(abs(o.url), { method: o.method || 'GET', headers: h,
-            body: (o.data && (o.method || 'GET').toUpperCase() !== 'GET') ? JSON.stringify(o.data) : undefined })
-            .then(function (r) { return r.json(); })
-            .then(function (j) { if (o.success) o.success({ statusCode: 200, data: j }); })
-            .catch(function (e) { if (o.fail) o.fail({ errMsg: String(e) }); });
+          var id = 'r' + (++REQUEST_SEQ);
+          REQUESTS[id] = o;
+          try {
+            window.webkit.messageHandlers.wxRequest.postMessage({
+              id: id,
+              url: String(o.url || ''),
+              method: String(o.method || 'GET'),
+              header: o.header || {},
+              data: (o.data === undefined ? null : o.data)
+            });
+          } catch (e) {
+            delete REQUESTS[id];
+            if (o.fail) o.fail({ errMsg: String(e) });
+            if (o.complete) o.complete();
+          }
         },
         getSystemInfoSync: function () {
           return { platform: 'ios', brand: 'Apple', model: 'iPhone', system: 'iOS',
