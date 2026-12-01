@@ -299,6 +299,8 @@ jobs:
           node server/test/payment-database-concurrency.test.js
           node server/test/payment-provider-server.test.js
           node server/test/mall-catalog-cache.test.js
+          node server/test/mall-inventory-db.test.js
+          node server/test/mall-order-db.test.js
           node server/test/push-burst.test.js
           node server/test/device-sync-state.test.js
           node server/test/physical-scale-plan.test.js

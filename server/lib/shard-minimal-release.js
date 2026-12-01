@@ -11,6 +11,7 @@ const {
 const SERVER_ROOT = path.resolve(__dirname, '..');
 const ENTRY_FILES = [
   'lib/chat-route-plan.js',
+  'lib/mall-inventory-db.js',
   'lib/runtime-pressure.js',
   'lib/shard-runtime-manifest.js',
   'lib/shard-authority-store.js',

@@ -69,11 +69,39 @@ const {
 const { RelationshipStateStore } = require('./lib/relationship-state');
 const { CallSessionDirectory } = require('./lib/call-session-directory');
 const { RuntimePressureGate } = require('./lib/runtime-pressure');
+const {
+  MallInventoryDatabase,
+  stockOf: mallStockOf
+} = require('./lib/mall-inventory-db');
 
 const ROOT = __dirname;
 const runtimePressure = new RuntimePressureGate();
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(ROOT, 'data');
+let mallInventoryDatabase = null;
+function mallInventory() {
+  if (!mallInventoryDatabase) {
+    mallInventoryDatabase = new MallInventoryDatabase({
+      file: process.env.MALL_DATABASE_FILE
+        || path.join(DATA_DIR, 'mall.sqlite')
+    });
+  }
+  return mallInventoryDatabase;
+}
+function mallInventoryHealth() {
+  try {
+    const inventory = mallInventory();
+    return Object.assign({
+      ok: true,
+      file: inventory.file
+    }, inventory.stats());
+  } catch (error) {
+    return {
+      ok: false,
+      error: String(error && error.message || error).slice(0, 160)
+    };
+  }
+}
 const SHARED_SHARD_DATA_ROOT = process.env.DUAL_CELL_DATA_ROOT
   ? path.resolve(process.env.DUAL_CELL_DATA_ROOT)
   : '';
@@ -15800,6 +15828,17 @@ async function handleApi(req, res, pathname, query) {
     if (!Array.isArray(m.delivery.modes)) m.delivery.modes = [];
     if (!m.splash || typeof m.splash !== 'object') m.splash = mallSeed().splash;
     if (!Array.isArray(m.channels)) m.channels = [];
+    try {
+      const inventory = mallInventory();
+      inventory.syncProducts(m.products);
+      const stocks = inventory.stocks(m.products.map((p) => String(p.id || '')));
+      m.products.forEach((product) => {
+        const stock = stocks[String(product.id || '')];
+        if (stock !== undefined) product.stock = stock;
+      });
+    } catch (error) {
+      console.error('[商城库存库] 同步失败：' + String(error && error.message || error));
+    }
     return m;
   }
   function saveMall(m) {
@@ -15906,6 +15945,11 @@ async function handleApi(req, res, pathname, query) {
     });
     if (!a.settings || typeof a.settings !== 'object') a.settings = mallAdminSeed().settings;
     if (!a.schemaVersion) a.schemaVersion = 1;
+    try {
+      mallInventory().syncOrders(a.orders);
+    } catch (error) {
+      console.error('[商城订单库] 旧订单同步失败：' + String(error && error.message || error));
+    }
     return a;
   }
   function saveMallAdmin(a) {
@@ -15996,6 +16040,12 @@ async function handleApi(req, res, pathname, query) {
     return out;
   }
   function mallFindOrder(a, id, userId) {
+    try {
+      const stored = mallInventory().findOrder(id, userId);
+      if (stored) return stored;
+    } catch (error) {
+      console.error('[商城订单库] 查询失败：' + String(error && error.message || error));
+    }
     return a.orders.find((o) => String(o.id) === String(id || '') &&
       (!userId || String(o.userId) === String(userId)));
   }
@@ -16135,6 +16185,15 @@ async function handleApi(req, res, pathname, query) {
       a.inventoryLogs = a.inventoryLogs.slice(0, 5000);
       mallAudit(req, a, i >= 0 ? 'product.save' : 'product.create', id, one.title);
       saveMallAdmin(a);
+      mallInventory().syncProducts([one]);
+      if (it.stock !== undefined) {
+        mallInventory().setStock(
+          id,
+          one.stock,
+          i >= 0 ? '编辑商品' : '新增商品',
+          String(user.username || user.id)
+        );
+      }
       saveMall(m); ok(res, m); return;
     }
     if (action === 'remove') {
@@ -16180,29 +16239,13 @@ async function handleApi(req, res, pathname, query) {
 
   /* 商城顾客端：订单镜像、物流、售后、优惠券。
      客户端付款成功后调用 /api/mall/order 同步；这里按订单 id 幂等写入。 */
-  if (parts[0] === 'mall' && parts[1] === 'order' && method === 'POST') {
+  if (parts[0] === 'mall' && parts[1] === 'order' &&
+      parts.length === 2 && method === 'POST') {
     if (!user) return fail(res, 401, '请先登录');
     const b = await readBody(req);
     const id = String(b.id || '').slice(0, 100) || uid('mo');
-    const a = readMallAdmin();
-    const existed = a.orders.find((o) => String(o.id) === id);
-    if (existed && String(existed.userId) !== String(user.id)) {
-      return fail(res, 409, '订单号已被占用');
-    }
-    if (existed) {
-      if (b.paid === true && !existed.paid) {
-        existed.paid = true;
-        existed.status = 'wait';
-        existed.paidAt = now();
-      }
-      existed.updatedAt = now();
-      saveMallAdmin(a);
-      ok(res, { saved: true, order: mallOrderView(existed, false) });
-      return;
-    }
     const lines = mallLines(b.items);
     if (!lines.length) return fail(res, 400, '订单没有商品');
-    const m = readMall();
     const paid = b.paid === true;
     const order = {
       id,
@@ -16224,35 +16267,38 @@ async function handleApi(req, res, pathname, query) {
       createdAt: now(),
       updatedAt: now()
     };
-    if (paid) {
-      lines.forEach((line) => {
-        const p = mallFindProduct(m, line);
-        if (!p) return;
-        const before = mallProductStock(p);
-        mallConsumeStock(p, line.count);
-        const after = mallProductStock(p);
-        a.inventoryLogs.unshift({
-          id: uid('inv'), productId: String(p.id || ''), title: String(p.title || ''),
-          before, after, reason: '订单出库', orderId: id,
-          by: 'system', at: now()
-        });
-      });
-      order.stockApplied = true;
-      m.updatedAt = now();
-      saveMall(m);
+    let stored;
+    try {
+      readMall();
+      stored = mallInventory().createOrder(order);
+      if (!stored.created && paid && !stored.order.paid) {
+        stored.order = mallInventory().markPaid(id, user.id);
+      }
+    } catch (error) {
+      if (error && error.code === 'OUT_OF_STOCK') {
+        return fail(res, 409, '商品库存不足', error.details);
+      }
+      if (error && error.code === 'PRODUCT_NOT_FOUND') {
+        return fail(res, 409, '商品已下架或不存在', error.details);
+      }
+      if (error && error.code === 'ORDER_CONFLICT') {
+        return fail(res, 409, '订单号已被占用');
+      }
+      throw error;
     }
-    a.orders.unshift(order);
-    a.orders = a.orders.slice(0, 5000);
-    mallAudit(req, a, 'order.create', id, (paid ? '已付款' : '待付款') + ' ¥' + order.total.toFixed(2));
-    saveMallAdmin(a);
-    ok(res, { saved: true, order: mallOrderView(order, false) });
+    invalidateMallCatalogSnapshot();
+    ok(res, {
+      saved: true,
+      created: stored.created,
+      order: mallOrderView(stored.order, false)
+    });
     return;
   }
   if (parts[0] === 'mall' && parts[1] === 'orders' && method === 'GET') {
     if (!user) return fail(res, 401, '请先登录');
-    const a = readMallAdmin();
-    const orders = a.orders.filter((o) => String(o.userId) === String(user.id))
-      .slice(0, 200).map((o) => mallOrderView(o, false));
+    const orders = mallInventory()
+      .listOrders({ userId: user.id, limit: 200 })
+      .map((o) => mallOrderView(o, false));
     ok(res, { orders });
     return;
   }
@@ -16269,29 +16315,19 @@ async function handleApi(req, res, pathname, query) {
     if (!user) return fail(res, 401, '请先登录');
     const b = await readBody(req);
     const a = readMallAdmin();
-    const order = mallFindOrder(a, String(b.id || ''), user.id);
-    if (!order) return fail(res, 404, '订单不存在');
-    if (parts[2] === 'cancel') {
-      if (!['paying', 'grouping', 'wait'].includes(order.status)) return fail(res, 409, '当前订单不能取消');
-      if (order.stockApplied && !order.stockReleased) {
-        const m = readMall();
-        (order.lines || []).forEach((line) => mallRestoreStock(mallFindProduct(m, line), line.count));
-        order.stockReleased = true;
-        m.updatedAt = now();
-        saveMall(m);
-      }
-      order.status = 'cancel';
-      order.cancelAt = now();
-    } else {
-      if (order.status !== 'shipped') return fail(res, 409, '当前订单不能确认收货');
-      order.status = 'done';
-      order.doneAt = now();
+    let order;
+    try {
+      order = parts[2] === 'cancel'
+        ? mallInventory().cancelOrder(String(b.id || ''), user.id, 'buyer')
+        : mallInventory().confirmOrder(String(b.id || ''), user.id);
+    } catch (error) {
+      if (error && error.code === 'ORDER_NOT_FOUND') return fail(res, 404, '订单不存在');
+      if (error && error.code === 'ORDER_STATE') return fail(res, 409, error.message);
+      throw error;
     }
-    order.updatedAt = now();
-    order.logistics = Array.isArray(order.logistics) ? order.logistics : [];
-    order.logistics.push({ time: now(), text: parts[2] === 'cancel' ? '买家取消订单' : '买家确认收货', src: 'buyer' });
     mallAudit(req, a, 'order.buyer.' + parts[2], order.id, order.buyer);
     saveMallAdmin(a);
+    invalidateMallCatalogSnapshot();
     ok(res, { order: mallOrderView(order, false) });
     return;
   }
@@ -16316,6 +16352,7 @@ async function handleApi(req, res, pathname, query) {
     a.afterSales.unshift(row);
     order.status = 'aftersale';
     order.updatedAt = now();
+    mallInventory().saveOrder(order);
     mallAudit(req, a, 'aftersale.create', row.id, order.id + ' · ' + row.reason);
     saveMallAdmin(a);
     ok(res, { afterSale: row });
@@ -16408,13 +16445,14 @@ async function handleApi(req, res, pathname, query) {
     if (!canUseMallAdmin()) return fail(res, 403, '没有权限');
     const m = readMall();
     const a = readMallAdmin();
-    const orders = a.orders.slice(0, 1000).map((o) => mallOrderView(o, true));
-    const paidOrders = a.orders.filter((o) => o.paid && o.status !== 'cancel');
+    const dbOrders = mallInventory().listOrders({ limit: 1000 });
+    const orders = dbOrders.map((o) => mallOrderView(o, true));
+    const orderStats = mallInventory().stats();
     const dashboard = {
-      gmv: paidOrders.reduce((sum, o) => sum + (Number(o.total) || 0), 0),
-      orders: a.orders.length,
-      waitingShip: a.orders.filter((o) => ['wait', 'grouping'].includes(o.status)).length,
-      shipping: a.orders.filter((o) => o.status === 'shipped').length,
+      gmv: orderStats.gmv,
+      orders: orderStats.orders,
+      waitingShip: orderStats.waitingShip,
+      shipping: orderStats.shipping,
       afterSales: a.afterSales.filter((o) => o.status === 'pending').length,
       products: m.products.length,
       activeProducts: m.products.filter((p) => p.on !== false).length,
@@ -16426,7 +16464,7 @@ async function handleApi(req, res, pathname, query) {
       admin: Object.assign({}, a, {
         orders,
         afterSales: a.afterSales.slice(0, 1000),
-        inventoryLogs: a.inventoryLogs.slice(0, 1000),
+        inventoryLogs: mallInventory().inventoryLogs(1000),
         auditLogs: a.auditLogs.slice(0, 1000)
       }),
       dashboard,
@@ -16441,11 +16479,23 @@ async function handleApi(req, res, pathname, query) {
     const a = readMallAdmin();
     const m = readMall();
     if (action === 'order.update') {
-      const order = mallFindOrder(a, String(b.id || ''));
+      let order = mallFindOrder(a, String(b.id || ''));
       if (!order) return fail(res, 404, '订单不存在');
       const next = String(b.status || order.status);
       if (!['paying', 'grouping', 'wait', 'shipped', 'done', 'cancel', 'refunded', 'closed', 'aftersale'].includes(next)) {
         return fail(res, 400, '订单状态不对');
+      }
+      if (next === 'cancel') {
+        try {
+          order = mallInventory().cancelOrder(order.id, order.userId, 'admin');
+        } catch (error) {
+          return fail(res, 409, error && error.message || '订单不能取消');
+        }
+        mallAudit(req, a, 'order.update', order.id, '已取消');
+        saveMallAdmin(a);
+        invalidateMallCatalogSnapshot();
+        ok(res, { order: mallOrderView(order, true) });
+        return;
       }
       order.status = next;
       if (b.expressCompany !== undefined || b.expressNo !== undefined) {
@@ -16460,13 +16510,8 @@ async function handleApi(req, res, pathname, query) {
       if (b.logisticsText) {
         order.logistics.push({ time: now(), text: String(b.logisticsText).slice(0, 500), src: 'admin' });
       }
-      if (next === 'cancel' && order.stockApplied && !order.stockReleased) {
-        (order.lines || []).forEach((line) => mallRestoreStock(mallFindProduct(m, line), line.count));
-        order.stockReleased = true;
-        m.updatedAt = now();
-        saveMall(m);
-      }
       order.updatedAt = now();
+      mallInventory().saveOrder(order);
       mallAudit(req, a, 'order.update', order.id, order.statusText || next);
       saveMallAdmin(a);
       ok(res, { order: mallOrderView(order, true) });
@@ -16484,6 +16529,7 @@ async function handleApi(req, res, pathname, query) {
       if (order) {
         order.status = row.status === 'approved' ? 'refunded' : order.status === 'aftersale' ? 'wait' : order.status;
         order.updatedAt = now();
+        mallInventory().saveOrder(order);
       }
       mallAudit(req, a, 'aftersale.review', row.id, row.status + ' · ' + row.note);
       saveMallAdmin(a);
@@ -16550,10 +16596,20 @@ async function handleApi(req, res, pathname, query) {
       const productId = String(b.productId || b.id || '');
       const p = m.products.find((x) => String(x.id) === productId);
       if (!p) return fail(res, 404, '商品不存在');
-      const before = mallProductStock(p);
-      const after = b.stock !== undefined
+      const requestedAfter = b.stock !== undefined
         ? Math.max(0, Math.floor(Number(b.stock) || 0))
-        : Math.max(0, before + Math.floor(Number(b.delta) || 0));
+        : null;
+      const currentStock = mallInventory().stock(productId);
+      const before = currentStock === null ? mallProductStock(p) : currentStock;
+      const after = requestedAfter === null
+        ? Math.max(0, before + Math.floor(Number(b.delta) || 0))
+        : requestedAfter;
+      const stockResult = mallInventory().setStock(
+        productId,
+        after,
+        String(b.reason || '后台调整').slice(0, 120),
+        String(user.username || user.id)
+      );
       p.stock = after;
       p.updatedAt = now();
       m.updatedAt = now();
@@ -16566,7 +16622,7 @@ async function handleApi(req, res, pathname, query) {
       mallAudit(req, a, 'inventory.adjust', productId, before + ' → ' + after);
       saveMallAdmin(a);
       saveMall(m);
-      ok(res, { product: p, before, after });
+      ok(res, { product: p, before: stockResult.before, after: stockResult.after });
       return;
     }
     if (action === 'settings.save') {
@@ -16590,8 +16646,7 @@ async function handleApi(req, res, pathname, query) {
   if (parts[0] === 'ops' && parts[1] === 'mallorders' && method === 'GET') {
     if (!canUseMallAdmin()) return fail(res, 403, '没有权限');
     const only = String(query.get('only') || '');
-    const a = readMallAdmin();
-    let rows = a.orders;
+    let rows = mallInventory().listOrders({ limit: 5000 });
     if (only === 'wait') rows = rows.filter((o) => ['wait', 'grouping'].includes(o.status));
     else if (only === 'shipping') rows = rows.filter((o) => o.status === 'shipped');
     else if (only === 'done') rows = rows.filter((o) => o.status === 'done');
@@ -16614,6 +16669,7 @@ async function handleApi(req, res, pathname, query) {
     order.logistics = Array.isArray(order.logistics) ? order.logistics : [];
     order.logistics.push({ time: now(), text: '商家已发货：' + order.express.company + ' ' + order.express.no, src: 'admin' });
     order.updatedAt = now();
+    mallInventory().saveOrder(order);
     mallAudit(req, a, 'order.ship', order.id, order.express.company + ' ' + order.express.no);
     saveMallAdmin(a);
     ok(res, { order: mallOrderView(order, true) });
@@ -16628,6 +16684,7 @@ async function handleApi(req, res, pathname, query) {
     order.logistics = Array.isArray(order.logistics) ? order.logistics : [];
     order.logistics.push({ time: now(), text: String(b.text || '').slice(0, 500), src: 'admin' });
     order.updatedAt = now();
+    mallInventory().saveOrder(order);
     mallAudit(req, a, 'order.logistics', order.id, String(b.text || '').slice(0, 200));
     saveMallAdmin(a);
     ok(res, { order: mallOrderView(order, true) });
@@ -16656,6 +16713,7 @@ async function handleApi(req, res, pathname, query) {
     if (order) {
       order.status = row.status === 'approved' ? 'refunded' : order.status === 'aftersale' ? 'wait' : order.status;
       order.updatedAt = now();
+      mallInventory().saveOrder(order);
     }
     mallAudit(req, a, 'aftersale.review', row.id, row.status + ' · ' + row.note);
     saveMallAdmin(a);
@@ -17216,6 +17274,9 @@ async function handleApi(req, res, pathname, query) {
         ready: pushReady(),
         apns: apnsSnapshot(),
         queue: pushQueueSnapshot()
+      },
+      mall: {
+        inventory: mallInventoryHealth()
       }
     });
     return;
@@ -28501,6 +28562,7 @@ process.on('SIGINT', () => {
     closeVideoRecommendationKernel();
     closeSearchRankingKernel();
     closePaymentDatabase();
+    if (mallInventoryDatabase) mallInventoryDatabase.close();
     process.exit(0);
   });
 });
@@ -28508,6 +28570,7 @@ process.on('SIGTERM', () => {
   closeVideoRecommendationKernel();
   closeSearchRankingKernel();
   closePaymentDatabase();
+  if (mallInventoryDatabase) mallInventoryDatabase.close();
   process.exit(0);
 });
 
