@@ -94,9 +94,10 @@ require(
 require(
     "private struct AccountSidebarFlowLight" not in SIDEBAR
     and "NativeMediaGlassSurface(" not in SIDEBAR
-    and "NativeGlassHeaderMaterial(forcedDark: scheme == .dark)" in SIDEBAR
+    and "if scheme == .dark {\n                Color.black" in SIDEBAR
+    and "NativeGlassHeaderMaterial(forcedDark: false)" in SIDEBAR
     and "Rectangle().fill(panelColorGlow)" in SIDEBAR,
-    "closed sidebar must stay on the ordinary static native material",
+    "dark sidebar must stay pure black and light must keep native material",
 )
 require(
     "Color.clear\n                        .frame(height: L.safeTop + chatsHeaderH + chatsSearchH)"

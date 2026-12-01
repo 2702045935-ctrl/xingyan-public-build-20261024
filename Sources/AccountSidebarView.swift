@@ -251,10 +251,14 @@ private struct AccountSidebarPanel: View {
         .padding(.top, max(4, L.safeTop))
         .padding(.bottom, max(4, L.safeBottom))
         .background {
-            ZStack {
-                NativeGlassHeaderMaterial(forcedDark: scheme == .dark)
-                Rectangle().fill(panelColorGlow)
-                panelTint
+            if scheme == .dark {
+                Color.black
+            } else {
+                ZStack {
+                    NativeGlassHeaderMaterial(forcedDark: false)
+                    Rectangle().fill(panelColorGlow)
+                    panelTint
+                }
             }
         }
         .clipShape(AccountSidebarShape())

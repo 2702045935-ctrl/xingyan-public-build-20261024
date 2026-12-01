@@ -66,12 +66,13 @@ require(
     "private struct AccountSidebarFlowLight" not in SIDEBAR
     and ".repeatForever(autoreverses: true)" not in SIDEBAR
     and "NativeMediaGlassSurface(" not in SIDEBAR
-    and "NativeGlassHeaderMaterial(forcedDark: scheme == .dark)" in SIDEBAR
+    and "if scheme == .dark {\n                Color.black" in SIDEBAR
+    and "NativeGlassHeaderMaterial(forcedDark: false)" in SIDEBAR
     and "Rectangle().fill(panelColorGlow)" in SIDEBAR
     and "panelTint" in SIDEBAR
     and "active: isOpen" in SIDEBAR
     and "level: active ? max(0, app.me?.qqLevel ?? 0) : 0" in SIDEBAR,
-    "closed account sidebar must stay on the static lightweight material path",
+    "dark sidebar must use pure black while light keeps the lightweight material",
 )
 require(
     ".frame(width: 28, height: 28)" in SIDEBAR
