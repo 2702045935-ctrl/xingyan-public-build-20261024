@@ -45,6 +45,12 @@ enum StressTestConfiguration {
             ?? (profile == "full-100000" ? 100_000 : 0)
     }()
 
+    static let momentStressInitialCount: Int = {
+        guard momentCount > 0 else { return 0 }
+        let raw = environment["XINGYAN_MOMENT_STRESS_PRELOAD"].flatMap(Int.init) ?? 120
+        return max(1, min(momentCount, min(hardCap, raw)))
+    }()
+
     static let contactCount: Int = {
         value("XINGYAN_CONTACT_STRESS")
             ?? profileValue("contacts-")

@@ -46,6 +46,14 @@ require(
     "stress rows must expose the currently loaded count",
 )
 require(
+    "private static let stressMomentWindow = StressTestConfiguration.momentStressInitialCount"
+    in moments
+    and 'environment["XINGYAN_MOMENT_STRESS_PRELOAD"]' in (
+        ROOT / "Sources" / "StressTestConfiguration.swift"
+    ).read_text(encoding="utf-8"),
+    "stress runs must support fixed preload levels without hand-scrolling thousands of rows",
+)
+require(
     "setStressLoadedMoments(" in moments
     and "stressLoadedMoments.append(contentsOf:" not in moments,
     "stress pages must use the same revisioned data path as server pages",

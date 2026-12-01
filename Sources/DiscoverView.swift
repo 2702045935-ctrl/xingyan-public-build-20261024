@@ -1630,7 +1630,7 @@ private struct MomentCoverPlayerLayerView: UIViewRepresentable {
 
 struct MomentsView: View {
     private static let momentPageSize = 70
-    private static let stressMomentWindow = 120
+    private static let stressMomentWindow = StressTestConfiguration.momentStressInitialCount
     private static let stressMomentPageSize = 20
     private static let monthDayFormatter: DateFormatter = {
         let formatter = DateFormatter()
