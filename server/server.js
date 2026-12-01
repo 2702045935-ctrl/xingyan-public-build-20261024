@@ -9230,15 +9230,34 @@ function relayToShardPeers(userId, payload) {
   relayToShardPorts(userId, payload, shardPorts());
 }
 
+const LARGE_GROUP_BROADCAST_BATCH = Math.max(
+  256, Number(process.env.LARGE_GROUP_BROADCAST_BATCH) || 4096
+);
+
+function broadcastLargeGroupLocally(chat, payload) {
+  const ids = Array.isArray(chat.memberIds) ? chat.memberIds : [];
+  if (!ids.length) return 0;
+  const text = applyMediaBase(signUploadsInText(JSON.stringify(payload)));
+  const frame = ws.encodeFrame(0x1, Buffer.from(text, 'utf8'));
+  let cursor = 0;
+  let scheduled = 0;
+  const pump = () => {
+    const end = Math.min(ids.length, cursor + LARGE_GROUP_BROADCAST_BATCH);
+    for (; cursor < end; cursor += 1) {
+      const sockets = connections.get(ids[cursor]);
+      if (!sockets) continue;
+      sockets.forEach((socket) => {
+        if (ws.sendFrame(socket, frame)) scheduled += 1;
+      });
+    }
+    if (cursor < ids.length) setImmediate(pump);
+  };
+  pump();
+  return scheduled;
+}
+
 function broadcastCompactChatMessage(chat, payload) {
-  const textCache = new Map();
-  let sent = 0;
-  chat.memberIds.forEach((id) => {
-    if (!connections.has(id)) return;
-    sent += sendToLocal(
-      id, payload, textCache, 'large-group-message'
-    );
-  });
+  const scheduled = broadcastLargeGroupLocally(chat, payload);
   const body = JSON.stringify({ chatId: chat.id, payload });
   shardPorts().forEach((port) => {
     if (port === PORT) return;
@@ -9254,11 +9273,11 @@ function broadcastCompactChatMessage(chat, payload) {
         'X-Shard-Relay': db.secret || ''
       }
     }, (response) => response.resume());
-    relay.setTimeout(2000, () => relay.destroy());
+    relay.setTimeout(5000, () => relay.destroy());
     relay.on('error', () => {});
     relay.end(body);
   });
-  return sent;
+  return scheduled;
 }
 
 function sendTo(userId, payload, fanoutContext) {
@@ -27590,17 +27609,10 @@ async function handleHttpRequest(req, res) {
       if (!chat || !payload || typeof payload !== 'object') {
         return fail(res, 422, '分片聊天广播不完整');
       }
-      const textCache = new Map();
-      let sent = 0;
-      chat.memberIds.forEach((id) => {
-        if (!connections.has(id)) return;
-        sent += sendToLocal(
-          id, payload, textCache, 'large-group-message'
-        );
-      });
+      const sent = broadcastLargeGroupLocally(chat, payload);
       messageCache.delete(chatId);
       invalidateMentionIndex(chatId);
-      return ok(res, { sent });
+      return ok(res, { sent, scheduled: chat.memberIds.length });
     }
     if (parsed.pathname === '/__shard/presence-event') {
       if (req.method !== 'POST') return fail(res, 405, 'Method Not Allowed');
