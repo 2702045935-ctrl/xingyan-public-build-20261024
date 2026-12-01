@@ -57,9 +57,10 @@ require(
     "native sticker store regression must run in the iOS gate",
 )
 require(
-    "StickerCatalog.shared.loadBundledIfNeeded()" in STORE
-    and "loading = false\n\n        async let serverResponse" in STORE,
-    "the store must render bundled packs before waiting for the network",
+    "StickerCatalog.shared.loadBundledIfNeeded()" not in STORE
+    and "await StickerCatalog.shared.loadIfNeeded()" in STORE
+    and "remotePayloads" in CATALOG,
+    "the store must prefer one complete online catalog and use bundled packs only offline",
 )
 require(
     "final class StickerPackDownloader" in CATALOG

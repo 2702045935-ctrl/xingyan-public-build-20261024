@@ -64,14 +64,12 @@ final class StickerCatalog: ObservableObject {
         loading = true
         defer { loading = false }
 
-        loadBundledIfNeeded()
-        var didLoad = bundledLoaded
+        var remotePayloads: [StickerCatalogPayload] = []
 
         if let url = API.shared.assetURL("emoji/packs.json"),
            let data = try? await API.shared.assetData(url),
            let payload = try? JSONDecoder().decode(StickerCatalogPayload.self, from: data) {
-            merge(payload)
-            didLoad = true
+            remotePayloads.append(payload)
         }
 
         // Keep first-party packs in a separate catalog so deploying them can never
@@ -79,11 +77,25 @@ final class StickerCatalog: ObservableObject {
         if let url = API.shared.assetURL("emoji/nova-courier/pack.json"),
            let data = try? await API.shared.assetData(url),
            let payload = try? JSONDecoder().decode(StickerCatalogPayload.self, from: data) {
-            merge(payload)
-            didLoad = true
+            remotePayloads.append(payload)
         }
 
-        loaded = didLoad
+        if !remotePayloads.isEmpty {
+            /* The server catalog and its files are one versioned unit. Mixing a
+               newer bundled catalog with an older deployed asset tree produces
+               valid tabs whose thumbnails are all 404. Prefer the complete
+               online catalog, and use bundled entries only as an offline
+               fallback. */
+            categories.removeAll(keepingCapacity: true)
+            packs.removeAll(keepingCapacity: true)
+            for payload in remotePayloads {
+                merge(payload)
+            }
+            loaded = true
+        } else {
+            loadBundledIfNeeded()
+            loaded = false
+        }
     }
 
     private func merge(_ payload: StickerCatalogPayload) {

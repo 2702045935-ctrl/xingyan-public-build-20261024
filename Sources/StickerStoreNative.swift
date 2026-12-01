@@ -791,9 +791,6 @@ struct StickerStore: View {
     }
 
     private func load() async {
-        /* IPA 里已经带了精选表情包。先把它们同步装进界面，网络只负责补
-           线上商店和“我的表情”，不能因为服务器慢就让商店一直空白。 */
-        StickerCatalog.shared.loadBundledIfNeeded()
         builtinIds = StickerLib.ids
         remoteIds = StickerLib.remoteIds
         loading = false
