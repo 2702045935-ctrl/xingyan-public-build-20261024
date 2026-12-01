@@ -272,6 +272,8 @@ jobs:
           node server/test/single-cell-capacity.test.js
           node server/test/single-cell-capacity-collector.test.js
           node server/test/single-cell-capacity-runner.test.js
+          node server/test/runtime-pressure.test.js
+          node server/test/production-circuit-breaker.test.js
           node server/test/manage-script-syntax.test.js
           node server/test/shard-runtime-health.test.js
           node server/test/message-sequence-audit.test.js

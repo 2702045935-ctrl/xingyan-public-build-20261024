@@ -11,6 +11,7 @@ CATALOG_SWIFT = (ROOT / "Sources" / "StickerCatalog.swift").read_text(
     encoding="utf-8"
 )
 PANELS = (ROOT / "Sources" / "Panels.swift").read_text(encoding="utf-8")
+API_SWIFT = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -99,8 +100,11 @@ require(
 require(
     'Bundle.main.url(forResource: "packs"' in CATALOG_SWIFT
     and 'subdirectory: "emoji"' in CATALOG_SWIFT
+    and "let fileName = ns.lastPathComponent as NSString" in API_SWIFT
+    and "forResource: fileName.deletingPathExtension" in API_SWIFT
+    and "subdirectory: ns.deletingLastPathComponent" in API_SWIFT
     and 'cp -R server/public/emoji/* "$APP/emoji/"' in WORKFLOW,
-    "imported packs must load and send from the app bundle without the server",
+    "imported packs must resolve and load from the app bundle without the server",
 )
 require(
     "python3 tools/verify-yuanshen-sticker-packs.py" in WORKFLOW,

@@ -2125,9 +2125,10 @@ final class API {
         if p.hasPrefix("/emoji/") {
             let relative = String(p.dropFirst())
             let ns = relative as NSString
+            let fileName = ns.lastPathComponent as NSString
             if let local = Bundle.main.url(
-                forResource: ns.deletingPathExtension,
-                withExtension: ns.pathExtension.isEmpty ? nil : ns.pathExtension,
+                forResource: fileName.deletingPathExtension,
+                withExtension: fileName.pathExtension.isEmpty ? nil : fileName.pathExtension,
                 subdirectory: ns.deletingLastPathComponent
             ) {
                 return local
