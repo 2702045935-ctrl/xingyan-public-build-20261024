@@ -88,10 +88,11 @@ require(
 )
 require(
     "UIView.performWithoutAnimation {\n                    cell.configure(" in FEED
-    and "cell.transform = .identity" in FEED
-    and "cell.contentView.transform = .identity" in FEED
-    and "cell.layer.removeAllAnimations()" in FEED
-    and "transform = .identity\n        contentView.transform = .identity" in ROW,
+    and "func clearScrollPresentationAnimations()" in ROW
+    and "transform = .identity\n            contentView.transform = .identity" in ROW
+    and "mediaControls.forEach { $0.layer.removeAllAnimations() }" in ROW
+    and "for cell in table.visibleCells" in FEED
+    and "(cell as? NativeMomentRowCell)?.clearScrollPresentationAnimations()" in FEED,
     "moment rows must clear scroll and reuse compression transforms without changing adaptive height",
 )
 require(

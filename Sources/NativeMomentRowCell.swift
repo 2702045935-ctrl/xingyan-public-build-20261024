@@ -582,6 +582,17 @@ final class NativeMomentRowCell: UITableViewCell {
         mediaControls.forEach { $0.setPlaybackActive(active) }
     }
 
+    func clearScrollPresentationAnimations() {
+        UIView.performWithoutAnimation {
+            transform = .identity
+            contentView.transform = .identity
+            layer.removeAllAnimations()
+            contentView.layer.removeAllAnimations()
+            mediaCanvas.layer.removeAllAnimations()
+            mediaControls.forEach { $0.layer.removeAllAnimations() }
+        }
+    }
+
     private func configureHierarchy() {
         rootStack.axis = .vertical
         rootStack.alignment = .fill

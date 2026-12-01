@@ -640,6 +640,11 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             let active = scrollView.isDragging
                 || scrollView.isTracking
                 || scrollView.isDecelerating
+            if active, let table = scrollView as? UITableView {
+                for cell in table.visibleCells {
+                    (cell as? NativeMomentRowCell)?.clearScrollPresentationAnimations()
+                }
+            }
             if active != lastScrollActive {
                 lastScrollActive = active
                 onScrollActive(active)
@@ -713,12 +718,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         func tableView(_ tableView: UITableView,
                        willDisplay cell: UITableViewCell,
                        forRowAt indexPath: IndexPath) {
-            UIView.performWithoutAnimation {
-                cell.transform = .identity
-                cell.contentView.transform = .identity
-                cell.layer.removeAllAnimations()
-                cell.contentView.layer.removeAllAnimations()
-            }
+            (cell as? NativeMomentRowCell)?.clearScrollPresentationAnimations()
             (cell as? NativeMomentRowCell)?.setPlaybackActive(true)
             let count = usingVirtualSource ? virtualMoments.count : items.count
             if indexPath.row >= max(0, count - 24) {
