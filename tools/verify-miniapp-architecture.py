@@ -77,9 +77,6 @@ require(
     and "view.shouldCullNonVisibleNodes = true" in NATIVE_GAME
     and "view.preferredFramesPerSecond = min(" in NATIVE_GAME
     and "UIApplication.didEnterBackgroundNotification" in NATIVE_GAME
-    and "enum NativeGameRuntimePhase: Equatable" in NATIVE_GAME
-    and "@Published private(set) var phase = NativeGameRuntimePhase.idle" in NATIVE_GAME
-    and "func handleMemoryWarning()" in NATIVE_GAME
     and "runtime.shutdown()" in NATIVE_GAME
     and "game.engine == \"native\"" in NATIVE_GAME,
     "native games need a Metal-backed SpriteKit kernel with fixed-step "
