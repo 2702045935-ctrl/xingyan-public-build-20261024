@@ -2617,8 +2617,12 @@ final class AppState: ObservableObject {
         )
     }
 
+    private var lastSyncedIconBadge: Int?
+
     func syncIconBadge() {
         let v = unreadForIcon
+        guard lastSyncedIconBadge != v else { return }
+        lastSyncedIconBadge = v
         DispatchQueue.main.async {
             UIApplication.shared.applicationIconBadgeNumber = v
         }
