@@ -2354,8 +2354,12 @@ function myStickers(userId) {
   const row = dbm.byUser[userId] || {};
   return {
     packs: Array.isArray(row.packs) ? row.packs.map((x) => String(x).slice(0, 24)).slice(0, 40) : [],
-    singles: Array.isArray(row.singles) ? row.singles.map((x) => String(x).slice(0, 400)).filter(Boolean).slice(0, 120) : [],
-    recent: Array.isArray(row.recent) ? row.recent.map((x) => String(x).slice(0, 400)).filter(Boolean).slice(0, 30) : []
+    singles: Array.isArray(row.singles)
+      ? row.singles.map(normalizeStickerRef).filter(Boolean).slice(0, 120)
+      : [],
+    recent: Array.isArray(row.recent)
+      ? row.recent.map(normalizeStickerRef).filter(Boolean).slice(0, 30)
+      : []
   };
 }
 
@@ -2398,6 +2402,22 @@ function normalizeStickers(st) {
       limit: Math.min(50, Math.max(4, Number(tp.limit) || 24))
     }
   };
+}
+
+function normalizeStickerRef(value) {
+  let ref = String(value == null ? '' : value).trim().slice(0, 400);
+  if (!ref) return '';
+  if (/^https?:\/\//i.test(ref)) {
+    try {
+      const url = new URL(ref);
+      if (url.pathname.indexOf('/uploads/') === 0) ref = url.pathname;
+    } catch (_) {}
+  }
+  if (ref.indexOf('/uploads/') === 0) {
+    const cut = ref.search(/[?#]/);
+    if (cut >= 0) ref = ref.slice(0, cut);
+  }
+  return ref;
 }
 
 /** 第三方返回统一解析成 [{ id, url, title }] */
@@ -19447,7 +19467,7 @@ async function handleApi(req, res, pathname, query) {
     const body = await readBody(req);
     const mine = myStickers(me.id);
     const packId = str(body.packId, 24);
-    const single = str(body.sticker, 400);
+    const single = normalizeStickerRef(body.sticker);
     if (packId) {
       if (!db.stickers.packs.some((p) => p.id === packId && p.enabled)) return fail(res, 404, '没有这个表情包');
       if (!mine.packs.includes(packId)) mine.packs.push(packId);
@@ -19467,7 +19487,7 @@ async function handleApi(req, res, pathname, query) {
     const body = await readBody(req);
     const mine = myStickers(me.id);
     const packId = str(body.packId, 24);
-    const single = str(body.sticker, 400);
+    const single = normalizeStickerRef(body.sticker);
     if (packId) mine.packs = mine.packs.filter((x) => x !== packId);
     if (single) {
       mine.singles = mine.singles.filter((x) => x !== single);
@@ -19483,7 +19503,7 @@ async function handleApi(req, res, pathname, query) {
     const me = currentUser(req);
     if (!me) return fail(res, 401, '请先登录');
     const body = await readBody(req);
-    const single = str(body.sticker, 400);
+    const single = normalizeStickerRef(body.sticker);
     if (single) {
       const mine = myStickers(me.id);
       mine.recent = [single].concat(mine.recent.filter((x) => x !== single)).slice(0, 30);
