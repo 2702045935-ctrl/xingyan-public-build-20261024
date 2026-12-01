@@ -265,6 +265,16 @@ struct EmojiPanel: View {
     }
 
     private let cols = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
+    private let stickerCols = Array(
+        repeating: GridItem(.flexible(), spacing: 4),
+        count: 5
+    )
+    private var stickerCellSide: CGFloat {
+        min(64, max(52, (L.width - 48) / 5))
+    }
+    private var stickerCellHeight: CGFloat {
+        stickerCellSide + 8
+    }
     private static let recentKey = "emoji.recent"
 
     private static func loadRecent() -> [String] {
@@ -525,7 +535,7 @@ struct EmojiPanel: View {
     }
 
     private func stickerRow(_ list: [String]) -> some View {
-        LazyVGrid(columns: cols, spacing: 0) {
+        LazyVGrid(columns: stickerCols, spacing: 8) {
             ForEach(list.indices, id: \.self) { i in
                 Button { tapSticker(list[i]) } label: {
                     Group {
@@ -535,29 +545,35 @@ struct EmojiPanel: View {
                             Text(list[i]).font(pf(L.v(23, 6.6, 28)))
                         }
                     }
+                    .frame(width: stickerCellSide - 12,
+                           height: stickerCellSide - 12)
+                    .padding(6)
                     .frame(maxWidth: .infinity)
-                    .frame(height: panelH * 0.80 / 4)
+                    .frame(height: stickerCellHeight)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
         }
-        .padding(.horizontal, L.v(6, 2, 10))
+        .padding(.horizontal, 14)
     }
 
     private var imageStickerRow: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 5), spacing: 0) {
+        LazyVGrid(columns: stickerCols, spacing: 8) {
             ForEach(EmojiSet.ours.indices, id: \.self) { i in
                 Button { onSendSticker?(EmojiSet.url(i)) } label: {
                     StickerThumb(url: EmojiSet.url(i))
+                        .frame(width: stickerCellSide - 12,
+                               height: stickerCellSide - 12)
+                        .padding(6)
                         .frame(maxWidth: .infinity)
-                        .frame(height: panelH * 0.80 / 4)
+                        .frame(height: stickerCellHeight)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
         }
-        .padding(.horizontal, L.v(6, 2, 10))
+        .padding(.horizontal, 14)
     }
 
     private func tapSticker(_ s: String) {

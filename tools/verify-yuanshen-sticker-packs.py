@@ -98,6 +98,14 @@ require(
     "the app sticker renderer must use the native animated GIF view",
 )
 require(
+    "repeating: GridItem(.flexible(), spacing: 4),\n        count: 5" in PANELS
+    and "private var stickerCellSide: CGFloat" in PANELS
+    and "LazyVGrid(columns: stickerCols, spacing: 8)" in PANELS
+    and "frame(width: stickerCellSide - 12" in PANELS
+    and "frame(height: stickerCellHeight)" in PANELS,
+    "image stickers must use five equal square slots independent from emoji glyphs",
+)
+require(
     'Bundle.main.url(forResource: "packs"' in CATALOG_SWIFT
     and 'subdirectory: "emoji"' in CATALOG_SWIFT
     and "func loadBundledIfNeeded()" in CATALOG_SWIFT
