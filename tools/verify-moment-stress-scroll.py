@@ -59,6 +59,15 @@ require(
     "stress pages must use the same revisioned data path as server pages",
 )
 require(
+    "private var sourceMomentCount = 0" in FEED
+    and "private var sourceFirstMomentID: String?" in FEED
+    and "private var sourceLastMomentID: String?" in FEED
+    and "private var lookup: [String: NativeMomentFeedItem]" not in FEED
+    and "moments.prefix(sourceMoments.count).map" not in FEED
+    and "let added = items.dropFirst(previousItemCount).map(\\.id)" in FEED,
+    "append optimization must avoid full-history ID scans without changing paging",
+)
+require(
     "UITableView" in FEED
     and "UITableViewDiffableDataSource" in FEED
     and "UITableViewDataSourcePrefetching" in FEED

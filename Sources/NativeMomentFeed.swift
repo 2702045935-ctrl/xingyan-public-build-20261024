@@ -187,8 +187,9 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         var requestEnd: (() -> Void)?
 
         private(set) var items: [NativeMomentFeedItem] = []
-        private var lookup: [String: NativeMomentFeedItem] = [:]
-        private var sourceMoments: [Moment] = []
+        private var sourceMomentCount = 0
+        private var sourceFirstMomentID: String?
+        private var sourceLastMomentID: String?
         private var sourceRevision = Int.min
         private var sourceMineOnly = false
         private var sourceDayKey = ""
@@ -247,10 +248,11 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             table.prefetchDataSource = self
             let source = UITableViewDiffableDataSource<Int, String>(
                 tableView: table
-            ) { [weak self] tableView, indexPath, id in
-                guard let self, let item = self.lookup[id] else {
+            ) { [weak self] tableView, indexPath, _ in
+                guard let self, self.items.indices.contains(indexPath.row) else {
                     return UITableViewCell()
                 }
+                let item = self.items[indexPath.row]
                 guard let cell = tableView.dequeueReusableCell(
                     withIdentifier: NativeMomentRowCell.reuseIdentifier,
                     for: indexPath
@@ -281,18 +283,21 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                 || dayKey != sourceDayKey
             guard signatureChanged else { return }
 
-            let previousIDs = Set(items.lazy.map(\.id))
             let previousItemCount = items.count
             let previousLastID = items.last?.id
-            let isPureAppend = moments.count > sourceMoments.count
-                && moments.prefix(sourceMoments.count).map(\.id)
-                    == sourceMoments.map(\.id)
-            let start = isPureAppend ? sourceMoments.count : 0
+            // Page consumption is append-only in the normal path. Verify that
+            // with the existing first/last anchors instead of copying and
+            // comparing every historical Moment and ID on each 20-row page.
+            let isPureAppend = moments.count > sourceMomentCount
+                && sourceMomentCount > 0
+                && moments.first?.id == sourceFirstMomentID
+                && moments[sourceMomentCount - 1].id == sourceLastMomentID
+            let start = isPureAppend ? sourceMomentCount : 0
             let previousLastDay = isPureAppend ? items.last?.dayText : nil
+            let previousIDs = isPureAppend ? [] : Set(items.lazy.map(\.id))
 
             if !isPureAppend {
                 items.removeAll(keepingCapacity: true)
-                lookup.removeAll(keepingCapacity: true)
             } else if let previous = items.last {
                 let updated = NativeMomentFeedItem(
                     id: previous.id,
@@ -303,7 +308,6 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                     isLast: false
                 )
                 items[items.count - 1] = updated
-                lookup[updated.id] = updated
             }
 
             var day = previousLastDay ?? ""
@@ -323,10 +327,11 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                 )
                 day = nextDay
                 items.append(item)
-                lookup[id] = item
             }
 
-            sourceMoments = moments
+            sourceMomentCount = moments.count
+            sourceFirstMomentID = moments.first?.id
+            sourceLastMomentID = moments.last?.id
             sourceRevision = revision
             sourceMineOnly = mineOnly
             sourceDayKey = dayKey
@@ -340,9 +345,8 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                 footerSignature = nextFooterSignature
             }
 
-            let nextIDs = items.map(\.id)
             if isPureAppend {
-                let added = Array(nextIDs.dropFirst(previousItemCount))
+                let added = items.dropFirst(previousItemCount).map(\.id)
                 guard !added.isEmpty else { return }
                 var snapshot = dataSource.snapshot()
                 if snapshot.numberOfSections == 0 {
@@ -354,6 +358,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                 snapshot.appendItems(added, toSection: 0)
                 dataSource.apply(snapshot, animatingDifferences: false)
             } else {
+                let nextIDs = items.map(\.id)
                 let visible = table?.indexPathsForVisibleRows?.min()
                 let visibleID = visible.flatMap { dataSource.itemIdentifier(for: $0) }
                 var visibleDelta: CGFloat?
