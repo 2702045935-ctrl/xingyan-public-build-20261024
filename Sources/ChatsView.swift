@@ -710,13 +710,13 @@ struct ChatRow: View, Equatable {
         if chat.flagged == true, chat.bot != "qqnews" {
             Image(systemName: "bell.fill")
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(ChatListVisual.utilityIconInk)
+                .foregroundStyle(ChatNotificationVisual.color)
                 .frame(width: 16, height: 16)
                 .accessibilityLabel(Tr("标为未读"))
         } else if chat.unreadCount > 0 {
             if chat.muted == true, chat.bot != "qqnews" {
                 Circle()
-                    .fill(ChatListVisual.utilityIconInk)
+                    .fill(ChatNotificationVisual.color)
                     .frame(width: 8, height: 8)
                     .overlay(Circle().stroke(ChatListVisual.badgeRing, lineWidth: 1.5))
             } else {
@@ -727,7 +727,7 @@ struct ChatRow: View, Equatable {
                     .minimumScaleFactor(0.72)
                     .padding(.horizontal, chat.unreadCount > 9 ? 5 : 0)
                     .frame(minWidth: 18, minHeight: 18)
-                    .background(Capsule().fill(C.red))
+                    .background(Capsule().fill(ChatNotificationVisual.color))
                     .overlay(Capsule().stroke(ChatListVisual.badgeRing, lineWidth: 1.5))
             }
         }
@@ -1435,7 +1435,8 @@ struct ChatsView: View {
         if count > 0 {
             Group {
                 if item == .all {
-                    Circle().fill(Color(.systemRed)).frame(width: 7, height: 7)
+                    Circle().fill(ChatNotificationVisual.color)
+                        .frame(width: 7, height: 7)
                 } else {
                     Text(count > 99 ? "99+" : "\(count)")
                         .font(pfExact(9, .semibold))
@@ -1445,7 +1446,7 @@ struct ChatsView: View {
                         .padding(.horizontal, count > 9 ? 4 : 3)
                         .frame(minWidth: 15)
                         .frame(height: 15)
-                        .background(Capsule().fill(Color(.systemRed)))
+                        .background(Capsule().fill(ChatNotificationVisual.color))
                 }
             }
             .overlay {
@@ -1538,7 +1539,7 @@ struct ChatsView: View {
                                             Capsule().fill(
                                                 chatFilter == item
                                                     ? Color.white.opacity(0.24)
-                                                    : Color(.systemRed)
+                                                    : ChatNotificationVisual.color
                                             )
                                         )
                                         .foregroundStyle(.white)
@@ -1783,7 +1784,7 @@ struct ChatsView: View {
             .minimumScaleFactor(0.72)
             .padding(.horizontal, unreadTotal > 9 ? 5 : 0)
             .frame(minWidth: 18, minHeight: 18)
-            .background(Capsule().fill(Color(.systemRed)))
+            .background(Capsule().fill(ChatNotificationVisual.color))
             .overlay(Capsule().stroke(ChatListVisual.badgeRing, lineWidth: 1.5))
             .accessibilityHidden(true)
     }

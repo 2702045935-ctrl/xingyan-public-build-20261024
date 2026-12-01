@@ -24,13 +24,23 @@ require(
     and "onApproachingEnd: { autoLoadNewer() }" in CHAT
     and "collection.prefetchDataSource = context.coordinator" in NATIVE
     and "prefetchItemsAt indexPaths" in NATIVE
-    and "if let first = indexPaths.map(\\.item).min(), first <= 24" in NATIVE
+    and "if let first = indexPaths.map(\\.item).min()," in NATIVE
+    and "first <= olderPrefetchRows" in NATIVE
+    and "private let olderPrefetchRows = 40" in NATIVE
     and "last >= max(0, order.count - 25)" in NATIVE
     and "top < max(2_400, scrollView.bounds.height * 4)" not in NATIVE
     and "if indexPath.item <= 24" not in NATIVE
+    and "requestOlderPageIfNearStart()" not in NATIVE
+    and "if active { requestOlderPage() }" not in NATIVE
     and ".onAppear { autoLoadOlder() }" not in CHAT
     and "messages.prefix(24).contains" not in CHAT,
     "chat must use UICollectionView prefetch as the only page trigger",
+)
+require(
+    "olderRequestInFlight = false\n            newerRequestInFlight = false" not in NATIVE
+    and "scrollViewWillBeginDragging" in NATIVE
+    and "ChatScrollHandle.shared.noteUserMotion()" in NATIVE,
+    "row applications and new gestures must not release an active page request",
 )
 require(
     "olderPageRequestFinishedHandler" in NATIVE

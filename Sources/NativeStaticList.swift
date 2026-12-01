@@ -240,6 +240,7 @@ where Item.ID: Hashable {
         private var sizeChangeScheduled = false
         private var olderRequestInFlight = false
         private var newerRequestInFlight = false
+        private let olderPrefetchRows = 40
         fileprivate lazy var measurementHost: UIHostingController<AnyView> = {
             let host = UIHostingController(rootView: AnyView(Color.clear))
             host.view.backgroundColor = .clear
@@ -338,19 +339,11 @@ where Item.ID: Hashable {
                 self.flush()
                 collection.layoutIfNeeded()
             }
-            controller.olderPageRequestFinishedHandler = { [weak self] consumed in
+            controller.olderPageRequestFinishedHandler = { [weak self] _ in
                 self?.olderRequestInFlight = false
-                guard consumed > 0, let collection = self?.collection else { return }
-                DispatchQueue.main.async {
-                    collection.collectionViewLayout.invalidateLayout()
-                }
             }
-            controller.newerPageRequestFinishedHandler = { [weak self] consumed in
+            controller.newerPageRequestFinishedHandler = { [weak self] _ in
                 self?.newerRequestInFlight = false
-                guard consumed > 0, let collection = self?.collection else { return }
-                DispatchQueue.main.async {
-                    collection.collectionViewLayout.invalidateLayout()
-                }
             }
         }
 
@@ -461,8 +454,6 @@ where Item.ID: Hashable {
             signatures = nextSignatures
             order = nextOrder
             pending = nil
-            olderRequestInFlight = false
-            newerRequestInFlight = false
             let addedIDs = nextOrder.filter { !knownOld.contains($0) }
             premeasure(widthChanged
                 ? nextOrder
@@ -653,8 +644,6 @@ where Item.ID: Hashable {
         func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
             ChatScrollHandle.shared.noteUserMotion()
             waitsForInitialBottom = false
-            olderRequestInFlight = false
-            newerRequestInFlight = false
             scrollView.alpha = 1
             publishScrollState(true)
         }
@@ -678,7 +667,8 @@ where Item.ID: Hashable {
 
         func collectionView(_ collectionView: UICollectionView,
                             prefetchItemsAt indexPaths: [IndexPath]) {
-            if let first = indexPaths.map(\.item).min(), first <= 24 {
+            if let first = indexPaths.map(\.item).min(),
+               first <= olderPrefetchRows {
                 requestOlderPage()
             }
             if let last = indexPaths.map(\.item).max(),

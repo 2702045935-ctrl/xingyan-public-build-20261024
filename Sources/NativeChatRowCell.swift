@@ -253,7 +253,7 @@ final class NativeChatRowCell: UITableViewCell {
         divider.isHidden = !configuration.showsDivider
         unreadBell.isHidden = !configuration.isManuallyUnread
         unreadBell.image = UIImage(systemName: "bell.fill")
-        unreadBell.tintColor = Self.utilityInk
+        unreadBell.tintColor = ChatNotificationVisual.ui
         unreadBell.contentMode = .scaleAspectFit
         unreadLabel.isHidden = configuration.isManuallyUnread || configuration.unread <= 0
         unreadFill.isHidden = unreadLabel.isHidden
@@ -263,13 +263,13 @@ final class NativeChatRowCell: UITableViewCell {
                 unreadLabel.text = "●"
                 unreadLabel.font = NativeChatRowMetrics.font(7, weight: .bold,
                                                              textStyle: .caption2)
-                unreadLabel.textColor = Self.utilityInk
+                unreadLabel.textColor = .white
                 unreadLabel.layer.cornerRadius = 4
                 unreadFill.layer.cornerRadius = 4
                 unreadFill.layer.shadowOpacity = 0
                 unreadGradient.colors = [
-                    Self.utilityInk.withAlphaComponent(0.92).cgColor,
-                    Self.utilityInk.withAlphaComponent(0.72).cgColor
+                    ChatNotificationVisual.uiTop.cgColor,
+                    ChatNotificationVisual.uiDepth.cgColor
                 ]
             } else {
                 unreadLabel.text = configuration.unread > 99 ? "99+" : "\(configuration.unread)"
@@ -278,12 +278,12 @@ final class NativeChatRowCell: UITableViewCell {
                 unreadLabel.textColor = .white
                 unreadLabel.layer.cornerRadius = 9
                 unreadFill.layer.cornerRadius = 9
-                unreadFill.layer.shadowColor = UIColor(hex: 0xE1192D).cgColor
+                unreadFill.layer.shadowColor = ChatNotificationVisual.uiDepth.cgColor
                 unreadFill.layer.shadowOpacity = 0.26
                 unreadGradient.colors = [
-                    UIColor(hex: 0xFF6670).cgColor,
-                    UIColor(hex: 0xEC2638).cgColor,
-                    UIColor(hex: 0xD8142B).cgColor
+                    ChatNotificationVisual.uiTop.cgColor,
+                    ChatNotificationVisual.ui.cgColor,
+                    ChatNotificationVisual.uiDepth.cgColor
                 ]
             }
             unreadLabel.layer.borderWidth = 2

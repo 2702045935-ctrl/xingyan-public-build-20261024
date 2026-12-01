@@ -698,7 +698,7 @@ private struct XingyanWorldBadge: View {
 private struct SystemTabDotBadge: View {
     var body: some View {
         Circle()
-            .fill(Color(uiColor: .systemRed))
+            .fill(ChatNotificationVisual.color)
             .frame(width: 9, height: 9)
             .overlay {
                 Circle()

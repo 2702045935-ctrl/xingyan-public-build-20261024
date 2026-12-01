@@ -473,9 +473,14 @@ private struct NativeChatFrostedEdgeMaterial: UIViewRepresentable {
     }
 
     private var effect: UIVisualEffect {
-        UIBlurEffect(style: scheme == .dark
-                     ? .systemThinMaterialDark
-                     : .systemThinMaterialLight)
+        if #available(iOS 26.0, *) {
+            let glass = UIGlassEffect(style: .regular)
+            glass.isInteractive = false
+            return glass
+        }
+        return UIBlurEffect(style: scheme == .dark
+                            ? .systemThinMaterialDark
+                            : .systemThinMaterialLight)
     }
 }
 #endif

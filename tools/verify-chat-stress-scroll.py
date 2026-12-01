@@ -30,7 +30,9 @@ require(
 require(
     "onApproachingStart: { autoLoadOlder() }" in CHAT
     and "prefetchItemsAt indexPaths" in LIST
-    and "if let first = indexPaths.map(\\.item).min(), first <= 24" in LIST
+    and "if let first = indexPaths.map(\\.item).min()," in LIST
+    and "first <= olderPrefetchRows" in LIST
+    and "private let olderPrefetchRows = 40" in LIST
     and "top < max(2_400, scrollView.bounds.height * 4)" not in LIST,
     "group history must use UICollectionView prefetch as the only page trigger",
 )

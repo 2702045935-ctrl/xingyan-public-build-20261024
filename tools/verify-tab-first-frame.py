@@ -34,14 +34,14 @@ require(
 )
 require(
     "private struct SystemTabDotBadge: View" in MAIN
-    and "Color(uiColor: .systemRed)" in MAIN
+    and "ChatNotificationVisual.color" in MAIN
     and "if i == 3 && meDot {\n                                SystemTabDotBadge()" in MAIN
-    and "static let badge = UIColor.systemRed" in NATIVE
+    and "static let badge = ChatNotificationVisual.ui" in NATIVE
     and "items[4].badgeValue = meDot ? \"\" : nil" in NATIVE
     and "items.forEach { $0.badgeColor = NativeTabBarVisual.badge }" in NATIVE
     and "BrandTabBadgeView" not in NATIVE
     and "dotIndexes" not in NATIVE,
-    "avatar and tab dots must use the system red badge, not a custom badge renderer",
+    "avatar and tab dots must use the shared pink notification badge",
 )
 
 print("tab-first-frame: passed")
