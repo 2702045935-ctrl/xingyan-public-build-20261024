@@ -103,8 +103,8 @@ function processMemoryMb(pid) {
   return Number.isFinite(value) && value > 0 ? Math.round(value / 1024) : null;
 }
 
-async function waitForHealth(base, child, logs) {
-  for (let attempt = 0; attempt < 300; attempt += 1) {
+async function waitForHealth(base, child, logs, attempts = 300) {
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
     if (child.exitCode !== null) {
       throw new Error(`capacity server exited:\n${logs.join('')}`);
     }
@@ -816,7 +816,7 @@ async function main() {
   const rounds = Math.max(1, Number(arg('rounds', '3')));
   const connectionBatch = Math.max(1, Math.min(1000, Number(arg('batch', '200'))));
   const workerCount = Math.max(0, Number(arg('workers', '0')));
-  const serverCount = Math.max(1, Math.min(8, Number(arg('servers', '1'))));
+  const serverCount = Math.max(1, Math.min(64, Number(arg('servers', '1'))));
   const momentStorm = Math.max(0, Number(arg('moments', '0')));
   const momentConcurrency = Math.max(1, Number(arg('moment-concurrency', '100')));
   const momentAuthors = Math.max(0, Number(arg('moment-authors', '0')));
@@ -837,9 +837,12 @@ async function main() {
   const holdMs = Math.max(0, Number(arg('hold-ms', '0')));
   const holdSampleMs = Math.max(1000, Number(arg('hold-sample-ms', '30000')));
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'xingyan-capacity-load-'));
-  const serverBasePort = serverCount > 1
-    ? await freePortBlock(serverCount)
-    : await freePort();
+  const requestedBasePort = Number(arg('base-port', '0'));
+  const serverBasePort = requestedBasePort > 0
+    ? requestedBasePort
+    : (serverCount > 1
+      ? await freePortBlock(serverCount)
+      : await freePort());
   const serverPorts = Array.from(
     { length: serverCount },
     (_, index) => serverBasePort + index * 100
@@ -942,7 +945,7 @@ async function main() {
       children.push(child);
     }
     await Promise.all(children.map((child, index) =>
-      waitForHealth(bases[index], child, logs)
+      waitForHealth(bases[index], child, logs, Math.max(300, serverCount * 80))
     ));
     const child = children[0];
     if (momentStorm > 0) {
@@ -1131,8 +1134,18 @@ async function main() {
     children.forEach((child) => {
       if (child && child.exitCode === null) child.kill();
     });
-    await new Promise((resolve) => setTimeout(resolve, 250));
-    fs.rmSync(dataDir, { recursive: true, force: true });
+    const exited = children.map((child) => child.exitCode !== null
+      ? Promise.resolve()
+      : new Promise((resolve) => child.once('exit', resolve)));
+    await Promise.race([
+      Promise.all(exited),
+      new Promise((resolve) => setTimeout(resolve, 3000))
+    ]);
+    try {
+      fs.rmSync(dataDir, { recursive: true, force: true });
+    } catch (_) {
+      /* A closing child can briefly keep a temp file open on Windows. */
+    }
   }
 }
 

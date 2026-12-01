@@ -9233,24 +9233,47 @@ function relayToShardPeers(userId, payload) {
 const LARGE_GROUP_BROADCAST_BATCH = Math.max(
   256, Number(process.env.LARGE_GROUP_BROADCAST_BATCH) || 4096
 );
+const largeGroupMemberSetCache = new Map();
+
+function largeGroupMemberSet(chat) {
+  const ids = Array.isArray(chat.memberIds) ? chat.memberIds : [];
+  const cached = largeGroupMemberSetCache.get(chat.id);
+  if (cached && cached.source === ids && cached.size === ids.length) {
+    return cached.set;
+  }
+  const set = new Set(ids);
+  if (largeGroupMemberSetCache.size >= 16) {
+    const oldest = largeGroupMemberSetCache.keys().next().value;
+    if (oldest) largeGroupMemberSetCache.delete(oldest);
+  }
+  largeGroupMemberSetCache.set(chat.id, { source: ids, size: ids.length, set });
+  return set;
+}
+
+function invalidateLargeGroupMemberSet(chatId) {
+  if (chatId) largeGroupMemberSetCache.delete(String(chatId));
+}
 
 function broadcastLargeGroupLocally(chat, payload) {
   const ids = Array.isArray(chat.memberIds) ? chat.memberIds : [];
   if (!ids.length) return 0;
+  const memberSet = largeGroupMemberSet(chat);
   const text = applyMediaBase(signUploadsInText(JSON.stringify(payload)));
   const frame = ws.encodeFrame(0x1, Buffer.from(text, 'utf8'));
+  const localTargets = [];
+  connections.forEach((sockets, userId) => {
+    if (memberSet.has(userId)) localTargets.push(sockets);
+  });
   let cursor = 0;
   let scheduled = 0;
   const pump = () => {
-    const end = Math.min(ids.length, cursor + LARGE_GROUP_BROADCAST_BATCH);
+    const end = Math.min(localTargets.length, cursor + LARGE_GROUP_BROADCAST_BATCH);
     for (; cursor < end; cursor += 1) {
-      const sockets = connections.get(ids[cursor]);
-      if (!sockets) continue;
-      sockets.forEach((socket) => {
+      localTargets[cursor].forEach((socket) => {
         if (ws.sendFrame(socket, frame)) scheduled += 1;
       });
     }
-    if (cursor < ids.length) setImmediate(pump);
+    if (cursor < localTargets.length) setImmediate(pump);
   };
   pump();
   return scheduled;
@@ -24176,6 +24199,7 @@ async function handleApi(req, res, pathname, query) {
       room.expiresAt = t + FACE_ROOM_WINDOW_MS; // 每次有人进来，有效期重新计时
       if (!chat.memberIds.includes(user.id)) {
         chat.memberIds.push(user.id);
+        invalidateLargeGroupMemberSet(chat.id);
         room.joinedCount = (room.joinedCount || chat.memberIds.length) + 1;
         joined = true;
       }
@@ -24922,6 +24946,7 @@ async function handleApi(req, res, pathname, query) {
     const joinCap = Math.max(2, Math.min(10000, Number(readIm().maxGroupMembers) || 100));
     if (chat.memberIds.length >= joinCap) return fail(res, 422, '群人数满了');
     chat.memberIds.push(user.id);
+    invalidateLargeGroupMemberSet(chat.id);
     buildGroupAvatar(chat);
     const sys = pushSystemMessage(chat, user.nickname + ' 通过群二维码加入了群聊');
     onlineMembersOfChat(chat).forEach((id) => sendTo(id, {
@@ -25112,6 +25137,7 @@ async function handleApi(req, res, pathname, query) {
       added.push(u);
     }
     if (!added.length) return fail(res, 409, '这几个人都已经在群里了');
+    invalidateLargeGroupMemberSet(chat.id);
 
     chat.dismissed = false;
     if (Array.isArray(chat.hiddenFor) && chat.hiddenFor.length) chat.hiddenFor = [];
@@ -25145,6 +25171,7 @@ async function handleApi(req, res, pathname, query) {
     if (!target || !chat.memberIds.includes(target.id)) return fail(res, 404, '这个人不在群里');
     if (target.id === user.id) return fail(res, 422, '群主不能移出自己，想散就直接解散群');
     chat.memberIds = chat.memberIds.filter((id) => id !== target.id);
+    invalidateLargeGroupMemberSet(chat.id);
     chat.mutedFor = (chat.mutedFor || []).filter((id) => id !== target.id);
     chat.pinnedFor = (chat.pinnedFor || []).filter((id) => id !== target.id);
     buildGroupAvatar(chat);
@@ -25168,6 +25195,7 @@ async function handleApi(req, res, pathname, query) {
     const others = chat.memberIds.filter((id) => id !== user.id);
     if (!others.length) {
       chat.memberIds = [];
+      invalidateLargeGroupMemberSet(chat.id);
       chat.dismissed = true;
       saveChats();
       ok(res, { left: true, dismissed: true });
@@ -25175,6 +25203,7 @@ async function handleApi(req, res, pathname, query) {
     }
     if (chat.ownerId === user.id) chat.ownerId = others[0];
     chat.memberIds = others;
+    invalidateLargeGroupMemberSet(chat.id);
     chat.mutedFor = (chat.mutedFor || []).filter((id) => id !== user.id);
     chat.pinnedFor = (chat.pinnedFor || []).filter((id) => id !== user.id);
     buildGroupAvatar(chat);
@@ -25198,6 +25227,7 @@ async function handleApi(req, res, pathname, query) {
     const members = chat.memberIds.slice();
     const sys = pushSystemMessage(chat, '群主解散了该群聊');
     chat.memberIds = [];
+    invalidateLargeGroupMemberSet(chat.id);
     chat.dismissed = true;
     saveChats();
     observeShardShadow('chats.dismiss', {
@@ -31024,6 +31054,7 @@ async function handleOps(req, res, parts, query) {
     const members = chat.memberIds.slice();
     const sys = pushSystemMessage(chat, '管理员解散了该群聊');
     chat.memberIds = [];
+    invalidateLargeGroupMemberSet(chat.id);
     chat.dismissed = true;
     saveChats();
     members.forEach((id) => sendTo(id, { type: 'message', message: sys, chat: chatSummary(chat, id), clientId: null }));
