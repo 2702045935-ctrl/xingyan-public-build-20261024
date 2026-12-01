@@ -84,7 +84,7 @@ final class StickerImageCache {
 
         for index in 0..<count {
             guard let cg = CGImageSourceCreateImageAtIndex(source, index, nil) else { continue }
-            frames.append(UIImage(cgImage: cg))
+            frames.append(squareGifFrame(cg))
 
             let properties = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any]
             let gif = properties?[kCGImagePropertyGIFDictionary] as? [CFString: Any]
@@ -96,6 +96,30 @@ final class StickerImageCache {
 
         guard !frames.isEmpty else { return UIImage(data: data) }
         return UIImage.animatedImage(with: frames, duration: max(0.2, duration)) ?? frames[0]
+    }
+
+    private static func squareGifFrame(_ image: CGImage) -> UIImage {
+        let side: CGFloat = 128
+        let source = UIImage(cgImage: image)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = false
+        let renderer = UIGraphicsImageRenderer(
+            size: CGSize(width: side, height: side),
+            format: format
+        )
+        return renderer.image { _ in
+            let scale = min(side / max(1, source.size.width),
+                            side / max(1, source.size.height))
+            let drawSize = CGSize(width: source.size.width * scale,
+                                  height: source.size.height * scale)
+            source.draw(in: CGRect(
+                x: (side - drawSize.width) / 2,
+                y: (side - drawSize.height) / 2,
+                width: drawSize.width,
+                height: drawSize.height
+            ))
+        }
     }
 
     func get(_ key: String) -> UIImage? { store[key] }
@@ -165,6 +189,7 @@ struct StickerThumb: View {
             if let image = image {
                 if isAnimated {
                     AnimatedStickerView(image: image)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     Image(uiImage: image).resizable().scaledToFit()
                 }

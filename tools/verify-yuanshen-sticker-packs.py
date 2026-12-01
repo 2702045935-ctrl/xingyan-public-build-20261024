@@ -94,16 +94,20 @@ for pack in packs:
         )
 require(
     'url.lowercased().hasSuffix(".gif")' in PANELS
-    and "AnimatedStickerView(image: image)" in PANELS,
-    "the app sticker renderer must use the native animated GIF view",
+    and "AnimatedStickerView(image: image)" in PANELS
+    and "private static func squareGifFrame(_ image: CGImage) -> UIImage" in PANELS
+    and "let side: CGFloat = 128" in PANELS
+    and "format.opaque = false" in PANELS,
+    "animated GIFs must be centered on one transparent square canvas",
 )
 require(
     "repeating: GridItem(.flexible(), spacing: 4),\n        count: 5" in PANELS
     and "private var stickerCellSide: CGFloat" in PANELS
     and "LazyVGrid(columns: stickerCols, spacing: 8)" in PANELS
     and "frame(width: stickerCellSide - 12" in PANELS
-    and "frame(height: stickerCellHeight)" in PANELS,
-    "image stickers must use five equal square slots independent from emoji glyphs",
+    and "frame(height: stickerCellHeight)" in PANELS
+    and "AnimatedStickerView(image: image)\n                        .frame(maxWidth: .infinity, maxHeight: .infinity)" in PANELS,
+    "image and GIF stickers must use five equal square slots independent from emoji glyphs",
 )
 require(
     "private func tabChrome<Content: View>" in PANELS
