@@ -16,7 +16,7 @@ def require(condition: bool, message: str) -> None:
 require(
     "chatsIsDark\n            ? C.pageBg\n            : Color(uiColor: .systemGroupedBackground)" in CHATS
     and "private var chatsTopFill: Color" in CHATS
-    and "chatsIsDark ? C.pageBg : chatsPageFill" in CHATS
+    and "chatsIsDark\n            ? Color(uiColor: .secondarySystemBackground)\n            : chatsPageFill" in CHATS
     and "base: chatsTopFill" in CHATS
     and ".background(chatsTopFill.ignoresSafeArea(edges: .horizontal))" in CHATS
     and ".background(chatsTopFill.ignoresSafeArea())" in CHATS
@@ -25,7 +25,7 @@ require(
     and "chatsIsDark\n            ? C.chatRowBg" in CHATS
     and "let rowBg = isDark\n            ? UIColor(C.chatRowBg)\n            : UIColor.secondarySystemGroupedBackground" in CHATS
     and "AppInfo.isIPhoneAir" not in CHATS,
-    "light must keep grouped contrast while dark keeps the pure-black canvas continuous",
+    "light must keep its grouped top/row contrast while dark adds one quiet chrome step",
 )
 require(
     "showsDivider: true" in CHATS
@@ -55,12 +55,12 @@ require(
     "reused native rows must clear old text and render on an opaque surface",
 )
 require(
-    "chatsIsDark\n            ? Color(hex: 0x242426)" in CHATS
+    "chatsIsDark\n            ? Color(hex: 0x2C2C2E)" in CHATS
     and "Color(uiColor: .systemGray5)" in CHATS
     and "Color(hex: 0xAEAEB2)" in CHATS
     and "Color.white.opacity(0.07)" in CHATS
     and ".stroke(chatsSearchBorder, lineWidth: 0.5)" in CHATS,
-    "search must stay visibly elevated above the pure-black dark canvas",
+    "search must use an independent elevated colour above the dark chrome",
 )
 require(
     '"\\(chatsIsDark)-\\(scheme)-\\(Lang.code)' in CHATS

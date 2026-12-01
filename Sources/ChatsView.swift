@@ -1194,9 +1194,11 @@ struct ChatsView: View {
             : Color(uiColor: .systemGroupedBackground)
     }
     private var chatsTopFill: Color {
-        // Keep the user's pure-black canvas continuous through the header.
-        // The search field is the only intentionally elevated surface.
-        chatsIsDark ? C.pageBg : chatsPageFill
+        // Match Apple's light grouped hierarchy in dark mode: the navigation
+        // chrome sits one quiet step above the conversation row surface.
+        chatsIsDark
+            ? Color(uiColor: .secondarySystemBackground)
+            : chatsPageFill
     }
     private var chatsRowFill: Color {
         chatsIsDark
@@ -1208,7 +1210,7 @@ struct ChatsView: View {
     }
     private var chatsSearchFill: Color {
         chatsIsDark
-            ? Color(hex: 0x242426)
+            ? Color(hex: 0x2C2C2E)
             : Color(uiColor: .systemGray5)
     }
     private var chatsSearchBorder: Color {
@@ -1791,7 +1793,7 @@ struct ChatsView: View {
             HStack(spacing: 7) {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(ChatListVisual.utilityIconInk)
+                    .foregroundStyle(chatsSearchInk)
                 Text(Tr("搜索"))
                     .font(pfStyled(size: 15, weight: .regular))
                     .foregroundStyle(chatsSearchInk)
