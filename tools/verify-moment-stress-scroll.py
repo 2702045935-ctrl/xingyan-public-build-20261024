@@ -95,7 +95,7 @@ require(
     "moment rows must clear scroll and reuse compression transforms without changing adaptive height",
 )
 require(
-    "private static let virtualSourceThreshold = 20_000" in FEED
+    "private let nativeMomentFeedVirtualSourceThreshold = 20_000" in FEED
     and "func applyVirtual(moments: [Moment]" in FEED
     and "table.dataSource = self" in FEED
     and "func tableView(_ tableView: UITableView,\n                       numberOfRowsInSection" in FEED

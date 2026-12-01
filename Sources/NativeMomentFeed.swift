@@ -1,6 +1,8 @@
 import SwiftUI
 import UIKit
 
+private let nativeMomentFeedVirtualSourceThreshold = 20_000
+
 struct MomentFeedHeaderRoot<Content: View>: View {
     let content: Content
 
@@ -170,10 +172,6 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
     final class Coordinator: NSObject, UITableViewDelegate,
                              UITableViewDataSource,
                              UITableViewDataSourcePrefetching {
-        /// Keep the diffable path for normal feeds, but never materialize an
-        /// unbounded snapshot for synthetic or exceptionally large histories.
-        private static let virtualSourceThreshold = 20_000
-
         weak var table: UITableView?
         weak var headerContainer: UIView?
         var headerHost: UIHostingController<MomentFeedHeaderRoot<Header>>?
@@ -291,7 +289,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             guard signatureChanged else { return }
 
             if usingVirtualSource
-                || moments.count > Self.virtualSourceThreshold {
+                || moments.count > nativeMomentFeedVirtualSourceThreshold {
                 applyVirtual(
                     moments: moments,
                     revision: revision,

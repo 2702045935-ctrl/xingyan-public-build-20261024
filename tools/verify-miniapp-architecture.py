@@ -60,5 +60,13 @@ require(
     and "websiteDataStore = .default()" in RUNTIME,
     "the shared WebKit runtime contract must stay visible for the next isolation phase",
 )
+require(
+    "游戏使用原生 Metal/SpriteKit" in DOC
+    and "不能把 WKWebView/H5 当作正式游戏引擎" in DOC
+    and "现有 H5 游戏只保留兼容入口" in DOC
+    and "最低稳定 60 FPS" in DOC
+    and "不能只看平均 FPS" in DOC,
+    "games and lightweight mini-apps must use separate runtimes",
+)
 
 print("miniapp-architecture: passed")
