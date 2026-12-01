@@ -5537,7 +5537,10 @@ function clientInfo(req) {
   /* 真实来源 IP：先看连接本身，只有「从本机进来的」（内网穿透/反代都在本机）
      才信转发头 —— 否则局域网里随便伪造 X-Forwarded-For 就能绕过限流和封禁。 */
   let ip = String((req && req.socket && (req.socket.remoteAddress || '')) || '').replace('::ffff:', '');
-  if (ip === '127.0.0.1' || ip === '::1' || ip === '') {
+  const isolatedLoopbackProxy = process.env.CHRIS_LOCAL_ONLY === '1'
+    && process.env.ALLOW_PLAIN_WS === '1'
+    && /^127(?:\.\d{1,3}){3}$/.test(ip);
+  if (ip === '127.0.0.1' || ip === '::1' || ip === '' || isolatedLoopbackProxy) {
     const fwd = String((req && req.headers && req.headers['cf-connecting-ip']) || '').trim() ||
       String((req && req.headers && (req.headers['x-forwarded-for'] || '')) || '').split(',')[0].trim();
     if (fwd) ip = fwd.replace('::ffff:', '').trim();
@@ -27923,7 +27926,10 @@ const server = http.createServer(handleHttpRequest);
    ============================================================ */
 function peerIp(req) {
   const raw = String((req.socket && req.socket.remoteAddress) || '').replace('::ffff:', '');
-  if (raw === '127.0.0.1' || raw === '::1') {
+  const isolatedLoopbackProxy = process.env.CHRIS_LOCAL_ONLY === '1'
+    && process.env.ALLOW_PLAIN_WS === '1'
+    && /^127(?:\.\d{1,3}){3}$/.test(raw);
+  if (raw === '127.0.0.1' || raw === '::1' || isolatedLoopbackProxy) {
     // 走隧道/本机代理时，真实来源在转发头里（只有本机才信这个头，防止伪造绕过）
     const fwd = String(req.headers['cf-connecting-ip'] || '').trim() ||
       String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
