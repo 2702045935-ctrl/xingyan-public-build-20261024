@@ -47,6 +47,14 @@ require(
     "files must first appear as a chat card with real upload progress",
 )
 require(
+    "private func discardFailedPending(_ pending: PendingMsg)" in CHAT
+    and 'Image(systemName: "xmark.circle.fill")' in CHAT
+    and "outbox.removeAll { $0.id == pending.id }" in CHAT
+    and "LocalPersistence.saveOutbox(chat.id, outbox)" in CHAT
+    and "pendingMediaPreviews.removeValue(forKey: pending.id)" in CHAT,
+    "failed send placeholders must be removable from UI and persistent outbox",
+)
+require(
     "struct NativeMediaGlassMaterial" in NAV
     and "UIGlassEffect(style: .regular)" in NAV
     and "UIBlurEffect(style: scheme == .dark" in NAV
