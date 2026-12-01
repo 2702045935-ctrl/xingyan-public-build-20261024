@@ -41,11 +41,11 @@ def main() -> None:
     ):
         if key not in config_text:
             raise AssertionError(f"missing stress switch: {key}")
-    if "private static let hardCap = 700_000" not in config_text \
+    if "private static let hardCap = 2_000_000" not in config_text \
             or "min(hardCap, number)" not in config_text:
-        raise AssertionError("stress cap must be 700k")
-    if "min(500, raw)" not in config_text:
-        raise AssertionError("multi-group cap must be 500")
+        raise AssertionError("stress cap must be 2M")
+    if "min(maxStressGroups, raw)" not in config_text:
+        raise AssertionError("multi-group cap must use maxStressGroups")
     for filename, marker in STRESS_FIXTURES.items():
         text = (ROOT / "Sources" / filename).read_text(encoding="utf-8")
         if marker not in text:
