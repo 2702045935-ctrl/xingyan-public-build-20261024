@@ -19756,23 +19756,58 @@ async function handleApi(req, res, pathname, query) {
     if (!quick && !smsVerified && !checkCaptcha(body.captchaId, body.captcha)) {
       return fail(res, 422, '为了账号安全，请完成图形验证码');
     }
-    if (findUserByName(username)) return fail(res, 409, '该用户名已被占用');
     const registrationRequestKey = str(body.requestId, 80)
       || ('legacy:' + crypto.randomBytes(16).toString('hex'));
+    const registrationInput = {
+      username,
+      nickname: nickname.slice(0, 24),
+      avatar: str(body.avatar, 300000),
+      bio: str(body.bio, 60),
+      phone,
+      gender: normalizeGender(body.gender),
+      password,
+      requestKey: registrationRequestKey
+    };
+    const existingByName = findUserByName(username);
+    if (existingByName) {
+      if (str(body.requestId, 80)) {
+        try {
+          const replayed = await getRegistrationAuthority().call(
+            'replay-legacy',
+            { requestKey: registrationRequestKey }
+          );
+          if (replayed && replayed.user && replayed.replayed) {
+            if (!findUser(replayed.user.id)) db.users.push(replayed.user);
+            return ok(res, { user: publicUser(replayed.user) },
+              { 'Set-Cookie': sessionCookie(signToken(replayed.user.id, req),
+                Math.floor(userSessionTtlMs() / 1000)) });
+          }
+        } catch (_) {}
+      }
+      return fail(res, 409, '该用户名已被占用');
+    }
     let registered;
     try {
-      registered = await getRegistrationAuthority().call('register-legacy', {
-        username,
-        nickname: nickname.slice(0, 24),
-        avatar: str(body.avatar, 300000),
-        bio: str(body.bio, 60),
-        phone,
-        gender: normalizeGender(body.gender),
-        password,
-        requestKey: registrationRequestKey
-      });
+      registered = await getRegistrationAuthority().call(
+        'register-legacy',
+        registrationInput
+      );
     } catch (error) {
       if (error && error.code === 'username_taken') {
+        if (str(body.requestId, 80)) {
+          try {
+            const replayed = await getRegistrationAuthority().call(
+              'replay-legacy',
+              { requestKey: registrationRequestKey }
+            );
+            if (replayed && replayed.user && replayed.replayed) {
+              if (!findUser(replayed.user.id)) db.users.push(replayed.user);
+              return ok(res, { user: publicUser(replayed.user) },
+                { 'Set-Cookie': sessionCookie(signToken(replayed.user.id, req),
+                  Math.floor(userSessionTtlMs() / 1000)) });
+            }
+          } catch (_) {}
+        }
         return fail(res, 409, '该用户名已被占用');
       }
       if (error && error.code === 'phone_taken') {

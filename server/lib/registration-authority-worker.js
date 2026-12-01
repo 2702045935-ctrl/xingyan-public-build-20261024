@@ -227,9 +227,32 @@ function beginRegistration(requestKey, kind) {
     const row = requestRow(requestKey);
     const replay = replayState(row);
     if (replay) return { row, replay: true, result: replay };
+    if (row && row.state === 'hashing') {
+      const updatedAt = Date.parse(String(row.updated_at || ''));
+      if (Number.isFinite(updatedAt) && Date.now() - updatedAt < 30_000) {
+        return {
+          row,
+          replay: false,
+          result: null,
+          waiting: true
+        };
+      }
+    }
     setRequestState(requestKey, kind, 'hashing', '', '');
     return { row: requestRow(requestKey), replay: false, result: null };
   });
+}
+
+function waitForRegistrationReplay(requestKey, timeoutMs) {
+  const deadline = Date.now() + Math.max(1, Number(timeoutMs) || 15_000);
+  while (Date.now() < deadline) {
+    const replay = replayState(requestRow(requestKey));
+    if (replay) return replay;
+    sleepSync(15);
+  }
+  const error = new Error('registration request is still in flight');
+  error.code = 'registration_in_flight';
+  throw error;
 }
 
 function failRegistration(requestKey, kind, userId, error) {
@@ -287,6 +310,9 @@ function registerLegacy(input) {
   }
   const begun = beginRegistration(requestKey, 'legacy');
   if (begun.replay) return begun.result;
+  if (begun.waiting) {
+    return waitForRegistrationReplay(requestKey, 15_000);
+  }
 
   const salt = crypto.randomBytes(16).toString('hex');
   const passwordHash = hashPassword(row.password, salt);
@@ -353,6 +379,12 @@ function registerPhone(input) {
   if (begun.replay) {
     return Object.assign({ created: false }, begun.result);
   }
+  if (begun.waiting) {
+    return Object.assign(
+      { created: false },
+      waitForRegistrationReplay(requestKey, 15_000)
+    );
+  }
 
   try {
     return transaction(() => {
@@ -406,10 +438,16 @@ function listUsers() {
   `).all().map(storedUser).filter(Boolean);
 }
 
+function replayLegacy(input) {
+  const row = input || {};
+  return replayState(requestRow(String(row.requestKey || '')));
+}
+
 function handle(message) {
   const operation = String(message.op || '');
   if (operation === 'register-legacy') return registerLegacy(message.payload);
   if (operation === 'register-phone') return registerPhone(message.payload);
+  if (operation === 'replay-legacy') return replayLegacy(message.payload);
   if (operation === 'list-users') return listUsers();
   throw new Error('unknown registration operation: ' + operation);
 }
