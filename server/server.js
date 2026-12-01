@@ -17,6 +17,8 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const os = require('os');
+const v8 = require('v8');
+const vm = require('vm');
 const { spawnSync, spawn } = require('child_process');
 const zlib = require('zlib');
 const ws = require('./lib/ws');
@@ -76,6 +78,16 @@ const {
 
 const ROOT = __dirname;
 const runtimePressure = new RuntimePressureGate();
+let forcedGc = null;
+function compactLargeChatMemory() {
+  try {
+    if (!forcedGc) {
+      v8.setFlagsFromString('--expose_gc');
+      forcedGc = vm.runInNewContext('gc');
+    }
+    forcedGc();
+  } catch (_) {}
+}
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(ROOT, 'data');
 let mallInventoryDatabase = null;
@@ -11837,6 +11849,9 @@ async function handleSocket(user, socket) {
   const set = connections.get(user.id);
   const first = set.size === 0;
   set.add(socket);
+  if (connections.size >= 2500 && connections.size % 2500 === 0) {
+    setImmediate(compactLargeChatMemory);
+  }
   if (first) {
     broadcastPresenceToPeers(user.id, true);
     notifyPresence(user.id, true);
@@ -11976,7 +11991,7 @@ function directFriendMessageError(user, chatId) {
 
 function deliverMessage(user, chatId, kind, content, clientId, mentionHint, mediaExtra) {
   if (user.banned) return { error: '账号已被管理员禁用，无法发送消息' };
-  refreshChatAccessStateFromDisk(true);
+  refreshChatAccessStateFromDisk(false);
   const chat = db.chats.find((c) => c.id === chatId);
   if (!chat) return { error: '会话不存在' };
   if (chat.dismissed || (chat.type === 'group' && !(chat.memberIds || []).length)) {
@@ -12123,7 +12138,8 @@ function deliverMessage(user, chatId, kind, content, clientId, mentionHint, medi
 
   chat.seq = nextMessageSeq(chat);
   // 有新消息就把「已删除会话」的隐藏标记清掉，会话重新出现在双方列表里
-  if (Array.isArray(chat.hiddenFor) && chat.hiddenFor.length) chat.hiddenFor = [];
+  const unhiddenByMessage = Array.isArray(chat.hiddenFor) && chat.hiddenFor.length > 0;
+  if (unhiddenByMessage) chat.hiddenFor = [];
   let message = {
     id: uid('m'),
     chatId: chat.id,
@@ -12188,9 +12204,10 @@ function deliverMessage(user, chatId, kind, content, clientId, mentionHint, medi
   delete message.__reliableDuplicate;
   if (reliableDuplicate) return { message, duplicate: true };
   noteMessage();
-  /* 落盘改成「攒一下再写」：以前每发一条消息都要重写整个 chats.json（1.5MB），
-     压测时这是最大的瓶颈。现在最多 1.5 秒写一次，进程退出前再补一次。 */
-  chatsDirty = true;
+  /* 消息 seq 已由消息文件和可靠性库持久化，下一次发送也会从文件尾恢复；
+     普通消息不再把整份 chats.json 标脏。否则 500 个万人群时，1.5 秒定时器
+     会反复重写 500 万条成员关系并制造秒级停顿。 */
+  if (unhiddenByMessage) chatsDirty = true;
 
   if (!db.reads[user.id]) db.reads[user.id] = {};
   db.reads[user.id][chat.id] = message.seq;
@@ -28550,6 +28567,8 @@ server.on('error', (err) => {
 
 server.listen(PORT, BIND_HOST, () => {
   console.log('CHRIS Chat 已启动');
+  const compactTimer = setTimeout(compactLargeChatMemory, 10);
+  if (compactTimer.unref) compactTimer.unref();
   /* 后台预热朋友圈图片尺寸（分批、不阻塞请求） */
   try { warmMomentSizes(); } catch (err) { /* 预热失败不影响使用 */ }
   /* 内置 TURN：语音/视频通话直连不上时，声音走服务器中转（手机 4G、
