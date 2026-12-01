@@ -30,11 +30,14 @@ require(
     and "last >= max(0, order.count - 25)" in NATIVE
     and "top < max(2_400, scrollView.bounds.height * 4)" not in NATIVE
     and "if indexPath.item <= 24" not in NATIVE
-    and "requestOlderPageIfNearStart()" not in NATIVE
+    and "if active { requestOlderPageIfNearStart() }" in NATIVE
+    and "func requestOlderPageIfNearStart()" in NATIVE
+    and "guard consumed > 0 else { return }" in NATIVE
+    and "self?.requestOlderPageIfNearStart()" in NATIVE
     and "if active { requestOlderPage() }" not in NATIVE
     and ".onAppear { autoLoadOlder() }" not in CHAT
     and "messages.prefix(24).contains" not in CHAT,
-    "chat must use UICollectionView prefetch as the only page trigger",
+    "chat must continue a bounded one-page runway after each consumed history page",
 )
 require(
     "olderRequestInFlight = false\n            newerRequestInFlight = false" not in NATIVE

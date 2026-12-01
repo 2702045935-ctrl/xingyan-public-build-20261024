@@ -33,8 +33,12 @@ require(
     and "if let first = indexPaths.map(\\.item).min()," in LIST
     and "first <= olderPrefetchRows" in LIST
     and "private let olderPrefetchRows = 40" in LIST
+    and "func requestOlderPageIfNearStart()" in LIST
+    and "if active { requestOlderPageIfNearStart() }" in LIST
+    and "guard consumed > 0 else { return }" in LIST
+    and "self?.requestOlderPageIfNearStart()" in LIST
     and "top < max(2_400, scrollView.bounds.height * 4)" not in LIST,
-    "group history must use UICollectionView prefetch as the only page trigger",
+    "group history must keep an automatic single-page runway without finger retriggers",
 )
 require(
     "private let chatHistoryPageSize = 20" in CHAT

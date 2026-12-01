@@ -339,8 +339,13 @@ where Item.ID: Hashable {
                 self.flush()
                 collection.layoutIfNeeded()
             }
-            controller.olderPageRequestFinishedHandler = { [weak self] _ in
-                self?.olderRequestInFlight = false
+            controller.olderPageRequestFinishedHandler = { [weak self] consumed in
+                guard let self else { return }
+                self.olderRequestInFlight = false
+                guard consumed > 0 else { return }
+                DispatchQueue.main.async { [weak self] in
+                    self?.requestOlderPageIfNearStart()
+                }
             }
             controller.newerPageRequestFinishedHandler = { [weak self] _ in
                 self?.newerRequestInFlight = false
@@ -663,6 +668,7 @@ where Item.ID: Hashable {
             }
             onScrollOffset?(scrollView.contentOffset.y)
             publishScrollState(active)
+            if active { requestOlderPageIfNearStart() }
         }
 
         func collectionView(_ collectionView: UICollectionView,
@@ -683,6 +689,16 @@ where Item.ID: Hashable {
         func collectionView(_ collectionView: UICollectionView,
                             willDisplay cell: UICollectionViewCell,
                             forItemAt indexPath: IndexPath) {}
+
+        private func requestOlderPageIfNearStart() {
+            guard !olderRequestInFlight,
+                  let collection,
+                  let first = collection.indexPathsForVisibleItems
+                    .map(\.item)
+                    .min(),
+                  first <= olderPrefetchRows else { return }
+            requestOlderPage()
+        }
 
         private func requestOlderPage() {
             guard !olderRequestInFlight else { return }

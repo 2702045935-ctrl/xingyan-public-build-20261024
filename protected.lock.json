@@ -98,8 +98,8 @@
     },
     {
       "path": "Sources/NativeStaticList.swift",
-      "size": 33245,
-      "sha256": "40365e0785558589241835d7e956e6065da6fb849ee121ce21a4eda2a9b2443e"
+      "size": 33896,
+      "sha256": "8765488a8dc18916bccb33e2b0936ed33c36ecdaf3ee2ecbede370ae00043359"
     },
     {
       "path": "Sources/NativeMomentFeed.swift",
