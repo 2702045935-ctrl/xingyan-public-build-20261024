@@ -73,9 +73,13 @@ require(
     "static func stickerSize(_ size: CGSize) -> CGSize" in CHAT
     and "let longest: CGFloat = 112" in CHAT
     and "let shortest = max(48, longest" in CHAT
+    and 'case "sticker", "emoji":\n            stickerBubble' in CHAT
+    and "private var stickerBubble: some View" in CHAT
+    and "ImageBubble(path: path, pixel: message.imagePixelSize" in CHAT
+    and 'case "image", "images": label = "图片"' in CHAT
     and "? ImageBubble.stickerSize(" in CHAT
     and "stickerLook ? .fit : .fill" in CHAT,
-    "chat stickers must retain their own aspect-derived size",
+    "incoming sticker kinds must render as stickers and retain aspect-derived size",
 )
 for pack in packs:
     manifest = json.loads(

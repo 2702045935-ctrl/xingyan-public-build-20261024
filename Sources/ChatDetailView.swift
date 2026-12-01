@@ -1119,7 +1119,13 @@ struct ChatDetailView: View {
     }
 
     private func actionTitle(_ m: Message) -> String {
-        let t = m.kindName == "text" ? m.body : "[" + ((m.kindName == "image" || m.kindName == "images") ? "图片" : m.kindName) + "]"
+        let label: String
+        switch m.kindName {
+        case "image", "images": label = "图片"
+        case "sticker", "emoji": label = "表情"
+        default: label = m.kindName
+        }
+        let t = m.kindName == "text" ? m.body : "[" + label + "]"
         return String(t.prefix(40))
     }
 
@@ -1222,7 +1228,8 @@ struct ChatDetailView: View {
     private func forwardedKind(_ m: Message) -> String {
         switch m.kindName {
 
-        case "images", "image", "file", "video", "livephoto", "location", "link":
+        case "images", "image", "sticker", "emoji", "file", "video",
+             "livephoto", "location", "link":
             return m.kindName
 
         case "mall":
@@ -8527,6 +8534,9 @@ struct MessageRow: View {
             ImageBubble(path: message.imagePath, pixel: message.imagePixelSize,
                         onSized: { onLayoutChanged?() }) { onOpenImage?(message.imagePath) }
 
+        case "sticker", "emoji":
+            stickerBubble
+
         case "images":
 
             imagesGridBubble
@@ -8715,6 +8725,37 @@ struct MessageRow: View {
                     BubbleFill(mine: mine, tail: showTail, glass: false)
                 )
                 }
+        }
+    }
+
+    @ViewBuilder
+    private var stickerBubble: some View {
+        let path = message.imagePath.trimmingCharacters(in: .whitespacesAndNewlines)
+        let lower = path.lowercased()
+        let isAsset = lower.hasPrefix("http://")
+            || lower.hasPrefix("https://")
+            || lower.hasPrefix("/")
+            || lower.hasPrefix("emoji/")
+            || lower.hasPrefix("uploads/")
+            || lower.hasPrefix("data:")
+            || lower.hasSuffix(".gif")
+        if isAsset, !path.isEmpty {
+            ImageBubble(path: path, pixel: message.imagePixelSize,
+                        onSized: { onLayoutChanged?() }) {
+                onOpenImage?(path)
+            }
+        } else if !path.isEmpty {
+            Text(ClassicEmojiSet.expand(path))
+                .font(.system(size: 54))
+                .fixedSize()
+                .padding(6)
+                .accessibilityLabel(Tr("表情"))
+        } else {
+            Image(systemName: "face.smiling")
+                .font(.system(size: 28, weight: .regular))
+                .foregroundStyle(C.subLabel)
+                .frame(width: 64, height: 64)
+                .accessibilityLabel(Tr("表情"))
         }
     }
 
