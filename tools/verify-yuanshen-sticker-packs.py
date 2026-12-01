@@ -106,6 +106,15 @@ require(
     "image stickers must use five equal square slots independent from emoji glyphs",
 )
 require(
+    "private func tabChrome<Content: View>" in PANELS
+    and "private let panelTabWidth: CGFloat = 54" in PANELS
+    and "HStack(spacing: 2)" in PANELS
+    and ".frame(height: 48)" in PANELS
+    and "min(max(collapsedH + 76, 320), L.height * 0.44)" in PANELS
+    and ".fill(C.hairline.opacity(0.32))" in PANELS,
+    "the whole emoji panel must share one tab, grid, bottom bar and half-sheet rhythm",
+)
+require(
     'Bundle.main.url(forResource: "packs"' in CATALOG_SWIFT
     and 'subdirectory: "emoji"' in CATALOG_SWIFT
     and "func loadBundledIfNeeded()" in CATALOG_SWIFT

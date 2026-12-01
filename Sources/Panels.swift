@@ -256,12 +256,12 @@ struct EmojiPanel: View {
         min(46, max(40, (L.width - 20) / 7))
     }
     private var collapsedH: CGFloat {
-        let tabsH: CGFloat = 44
+        let tabsH: CGFloat = 48
         let deleteH = L.v(38, 10.4, 42)
         return tabsH + deleteH + emojiRowH * 5 + 10
     }
     private var expandedH: CGFloat {
-        min(max(panelH * 2.15, 390), L.height * 0.68)
+        min(max(collapsedH + 76, 320), L.height * 0.44)
     }
 
     private let cols = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
@@ -275,6 +275,8 @@ struct EmojiPanel: View {
     private var stickerCellHeight: CGFloat {
         stickerCellSide + 8
     }
+    private let panelTabWidth: CGFloat = 54
+    private let panelTabHeight: CGFloat = 46
     private static let recentKey = "emoji.recent"
 
     private static func loadRecent() -> [String] {
@@ -527,6 +529,27 @@ struct EmojiPanel: View {
         .padding(.bottom, 2)
     }
 
+    private func tabChrome<Content: View>(
+        selected: Bool,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack(spacing: 2) {
+            content()
+                .frame(width: 34, height: 30)
+            Capsule()
+                .fill(selected ? C.label : Color.clear)
+                .frame(width: 12, height: 2)
+        }
+        .frame(width: panelTabWidth, height: panelTabHeight)
+        .background {
+            if selected {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(C.label.opacity(0.06))
+            }
+        }
+        .contentShape(Rectangle())
+    }
+
     private func emojiRow(_ list: [String]) -> some View {
         LazyVGrid(columns: cols, spacing: 0) {
             ForEach(list.indices, id: \.self) { i in tile(list[i]) }
@@ -591,18 +614,11 @@ struct EmojiPanel: View {
         Button {
             withAnimation(.easeOut(duration: 0.16)) { tab = i }
         } label: {
-            Image(systemName: symbol)
-                .font(.system(size: L.v(19, 5.3, 21), weight: .medium))
-                .foregroundColor(tab == i ? C.label : C.subLabel)
-                .frame(width: 46, height: 36)
-                .background {
-                    if tab == i {
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(C.label.opacity(0.07))
-                    }
-                }
-                .scaleEffect(tab == i ? 1.04 : 1)
-                .contentShape(Rectangle())
+            tabChrome(selected: tab == i) {
+                Image(systemName: symbol)
+                    .font(.system(size: L.v(20, 5.6, 22), weight: .medium))
+                    .foregroundColor(tab == i ? C.label : C.subLabel)
+            }
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
@@ -612,18 +628,12 @@ struct EmojiPanel: View {
         Button {
             withAnimation(.easeOut(duration: 0.16)) { tab = i }
         } label: {
-            Text(glyph)
-                .font(.system(size: 24))
-                .frame(width: 46, height: 36)
-                .background {
-                    if tab == i {
-                        RoundedRectangle(cornerRadius: 11, style: .continuous)
-                            .fill(C.label.opacity(0.07))
-                    }
-                }
-                .scaleEffect(tab == i ? 1.06 : 0.94)
-                .opacity(tab == i ? 1 : 0.72)
-                .contentShape(Rectangle())
+            tabChrome(selected: tab == i) {
+                Text(glyph)
+                    .font(.system(size: 24))
+                    .scaleEffect(tab == i ? 1.06 : 0.94)
+                    .opacity(tab == i ? 1 : 0.72)
+            }
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
@@ -633,7 +643,7 @@ struct EmojiPanel: View {
         Button {
             withAnimation(.easeOut(duration: 0.16)) { tab = i }
         } label: {
-            VStack(spacing: 2) {
+            tabChrome(selected: tab == i) {
                 Group {
                     if pack.isImage && isImageSticker(pack.icon) {
                         StickerThumb(url: pack.icon)
@@ -641,15 +651,7 @@ struct EmojiPanel: View {
                         Text(pack.icon).font(pf(L.v(19, 5.4, 22)))
                     }
                 }
-                .frame(width: 32, height: 32)
-
-                Capsule()
-                    .fill(tab == i ? C.label : Color.clear)
-                    .frame(width: 12, height: 2)
             }
-            .frame(width: 56, height: 44)
-            .scaleEffect(tab == i ? 1.04 : 1)
-            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(pack.name)
@@ -659,7 +661,7 @@ struct EmojiPanel: View {
         Button {
             withAnimation(.easeOut(duration: 0.16)) { tab = i }
         } label: {
-            VStack(spacing: 2) {
+            tabChrome(selected: tab == i) {
                 Group {
                     if isImageSticker(sticker) {
                         StickerThumb(url: sticker)
@@ -667,15 +669,7 @@ struct EmojiPanel: View {
                         Text(sticker).font(pf(L.v(21, 5.8, 23)))
                     }
                 }
-                .frame(width: 32, height: 32)
-
-                Capsule()
-                    .fill(tab == i ? C.label : Color.clear)
-                    .frame(width: 12, height: 2)
             }
-            .frame(width: 56, height: 44)
-            .scaleEffect(tab == i ? 1.04 : 1)
-            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
@@ -727,7 +721,7 @@ struct EmojiPanel: View {
             HStack(spacing: 0) {
                 ScrollViewReader { tabProxy in
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 0) {
+                        HStack(spacing: 2) {
                             tabButton(0, Tr("搜索"), "magnifyingglass").id(0)
                             glyphTabButton(1, Tr("笑脸"), "😊").id(1)
                             glyphTabButton(2, Tr("赞"), "👍").id(2)
@@ -739,17 +733,11 @@ struct EmojiPanel: View {
                             Button {
                                 onCaptureSticker?()
                             } label: {
-                                VStack(spacing: 2) {
+                                tabChrome(selected: false) {
                                     Image(systemName: "camera.fill")
                                         .font(.system(size: L.v(18, 5.0, 20), weight: .semibold))
-                                        .frame(width: 32, height: 32)
-                                    Capsule()
-                                        .fill(Color.clear)
-                                        .frame(width: 12, height: 2)
+                                        .foregroundStyle(C.label)
                                 }
-                                .foregroundStyle(C.label)
-                                .frame(width: 56, height: 44)
-                                .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel(Tr("拍摄表情"))
@@ -784,7 +772,7 @@ struct EmojiPanel: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(expanded ? Tr("收起") : Tr("展开"))
             }
-            .frame(height: 44)
+            .frame(height: 48)
 
             TabView(selection: $tab) {
                 emojiSearchPage.tag(0)
@@ -826,17 +814,27 @@ struct EmojiPanel: View {
                 onExpandedChange?(value)
             }
 
-            HStack {
-                Spacer()
-                Button(action: onDelete) {
-                    SVGIcon(markup: I.deleteKey,
-                            size: L.v(21, 6.2, 24),
-                            color: C.iconGray)
-                        .frame(width: L.v(32, 9.4, 36), height: 32)
+            VStack(spacing: 0) {
+                Rectangle()
+                    .fill(C.hairline.opacity(0.32))
+                    .frame(height: 0.5)
+                HStack {
+                    Spacer()
+                    Button(action: onDelete) {
+                        SVGIcon(markup: I.deleteKey,
+                                size: L.v(21, 6.2, 24),
+                                color: C.iconGray)
+                            .frame(width: L.v(32, 9.4, 36), height: 32)
+                            .background(
+                                Capsule()
+                                    .fill(C.label.opacity(0.045))
+                            )
+                    }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
+                .padding(.horizontal, L.v(12, 3.8, 15))
+                .frame(maxHeight: .infinity)
             }
-            .padding(.horizontal, L.v(12, 3.8, 15))
             .frame(height: L.v(38, 10.4, 42))
         }
         .frame(height: expanded ? expandedH : collapsedH)
