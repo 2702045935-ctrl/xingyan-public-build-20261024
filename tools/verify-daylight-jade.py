@@ -38,7 +38,7 @@ for token in (
 
 require(
     "chatsIsDark\n            ? C.pageBg" in CHATS
-    and "chatsIsDark\n            ? Color(uiColor: .tertiarySystemFill)" in CHATS
+    and "chatsIsDark\n            ? Color(hex: 0x0B0B0D)" in CHATS
     and "chatsIsDark\n            ? C.chatRowBg" in CHATS
     and "Color(uiColor: .systemGroupedBackground)" in CHATS
     and "Color(uiColor: .secondarySystemGroupedBackground)" in CHATS
