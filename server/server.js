@@ -14038,6 +14038,7 @@ function miniAppList(onlyKind) {
       desc: String(x.desc || '').slice(0, 40),
       icon: String(x.icon || '🧩').slice(0, 8),
       kind: String(x.kind || 'mini'),
+      engine: String(x.engine || '').slice(0, 20),
       url: String(x.url || ''),
       color: String(x.color || ''),
       cover: String(x.cover || ''),
@@ -32576,6 +32577,7 @@ async function handleOps(req, res, parts, query) {
       desc: str(mb.desc, 40).replace(/\s+/g, ' ').trim(),
       icon: str(mb.icon, 8) || '🧩',
       kind: (str(mb.kind, 8) === 'game') ? 'game' : 'mini',
+      engine: str(mb.engine, 20),
       url: url,
       cover: /^(\/|https?:\/\/)/.test(str(mb.cover, 400).trim()) ? str(mb.cover, 400).trim() : '',
       group: str(mb.group, 16).replace(/\s+/g, ' ').trim(),
@@ -32602,6 +32604,7 @@ async function handleOps(req, res, parts, query) {
     if (mb.icon !== undefined) it.icon = str(mb.icon, 8);
     if (mb.desc !== undefined) it.desc = str(mb.desc, 40).replace(/\s+/g, ' ').trim();
     if (mb.kind !== undefined) it.kind = (str(mb.kind, 8) === 'game') ? 'game' : 'mini';
+    if (mb.engine !== undefined) it.engine = str(mb.engine, 20);
     if (mb.cover !== undefined) {
       const cv = str(mb.cover, 400).trim();
       it.cover = /^(\/|https?:\/\/)/.test(cv) ? cv : '';

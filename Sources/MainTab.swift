@@ -287,8 +287,15 @@ struct MainTabView: View {
                 item: $app.openMiniApp,
                 onDismiss: { app.miniAppDidClose() }
             ) { game in
-                GameWebPage(game: game).environmentObject(app)
-                    .overlay(CallOverlay())
+                Group {
+                    if NativeGameRegistry.shared.canOpen(game) {
+                        NativeGameContainerView(game: game)
+                    } else {
+                        GameWebPage(game: game)
+                    }
+                }
+                .environmentObject(app)
+                .overlay(CallOverlay())
             }
     }
 

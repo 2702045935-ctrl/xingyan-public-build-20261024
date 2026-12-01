@@ -8,6 +8,7 @@ struct MiniApp: Codable, Identifiable, Hashable {
     var desc: String?
     var icon: String?
     var kind: String?
+    var engine: String? = nil
     var url: String
     var color: String?
 
@@ -24,6 +25,9 @@ struct MiniApp: Codable, Identifiable, Hashable {
     var featured: Bool? = nil
 
     var isGame: Bool { (kind ?? "") == "game" }
+    var isNativeGame: Bool {
+        isGame && (engine ?? "").lowercased() == "native"
+    }
     var iconText: String { (icon?.isEmpty == false) ? icon! : (isGame ? "🕹️" : "🧩") }
     var actionText: String { (action?.isEmpty == false) ? action! : "立即玩" }
     var groupText: String { (group?.isEmpty == false) ? group! : "推荐小游戏" }
@@ -95,13 +99,15 @@ struct MiniAppShare: Decodable {
     var desc: String?
     var icon: String?
     var kind: String?
+    var engine: String?
     var url: String
     var cover: String?
     var action: String?
 
     var asApp: MiniApp {
-        MiniApp(id: id, name: name, desc: desc, icon: icon, kind: kind, url: url,
-                color: nil, cover: cover, group: nil, action: action)
+        MiniApp(id: id, name: name, desc: desc, icon: icon, kind: kind,
+                engine: engine, url: url, color: nil, cover: cover,
+                group: nil, action: action)
     }
     var isGame: Bool { (kind ?? "") == "game" }
 
@@ -116,6 +122,7 @@ struct MiniAppShare: Decodable {
         self.desc = o["desc"] as? String
         self.icon = o["icon"] as? String
         self.kind = o["kind"] as? String
+        self.engine = o["engine"] as? String
         self.url = url
         self.cover = o["cover"] as? String
         self.action = o["action"] as? String
