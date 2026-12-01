@@ -51,3 +51,13 @@ MALL_DB_WORKERS=16 MALL_DB_ATTEMPTS=500 MALL_DB_STOCK=4000 \
 
 本机隔离结果：8,000 次跨进程事务争抢 4,000 件库存，耗时约 2.5 秒，
 4,000 单成功、4,000 单库存不足，库存最终为零且没有负数。
+
+HTTP 下单争抢：
+
+```text
+MALL_ORDER_USERS=200 MALL_ORDER_STOCK=100 \
+  node server/test/mall-order-db.test.js
+```
+
+本机隔离结果：200 个不同账号同时下单 100 件库存，约 0.9 秒完成，
+100 单成功、100 单返回库存不足，取消其中一单后库存原子回补为 1。

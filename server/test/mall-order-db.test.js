@@ -11,8 +11,8 @@ const { MallInventoryDatabase } = require('../lib/mall-inventory-db');
 
 const SERVER_DIR = path.resolve(__dirname, '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
-const USERS = 30;
-const STOCK = 10;
+const USERS = Math.max(2, Number(process.env.MALL_ORDER_USERS) || 30);
+const STOCK = Math.max(1, Number(process.env.MALL_ORDER_STOCK) || 10);
 
 function freePort() {
   return new Promise((resolve, reject) => {
