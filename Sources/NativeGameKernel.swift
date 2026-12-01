@@ -1,6 +1,7 @@
 import SwiftUI
 import SpriteKit
 import UIKit
+import AVFoundation
 
 /// Base scene for lightweight native games. Gameplay runs in fixed simulation
 /// steps while SpriteKit remains responsible for Metal-backed presentation.
@@ -40,6 +41,7 @@ class NativeGameScene: SKScene {
     func step(_ deltaTime: TimeInterval) {}
     func suspend() {}
     func resume() {}
+    func handleMemoryWarning() {}
     func shutdown() {
         removeAllActions()
         removeAllChildren()
@@ -73,37 +75,60 @@ final class NativeGameRegistry {
     }
 }
 
+enum NativeGameRuntimePhase: Equatable {
+    case idle
+    case loading
+    case suspended
+    case running
+}
+
 @MainActor
 final class NativeGameRuntime: ObservableObject {
     private weak var gameView: SKView?
     private(set) var scene: NativeGameScene?
-    private(set) var isRunning = false
+    @Published private(set) var phase = NativeGameRuntimePhase.idle
+    private var currentGame: MiniApp?
+    var isRunning: Bool { phase == .running }
 
     func attach(_ view: SKView,
                 game: MiniApp,
                 size: CGSize) -> NativeGameScene? {
         gameView = view
+        currentGame = game
+        phase = .loading
         guard let scene = NativeGameRegistry.shared.makeScene(
             game: game,
             size: size
-        ) else { return nil }
+        ) else {
+            phase = .idle
+            currentGame = nil
+            return nil
+        }
         self.scene = scene
         view.presentScene(scene)
+        phase = .suspended
         return scene
     }
 
     func resume() {
-        guard !isRunning else { return }
-        isRunning = true
+        guard currentGame != nil, phase == .suspended else { return }
+        let audio = AVAudioSession.sharedInstance()
+        try? audio.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+        try? audio.setActive(true)
         gameView?.isPaused = false
         scene?.resume()
+        phase = .running
     }
 
     func suspend() {
-        guard isRunning else { return }
-        isRunning = false
+        guard phase == .running else { return }
         gameView?.isPaused = true
         scene?.suspend()
+        phase = .suspended
+        try? AVAudioSession.sharedInstance().setActive(
+            false,
+            options: .notifyOthersOnDeactivation
+        )
     }
 
     func shutdown() {
@@ -112,6 +137,22 @@ final class NativeGameRuntime: ObservableObject {
         gameView?.presentScene(nil)
         scene = nil
         gameView = nil
+        currentGame = nil
+        phase = .idle
+    }
+
+    func handleMemoryWarning() {
+        scene?.handleMemoryWarning()
+    }
+
+    func restart(game: MiniApp) {
+        guard let view = gameView else { return }
+        let size = view.bounds.size == .zero
+            ? UIScreen.main.bounds.size
+            : view.bounds.size
+        shutdown()
+        _ = attach(view, game: game, size: size)
+        resume()
     }
 }
 
@@ -189,10 +230,17 @@ struct NativeGameContainerView: View {
         }
         .onReceive(
             NotificationCenter.default.publisher(
-                for: UIApplication.willEnterForegroundNotification
+                for: UIApplication.didBecomeActiveNotification
             )
         ) { _ in
             runtime.resume()
+        }
+        .onReceive(
+            NotificationCenter.default.publisher(
+                for: UIApplication.didReceiveMemoryWarningNotification
+            )
+        ) { _ in
+            runtime.handleMemoryWarning()
         }
         .confirmationDialog(
             game.name,
@@ -200,7 +248,7 @@ struct NativeGameContainerView: View {
             titleVisibility: .visible
         ) {
             Button(Tr("重新进入")) {
-                runtime.shutdown()
+                runtime.restart(game: game)
                 menuVisible = false
             }
             Button(Tr("关闭"), role: .destructive) {
