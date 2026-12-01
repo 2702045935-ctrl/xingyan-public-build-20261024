@@ -3121,7 +3121,7 @@ function loadStore() {
   db.users.forEach((u) => { if (u.username === 'kefu') { u.bot = true; u.service = true; } });
   ensureGenders();
   db.friendships = Array.isArray(friends.friendships) ? friends.friendships : [];
-  db.chats = Array.isArray(chats.chats) ? chats.chats : [];
+  db.chats = internChatIdentifiers(Array.isArray(chats.chats) ? chats.chats : []);
   db.reads = reads.reads && typeof reads.reads === 'object' ? reads.reads : {};
   /* 投递回执：客户端收到消息就回一条 ack，这里记「这个人收到哪个会话的第几条」。
      和 reads（已读游标）分开存：delivered=收到了没，reads=看了没。
@@ -3324,6 +3324,38 @@ function chatsAccessStorageSignature() {
   }
 }
 
+function internChatIdentifiers(chats) {
+  const pool = new Map();
+  db.users.forEach((user) => {
+    const id = String(user && user.id || '');
+    if (id) pool.set(id, id);
+  });
+  const canonical = (value) => {
+    const id = String(value == null ? '' : value);
+    if (!id) return '';
+    const existing = pool.get(id);
+    if (existing !== undefined) return existing;
+    pool.set(id, id);
+    return id;
+  };
+  (Array.isArray(chats) ? chats : []).forEach((chat) => {
+    if (!chat) return;
+    if (Array.isArray(chat.memberIds)) {
+      for (let index = 0; index < chat.memberIds.length; index += 1) {
+        chat.memberIds[index] = canonical(chat.memberIds[index]);
+      }
+    }
+    chat.ownerId = canonical(chat.ownerId);
+    ['hiddenFor', 'pinnedFor', 'mutedFor', 'flaggedUnread'].forEach((key) => {
+      if (!Array.isArray(chat[key])) return;
+      for (let index = 0; index < chat[key].length; index += 1) {
+        chat[key][index] = canonical(chat[key][index]);
+      }
+    });
+  });
+  return Array.isArray(chats) ? chats : [];
+}
+
 function refreshChatAccessStateFromDisk(force) {
   const signature = chatsAccessStorageSignature();
   if (!signature || (!force && signature === chatsAccessSignature)) return false;
@@ -3332,14 +3364,14 @@ function refreshChatAccessStateFromDisk(force) {
     const disk = new Map((Array.isArray(raw.chats) ? raw.chats : []).map((chat) => [chat.id, chat]));
     /* chats.json 是唯一事实源。按整表同步，才能让「另一分片刚删掉的群」
        和「另一分片刚创建的新群」都正确进入本进程，而不是只更新旧对象字段。 */
-    db.chats = Array.from(disk.values()).map((latest) => Object.assign({}, latest, {
+    db.chats = internChatIdentifiers(Array.from(disk.values()).map((latest) => Object.assign({}, latest, {
       hiddenFor: Array.isArray(latest.hiddenFor) ? latest.hiddenFor.slice() : [],
       dismissed: !!latest.dismissed,
       memberIds: Array.isArray(latest.memberIds) ? latest.memberIds.slice() : [],
       ownerId: latest.ownerId || '',
       name: latest.name || '',
       avatar: latest.avatar || ''
-    }));
+    })));
     chatsAccessSignature = signature;
     return true;
   } catch (_) {
@@ -9652,12 +9684,12 @@ function notifyPresence(userId, online) {
   const payload = { type: 'presence', userId, online, status: online ? visibleStatus(userId) : 'offline' };
   const targets = new Set(friendIds(userId));
   db.chats.forEach((chat) => {
-    if (!chat || chat.type !== 'group' || !Array.isArray(chat.memberIds)
-        || !chat.memberIds.includes(userId)) return;
+    if (!chat || chat.type !== 'group' || !Array.isArray(chat.memberIds)) return;
     /* 大群不能把每个上线/下线事件扇出给全部成员：万人群连续登录时
        会形成 O(n²) 的小包风暴。大群在线人数由 ready/chat summary
        刷新，小群继续保留逐成员 presence。 */
     if (chat.memberIds.length > PRESENCE_GROUP_FANOUT_LIMIT) return;
+    if (!chat.memberIds.includes(userId)) return;
     chat.memberIds.forEach((id) => {
       if (id && id !== userId) targets.add(id);
     });

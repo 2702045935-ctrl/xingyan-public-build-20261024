@@ -67,9 +67,9 @@ function signToken(userId) {
   return `${payload}.${signature}`;
 }
 
-function account(index) {
+function account(index, realProfiles = false) {
   const id = `u_capacity_${index}`;
-  return {
+  const row = {
     id,
     username: `capacity_${index}`,
     nickname: `Capacity ${index}`,
@@ -83,6 +83,23 @@ function account(index) {
     tokenVersion: 0,
     phoneSession: 0
   };
+  if (realProfiles) {
+    row.nickname = `真实用户 ${index}`;
+    row.avatar = `/uploads/avatar-capacity-${index}.jpg`;
+    row.bio = `capacity profile ${index}`;
+    row.region = index % 3 === 0 ? '上海市' : '浙江省';
+    row.notify = { on: true, sound: true, showDetail: true };
+    row.devices = [{
+      id: `capacity-device-${index}`,
+      ip: '127.0.0.1',
+      province: row.region,
+      model: 'iPhone18,4',
+      deviceMachine: 'iPhone18,4',
+      device: 'iPhone',
+      at: '2026-01-01T00:00:00.000Z'
+    }];
+  }
+  return row;
 }
 
 function processMemoryMb(pid) {
@@ -817,6 +834,11 @@ async function main() {
   const connectionBatch = Math.max(1, Math.min(1000, Number(arg('batch', '200'))));
   const workerCount = Math.max(0, Number(arg('workers', '0')));
   const serverCount = Math.max(1, Math.min(8, Number(arg('servers', '1'))));
+  const realProfiles = ['1', 'true', 'yes', 'on'].includes(
+    String(arg('real-profiles', '0')).toLowerCase()
+  );
+  const groupCount = Math.max(0, Number(arg('groups', '0')));
+  const groupMembers = Math.max(0, Number(arg('group-members', '0')));
   const momentStorm = Math.max(0, Number(arg('moments', '0')));
   const momentConcurrency = Math.max(1, Number(arg('moment-concurrency', '100')));
   const momentAuthors = Math.max(0, Number(arg('moment-authors', '0')));
@@ -848,7 +870,10 @@ async function main() {
   const base = bases[0];
   const logs = [];
   activeLogs = logs;
-  const users = Array.from({ length: maxConnections }, (_, index) => account(index));
+  const users = Array.from(
+    { length: maxConnections },
+    (_, index) => account(index, realProfiles)
+  );
   const connections = [];
   const children = [];
 
@@ -875,6 +900,24 @@ async function main() {
           })))
         : []
     }), 'utf8');
+    const profileMemberIds = users.map((user) => user.id);
+    const profileGroups = Array.from({ length: groupCount }, (_, index) => ({
+      id: `c_capacity_profile_${index}`,
+      type: 'group',
+      name: `Capacity Group ${index}`,
+      avatar: realProfiles ? `/uploads/group-capacity-${index}.jpg` : '',
+      memberIds: profileMemberIds.slice(
+        0,
+        Math.min(maxConnections, groupMembers || maxConnections)
+      ),
+      ownerId: users[0].id,
+      seq: 0,
+      createdAt: '2026-01-01T00:00:00.000Z',
+      pinnedFor: [],
+      mutedFor: [],
+      muteMembers: [],
+      aliases: {}
+    }));
     fs.writeFileSync(path.join(dataDir, 'chats.json'), JSON.stringify({
       chats: [{
         id: CHAT_ID,
@@ -889,7 +932,7 @@ async function main() {
         mutedFor: [],
         muteMembers: [],
         aliases: {}
-      }]
+      }].concat(profileGroups)
     }), 'utf8');
     fs.writeFileSync(path.join(dataDir, 'security.json'), JSON.stringify({
       sliderLogin: 0
@@ -1103,6 +1146,12 @@ async function main() {
         reconnectBroadcast,
         strict,
         stored,
+        realProfiles,
+        groupCount,
+        groupMemberships: groupCount * Math.min(
+          maxConnections,
+          groupMembers || maxConnections
+        ),
         serverMemoryBeforeMb: memoryBefore,
         serverMemoryAfterMb: processMemoryMb(child.pid)
       };
@@ -1119,6 +1168,12 @@ async function main() {
       isolated: true,
       dataDir,
       serverCount,
+      realProfiles,
+      groupCount,
+      groupMemberships: groupCount * Math.min(
+        maxConnections,
+        groupMembers || maxConnections
+      ),
       stages,
       passed,
       results
