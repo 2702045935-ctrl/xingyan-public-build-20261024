@@ -68,8 +68,10 @@ const {
 } = require('./lib/registration-authority');
 const { RelationshipStateStore } = require('./lib/relationship-state');
 const { CallSessionDirectory } = require('./lib/call-session-directory');
+const { RuntimePressureGate } = require('./lib/runtime-pressure');
 
 const ROOT = __dirname;
+const runtimePressure = new RuntimePressureGate();
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(ROOT, 'data');
 const SHARED_SHARD_DATA_ROOT = process.env.DUAL_CELL_DATA_ROOT
@@ -9242,7 +9244,8 @@ function broadcastLargeGroupLocally(chat, payload) {
   let cursor = 0;
   let scheduled = 0;
   const pump = () => {
-    const end = Math.min(ids.length, cursor + LARGE_GROUP_BROADCAST_BATCH);
+    const batch = runtimePressure.broadcastBatch(LARGE_GROUP_BROADCAST_BATCH);
+    const end = Math.min(ids.length, cursor + batch);
     for (; cursor < end; cursor += 1) {
       const sockets = connections.get(ids[cursor]);
       if (!sockets) continue;
@@ -17078,7 +17081,8 @@ async function handleApi(req, res, pathname, query) {
       callSignalProbeError,
       activeCalls,
       ringingCalls,
-      directoryCalls: shardCallDirectory.size
+      directoryCalls: shardCallDirectory.size,
+      resourceCircuit: runtimePressure.snapshot()
     });
     return;
   }
@@ -27885,6 +27889,19 @@ async function handleHttpRequest(req, res) {
       if (key) res.setHeader('Set-Cookie', 'chris_admin_key=' + encodeURIComponent(key) + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000');
     }
     if (parsed.pathname.startsWith('/api')) {
+      const pressureDecision = runtimePressure.httpDecision(req.method, parsed.pathname);
+      if (!pressureDecision.allow) {
+        return sendJson(res, pressureDecision.status, {
+          ok: false,
+          error: pressureDecision.error,
+          details: {
+            circuitState: pressureDecision.state,
+            retryAfterSeconds: pressureDecision.retryAfterSeconds
+          }
+        }, {
+          'Retry-After': String(pressureDecision.retryAfterSeconds)
+        });
+      }
       /* API 限流：按 IP 算，10 秒内最多 300 个 /api 请求（约 30/秒）。
          正常用（一个手机）远远到不了；爬数据/刷接口会被卡住。
          注意：/uploads/ 下面的图片不算，不然翻通讯录会被误伤。 */
@@ -28059,7 +28076,7 @@ function globalMsgAllow() {
   const now = Date.now();
   if (now - globalMsgWindow.t > 1000) globalMsgWindow = { t: now, n: 0 };
   globalMsgWindow.n += 1;
-  return globalMsgWindow.n <= GLOBAL_MSG_PER_SEC;
+  return globalMsgWindow.n <= runtimePressure.messageLimit(GLOBAL_MSG_PER_SEC);
 }
 
 /* 文本清洗：文字炸弹（几千个换行 / 几千个一样的字 / 大量组合符）会让手机排版卡死 */
@@ -28198,6 +28215,17 @@ function handleWsUpgrade(req, socket) {
     securityNotePlainWs(clientInfo(req).ip);
     strikeIp(clientInfo(req).ip, '明文 ws 连实时通道');
     socket.end('HTTP/1.1 403 Forbidden\r\n\r\n');
+    return;
+  }
+  const pressureDecision = runtimePressure.wsDecision();
+  if (!pressureDecision.allow) {
+    socket.end([
+      'HTTP/1.1 503 Service Unavailable',
+      'Connection: close',
+      `Retry-After: ${pressureDecision.retryAfterSeconds}`,
+      '',
+      ''
+    ].join('\r\n'));
     return;
   }
   /* 连接数/连接速率限制：防止一个 IP 开几千条连接（每条都发几十 MB 畸形帧）把服务拖死。
@@ -30664,7 +30692,8 @@ async function handleOps(req, res, parts, query) {
         memoryMB: Math.round(mem.rss / 1024 / 1024),
         heapMB: Math.round(mem.heapUsed / 1024 / 1024),
         node: process.version,
-        dataDir: DATA_DIR
+        dataDir: DATA_DIR,
+        resourceCircuit: runtimePressure.snapshot()
       },
       alerts: opsStore.violations.filter((v) => !v.handled).slice(0, 8).map((v) => ({
         at: v.at, who: v.nickname || v.username, word: v.word, content: v.content
