@@ -41,3 +41,9 @@ node server/test/shard-event-outbox.test.js
 `push-burst` 使用隔离 fake APNs，覆盖 10,000 个目标、429/500 重试、
 失效 token、非 token 400、连接池和健康指标。真实 Apple APNs 到达率仍需生产密钥
 和真机后台推送验收。
+
+扩大目标数：
+
+```text
+PUSH_BURST_TARGETS=30000 node server/test/push-burst.test.js
+```

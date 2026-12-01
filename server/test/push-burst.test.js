@@ -11,7 +11,8 @@ const { spawn } = require('child_process');
 
 const SERVER_DIR = path.resolve(__dirname, '..');
 const PASSWORD = 'PushBurst10000!';
-const TARGETS = 10000;
+const TARGETS = Math.max(100,
+  Number(process.env.PUSH_BURST_TARGETS) || 10000);
 const RETRY_TARGETS = 10;
 const INVALID_TARGETS = 10;
 const CHAT_ID = 'c_push_burst_10000';
@@ -247,7 +248,7 @@ async function main() {
       chats: [{
         id: CHAT_ID,
         type: 'group',
-        name: '10K offline push',
+        name: TARGETS + ' offline push',
         avatar: '',
         memberIds: users.map((user) => user.id),
         ownerId: users[0].id,
@@ -350,7 +351,8 @@ async function main() {
     const apnsState = health.data.push ? health.data.push.apns : {};
     const queueState = health.data.push ? health.data.push.queue : {};
     const result = {
-      scope: 'Isolated fake APNs HTTP/2 server, temporary 10k-member group, no production traffic',
+      scope: 'Isolated fake APNs HTTP/2 server, temporary '
+        + TARGETS + '-member group, no production traffic',
       targets: TARGETS,
       retryTargets: RETRY_TARGETS,
       invalidTargets: INVALID_TARGETS,
