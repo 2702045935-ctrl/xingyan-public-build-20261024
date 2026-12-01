@@ -40,6 +40,11 @@ dimensions: set[tuple[int, int]] = set()
 for pack in packs:
     files = pack.get("files") or []
     require(bool(files), f'{pack.get("id")} must not be empty')
+    icon = str(pack.get("icon") or "")
+    require(
+        icon.startswith("/emoji/covers/") and (EMOJI / icon.removeprefix("/emoji/")).is_file(),
+        f'{pack["id"]} must use a bundled lightweight cover',
+    )
     folder = EMOJI / pack["dir"].removeprefix("/emoji/")
     manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
     require(manifest["count"] == len(files), f'{pack["id"]} count mismatch')
@@ -101,6 +106,14 @@ require(
     "animated GIFs must be centered on one transparent square canvas",
 )
 require(
+    "final class StickerDiskCache" in PANELS
+    and "StickerDiskCache.shared.data(for: url)" in PANELS
+    and "StickerDiskCache.shared.store(data, for: url)" in PANELS
+    and "200 * 1024 * 1024" in PANELS
+    and "160 * 1024 * 1024" in PANELS,
+    "lazy sticker assets must have a bounded local disk cache",
+)
+require(
     "repeating: GridItem(.flexible(), spacing: 4),\n        count: 5" in PANELS
     and "private var stickerCellSide: CGFloat" in PANELS
     and "LazyVGrid(columns: stickerCols, spacing: 8)" in PANELS
@@ -126,8 +139,10 @@ require(
     and "let fileName = ns.lastPathComponent as NSString" in API_SWIFT
     and "forResource: fileName.deletingPathExtension" in API_SWIFT
     and "subdirectory: ns.deletingLastPathComponent" in API_SWIFT
-    and 'cp -R server/public/emoji/* "$APP/emoji/"' in WORKFLOW,
-    "imported packs must resolve and load from the app bundle without the server",
+    and 'cp server/public/emoji/packs.json "$APP/emoji/packs.json"' in WORKFLOW
+    and 'cp -R server/public/emoji/covers "$APP/emoji/covers"' in WORKFLOW
+    and 'cp -R server/public/emoji/nova-courier "$APP/emoji/nova-courier"' in WORKFLOW,
+    "the catalog, covers and default pack must be bundled while full packs stay lazy",
 )
 require(
     "python3 tools/verify-yuanshen-sticker-packs.py" in WORKFLOW,

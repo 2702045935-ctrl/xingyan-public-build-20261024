@@ -1,4 +1,5 @@
 import SwiftUI
+import CryptoKit
 
 var panelH: CGFloat { L.v(198, 53, 240) }
 
@@ -136,6 +137,73 @@ final class StickerImageCache {
     }
 }
 
+final class StickerDiskCache {
+    static let shared = StickerDiskCache()
+    private let fileManager = FileManager.default
+    private let directory: URL
+    private var lastPruneAt = Date.distantPast
+
+    private init() {
+        let base = fileManager.urls(for: .cachesDirectory,
+                                    in: .userDomainMask).first!
+        directory = base.appendingPathComponent("StickerAssets", isDirectory: true)
+        try? fileManager.createDirectory(at: directory,
+                                         withIntermediateDirectories: true)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        var mutable = directory
+        try? mutable.setResourceValues(values)
+    }
+
+    func data(for key: String) -> Data? {
+        let url = fileURL(key)
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        try? fileManager.setAttributes(
+            [.modificationDate: Date()],
+            ofItemAtPath: url.path
+        )
+        return data
+    }
+
+    func store(_ data: Data, for key: String) {
+        let url = fileURL(key)
+        try? data.write(to: url, options: .atomic)
+        pruneIfNeeded()
+    }
+
+    private func fileURL(_ key: String) -> URL {
+        let digest = SHA256.hash(data: Data(key.utf8))
+            .map { String(format: "%02x", $0) }
+            .joined()
+        return directory.appendingPathComponent(digest + ".bin")
+    }
+
+    private func pruneIfNeeded() {
+        let now = Date()
+        guard now.timeIntervalSince(lastPruneAt) > 300 else { return }
+        lastPruneAt = now
+        guard let urls = try? fileManager.contentsOfDirectory(
+            at: directory,
+            includingPropertiesForKeys: [.fileSizeKey, .contentModificationDateKey],
+            options: [.skipsHiddenFiles]
+        ) else { return }
+        let rows = urls.compactMap { url -> (URL, Int, Date)? in
+            guard let values = try? url.resourceValues(
+                forKeys: [.fileSizeKey, .contentModificationDateKey]
+            ) else { return nil }
+            return (url, values.fileSize ?? 0,
+                    values.contentModificationDate ?? .distantPast)
+        }
+        var total = rows.reduce(0) { $0 + $1.1 }
+        guard total > 200 * 1024 * 1024 else { return }
+        for row in rows.sorted(by: { $0.2 < $1.2 }) {
+            try? fileManager.removeItem(at: row.0)
+            total -= row.1
+            if total <= 160 * 1024 * 1024 { break }
+        }
+    }
+}
+
 struct AnimatedStickerView: UIViewRepresentable {
     let image: UIImage
 
@@ -207,9 +275,19 @@ struct StickerThumb: View {
                 return
             }
             guard let u = API.shared.assetURL(url) else { return }
+            if !u.isFileURL,
+               let cachedData = StickerDiskCache.shared.data(for: url),
+               let cached = StickerImageCache.decode(cachedData, animated: isAnimated) {
+                StickerImageCache.shared.put(url, cached, animated: isAnimated)
+                image = cached
+                return
+            }
             if let data = try? await API.shared.assetData(u),
                let img = StickerImageCache.decode(data, animated: isAnimated) {
                 StickerImageCache.shared.put(url, img, animated: isAnimated)
+                if !u.isFileURL {
+                    StickerDiskCache.shared.store(data, for: url)
+                }
                 image = img
             }
         }

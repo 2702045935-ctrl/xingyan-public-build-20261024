@@ -347,7 +347,9 @@ jobs:
           cp PrivacyInfo.xcprivacy "$APP/PrivacyInfo.xcprivacy"
           cp levelicons/*.png "$APP/"
           mkdir -p "$APP/emoji"
-          cp -R server/public/emoji/* "$APP/emoji/"
+          cp server/public/emoji/packs.json "$APP/emoji/packs.json"
+          cp -R server/public/emoji/covers "$APP/emoji/covers"
+          cp -R server/public/emoji/nova-courier "$APP/emoji/nova-courier"
           rm -rf Assets.xcassets
           mkdir -p Assets.xcassets/LaunchBg.colorset
           cat > Assets.xcassets/Contents.json <<'JSON'

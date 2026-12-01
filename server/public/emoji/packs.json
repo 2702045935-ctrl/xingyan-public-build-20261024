@@ -19,7 +19,7 @@
       "name": "GIF 动图 · 全部",
       "category": "gif-motion",
       "dir": "/emoji/gif-motion-all",
-      "icon": "/emoji/gif-motion-all/emoji-081.gif",
+      "icon": "/emoji/covers/gif-motion-all.png",
       "files": [
         "emoji-001.gif",
         "emoji-002.gif",
@@ -145,7 +145,7 @@
       "name": "Doro · 静态",
       "category": "character-memes",
       "dir": "/emoji/doro-daily",
-      "icon": "/emoji/doro-daily/emoji-003.jpg",
+      "icon": "/emoji/covers/doro-daily.png",
       "files": [
         "emoji-001.jpg",
         "emoji-002.jpg",
@@ -179,7 +179,7 @@
       "name": "MyGO · 日常",
       "category": "character-memes",
       "dir": "/emoji/mygo-daily",
-      "icon": "/emoji/mygo-daily/emoji-024.jpg",
+      "icon": "/emoji/covers/mygo-daily.png",
       "files": [
         "emoji-001.jpg",
         "emoji-002.jpg",
@@ -355,7 +355,7 @@
       "name": "MyGO · 更新集",
       "category": "character-memes",
       "dir": "/emoji/mygo-update-01",
-      "icon": "/emoji/mygo-update-01/emoji-010.jpg",
+      "icon": "/emoji/covers/mygo-update-01.png",
       "files": [
         "emoji-001.jpg",
         "emoji-002.jpg",
@@ -459,7 +459,7 @@
       "name": "元神经典图集",
       "category": "classic-memes",
       "dir": "/emoji/yuanshen-stills",
-      "icon": "/emoji/yuanshen-stills/emoji-002.png",
+      "icon": "/emoji/covers/yuanshen-stills.png",
       "files": [
         "emoji-001.jpg",
         "emoji-002.png",
