@@ -32,6 +32,7 @@ struct StickerStore: View {
     @EnvironmentObject private var app: AppState
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var catalog = StickerCatalog.shared
+    @ObservedObject private var downloader = StickerPackDownloader.shared
 
     @State private var serverShop: [StickerPack] = []
     @State private var mineServer = StickerMine()
@@ -489,10 +490,13 @@ struct StickerStore: View {
                 Spacer(minLength: 0)
 
                 if busyPackIds.contains(pack.id) {
-                    ProgressView()
-                        .controlSize(.mini)
-                        .frame(width: 30, height: 30)
-                        .accessibilityLabel(Tr("正在添加…"))
+                    let value = downloader.progress[pack.id] ?? 0
+                    Text(value > 0 ? "\(Int(value * 100))%" : "…")
+                        .font(pf(8.5, .semibold))
+                        .foregroundStyle(C.green)
+                        .frame(width: 32, height: 30)
+                        .background(C.green.opacity(0.10), in: Capsule())
+                        .accessibilityLabel(Tr("正在下载…"))
                 } else {
                     Button {
                         toggle(pack)
@@ -751,10 +755,25 @@ struct StickerStore: View {
         if catalog.packs.contains(where: { $0.id == pack.id }) {
             if remoteIds.contains(pack.id) {
                 StickerLib.removeRemote(pack.id)
+                remoteIds = StickerLib.remoteIds
             } else {
-                StickerLib.addRemote(pack.id)
+                guard !busyPackIds.contains(pack.id) else { return }
+                guard let remote = catalog.packs.first(where: { $0.id == pack.id }) else {
+                    return
+                }
+                busyPackIds.insert(pack.id)
+                Task {
+                    let ok = await downloader.download(pack: remote) { _ in }
+                    busyPackIds.remove(pack.id)
+                    if ok {
+                        StickerLib.addRemote(pack.id)
+                        remoteIds = StickerLib.remoteIds
+                        app.show(Tr("表情包已下载"))
+                    } else {
+                        app.show(Tr("表情包下载失败，请重试"))
+                    }
+                }
             }
-            remoteIds = StickerLib.remoteIds
             return
         }
 

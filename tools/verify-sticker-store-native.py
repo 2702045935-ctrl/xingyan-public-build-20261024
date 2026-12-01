@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 STORE = (ROOT / "Sources" / "StickerStoreNative.swift").read_text(encoding="utf-8")
+CATALOG = (ROOT / "Sources" / "StickerCatalog.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(encoding="utf-8")
 
 
@@ -59,6 +60,15 @@ require(
     "StickerCatalog.shared.loadBundledIfNeeded()" in STORE
     and "loading = false\n\n        async let serverResponse" in STORE,
     "the store must render bundled packs before waiting for the network",
+)
+require(
+    "final class StickerPackDownloader" in CATALOG
+    and "let batchSize = 6" in CATALOG
+    and "StickerDiskCache.shared.store(data, for: path)" in CATALOG
+    and "await downloader.download(pack: remote)" in STORE
+    and "StickerLib.addRemote(pack.id)" in STORE
+    and "downloader.progress[pack.id]" in STORE,
+    "catalog packs must download as complete cached packs before installation",
 )
 
 print("sticker-store-native: passed")

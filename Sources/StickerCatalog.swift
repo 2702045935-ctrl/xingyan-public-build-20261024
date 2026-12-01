@@ -108,6 +108,67 @@ final class StickerCatalog: ObservableObject {
     }
 }
 
+@MainActor
+final class StickerPackDownloader: ObservableObject {
+    static let shared = StickerPackDownloader()
+
+    @Published private(set) var progress: [String: Double] = [:]
+    @Published private(set) var downloading: Set<String> = []
+
+    private init() {}
+
+    func download(
+        pack: RemoteStickerPack,
+        onProgress: @escaping (Double) -> Void
+    ) async -> Bool {
+        guard !downloading.contains(pack.id) else { return false }
+        downloading.insert(pack.id)
+        progress[pack.id] = 0
+        defer {
+            downloading.remove(pack.id)
+            progress.removeValue(forKey: pack.id)
+        }
+
+        let paths = pack.paths
+        guard !paths.isEmpty else { return false }
+        let missing = paths.filter { StickerDiskCache.shared.data(for: $0) == nil }
+        let total = max(1, missing.count)
+        var completed = paths.count - missing.count
+        onProgress(Double(completed) / Double(paths.count))
+
+        let batchSize = 6
+        for start in stride(from: 0, to: missing.count, by: batchSize) {
+            let end = min(missing.count, start + batchSize)
+            let batch = Array(missing[start..<end])
+            await withTaskGroup(of: Bool.self) { group in
+                for path in batch {
+                    group.addTask {
+                        guard let url = API.shared.assetURL(path),
+                              let data = try? await API.shared.assetData(url) else {
+                            return false
+                        }
+                        StickerDiskCache.shared.store(data, for: path)
+                        return true
+                    }
+                }
+                for await ok in group {
+                    if ok { completed += 1 }
+                    let value = Double(completed) / Double(paths.count)
+                    progress[pack.id] = value
+                    onProgress(value)
+                }
+            }
+            if completed < paths.count && end == missing.count {
+                return completed == paths.count
+            }
+        }
+        let final = Double(completed) / Double(paths.count)
+        progress[pack.id] = final
+        onProgress(final)
+        return completed == paths.count && total > 0
+    }
+}
+
 struct PanelPack: Identifiable {
     let id: String
     let name: String
