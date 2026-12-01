@@ -150,6 +150,13 @@ private enum NativeMomentTextLayout {
     }
 }
 
+private enum MomentTextHierarchy {
+    static let bodySize: CGFloat = 16
+    static let bodyLineSpacing: CGFloat = 5
+    static let metadataSize: CGFloat = 12
+    static let commentSize: CGFloat = 13.5
+}
+
 private enum NativeMomentTimelineMetrics {
     static let horizontalInset: CGFloat = 22
     static let trailingInset: CGFloat = 20
@@ -744,7 +751,11 @@ final class NativeMomentRowCell: UITableViewCell {
         nameRow.isUserInteractionEnabled = true
         nameRow.addGestureRecognizer(UITapGestureRecognizer(target: self,
                                                             action: #selector(openAuthor)))
-        timeLabel.font = momentUIFont(12.5, .regular, relativeTo: .caption1)
+        timeLabel.font = momentUIFont(
+            MomentTextHierarchy.metadataSize,
+            .regular,
+            relativeTo: .caption1
+        )
         timeLabel.textColor = UIColor(C.subLabel)
         timeLabel.lineBreakMode = .byTruncatingTail
 
@@ -792,7 +803,7 @@ final class NativeMomentRowCell: UITableViewCell {
     }
 
     private func updateDetailRhythm() {
-        let nameToBody: CGFloat = bodyView.isHidden ? 8 : 4
+        let nameToBody: CGFloat = bodyView.isHidden ? 8 : 5
         let bodyToNext: CGFloat = mediaCanvas.isHidden ? 10 : 8
         detailStack.setCustomSpacing(nameToBody, after: nameLine)
         detailStack.setCustomSpacing(bodyToNext, after: bodyView)
@@ -945,12 +956,44 @@ final class NativeMomentRowCell: UITableViewCell {
         }
         nameLabel.text = moment.author?.name ?? ""
         pinnedIcon.isHidden = moment.pinned != true
-        var time = TimeFmt.ago(moment.createdAt)
+        let time = TimeFmt.ago(moment.createdAt)
+        let metadata = NSMutableAttributedString(
+            string: time,
+            attributes: [
+                .font: momentUIFont(
+                    MomentTextHierarchy.metadataSize,
+                    .regular,
+                    relativeTo: .caption1
+                ),
+                .foregroundColor: UIColor(C.subLabel)
+            ]
+        )
         if let location = moment.location?.trimmingCharacters(in: .whitespacesAndNewlines),
            !location.isEmpty {
-            time += "  ·  " + location
+            metadata.append(NSAttributedString(
+                string: "  ·  ",
+                attributes: [
+                    .font: momentUIFont(
+                        MomentTextHierarchy.metadataSize,
+                        .regular,
+                        relativeTo: .caption1
+                    ),
+                    .foregroundColor: UIColor(C.subLabel).withAlphaComponent(0.72)
+                ]
+            ))
+            metadata.append(NSAttributedString(
+                string: location,
+                attributes: [
+                    .font: momentUIFont(
+                        MomentTextHierarchy.metadataSize,
+                        .medium,
+                        relativeTo: .caption1
+                    ),
+                    .foregroundColor: UIColor(C.link)
+                ]
+            ))
         }
-        timeLabel.text = time
+        timeLabel.attributedText = metadata
         self.actions = actions
     }
 
@@ -962,13 +1005,20 @@ final class NativeMomentRowCell: UITableViewCell {
             return
         }
         let normalized = NativeMomentTextLayout.normalized(text)
-        let linked = RichText.lines(normalized, size: 16.5)
+        let linked = RichText.lines(
+            normalized,
+            size: MomentTextHierarchy.bodySize
+        )
         let value = NSMutableAttributedString(attributedString: NSAttributedString(linked))
         let range = NSRange(location: 0, length: value.length)
         let paragraph = NSMutableParagraphStyle()
-        paragraph.lineSpacing = 7
+        paragraph.lineSpacing = MomentTextHierarchy.bodyLineSpacing
         value.addAttributes([
-            .font: momentUIFont(16.5, .regular, relativeTo: .body),
+            .font: momentUIFont(
+                MomentTextHierarchy.bodySize,
+                .regular,
+                relativeTo: .body
+            ),
             .foregroundColor: UIColor(C.label),
             .paragraphStyle: paragraph
         ], range: range)
@@ -1238,7 +1288,11 @@ final class NativeMomentRowCell: UITableViewCell {
             let name = comment.nickname ?? ""
             let reply = comment.replyToName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             let content = comment.content ?? ""
-            let bodyFont = momentUIFont(13.5, .regular, relativeTo: .caption1)
+            let bodyFont = momentUIFont(
+                MomentTextHierarchy.commentSize,
+                .regular,
+                relativeTo: .caption1
+            )
             let nameFont = NicknameTypography.uiFont(.participant)
             let commentText = NSMutableAttributedString(
                 string: name,

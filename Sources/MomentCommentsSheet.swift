@@ -538,20 +538,20 @@ struct MomentCommentsSheet: View {
                 }
 
                 Text(item.content ?? "")
-                    .font(systemTextFont(15.5, .regular, relativeTo: .body))
+                    .font(systemTextFont(15, .regular, relativeTo: .body))
                     .foregroundColor(C.label)
-                    .lineSpacing(4)
+                    .lineSpacing(4.5)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
 
                 HStack(spacing: 10) {
                     Text(TimeFmt.ago(item.at))
-                        .font(pf(10.5))
+                        .font(systemTextFont(11, .regular, relativeTo: .caption1))
                         .foregroundColor(C.subLabel.opacity(0.78))
 
                     if let target = item.replyToName, !target.isEmpty {
                         Text(Tr("回复") + " @" + target)
-                            .font(pf(10.5, .medium))
+                            .font(systemTextFont(11, .medium, relativeTo: .caption1))
                             .foregroundColor(C.subLabel.opacity(0.78))
                             .lineLimit(1)
                     }
