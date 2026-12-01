@@ -16,6 +16,7 @@ normal chat cache.
 | `messages-100000` | 100,000 messages; first group owns 75%, 19 groups share the rest |
 | `messages-300000` | 300,000 messages in one default group for the extended history stress run |
 | `group-300000-members-10000` | One group with 10,000 members and 300,000 messages |
+| `group-2000000-members-10000` | One group with 10,000 members and 2,000,000 messages |
 | `moments-10000` | 10,000 Moments cards |
 | `moments-100000` | 100,000 Moments cards |
 | `full-100000` | 100k conversations, 100k messages and 100k Moments |
@@ -27,7 +28,7 @@ normal chat cache.
 | `XINGYAN_CHAT_STRESS` | Alias for a conversation-list count |
 | `XINGYAN_MESSAGE_STRESS` | Alias for a total message count |
 | `XINGYAN_MOMENT_STRESS` | Alias for a Moments count |
-| `XINGYAN_STRESS_GROUPS` | Message stress group count, default 20, maximum 500 |
+| `XINGYAN_STRESS_GROUPS` | Message stress group count, default 20, maximum 2,000 |
 | `XINGYAN_STRESS_MEMBERS` | Members in each synthetic group, default 8, maximum 10,000 |
 | `XINGYAN_STRESS_AUTO_OPEN` | `1` opens the first message-stress group automatically |
 
@@ -36,5 +37,5 @@ quotes, recalled messages, files and transfers. The group-info API is also
 served locally so ChatInfo and the full-member list can be tested without
 network data.
 
-The synthetic stress cap is 300,000. The chat UI keeps a bounded active window
+The synthetic stress cap is 2,000,000. The chat UI keeps a bounded active window
 and still consumes exactly one prefetched page at a time.

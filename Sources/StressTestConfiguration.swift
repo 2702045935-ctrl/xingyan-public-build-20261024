@@ -7,7 +7,10 @@ enum StressTestConfiguration {
     private static let profile = (environment["XINGYAN_STRESS_PROFILE"] ?? "").lowercased()
     private static let eagerMessages100K = profile == "messages-100000-eager"
     private static let largeGroupPressure = profile == "group-300000-members-10000"
-    private static let hardCap = 700_000
+        || profile == "group-2000000-members-10000"
+    private static let extremeGroupPressure = profile == "group-2000000-members-10000"
+    private static let hardCap = 2_000_000
+    private static let maxStressGroups = 2_000
 
     private static func value(_ key: String) -> Int? {
         guard let raw = environment[key], let number = Int(raw) else { return nil }
@@ -31,7 +34,8 @@ enum StressTestConfiguration {
         value("XINGYAN_MESSAGE_STRESS")
             ?? profileValue("messages-")
             ?? profileValue("chat-")
-            ?? (largeGroupPressure ? 300_000
+            ?? (extremeGroupPressure ? 2_000_000
+                : largeGroupPressure ? 300_000
                 : (eagerMessages100K || profile == "full-100000" ? 100_000 : 0))
     }()
 
@@ -55,7 +59,7 @@ enum StressTestConfiguration {
 
     static let messageGroupCount: Int = {
         let raw = environment["XINGYAN_STRESS_GROUPS"].flatMap(Int.init) ?? 1
-        return messageCount > 0 ? max(1, min(500, raw)) : 0
+        return messageCount > 0 ? max(1, min(maxStressGroups, raw)) : 0
     }()
 
     static let memberCount: Int = {
