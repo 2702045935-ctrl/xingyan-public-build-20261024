@@ -4,9 +4,8 @@
 
 - `emoji/packs.json`
 - `emoji/covers/*.png` 五张分类封面
-- `emoji/nova-courier/*` 默认表情包
 
-内置资源约 5.9MB。完整表情包仍保存在服务器 `server/public/emoji/`，
+内置资源约 0.4MB。完整表情包仍保存在服务器 `server/public/emoji/`，
 用户浏览或使用某个表情时按需下载。
 
 ## 本地缓存
@@ -21,7 +20,7 @@
 ## 结果
 
 旧版完整打包表情资源约增加 126MB。改为按需加载后，预计 IPA 从约 155MB
-回到约 28MB。
+回到约 22MB。
 
 首次打开新表情包需要网络；下载完成后保持离线可用。GIF 仍使用原生
 `UIImageView` 动画，并统一渲染到 128×128 透明方形画布。

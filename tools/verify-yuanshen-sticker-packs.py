@@ -141,8 +141,8 @@ require(
     and "subdirectory: ns.deletingLastPathComponent" in API_SWIFT
     and 'cp server/public/emoji/packs.json "$APP/emoji/packs.json"' in WORKFLOW
     and 'cp -R server/public/emoji/covers "$APP/emoji/covers"' in WORKFLOW
-    and 'cp -R server/public/emoji/nova-courier "$APP/emoji/nova-courier"' in WORKFLOW,
-    "the catalog, covers and default pack must be bundled while full packs stay lazy",
+    and 'nova-courier "$APP/emoji/nova-courier"' not in WORKFLOW,
+    "only the catalog and lightweight covers may be bundled; all sticker content stays lazy",
 )
 require(
     "python3 tools/verify-yuanshen-sticker-packs.py" in WORKFLOW,
