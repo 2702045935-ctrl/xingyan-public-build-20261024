@@ -125,6 +125,7 @@ function openSocket(base, user, host = '127.0.0.1', sourceHost = '127.0.0.1',
   const connectOptions = { host, port, localAddress: sourceHost };
   if (sourcePort > 0) connectOptions.localPort = sourcePort;
   const netSocket = net.createConnection(connectOptions);
+  const productionLimits = process.env.CAPACITY_LOAD_PRODUCTION_LIMITS === '1';
   const connection = {
     userId: user.id,
     base,
@@ -261,7 +262,7 @@ function openSocket(base, user, host = '127.0.0.1', sourceHost = '127.0.0.1',
 
     netSocket.setNoDelay(true);
     netSocket.on('connect', () => {
-      netSocket.write([
+      const headers = [
         'GET /?token=' + encodeURIComponent(token) + ' HTTP/1.1',
         `Host: ${host}:${port}`,
         'Upgrade: websocket',
@@ -270,9 +271,13 @@ function openSocket(base, user, host = '127.0.0.1', sourceHost = '127.0.0.1',
         'Sec-WebSocket-Version: 13',
         'X-Device-Kind: desktop',
         'X-Device-Id: capacity-load',
+        productionLimits
+          ? 'CF-Connecting-IP: ' + simulatedClientIp(user.id)
+          : null,
         '',
         ''
-      ].join('\r\n'));
+      ].filter((row) => row !== null);
+      netSocket.write(headers.join('\r\n'));
     });
     netSocket.on('data', (chunk) => {
       buffer = buffer.length ? Buffer.concat([buffer, chunk]) : chunk;
@@ -304,6 +309,12 @@ function openSocket(base, user, host = '127.0.0.1', sourceHost = '127.0.0.1',
     });
   });
   return connection;
+}
+
+function simulatedClientIp(userId) {
+  const match = String(userId || '').match(/(\d+)$/);
+  const value = Math.max(1, Number(match ? match[1] : 1));
+  return `198.${(value >> 16) & 0xFF}.${(value >> 8) & 0xFF}.${value & 0xFF}`;
 }
 
 const waiters = new Map();
@@ -819,6 +830,10 @@ async function main() {
     .filter(Boolean);
   const reconnectFraction = Math.min(0.2, Math.max(0, Number(arg('reconnect', '0.1'))));
   const p99BudgetMs = Math.max(100, Number(arg('p99-budget-ms', '1000')));
+  const productionLimits = ['1', 'true', 'yes', 'on'].includes(
+    String(arg('production-limits', '0')).toLowerCase()
+  );
+  process.env.CAPACITY_LOAD_PRODUCTION_LIMITS = productionLimits ? '1' : '0';
   const holdMs = Math.max(0, Number(arg('hold-ms', '0')));
   const holdSampleMs = Math.max(1000, Number(arg('hold-sample-ms', '30000')));
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'xingyan-capacity-load-'));
@@ -907,14 +922,17 @@ async function main() {
           SHARD_BASE_PORT: String(serverBasePort),
           SHARD_RUNTIME_BASE_PORT: String(serverBasePort),
           SHARD_ID: String(serverId),
-          // Isolated load harness only. Production keeps its normal limits.
-          WS_MAX_PER_IP: String(maxConnections + 1000),
-          WS_NEW_PER_SEC: String(maxConnections + 1000),
-          API_MAX_PER_WINDOW: String(Math.max(1_000_000, maxConnections * 1000)),
-          MSG_MAX_PER_WINDOW: String(Math.max(1_000_000, maxConnections * 1000)),
-          GLOBAL_MSG_PER_SEC: '1000000',
-          MOMENT_MAX_PER_MINUTE: '1000000',
-          MOMENT_MAX_PER_DAY: '1000000'
+          // Extreme-load mode keeps these limits high. Production-limit mode
+          // omits them so the server enforces its deployed defaults.
+          ...(productionLimits ? {} : {
+            WS_MAX_PER_IP: String(maxConnections + 1000),
+            WS_NEW_PER_SEC: String(maxConnections + 1000),
+            API_MAX_PER_WINDOW: String(Math.max(1_000_000, maxConnections * 1000)),
+            MSG_MAX_PER_WINDOW: String(Math.max(1_000_000, maxConnections * 1000)),
+            GLOBAL_MSG_PER_SEC: '1000000',
+            MOMENT_MAX_PER_MINUTE: '1000000',
+            MOMENT_MAX_PER_DAY: '1000000'
+          })
         }),
         stdio: ['ignore', 'pipe', 'pipe'],
         windowsHide: true
