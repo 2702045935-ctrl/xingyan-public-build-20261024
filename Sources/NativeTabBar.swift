@@ -162,17 +162,26 @@ struct NativeTabBar: UIViewRepresentable {
     }
 
     private func applyColors(_ bar: UITabBar) {
+        bar.overrideUserInterfaceStyle = scheme == .dark ? .dark : .light
         bar.tintColor = UIColor(NativeTabBarVisual.selectedInk)
         bar.unselectedItemTintColor = UIColor(NativeTabBarVisual.normalInk)
 
         let appearance = UITabBarAppearance()
-        appearance.configureWithOpaqueBackground()
-        appearance.backgroundEffect = nil
-        let themed = UIConfig.colorIfSet("tabBarColor")
-            ?? UIConfig.colorIfSet("tabBg")
-            ?? C.tabBg
-        appearance.backgroundColor = UIColor(themed)
-        bar.isOpaque = true
+        if reduceTransparency {
+            appearance.configureWithOpaqueBackground()
+            appearance.backgroundEffect = nil
+            let themed = UIConfig.colorIfSet("tabBarColor")
+                ?? UIConfig.colorIfSet("tabBg")
+                ?? C.tabBg
+            appearance.backgroundColor = UIColor(themed)
+            bar.isOpaque = true
+        } else {
+            // Keep the system tab-bar material untouched. The bar itself must
+            // remain a native translucent surface; no color view is inserted
+            // behind it and no custom blur is stacked on top of it.
+            appearance.configureWithDefaultBackground()
+            bar.isOpaque = false
+        }
         let normalTitle: [NSAttributedString.Key: Any] = [
             .foregroundColor: UIColor(NativeTabBarVisual.normalInk),
             .font: pfUIFont(10, .medium)
@@ -223,6 +232,7 @@ struct NativeTabBar: UIViewRepresentable {
         bar.standardAppearance = appearance
         bar.scrollEdgeAppearance = appearance
         bar.isTranslucent = !reduceTransparency
+        bar.backgroundColor = .clear
         (bar as? CompactDotTabBar)?.clearsNativeBackdrop = false
     }
 

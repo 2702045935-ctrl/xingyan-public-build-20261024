@@ -57,13 +57,19 @@ require(
     "dark mode must follow Messages' black canvas, neutral raised surfaces and weakest separators",
 )
 require(
-    "appearance.configureWithOpaqueBackground()" in TAB
+    "bar.overrideUserInterfaceStyle = scheme == .dark ? .dark : .light" in TAB
+    and "appearance.configureWithDefaultBackground()" in TAB
+    and "bar.isOpaque = false" in TAB
+    and "bar.isTranslucent = !reduceTransparency" in TAB
+    and "bar.backgroundColor = .clear" in TAB
+    and "if reduceTransparency {" in TAB
+    and "appearance.configureWithOpaqueBackground()" in TAB
     and "appearance.backgroundEffect = nil" in TAB
     and "appearance.backgroundColor = UIColor(themed)" in TAB
     and "UIBlurEffect" not in TAB
     and "systemUltraThinMaterialDark" not in TAB
     and "TabGlassBackdrop" not in TAB,
-    "tab surfaces must use native system chrome instead of stacked custom blur",
+    "tab surfaces must use the native system glass with an accessibility-only opaque fallback",
 )
 require(
     "private enum NativeTabBarVisual" in TAB
