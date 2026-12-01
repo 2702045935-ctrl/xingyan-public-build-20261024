@@ -55,12 +55,12 @@ require(
     "reused native rows must clear old text and render on an opaque surface",
 )
 require(
-    "chatsIsDark\n            ? C.searchBg" in CHATS
+    "chatsIsDark\n            ? Color(uiColor: .tertiarySystemFill)" in CHATS
     and "Color(uiColor: .systemGray5)" in CHATS
     and "Color(uiColor: .secondaryLabel)" in CHATS
-    and "Color.white.opacity(0.045)" in CHATS
+    and "Color(uiColor: .separator).opacity(0.65)" in CHATS
     and ".stroke(chatsSearchBorder, lineWidth: 0.5)" in CHATS,
-    "search must use the Apple gray fill on the light hierarchy and stay quiet in dark",
+    "search must use adaptive semantic fills so it stays independent from dark chrome",
 )
 require(
     '"\\(chatsIsDark)-\\(scheme)-\\(Lang.code)' in CHATS

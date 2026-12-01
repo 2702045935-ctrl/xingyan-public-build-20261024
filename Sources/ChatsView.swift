@@ -1210,14 +1210,16 @@ struct ChatsView: View {
     }
     private var chatsSearchFill: Color {
         chatsIsDark
-            ? C.searchBg
+            ? Color(uiColor: .tertiarySystemFill)
             : Color(uiColor: .systemGray5)
     }
     private var chatsSearchBorder: Color {
-        chatsIsDark ? Color.white.opacity(0.045) : Color.clear
+        chatsIsDark
+            ? Color(uiColor: .separator).opacity(0.65)
+            : Color.clear
     }
     private var chatsSearchInk: Color {
-        chatsIsDark ? Color(hex: 0x8E8E93) : Color(uiColor: .secondaryLabel)
+        Color(uiColor: .secondaryLabel)
     }
     private var chatsCardFill: Color {
         chatsRowFill
@@ -1793,7 +1795,7 @@ struct ChatsView: View {
             HStack(spacing: 7) {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(ChatListVisual.utilityIconInk)
+                    .foregroundStyle(chatsSearchInk)
                 Text(Tr("搜索"))
                     .font(pfStyled(size: 15, weight: .regular))
                     .foregroundStyle(chatsSearchInk)
