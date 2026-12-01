@@ -79,6 +79,7 @@ private extension UIImage {
 
 private final class NativeMomentImageView: UIImageView {
     private var requestID = UUID()
+    private var currentPath = ""
     private let placeholder = UIImageView()
 
     init() {
@@ -103,23 +104,34 @@ private final class NativeMomentImageView: UIImageView {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     func set(path: String, maxSide: CGFloat, symbol: String? = nil) {
+        let normalized = path.trimmingCharacters(in: .whitespacesAndNewlines)
+        if normalized == currentPath, image != nil { return }
+        currentPath = normalized
         requestID = UUID()
         let current = requestID
-        image = nil
-        placeholder.image = symbol.flatMap { UIImage(systemName: $0) }
-        placeholder.isHidden = image != nil
-        NativeMomentImageStore.shared.load(path: path, maxSide: maxSide) { [weak self] loaded in
+        UIView.performWithoutAnimation {
+            image = nil
+            placeholder.image = symbol.flatMap { UIImage(systemName: $0) }
+            placeholder.isHidden = false
+        }
+        NativeMomentImageStore.shared.load(path: normalized, maxSide: maxSide) {
+            [weak self] loaded in
             guard let self, self.requestID == current else { return }
-            self.image = loaded
-            self.placeholder.isHidden = loaded != nil
+            UIView.performWithoutAnimation {
+                self.image = loaded
+                self.placeholder.isHidden = loaded != nil
+            }
         }
     }
 
     func reset() {
         requestID = UUID()
-        image = nil
-        placeholder.image = nil
-        placeholder.isHidden = false
+        currentPath = ""
+        UIView.performWithoutAnimation {
+            image = nil
+            placeholder.image = nil
+            placeholder.isHidden = false
+        }
     }
 }
 
@@ -449,6 +461,8 @@ final class NativeMomentRowCell: UITableViewCell {
     private let moreButton = UIButton(type: .system)
 
     private let bodyView = UITextView()
+    private let expandHost = UIView()
+    private let expandButton = UIButton(type: .system)
     private let mediaCanvas = UIView()
     private var mediaControls: [NativeMomentMediaControl] = []
     private var mediaWidthConstraint: NSLayoutConstraint!
@@ -477,6 +491,9 @@ final class NativeMomentRowCell: UITableViewCell {
     private var optimisticLiked: Bool?
     private var topInset: NSLayoutConstraint!
     private var likeAvatarsWidth: NSLayoutConstraint?
+    private var bodyIsLong = false
+    private var bodyExpanded = false
+    private var onToggleBodyExpanded: (() -> Void)?
 
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
@@ -526,9 +543,13 @@ final class NativeMomentRowCell: UITableViewCell {
                    actions: NativeMomentActions,
                    stressText: String?,
                    footerText: String?,
-                   footerWaiting: Bool) {
+                   footerWaiting: Bool,
+                   bodyExpanded: Bool = false,
+                   onToggleBodyExpanded: (() -> Void)? = nil) {
         moment = item.moment
         self.actions = actions
+        self.bodyExpanded = bodyExpanded
+        self.onToggleBodyExpanded = onToggleBodyExpanded
         optimisticLiked = nil
         backgroundColor = UIColor(C.pageBg)
         contentView.backgroundColor = UIColor(C.pageBg)
@@ -549,6 +570,12 @@ final class NativeMomentRowCell: UITableViewCell {
         configureFooter(text: footerText,
                         waiting: footerWaiting,
                         isLast: item.isLast)
+    }
+
+    func setBodyExpanded(_ expanded: Bool) {
+        guard bodyIsLong else { return }
+        bodyExpanded = expanded
+        applyBodyExpansion()
     }
 
     func setPlaybackActive(_ active: Bool) {
@@ -762,6 +789,7 @@ final class NativeMomentRowCell: UITableViewCell {
         detailStack.spacing = 0
         detailStack.addArrangedSubview(nameLine)
         detailStack.addArrangedSubview(bodyView)
+        detailStack.addArrangedSubview(expandHost)
         detailStack.addArrangedSubview(mediaCanvas)
         detailStack.addArrangedSubview(timeLabel)
         detailStack.addArrangedSubview(actionHost)
@@ -795,7 +823,8 @@ final class NativeMomentRowCell: UITableViewCell {
         let nameToBody: CGFloat = bodyView.isHidden ? 8 : 4
         let bodyToNext: CGFloat = mediaCanvas.isHidden ? 10 : 8
         detailStack.setCustomSpacing(nameToBody, after: nameLine)
-        detailStack.setCustomSpacing(bodyToNext, after: bodyView)
+        detailStack.setCustomSpacing(bodyIsLong ? 2 : bodyToNext, after: bodyView)
+        detailStack.setCustomSpacing(bodyToNext, after: expandHost)
         detailStack.setCustomSpacing(8, after: mediaCanvas)
         detailStack.setCustomSpacing(10, after: timeLabel)
         detailStack.setCustomSpacing(socialView.isHidden ? 0 : 10, after: actionHost)
@@ -808,10 +837,29 @@ final class NativeMomentRowCell: UITableViewCell {
         bodyView.isSelectable = true
         bodyView.textContainerInset = .zero
         bodyView.textContainer.lineFragmentPadding = 0
+        bodyView.textContainer.widthTracksTextView = true
         bodyView.adjustsFontForContentSizeCategory = true
         bodyView.delegate = self
         bodyView.addGestureRecognizer(UITapGestureRecognizer(target: self,
                                                               action: #selector(openComments)))
+
+        expandHost.translatesAutoresizingMaskIntoConstraints = false
+        expandButton.translatesAutoresizingMaskIntoConstraints = false
+        expandButton.contentHorizontalAlignment = .trailing
+        expandButton.titleLabel?.font = momentUIFont(13, .semibold,
+                                                     relativeTo: .subheadline)
+        expandButton.setTitleColor(UIColor(C.link), for: .normal)
+        expandButton.addTarget(self, action: #selector(toggleBodyExpanded),
+                               for: .touchUpInside)
+        expandHost.addSubview(expandButton)
+        NSLayoutConstraint.activate([
+            expandHost.heightAnchor.constraint(equalToConstant: 22),
+            expandButton.leadingAnchor.constraint(equalTo: expandHost.leadingAnchor),
+            expandButton.trailingAnchor.constraint(equalTo: expandHost.trailingAnchor),
+            expandButton.topAnchor.constraint(equalTo: expandHost.topAnchor),
+            expandButton.bottomAnchor.constraint(equalTo: expandHost.bottomAnchor)
+        ])
+        expandHost.isHidden = true
     }
 
     private func configureMediaCanvas() {
@@ -959,6 +1007,9 @@ final class NativeMomentRowCell: UITableViewCell {
         bodyView.isHidden = text.isEmpty
         guard !text.isEmpty else {
             bodyView.attributedText = nil
+            bodyIsLong = false
+            bodyExpanded = false
+            applyBodyExpansion()
             return
         }
         let normalized = NativeMomentTextLayout.normalized(text)
@@ -966,7 +1017,12 @@ final class NativeMomentRowCell: UITableViewCell {
         let value = NSMutableAttributedString(attributedString: NSAttributedString(linked))
         let range = NSRange(location: 0, length: value.length)
         let paragraph = NSMutableParagraphStyle()
-        paragraph.lineSpacing = 7
+        paragraph.alignment = .natural
+        paragraph.baseWritingDirection = .natural
+        paragraph.lineBreakMode = .byWordWrapping
+        paragraph.lineBreakStrategy = .standard
+        paragraph.lineSpacing = 6
+        paragraph.paragraphSpacing = 3
         value.addAttributes([
             .font: momentUIFont(16.5, .regular, relativeTo: .body),
             .foregroundColor: UIColor(C.label),
@@ -982,7 +1038,43 @@ final class NativeMomentRowCell: UITableViewCell {
         bodyView.linkTextAttributes = [
             .foregroundColor: UIColor(hex: 0x576B95)
         ]
+        let bodyFont = momentUIFont(16.5, .regular, relativeTo: .body)
+        let availableWidth = max(
+            120,
+            (window?.bounds.width ?? L.width)
+                - NativeMomentTimelineMetrics.contentInset
+                - NativeMomentTimelineMetrics.trailingInset
+        )
+        let textBounds = value.boundingRect(
+            with: CGSize(width: availableWidth, height: .greatestFiniteMagnitude),
+            options: [.usesLineFragmentOrigin, .usesFontLeading],
+            context: nil
+        )
+        let collapsedHeight = (bodyFont.lineHeight + paragraph.lineSpacing) * 6 + 1
+        bodyIsLong = textBounds.height > collapsedHeight
+        applyBodyExpansion()
         self.actions = actions
+    }
+
+    private func applyBodyExpansion() {
+        bodyView.textContainer.maximumNumberOfLines = bodyIsLong && !bodyExpanded ? 6 : 0
+        bodyView.textContainer.lineBreakMode = bodyIsLong && !bodyExpanded
+            ? .byTruncatingTail
+            : .byWordWrapping
+        expandHost.isHidden = !bodyIsLong
+        expandButton.setTitle(Tr(bodyExpanded ? "收起" : "全文"), for: .normal)
+        expandButton.accessibilityLabel = Tr(bodyExpanded ? "收起全文" : "展开全文")
+        bodyView.invalidateIntrinsicContentSize()
+        bodyView.setNeedsLayout()
+        updateDetailRhythm()
+        setNeedsLayout()
+    }
+
+    @objc private func toggleBodyExpanded() {
+        guard bodyIsLong else { return }
+        bodyExpanded.toggle()
+        applyBodyExpansion()
+        onToggleBodyExpanded?()
     }
 
     private func configureMedia(_ moment: Moment, actions: NativeMomentActions) {

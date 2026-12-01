@@ -95,6 +95,14 @@ require(
     "moment rows must clear scroll and reuse compression transforms without changing adaptive height",
 )
 require(
+    "private var currentPath = \"\"" in ROW
+    and "if normalized == currentPath, image != nil { return }" in ROW
+    and "UIView.performWithoutAnimation {\n            image = nil" in ROW
+    and "UIView.performWithoutAnimation {\n                self.image = loaded"
+    in ROW,
+    "async moment images must swap without implicit scale, spring or reuse animation",
+)
+require(
     "private let nativeMomentFeedVirtualSourceThreshold = 20_000" in FEED
     and "func applyVirtual(moments: [Moment]" in FEED
     and "table.dataSource = self" in FEED

@@ -206,6 +206,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         private var lastScrollActive = false
         private var lastPull: CGFloat = -1
         private var endRequestInFlight = false
+        private var expandedMomentIDs = Set<String>()
 
         var lastPullValue: CGFloat { max(0, lastPull) }
 
@@ -271,12 +272,37 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                         actions: self.actions,
                         stressText: item.isFirst ? self.stressText : nil,
                         footerText: item.isLast ? self.footerText : nil,
-                        footerWaiting: item.isLast && self.footerWaiting
+                        footerWaiting: item.isLast && self.footerWaiting,
+                        bodyExpanded: self.expandedMomentIDs.contains(item.id),
+                        onToggleBodyExpanded: { [weak self, weak tableView] in
+                            guard let self, let tableView else { return }
+                            self.toggleBodyExpansion(item.id, in: tableView)
+                        }
                     )
                 }
                 return cell
             }
             dataSource = source
+        }
+
+        private func toggleBodyExpansion(_ id: String, in table: UITableView) {
+            let expanded: Bool
+            if expandedMomentIDs.contains(id) {
+                expandedMomentIDs.remove(id)
+                expanded = false
+            } else {
+                expandedMomentIDs.insert(id)
+                expanded = true
+            }
+            guard let row = items.firstIndex(where: { $0.id == id }) else { return }
+            let indexPath = IndexPath(row: row, section: 0)
+            if let cell = table.cellForRow(at: indexPath) as? NativeMomentRowCell {
+                cell.setBodyExpanded(expanded)
+            }
+            UIView.performWithoutAnimation {
+                table.beginUpdates()
+                table.endUpdates()
+            }
         }
 
         func applyIfNeeded(moments: [Moment],
