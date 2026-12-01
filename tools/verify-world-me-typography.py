@@ -25,7 +25,9 @@ require(
 require(
     "systemTextFont(13, .semibold, relativeTo: .footnote)" in ME
     and "systemTextFont(17, .regular, relativeTo: .body)" in ME
-    and ".nicknameStyle(.identity)" in ME,
+    and ".nicknameStyle(.identity)" in ME
+    and ".nicknameStyle(.profile)" in ME
+    and ".multilineTextAlignment(.center)" in ME,
     "me rows, sections and identity text must use the same hierarchy as world",
 )
 require(

@@ -88,42 +88,42 @@ struct MeView: View {
     private var currentMeRows: some View {
         Section {
             NavigationLink(value: "profile") {
-                HStack(spacing: 13) {
+                VStack(spacing: 8) {
                     Avatar(path: app.me?.avatarPath ?? "",
-                           size: 60,
-                           radius: 30,
+                           size: 72,
+                           radius: 36,
                            circle: true,
                            level: growth.shownLevel)
 
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack(spacing: 6) {
-                            if teenOn {
-                                UmbrellaIcon(color: Color(hex: 0x3E9BF0), size: 14)
-                            }
-                            Text(app.me?.name ?? Tr("星言用户"))
-                                .nicknameStyle(.identity)
-                                .foregroundStyle(.primary)
-                                .lineLimit(1)
-                            MemberBadge(tier: app.me?.memberTier,
-                                        short: app.me?.memberShort,
-                                        color: app.me?.memberColor,
-                                        color2: app.me?.memberColor2,
-                                        height: 13)
-                                .fixedSize()
+                    HStack(spacing: 6) {
+                        if teenOn {
+                            UmbrellaIcon(color: Color(hex: 0x3E9BF0), size: 14)
                         }
-                        Text(Tr("星言号") + "：" + (app.me?.username ?? "-"))
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                        Text(app.me?.name ?? Tr("星言用户"))
+                            .nicknameStyle(.profile)
+                            .foregroundStyle(.primary)
                             .lineLimit(1)
-                            .monospacedDigit()
-                        let bio = (app.me?.bio ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-                        Text(bio.isEmpty ? Tr("点击编辑个人资料") : bio)
-                            .font(.caption)
-                            .foregroundStyle(.tertiary)
-                            .lineLimit(1)
+                        MemberBadge(tier: app.me?.memberTier,
+                                    short: app.me?.memberShort,
+                                    color: app.me?.memberColor,
+                                    color2: app.me?.memberColor2,
+                                    height: 13)
+                            .fixedSize()
                     }
+                    Text(Tr("星言号") + "：" + (app.me?.username ?? "-"))
+                        .font(systemTextFont(13, .regular, relativeTo: .footnote))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .monospacedDigit()
+                    let bio = (app.me?.bio ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                    Text(bio.isEmpty ? Tr("点击编辑个人资料") : bio)
+                        .font(systemTextFont(12, .regular, relativeTo: .caption1))
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(1)
                 }
-                .padding(.vertical, 6)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .multilineTextAlignment(.center)
+                .padding(.vertical, 12)
             }
         }
 

@@ -30,6 +30,14 @@ require(
     "native navigation, section and typography hierarchy are required",
 )
 require(
+    "size: 72" in ME
+    and "radius: 36" in ME
+    and ".nicknameStyle(.profile)" in ME
+    and ".frame(maxWidth: .infinity, alignment: .center)" in ME
+    and ".multilineTextAlignment(.center)" in ME,
+    "the profile identity block must use one centered avatar and text axis",
+)
+require(
     "@State private var items: [DiscoverItem] = DiscoverItem.builtinMe" in ME
     and "items = DiscoverItem.builtinMe" in ME,
     "the native me rows must render on frame zero before the network catalog returns",
