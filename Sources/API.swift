@@ -180,6 +180,7 @@ struct Chat: Codable, Identifiable, Hashable {
     var memberCount: Int?
 
     var memberIds: [String]?
+    var memberIdsTruncated: Bool?
     var onlineMemberIds: [String]?
     var lastMessage: LastMessage?
     var updatedAt: String?
@@ -4256,6 +4257,10 @@ private struct StarredPayload: Decodable {
 
     func chatMembers(chatId: String) async throws -> (members: [User], ownerId: String, createdAt: String) {
         if MessageStressFixture.isStressChat(chatId) {
+            UserProfileDirectory.shared.merge(
+                MessageStressFixture.members,
+                removeGroupAlias: true
+            )
             return (
                 MessageStressFixture.members,
                 MessageStressFixture.members.first?.id ?? "",
@@ -4263,6 +4268,7 @@ private struct StarredPayload: Decodable {
             )
         }
         let p: ChatMembersPayload = try await get("/api/chats/\(chatId)/members", as: ChatMembersPayload.self)
+        UserProfileDirectory.shared.merge(p.members ?? [], removeGroupAlias: true)
         return (p.members ?? [], p.ownerId ?? "", p.createdAt ?? "")
     }
 
@@ -4273,6 +4279,10 @@ private struct StarredPayload: Decodable {
             let users = MessageStressFixture.members
             let start = max(0, min(users.count, cursor))
             let end = max(start, min(users.count, start + max(1, limit)))
+            UserProfileDirectory.shared.merge(
+                MessageStressFixture.members,
+                removeGroupAlias: true
+            )
             return (
                 Array(users[start..<end]),
                 users.first?.id ?? "",
@@ -4287,6 +4297,7 @@ private struct StarredPayload: Decodable {
             as: ChatMembersPayload.self
         )
         let members = p.members ?? []
+        UserProfileDirectory.shared.merge(members, removeGroupAlias: true)
         let next = p.nextCursor ?? (cursor + members.count)
         return (
             members,

@@ -233,6 +233,11 @@ final class AppState: ObservableObject {
 
     @Published var contacts: [User] = [] {
         didSet {
+            if contacts.isEmpty {
+                UserProfileDirectory.shared.removeAll()
+            } else {
+                UserProfileDirectory.shared.merge(contacts)
+            }
             rebuildContactIndex()
             contactVisualRevision &+= 1
         }
@@ -2793,6 +2798,7 @@ final class AppState: ObservableObject {
         if me?.id == id { return me }
 
         if let hit = contactIndex[id] { return hit }
+        if let hit = UserProfileDirectory.shared.profile(id: id) { return hit }
         if contactIndex.isEmpty { return contacts.first { $0.id == id } }
         return nil
     }
