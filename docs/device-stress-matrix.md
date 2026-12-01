@@ -17,6 +17,7 @@ normal chat cache.
 | `messages-300000` | 300,000 messages in one default group for the extended history stress run |
 | `group-300000-members-10000` | One group with 10,000 members and 300,000 messages |
 | `group-2000000-members-10000` | One group with 10,000 members and 2,000,000 messages |
+| `contacts-100000` | 100,000 local contacts with unique avatar cache keys |
 | `moments-10000` | 10,000 Moments cards |
 | `moments-100000` | 100,000 Moments cards |
 | `full-100000` | 100k conversations, 100k messages and 100k Moments |
@@ -29,6 +30,7 @@ normal chat cache.
 | `XINGYAN_MESSAGE_STRESS` | Alias for a total message count |
 | `XINGYAN_MOMENT_STRESS` | Alias for a Moments count |
 | `XINGYAN_MOMENT_STRESS_PRELOAD` | Load a fixed number of synthetic Moments before the first frame |
+| `XINGYAN_CONTACT_STRESS` | Load an independent local contact count; can be combined with message stress |
 | `XINGYAN_STRESS_GROUPS` | Message stress group count, default 20, maximum 2,000 |
 | `XINGYAN_STRESS_MEMBERS` | Members in each synthetic group, default 8, maximum 10,000 |
 | `XINGYAN_STRESS_AUTO_OPEN` | `1` opens the first message-stress group automatically |

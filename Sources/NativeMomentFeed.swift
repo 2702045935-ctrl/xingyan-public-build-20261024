@@ -168,7 +168,12 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
     }
 
     final class Coordinator: NSObject, UITableViewDelegate,
+                             UITableViewDataSource,
                              UITableViewDataSourcePrefetching {
+        /// Keep the diffable path for normal feeds, but never materialize an
+        /// unbounded snapshot for synthetic or exceptionally large histories.
+        private static let virtualSourceThreshold = 20_000
+
         weak var table: UITableView?
         weak var headerContainer: UIView?
         var headerHost: UIHostingController<MomentFeedHeaderRoot<Header>>?
@@ -193,6 +198,9 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         private var sourceRevision = Int.min
         private var sourceMineOnly = false
         private var sourceDayKey = ""
+        private var usingVirtualSource = false
+        private var virtualMoments: [Moment] = []
+        private var virtualDayText: [String: String] = [:]
         private var footerSignature = ""
         private var headerHeight: CGFloat
         private var collapseOffset: CGFloat
@@ -277,12 +285,23 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                            revision: Int,
                            mineOnly: Bool,
                            dayKey: String) {
-            guard let dataSource else { return }
             let signatureChanged = revision != sourceRevision
                 || mineOnly != sourceMineOnly
                 || dayKey != sourceDayKey
             guard signatureChanged else { return }
 
+            if usingVirtualSource
+                || moments.count > Self.virtualSourceThreshold {
+                applyVirtual(
+                    moments: moments,
+                    revision: revision,
+                    mineOnly: mineOnly,
+                    dayKey: dayKey
+                )
+                return
+            }
+
+            guard let dataSource else { return }
             let previousItemCount = items.count
             let previousLastID = items.last?.id
             // Page consumption is append-only in the normal path. Verify that
@@ -389,6 +408,144 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                     }
                 }
             }
+        }
+
+        private func applyVirtual(moments: [Moment],
+                                  revision: Int,
+                                  mineOnly: Bool,
+                                  dayKey: String) {
+            guard let table else { return }
+            let wasVirtual = usingVirtualSource
+            let previousCount = virtualMoments.count
+            let previousFirstID = virtualMoments.first?.id
+            let previousLastID = virtualMoments.last?.id
+            let visible = table.indexPathsForVisibleRows?.min()
+            let visibleID: String? = visible.flatMap {
+                virtualMoments.indices.contains($0.row)
+                    ? virtualMoments[$0.row].id
+                    : nil
+            }
+            let visibleDelta: CGFloat? = visible.flatMap {
+                table.rectForRow(at: $0).minY - table.contentOffset.y
+            }
+            let isPureAppend = previousCount > 0
+                && moments.count > previousCount
+                && moments.first?.id == previousFirstID
+                && moments[previousCount - 1].id == previousLastID
+
+            virtualMoments = moments
+            virtualDayText.removeAll(keepingCapacity: true)
+            sourceMomentCount = moments.count
+            sourceFirstMomentID = moments.first?.id
+            sourceLastMomentID = moments.last?.id
+            sourceRevision = revision
+            sourceMineOnly = mineOnly
+            sourceDayKey = dayKey
+            endRequestInFlight = false
+
+            if !wasVirtual {
+                usingVirtualSource = true
+                items.removeAll(keepingCapacity: true)
+                dataSource = nil
+                table.dataSource = self
+                table.reloadData()
+                return
+            }
+
+            if isPureAppend {
+                let rows = (previousCount..<moments.count).map {
+                    IndexPath(row: $0, section: 0)
+                }
+                table.performBatchUpdates {
+                    table.insertRows(at: rows, with: .none)
+                } completion: { _ in
+                    self.reloadVirtualBoundaryRows()
+                }
+                return
+            }
+
+            table.reloadData()
+            guard let visibleID,
+                  let index = moments.firstIndex(where: { $0.id == visibleID })
+            else { return }
+            table.scrollToRow(
+                at: IndexPath(row: index, section: 0),
+                at: .top,
+                animated: false
+            )
+            if let visibleDelta {
+                table.contentOffset.y -= visibleDelta
+            }
+        }
+
+        private func virtualItem(at index: Int) -> NativeMomentFeedItem? {
+            guard virtualMoments.indices.contains(index) else { return nil }
+            let moment = virtualMoments[index]
+            let currentDay = virtualDayText(for: moment)
+            let previousDay = index > 0
+                ? virtualDayText(for: virtualMoments[index - 1])
+                : ""
+            return NativeMomentFeedItem(
+                id: "moment:\(moment.id)",
+                moment: moment,
+                showsDayHeader: index == 0 || currentDay != previousDay,
+                dayText: currentDay,
+                isFirst: index == 0,
+                isLast: index == virtualMoments.count - 1
+            )
+        }
+
+        private func virtualDayText(for moment: Moment) -> String {
+            let key = moment.createdAt ?? ""
+            if let hit = virtualDayText[key] { return hit }
+            let value = dayLabel(moment)
+            if virtualDayText.count >= 512 {
+                virtualDayText.removeAll(keepingCapacity: true)
+            }
+            virtualDayText[key] = value
+            return value
+        }
+
+        private func reloadVirtualBoundaryRows() {
+            guard let table, usingVirtualSource, !virtualMoments.isEmpty else {
+                return
+            }
+            var rows = [IndexPath(row: 0, section: 0)]
+            if virtualMoments.count > 1 {
+                rows.append(IndexPath(row: virtualMoments.count - 1, section: 0))
+            }
+            table.reloadRows(at: rows, with: .none)
+        }
+
+        func numberOfSections(in tableView: UITableView) -> Int {
+            usingVirtualSource ? 1 : 0
+        }
+
+        func tableView(_ tableView: UITableView,
+                       numberOfRowsInSection section: Int) -> Int {
+            usingVirtualSource ? virtualMoments.count : 0
+        }
+
+        func tableView(_ tableView: UITableView,
+                       cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+            guard usingVirtualSource,
+                  let item = virtualItem(at: indexPath.row),
+                  let cell = tableView.dequeueReusableCell(
+                    withIdentifier: NativeMomentRowCell.reuseIdentifier,
+                    for: indexPath
+                  ) as? NativeMomentRowCell else {
+                return UITableViewCell()
+            }
+            UIView.performWithoutAnimation {
+                cell.configure(
+                    item: item,
+                    actions: actions,
+                    stressText: item.isFirst ? stressText : nil,
+                    footerText: item.isLast ? footerText : nil,
+                    footerWaiting: item.isLast && footerWaiting
+                )
+            }
+            return cell
         }
 
         func refreshFooterIfNeeded() {
@@ -506,8 +663,18 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
 
         func tableView(_ tableView: UITableView,
                        prefetchRowsAt indexPaths: [IndexPath]) {
-            for indexPath in indexPaths
-            where items.indices.contains(indexPath.row) {
+            if usingVirtualSource {
+                for indexPath in indexPaths
+                where virtualMoments.indices.contains(indexPath.row) {
+                    NativeMomentRowCell.prefetch(virtualMoments[indexPath.row])
+                }
+                guard let maximum = indexPaths.map(\.row).max() else { return }
+                if maximum >= max(0, virtualMoments.count - 40) {
+                    requestNextPage()
+                }
+                return
+            }
+            for indexPath in indexPaths where items.indices.contains(indexPath.row) {
                 NativeMomentRowCell.prefetch(items[indexPath.row].moment)
             }
             guard let maximum = indexPaths.map(\.row).max() else { return }
@@ -529,7 +696,8 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                 cell.contentView.layer.removeAllAnimations()
             }
             (cell as? NativeMomentRowCell)?.setPlaybackActive(true)
-            if indexPath.row >= max(0, items.count - 24) {
+            let count = usingVirtualSource ? virtualMoments.count : items.count
+            if indexPath.row >= max(0, count - 24) {
                 requestNextPage()
             }
         }

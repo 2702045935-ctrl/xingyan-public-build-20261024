@@ -95,6 +95,16 @@ require(
     "moment rows must clear scroll and reuse compression transforms without changing adaptive height",
 )
 require(
+    "private static let virtualSourceThreshold = 20_000" in FEED
+    and "func applyVirtual(moments: [Moment]" in FEED
+    and "table.dataSource = self" in FEED
+    and "func tableView(_ tableView: UITableView,\n                       numberOfRowsInSection" in FEED
+    and "private func virtualItem(at index: Int)" in FEED
+    and "virtualDayText.removeAll(keepingCapacity: true)" in FEED,
+    "large Moments histories must use a virtual row source instead of "
+    "materializing the complete feed or parsing every date on the main thread",
+)
+require(
     "table.topEdgeEffect.style = .hard" in FEED
     and "table.topEdgeEffect.isHidden = true" in FEED
     and "table.bottomEdgeEffect.style = .hard" in FEED
