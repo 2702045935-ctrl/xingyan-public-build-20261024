@@ -155,6 +155,17 @@ function createFakeApns() {
     stream.on('error', finish);
     stream.resume();
     const token = String(headers[':path'] || '').split('/').pop();
+    if (token.includes('bad400')) {
+      state.invalidResponses += 1;
+      stream.respond({ ':status': 400, 'content-type': 'application/json' });
+      stream.end('{"reason":"BadDeviceToken"}');
+      return;
+    }
+    if (token.includes('payload400')) {
+      stream.respond({ ':status': 400, 'content-type': 'application/json' });
+      stream.end('{"reason":"PayloadTooLarge"}');
+      return;
+    }
     if (token.includes('invalid')) {
       state.invalidResponses += 1;
       stream.respond({ ':status': 410, 'content-type': 'application/json' });
@@ -214,6 +225,8 @@ async function main() {
       let prefix = 'normal_';
       if (index < INVALID_TARGETS) prefix = 'invalid_';
       else if (index < INVALID_TARGETS + RETRY_TARGETS) prefix = 'retry_';
+      else if (index === INVALID_TARGETS + RETRY_TARGETS) prefix = 'bad400_';
+      else if (index === INVALID_TARGETS + RETRY_TARGETS + 1) prefix = 'payload400_';
       tokens[user.id] = [{
         token: tokenFor(index, prefix),
         env: 'prod',
@@ -282,6 +295,8 @@ async function main() {
         MESSAGE_RELIABILITY_ENABLED: '1',
         APNS_PRODUCTION_HOST: fake.base,
         APNS_MAX_IN_FLIGHT: '32',
+        APNS_CONNECTION_COUNT: '2',
+        APNS_MAX_ATTEMPTS: '3',
         APNS_REQUEST_TIMEOUT_MS: '5000',
         PUSH_USER_CONCURRENCY: '64'
       }),
@@ -320,12 +335,20 @@ async function main() {
     const persisted = JSON.parse(fs.readFileSync(path.join(dataDir, 'push.json'), 'utf8'));
     const invalidIds = new Set(recipients.slice(0, INVALID_TARGETS).map((user) => user.id));
     const remainingInvalid = Array.from(invalidIds).filter((id) => persisted.tokens[id]);
+    const bad400Id = recipients[INVALID_TARGETS + RETRY_TARGETS].id;
+    const payload400Id = recipients[INVALID_TARGETS + RETRY_TARGETS + 1].id;
+    const bad400Removed = !persisted.tokens[bad400Id];
+    const payload400Kept = Array.isArray(persisted.tokens[payload400Id])
+      && persisted.tokens[payload400Id].length === 1;
     const retryTokens = Array.from(fake.state.retries.entries());
     const failedRetries = retryTokens.filter(([, attempts]) => attempts !== 3);
     const logPath = path.join(dataDir, 'push-log.jsonl');
     const logLines = fs.existsSync(logPath)
       ? fs.readFileSync(logPath, 'utf8').trim().split('\n').filter(Boolean).length
       : 0;
+    const health = await call(base, cookie, 'GET', '/api/health');
+    const apnsState = health.data.push ? health.data.push.apns : {};
+    const queueState = health.data.push ? health.data.push.queue : {};
     const result = {
       scope: 'Isolated fake APNs HTTP/2 server, temporary 10k-member group, no production traffic',
       targets: TARGETS,
@@ -339,14 +362,24 @@ async function main() {
       maxConcurrentStreams: fake.state.maxActive,
       retryAttemptsExact: failedRetries.length === 0,
       invalidTokensRemoved: remainingInvalid.length === 0,
+      bad400TokenRemoved: bad400Removed,
+      nonToken400Kept: payload400Kept,
+      connectionPoolPass: fake.state.connections === 2,
+      metrics: apnsState,
+      queue: queueState,
       pushLogLines: logLines,
       elapsedMs: Date.now() - startedAt,
       serverMemoryMb: processMemoryMb(child.pid),
       pass: fake.state.requests >= TARGETS + (RETRY_TARGETS * 2)
         && failedRetries.length === 0
         && remainingInvalid.length === 0
-        && fake.state.connections <= 2
+        && bad400Removed
+        && payload400Kept
+        && fake.state.connections === 2
         && fake.state.maxActive <= 32
+        && Number(apnsState.requests) >= TARGETS + (RETRY_TARGETS * 2)
+        && Number(apnsState.sessions) === 2
+        && Number(apnsState.invalidTokensRemoved) === INVALID_TARGETS + 1
         && logLines <= 300
     };
     console.log(JSON.stringify(result, null, 2));

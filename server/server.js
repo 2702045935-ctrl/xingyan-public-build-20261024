@@ -9673,12 +9673,30 @@ function isUserConnected(userId) {
 const APNS_MAX_IN_FLIGHT = Math.max(
   1, Math.min(512, Number(process.env.APNS_MAX_IN_FLIGHT) || 128)
 );
+const APNS_CONNECTION_COUNT = Math.max(
+  1, Math.min(8, Number(process.env.APNS_CONNECTION_COUNT) || 2)
+);
+const APNS_MAX_ATTEMPTS = Math.max(
+  1, Math.min(6, Number(process.env.APNS_MAX_ATTEMPTS) || 3)
+);
 const APNS_REQUEST_TIMEOUT_MS = Math.max(
   1000, Number(process.env.APNS_REQUEST_TIMEOUT_MS) || 8000
 );
 const apnsSessions = new Map();
 const apnsWaiters = [];
 let apnsActiveStreams = 0;
+const apnsMetrics = {
+  requests: 0,
+  accepted: 0,
+  retries: 0,
+  transient: 0,
+  invalidTokensRemoved: 0,
+  timeouts: 0,
+  networkErrors: 0,
+  connectionsOpened: 0,
+  lastError: '',
+  lastAt: ''
+};
 
 function apnsHost(sandbox) {
   const override = String(process.env[
@@ -9704,21 +9722,53 @@ function releaseApnsSlot() {
 }
 
 function apnsSession(host) {
-  const current = apnsSessions.get(host);
-  if (current && !current.closed && !current.destroyed) return current;
-  const session = http2.connect(host);
-  apnsSessions.set(host, session);
-  const forget = () => {
-    if (apnsSessions.get(host) === session) apnsSessions.delete(host);
-  };
-  session.on('error', forget);
-  session.on('close', forget);
-  session.on('goaway', forget);
-  session.setTimeout(10 * 60 * 1000, () => {
-    forget();
-    try { session.close(); } catch (e) { }
+  let pool = apnsSessions.get(host);
+  if (!pool) {
+    pool = { sessions: [], cursor: 0 };
+    apnsSessions.set(host, pool);
+  }
+  pool.sessions = pool.sessions.filter((session) =>
+    session && !session.closed && !session.destroyed
+  );
+  while (pool.sessions.length < APNS_CONNECTION_COUNT) {
+    const session = http2.connect(host);
+    apnsMetrics.connectionsOpened += 1;
+    const forget = () => {
+      pool.sessions = pool.sessions.filter((row) => row !== session);
+      if (!pool.sessions.length && apnsSessions.get(host) === pool) {
+        apnsSessions.delete(host);
+      }
+    };
+    session.on('error', forget);
+    session.on('close', forget);
+    session.on('goaway', forget);
+    session.setTimeout(10 * 60 * 1000, () => {
+      forget();
+      try { session.close(); } catch (e) { }
+    });
+    pool.sessions.push(session);
+  }
+  const index = pool.cursor % pool.sessions.length;
+  pool.cursor = (pool.cursor + 1) % 1000000;
+  return pool.sessions[index];
+}
+
+function apnsSnapshot() {
+  let sessions = 0;
+  apnsSessions.forEach((pool) => {
+    sessions += pool.sessions.filter((session) =>
+      session && !session.closed && !session.destroyed
+    ).length;
   });
-  return session;
+  return Object.assign({}, apnsMetrics, {
+    activeStreams: apnsActiveStreams,
+    queuedStreams: apnsWaiters.length,
+    sessions,
+    poolSize: APNS_CONNECTION_COUNT,
+    maxInFlight: APNS_MAX_IN_FLIGHT,
+    maxAttempts: APNS_MAX_ATTEMPTS,
+    requestTimeoutMs: APNS_REQUEST_TIMEOUT_MS
+  });
 }
 
 /* APNs 用的是 ES256 签的 JWT；苹果要求最多 1 小时换一次，这里 50 分钟换一次 */
@@ -9752,6 +9802,13 @@ function apnsSendOnce(deviceToken, sandbox, payload,
       done = true;
       if (timer) clearTimeout(timer);
       releaseApnsSlot();
+      if (r.ok) apnsMetrics.accepted += 1;
+      if (r.reason === 'timeout') apnsMetrics.timeouts += 1;
+      else if (!r.status) apnsMetrics.networkErrors += 1;
+      if (!r.ok) {
+        apnsMetrics.lastError = String(r.reason || ('HTTP ' + r.status)).slice(0, 160);
+        apnsMetrics.lastAt = now();
+      }
       resolve(r);
     };
     let session = null;
@@ -9778,11 +9835,23 @@ function apnsSendOnce(deviceToken, sandbox, payload,
       return finish({ ok: false, status: 0, reason: String(e && e.message || e) });
     }
     let status = 0;
+    let retryAfterMs = 0;
     let text = '';
-    req.on('response', (h) => { status = Number(h[':status']) || 0; });
+    req.on('response', (h) => {
+      status = Number(h[':status']) || 0;
+      const retryAfter = Number(h['retry-after']);
+      if (Number.isFinite(retryAfter) && retryAfter > 0) {
+        retryAfterMs = Math.min(30000, Math.floor(retryAfter * 1000));
+      }
+    });
     req.setEncoding('utf8');
     req.on('data', (d) => { if (text.length < 400) text += d; });
-    req.on('end', () => finish({ ok: status === 200, status, reason: text }));
+    req.on('end', () => finish({
+      ok: status === 200,
+      status,
+      reason: text,
+      retryAfterMs
+    }));
     req.on('error', (e) => finish({
       ok: false,
       status: 0,
@@ -9792,6 +9861,7 @@ function apnsSendOnce(deviceToken, sandbox, payload,
       try { req.close(); } catch (e) { }
       finish({ ok: false, status: 0, reason: 'timeout' });
     }, APNS_REQUEST_TIMEOUT_MS);
+    apnsMetrics.requests += 1;
     req.end(JSON.stringify(payload));
   }));
 }
@@ -9800,14 +9870,19 @@ function apnsSendOnce(deviceToken, sandbox, payload,
 async function apnsSend(deviceToken, sandbox, payload,
                         pushType = 'alert', priority = '10', collapseId = '') {
   let result = null;
-  for (let attempt = 0; attempt < 3; attempt += 1) {
+  for (let attempt = 0; attempt < APNS_MAX_ATTEMPTS; attempt += 1) {
     result = await apnsSendOnce(
       deviceToken, sandbox, payload, pushType, priority, collapseId
     );
     if (result.ok || (result.status !== 429 && result.status < 500)) return result;
-    if (attempt < 2) {
+    apnsMetrics.transient += 1;
+    if (attempt < APNS_MAX_ATTEMPTS - 1) {
+      apnsMetrics.retries += 1;
+      const backoff = 100 * Math.pow(2, attempt) + Math.floor(Math.random() * 80);
+      const delay = Math.min(5000,
+        Math.max(backoff, Number(result.retryAfterMs) || 0));
       await new Promise((resolve) =>
-        setTimeout(resolve, 100 * Math.pow(2, attempt))
+        setTimeout(resolve, delay)
       );
     }
   }
@@ -9928,7 +10003,12 @@ async function pushToUser(userId, opts) {
     pushLog({ userId, kind: opts.kind, title: opts.title, skipped: 'not-configured' });
     return { sent: 0, reason: 'not-configured' };
   }
-  const devices = p.tokens[userId] || [];
+  const devices = Array.from(new Map(
+    (p.tokens[userId] || []).map((device) => {
+      const key = String(device.token || '') + '|' + String(device.env || '');
+      return [key, device];
+    })
+  ).values());
   if (!devices.length) return { sent: 0, reason: 'no-device' };
   let sent = 0;
   const silent = opts.silent === true;
@@ -9957,12 +10037,15 @@ async function pushToUser(userId, opts) {
       payload, silent ? 'background' : 'alert', silent ? '5' : '10',
       opts.collapse || '');
     if (r.ok) sent += 1;
-    const bad = r.status === 400 || r.status === 410 || /BadDeviceToken|Unregistered|DeviceTokenNotForTopic/.test(String(r.reason || ''));
+    const bad = r.status === 410 || /BadDeviceToken|Unregistered|DeviceTokenNotForTopic/.test(String(r.reason || ''));
     pushLog({
       userId, kind: opts.kind, title: opts.title, ok: !!r.ok, status: r.status,
       reason: String(r.reason || '').slice(0, 120), token: String(d.token || '').slice(0, 8) + '…'
     });
-    if (!r.ok && bad) pushRemoveToken(userId, d.token);
+    if (!r.ok && bad) {
+      pushRemoveToken(userId, d.token);
+      apnsMetrics.invalidTokensRemoved += 1;
+    }
   }
   return { sent, reason: 'ok' };
 }
@@ -9970,16 +10053,31 @@ async function pushToUser(userId, opts) {
 const PUSH_USER_CONCURRENCY = Math.max(
   1, Math.min(256, Number(process.env.PUSH_USER_CONCURRENCY) || 64)
 );
+const PUSH_QUEUE_MAX = Math.max(
+  1000, Math.min(200000, Number(process.env.PUSH_QUEUE_MAX) || 50000)
+);
 const pushUserQueue = [];
+const pushUserPending = new Map();
+const pushQueueMetrics = {
+  queuedTotal: 0,
+  coalesced: 0,
+  dropped: 0,
+  completed: 0
+};
 let pushUserActive = 0;
 
 function drainPushUserQueue() {
   while (pushUserActive < PUSH_USER_CONCURRENCY && pushUserQueue.length) {
     const item = pushUserQueue.shift();
+    item.started = true;
+    if (pushUserPending.get(item.key) === item) {
+      pushUserPending.delete(item.key);
+    }
     pushUserActive += 1;
     pushToUser(item.userId, item.opts)
       .catch(() => {})
       .finally(() => {
+        pushQueueMetrics.completed += 1;
         pushUserActive = Math.max(0, pushUserActive - 1);
         drainPushUserQueue();
       });
@@ -9987,8 +10085,39 @@ function drainPushUserQueue() {
 }
 
 function queuePushToUser(userId, opts) {
-  pushUserQueue.push({ userId, opts });
+  const key = userId + '|' + String(opts && (opts.collapse || opts.kind) || '');
+  const pending = pushUserPending.get(key);
+  if (pending && !pending.started) {
+    pending.opts = opts;
+    pushQueueMetrics.coalesced += 1;
+    return false;
+  }
+  if (pushUserQueue.length >= PUSH_QUEUE_MAX) {
+    pushQueueMetrics.dropped += 1;
+    pushLog({
+      userId,
+      kind: opts && opts.kind,
+      title: opts && opts.title,
+      dropped: 'queue-full'
+    });
+    return false;
+  }
+  const item = { key, userId, opts, started: false };
+  pushUserQueue.push(item);
+  pushUserPending.set(key, item);
+  pushQueueMetrics.queuedTotal += 1;
   drainPushUserQueue();
+  return true;
+}
+
+function pushQueueSnapshot() {
+  return Object.assign({}, pushQueueMetrics, {
+    activeUsers: pushUserActive,
+    pendingUsers: pushUserQueue.length,
+    pendingKeys: pushUserPending.size,
+    maxQueued: PUSH_QUEUE_MAX,
+    userConcurrency: PUSH_USER_CONCURRENCY
+  });
 }
 
 process.once('exit', () => {
@@ -17082,7 +17211,12 @@ async function handleApi(req, res, pathname, query) {
       activeCalls,
       ringingCalls,
       directoryCalls: shardCallDirectory.size,
-      resourceCircuit: runtimePressure.snapshot()
+      resourceCircuit: runtimePressure.snapshot(),
+      push: {
+        ready: pushReady(),
+        apns: apnsSnapshot(),
+        queue: pushQueueSnapshot()
+      }
     });
     return;
   }
