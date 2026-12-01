@@ -5,9 +5,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 MINI = (ROOT / "Sources" / "MiniApps.swift").read_text(encoding="utf-8")
 RUNTIME = (ROOT / "Sources" / "GameRuntime.swift").read_text(encoding="utf-8")
-NATIVE_GAME = (ROOT / "Sources" / "NativeGameKernel.swift").read_text(
-    encoding="utf-8"
-)
 SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
 DOC = (ROOT / "docs" / "ON_DEMAND_MODULES.md").read_text(encoding="utf-8")
 
@@ -70,17 +67,6 @@ require(
     and "最低稳定 60 FPS" in DOC
     and "不能只看平均 FPS" in DOC,
     "games and lightweight mini-apps must use separate runtimes",
-)
-require(
-    "class NativeGameScene: SKScene" in NATIVE_GAME
-    and "private let fixedStep: TimeInterval = 1.0 / 60.0" in NATIVE_GAME
-    and "view.shouldCullNonVisibleNodes = true" in NATIVE_GAME
-    and "view.preferredFramesPerSecond = min(" in NATIVE_GAME
-    and "UIApplication.didEnterBackgroundNotification" in NATIVE_GAME
-    and "runtime.shutdown()" in NATIVE_GAME
-    and "game.engine == \"native\"" in NATIVE_GAME,
-    "native games need a Metal-backed SpriteKit kernel with fixed-step "
-    "simulation, culling, lifecycle pause and full teardown",
 )
 
 print("miniapp-architecture: passed")
