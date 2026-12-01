@@ -473,8 +473,8 @@ struct StarWorldSystemView: View {
 
     private func sectionHeader(_ title: String) -> some View {
         Text(title)
-            .font(pf(13, .semibold))
-            .foregroundStyle(C.label)
+            .font(systemTextFont(13, .semibold, relativeTo: .footnote))
+            .foregroundStyle(C.subLabel)
             .textCase(nil)
             .padding(.leading, 2)
     }
@@ -489,12 +489,12 @@ struct StarWorldSystemView: View {
                     size: 36
                 )
 
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 3) {
                     Text(Tr("生活圈"))
-                        .font(pf(16))
+                        .font(systemTextFont(17, .regular, relativeTo: .body))
                         .foregroundStyle(C.label)
                     Text(momentSummary)
-                        .font(pf(12.5))
+                        .font(systemTextFont(13, .regular, relativeTo: .footnote))
                         .foregroundStyle(C.subLabel)
                         .lineLimit(1)
                 }
@@ -534,12 +534,12 @@ struct StarWorldSystemView: View {
                 spinning: item == .music && musicPlayer.playing
             )
 
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(item.title)
-                    .font(pf(16))
+                    .font(systemTextFont(17, .regular, relativeTo: .body))
                     .foregroundStyle(C.label)
                 Text(previewSubtitle(item))
-                    .font(pf(11.5))
+                    .font(systemTextFont(13, .regular, relativeTo: .footnote))
                     .foregroundStyle(C.subLabel)
             }
 

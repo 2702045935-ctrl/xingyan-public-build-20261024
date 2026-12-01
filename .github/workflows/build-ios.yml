@@ -224,6 +224,7 @@ jobs:
           python3 tools/verify-me-native.py
           python3 tools/verify-system-settings-pages.py
           python3 tools/verify-works-topbar.py
+          python3 tools/verify-world-me-typography.py
           python3 tools/verify-catalog-refresh-cache.py
           python3 tools/verify-mall-module.py
           python3 tools/verify-chat-list-grid.py

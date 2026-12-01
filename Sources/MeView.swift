@@ -159,7 +159,7 @@ struct MeView: View {
 
     private func meSectionHeader(_ title: String) -> some View {
         Text(title)
-            .font(.footnote.weight(.semibold))
+            .font(systemTextFont(13, .semibold, relativeTo: .footnote))
             .foregroundStyle(.secondary)
             .textCase(nil)
     }
@@ -192,7 +192,7 @@ struct MeView: View {
                                        colors: [Color]) -> some View {
         Label {
             Text(title)
-                .font(.body)
+                .font(systemTextFont(17, .regular, relativeTo: .body))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
         } icon: {
