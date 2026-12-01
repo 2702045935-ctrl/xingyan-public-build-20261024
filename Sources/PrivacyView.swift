@@ -113,7 +113,7 @@ struct FriendBlocklistView: View {
                                radius: 22, circle: true)
                         VStack(alignment: .leading, spacing: 3) {
                             Text(user.name)
-                                .font(.body.weight(.medium))
+                                .nicknameStyle(.contact)
                             if let username = user.username, !username.isEmpty {
                                 Text(Tr("星言号") + "：" + username)
                                     .font(.caption)

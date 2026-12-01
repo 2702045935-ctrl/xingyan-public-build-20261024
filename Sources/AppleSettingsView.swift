@@ -25,7 +25,7 @@ struct AppleSettingsView: View {
                         Avatar(path: app.me?.avatarPath ?? "", size: 54, radius: 17)
                         VStack(alignment: .leading, spacing: 3) {
                             Text(app.me?.name ?? Tr("星言用户"))
-                                .font(pfStyled(size: 17, weight: .semibold))
+                                .nicknameStyle(.identity)
                                 .foregroundStyle(.primary)
                             Text(accountSubtitle)
                                 .font(pfStyled(size: 12))

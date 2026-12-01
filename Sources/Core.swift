@@ -710,6 +710,83 @@ func systemTextFont(_ size: CGFloat,
     return .system(size: scaled.rounded(), weight: weight)
 }
 
+enum NicknameRole {
+    case conversation
+    case sender
+    case contact
+    case identity
+    case profile
+    case moment
+    case participant
+}
+
+enum NicknameTypography {
+    static func font(_ role: NicknameRole) -> Font {
+        let spec = specification(role)
+        return systemTextFont(spec.size, spec.weight, relativeTo: spec.style)
+    }
+
+    static func uiFont(_ role: NicknameRole) -> UIFont {
+        let spec = specification(role)
+        let preferred = spec.size * CareMode.scale
+        let metrics = UIFontMetrics(forTextStyle: spec.style)
+        let maximum = preferred * 1.35
+        if !AppFontPrefs.family.isEmpty,
+           let name = pfName(spec.weight),
+           let base = UIFont(name: name, size: preferred) {
+            return metrics.scaledFont(for: base, maximumPointSize: maximum)
+        }
+        return metrics.scaledFont(
+            for: .systemFont(ofSize: preferred, weight: uiWeight(spec.weight)),
+            maximumPointSize: maximum
+        )
+    }
+
+    static func tracking(_ role: NicknameRole) -> CGFloat {
+        switch role {
+        case .profile: return -0.28
+        case .conversation, .contact, .identity, .moment: return -0.12
+        case .sender, .participant: return -0.04
+        }
+    }
+
+    private static func specification(
+        _ role: NicknameRole
+    ) -> (size: CGFloat, weight: Font.Weight, style: UIFont.TextStyle) {
+        switch role {
+        case .conversation:
+            return (17, .semibold, .headline)
+        case .sender:
+            return (12.5, .semibold, .caption1)
+        case .contact:
+            return (17, .regular, .body)
+        case .identity:
+            return (17, .semibold, .headline)
+        case .profile:
+            return (20, .semibold, .title2)
+        case .moment:
+            return (16, .semibold, .headline)
+        case .participant:
+            return (13.5, .semibold, .subheadline)
+        }
+    }
+
+    private static func uiWeight(_ weight: Font.Weight) -> UIFont.Weight {
+        if weight == .medium { return .medium }
+        if weight == .semibold { return .semibold }
+        if weight == .bold || weight == .heavy || weight == .black { return .bold }
+        if weight == .light || weight == .thin || weight == .ultraLight { return .light }
+        return .regular
+    }
+}
+
+extension View {
+    func nicknameStyle(_ role: NicknameRole) -> some View {
+        font(NicknameTypography.font(role))
+            .tracking(NicknameTypography.tracking(role))
+    }
+}
+
 enum CareMode {
     static var on: Bool { UserDefaults.standard.bool(forKey: "chris.careMode") }
     static var scale: CGFloat { on ? 1.18 : 1.0 }

@@ -606,7 +606,7 @@ struct StarOrbitTagDetailView: View {
                                     Avatar(path: user.avatarPath, size: 44, radius: 12)
                                     VStack(alignment: .leading, spacing: 4) {
                                         Text(user.name)
-                                            .font(pfStyled(size: 16, weight: .medium))
+                                            .nicknameStyle(.contact)
                                             .foregroundStyle(OrbitTheme.ink)
                                         Text("@" + (user.username ?? ""))
                                             .font(pfStyled(size: 12))

@@ -2772,7 +2772,7 @@ struct ListenView: View {
 
                 VStack(alignment: .leading, spacing: 5) {
                     Text(friend.name)
-                        .font(pfStyled(size: 15, weight: .semibold))
+                        .nicknameStyle(.identity)
                         .foregroundStyle(.primary)
                         .lineLimit(1)
                     Text(track.title)
@@ -2980,7 +2980,7 @@ struct ListenView: View {
                 Avatar(path: friend.avatar ?? "", size: 46, radius: 23)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(friend.name)
-                        .font(pfStyled(size: 17))
+                        .nicknameStyle(.contact)
                     Text(friend.line)
                         .font(pfStyled(size: 12))
                         .foregroundStyle(.secondary)

@@ -157,7 +157,7 @@ struct CardShareView: View {
             HStack(spacing: 12) {
                 Avatar(path: u.avatarPath, size: 40, radius: 20)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(u.name).font(pf(16)).foregroundColor(C.label).lineLimit(1)
+                    Text(u.name).nicknameStyle(.contact).foregroundColor(C.label).lineLimit(1)
                     if let username = u.username, !username.isEmpty {
                         Text(username).font(pf(12.5)).foregroundColor(C.subLabel).lineLimit(1)
                     }

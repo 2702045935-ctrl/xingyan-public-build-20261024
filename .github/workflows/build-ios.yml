@@ -230,6 +230,7 @@ jobs:
           python3 tools/verify-chat-list-order.py
           python3 tools/verify-chat-list-time.py
           python3 tools/verify-chat-list-top-anchor.py
+          python3 tools/verify-nickname-typography.py
           node server/tools/server-boot-preflight.js
 
       - name: 聊天接口回归

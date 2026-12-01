@@ -164,9 +164,9 @@ require(
     "case .accessibility1: return 1.10" in VIEW
     and "case .accessibility5: return 1.42" in VIEW
     and "56 * contactsAccessibilityScale" in VIEW
-    and "contactsFont(17)" in VIEW
-    and "contactsFont(16.5)" in VIEW,
-    "contact type and row rhythm must stay fixed until accessibility text sizes",
+    and ".nicknameStyle(.contact)" in VIEW
+    and "func nicknameStyle(_ role: NicknameRole)" in CORE,
+    "contact names must follow the shared Apple nickname scale inside adaptive rows",
 )
 require(
     "opacity(configuration.isPressed ? 0.045 : 0)" in MENU

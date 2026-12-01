@@ -36,7 +36,7 @@ require(
 require(
     "Avatar(path: user.avatarPath, size: 40, radius: 6)" in PROFILE
     and "HStack(spacing: 11)" in PROFILE
-    and "pfStyled(size: 17, weight: .regular)" in PROFILE
+    and ".nicknameStyle(.contact)" in PROFILE
     and "pfStyled(size: 14, weight: .regular)" in PROFILE
     and "pfStyled(size: 15, weight: .regular)" in PROFILE
     and "let rowHeight: CGFloat = isIncoming && !isExpired ? 66 : 60" in PROFILE,

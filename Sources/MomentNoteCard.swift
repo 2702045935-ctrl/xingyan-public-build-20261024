@@ -166,7 +166,7 @@ struct MomentNoteCard: View {
                     if let user = moment.author { onOpenAvatar(user) }
                 }
             Text(moment.author?.name ?? "")
-                .font(pf(11.2))
+                .nicknameStyle(.sender)
                 .foregroundColor(C.subLabel)
                 .lineLimit(1)
                 .contentShape(Rectangle())

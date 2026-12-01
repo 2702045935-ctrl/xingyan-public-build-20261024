@@ -957,7 +957,7 @@ private var funcs: [(String, String, Color, String)] {
                    level: (user.qqLevel ?? 0) > 1 ? (user.qqLevel ?? 0) : 0)
             HStack(spacing: 5) {
                 Text(user.name)
-                    .font(contactsFont(17))
+                    .nicknameStyle(.contact)
                     .foregroundColor(contactsLabel)
                     .lineLimit(1)
                     .layoutPriority(1)
@@ -1346,7 +1346,7 @@ struct ContactCardView: View {
                     }
                     VStack(alignment: .leading, spacing: 3) {
                         Text(displayName)
-                            .font(pf(16.5, .semibold))
+                            .nicknameStyle(.identity)
                             .foregroundColor(C.label)
                             .lineLimit(1)
                         HStack(spacing: 4) {
@@ -1479,7 +1479,7 @@ struct ContactCardView: View {
                         HStack(spacing: 8) {
 
                             Text(displayName)
-                                .font(pf(L.cdNameSize, .semibold))
+                                .nicknameStyle(.profile)
                                 .foregroundColor(.white)
                                 .lineLimit(1)
                                 .layoutPriority(1)

@@ -26,7 +26,7 @@ for forbidden in [
 require(
     ".navigationBarTitleDisplayMode(.large)" in ME
     and "Section {" in ME
-    and ".font(.headline)" in ME,
+    and ".nicknameStyle(.identity)" in ME,
     "native navigation, section and typography hierarchy are required",
 )
 require(

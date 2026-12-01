@@ -381,7 +381,7 @@ struct ChatRow: View, Equatable {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 5) {
                     Text(displayTitle)
-                        .font(pfStyled(size: 16.5, weight: .medium))
+                        .nicknameStyle(.conversation)
                         .foregroundStyle(chat.showsOfficialMark
                                          ? AnyShapeStyle(OfficialAccountVisual.name)
                                          : AnyShapeStyle(ChatListVisual.ink))
@@ -2303,8 +2303,7 @@ struct ChatsView: View {
                     VStack(alignment: .leading, spacing: scheme == .dark ? 4 : 6) {
                         HStack(spacing: 5) {
                             Text(officialRowName)
-                                .font(pfStyled(size: scheme == .dark ? 16.5 : 17,
-                                               weight: .semibold))
+                                .nicknameStyle(.conversation)
                                 .foregroundStyle(OfficialAccountVisual.name)
                                 .lineLimit(1)
                         }

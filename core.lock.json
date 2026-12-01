@@ -33,8 +33,8 @@
     },
     {
       "path": "Sources/CallView.swift",
-      "size": 53740,
-      "sha256": "59a1f90de83cdb4c4b9c55bfa7567c0747f11c0c13438b2ab354f48c9806f83f"
+      "size": 53838,
+      "sha256": "4305fa08ce87d1c01408d89fdab3d15082d18784d436ae7e99235c097dd72a39"
     },
     {
       "path": "Sources/AICall.swift",
@@ -68,8 +68,8 @@
     },
     {
       "path": "Sources/GroupInfoView.swift",
-      "size": 106264,
-      "sha256": "bdaa33b4b21ab8ea03a23f93b67dcb348c48c835bdc0827b0d0fb8008014fdd0"
+      "size": 106275,
+      "sha256": "9fe6e47e3eb0f165090291b435e7c27fa222a51496cf91b22e141dc5b8465478"
     },
     {
       "path": "Sources/OtherLogin.swift",

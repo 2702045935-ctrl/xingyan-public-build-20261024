@@ -1992,7 +1992,7 @@ struct DirectChatInfoView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 6) {
                         Text(peer?.name ?? chat.name)
-                            .font(pf(18, .semibold))
+                            .nicknameStyle(.profile)
                             .foregroundColor(C.label)
                             .lineLimit(1)
                         if let lv = peer?.qqLevel, lv > 0 {
@@ -2376,7 +2376,7 @@ struct GroupAddMembersView: View {
                             } label: {
                                 HStack(spacing: 12) {
                                     Avatar(path: u.avatarPath, size: 40, radius: 4)
-                                    Text(u.name).font(pf(17)).foregroundColor(C.label).lineLimit(1)
+                                    Text(u.name).nicknameStyle(.contact).foregroundColor(C.label).lineLimit(1)
                                     Spacer(minLength: 0)
                                     Image(systemName: picked.contains(u.id) ? "checkmark.circle.fill" : "circle")
                                         .font(.system(size: 20))

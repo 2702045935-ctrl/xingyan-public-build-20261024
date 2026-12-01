@@ -1941,7 +1941,7 @@ struct WorksView: View {
 
                 VStack(alignment: .leading, spacing: 5) {
                     Text(app.me?.name ?? Tr("星言用户"))
-                        .font(pf(23, .bold))
+                        .nicknameStyle(.profile)
                         .foregroundColor(C.label)
                         .lineLimit(1)
                     Text("@" + (app.me?.username ?? "—"))

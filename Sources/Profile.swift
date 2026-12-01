@@ -688,7 +688,7 @@ struct NewFriendsView: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(user.name)
-                    .font(pfStyled(size: 17, weight: .regular))
+                    .nicknameStyle(.contact)
                     .foregroundColor(C.label)
                     .lineLimit(1)
                 Text(noteOf(user))
@@ -807,7 +807,7 @@ struct NewFriendsView: View {
         HStack(spacing: L.ctGap) {
             Avatar(path: user.avatarPath, size: L.ctAvatar, radius: 6)
             VStack(alignment: .leading, spacing: 3) {
-                Text(user.name).font(pf(L.ctNameSize)).foregroundColor(C.label).lineLimit(1)
+                Text(user.name).nicknameStyle(.contact).foregroundColor(C.label).lineLimit(1)
                 Text(noteOf(user)).font(pf(13)).foregroundColor(C.subLabel).lineLimit(1)
             }
             Spacer(minLength: 8)
@@ -848,7 +848,7 @@ struct NewFriendsView: View {
         HStack(spacing: L.ctGap) {
             Avatar(path: user.avatarPath, size: L.ctAvatar, radius: 6)
             VStack(alignment: .leading, spacing: 3) {
-                Text(user.name).font(pf(L.ctNameSize)).foregroundColor(C.label).lineLimit(1)
+                Text(user.name).nicknameStyle(.contact).foregroundColor(C.label).lineLimit(1)
                 let n = (user.requestMessage ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                 if !n.isEmpty {
                     Text(n).font(pf(13)).foregroundColor(C.subLabel).lineLimit(1)
@@ -1070,7 +1070,7 @@ private struct SwipeDeleteFriendRow: View {
             Avatar(path: user.avatarPath, size: L.ctAvatar, radius: 6)
             VStack(alignment: .leading, spacing: 3) {
                 Text(user.name)
-                    .font(pf(L.ctNameSize))
+                    .nicknameStyle(.contact)
                     .foregroundColor(C.label)
                     .lineLimit(1)
                 Text(note)
@@ -1264,7 +1264,7 @@ struct AddFriendView: View {
             Avatar(path: u.avatarPath, size: 50, radius: 25, circle: true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(u.name)
-                    .font(pf(16.5, .semibold))
+                    .nicknameStyle(.identity)
                     .foregroundColor(C.label)
                     .lineLimit(1)
                 if let un = u.username, !un.isEmpty {
@@ -1577,7 +1577,7 @@ struct FriendApplySheet: View {
                 HStack(spacing: L.ctGap) {
                     Avatar(path: user.avatarPath, size: 52, radius: 7)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(user.name).font(pf(17)).foregroundColor(C.label)
+                        Text(user.name).nicknameStyle(.contact).foregroundColor(C.label)
                         if let un = user.username, !un.isEmpty {
                             Text(Tr("星言号") + "：" + un).font(pf(13)).foregroundColor(C.subLabel)
                         }
@@ -2350,7 +2350,7 @@ struct GroupCreateView: View {
                                 HStack(spacing: 7) {
                                     Avatar(path: user.avatarPath, size: 30, circle: true)
                                     Text(user.name)
-                                        .font(pf(13, .medium))
+                                        .nicknameStyle(.participant)
                                         .foregroundColor(C.label)
                                         .lineLimit(1)
                                     Image(systemName: "xmark")
@@ -2414,7 +2414,7 @@ struct GroupCreateView: View {
                             HStack(spacing: 7) {
                                 Avatar(path: user.avatarPath, size: 30, circle: true)
                                 Text(user.name)
-                                    .font(pf(13, .medium))
+                                    .nicknameStyle(.participant)
                                     .foregroundColor(C.label)
                                     .lineLimit(1)
                                 Image(systemName: "xmark")
@@ -2482,7 +2482,7 @@ struct GroupCreateView: View {
                 .padding(.leading, 16)
 
             Text(user.name)
-                .font(pfStyled(size: 16.5, weight: .regular))
+                .nicknameStyle(.contact)
                 .foregroundColor(C.label)
                 .lineLimit(1)
                 .layoutPriority(1)

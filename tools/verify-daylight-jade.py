@@ -47,9 +47,9 @@ require(
     "conversation surfaces must share the Apple Messages dark hierarchy",
 )
 require(
-    "weight: .medium, textStyle: .headline" in ROW
+    "NicknameTypography.uiFont(.conversation)" in ROW
     and "titleRow.transform = CGAffineTransform(translationX: 0, y: -1)" in ROW,
-    "conversation title must use the calibrated medium optical rhythm",
+    "conversation title must use the shared Apple nickname optical rhythm",
 )
 require(
     "glassEffect(" not in NAV

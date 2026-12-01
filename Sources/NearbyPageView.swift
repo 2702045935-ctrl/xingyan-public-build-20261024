@@ -572,7 +572,7 @@ struct NearbyPageView: View {
                 HStack(spacing: 12) {
                     Avatar(path: p.avatar ?? "", size: 44, radius: 22)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(p.name).font(pf(16, .medium)).foregroundColor(nameInk).lineLimit(1)
+                        Text(p.name).nicknameStyle(.identity).foregroundColor(nameInk).lineLimit(1)
                         Text(signature(p).isEmpty ? p.distanceText
                                                   : p.distanceText + " · " + signature(p))
                             .font(pf(12.5)).foregroundColor(subInk).lineLimit(1)
@@ -622,7 +622,7 @@ struct NearbyPageView: View {
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(p.name)
-                        .font(pf(17))
+                        .nicknameStyle(.identity)
                         .foregroundColor(nameInk)
                         .lineLimit(1)
                     Text(p.distanceText)
@@ -983,7 +983,7 @@ struct NearbyPageView: View {
                                 .shadow(color: .black.opacity(0.28), radius: 7, y: 3)
 
                                 Text(person.name)
-                                    .font(pf(10.5, .semibold))
+                                    .nicknameStyle(.sender)
                                     .foregroundColor(C.label)
                                     .lineLimit(1)
                                     .padding(.horizontal, 7)
@@ -1287,7 +1287,7 @@ struct NearbyPageView: View {
                 .frame(width: diameter + 18, height: diameter + 18)
 
                 Text(person.name)
-                    .font(pf(hero ? 16 : 12.5, .semibold))
+                    .nicknameStyle(hero ? .moment : .sender)
                     .foregroundColor(C.label)
                     .lineLimit(1)
                     .minimumScaleFactor(0.78)
@@ -1541,7 +1541,7 @@ private struct NearbyPersonDetailSheet: View {
                     }
 
                     Text(person.name)
-                        .font(pf(24, .bold))
+                        .nicknameStyle(.profile)
                         .foregroundColor(C.label)
 
                     HStack(spacing: 6) {

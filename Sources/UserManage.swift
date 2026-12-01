@@ -399,7 +399,7 @@ struct UserManageView: View {
                         HStack(spacing: 12) {
                             Avatar(path: u.avatar ?? "", size: 46, radius: 23)
                             VStack(alignment: .leading, spacing: 3) {
-                                Text(u.nickname ?? u.username ?? "").font(pf(15.5))
+                                Text(u.nickname ?? u.username ?? "").nicknameStyle(.contact)
                                     .foregroundColor(C.label).lineLimit(1)
                                 Text(cardUserSub(u))
                                     .font(pf(12)).foregroundColor(C.subLabel).lineLimit(1)

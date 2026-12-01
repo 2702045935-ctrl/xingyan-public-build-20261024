@@ -35,7 +35,7 @@ struct PickContactView: View {
                             Avatar(path: u.avatarPath, size: 40, radius: 4)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(u.name)
-                                    .font(pf(16))
+                                    .nicknameStyle(.contact)
                                     .foregroundColor(C.label)
                                 if let un = u.username, !un.isEmpty {
                                     Text(un)

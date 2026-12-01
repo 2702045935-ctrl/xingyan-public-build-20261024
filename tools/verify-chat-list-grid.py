@@ -41,12 +41,12 @@ require(
     "conversation metadata must be laid out by Auto Layout, not manual frames",
 )
 require(
-    "NativeChatRowMetrics.font(16.5, weight: .medium, textStyle: .headline)" in NATIVE
+    "NicknameTypography.uiFont(.conversation)" in NATIVE
     and "max(72, (72 + (combinedScale - 1) * 34).rounded())" in NATIVE
     and "previewLabel.topAnchor.constraint(equalTo: titleRow.bottomAnchor" in NATIVE
     and "private let avatarGap: CGFloat = 12" in NATIVE
     and "textGuide.centerYAnchor.constraint(equalTo: foreground.centerYAnchor" in NATIVE,
-    "conversation rows must match WeChat's 72pt rhythm, medium title and top-aligned time",
+    "conversation rows must keep the 72pt rhythm with the shared Apple nickname style",
 )
 require(
     "private func chatListMetaSlot" in CHATS

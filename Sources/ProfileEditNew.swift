@@ -188,7 +188,7 @@ struct ProfileEditView: View {
                     level: growth.shownLevel
                 )
                 Text(app.me?.name ?? (nickname.isEmpty ? Tr("个人资料") : nickname))
-                    .font(.headline)
+                    .nicknameStyle(.identity)
                     .foregroundStyle(.primary)
                     .lineLimit(1)
                 Label(Tr("更换头像"), systemImage: "camera")
@@ -288,7 +288,7 @@ struct ProfileEditView: View {
             }
             HStack(spacing: 6) {
                 Text(app.me?.name ?? "")
-                    .font(pf(19, .semibold))
+                    .nicknameStyle(.profile)
                     .foregroundColor(.white)
                     .lineLimit(1)
                 if growth.shownLevel > 0 {

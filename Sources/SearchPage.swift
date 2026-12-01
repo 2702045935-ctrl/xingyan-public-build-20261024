@@ -868,7 +868,7 @@ struct SearchPage: View {
                 Avatar(path: user.avatarPath, size: 46, radius: 23, circle: true)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(user.name)
-                        .font(pfStyled(size: 16, weight: .regular))
+                        .nicknameStyle(.contact)
                         .foregroundStyle(C.label)
                         .lineLimit(1)
                     Text(user.username?.isEmpty == false ? "@\(user.username ?? "")" : Tr("联系人"))
@@ -1402,7 +1402,7 @@ struct SearchPage: View {
             HStack(spacing: 12) {
                 Avatar(path: user.avatarPath, size: 40, radius: 10)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(user.name).font(.body).foregroundStyle(C.label)
+                    Text(user.name).nicknameStyle(.contact).foregroundStyle(C.label)
                     if let username = user.username, !username.isEmpty {
                         Text("@" + username)
                             .font(.subheadline)
@@ -2150,7 +2150,7 @@ struct SearchPage: View {
                                 Avatar(path: u.avatarPath, size: 42, radius: 12)
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(u.name)
-                                        .font(pfStyled(size: 15.5, weight: .semibold))
+                                        .nicknameStyle(.identity)
                                         .foregroundStyle(OrbitTheme.ink)
                                     if let username = u.username, !username.isEmpty {
                                         Text("@" + username)

@@ -101,8 +101,7 @@ struct MeView: View {
                                 UmbrellaIcon(color: Color(hex: 0x3E9BF0), size: 14)
                             }
                             Text(app.me?.name ?? Tr("星言用户"))
-                                .font(.headline)
-                                .fontWeight(.semibold)
+                                .nicknameStyle(.identity)
                                 .foregroundStyle(.primary)
                                 .lineLimit(1)
                             MemberBadge(tier: app.me?.memberTier,
@@ -643,7 +642,7 @@ struct MeView: View {
                                 .buttonStyle(.plain)
                             }
                             Text(app.me?.name ?? "")
-                                .font(pf(20, .semibold))
+                                .nicknameStyle(.profile)
                                 .foregroundColor(C.label)
                                 .lineLimit(1)
                             if growthShow {
@@ -703,7 +702,7 @@ struct MeView: View {
                     .buttonStyle(.plain)
                 }
                 Text(app.me?.name ?? "")
-                    .font(pf(L.v(17, 4.8, 19.5), .semibold))
+                    .nicknameStyle(.identity)
                     .foregroundColor(C.label)
                     .lineLimit(1)
                 if growthShow {

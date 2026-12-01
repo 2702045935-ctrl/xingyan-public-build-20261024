@@ -277,7 +277,7 @@ struct MomentCommentsSheet: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(live.author?.name ?? "")
-                    .font(pf(12.5, .semibold))
+                    .nicknameStyle(.sender)
                     .foregroundColor(C.label.opacity(0.76))
                     .lineLimit(1)
                 Text(live.content?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
@@ -444,7 +444,7 @@ struct MomentCommentsSheet: View {
             Avatar(path: live.author?.avatarPath ?? "", size: 32, radius: 10)
             VStack(alignment: .leading, spacing: 2) {
                 Text(live.author?.name ?? "")
-                    .font(pf(12.5, .medium))
+                    .nicknameStyle(.sender)
                     .foregroundColor(C.label)
                     .lineLimit(1)
                 Text((live.location?.isEmpty == false ? ((live.location ?? "") + "  ·  ") : "")
@@ -483,7 +483,7 @@ struct MomentCommentsSheet: View {
                 .foregroundColor(Color(hex: 0xFA5151))
                 .padding(.top, 2)
             Text(likes.compactMap { $0.nickname }.joined(separator: "，"))
-                .font(pf(13))
+                .nicknameStyle(.participant)
                 .foregroundColor(C.link)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
@@ -522,7 +522,7 @@ struct MomentCommentsSheet: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
                     Text(item.nickname ?? "")
-                        .font(pf(13.5, .medium))
+                        .nicknameStyle(.participant)
                         .foregroundColor(C.subLabel)
                         .lineLimit(1)
                     if isAuthor {

@@ -1150,7 +1150,9 @@ struct CallView: View {
                         } label: {
                             HStack(spacing: 10) {
                                 Avatar(path: u.avatar ?? "", size: 36, radius: 6)
-                                Text(u.nickname ?? u.username ?? "好友").foregroundColor(C.label)
+                                Text(u.nickname ?? u.username ?? "好友")
+                                    .nicknameStyle(.contact)
+                                    .foregroundColor(C.label)
                                 Spacer()
                             }
                             .contentShape(Rectangle())

@@ -142,7 +142,7 @@ struct MemberCenterView: View {
                 VStack(alignment: .leading, spacing: 5) {
                     HStack(spacing: 6) {
                         Text(app.me?.name ?? "")
-                            .font(pf(17, .semibold))
+                            .nicknameStyle(.identity)
                             .foregroundColor(.white)
                             .lineLimit(1)
                         MemberBadge(tier: store.me?.tier,

@@ -708,7 +708,7 @@ final class NativeMomentRowCell: UITableViewCell {
         avatar.addGestureRecognizer(UITapGestureRecognizer(target: self,
                                                            action: #selector(openAuthor)))
 
-        nameLabel.font = momentUIFont(16.5, .semibold, relativeTo: .headline)
+        nameLabel.font = NicknameTypography.uiFont(.moment)
         nameLabel.textColor = UIColor(C.link)
         nameLabel.lineBreakMode = .byTruncatingTail
         pinnedIcon.tintColor = UIColor(C.subLabel)
@@ -1234,14 +1234,51 @@ final class NativeMomentRowCell: UITableViewCell {
         for comment in comments.prefix(2) {
             let label = UILabel()
             label.numberOfLines = 2
-            label.font = momentUIFont(13.5, .regular, relativeTo: .caption1)
             label.textColor = UIColor(C.label)
             let name = comment.nickname ?? ""
             let reply = comment.replyToName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             let content = comment.content ?? ""
-            label.text = reply.isEmpty
-                ? "\(name)：\(content)"
-                : "\(name) 回复 \(reply)：\(content)"
+            let bodyFont = momentUIFont(13.5, .regular, relativeTo: .caption1)
+            let nameFont = NicknameTypography.uiFont(.participant)
+            let commentText = NSMutableAttributedString(
+                string: name,
+                attributes: [
+                    .font: nameFont,
+                    .foregroundColor: UIColor(C.label)
+                ]
+            )
+            if reply.isEmpty {
+                commentText.append(NSAttributedString(
+                    string: "：\(content)",
+                    attributes: [
+                        .font: bodyFont,
+                        .foregroundColor: UIColor(C.label)
+                    ]
+                ))
+            } else {
+                commentText.append(NSAttributedString(
+                    string: " 回复 ",
+                    attributes: [
+                        .font: bodyFont,
+                        .foregroundColor: UIColor(C.label)
+                    ]
+                ))
+                commentText.append(NSAttributedString(
+                    string: reply,
+                    attributes: [
+                        .font: nameFont,
+                        .foregroundColor: UIColor(C.label)
+                    ]
+                ))
+                commentText.append(NSAttributedString(
+                    string: "：\(content)",
+                    attributes: [
+                        .font: bodyFont,
+                        .foregroundColor: UIColor(C.label)
+                    ]
+                ))
+            }
+            label.attributedText = commentText
             label.isUserInteractionEnabled = true
             label.addGestureRecognizer(UITapGestureRecognizer(target: self,
                                                                action: #selector(openComments)))
