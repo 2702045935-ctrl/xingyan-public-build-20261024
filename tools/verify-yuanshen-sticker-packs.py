@@ -109,9 +109,17 @@ require(
     "final class StickerDiskCache" in PANELS
     and "StickerDiskCache.shared.data(for: url)" in PANELS
     and "StickerDiskCache.shared.store(data, for: url)" in PANELS
+    and "StickerDiskCache.shared.remove(for: url)" in PANELS
     and "200 * 1024 * 1024" in PANELS
     and "160 * 1024 * 1024" in PANELS,
     "lazy sticker assets must have a bounded local disk cache",
+)
+require(
+    "ProgressView()" in PANELS
+    and "for attempt in 0..<2" in PANELS
+    and "AppLog.error(\n                        \"表情加载\"" in PANELS
+    and 'Image(systemName: "photo.badge.exclamationmark")' in PANELS,
+    "sticker thumbnails must retry and never fail into an unexplained blank cell",
 )
 require(
     "repeating: GridItem(.flexible(), spacing: 4),\n        count: 5" in PANELS
@@ -140,6 +148,7 @@ require(
     and "categories.removeAll(keepingCapacity: true)" in CATALOG_SWIFT
     and "packs.removeAll(keepingCapacity: true)" in CATALOG_SWIFT
     and "use bundled entries only as an offline" in CATALOG_SWIFT
+    and '["emoji/packs-v2.json", "emoji/packs.json"]' in CATALOG_SWIFT
     and "let fileName = ns.lastPathComponent as NSString" in API_SWIFT
     and "forResource: fileName.deletingPathExtension" in API_SWIFT
     and "subdirectory: ns.deletingLastPathComponent" in API_SWIFT

@@ -66,10 +66,15 @@ final class StickerCatalog: ObservableObject {
 
         var remotePayloads: [StickerCatalogPayload] = []
 
-        if let url = API.shared.assetURL("emoji/packs.json"),
-           let data = try? await API.shared.assetData(url),
-           let payload = try? JSONDecoder().decode(StickerCatalogPayload.self, from: data) {
+        for path in ["emoji/packs-v2.json", "emoji/packs.json"] {
+            guard let url = API.shared.assetURL(path),
+                  let data = try? await API.shared.assetData(url),
+                  let payload = try? JSONDecoder().decode(
+                    StickerCatalogPayload.self,
+                    from: data
+                  ) else { continue }
             remotePayloads.append(payload)
+            break
         }
 
         // Keep first-party packs in a separate catalog so deploying them can never

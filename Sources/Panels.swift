@@ -171,6 +171,10 @@ final class StickerDiskCache {
         pruneIfNeeded()
     }
 
+    func remove(for key: String) {
+        try? fileManager.removeItem(at: fileURL(key))
+    }
+
     private func fileURL(_ key: String) -> URL {
         let digest = SHA256.hash(data: Data(key.utf8))
             .map { String(format: "%02x", $0) }
@@ -247,6 +251,7 @@ struct AnimatedStickerView: UIViewRepresentable {
 struct StickerThumb: View {
     let url: String
     @State private var image: UIImage?
+    @State private var failed = false
 
     private var isAnimated: Bool {
         url.lowercased().hasSuffix(".gif")
@@ -262,10 +267,19 @@ struct StickerThumb: View {
                     Image(uiImage: image).resizable().scaledToFit()
                 }
             } else {
-                Color.clear
+                if failed {
+                    Image(systemName: "photo.badge.exclamationmark")
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(C.subLabel.opacity(0.55))
+                } else {
+                    ProgressView()
+                        .controlSize(.mini)
+                        .tint(C.subLabel)
+                }
             }
         }
         .task(id: url) {
+            failed = false
             if isAnimated, let cached = StickerImageCache.shared.getAnimated(url) {
                 image = cached
                 return
@@ -274,7 +288,10 @@ struct StickerThumb: View {
                 image = cached
                 return
             }
-            guard let u = API.shared.assetURL(url) else { return }
+            guard let u = API.shared.assetURL(url) else {
+                failed = true
+                return
+            }
             if !u.isFileURL,
                let cachedData = StickerDiskCache.shared.data(for: url),
                let cached = StickerImageCache.decode(cachedData, animated: isAnimated) {
@@ -282,14 +299,31 @@ struct StickerThumb: View {
                 image = cached
                 return
             }
-            if let data = try? await API.shared.assetData(u),
-               let img = StickerImageCache.decode(data, animated: isAnimated) {
-                StickerImageCache.shared.put(url, img, animated: isAnimated)
-                if !u.isFileURL {
-                    StickerDiskCache.shared.store(data, for: url)
+            for attempt in 0..<2 {
+                do {
+                    let data = try await API.shared.assetData(u)
+                    if let img = StickerImageCache.decode(data, animated: isAnimated) {
+                        StickerImageCache.shared.put(url, img, animated: isAnimated)
+                        if !u.isFileURL {
+                            StickerDiskCache.shared.store(data, for: url)
+                        }
+                        image = img
+                        failed = false
+                        return
+                    }
+                    StickerDiskCache.shared.remove(for: url)
+                    AppLog.error("表情加载", "图片解码失败 \(url)")
+                } catch {
+                    AppLog.error(
+                        "表情加载",
+                        "第 \(attempt + 1) 次失败 \(url)：\(error.localizedDescription)"
+                    )
                 }
-                image = img
+                if attempt == 0 {
+                    try? await Task.sleep(nanoseconds: 450_000_000)
+                }
             }
+            failed = true
         }
     }
 }
