@@ -235,9 +235,14 @@ final class NativeChatRowCell: UITableViewCell {
         foreground.isOpaque = opaque
         foreground.layer.isOpaque = opaque
         contentView.isOpaque = true
-        titleLabel.text = configuration.title
-        titleLabel.textColor = configuration.titleColor
-        titleLabel.font = NicknameTypography.uiFont(.conversation)
+        titleLabel.attributedText = NSAttributedString(
+            string: configuration.title,
+            attributes: [
+                .font: NicknameTypography.uiFont(.conversation),
+                .foregroundColor: configuration.titleColor,
+                .kern: NicknameTypography.tracking(.conversation)
+            ]
+        )
         previewLabel.font = NativeChatRowMetrics.font(14,
                                                      weight: .regular,
                                                      textStyle: .body)

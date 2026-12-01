@@ -43,8 +43,9 @@ require(
 require(
     CHATS.count(".nicknameStyle(.conversation)") >= 2
     and "NicknameTypography.uiFont(.conversation)" in NATIVE_CHAT
+    and ".kern: NicknameTypography.tracking(.conversation)" in NATIVE_CHAT
     and ".nicknameStyle(.sender)" in CHAT,
-    "conversation titles and group sender labels must share the nickname system",
+    "SwiftUI and native conversation titles must share font, weight and tracking",
 )
 require(
     ".nicknameStyle(.contact)" in CONTACTS
