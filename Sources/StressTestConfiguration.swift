@@ -10,6 +10,7 @@ enum StressTestConfiguration {
         || profile == "group-2000000-members-10000"
     private static let extremeGroupPressure = profile == "group-2000000-members-10000"
     private static let hardCap = 2_000_000
+    private static let memberHardCap = 20_000_000
     private static let maxStressGroups = 2_000
 
     private static func value(_ key: String) -> Int? {
@@ -70,9 +71,15 @@ enum StressTestConfiguration {
 
     static let memberCount: Int = {
         if largeGroupPressure { return 10_000 }
-        let raw = environment["XINGYAN_STRESS_MEMBERS"].flatMap(Int.init) ?? 8
-        return max(1, min(10_000, raw))
+        let raw = environment["XINGYAN_STRESS_GROUP_MEMBERS"].flatMap(Int.init)
+            ?? environment["XINGYAN_STRESS_MEMBERS"].flatMap(Int.init)
+            ?? 8
+        return max(1, min(memberHardCap, raw))
     }()
+
+    /// The group can expose tens of millions of virtual members while keeping
+    /// a tiny resident seed for avatars and message authors.
+    static let memberSeedCount = min(64, memberCount)
 
     static let autoOpenMessageChat: Bool = {
         if eagerMessages100K { return false }

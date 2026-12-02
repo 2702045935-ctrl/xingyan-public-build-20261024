@@ -23,12 +23,30 @@ enum MessageStressFixture {
         }
     }()
 
-    static let members: [User] = (0..<StressTestConfiguration.memberCount).map { index in
+    static let members: [User] = (0..<StressTestConfiguration.memberSeedCount).map { index in
         User(
             id: "stress-member-\(index)",
             nickname: "压力成员 \(index + 1)",
             avatar: StressAvatarFixture.path(index)
         )
+    }
+
+    static func member(at index: Int) -> User? {
+        guard index >= 0, index < StressTestConfiguration.memberCount else { return nil }
+        return User(
+            id: "stress-member-\(index)",
+            nickname: "压力成员 \(index + 1)",
+            avatar: StressAvatarFixture.path(index)
+        )
+    }
+
+    static func memberPage(limit: Int, cursor: Int)
+        -> (members: [User], memberCount: Int, nextCursor: Int, hasMore: Bool) {
+        let total = StressTestConfiguration.memberCount
+        let start = max(0, min(total, cursor))
+        let end = max(start, min(total, start + max(1, min(500, limit))))
+        let rows = start < end ? (start..<end).compactMap(member(at:)) : []
+        return (rows, total, end, end < total)
     }
 
     static let chats: [Chat] = {
@@ -44,8 +62,9 @@ enum MessageStressFixture {
                 unread: group == 0 ? 0 : group % 97,
                 pinned: group == 0,
                 botRank: 9,
-                memberCount: memberIDs.count,
+                memberCount: StressTestConfiguration.memberCount,
                 memberIds: memberIDs,
+                memberIdsTruncated: memberIDs.count < StressTestConfiguration.memberCount,
                 onlineMemberIds: Array(memberIDs.prefix(12)),
                 lastMessage: LastMessage(
                     id: "\(id)-last",

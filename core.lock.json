@@ -3,8 +3,8 @@
   "files": [
     {
       "path": "Sources/API.swift",
-      "size": 240751,
-      "sha256": "100da0425ad9fe90995349aa7f6eb4ba81443e26d694686e245678f9a0da6d88"
+      "size": 240658,
+      "sha256": "56b35cddd42a3035ebfbb4b4c96eed06a6117bda1ef1aeef747a0325aa8634f6"
     },
     {
       "path": "Sources/App.swift",
@@ -93,8 +93,8 @@
     },
     {
       "path": "Sources/StressTestConfiguration.swift",
-      "size": 3594,
-      "sha256": "12736719caa6c753971af368d9c609e6c62ea57a8ed95047882cf42e708bcfa6"
+      "size": 3936,
+      "sha256": "46dc5966ab495ea432e5ba88ac1870cf6a6a94e0f494792d721ff6add55c2bb7"
     },
     {
       "path": "Sources/VideoPlaybackKernel.swift",
