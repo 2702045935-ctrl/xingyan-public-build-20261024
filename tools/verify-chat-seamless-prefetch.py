@@ -22,19 +22,12 @@ require(
 require(
     "onApproachingStart: { autoLoadOlder() }" in CHAT
     and "onApproachingEnd: { autoLoadNewer() }" in CHAT
-    and "items: nativeChatFeedItems" in CHAT
-    and "bottomAligned: true" in CHAT
-    and "Array(nativeGroupItems.reversed())" in CHAT
-    and "NativeBottomAlignedVerticalLayout" in NATIVE
     and "collection.prefetchDataSource = context.coordinator" in NATIVE
     and "prefetchItemsAt indexPaths" in NATIVE
-    and "let olderNear = bottomAligned" in NATIVE
-    and "$0 >= max(0, order.count - olderPrefetchRows - 1)" in NATIVE
-    and "let newerNear = bottomAligned" in NATIVE
-    and "$0 <= 25" in NATIVE
+    and "if let first = indexPaths.map(\\.item).min()," in NATIVE
+    and "first <= olderPrefetchRows" in NATIVE
     and "private let olderPrefetchRows = 40" in NATIVE
-    and "collection.transform" not in NATIVE
-    and "cell.transform" not in NATIVE
+    and "last >= max(0, order.count - 25)" in NATIVE
     and "top < max(2_400, scrollView.bounds.height * 4)" not in NATIVE
     and "if indexPath.item <= 24" not in NATIVE
     and "if active { requestOlderPageIfNearStart() }" in NATIVE
@@ -48,7 +41,7 @@ require(
     and "if active { requestOlderPage() }" not in NATIVE
     and ".onAppear { autoLoadOlder() }" not in CHAT
     and "messages.prefix(24).contains" not in CHAT,
-    "chat must use a true bottom-aligned layout and wait for each applied page",
+    "chat must wait for the consumed page snapshot before continuing the runway",
 )
 require(
     "olderRequestInFlight = false\n            newerRequestInFlight = false" not in NATIVE
