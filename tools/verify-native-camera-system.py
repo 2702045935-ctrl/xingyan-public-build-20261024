@@ -30,7 +30,9 @@ require(
     "private var cameraTopBar" in CAMERA
     and "private var cameraBottomShelf" in CAMERA
     and "private func cameraToolButton" in CAMERA
-    and ".ultraThinMaterial" in CAMERA
+    and "private var cameraControlGradient" in CAMERA
+    and "Color(hex: 0x2A2C30)" in CAMERA
+    and "Color(hex: 0x0E0F11)" in CAMERA
     and "C.green" in CAMERA
     and "private var cameraModePill" in CAMERA,
     "camera chrome must use the app's native material and emphasis language",

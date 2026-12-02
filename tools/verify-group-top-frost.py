@@ -14,13 +14,12 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "private struct NativeChatFrostedEdgeMaterial" in CHAT
-    and ".systemThinMaterialDark" in CHAT
-    and "private struct ChatFrostedEdgeMask" in CHAT
-    and "let base: Color" in CHAT
-    and "ChatFrostedEdgeMask(edge: .top, base: chatTopMaskBase)" in CHAT
+    "private struct NativeChatFrostedEdgeMaterial" not in CHAT
+    and "private struct ChatFrostedEdgeMask" not in CHAT
+    and "NativeTopGlassMask(active: true" in CHAT
+    and "base: chatTopMaskBase" in CHAT
     and "chatTopNavigation" in CHAT,
-    "chat top chrome must restore the original frosted header",
+    "chat top chrome must use the shared native frosted header",
 )
 require(
     "sv.topEdgeEffect.style = .automatic" in (
@@ -40,10 +39,11 @@ require(
 )
 require(
     "chatBackdrop" in CHAT
-    and "ChatFrostedEdgeMask(edge: .top, base: chatTopMaskBase)" in CHAT
+    and "NativeTopGlassMask(active: true" in CHAT
+    and "base: chatTopMaskBase" in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" in CHAT
     and "ChatTopGlassBackdrop" not in CHAT,
-    "the restored top edge must use the original light frosted mask",
+    "the top edge must use the shared light-and-dark frosted mask",
 )
 
 print("group-top-frost: passed")

@@ -3915,6 +3915,15 @@ struct ChatDetailView: View {
                                 .foregroundColor(C.red)
                         }
                         .buttonStyle(.plain)
+                        Button {
+                            discardFailedPending(p)
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .font(.system(size: 18))
+                                .foregroundColor(C.subLabel)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Tr("删除这条失败消息"))
                     }
                     if p.kind == "audio" {
                         pendingAudioBubble(p, tail: isRunStart)
@@ -3960,6 +3969,19 @@ struct ChatDetailView: View {
         }
         .padding(.bottom, pendingGapAfter(p))
         .id(p.id)
+    }
+
+    private func discardFailedPending(_ pending: PendingMsg) {
+        guard pending.failed, !pending.sending else { return }
+        if let media = PendingMediaPayload(json: pending.content) {
+            cleanupOptimisticMedia(media)
+        }
+        outbox.removeAll { $0.id == pending.id }
+        pendingMediaPreviews.removeValue(forKey: pending.id)
+        pendingMediaProgress.removeValue(forKey: pending.id)
+        LocalPersistence.saveOutbox(chat.id, outbox)
+        rebuildIndex()
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
     }
 
     private func pendingMediaBubble(_ pending: PendingMsg,

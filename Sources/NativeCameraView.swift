@@ -784,8 +784,7 @@ struct NativeCameraView: View {
         .frame(height: 28)
         .background(
             Capsule(style: .continuous)
-                .fill(Color.black.opacity(0.30))
-                .background(.ultraThinMaterial, in: Capsule(style: .continuous))
+                .fill(cameraControlGradient)
         )
         .overlay {
             Capsule(style: .continuous)
@@ -818,12 +817,7 @@ struct NativeCameraView: View {
                 } label: {
                     ZStack {
                         RoundedRectangle(cornerRadius: 13, style: .continuous)
-                            .fill(Color.black.opacity(0.24))
-                            .background(
-                                .ultraThinMaterial,
-                                in: RoundedRectangle(cornerRadius: 13,
-                                                     style: .continuous)
-                            )
+                            .fill(cameraControlGradient)
                         RoundedRectangle(cornerRadius: 13, style: .continuous)
                             .stroke(Color.white.opacity(0.18), lineWidth: 0.8)
                         Image(systemName: "photo.stack")
@@ -879,8 +873,7 @@ struct NativeCameraView: View {
                         .frame(width: 50, height: 50)
                         .background(
                             Circle()
-                                .fill(Color.black.opacity(0.24))
-                                .background(.ultraThinMaterial, in: Circle())
+                                .fill(cameraControlGradient)
                         )
                         .overlay {
                             Circle()
@@ -980,9 +973,7 @@ struct NativeCameraView: View {
         .frame(height: 30)
         .background(
             Capsule(style: .continuous)
-                .fill(Color.black.opacity(0.34))
-                .background(.ultraThinMaterial,
-                            in: Capsule(style: .continuous))
+                .fill(cameraControlGradient)
         )
         .overlay {
             Capsule(style: .continuous)
@@ -1096,9 +1087,7 @@ struct NativeCameraView: View {
                 .frame(height: 48)
                 .background(
                     Capsule(style: .continuous)
-                        .fill(Color.white.opacity(0.10))
-                        .background(.ultraThinMaterial,
-                                    in: Capsule(style: .continuous))
+                        .fill(cameraControlGradient)
                 )
                 .overlay {
                     Capsule(style: .continuous)
@@ -1137,8 +1126,7 @@ struct NativeCameraView: View {
                 .frame(width: 42, height: 42)
                 .background(
                     Circle()
-                        .fill(Color.black.opacity(0.32))
-                        .background(.ultraThinMaterial, in: Circle())
+                        .fill(cameraControlGradient)
                 )
                 .overlay {
                     Circle()
@@ -1148,6 +1136,17 @@ struct NativeCameraView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(accessibility)
+    }
+
+    private var cameraControlGradient: LinearGradient {
+        LinearGradient(
+            colors: [
+                Color(hex: 0x2A2C30).opacity(0.90),
+                Color(hex: 0x0E0F11).opacity(0.94)
+            ],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
     }
 
     private func takePhoto() {

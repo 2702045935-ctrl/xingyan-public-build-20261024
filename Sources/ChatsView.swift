@@ -1237,8 +1237,8 @@ struct ChatsView: View {
             : Color(uiColor: .systemGroupedBackground)
     }
     private var chatsTopFill: Color {
-        // Keep the dark canvas continuous from the status bar through the
-        // conversation rows. Only the search control lifts above the canvas.
+        // The native scroll mask uses the row canvas. The header keeps its
+        // own smoked gradient so rows and chrome never become one flat block.
         chatsPageFill
     }
     private var chatsRowFill: Color {
@@ -1901,6 +1901,26 @@ struct ChatsView: View {
         .frame(maxWidth: .infinity)
         .frame(height: chatsSearchH)
         .offset(y: -6)
+    }
+
+    private var chatsHeaderBackdrop: some View {
+        VStack(spacing: 0) {
+            if chatsIsDark {
+                LinearGradient(
+                    stops: [
+                        .init(color: Color(hex: 0x151618), location: 0),
+                        .init(color: Color(hex: 0x0A0B0C), location: 0.72),
+                        .init(color: Color.clear, location: 1)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: L.safeTop + chatsHeaderH + chatsSearchH + 16)
+            }
+            Spacer(minLength: 0)
+        }
+        .ignoresSafeArea(edges: .top)
+        .allowsHitTesting(false)
     }
 
     private var pullDots: some View {
@@ -3088,6 +3108,8 @@ struct ChatsView: View {
         return NavigationStack(path: $path) {
 
             ZStack(alignment: .top) {
+                chatsHeaderBackdrop
+
                 NativeChatList(
                     items: entries,
                     revision: entriesRevision,

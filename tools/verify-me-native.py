@@ -30,8 +30,8 @@ require(
     "native navigation, section and typography hierarchy are required",
 )
 require(
-    "size: 72" in ME
-    and "radius: 36" in ME
+    "size: 78" in ME
+    and "radius: 39" in ME
     and ".nicknameStyle(.profile)" in ME
     and ".frame(maxWidth: .infinity, alignment: .center)" in ME
     and ".multilineTextAlignment(.center)" in ME,

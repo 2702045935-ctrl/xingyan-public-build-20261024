@@ -16,8 +16,11 @@ def require(condition: bool, message: str) -> None:
 require(
     "chatsIsDark\n            ? C.pageBg\n            : Color(uiColor: .systemGroupedBackground)" in CHATS
     and "private var chatsTopFill: Color" in CHATS
-    and "Keep the dark canvas continuous from the status bar through the" in CHATS
-    and "Only the search control lifts above the canvas." in CHATS
+    and "private var chatsHeaderBackdrop: some View" in CHATS
+    and "Color(hex: 0x151618)" in CHATS
+    and "Color(hex: 0x0A0B0C)" in CHATS
+    and "location: 0.72" in CHATS
+    and "chatsHeaderBackdrop\n\n                NativeChatList(" in CHATS
     and "secondarySystemBackground" not in CHATS
     and "base: chatsTopFill" in CHATS
     and ".background(chatsTopFill.ignoresSafeArea(edges: .horizontal))" in CHATS
@@ -27,7 +30,7 @@ require(
     and "chatsIsDark\n            ? C.chatRowBg" in CHATS
     and "let rowBg = isDark\n            ? UIColor(C.chatRowBg)\n            : UIColor.secondarySystemGroupedBackground" in CHATS
     and "AppInfo.isIPhoneAir" not in CHATS,
-    "light must keep its grouped top/row contrast while dark adds one quiet chrome step",
+    "dark must keep a smoked header, lifted search and black row canvas hierarchy",
 )
 require(
     "showsDivider: true" in CHATS

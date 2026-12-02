@@ -61,10 +61,11 @@ require(
     "approved native glass must stay centralized in the reusable system surface",
 )
 require(
-    "private struct NativeChatFrostedEdgeMaterial" in CHAT
-    and "NativeChatFrostedEdgeMaterial()" in CHAT
+    "private struct NativeChatFrostedEdgeMaterial" not in CHAT
+    and "NativeTopGlassMask(active: true" in CHAT
+    and "NativeFrostedHeaderMaterial()" in NAV
     and "glass.isInteractive = interactive" in NAV,
-    "the chat masks and composer must use the shared non-interactive glass path",
+    "the chat masks must use the shared native non-interactive frost path",
 )
 require(
     (NAV + CHAT).count(

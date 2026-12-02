@@ -42,8 +42,8 @@ require(
     "native prefetch must own page consumption",
 )
 require(
-    '"已加载 \\(stressLoadedCount) / \\(MomentStressFixture.count)"' in moments,
-    "stress rows must expose the currently loaded count",
+    '"虚拟滚动 · \\(MomentStressFixture.count)"' in moments,
+    "stress rows must expose the virtual source count",
 )
 require(
     "private static let stressMomentWindow = StressTestConfiguration.momentStressInitialCount"

@@ -38,7 +38,9 @@ for token in (
 
 require(
     "chatsIsDark\n            ? C.pageBg" in CHATS
-    and "chatsIsDark\n            ? Color(hex: 0x0B0B0D)" in CHATS
+    and "Color(hex: 0x151618)" in CHATS
+    and "Color(hex: 0x0A0B0C)" in CHATS
+    and "private var chatsHeaderBackdrop: some View" in CHATS
     and "chatsIsDark\n            ? C.chatRowBg" in CHATS
     and "Color(uiColor: .systemGroupedBackground)" in CHATS
     and "Color(uiColor: .secondarySystemGroupedBackground)" in CHATS
@@ -47,7 +49,7 @@ require(
     "conversation surfaces must share the Apple Messages dark hierarchy",
 )
 require(
-    "NicknameTypography.uiFont(.conversation)" in ROW
+    "NativeChatRowMetrics.font(16.5, weight: .medium, textStyle: .headline)" in ROW
     and "titleRow.transform = CGAffineTransform(translationX: 0, y: -1)" in ROW,
     "conversation title must use the shared Apple nickname optical rhythm",
 )
@@ -56,7 +58,7 @@ require(
     and NAV.count("UIBlurEffect(") == 3
     and NAV.count("UIGlassEffect(") == 1
     and "struct NativeComposerFrostedMaterial" in NAV
-    and ".systemMaterialDark" in NAV
+    and ".systemUltraThinMaterialDark" in NAV
     and "NativeMediaGlassSurface(shape: shape, interactive: interactive)" in NAV,
     "custom glass must be removed while native masks, composer frost and media glass remain",
 )
@@ -65,7 +67,9 @@ require(
     and "private struct ChatHeaderGlassGroup" in CHAT
     and "AnyShape(capsule)" in CHAT
     and "interactive: false" in CHAT
-    and "ChatFrostedEdgeMask(edge: .top, base: chatTopMaskBase)" in CHAT
+    and "NativeTopGlassMask(active: true" in CHAT
+    and "base: chatTopMaskBase" in CHAT
+    and "ChatFrostedEdgeMask" not in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" in CHAT
     and "ChatFrostedEdgeMask(edge: .bottom, base: chatBottomMaskBase)" not in CHAT
     and "NativeMediaGlassSurface(" in CHAT
