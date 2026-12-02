@@ -7851,7 +7851,11 @@ struct ChatDetailView: View {
                     direction: "older",
                     limit: chatRoamSegmentSize
                 )
-                page = (roam.chat, roam.messages, roam.hasMore)
+                page = (
+                    chat: roam.chat,
+                    messages: roam.messages,
+                    hasMore: roam.hasMore
+                )
             }
             var olderIds = Set<String>()
             var older: [Message] = []
@@ -7918,7 +7922,11 @@ struct ChatDetailView: View {
                 direction: "newer",
                 limit: chatRoamSegmentSize
             )
-            let page = (roam.chat, roam.messages, roam.hasMore)
+            let page = (
+                chat: roam.chat,
+                messages: roam.messages,
+                hasMore: roam.hasMore
+            )
             let newer = visibleMessages(page.messages)
             let more = page.hasMore
             hasNewer = more
