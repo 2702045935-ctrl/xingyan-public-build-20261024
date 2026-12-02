@@ -69,6 +69,10 @@ final class StickerImageCache {
     static let shared = StickerImageCache()
     private var store: [String: UIImage] = [:]
     private var animatedStore: [String: UIImage] = [:]
+    private var storeBytes = 0
+    private var animatedBytes = 0
+    private let storeLimit = 32 * 1024 * 1024
+    private let animatedLimit = 24 * 1024 * 1024
 
     static func decode(_ data: Data, animated: Bool) -> UIImage? {
         guard animated,
@@ -128,12 +132,40 @@ final class StickerImageCache {
     func getAnimated(_ key: String) -> UIImage? { animatedStore[key] }
 
     func put(_ key: String, _ image: UIImage, animated: Bool = false) {
-        if store.count > 600 { store.removeAll() }
-        if animatedStore.count > 36 { animatedStore.removeAll() }
-        store[key] = image
-        if animated {
-            animatedStore[key] = image
+        if let old = store.removeValue(forKey: key) {
+            storeBytes -= Self.cost(old)
         }
+        store[key] = image
+        storeBytes += Self.cost(image)
+        while storeBytes > storeLimit, store.count > 8 {
+            let first = store.keys.first!
+            if let old = store.removeValue(forKey: first) {
+                storeBytes -= Self.cost(old)
+            }
+        }
+        if animated {
+            if let old = animatedStore.removeValue(forKey: key) {
+                animatedBytes -= Self.cost(old)
+            }
+            animatedStore[key] = image
+            animatedBytes += Self.cost(image)
+            while animatedBytes > animatedLimit, animatedStore.count > 4 {
+                let first = animatedStore.keys.first!
+                if let old = animatedStore.removeValue(forKey: first) {
+                    animatedBytes -= Self.cost(old)
+                }
+            }
+        }
+    }
+
+    private static func cost(_ image: UIImage) -> Int {
+        if let frames = image.images, !frames.isEmpty {
+            return frames.reduce(0) { $0 + cost($1) }
+        }
+        guard let cg = image.cgImage else {
+            return max(1, Int(image.size.width * image.size.height * 16))
+        }
+        return max(1, cg.bytesPerRow * cg.height)
     }
 }
 
