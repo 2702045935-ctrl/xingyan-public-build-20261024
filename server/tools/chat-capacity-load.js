@@ -548,9 +548,17 @@ async function createMoment(base, author, index) {
       images: []
     })
   });
-  const payload = await response.json();
+  const raw = await response.text();
+  let payload;
+  try {
+    payload = raw ? JSON.parse(raw) : {};
+  } catch (_) {
+    throw new Error(
+      `moment create returned invalid JSON HTTP ${response.status}: ${raw.slice(0, 200)}`
+    );
+  }
   if (!response.ok) {
-    throw new Error(`moment create failed HTTP ${response.status}: ${JSON.stringify(payload)}`);
+    throw new Error(`moment create failed HTTP ${response.status}: ${raw.slice(0, 500)}`);
   }
   return String(payload?.data?.moment?.id || '');
 }
@@ -662,7 +670,20 @@ async function runWorker() {
     await openConnections(bases, users, count, connections, batch, hosts, sources);
     process.send({ type: 'ready', count, pid: process.pid });
     process.on('message', async (message) => {
-      if (!message || message.type !== 'expect') return;
+      if (!message) return;
+      if (message.type === 'probe') {
+        const alive = connections.filter(
+          (connection) => connection.ready && !connection.closed
+        ).length;
+        process.send({
+          type: 'alive',
+          probeId: message.probeId,
+          alive,
+          closed: connections.length - alive
+        });
+        return;
+      }
+      if (message.type !== 'expect') return;
       process.send({ type: 'expecting', clientId: message.clientId });
       const waiter = await waitForDelivery(
         message.clientId,
@@ -712,7 +733,51 @@ function waitForChildMessage(record, predicate, timeoutMs, pending) {
   });
 }
 
-async function runDistributed(base, users, child, workerCount, rounds) {
+async function runDistributedBroadcast(base, users, workers, pending,
+                                        clientId, timeoutMs = 35000,
+                                        p99BudgetMs = 5000) {
+  const expecting = workers.map((record) =>
+    waitForChildMessage(
+      record,
+      (message) => message.type === 'expecting' && message.clientId === clientId,
+      10000,
+      pending
+    )
+  );
+  workers.forEach(({ worker }) => worker.send({
+    type: 'expect',
+    clientId,
+    timeoutMs: 30000
+  }));
+  await Promise.all(expecting);
+  await sendMessage(base, users[0], clientId);
+  const delivered = await Promise.all(workers.map((record) =>
+    waitForChildMessage(
+      record,
+      (message) => message.type === 'delivered' && message.clientId === clientId,
+      timeoutMs,
+      pending
+    )
+  ));
+  const connected = workers.reduce((sum, record) => sum + record.count, 0);
+  const totalDelivered = delivered.reduce(
+    (sum, row) => sum + Number(row.delivered || 0),
+    0
+  );
+  const p99 = Math.max(...delivered.map((row) => Number(row.p99Ms) || timeoutMs));
+  return {
+    clientId,
+    expected: connected,
+    delivered: totalDelivered,
+    deliveryRate: connected ? Number((totalDelivered / connected).toFixed(6)) : 0,
+    p99Ms: p99,
+    pass: totalDelivered === connected && p99 <= p99BudgetMs
+  };
+}
+
+async function runDistributed(base, users, child, workerCount, rounds,
+                              holdMs = 0, holdSampleMs = 60000,
+                              holdBroadcastMs = 0, p99BudgetMs = 5000) {
   const totalConnections = users.length;
   const perWorker = Math.ceil(totalConnections / workerCount);
   const workers = [];
@@ -761,46 +826,86 @@ async function runDistributed(base, users, child, workerCount, rounds) {
       workers.push(record);
     }
     const ready = await Promise.all(workers.map((record) =>
-      waitForChildMessage(record, (message) => message.type === 'ready', 180000, pending)
+      waitForChildMessage(record, (message) => message.type === 'ready', 600000, pending)
     ));
     const connected = ready.reduce((sum, row) => sum + Number(row.count || 0), 0);
     const memoryBefore = processMemoryMb(child.pid);
+    let soak = null;
+    if (holdMs > 0) {
+      const holdStartedAt = Date.now();
+      let minActive = connected;
+      let maxClosed = 0;
+      let maxMemoryMb = memoryBefore;
+      let sampleIndex = 0;
+      let lastBroadcastAt = Date.now();
+      const soakBroadcasts = [];
+      const samples = [];
+      while (Date.now() - holdStartedAt < holdMs) {
+        const remaining = holdMs - (Date.now() - holdStartedAt);
+        await new Promise((resolve) =>
+          setTimeout(resolve, Math.min(holdSampleMs, remaining))
+        );
+        sampleIndex += 1;
+        const probeId = `soak-${Date.now()}-${sampleIndex}`;
+        const probeWaiters = workers.map((record) =>
+          waitForChildMessage(
+            record,
+            (message) => message.type === 'alive' && message.probeId === probeId,
+            10000,
+            pending
+          )
+        );
+        workers.forEach(({ worker }) => worker.send({ type: 'probe', probeId }));
+        const probes = await Promise.all(probeWaiters);
+        const alive = probes.reduce((sum, row) => sum + Number(row.alive || 0), 0);
+        const closed = probes.reduce((sum, row) => sum + Number(row.closed || 0), 0);
+        const memoryMb = processMemoryMb(child.pid);
+        if (holdBroadcastMs > 0
+            && Date.now() - lastBroadcastAt >= holdBroadcastMs) {
+          const clientId = `capacity-soak-${Date.now()}-${sampleIndex}-${crypto.randomBytes(3).toString('hex')}`;
+          const broadcast = await runDistributedBroadcast(
+            base,
+            users,
+            workers,
+            pending,
+            clientId,
+            35000,
+            p99BudgetMs
+          );
+          soakBroadcasts.push(broadcast);
+          lastBroadcastAt = Date.now();
+          console.log(`SOAK_BROADCAST ${JSON.stringify(broadcast)}`);
+        }
+        minActive = Math.min(minActive, alive);
+        maxClosed = Math.max(maxClosed, closed);
+        if (memoryMb != null) maxMemoryMb = Math.max(maxMemoryMb || 0, memoryMb);
+        const sample = {
+          atMs: Date.now() - holdStartedAt,
+          alive,
+          closed,
+          memoryMb
+        };
+        samples.push(sample);
+        console.log(`SOAK ${JSON.stringify(sample)}`);
+      }
+      soak = {
+        durationMs: Date.now() - holdStartedAt,
+        connections: connected,
+        minActive,
+        maxClosed,
+        memoryBeforeMb: memoryBefore,
+        maxMemoryMb,
+        broadcastCount: soakBroadcasts.length,
+        broadcasts: soakBroadcasts,
+        samples
+      };
+    }
     const results = [];
     for (let round = 0; round < rounds; round += 1) {
       const clientId = `capacity-distributed-${Date.now()}-${round}-${crypto.randomBytes(3).toString('hex')}`;
-      const expecting = workers.map((record) =>
-        waitForChildMessage(
-          record,
-          (message) => message.type === 'expecting' && message.clientId === clientId,
-          10000,
-          pending
-        )
-      );
-      workers.forEach(({ worker }) => worker.send({
-        type: 'expect',
-        clientId,
-        timeoutMs: 30000
-      }));
-      await Promise.all(expecting);
-      await sendMessage(base, users[0], clientId);
-      const delivered = await Promise.all(workers.map((record) =>
-        waitForChildMessage(
-          record,
-          (message) => message.type === 'delivered' && message.clientId === clientId,
-          35000,
-          pending
-        )
+      results.push(await runDistributedBroadcast(
+        base, users, workers, pending, clientId, 35000, p99BudgetMs
       ));
-      const totalDelivered = delivered.reduce((sum, row) => sum + Number(row.delivered || 0), 0);
-      const p99 = Math.max(...delivered.map((row) => Number(row.p99Ms) || 35000));
-      results.push({
-        clientId,
-        expected: connected,
-        delivered: totalDelivered,
-        deliveryRate: connected ? Number((totalDelivered / connected).toFixed(6)) : 0,
-        p99Ms: p99,
-        pass: totalDelivered === connected && p99 <= 5000
-      });
     }
     const result = {
       isolated: true,
@@ -809,9 +914,15 @@ async function runDistributed(base, users, child, workerCount, rounds) {
       workerCount: workers.length,
       rounds,
       storm: results,
+      soak,
       serverMemoryBeforeMb: memoryBefore,
       serverMemoryAfterMb: processMemoryMb(child.pid),
       pass: results.every((row) => row.pass)
+        && (!soak || (
+          soak.minActive === connected
+          && soak.maxClosed === 0
+          && soak.broadcasts.every((row) => row.pass)
+        ))
     };
     console.log(JSON.stringify(result, null, 2));
     if (!result.pass) process.exitCode = 2;
@@ -858,6 +969,7 @@ async function main() {
   process.env.CAPACITY_LOAD_PRODUCTION_LIMITS = productionLimits ? '1' : '0';
   const holdMs = Math.max(0, Number(arg('hold-ms', '0')));
   const holdSampleMs = Math.max(1000, Number(arg('hold-sample-ms', '30000')));
+  const holdBroadcastMs = Math.max(0, Number(arg('hold-broadcast-ms', '0')));
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'xingyan-capacity-load-'));
   const serverBasePort = serverCount > 1
     ? await freePortBlock(serverCount)
@@ -1028,7 +1140,11 @@ async function main() {
         users,
         child,
         workerCount,
-        Math.max(1, Number(arg('rounds', '3')))
+        Math.max(1, Number(arg('rounds', '3'))),
+        holdMs,
+        holdSampleMs,
+        holdBroadcastMs,
+        p99BudgetMs
       );
       return;
     }

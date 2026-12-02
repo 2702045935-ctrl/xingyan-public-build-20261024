@@ -19,10 +19,7 @@ async def list_elements(udid: str, press: str, show_frame: bool) -> None:
             caption = element.caption or ""
             frame = ""
             if show_frame:
-                value = await service.element_attribute(
-                    element.platform_identifier, "Frame"
-                )
-                frame = f"\t{value}"
+                frame = f"\t{element.rect}"
             print(f"{index}\t{caption}{frame}\t{element.platform_identifier}", flush=True)
             if press and press in caption:
                 await service.perform_press(element.platform_identifier)
