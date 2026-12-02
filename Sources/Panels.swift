@@ -247,10 +247,11 @@ final class StickerDiskCache {
 
 struct AnimatedStickerView: UIViewRepresentable {
     let image: UIImage
+    var contentMode: UIView.ContentMode = .scaleAspectFit
 
     func makeUIView(context: Context) -> UIImageView {
         let view = UIImageView()
-        view.contentMode = .scaleAspectFit
+        view.contentMode = contentMode
         view.clipsToBounds = true
         view.backgroundColor = .clear
         apply(image, to: view)
@@ -258,6 +259,7 @@ struct AnimatedStickerView: UIViewRepresentable {
     }
 
     func updateUIView(_ view: UIImageView, context: Context) {
+        view.contentMode = contentMode
         apply(image, to: view)
     }
 
@@ -287,6 +289,7 @@ struct AnimatedStickerView: UIViewRepresentable {
 
 struct StickerThumb: View {
     let url: String
+    var fillsFrame = false
     @State private var image: UIImage?
     @State private var failed = false
 
@@ -298,10 +301,22 @@ struct StickerThumb: View {
         Group {
             if let image = image {
                 if isAnimated {
-                    AnimatedStickerView(image: image)
+                    AnimatedStickerView(
+                        image: image,
+                        contentMode: fillsFrame ? .scaleAspectFill : .scaleAspectFit
+                    )
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
-                    Image(uiImage: image).resizable().scaledToFit()
+                    if fillsFrame {
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFill()
+                            .clipped()
+                    } else {
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFit()
+                    }
                 }
             } else {
                 if failed {
@@ -737,7 +752,7 @@ struct EmojiPanel: View {
                 Button { tapSticker(list[i]) } label: {
                     Group {
                         if isImageSticker(list[i]) {
-                            StickerThumb(url: list[i])
+                            StickerThumb(url: list[i], fillsFrame: true)
                         } else {
                             Text(list[i]).font(pf(L.v(23, 6.6, 28)))
                         }
@@ -759,7 +774,7 @@ struct EmojiPanel: View {
         LazyVGrid(columns: stickerCols, spacing: 8) {
             ForEach(EmojiSet.ours.indices, id: \.self) { i in
                 Button { onSendSticker?(EmojiSet.url(i)) } label: {
-                    StickerThumb(url: EmojiSet.url(i))
+                    StickerThumb(url: EmojiSet.url(i), fillsFrame: true)
                         .frame(width: stickerCellSide - 12,
                                height: stickerCellSide - 12)
                         .padding(6)
@@ -820,7 +835,7 @@ struct EmojiPanel: View {
             tabChrome(selected: tab == i) {
                 Group {
                     if pack.isImage && isImageSticker(pack.icon) {
-                        StickerThumb(url: pack.icon)
+                        StickerThumb(url: pack.icon, fillsFrame: true)
                     } else {
                         Text(pack.icon).font(pf(L.v(19, 5.4, 22)))
                     }
@@ -838,7 +853,7 @@ struct EmojiPanel: View {
             tabChrome(selected: tab == i) {
                 Group {
                     if isImageSticker(sticker) {
-                        StickerThumb(url: sticker)
+                    StickerThumb(url: sticker, fillsFrame: true)
                     } else {
                         Text(sticker).font(pf(L.v(21, 5.8, 23)))
                     }
@@ -853,7 +868,8 @@ struct EmojiPanel: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6) {
                 if pack.isImage && isImageSticker(pack.icon) {
-                    StickerThumb(url: pack.icon).frame(width: 18, height: 18)
+                    StickerThumb(url: pack.icon, fillsFrame: true)
+                        .frame(width: 18, height: 18)
                 } else {
                     Text(pack.icon).font(pf(13))
                 }

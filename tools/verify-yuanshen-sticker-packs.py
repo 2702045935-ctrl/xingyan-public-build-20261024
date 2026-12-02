@@ -152,7 +152,8 @@ for pack in new_packs:
         )
 require(
     'url.lowercased().hasSuffix(".gif")' in PANELS
-    and "AnimatedStickerView(image: image)" in PANELS
+    and "AnimatedStickerView(\n                        image: image," in PANELS
+    and "StickerThumb(url: list[i], fillsFrame: true)" in PANELS
     and "private static func squareGifFrame(_ image: CGImage) -> UIImage" in PANELS
     and "let side: CGFloat = 128" in PANELS
     and "format.opaque = false" in PANELS,
@@ -180,7 +181,8 @@ require(
     and "LazyVGrid(columns: stickerCols, spacing: 8)" in PANELS
     and "frame(width: stickerCellSide - 12" in PANELS
     and "frame(height: stickerCellHeight)" in PANELS
-    and "AnimatedStickerView(image: image)\n                        .frame(maxWidth: .infinity, maxHeight: .infinity)" in PANELS,
+    and "contentMode: fillsFrame ? .scaleAspectFill : .scaleAspectFit" in PANELS
+    and "StickerThumb(url: list[i], fillsFrame: true)" in PANELS,
     "image and GIF stickers must use five equal square slots independent from emoji glyphs",
 )
 require(

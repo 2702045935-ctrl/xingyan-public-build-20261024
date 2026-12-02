@@ -18,5 +18,9 @@ require("ScrollViewReader { tabProxy in" in PANELS
         and "tabProxy.scrollTo(value, anchor: .center)" in PANELS
         and ".id(singleTabIndex)" in PANELS,
         "the category strip must follow the selected page and scroll horizontally")
+require("StickerThumb(url: pack.icon, fillsFrame: true)" in PANELS
+        and "StickerThumb(url: sticker, fillsFrame: true)" in PANELS
+        and "contentMode: fillsFrame ? .scaleAspectFill : .scaleAspectFit" in PANELS,
+        "category thumbnails and GIFs must fill one identical square slot")
 
 print("emoji-category-swipe: passed")

@@ -19,7 +19,7 @@ private func isImageSticker(_ value: String) -> Bool {
 @ViewBuilder
 private func stickerAsset(_ value: String) -> some View {
     if isImageSticker(value) {
-        StickerThumb(url: value)
+        StickerThumb(url: value, fillsFrame: true)
     } else {
         Text(value)
             .font(.system(size: 30))
