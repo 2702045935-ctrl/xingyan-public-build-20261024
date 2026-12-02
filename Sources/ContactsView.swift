@@ -815,7 +815,7 @@ private var funcs: [(String, String, Color, String)] {
                     }
                 }
                 Text(item.0)
-                    .font(pfStyled(size: 12, weight: .medium))
+                    .font(pfStyled(size: 12, weight: .regular))
                     .foregroundColor(contactsLabel)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -1353,7 +1353,7 @@ struct ContactCardView: View {
                             Text(Tr("星言号"))
                                 .font(pf(11.5))
                             Text(u.username ?? "-")
-                                .font(pfStyled(size: 11.5, weight: .medium,
+                                .font(pfStyled(size: 11.5, weight: .regular,
                                                design: .monospaced))
                                 .tracking(0.40)
                         }
@@ -1684,7 +1684,7 @@ struct ContactCardView: View {
             HStack(spacing: 11) {
                 PanelIcon(symbol: symbol, colors: colors)
                 Text(act.title)
-                    .font(pf(16, .medium))
+                    .font(pf(16, .regular))
                     .foregroundColor(pending ? C.subLabel : C.label)
                 Spacer(minLength: 0)
                 if !pending { Chevron(size: 9, line: 1.6) }

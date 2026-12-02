@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 func ctIdxWeight() -> Font.Weight {
-    UIConfig.num("ctIdxBold", 1) > 0 ? .heavy : .regular
+    UIConfig.num("ctIdxBold", 1) > 0 ? .semibold : .regular
 }
 
 struct ContactIndexBar: View {
@@ -290,7 +290,9 @@ private final class NativeContactIndexControl: UIControl {
     }
 
     private func applyLabelStyle() {
-        let activeWeight = UIConfig.num("ctIdxBold", 1) > 0 ? UIFont.Weight.bold : .medium
+        let activeWeight = UIConfig.num("ctIdxBold", 1) > 0
+            ? UIFont.Weight.semibold
+            : .regular
         for (index, letter) in letters.enumerated() where index < labels.count {
             let label = labels[index]
             let isActive = letter == activeLetter
@@ -298,7 +300,7 @@ private final class NativeContactIndexControl: UIControl {
             label.isHidden = false
             label.text = letter
             label.font = .systemFont(ofSize: fontSize,
-                                     weight: isActive ? activeWeight : .medium)
+                                     weight: isActive ? activeWeight : .regular)
             label.textColor = isActive
                 ? activeInk
                 : indexInk.withAlphaComponent(isAvailable ? 1 : 0.22)

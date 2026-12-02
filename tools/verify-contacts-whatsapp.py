@@ -142,6 +142,14 @@ require(
     "the native index rail must retain the restrained hierarchy and adjustable accessibility",
 )
 require(
+    "UIConfig.num(\"ctIdxBold\", 1) > 0 ? .semibold : .regular" in INDEX
+    and "? UIFont.Weight.semibold" in INDEX
+    and "weight: isActive ? activeWeight : .regular" in INDEX
+    and ".font(pfStyled(size: 12, weight: .regular))" in VIEW
+    and ".font(pf(16, .regular))" in VIEW,
+    "contacts typography must keep names and actions regular with semibold index headers",
+)
+require(
     "guard activeLetter != letter else { return }" in INDEX
     and INDEX.find("guard activeLetter != letter else { return }") < INDEX.find("onPick(letter)"),
     "index dragging must scroll only when the target letter actually changes",
