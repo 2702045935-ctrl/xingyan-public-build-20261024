@@ -9152,6 +9152,14 @@ struct MessageRow: View {
     private func messageLinkCard(_ url: URL) -> some View {
         let host = (url.host ?? url.absoluteString)
             .replacingOccurrences(of: "www.", with: "")
+        let pageTitle: String = {
+            let raw = (url.lastPathComponent.removingPercentEncoding ?? "")
+                .replacingOccurrences(of: "-", with: " ")
+                .replacingOccurrences(of: "_", with: " ")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if raw.isEmpty { return host }
+            return raw.count > 46 ? String(raw.prefix(46)) + "…" : raw
+        }()
         let detail: String = {
             var value = url.path
             if let query = url.query, !query.isEmpty {
@@ -9161,63 +9169,89 @@ struct MessageRow: View {
             return value.isEmpty ? Tr("打开网页") : value.removingPercentEncoding ?? value
         }()
 
-        return HStack(alignment: .center, spacing: 11) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .center, spacing: 11) {
+                linkSiteMark(host: host)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(pageTitle)
+                        .font(pf(15, .semibold))
+                        .foregroundStyle(bubblePrimaryInk)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                    Text(host)
+                        .font(pf(11.5, .medium))
+                        .foregroundStyle(bubbleLinkInk.opacity(mine ? 0.86 : 0.94))
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 5)
+
+                Image(systemName: "arrow.up.right")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(bubbleLinkInk)
+                    .frame(width: 28, height: 28)
+                    .background(
                         mine
-                            ? Color.white.opacity(0.15)
-                            : Color.dyn(0xEEF3F6, 0x262B2E)
-                    )
-                Image(systemName: "safari.fill")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(
-                        mine
-                            ? Color.white.opacity(0.94)
-                            : Color.dyn(0x1676C8, 0x65C8FF)
-                    )
-            }
-            .frame(width: 40, height: 40)
-            .overlay {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .stroke(
-                        mine
-                            ? Color.white.opacity(0.12)
-                            : Color.primary.opacity(0.06),
-                        lineWidth: 0.6
+                            ? Color.white.opacity(0.13)
+                            : Color.dyn(0xEDF4FA, 0x20262A),
+                        in: Circle()
                     )
             }
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text(host)
-                    .font(pf(14.5, .semibold))
-                    .foregroundStyle(bubblePrimaryInk)
-                    .lineLimit(1)
+            Rectangle()
+                .fill(bubbleSecondaryInk.opacity(0.12))
+                .frame(height: 0.5)
+
+            HStack(spacing: 5) {
+                Image(systemName: "globe")
+                    .font(.system(size: 10.5, weight: .medium))
                 Text(detail)
-                    .font(pf(12))
+                    .font(pf(10.5))
                     .foregroundStyle(bubbleSecondaryInk)
                     .lineLimit(1)
+                Spacer(minLength: 5)
                 Text(Tr("网页链接"))
-                    .font(pf(10.5, .medium))
-                    .foregroundStyle(bubbleLinkInk.opacity(mine ? 0.82 : 0.92))
+                    .font(pf(10.5, .semibold))
+                    .foregroundStyle(bubbleLinkInk.opacity(mine ? 0.84 : 0.94))
             }
-
-            Spacer(minLength: 6)
-
-            Image(systemName: "arrow.up.right")
-                .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(bubbleLinkInk)
-                .frame(width: 27, height: 27)
-                .background(
-                    (mine ? Color.white.opacity(0.12) : C.fieldBg),
-                    in: Circle()
-                )
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 11)
-        .frame(maxWidth: min(286, maxBubbleWidth), alignment: .leading)
+        .padding(.horizontal, 13)
+        .padding(.vertical, 12)
+        .frame(maxWidth: min(304, maxBubbleWidth), alignment: .leading)
         .background(BubbleFill(mine: mine, tail: showTail, glass: false))
         .contentShape(Rectangle())
+    }
+
+    private func linkSiteMark(host: String) -> some View {
+        let seed = host.unicodeScalars.reduce(0) { $0 &+ Int($1.value) }
+        let palettes: [[Color]] = [
+            [Color(hex: 0x2C8CFF), Color(hex: 0x4F5DFF)],
+            [Color(hex: 0x20A67A), Color(hex: 0x0E7D77)],
+            [Color(hex: 0xF08A3E), Color(hex: 0xD54D46)],
+            [Color(hex: 0x8A63D2), Color(hex: 0x4F62C8)]
+        ]
+        let colors = palettes[abs(seed) % palettes.count]
+        let initial = host.first.map(String.init)?.uppercased() ?? "W"
+        return ZStack {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: colors,
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+            Text(initial)
+                .font(.system(size: 18, weight: .bold, design: .rounded))
+                .foregroundStyle(.white)
+        }
+        .frame(width: 44, height: 44)
+        .overlay {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .stroke(Color.white.opacity(0.20), lineWidth: 0.7)
+        }
+        .shadow(color: colors[0].opacity(0.18), radius: 5, y: 2)
     }
 
     private func quotedTextBubble(_ q: QuoteRef, raw: String) -> some View {
