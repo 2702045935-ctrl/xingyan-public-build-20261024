@@ -114,22 +114,31 @@ final class StickerCatalog: ObservableObject {
         status = .connecting
         defer { loading = false }
 
-        guard let url = API.shared.assetURL("emoji/packs-v2.json"),
-              let data = try? await API.shared.assetData(url),
-              let payload = try? JSONDecoder().decode(
-                  StickerCatalogPayload.self,
-                  from: data
-              ),
-              payload.isComplete,
-              let remoteVersion = payload.version,
-              remoteVersion >= max(Self.minimumCatalogVersion,
-                                   catalogVersion) else {
+        guard let url = API.shared.assetURL("emoji/packs-v2.json") else {
             status = .offline
             return
         }
-        replace(with: payload)
-        loaded = true
-        status = .online
+        do {
+            let data = try await API.shared.assetData(url)
+            guard let payload = try? JSONDecoder().decode(
+                StickerCatalogPayload.self,
+                from: data
+            ),
+            payload.isComplete,
+            let remoteVersion = payload.version,
+            remoteVersion >= max(Self.minimumCatalogVersion,
+                                 catalogVersion) else {
+                // The resource host is reachable, but this response is not the
+                // complete versioned catalog. Keep the bundled snapshot intact.
+                status = .online
+                return
+            }
+            replace(with: payload)
+            loaded = true
+            status = .online
+        } catch {
+            status = .offline
+        }
     }
 
     private func replace(with payload: StickerCatalogPayload) {
