@@ -232,7 +232,29 @@ function paymentPriority(pathname) {
   return 10;
 }
 
+const PAYMENT_QUEUE_PREFIXES = Object.freeze([
+  '/api/payment',
+  '/api/pay',
+  '/api/transfer',
+  '/api/transfers',
+  '/api/redpacket',
+  '/api/redpackets',
+  '/api/wallet',
+  '/api/ledger'
+]);
+
+function paymentQueueApplies(method, pathname) {
+  if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(String(method).toUpperCase())) {
+    return false;
+  }
+  const path = String(pathname || '');
+  return PAYMENT_QUEUE_PREFIXES.some((prefix) =>
+    path === prefix || path.startsWith(prefix + '/'));
+}
+
 module.exports = {
   PaymentPeakQueue,
-  paymentPriority
+  paymentPriority,
+  paymentQueueApplies,
+  PAYMENT_QUEUE_PREFIXES
 };

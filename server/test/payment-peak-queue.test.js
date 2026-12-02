@@ -3,7 +3,8 @@
 const assert = require('assert');
 const {
   PaymentPeakQueue,
-  paymentPriority
+  paymentPriority,
+  paymentQueueApplies
 } = require('../lib/payment-peak-queue');
 
 async function main() {
@@ -58,6 +59,36 @@ async function main() {
   assert.strictEqual(paymentPriority('/api/transfers/t1/claim'), 100);
   assert.strictEqual(paymentPriority('/api/wallet/withdraw'), 50);
   assert.strictEqual(paymentPriority('/api/mall/order'), 10);
+  assert.strictEqual(paymentQueueApplies('POST', '/api/transfers/t1/claim'), true);
+  assert.strictEqual(paymentQueueApplies('GET', '/api/wallet'), false);
+  assert.strictEqual(paymentQueueApplies('POST', '/api/chats/c1/messages'), false);
+  assert.strictEqual(paymentQueueApplies('POST', '/api/moments'), false);
+
+  const burstQueue = new PaymentPeakQueue({
+    maxInFlight: 128,
+    maxWaiters: 7000,
+    maxWaitMs: 5000,
+    globalRate: 200000,
+    globalBurst: 200000,
+    userRate: 100000,
+    userBurst: 100000
+  });
+  let rejected = 0;
+  await Promise.all(Array.from({ length: 5000 }, async (_, index) => {
+    const lease = await burstQueue.acquire('burst-' + index, {
+      priority: index % 101 === 0 ? 100 : 10,
+      maxWaitMs: 5000
+    });
+    if (!lease.allowed) {
+      rejected += 1;
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1));
+    lease.release();
+  }));
+  assert.strictEqual(rejected, 0, '5000-way payment burst must drain without loss');
+  assert.strictEqual(burstQueue.snapshot().active, 0);
+  assert.strictEqual(burstQueue.snapshot().queued, 0);
   console.log('payment-peak-queue: passed');
 }
 

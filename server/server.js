@@ -73,7 +73,8 @@ const { CallSessionDirectory } = require('./lib/call-session-directory');
 const { RuntimePressureGate } = require('./lib/runtime-pressure');
 const {
   PaymentPeakQueue,
-  paymentPriority
+  paymentPriority,
+  paymentQueueApplies
 } = require('./lib/payment-peak-queue');
 const {
   MallInventoryDatabase,
@@ -90,25 +91,6 @@ if (!process.env.CAPACITY_LOAD_SECRET) {
 }
 const runtimePressure = new RuntimePressureGate();
 const paymentPeakQueue = new PaymentPeakQueue();
-const PAYMENT_QUEUE_PREFIXES = [
-  '/api/payment',
-  '/api/pay',
-  '/api/transfer',
-  '/api/transfers',
-  '/api/redpacket',
-  '/api/redpackets',
-  '/api/wallet',
-  '/api/ledger'
-];
-
-function paymentQueueApplies(method, pathname) {
-  if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(String(method).toUpperCase())) {
-    return false;
-  }
-  const path = String(pathname || '');
-  return PAYMENT_QUEUE_PREFIXES.some((prefix) =>
-    path === prefix || path.startsWith(prefix + '/'));
-}
 let forcedGc = null;
 function compactLargeChatMemory() {
   try {
@@ -17401,6 +17383,7 @@ async function handleApi(req, res, pathname, query) {
       ringingCalls,
       directoryCalls: shardCallDirectory.size,
       resourceCircuit: runtimePressure.snapshot(),
+      paymentQueue: paymentPeakQueue.snapshot(),
       push: {
         ready: pushReady(),
         apns: apnsSnapshot(),
@@ -31199,7 +31182,8 @@ async function handleOps(req, res, parts, query) {
         heapMB: Math.round(mem.heapUsed / 1024 / 1024),
         node: process.version,
         dataDir: DATA_DIR,
-        resourceCircuit: runtimePressure.snapshot()
+        resourceCircuit: runtimePressure.snapshot(),
+        paymentQueue: paymentPeakQueue.snapshot()
       },
       alerts: opsStore.violations.filter((v) => !v.handled).slice(0, 8).map((v) => ({
         at: v.at, who: v.nickname || v.username, word: v.word, content: v.content
