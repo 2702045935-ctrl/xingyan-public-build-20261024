@@ -77,6 +77,13 @@ const {
 } = require('./lib/mall-inventory-db');
 
 const ROOT = __dirname;
+const LISTEN_BACKLOG = Math.max(
+  128,
+  Number(process.env.LISTEN_BACKLOG) || 4096
+);
+if (!process.env.CAPACITY_LOAD_SECRET) {
+  process.env.CAPACITY_LOAD_SECRET = crypto.randomBytes(32).toString('hex');
+}
 const runtimePressure = new RuntimePressureGate();
 let forcedGc = null;
 function compactLargeChatMemory() {
@@ -1792,6 +1799,7 @@ function getRelationshipStateStore() {
 function migrateRelationshipStateOnce() {
   const store = getRelationshipStateStore();
   if (store.migrated()) return false;
+  const acceptedFriendships = [];
   db.friendships.forEach((friendship) => {
     if (!friendship || !friendship.fromId || !friendship.toId) return;
     if (friendship.status === 'accepted' || friendship.status === 'pending') {
@@ -1803,10 +1811,14 @@ function migrateRelationshipStateOnce() {
           friendship.note || ''
         );
       } else {
-        store.seedFriendship(friendship.fromId, friendship.toId, false);
+        acceptedFriendships.push({
+          fromId: friendship.fromId,
+          toId: friendship.toId
+        });
       }
     }
   });
+  store.seedFriendships(acceptedFriendships);
   const byOwner = readFriendMeta().byOwner || {};
   Object.keys(byOwner).forEach((ownerId) => {
     const rows = byOwner[ownerId] || {};
@@ -3710,6 +3722,27 @@ function appendMoment(moment) {
     momentReplicationState.set(String(moment.id), JSON.stringify(moment));
   }
   flushMomentReplication().catch(() => {});
+  return persisted;
+}
+
+function appendMomentsBatch(moments, deferReplication = false) {
+  if (!Array.isArray(moments) || !moments.length) return Promise.resolve();
+  const lines = moments.map((moment) =>
+    JSON.stringify({ op: 'publish', moment }) + '\n'
+  );
+  momentAppendBuffer.push(...lines);
+  const persisted = new Promise((resolve, reject) => {
+    momentAppendWaiters.push({ resolve, reject });
+  });
+  scheduleMomentAppendFlush();
+  db.moments = moments.slice().reverse().concat(db.moments);
+  queueMomentReplicationRecords(moments.map((moment) => ({ moment })));
+  if (momentReplicationState != null) {
+    moments.forEach((moment) => {
+      momentReplicationState.set(String(moment.id), JSON.stringify(moment));
+    });
+  }
+  if (!deferReplication) flushMomentReplication().catch(() => {});
   return persisted;
 }
 
@@ -7777,14 +7810,19 @@ function friendshipBetween(a, b) {
 
 function friendIds(userId) {
   refreshFriendshipsFromDisk(false);
-  const peers = new Set(friendshipRowsForUser(userId)
+  const store = getRelationshipStateStore();
+  const peers = new Set(store.listFriendPeers(userId));
+  friendshipRowsForUser(userId)
     .map((f) => (f.fromId === userId ? f.toId : f.fromId))
-    .filter(Boolean));
-  getRelationshipStateStore().listFriendPeers(userId).forEach((peerId) => {
-    peers.add(peerId);
-  });
-  return Array.from(peers).filter((peerId) =>
-    getRelationshipStateStore().get(userId, peerId).friendState === 'friend');
+    .filter(Boolean)
+    .forEach((peerId) => {
+      if (peers.has(peerId)) return;
+      const state = store.get(userId, peerId).friendState;
+      if (state === 'friend' || state === 'none') {
+        peers.add(peerId);
+      }
+    });
+  return Array.from(peers);
 }
 
 let remoteFriendshipCacheLoaded = false;
@@ -26034,6 +26072,72 @@ async function handleApi(req, res, pathname, query) {
     return;
   }
 
+  if (parts[0] === 'capacity' && parts[1] === 'moments' && method === 'POST') {
+    const bulkSecret = String(req.headers['x-capacity-load-secret'] || '');
+    if (process.env.CHRIS_LOCAL_ONLY !== '1'
+        || !process.env.CAPACITY_LOAD_SECRET
+        || bulkSecret !== process.env.CAPACITY_LOAD_SECRET) {
+      return fail(res, 404, 'Not Found');
+    }
+    const body = await readBody(req);
+    const rows = Array.isArray(body.moments) ? body.moments.slice(0, 10000) : [];
+    if (!rows.length) return fail(res, 422, 'moments required');
+    const moments = [];
+    for (const row of rows) {
+      const author = findUser(str(row && row.authorId, 80));
+      if (!author) return fail(res, 422, 'invalid author');
+      const content = str(row && row.content, 1000);
+      if (!content) return fail(res, 422, 'content required');
+      moments.push({
+        id: uid('mo'),
+        authorId: author.id,
+        content,
+        images: [],
+        imageSizes: {},
+        video: '',
+        videoCover: '',
+        videoSeconds: 0,
+        videoW: 0,
+        videoH: 0,
+        location: '',
+        visibility: 'public',
+        visibleTo: [],
+        hiddenFrom: [],
+        createRequestId: str(row && row.requestId, 80),
+        createdAt: now(),
+        likes: [],
+        comments: []
+      });
+    }
+    try {
+      await appendMomentsBatch(moments, true);
+    } catch (error) {
+      return fail(res, 503, '动态批量保存失败');
+    }
+    setImmediate(() => {
+      flushMomentReplication().catch(() => {});
+      let cursor = 0;
+      const pump = () => {
+        const end = Math.min(moments.length, cursor + 1000);
+        for (; cursor < end; cursor += 1) {
+          const moment = moments[cursor];
+          broadcastMoment(moment.authorId, {
+            type: 'moment',
+            action: 'new',
+            authorId: moment.authorId,
+            moment: visibleMoment(moment, moment.authorId)
+          });
+        }
+        if (cursor < moments.length) setImmediate(pump);
+      };
+      pump();
+    });
+    return ok(res, {
+      accepted: moments.length,
+      ids: moments.map((moment) => moment.id)
+    });
+  }
+
   if (parts[0] === 'moments' && method === 'POST' && parts.length === 1) {
     if (!momentRateAllow(user.id)) {
       return fail(res, 429, '发朋友圈太频繁了（1 分钟最多 20 条）');
@@ -28600,7 +28704,7 @@ server.on('error', (err) => {
   console.error('');
 });
 
-server.listen(PORT, BIND_HOST, () => {
+server.listen(PORT, BIND_HOST, LISTEN_BACKLOG, () => {
   console.log('CHRIS Chat 已启动');
   const compactTimer = setTimeout(compactLargeChatMemory, 10);
   if (compactTimer.unref) compactTimer.unref();
@@ -28707,7 +28811,7 @@ function startHttps() {
   );
   httpsServer.on('upgrade', handleWsUpgrade);
   httpsServer.on('error', (err) => console.error('  ✗ HTTPS 没起来：' + err.message));
-  httpsServer.listen(HTTPS_PORT, BIND_HOST, () => {
+  httpsServer.listen(HTTPS_PORT, BIND_HOST, LISTEN_BACKLOG, () => {
     console.log('  通话   https://' + HOST + ':' + HTTPS_PORT + '/m.html   （手机用这个地址才能打电话）');
     if (BIND_HOST === '0.0.0.0') {
       try {

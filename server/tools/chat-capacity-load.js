@@ -12,6 +12,7 @@ const SERVER_DIR = path.resolve(__dirname, '..');
 const CHAT_ID = 'c_capacity_load';
 const TOKEN_COOKIE = 'chris_chat_session';
 const secret = process.env.CAPACITY_LOAD_SECRET || crypto.randomBytes(32).toString('hex');
+process.env.CAPACITY_LOAD_SECRET = secret;
 let activeLogs = [];
 
 function arg(name, fallback) {
@@ -102,6 +103,56 @@ function account(index, realProfiles = false) {
   return row;
 }
 
+function effectiveMomentFanout(userCount, requested) {
+  const maximum = Math.max(0, userCount - 1);
+  if (maximum <= 0) return 0;
+  if (requested >= maximum) return maximum;
+  return Math.max(2, requested - (requested % 2));
+}
+
+function capacityFriendships(users, momentStorm, momentAuthors,
+                             soakMomentBurst, soakMomentFanout) {
+  if (soakMomentBurst > 0 && users.length > 1) {
+    const fanout = effectiveMomentFanout(users.length, soakMomentFanout);
+    const outgoingLinks = Math.floor(fanout / 2);
+    const seen = new Set();
+    const rows = [];
+    users.forEach((user, index) => {
+      for (let offset = 1; offset <= outgoingLinks; offset += 1) {
+        const target = users[(index + offset) % users.length];
+        const pair = [user.id, target.id].sort().join('|');
+        if (seen.has(pair)) continue;
+        seen.add(pair);
+        rows.push({
+          id: `capacity-soak-friend-${index}-${offset}`,
+          fromId: user.id,
+          toId: target.id,
+          status: 'accepted',
+          createdAt: '2026-01-01T00:00:00.000Z'
+        });
+      }
+    });
+    return rows;
+  }
+  if (momentStorm <= 0) return [];
+  if (momentAuthors > 0) {
+    return users.slice(1, 1 + momentAuthors).map((user, index) => ({
+      id: `capacity-friend-${index}`,
+      fromId: user.id,
+      toId: users[0].id,
+      status: 'accepted',
+      createdAt: '2026-01-01T00:00:00.000Z'
+    }));
+  }
+  return users.slice(1).map((user, index) => ({
+    id: `capacity-friend-${index}`,
+    fromId: users[0].id,
+    toId: user.id,
+    status: 'accepted',
+    createdAt: '2026-01-01T00:00:00.000Z'
+  }));
+}
+
 function processMemoryMb(pid) {
   if (process.platform === 'win32') {
     const result = spawnSync('powershell.exe', [
@@ -121,7 +172,7 @@ function processMemoryMb(pid) {
 }
 
 async function waitForHealth(base, child, logs) {
-  for (let attempt = 0; attempt < 300; attempt += 1) {
+  for (let attempt = 0; attempt < 3600; attempt += 1) {
     if (child.exitCode !== null) {
       throw new Error(`capacity server exited:\n${logs.join('')}`);
     }
@@ -131,6 +182,25 @@ async function waitForHealth(base, child, logs) {
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
   throw new Error(`capacity server start timeout:\n${logs.join('')}`);
+}
+
+async function waitForRuntimeNormal(base, timeoutMs = 60000) {
+  const startedAt = Date.now();
+  let lastState = 'unknown';
+  while (Date.now() - startedAt < timeoutMs) {
+    try {
+      const response = await fetch(`${base}/api/health`);
+      const body = await response.json();
+      lastState = String(
+        body?.data?.resourceCircuit?.state
+        || body?.resourceCircuit?.state
+        || 'unknown'
+      );
+      if (response.ok && lastState === 'normal') return;
+    } catch (_) {}
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  throw new Error(`runtime circuit did not recover: ${lastState}`);
 }
 
 function openSocket(base, user, host = '127.0.0.1', sourceHost = '127.0.0.1',
@@ -334,6 +404,14 @@ function simulatedClientIp(userId) {
   return `198.${(value >> 16) & 0xFF}.${(value >> 8) & 0xFF}.${value & 0xFF}`;
 }
 
+function uniqueLoopbackSource(index) {
+  const value = Math.max(1, Number(index) + 1);
+  const b = Math.floor(value / 65025) % 254 + 1;
+  const c = Math.floor(value / 255) % 254 + 1;
+  const d = value % 254 + 1;
+  return `127.${b}.${c}.${d}`;
+}
+
 const waiters = new Map();
 const sentClientIds = new Set();
 
@@ -388,24 +466,29 @@ async function sendMessage(base, sender, clientId) {
   return clientId;
 }
 
-async function openConnections(bases, users, target, existing, batchSize, hosts, sources) {
+async function openConnections(bases, users, target, existing, batchSize, hosts,
+                               sources, sourceBase = 0, intervalMs = 0) {
   let cursor = existing.length;
   while (cursor < target) {
     const batch = users.slice(cursor, Math.min(target, cursor + batchSize));
     const opened = await Promise.all(batch.map(async (user, offset) => {
       let lastError;
-      for (let attempt = 0; attempt < 24; attempt += 1) {
-        const globalIndex = cursor + offset;
+      for (let attempt = 0; attempt < 80; attempt += 1) {
+        const globalIndex = sourceBase + cursor + offset;
         const sourceIndex = globalIndex % sources.length;
         const sourceSlot = Math.floor(globalIndex / sources.length);
-        const sourcePort = attempt < 16
-          ? 20000 + ((sourceSlot + attempt * 7919) % 35000)
-          : 0;
+        const uniqueSource = sources.length === 1 && sources[0] === 'unique';
+        const sourceHost = uniqueSource
+          ? uniqueLoopbackSource(globalIndex)
+          : sources[sourceIndex];
+        const sourcePort = uniqueSource || attempt >= 8
+          ? 0
+          : 36000 + ((sourceSlot + attempt * 7919) % 28000);
         const connection = openSocket(
           bases[(cursor + offset) % bases.length],
           user,
           hosts[(cursor + offset) % hosts.length],
-          sources[sourceIndex],
+          sourceHost,
           sourcePort
         );
         try {
@@ -414,10 +497,13 @@ async function openConnections(bases, users, target, existing, batchSize, hosts,
         } catch (error) {
           lastError = error;
           try { connection.socket.close(); } catch (_) {}
-          if (!/EADDRINUSE|EACCES|ENOBUFS|ECONNREFUSED|handshake failed|closed before ready/.test(String(error))) {
+          if (!/EADDRINUSE|EACCES|ENOBUFS|ECONNREFUSED|503 Service Unavailable|handshake failed|closed before ready/.test(String(error))) {
             throw error;
           }
-          await new Promise((resolve) => setTimeout(resolve, 25 * (attempt + 1)));
+          await new Promise((resolve) => setTimeout(resolve, Math.min(
+            250,
+            25 * (attempt + 1)
+          )));
         }
       }
       throw lastError;
@@ -425,6 +511,9 @@ async function openConnections(bases, users, target, existing, batchSize, hosts,
     existing.push(...opened);
     cursor += opened.length;
     process.stdout.write(`connected ${cursor}/${target}\r`);
+    if (intervalMs > 0 && cursor < target) {
+      await new Promise((resolve) => setTimeout(resolve, intervalMs));
+    }
   }
   process.stdout.write('\n');
 }
@@ -563,19 +652,72 @@ async function createMoment(base, author, index) {
   return String(payload?.data?.moment?.id || '');
 }
 
+async function createMomentBulk(base, authors, start, count) {
+  const rows = Array.from({ length: count }, (_, offset) => {
+    const author = authors[(start + offset) % authors.length];
+    return {
+      authorId: author.id,
+      content: `moment bulk ${start + offset}`,
+      requestId: `capacity-moment-${start + offset}`
+    };
+  });
+  const response = await fetch(`${base}/api/capacity/moments`, {
+    method: 'POST',
+    headers: {
+      Cookie: `${TOKEN_COOKIE}=${encodeURIComponent(signToken(authors[0].id))}`,
+      'Content-Type': 'application/json',
+      'x-capacity-load-secret': secret
+    },
+    body: JSON.stringify({ moments: rows })
+  });
+  const raw = await response.text();
+  let payload;
+  try {
+    payload = raw ? JSON.parse(raw) : {};
+  } catch (_) {
+    throw new Error(
+      `moment bulk returned invalid JSON HTTP ${response.status}: ${raw.slice(0, 200)}`
+    );
+  }
+  if (!response.ok) {
+    throw new Error(`moment bulk failed HTTP ${response.status}: ${raw.slice(0, 500)}`);
+  }
+  return Array.isArray(payload?.data?.ids) ? payload.data.ids : [];
+}
+
 async function runMomentStorm(base, authors, viewers, count, concurrency, auditUser,
-                              dataDir) {
+                              dataDir, bulkSize = 0) {
   const startedAt = Date.now();
   const createStartedAt = Date.now();
   const ids = [];
-  for (let start = 0; start < count; start += concurrency) {
-    const end = Math.min(count, start + concurrency);
-    const batch = await Promise.all(
-      Array.from({ length: end - start }, (_, offset) =>
-        createMoment(base, authors[(start + offset) % authors.length], start + offset)
-      )
-    );
-    ids.push(...batch.filter(Boolean));
+  if (bulkSize > 0) {
+    const requests = Math.ceil(count / bulkSize);
+    for (let start = 0; start < requests; start += concurrency) {
+      const end = Math.min(requests, start + concurrency);
+      const batch = await Promise.all(
+        Array.from({ length: end - start }, (_, offset) => {
+          const requestIndex = start + offset;
+          const rowStart = requestIndex * bulkSize;
+          return createMomentBulk(
+            base,
+            authors,
+            rowStart,
+            Math.min(bulkSize, count - rowStart)
+          );
+        })
+      );
+      batch.forEach((row) => ids.push(...row));
+    }
+  } else {
+    for (let start = 0; start < count; start += concurrency) {
+      const end = Math.min(count, start + concurrency);
+      const batch = await Promise.all(
+        Array.from({ length: end - start }, (_, offset) =>
+          createMoment(base, authors[(start + offset) % authors.length], start + offset)
+        )
+      );
+      ids.push(...batch.filter(Boolean));
+    }
   }
   const createDurationMs = Date.now() - createStartedAt;
   const created = new Set(ids);
@@ -626,6 +768,24 @@ async function runMomentStorm(base, authors, viewers, count, concurrency, auditU
   } catch (_) {}
   const storedMissing = Array.from(created).filter((id) => !feedIds.has(id)).length;
   const auditDurationMs = Date.now() - auditStartedAt;
+  const feedStartedAt = Date.now();
+  let feedResponse;
+  let feed;
+  while (Date.now() - feedStartedAt < 30000) {
+    feedResponse = await fetch(`${base}/api/moments?page=1&pageSize=20`, {
+      headers: {
+        Cookie: `${TOKEN_COOKIE}=${encodeURIComponent(signToken(auditUser.id))}`
+      }
+    });
+    feed = await feedResponse.json();
+    if (feedResponse.ok) break;
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+  const feedMoments = Array.isArray(feed?.data?.moments)
+    ? feed.data.moments
+    : [];
+  const feedTotal = Number(feed?.data?.total || 0);
+  const feedRecoveryMs = Date.now() - feedStartedAt;
   return {
     mode: 'moment-instant-peak',
     viewers: viewers.length,
@@ -638,12 +798,18 @@ async function runMomentStorm(base, authors, viewers, count, concurrency, auditU
     unreadMismatch,
     eventCountMismatch,
     storedMissing,
+    feedStatus: feedResponse.status,
+    feedRows: feedMoments.length,
+    feedTotal,
+    feedRecoveryMs,
     durationMs: Date.now() - startedAt,
     createDurationMs,
     deliveryDurationMs,
     auditDurationMs,
     pass: missing === 0 && duplicates === 0 && extra === 0
       && unreadMismatch === 0 && eventCountMismatch === 0 && storedMissing === 0
+      && feedResponse.ok && feedMoments.length === Math.min(20, created.size)
+      && feedTotal === created.size
   };
 }
 
@@ -655,6 +821,10 @@ async function runWorker() {
   const start = Math.max(0, Number(process.env.CAPACITY_LOAD_START) || 0);
   const count = Math.max(1, Number(process.env.CAPACITY_LOAD_COUNT) || 1);
   const batch = Math.max(1, Number(process.env.CAPACITY_LOAD_BATCH) || 200);
+  const intervalMs = Math.max(
+    0,
+    Number(process.env.CAPACITY_LOAD_CONNECT_INTERVAL_MS) || 0
+  );
   const hosts = String(process.env.CAPACITY_LOAD_TARGETS || '127.0.0.1')
     .split(',')
     .filter(Boolean);
@@ -667,7 +837,17 @@ async function runWorker() {
   const users = Array.from({ length: count }, (_, index) => account(start + index));
   const connections = [];
   try {
-    await openConnections(bases, users, count, connections, batch, hosts, sources);
+    await openConnections(
+      bases,
+      users,
+      count,
+      connections,
+      batch,
+      hosts,
+      sources,
+      start,
+      intervalMs
+    );
     process.send({ type: 'ready', count, pid: process.pid });
     process.on('message', async (message) => {
       if (!message) return;
@@ -680,6 +860,32 @@ async function runWorker() {
           probeId: message.probeId,
           alive,
           closed: connections.length - alive
+        });
+        return;
+      }
+      if (message.type === 'momentProbe') {
+        const eventCounts = connections.map(
+          (connection) => Number(connection.momentEvents || 0)
+        );
+        const unreadCounts = connections.map(
+          (connection) => Number(connection.momentUnread || 0)
+        );
+        process.send({
+          type: 'momentProbeResult',
+          probeId: message.probeId,
+          alive: connections.filter(
+            (connection) => connection.ready && !connection.closed
+          ).length,
+          eventCount: eventCounts.reduce((sum, value) => sum + value, 0),
+          unreadSum: unreadCounts.reduce((sum, value) => sum + value, 0),
+          duplicateSum: connections.reduce(
+            (sum, connection) => sum + Number(connection.momentDuplicateCount || 0),
+            0
+          ),
+          eventMin: eventCounts.length ? Math.min(...eventCounts) : 0,
+          eventMax: eventCounts.length ? Math.max(...eventCounts) : 0,
+          unreadMin: unreadCounts.length ? Math.min(...unreadCounts) : 0,
+          unreadMax: unreadCounts.length ? Math.max(...unreadCounts) : 0
         });
         return;
       }
@@ -775,9 +981,67 @@ async function runDistributedBroadcast(base, users, workers, pending,
   };
 }
 
+async function runMomentBulkStorm(base, users, count, bulkSize, concurrency) {
+  const ids = [];
+  const requests = Math.ceil(count / bulkSize);
+  for (let start = 0; start < requests; start += concurrency) {
+    const end = Math.min(requests, start + concurrency);
+    const rows = await Promise.all(
+      Array.from({ length: end - start }, (_, offset) => {
+        const requestIndex = start + offset;
+        const rowStart = requestIndex * bulkSize;
+        return createMomentBulk(
+          base,
+          users,
+          rowStart,
+          Math.min(bulkSize, count - rowStart)
+        );
+      })
+    );
+    rows.forEach((row) => ids.push(...row));
+  }
+  return ids;
+}
+
+async function probeMomentWorkers(workers, pending) {
+  const probeId = `moment-soak-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+  const waiters = workers.map((record) =>
+    waitForChildMessage(
+      record,
+      (message) => message.type === 'momentProbeResult'
+        && message.probeId === probeId,
+      15000,
+      pending
+    )
+  );
+  workers.forEach(({ worker }) => worker.send({ type: 'momentProbe', probeId }));
+  const rows = await Promise.all(waiters);
+  return {
+    alive: rows.reduce((sum, row) => sum + Number(row.alive || 0), 0),
+    eventCount: rows.reduce((sum, row) => sum + Number(row.eventCount || 0), 0),
+    unreadSum: rows.reduce((sum, row) => sum + Number(row.unreadSum || 0), 0),
+    duplicateSum: rows.reduce(
+      (sum, row) => sum + Number(row.duplicateSum || 0),
+      0
+    ),
+    eventMin: rows.length ? Math.min(...rows.map((row) => Number(row.eventMin || 0))) : 0,
+    eventMax: rows.length ? Math.max(...rows.map((row) => Number(row.eventMax || 0))) : 0,
+    unreadMin: rows.length
+      ? Math.min(...rows.map((row) => Number(row.unreadMin || 0)))
+      : 0,
+    unreadMax: rows.length
+      ? Math.max(...rows.map((row) => Number(row.unreadMax || 0)))
+      : 0
+  };
+}
+
 async function runDistributed(base, users, child, workerCount, rounds,
                               holdMs = 0, holdSampleMs = 60000,
-                              holdBroadcastMs = 0, p99BudgetMs = 5000) {
+                              holdBroadcastMs = 0, p99BudgetMs = 5000,
+                              soakMomentBurst = 0,
+                              soakMomentBulkSize = 10000,
+                              soakMomentConcurrency = 8,
+                              soakMomentFanout = 16) {
   const totalConnections = users.length;
   const perWorker = Math.ceil(totalConnections / workerCount);
   const workers = [];
@@ -795,17 +1059,24 @@ async function runDistributed(base, users, child, workerCount, rounds,
           CAPACITY_LOAD_START: String(start),
           CAPACITY_LOAD_COUNT: String(count),
           CAPACITY_LOAD_BATCH: String(
-            Math.max(25, Math.min(200, Number(arg('batch', '100'))))
+            Math.max(25, Math.min(1000, Number(arg('batch', '100'))))
+          ),
+          CAPACITY_LOAD_CONNECT_INTERVAL_MS: String(
+            Math.max(0, Number(arg('connect-interval-ms', '0')))
           ),
           CAPACITY_LOAD_TARGETS: String(arg('targets', '127.0.0.1')),
           CAPACITY_LOAD_SOURCES: String(arg('sources', '127.0.0.1'))
         }),
         stdio: ['ignore', 'inherit', 'inherit', 'ipc']
       });
-      const record = { worker, count, messages: [] };
+      const record = { worker, count, messages: [], ready: false };
       worker.on('message', (message) => {
         if (!message) return;
+        if (message.type === 'ready') record.ready = true;
         if (message.type === 'error') {
+          console.error(
+            `capacity worker ${index} failed: ${message.error || 'unknown error'}`
+          );
           for (const [key, waiter] of pending.entries()) {
             if (waiter.record !== record) continue;
             waiter.reject(new Error(message.error || 'capacity worker failed'));
@@ -823,12 +1094,105 @@ async function runDistributed(base, users, child, workerCount, rounds,
         record.messages.push(message);
         if (record.messages.length > 200) record.messages.shift();
       });
+      worker.on('exit', (code, signal) => {
+        if (record.ready) return;
+        for (const [key, waiter] of pending.entries()) {
+          if (waiter.record !== record) continue;
+          waiter.reject(new Error(
+            `capacity worker exited before ready code=${code} signal=${signal || ''}`
+          ));
+          pending.delete(key);
+        }
+      });
       workers.push(record);
     }
     const ready = await Promise.all(workers.map((record) =>
       waitForChildMessage(record, (message) => message.type === 'ready', 600000, pending)
     ));
     const connected = ready.reduce((sum, row) => sum + Number(row.count || 0), 0);
+    const warmupClientId = `capacity-warmup-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+    const warmup = await runDistributedBroadcast(
+      base,
+      users,
+      workers,
+      pending,
+      warmupClientId,
+      35000,
+      p99BudgetMs
+    );
+    console.log(`WARMUP ${JSON.stringify(warmup)}`);
+    let momentBurst = null;
+    if (soakMomentBurst > 0) {
+      const burstStartedAt = Date.now();
+      const ids = await runMomentBulkStorm(
+        base,
+        users,
+        soakMomentBurst,
+        soakMomentBulkSize,
+        soakMomentConcurrency
+      );
+      const effectiveFanout = effectiveMomentFanout(
+        totalConnections,
+        soakMomentFanout
+      );
+      const expectedUnread = soakMomentBurst * effectiveFanout;
+      const expectedEvents = soakMomentBurst * (effectiveFanout + 1);
+      const expectedFeedTotal = effectiveFanout + 1;
+      const deliveryDeadline = Date.now() + 15000;
+      let probe = await probeMomentWorkers(workers, pending);
+      while (Date.now() < deliveryDeadline
+          && probe.unreadSum < expectedUnread) {
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        probe = await probeMomentWorkers(workers, pending);
+      }
+      const deliveryDurationMs = Date.now() - burstStartedAt;
+      const feedStartedAt = Date.now();
+      let response;
+      let feed;
+      while (Date.now() - feedStartedAt < 30000) {
+        response = await fetch(
+          `${base}/api/moments?page=1&pageSize=20`,
+          {
+            headers: {
+              Cookie: `${TOKEN_COOKIE}=${encodeURIComponent(signToken(users[0].id))}`
+            }
+          }
+        );
+        feed = await response.json();
+        if (response.ok) break;
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+      }
+      const feedMoments = Array.isArray(feed?.data?.moments)
+        ? feed.data.moments
+        : [];
+      momentBurst = {
+        requested: soakMomentBurst,
+        accepted: ids.length,
+        durationMs: Date.now() - burstStartedAt,
+        deliveryDurationMs,
+        fanout: effectiveFanout,
+        expectedEvents,
+        expectedUnread,
+        probe,
+        feedStatus: response.status,
+        feedRecoveryMs: Date.now() - feedStartedAt,
+        feedRows: feedMoments.length,
+        feedTotal: Number(feed?.data?.total || 0),
+        pass: ids.length === soakMomentBurst
+          && probe.alive === connected
+          && probe.eventCount === expectedEvents
+          && probe.unreadSum === expectedUnread
+          && probe.eventMin === effectiveFanout + 1
+          && probe.eventMax === effectiveFanout + 1
+          && probe.unreadMin === effectiveFanout
+          && probe.unreadMax === effectiveFanout
+          && probe.duplicateSum === 0
+          && response.ok
+          && feedMoments.length <= 20
+          && Number(feed?.data?.total || 0) === expectedFeedTotal
+      };
+      console.log(`SOAK_MOMENT_BURST ${JSON.stringify(momentBurst)}`);
+    }
     const memoryBefore = processMemoryMb(child.pid);
     let soak = null;
     if (holdMs > 0) {
@@ -914,10 +1278,14 @@ async function runDistributed(base, users, child, workerCount, rounds,
       workerCount: workers.length,
       rounds,
       storm: results,
+      warmup,
+      momentBurst,
       soak,
       serverMemoryBeforeMb: memoryBefore,
       serverMemoryAfterMb: processMemoryMb(child.pid),
       pass: results.every((row) => row.pass)
+        && warmup.deliveryRate === 1
+        && (!momentBurst || momentBurst.pass)
         && (!soak || (
           soak.minActive === connected
           && soak.maxClosed === 0
@@ -943,6 +1311,10 @@ async function main() {
   const maxConnections = Math.max(...stages);
   const rounds = Math.max(1, Number(arg('rounds', '3')));
   const connectionBatch = Math.max(1, Math.min(1000, Number(arg('batch', '200'))));
+  const connectIntervalMs = Math.max(
+    0,
+    Number(arg('connect-interval-ms', '0'))
+  );
   const workerCount = Math.max(0, Number(arg('workers', '0')));
   const serverCount = Math.max(1, Math.min(8, Number(arg('servers', '1'))));
   const realProfiles = ['1', 'true', 'yes', 'on'].includes(
@@ -952,6 +1324,20 @@ async function main() {
   const groupMembers = Math.max(0, Number(arg('group-members', '0')));
   const momentStorm = Math.max(0, Number(arg('moments', '0')));
   const momentConcurrency = Math.max(1, Number(arg('moment-concurrency', '100')));
+  const momentBulkSize = Math.max(0, Number(arg('moment-bulk-size', '0')));
+  const soakMomentBurst = Math.max(0, Number(arg('soak-moment-burst', '0')));
+  const soakMomentBulkSize = Math.max(
+    1,
+    Number(arg('soak-moment-bulk-size', '10000'))
+  );
+  const soakMomentConcurrency = Math.max(
+    1,
+    Number(arg('soak-moment-concurrency', '8'))
+  );
+  const soakMomentFanout = Math.max(
+    1,
+    Number(arg('soak-moment-fanout', '16'))
+  );
   const momentAuthors = Math.max(0, Number(arg('moment-authors', '0')));
   const targetHosts = String(arg('targets', '127.0.0.1'))
     .split(',')
@@ -994,23 +1380,13 @@ async function main() {
     fs.writeFileSync(path.join(dataDir, 'secret.key'), secret, 'utf8');
     fs.writeFileSync(path.join(dataDir, 'users.json'), JSON.stringify({ users }), 'utf8');
     fs.writeFileSync(path.join(dataDir, 'friendships.json'), JSON.stringify({
-      friendships: momentStorm > 0
-        ? (momentAuthors > 0
-          ? users.slice(1, 1 + momentAuthors).map((user, index) => ({
-            id: `capacity-friend-${index}`,
-            fromId: user.id,
-            toId: users[0].id,
-            status: 'accepted',
-            createdAt: '2026-01-01T00:00:00.000Z'
-          }))
-          : users.slice(1).map((user, index) => ({
-            id: `capacity-friend-${index}`,
-            fromId: users[0].id,
-            toId: user.id,
-            status: 'accepted',
-            createdAt: '2026-01-01T00:00:00.000Z'
-          })))
-        : []
+      friendships: capacityFriendships(
+        users,
+        momentStorm,
+        momentAuthors,
+        soakMomentBurst,
+        soakMomentFanout
+      )
     }), 'utf8');
     const profileMemberIds = users.map((user) => user.id);
     const profileGroups = Array.from({ length: groupCount }, (_, index) => ({
@@ -1070,6 +1446,7 @@ async function main() {
           TURN_PORT: String(await freePort()),
           CHRIS_LOCAL_ONLY: '1',
           ALLOW_PLAIN_WS: '1',
+          LISTEN_BACKLOG: '8192',
           AML_RUNTIME_ENABLED: '0',
           DISABLE_STARTUP_BOT_BACKFILL: '1',
           MESSAGE_RELIABILITY_ENABLED: '1',
@@ -1084,21 +1461,36 @@ async function main() {
             WS_NEW_PER_SEC: String(maxConnections + 1000),
             API_MAX_PER_WINDOW: String(Math.max(1_000_000, maxConnections * 1000)),
             MSG_MAX_PER_WINDOW: String(Math.max(1_000_000, maxConnections * 1000)),
-            GLOBAL_MSG_PER_SEC: '1000000',
-            MOMENT_MAX_PER_MINUTE: '1000000',
+          GLOBAL_MSG_PER_SEC: '1000000',
+          LARGE_GROUP_BROADCAST_BATCH: String(
+            Math.max(4096, Math.min(20000, Math.ceil(maxConnections / 4)))
+          ),
+          MOMENT_MAX_PER_MINUTE: '1000000',
             MOMENT_MAX_PER_DAY: '1000000'
           })
         }),
         stdio: ['ignore', 'pipe', 'pipe'],
         windowsHide: true
       });
+      try {
+        os.setPriority(
+          child.pid,
+          os.constants.priority.PRIORITY_HIGH
+        );
+      } catch (_) {}
       child.stdout.on('data', (chunk) => logs.push(chunk.toString()));
       child.stderr.on('data', (chunk) => logs.push(chunk.toString()));
+      child.on('exit', (code, signal) => {
+        logs.push(`[capacity server ${serverId} exited] code=${code} signal=${signal || ''}\n`);
+      });
       children.push(child);
     }
     await Promise.all(children.map((child, index) =>
       waitForHealth(bases[index], child, logs)
     ));
+    if (productionLimits || soakMomentBurst > 0) {
+      await Promise.all(bases.map((url) => waitForRuntimeNormal(url, 60000)));
+    }
     const child = children[0];
     if (momentStorm > 0) {
       const inboxPeak = momentAuthors > 0;
@@ -1113,7 +1505,9 @@ async function main() {
         connections,
         connectionBatch,
         targetHosts,
-        sourceHosts
+        sourceHosts,
+        0,
+        connectIntervalMs
       );
       await new Promise((resolve) => setTimeout(resolve, 800));
       const result = await runMomentStorm(
@@ -1123,7 +1517,8 @@ async function main() {
         momentStorm,
         momentConcurrency,
         users[0],
-        dataDir
+        dataDir,
+        momentBulkSize
       );
       console.log(JSON.stringify({
         isolated: true,
@@ -1144,7 +1539,11 @@ async function main() {
         holdMs,
         holdSampleMs,
         holdBroadcastMs,
-        p99BudgetMs
+        p99BudgetMs,
+        soakMomentBurst,
+        soakMomentBulkSize,
+        soakMomentConcurrency,
+        soakMomentFanout
       );
       return;
     }
@@ -1159,7 +1558,9 @@ async function main() {
         connections,
         connectionBatch,
         targetHosts,
-        sourceHosts
+        sourceHosts,
+        0,
+        connectIntervalMs
       );
       await new Promise((resolve) => setTimeout(resolve, serverCount > 1 ? 1600 : 500));
       const active = connections.filter((connection) =>

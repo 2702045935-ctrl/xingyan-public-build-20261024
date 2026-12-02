@@ -24,7 +24,8 @@ const GUARDED_API_PREFIXES = [
 ];
 const ALWAYS_ALLOWED_API = new Set([
   '/api/health',
-  '/api/version'
+  '/api/version',
+  '/api/capacity/moments'
 ]);
 
 function optionNumber(options, key, envName, fallback, minimum = -Infinity) {

@@ -470,7 +470,7 @@ class RelationshipStateStore {
     });
   }
 
-  seedFriendship(fromId, toId, pending) {
+  seedFriendshipLocked(fromId, toId, pending) {
     const state = pending ? 'pending' : 'friend';
     this.ensureEdge(fromId, toId);
     this.ensureEdge(toId, fromId);
@@ -494,6 +494,25 @@ class RelationshipStateStore {
         WHERE owner_id = ? AND peer_id = ? AND friend_state = 'pending'
       `).run(String(toId), String(fromId));
     }
+  }
+
+  seedFriendship(fromId, toId, pending) {
+    return this.transaction(() =>
+      this.seedFriendshipLocked(fromId, toId, pending));
+  }
+
+  seedFriendships(friendships) {
+    const rows = Array.isArray(friendships) ? friendships : [];
+    if (!rows.length) return 0;
+    return this.transaction(() => {
+      let count = 0;
+      rows.forEach((row) => {
+        if (!row || !row.fromId || !row.toId) return;
+        this.seedFriendshipLocked(row.fromId, row.toId, row.pending === true);
+        count += 1;
+      });
+      return count;
+    });
   }
 
   seedBlocked(ownerId, peerId) {
