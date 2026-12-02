@@ -1434,7 +1434,9 @@ struct MenuRow: View {
                             .frame(width: 32, height: 32)
                             .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
                         if badge {
-                            Circle().fill(Color(.systemRed)).frame(width: 9, height: 9).offset(x: 4.5, y: -4.5)
+                            Circle().fill(ChatNotificationVisual.color)
+                                .frame(width: 9, height: 9)
+                                .offset(x: 4.5, y: -4.5)
                         }
                     }
                     .frame(width: 32, height: 32)

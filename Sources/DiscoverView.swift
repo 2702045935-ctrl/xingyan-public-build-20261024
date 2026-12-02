@@ -2618,8 +2618,31 @@ struct MomentsView: View {
                     }
                     .buttonStyle(.plain)
                     if app.momentNoticeUnread > 0 {
-                        Circle().fill(Color(.systemRed))
-                            .frame(width: 8, height: 8)
+                        ZStack {
+                            Circle()
+                                .fill(ChatNotificationVisual.color.opacity(0.18))
+                                .frame(width: 14, height: 14)
+                            Circle()
+                                .fill(
+                                    LinearGradient(
+                                        colors: [
+                                            Color(uiColor: ChatNotificationVisual.uiTop),
+                                            ChatNotificationVisual.color,
+                                            Color(uiColor: ChatNotificationVisual.uiDepth)
+                                        ],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    )
+                                )
+                                .frame(width: 8, height: 8)
+                                .overlay {
+                                    Circle()
+                                        .stroke(Color.white.opacity(0.82),
+                                                lineWidth: 1)
+                                }
+                        }
+                        .shadow(color: ChatNotificationVisual.color.opacity(0.30),
+                                radius: 4, y: 1)
                             .offset(x: -7, y: 9)
                     }
                 }

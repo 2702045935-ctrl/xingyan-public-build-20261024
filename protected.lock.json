@@ -3,8 +3,8 @@
   "files": [
     {
       "path": "Sources/ChatDetailView.swift",
-      "size": 429666,
-      "sha256": "4e1dbe088cd403957a50e965fca27e8a812aad8a0b56a5df4de11921f59b24d2"
+      "size": 429677,
+      "sha256": "1f4aadc3ac1116d7da6dd91aa72e0c4bcdfd523095be202f013a5d7031799792"
     },
     {
       "path": "Sources/ChatDeferred.swift",
@@ -48,8 +48,8 @@
     },
     {
       "path": "Sources/ChatsView.swift",
-      "size": 159572,
-      "sha256": "a52aacfd7d217968269d0dc77ed094a601c40fa15b879cf065828e3ef53beb84"
+      "size": 159641,
+      "sha256": "7849814abad43384d699eec4928003a48cbd8a3c573f6e3a51e96c62647af300"
     },
     {
       "path": "Sources/NativeChatList.swift",
@@ -58,8 +58,8 @@
     },
     {
       "path": "Sources/NativeChatRowCell.swift",
-      "size": 45624,
-      "sha256": "2dbadba166cb081072946158579a4030efced37d6ad50aeb70a781c0d6e9470a"
+      "size": 45649,
+      "sha256": "b2ffa3a66261a6f5fc655d0004300f6b6ef250f53bafdf08b52fd7caaad9552e"
     },
     {
       "path": "Sources/WeChatMessageCards.swift",
@@ -68,8 +68,8 @@
     },
     {
       "path": "Sources/DiscoverView.swift",
-      "size": 195109,
-      "sha256": "f4e8f7581ac56c5ac727db1b7cb8175280d5eb5817fda408dcdac2751e714ab1"
+      "size": 196366,
+      "sha256": "f26e95423a9713e77339d06d121e04ccbb5e0813b3c48f824ff3558fcf18fe95"
     },
     {
       "path": "Sources/MomentMediaLayout.swift",

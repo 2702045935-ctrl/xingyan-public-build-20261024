@@ -9660,7 +9660,7 @@ struct MessageRow: View {
             .overlay(alignment: .topTrailing) {
                 if !mine, !playedVoice.contains(message.id),
                    !VoicePlayed.isPlayed(message.id) {
-                    Circle().fill(Color(.systemRed))
+                    Circle().fill(ChatNotificationVisual.color)
                         .frame(width: 8, height: 8)
                         .offset(x: -5, y: 5)
                 }

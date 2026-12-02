@@ -1479,7 +1479,8 @@ struct ChatsView: View {
         if count > 0 {
             Group {
                 if item == .all {
-                    Circle().fill(Color(.systemRed)).frame(width: 7, height: 7)
+                    Circle().fill(ChatNotificationVisual.color)
+                        .frame(width: 7, height: 7)
                 } else {
                     Text(count > 99 ? "99+" : "\(count)")
                         .font(pfExact(9, .semibold))
@@ -1489,7 +1490,7 @@ struct ChatsView: View {
                         .padding(.horizontal, count > 9 ? 4 : 3)
                         .frame(minWidth: 15)
                         .frame(height: 15)
-                        .background(Capsule().fill(Color(.systemRed)))
+                        .background(Capsule().fill(ChatNotificationVisual.color))
                 }
             }
             .overlay {
@@ -1582,7 +1583,7 @@ struct ChatsView: View {
                                             Capsule().fill(
                                                 chatFilter == item
                                                     ? Color.white.opacity(0.24)
-                                                    : Color(.systemRed)
+                                                    : ChatNotificationVisual.color
                                             )
                                         )
                                         .foregroundStyle(.white)
@@ -1867,7 +1868,7 @@ struct ChatsView: View {
             .minimumScaleFactor(0.72)
             .padding(.horizontal, unreadTotal > 9 ? 5 : 0)
             .frame(minWidth: 18, minHeight: 18)
-            .background(Capsule().fill(Color(.systemRed)))
+            .background(Capsule().fill(ChatNotificationVisual.color))
             .overlay(Capsule().stroke(ChatListVisual.badgeRing, lineWidth: 1.5))
             .accessibilityHidden(true)
     }

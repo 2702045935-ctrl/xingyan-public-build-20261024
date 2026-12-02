@@ -2772,7 +2772,7 @@ struct UnreadBadge: View {
                 .padding(.horizontal, count > 9 ? 5 : 0)
                 .frame(minWidth: 18, minHeight: 18)
 
-                .background(Capsule().fill(Color(.systemRed)))
+                .background(Capsule().fill(ChatNotificationVisual.color))
                 .overlay(Capsule().stroke(border, lineWidth: 1.2))
         }
     }
@@ -2791,7 +2791,7 @@ struct UnreadDot: View {
     var border: Color = C.cardBg
     var body: some View {
         Circle()
-            .fill(Color(.systemRed))
+            .fill(ChatNotificationVisual.color)
             .frame(width: size, height: size)
             .overlay(Circle().stroke(border, lineWidth: 1.2))
     }
