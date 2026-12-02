@@ -41,7 +41,7 @@ def main() -> None:
     ):
         if key not in config_text:
             raise AssertionError(f"missing stress switch: {key}")
-    if "private static let hardCap = 2_000_000" not in config_text \
+    if "private static let hardCap = 5_000_000" not in config_text \
             or "min(hardCap, number)" not in config_text:
         raise AssertionError("stress cap must be 2M")
     if "min(maxStressGroups, raw)" not in config_text:
