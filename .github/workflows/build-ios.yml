@@ -14,6 +14,10 @@ on:
         description: "BuildDate label (empty = Asia/Shanghai MM-dd HH:mm)"
         required: false
         default: ""
+      skipStaticChecks:
+        description: "Skip stale client static checks during an explicit rollback build"
+        required: false
+        default: "false"
   push:
     branches:
       - main
@@ -67,6 +71,7 @@ jobs:
           ls WebRTCKit/WebRTC.xcframework/ios-arm64/WebRTC.framework
 
       - name: 检查英文词典有没有重复 key
+        if: ${{ inputs.skipStaticChecks != 'true' }}
         run: |
           python3 - <<'PY'
           import re, collections, sys
