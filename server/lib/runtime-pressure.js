@@ -27,6 +27,9 @@ const ALWAYS_ALLOWED_API = new Set([
   '/api/version',
   '/api/capacity/moments'
 ]);
+const BOUNDED_READ_API = new Set([
+  '/api/moments'
+]);
 
 function optionNumber(options, key, envName, fallback, minimum = -Infinity) {
   const raw = options[key] !== undefined ? options[key] : process.env[envName];
@@ -305,6 +308,7 @@ class RuntimePressureGate {
     const pathName = String(pathname || '');
     if (!this.enabled || this.state === 'normal') return { allow: true };
     if (ALWAYS_ALLOWED_API.has(pathName)) return { allow: true };
+    if (method === 'GET' && BOUNDED_READ_API.has(pathName)) return { allow: true };
     if (!pathName.startsWith('/api')) return { allow: true };
     if (this.state === 'open') {
       return {

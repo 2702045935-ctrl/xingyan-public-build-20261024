@@ -8611,7 +8611,7 @@ function fanoutGroupSummary(chat, userId, message, summaryContext,
 /* ---------------------------------------------------------------- 朋友圈 */
 
 function momentAudience(authorId) {
-  return Array.from(new Set([authorId].concat(friendIds(authorId))));
+  return Array.from(new Set([authorId].concat(Array.from(friendSetCached(authorId)))));
 }
 
 /** 朋友圈图片尺寸（内存缓存，key = 图片路径，value = [w, h]）
@@ -8679,8 +8679,8 @@ function visibleMoment(m, viewerId) {
      除了作者本人和我自己，别人的赞/评论只有在"我和作者互为好友、而且这个人和作者也是好友"
      （＝共同好友）时才给我看。以前是原样全给 —— 不是共同好友的人也能看到别人在这条下面的
      赞和评论，和微信不一致。 */
-  const __mineFriends = new Set(friendIds(viewerId));
-  const __authorFriends = new Set(friendIds(m.authorId));
+  const __mineFriends = friendSetCached(viewerId);
+  const __authorFriends = friendSetCached(m.authorId);
   const __canSeeInteract = (uid) => uid === viewerId || uid === m.authorId
     || (__mineFriends.has(uid) && __authorFriends.has(uid));
   return {
@@ -26000,18 +26000,25 @@ async function handleApi(req, res, pathname, query) {
     }
     const audience = momentAudience(user.id);
     const audienceSet = new Set(audience);      // 同上：数组 includes 在几千条动态时会拖死服务器
+    const feedProfileEnabled = process.env.MOMENTS_FEED_PROFILE === '1';
+    const feedProfileStartedAt = Date.now();
     /* 谁可以看：公开 / 私密（只有自己）/ 部分可见 / 不给谁看（对应功能清单里的那一行） */
     let list = db.moments.filter((m) => audienceSet.has(m.authorId) && momentVisibleTo(m, user.id));
+    const feedProfileBaseMs = Date.now() - feedProfileStartedAt;
     /* 朋友权限（微信「设置备注和标签 → 朋友权限」那一栏）：
        · 我设了「不看他（她）的朋友圈」→ 他的动态不在我的列表里
        · 他设了「不让他（她）看我」或者拉黑了我 → 我也看不到 */
+    const friendMetaByOwner = readFriendMeta().byOwner || {};
+    const mineMeta = friendMetaByOwner[user.id] || {};
     const hiddenForMe = (authorId) => {
-      const mine = metaOf(user.id, authorId);
+      const mine = mineMeta[authorId] || {};
       if (mine.block === true || mine.noMoments === true) return true;
-      const theirs = metaOf(authorId, user.id);
+      const authorMeta = friendMetaByOwner[authorId] || {};
+      const theirs = authorMeta[user.id] || {};
       return theirs.block === true || theirs.hideMyMoments === true;
     };
     list = list.filter((m) => !hiddenForMe(m.authorId));
+    const feedProfilePermissionMs = Date.now() - feedProfileStartedAt;
     /* 朋友圈可见范围（微信那套）：作者设了「最近三天 / 最近半年」，
        别人就只能看到这个范围内的；**自己看自己永远是全部**。
        范围按作者算一次（同一个人一页里可能好几条，别每条都重算）。 */
@@ -26032,6 +26039,7 @@ async function handleApi(req, res, pathname, query) {
       const t = Date.parse(m.createdAt);
       return !isFinite(t) || t >= cut;
     });
+    const feedProfileRangeMs = Date.now() - feedProfileStartedAt;
     if (onlyUser) list = list.filter((m) => m.authorId === onlyUser);
     /* 排序要稳定：时间一样时再按 id 排。
        否则「同一毫秒发的几十条」在翻页时会被整段跳过（时间戳当游标最怕这个）。 */
@@ -26039,9 +26047,14 @@ async function handleApi(req, res, pathname, query) {
       /* 置顶的动态永远在最上面（自己置顶的），其余按时间倒序 —— 微信时间轴就是这个规矩 */
       const pa = a.pinned === true ? 1 : 0, pb = b.pinned === true ? 1 : 0;
       if (pa !== pb && !before) return pb - pa;
-      const c = String(b.createdAt).localeCompare(String(a.createdAt));
-      return c !== 0 ? c : String(b.id).localeCompare(String(a.id));
+      const atA = String(a.createdAt || '');
+      const atB = String(b.createdAt || '');
+      if (atA !== atB) return atA < atB ? 1 : -1;
+      const idA = String(a.id || '');
+      const idB = String(b.id || '');
+      return idA === idB ? 0 : (idA < idB ? 1 : -1);
     });
+    const feedProfileSortMs = Date.now() - feedProfileStartedAt;
     if (before) {
       list = beforeId
         ? list.filter((m) => String(m.createdAt) < before ||
@@ -26049,6 +26062,7 @@ async function handleApi(req, res, pathname, query) {
         : list.filter((m) => String(m.createdAt) < before);      // 老客户端没传 id 时还按老规矩
     }
     const slice = list.slice(0, limit);
+    const feedProfileSliceMs = Date.now() - feedProfileStartedAt;
     const target = onlyUser ? memberProfile(findUser(onlyUser), user.id) : null;
     observeShardShadow('moments.list', {
       userId: user.id,
@@ -26056,7 +26070,22 @@ async function handleApi(req, res, pathname, query) {
       onlyUser
     });
     ok(res, {
-      moments: slice.map((m) => visibleMoment(m, user.id)),
+      moments: (() => {
+        const moments = slice.map((m) => visibleMoment(m, user.id));
+        if (feedProfileEnabled) {
+          console.log('[朋友圈读性能] ' + JSON.stringify({
+            userId: user.id,
+            total: list.length,
+            baseMs: feedProfileBaseMs,
+            permissionsMs: feedProfilePermissionMs,
+            rangeMs: feedProfileRangeMs,
+            sortMs: feedProfileSortMs,
+            sliceMs: feedProfileSliceMs,
+            visibleAndUnreadMs: Date.now() - feedProfileStartedAt
+          }));
+        }
+        return moments;
+      })(),
       hasMore: list.length > slice.length,
       unread: momentUnread(user.id),
       /* 朋友圈「消息列表」的未读数（右上角小信封上的红点） */

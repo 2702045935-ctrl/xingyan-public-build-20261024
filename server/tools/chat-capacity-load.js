@@ -483,7 +483,7 @@ async function openConnections(bases, users, target, existing, batchSize, hosts,
           : sources[sourceIndex];
         const sourcePort = uniqueSource || attempt >= 8
           ? 0
-          : 36000 + ((sourceSlot + attempt * 7919) % 28000);
+          : 20000 + ((sourceSlot + attempt * 7919) % 42000);
         const connection = openSocket(
           bases[(cursor + offset) % bases.length],
           user,
@@ -1526,6 +1526,11 @@ async function main() {
         serverMemoryMb: processMemoryMb(child.pid),
         ...result
       }, null, 2));
+      if (process.env.MOMENTS_FEED_PROFILE === '1') {
+        console.log(activeLogs.join('').split('\n')
+          .filter((line) => line.includes('[朋友圈读性能]'))
+          .join('\n'));
+      }
       if (!result.pass) process.exitCode = 2;
       return;
     }
