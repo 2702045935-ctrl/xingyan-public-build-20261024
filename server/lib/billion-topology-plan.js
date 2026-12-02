@@ -199,6 +199,16 @@ function buildBillionTopologyPlan(input) {
       messageOrdering: 'per-chat-sequence',
       crossRegionSynchronousCalls: 'forbidden'
     },
+    elasticity: {
+      baselineCells: cellCount,
+      baselineGateways: gatewayCount,
+      targetUtilization: 0.65,
+      scaleOutAtUtilization: 0.75,
+      scaleInAtUtilization: 0.35,
+      regionSymmetric: true,
+      scaleInMinimumAgeMinutes: 30,
+      cooldownMinutes: 10
+    },
     ok: failures.length === 0,
     failures,
     warnings
@@ -214,6 +224,68 @@ function buildBillionTopologyPlan(input) {
   return plan;
 }
 
+function buildElasticScaleDecision(plan, metricsInput) {
+  const source = plan && typeof plan === 'object' ? plan : {};
+  const metrics = metricsInput && typeof metricsInput === 'object'
+    ? metricsInput
+    : {};
+  if (!source.ok || !source.capacity || !source.elasticity) {
+    return { ok: false, reason: 'topology-plan-invalid' };
+  }
+  const regions = Math.max(1, source.regions.length);
+  const online = Math.max(0, Number(metrics.online) || 0);
+  const p99Ms = Math.max(0, Number(metrics.p99Ms) || 0);
+  const memoryUsedRatio = Math.max(0, Number(metrics.memoryUsedRatio) || 0);
+  const currentCells = Math.max(
+    source.elasticity.baselineCells,
+    Number(metrics.currentCells) || source.elasticity.baselineCells
+  );
+  const currentGateways = Math.max(
+    source.elasticity.baselineGateways,
+    Number(metrics.currentGateways) || source.elasticity.baselineGateways
+  );
+  const onlinePerCell = source.assumptions.onlinePerCell;
+  const connectionsPerGateway = source.assumptions.connectionsPerGateway;
+  const targetUtilization = source.elasticity.targetUtilization;
+  const pressureScale = p99Ms > 1000 || memoryUsedRatio > 0.82 ? 1.1 : 1;
+  const desiredBaseCells = Math.ceil(
+    online * pressureScale / (onlinePerCell * targetUtilization)
+  );
+  const desiredCells = Math.max(
+    source.elasticity.baselineCells,
+    Math.ceil(desiredBaseCells / regions) * regions
+  );
+  const desiredGateways = Math.max(
+    source.elasticity.baselineGateways,
+    Math.ceil(online * pressureScale / (connectionsPerGateway * 0.7))
+  );
+  let action = 'none';
+  if (desiredCells > currentCells || desiredGateways > currentGateways) {
+    action = 'scale-out';
+  } else if (desiredCells < currentCells
+      && online / Math.max(1, currentCells * onlinePerCell)
+        <= source.elasticity.scaleInAtUtilization) {
+    action = 'scale-in';
+  }
+  return {
+    ok: true,
+    action,
+    reason: p99Ms > 1000 ? 'latency-headroom'
+      : memoryUsedRatio > 0.82 ? 'memory-headroom'
+        : action,
+    online,
+    targetCells: desiredCells,
+    targetGateways: desiredGateways,
+    addCells: Math.max(0, desiredCells - currentCells),
+    removeCells: Math.max(0, currentCells - desiredCells),
+    addGateways: Math.max(0, desiredGateways - currentGateways),
+    removeGateways: Math.max(0, currentGateways - desiredGateways),
+    regionSymmetric: source.elasticity.regionSymmetric,
+    cooldownMinutes: source.elasticity.cooldownMinutes
+  };
+}
+
 module.exports = {
-  buildBillionTopologyPlan
+  buildBillionTopologyPlan,
+  buildElasticScaleDecision
 };

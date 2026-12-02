@@ -1,7 +1,10 @@
 'use strict';
 
 const assert = require('assert');
-const { buildBillionTopologyPlan } = require('../lib/billion-topology-plan');
+const {
+  buildBillionTopologyPlan,
+  buildElasticScaleDecision
+} = require('../lib/billion-topology-plan');
 
 const million = buildBillionTopologyPlan({
   targetDau: 1_000_000,
@@ -49,5 +52,33 @@ const rejected = buildBillionTopologyPlan({
 assert.strictEqual(rejected.ok, false);
 assert.ok(rejected.failures.some((row) =>
   row.code === 'replicas-exceed-failure-domains'));
+
+const baseline = buildElasticScaleDecision(hundredMillion, {
+  online: 10_000_000
+});
+assert.strictEqual(baseline.action, 'none');
+assert.strictEqual(baseline.targetCells, 900);
+
+const surge = buildElasticScaleDecision(hundredMillion, {
+  online: 20_000_000,
+  currentCells: 900,
+  currentGateways: 300,
+  p99Ms: 900,
+  memoryUsedRatio: 0.70
+});
+assert.strictEqual(surge.action, 'scale-out');
+assert.ok(surge.targetCells > 900);
+assert.strictEqual(surge.targetCells % 3, 0);
+assert.ok(surge.addCells > 0);
+
+const latency = buildElasticScaleDecision(hundredMillion, {
+  online: 13_000_000,
+  currentCells: 900,
+  currentGateways: 300,
+  p99Ms: 1200,
+  memoryUsedRatio: 0.60
+});
+assert.strictEqual(latency.action, 'scale-out');
+assert.strictEqual(latency.reason, 'latency-headroom');
 
 console.log('billion-topology-plan: passed');

@@ -45,6 +45,18 @@ leaves enough capacity for peak concurrency, but not necessarily the full
   offline inboxes.
 - Clients cache recent messages locally and roam older immutable segments.
 
+## Elastic expansion
+
+The same plan exposes an elastic controller decision:
+
+- Scale-out target keeps average cell occupancy at or below 65%.
+- Scale-out is triggered above 75% utilization.
+- Scale-in is allowed only below 35% and never below the topology baseline.
+- Cell additions are made symmetrically across the three regions.
+- A P99 above 1 second or memory above 82% adds an additional 10% headroom.
+- Scale jobs use a 10-minute cooldown and require healthy replicas before
+  rerouting users.
+
 ## Commands
 
 ```powershell
