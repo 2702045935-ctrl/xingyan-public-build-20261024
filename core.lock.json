@@ -53,8 +53,8 @@
     },
     {
       "path": "Sources/LocalStore.swift",
-      "size": 25629,
-      "sha256": "38f5c30128c1ae1fce1cbd0e5b11f52d307e8a63d357315d2e4757c07118f738"
+      "size": 25715,
+      "sha256": "a1feb87b4adb58f1086a55d126a109c44a94c548a3bc5c8c4deb41ab0184e32b"
     },
     {
       "path": "Sources/MsgFrameKey.swift",
@@ -88,8 +88,8 @@
     },
     {
       "path": "Sources/LocalDatabase.swift",
-      "size": 28045,
-      "sha256": "2d151b4c64bb4a9434ddde9b935dff324d229adaa03779cb52fee21e105fac0a"
+      "size": 28127,
+      "sha256": "a7692b892024da3d5cca34e2859f3a4b93eb8bc5c3cda19ead7be1b7b815b9e6"
     },
     {
       "path": "Sources/StressTestConfiguration.swift",

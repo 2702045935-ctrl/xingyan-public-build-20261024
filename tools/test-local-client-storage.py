@@ -43,7 +43,7 @@ def main() -> None:
             raise AssertionError(f"missing stress switch: {key}")
     if "private static let hardCap = 5_000_000" not in config_text \
             or "min(hardCap, number)" not in config_text:
-        raise AssertionError("stress cap must be 2M")
+        raise AssertionError("stress cap must be 5M")
     if "min(maxStressGroups, raw)" not in config_text:
         raise AssertionError("multi-group cap must use maxStressGroups")
     for filename, marker in STRESS_FIXTURES.items():
@@ -64,6 +64,9 @@ def main() -> None:
             raise AssertionError(f"{filename}: stress fixture materializes its full message history")
 
     chat_detail = CHAT_DETAIL.read_text(encoding="utf-8")
+    swift_text = SWIFT.read_text(encoding="utf-8")
+    if "static let localHistoryLimit = 300_000" not in swift_text:
+        raise AssertionError("local roamed history limit must be 300k")
     if "persistOutboxAfterFrame()" not in chat_detail \
             or "LocalPersistence.saveOutbox(chatId, snapshot)" not in chat_detail:
         raise AssertionError("chat send outbox is not persisted through SQLite")
@@ -112,7 +115,7 @@ def main() -> None:
                     FROM local_messages
                     WHERE chat_id = ?
                     ORDER BY created_at DESC, seq DESC, message_id DESC
-                    LIMIT 5000
+                    LIMIT 300000
                   )
                 """,
                 ("chat-1", "chat-1"),
@@ -122,8 +125,25 @@ def main() -> None:
             "SELECT COUNT(*), MIN(seq) FROM local_messages WHERE chat_id = ?",
             ("chat-1",),
         ).fetchone()
-        assert_equal(count, 5000, "message retention count")
-        assert_equal(first_seq, 3, "oldest retained sequence")
+        assert_equal(count, 5002, "message retention count")
+        assert_equal(first_seq, 1, "oldest retained sequence")
+        page = db.execute(
+            """
+            SELECT payload, created_at, seq, message_id
+            FROM (
+                SELECT payload, created_at, seq, message_id
+                FROM local_messages
+                WHERE chat_id = ?
+                  AND (? = 0 OR seq < ?)
+                ORDER BY created_at DESC, seq DESC, message_id DESC
+                LIMIT ?
+            )
+            ORDER BY created_at ASC, seq ASC, message_id ASC
+            """,
+            ("chat-1", 5002, 5002, 500),
+        ).fetchall()
+        assert_equal([row[2] for row in page], list(range(4502, 5002)),
+                     "local roam range order")
 
         outbox_sql = """
             INSERT INTO local_outbox

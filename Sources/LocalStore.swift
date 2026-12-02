@@ -117,7 +117,9 @@ enum LocalStore {
             messages,
             expectedClearVersion: expectedClearVersion
         ) { [chatId] in
-            let tail = messages.count > 5000 ? Array(messages.suffix(5000)) : messages
+            let tail = messages.count > LocalDatabase.localHistoryLimit
+                ? Array(messages.suffix(LocalDatabase.localHistoryLimit))
+                : messages
             guard !tail.isEmpty, let data = try? JSONEncoder().encode(tail) else { return }
             try? data.write(to: chatFile(chatId), options: .atomic)
         }

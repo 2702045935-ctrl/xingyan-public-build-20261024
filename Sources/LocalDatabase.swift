@@ -8,6 +8,7 @@ private let localSQLiteTransient = unsafeBitCast(-1, to: sqlite3_destructor_type
 /// process crash cannot leave a half-written outbox or cursor update.
 final class LocalDatabase: @unchecked Sendable {
     static let shared = LocalDatabase()
+    static let localHistoryLimit = 300_000
 
     private let lock = NSRecursiveLock()
     private var database: OpaquePointer?
@@ -93,7 +94,7 @@ final class LocalDatabase: @unchecked Sendable {
     @discardableResult
     func saveChat(_ chatId: String, messages: [Message], migrationKey: String) -> Bool {
         guard !chatId.isEmpty, !messages.isEmpty else { return false }
-        let tail = Array(messages.suffix(5000))
+        let tail = Array(messages.suffix(Self.localHistoryLimit))
         let encoder = JSONEncoder()
         let encoded: [(Message, Data)] = tail.compactMap { message in
             guard !message.id.isEmpty,
@@ -141,7 +142,7 @@ final class LocalDatabase: @unchecked Sendable {
                     FROM local_messages
                     WHERE chat_id = ?
                     ORDER BY created_at DESC, seq DESC, message_id DESC
-                    LIMIT 5000
+                    LIMIT \(Self.localHistoryLimit)
                   )
                 """
             var prune: OpaquePointer?
