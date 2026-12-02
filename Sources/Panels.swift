@@ -190,6 +190,10 @@ final class StickerDiskCache {
     func data(for key: String) -> Data? {
         let url = fileURL(key)
         guard let data = try? Data(contentsOf: url) else { return nil }
+        guard !data.isEmpty else {
+            try? fileManager.removeItem(at: url)
+            return nil
+        }
         try? fileManager.setAttributes(
             [.modificationDate: Date()],
             ofItemAtPath: url.path
@@ -198,6 +202,7 @@ final class StickerDiskCache {
     }
 
     func store(_ data: Data, for key: String) {
+        guard !data.isEmpty else { return }
         let url = fileURL(key)
         try? data.write(to: url, options: .atomic)
         pruneIfNeeded()

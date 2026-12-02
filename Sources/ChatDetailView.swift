@@ -841,11 +841,26 @@ private struct ChatHeaderGlassGroup<Content: View>: View {
         let capsule = Capsule(style: .continuous)
         content
             .background {
-                NativeMediaGlassSurface(
-                    shape: AnyShape(capsule),
-                    interactive: false,
-                    showsEdge: false
-                )
+                ZStack {
+                    NativeMediaGlassSurface(
+                        shape: AnyShape(capsule),
+                        interactive: false,
+                        showsEdge: false
+                    )
+                    if lightInk {
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(0.04),
+                                Color(hex: 0x1B1E20).opacity(0.34),
+                                Color.black.opacity(0.16)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                        .clipShape(capsule)
+                        .allowsHitTesting(false)
+                    }
+                }
                 .environment(\.colorScheme, lightInk ? .dark : .light)
             }
             .overlay {
@@ -5752,7 +5767,28 @@ struct ChatDetailView: View {
                 }
             }
             .background {
-                NativeComposerFrostedMaterial()
+                ZStack {
+                    NativeComposerFrostedMaterial()
+                    if composerUsesLightInk || scheme == .dark {
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(0.035),
+                                Color(hex: 0x1B1E20).opacity(0.30),
+                                Color.black.opacity(0.14)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                        .clipShape(composerBarShape)
+                        .allowsHitTesting(false)
+                    }
+                    NativeMediaGlassSurface(
+                        shape: AnyShape(composerBarShape),
+                        interactive: false,
+                        showsEdge: false
+                    )
+                    .opacity(composerUsesLightInk ? 0.54 : 0.72)
+                }
                 .environment(
                     \.colorScheme,
                     composerUsesLightInk ? .dark : .light

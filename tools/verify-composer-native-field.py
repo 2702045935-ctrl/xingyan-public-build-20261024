@@ -17,9 +17,12 @@ def require(condition: bool, message: str) -> None:
 require(
     "private var composerBarShape: RoundedRectangle" in CHAT
     and "NativeComposerFrostedMaterial()" in CHAT
+    and "NativeMediaGlassSurface(\n                        shape: AnyShape(composerBarShape)" in CHAT
+    and "Color(hex: 0x1B1E20).opacity(0.30)" in CHAT
+    and "composerUsesLightInk || scheme == .dark" in CHAT
     and "composerUsesLightInk ? .dark : .light" in CHAT
     and ".clipShape(composerBarShape)" in CHAT,
-    "the complete composer bar must use one native frosted capsule",
+    "the complete composer bar must combine native glass with a frosted capsule",
 )
 require(
     "NativeMediaGlassSurface" not in INLINE_CONTROL_STYLE

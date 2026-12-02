@@ -5,7 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 EMOJI = ROOT / "server" / "public" / "emoji"
-CATALOG = EMOJI / "packs.json"
+CATALOG = EMOJI / "packs-v2.json"
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 CATALOG_SWIFT = (ROOT / "Sources" / "StickerCatalog.swift").read_text(
     encoding="utf-8"
@@ -24,7 +24,42 @@ def require(condition: bool, message: str) -> None:
 
 payload = json.loads(CATALOG.read_text(encoding="utf-8"))
 packs = payload.get("packs") or []
-require(len(packs) == 5, "five curated public packs are required")
+pack_ids = {pack["id"] for pack in packs}
+new_ids = {
+    "gif-motion-all",
+    "doro-daily",
+    "mygo-daily",
+    "mygo-update-01",
+    "yuanshen-stills",
+}
+legacy_ids = {
+    "wx-1",
+    "ap1-1",
+    "ap2-1",
+    "ap3-1",
+    "ap3-2",
+    "ap4-1",
+    "ap5-1",
+    "ap6-1",
+    "ap7-1",
+    "ap7-2",
+    "ap8-1",
+    "ap8-2",
+    "ap8-3",
+    "ap8-4",
+    "ap8-5",
+    "ap8-6",
+    "ap8-7",
+    "ap8-8",
+    "ap8-9",
+    "ap8-10",
+    "ap9-1",
+    "ap9-2",
+}
+require(payload.get("version") == 2, "catalog must use schema version 2")
+require(len(payload.get("categories") or []) == 13, "catalog category count changed")
+require(len(packs) == 27, "catalog must contain five new and 22 legacy packs")
+require(new_ids <= pack_ids and legacy_ids <= pack_ids, "new or legacy packs are missing")
 require(
     [pack["id"] for pack in packs].count("gif-motion-all") == 1,
     "GIFs must be isolated in their own store pack",
@@ -37,9 +72,24 @@ require(
 all_files: list[Path] = []
 aspects: set[float] = set()
 dimensions: set[tuple[int, int]] = set()
+new_packs = [pack for pack in packs if pack["id"] in new_ids]
 for pack in packs:
     files = pack.get("files") or []
     require(bool(files), f'{pack.get("id")} must not be empty')
+    icon = str(pack.get("icon") or "")
+    require(
+        str(pack.get("dir") or "").startswith("/emoji/")
+        and icon.startswith("/emoji/"),
+        f'{pack["id"]} paths must be absolute emoji paths',
+    )
+    require(
+        all(name.rsplit(".", 1)[-1].lower() in {"gif", "png", "jpg", "jpeg"}
+            for name in files),
+        f'{pack["id"]} contains an unsupported asset',
+    )
+
+for pack in new_packs:
+    files = pack.get("files") or []
     icon = str(pack.get("icon") or "")
     require(
         icon.startswith("/emoji/covers/") and (EMOJI / icon.removeprefix("/emoji/")).is_file(),
@@ -73,15 +123,14 @@ require(
     "static func stickerSize(_ size: CGSize) -> CGSize" in CHAT
     and "let longest: CGFloat = 112" in CHAT
     and "let shortest = max(48, longest" in CHAT
-    and 'case "sticker", "emoji":\n            stickerBubble' in CHAT
-    and "private var stickerBubble: some View" in CHAT
-    and "ImageBubble(path: path, pixel: message.imagePixelSize" in CHAT
-    and 'case "image", "images": label = "图片"' in CHAT
-    and "? ImageBubble.stickerSize(" in CHAT
-    and "stickerLook ? .fit : .fill" in CHAT,
+    and "private var isSticker: Bool" in CHAT
+    and 'path.hasPrefix("/emoji/") || path.contains("/emj")' in CHAT
+    and "private var stickerLook: Bool { isSticker || smallSticker }" in CHAT
+    and "ImageBubble.stickerSize(" in CHAT
+    and "mode: stickerLook ? .fit : .fill" in CHAT,
     "incoming sticker kinds must render as stickers and retain aspect-derived size",
 )
-for pack in packs:
+for pack in new_packs:
     manifest = json.loads(
         (
             EMOJI
@@ -144,22 +193,23 @@ require(
     "the whole emoji panel must share one tab, grid, bottom bar and half-sheet rhythm",
 )
 require(
-    'Bundle.main.url(forResource: "packs"' in CATALOG_SWIFT
+    'Bundle.main.url(forResource: "packs-v2"' in CATALOG_SWIFT
     and 'subdirectory: "emoji"' in CATALOG_SWIFT
     and "func loadBundledIfNeeded()" in CATALOG_SWIFT
-    and "var remotePayloads: [StickerCatalogPayload] = []" in CATALOG_SWIFT
-    and "if !remotePayloads.isEmpty" in CATALOG_SWIFT
-    and "categories.removeAll(keepingCapacity: true)" in CATALOG_SWIFT
-    and "packs.removeAll(keepingCapacity: true)" in CATALOG_SWIFT
-    and "use bundled entries only as an offline" in CATALOG_SWIFT
-    and '["emoji/packs-v2.json", "emoji/packs.json"]' in CATALOG_SWIFT
+    and "static let minimumCatalogVersion = 2" in CATALOG_SWIFT
+    and "var isComplete: Bool" in CATALOG_SWIFT
+    and "replace(with: payload)" in CATALOG_SWIFT
+    and 'API.shared.assetURL("emoji/packs-v2.json")' in CATALOG_SWIFT
+    and "emoji/packs.json" not in CATALOG_SWIFT
+    and "remotePayloads" not in CATALOG_SWIFT
     and "let fileName = ns.lastPathComponent as NSString" in API_SWIFT
     and "forResource: fileName.deletingPathExtension" in API_SWIFT
     and "subdirectory: ns.deletingLastPathComponent" in API_SWIFT
-    and 'cp server/public/emoji/packs.json "$APP/emoji/packs.json"' in WORKFLOW
+    and 'cp server/public/emoji/packs-v2.json "$APP/emoji/packs-v2.json"' in WORKFLOW
     and 'cp -R server/public/emoji/covers "$APP/emoji/covers"' in WORKFLOW
+    and 'cp server/public/emoji/packs.json "$APP/emoji/packs.json"' not in WORKFLOW
     and 'nova-courier "$APP/emoji/nova-courier"' not in WORKFLOW,
-    "only the catalog and lightweight covers may be bundled; all sticker content stays lazy",
+    "the app must bundle one complete versioned catalog and lightweight covers only",
 )
 require(
     "python3 tools/verify-yuanshen-sticker-packs.py" in WORKFLOW,

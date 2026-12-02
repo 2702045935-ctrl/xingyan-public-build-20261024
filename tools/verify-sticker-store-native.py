@@ -17,7 +17,7 @@ require(
     "struct StickerStore: View" in STORE
     and "NavigationStack {" in STORE
     and ".listStyle(.insetGrouped)" in STORE
-    and '.navigationTitle(Tr("表情商店"))' in STORE
+    and ".navigationTitle(headerState.title)" in STORE
     and ".navigationBarTitleDisplayMode(.large)" in STORE
     and ".searchable(text: $keyword" in STORE
     and "ToolbarItemGroup(placement: .topBarTrailing)" in STORE
@@ -59,17 +59,42 @@ require(
 require(
     "StickerCatalog.shared.loadBundledIfNeeded()" not in STORE
     and "await StickerCatalog.shared.loadIfNeeded()" in STORE
-    and "remotePayloads" in CATALOG,
-    "the store must prefer one complete online catalog and use bundled packs only offline",
+    and "remotePayloads" not in CATALOG
+    and "static let minimumCatalogVersion = 2" in CATALOG
+    and "var isComplete: Bool" in CATALOG
+    and "private func replace(with payload:" in CATALOG
+    and "emoji/packs-v2.json" in CATALOG
+    and "emoji/packs.json" not in CATALOG,
+    "the store must use one complete versioned catalog with no runtime merge",
 )
 require(
     "final class StickerPackDownloader" in CATALOG
     and "let batchSize = 6" in CATALOG
     and "StickerDiskCache.shared.store(data, for: path)" in CATALOG
+    and "return !failed && completed == paths.count" in CATALOG
     and "await downloader.download(pack: remote)" in STORE
     and "StickerLib.addRemote(pack.id)" in STORE
     and "downloader.progress[pack.id]" in STORE,
-    "catalog packs must download as complete cached packs before installation",
+    "catalog packs must download every nonempty asset before installation",
+)
+
+require(
+    "private var allPacks: [StickerStorePack] {\n        catalog.packs.map" in STORE
+    and "BuiltinPacks.all.map" not in STORE
+    and "serverShop" not in STORE,
+    "store discovery must render the versioned catalog as its only source",
+)
+require(
+    ".navigationTitle(headerState.title)" in STORE
+    and "case collecting" in STORE
+    and "case connecting" in STORE
+    and "case refreshing" in STORE
+    and "case offline" in STORE
+    and "case downloading" in STORE
+    and "case downloaded" in STORE
+    and "case failed" in STORE
+    and 'Picker(Tr("分类")' not in STORE,
+    "the large-title area must own live statuses instead of category selection",
 )
 
 print("sticker-store-native: passed")

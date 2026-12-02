@@ -28,15 +28,72 @@ private func stickerAsset(_ value: String) -> some View {
     }
 }
 
+private enum StickerStoreHeaderState: Equatable {
+    case collecting
+    case connecting
+    case refreshing
+    case ready
+    case offline
+    case downloading
+    case downloaded
+    case failed
+
+    var title: String {
+        switch self {
+        case .collecting: return Tr("正在收取")
+        case .connecting: return Tr("正在连接")
+        case .refreshing: return Tr("正在刷新")
+        case .ready: return Tr("表情商店")
+        case .offline: return Tr("未连接")
+        case .downloading: return Tr("正在下载")
+        case .downloaded: return Tr("已更新")
+        case .failed: return Tr("下载未完成")
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .collecting: return Tr("正在收取已保存的表情目录")
+        case .connecting: return Tr("正在连接表情服务")
+        case .refreshing: return Tr("正在刷新表情目录")
+        case .ready: return Tr("已连接，继续浏览全部表情")
+        case .offline: return Tr("未连接，正在使用已保存的完整目录")
+        case .downloading: return Tr("正在准备表情，完成后即可离线使用")
+        case .downloaded: return Tr("新表情已准备好")
+        case .failed: return Tr("部分资源未完成，请检查网络后重试")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .collecting: return "tray.and.arrow.down"
+        case .connecting: return "link"
+        case .refreshing: return "arrow.clockwise"
+        case .ready: return "checkmark.circle.fill"
+        case .offline: return "wifi.slash"
+        case .downloading: return "arrow.down.circle"
+        case .downloaded: return "checkmark.circle"
+        case .failed: return "exclamationmark.arrow.triangle.2.circlepath"
+        }
+    }
+
+    var isWorking: Bool {
+        switch self {
+        case .collecting, .connecting, .refreshing, .downloading:
+            return true
+        case .ready, .offline, .downloaded, .failed:
+            return false
+        }
+    }
+}
+
 struct StickerStore: View {
     @EnvironmentObject private var app: AppState
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var catalog = StickerCatalog.shared
     @ObservedObject private var downloader = StickerPackDownloader.shared
 
-    @State private var serverShop: [StickerPack] = []
     @State private var mineServer = StickerMine()
-    @State private var builtinIds: [String] = StickerLib.ids
     @State private var remoteIds: [String] = StickerLib.remoteIds
     @State private var category = "all"
     @State private var keyword = ""
@@ -46,10 +103,18 @@ struct StickerStore: View {
     @State private var loading = true
     @State private var busyPackIds: Set<String> = []
     @State private var storeMode = 0
+    @State private var transientHeader: StickerStoreHeaderState?
+    @State private var showsDownloaded = false
 
     var body: some View {
         NavigationStack {
             List {
+                headerStatusRow
+                    .listRowInsets(EdgeInsets(top: 2, leading: 16,
+                                              bottom: 2, trailing: 16))
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+
                 stickerHero
                     .listRowInsets(EdgeInsets(top: 6, leading: 16,
                                               bottom: 4, trailing: 16))
@@ -75,10 +140,10 @@ struct StickerStore: View {
                 }
             }
             .listStyle(.insetGrouped)
-            .navigationTitle(Tr("表情商店"))
+            .navigationTitle(headerState.title)
             .navigationBarTitleDisplayMode(.large)
             .searchable(text: $keyword, prompt: Text(Tr("搜索表情包")))
-            .refreshable { await load() }
+            .refreshable { await refreshCatalog() }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {
@@ -90,22 +155,6 @@ struct StickerStore: View {
                 }
 
                 ToolbarItemGroup(placement: .topBarTrailing) {
-                    Menu {
-                        Picker(Tr("分类"), selection: $category) {
-                            Text(Tr("全部")).tag("all")
-                            Text(Tr("内置")).tag("builtin")
-                            if !serverShop.isEmpty {
-                                Text(Tr("线上")).tag("server")
-                            }
-                            ForEach(catalog.categories) { item in
-                                Text(item.name).tag(item.id)
-                            }
-                        }
-                    } label: {
-                        Image(systemName: "line.3.horizontal.decrease")
-                    }
-                    .accessibilityLabel(Tr("筛选"))
-
                     Button {
                         addingPhoto = true
                     } label: {
@@ -141,6 +190,79 @@ struct StickerStore: View {
                 confirmRemove = nil
             }
         }
+    }
+
+    private var headerState: StickerStoreHeaderState {
+        if let transientHeader {
+            return transientHeader
+        }
+        if showsDownloaded {
+            return .downloaded
+        }
+        if !busyPackIds.isEmpty {
+            return .downloading
+        }
+        switch catalog.status {
+        case .collecting:
+            return .collecting
+        case .connecting:
+            return .connecting
+        case .online:
+            return .ready
+        case .offline:
+            return .offline
+        }
+    }
+
+    private var headerStatusRow: some View {
+        HStack(spacing: 10) {
+            Group {
+                if headerState.isWorking {
+                    ProgressView()
+                        .controlSize(.small)
+                } else {
+                    Image(systemName: headerState.symbol)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(
+                            headerState == .offline || headerState == .failed
+                                ? C.red
+                                : C.green
+                        )
+                }
+            }
+            .frame(width: 20, height: 20)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(headerState.title)
+                    .font(pf(13.5, .semibold))
+                    .foregroundStyle(C.label)
+                Text(headerState.detail)
+                    .font(pf(11.5))
+                    .foregroundStyle(C.subLabel)
+                    .lineLimit(1)
+            }
+
+            Spacer(minLength: 8)
+
+            Button {
+                Task { await refreshCatalog() }
+            } label: {
+                Image(systemName: "arrow.clockwise")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(C.label.opacity(0.72))
+                    .frame(width: 30, height: 30)
+                    .background(
+                        C.controlSurface,
+                        in: Circle()
+                    )
+            }
+            .buttonStyle(.plain)
+            .disabled(headerState.isWorking)
+            .accessibilityLabel(Tr("刷新表情目录"))
+        }
+        .padding(.horizontal, 2)
+        .frame(minHeight: 42)
+        .animation(.easeOut(duration: 0.16), value: headerState)
     }
 
     private var stickerHero: some View {
@@ -255,10 +377,6 @@ struct StickerStore: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 stickerCategoryChip("all", title: Tr("全部"))
-                stickerCategoryChip("builtin", title: Tr("内置"))
-                if !serverShop.isEmpty {
-                    stickerCategoryChip("server", title: Tr("线上"))
-                }
                 ForEach(catalog.categories) { item in
                     stickerCategoryChip(item.id, title: item.name)
                 }
@@ -676,18 +794,7 @@ struct StickerStore: View {
     }
 
     private var allPacks: [StickerStorePack] {
-        var result: [StickerStorePack] = BuiltinPacks.all.map { pack in
-            StickerStorePack(
-                id: pack.id,
-                name: pack.name,
-                icon: pack.icon,
-                count: pack.stickers.count,
-                category: "builtin",
-                stickers: pack.stickers
-            )
-        }
-
-        result.append(contentsOf: catalog.packs.map { pack in
+        catalog.packs.map { pack in
             StickerStorePack(
                 id: pack.id,
                 name: pack.name,
@@ -696,22 +803,7 @@ struct StickerStore: View {
                 category: pack.category,
                 stickers: pack.paths
             )
-        })
-
-        result.append(contentsOf: serverShop.compactMap { pack in
-            guard let id = pack.id, !id.isEmpty else { return nil }
-            let stickers = pack.stickers ?? []
-            return StickerStorePack(
-                id: id,
-                name: pack.name ?? Tr("表情包"),
-                icon: pack.icon ?? stickers.first ?? "😀",
-                count: stickers.count,
-                category: "server",
-                stickers: stickers
-            )
-        })
-
-        return result
+        }
     }
 
     private var installedPacks: [StickerStorePack] {
@@ -732,9 +824,6 @@ struct StickerStore: View {
     }
 
     private func isInstalled(_ id: String) -> Bool {
-        if BuiltinPacks.all.contains(where: { $0.id == id }) {
-            return builtinIds.contains(id)
-        }
         if catalog.packs.contains(where: { $0.id == id }) {
             return remoteIds.contains(id)
         }
@@ -742,16 +831,6 @@ struct StickerStore: View {
     }
 
     private func toggle(_ pack: StickerStorePack) {
-        if BuiltinPacks.all.contains(where: { $0.id == pack.id }) {
-            if builtinIds.contains(pack.id) {
-                StickerLib.remove(pack.id)
-            } else {
-                StickerLib.add(pack.id)
-            }
-            builtinIds = StickerLib.ids
-            return
-        }
-
         if catalog.packs.contains(where: { $0.id == pack.id }) {
             if remoteIds.contains(pack.id) {
                 StickerLib.removeRemote(pack.id)
@@ -761,6 +840,7 @@ struct StickerStore: View {
                 guard let remote = catalog.packs.first(where: { $0.id == pack.id }) else {
                     return
                 }
+                transientHeader = nil
                 busyPackIds.insert(pack.id)
                 Task {
                     let ok = await downloader.download(pack: remote) { _ in }
@@ -768,8 +848,13 @@ struct StickerStore: View {
                     if ok {
                         StickerLib.addRemote(pack.id)
                         remoteIds = StickerLib.remoteIds
+                        transientHeader = nil
+                        showsDownloaded = true
                         app.show(Tr("表情包已下载"))
+                        try? await Task.sleep(nanoseconds: 1_800_000_000)
+                        showsDownloaded = false
                     } else {
+                        transientHeader = .failed
                         app.show(Tr("表情包下载失败，请重试"))
                     }
                 }
@@ -791,19 +876,22 @@ struct StickerStore: View {
     }
 
     private func load() async {
-        builtinIds = StickerLib.ids
+        transientHeader = nil
         remoteIds = StickerLib.remoteIds
         loading = false
 
-        async let serverResponse: (shop: [StickerPack], mine: StickerMine)? =
-            try? await API.shared.stickerShop()
         await StickerCatalog.shared.loadIfNeeded()
-        if let response = await serverResponse {
-            serverShop = response.shop.filter { !($0.id ?? "").isEmpty }
+        if let response = try? await API.shared.stickerShop() {
             mineServer = response.mine
         }
-        builtinIds = StickerLib.ids
         remoteIds = StickerLib.remoteIds
+    }
+
+    private func refreshCatalog() async {
+        transientHeader = .refreshing
+        showsDownloaded = false
+        await StickerCatalog.shared.refresh()
+        transientHeader = nil
     }
 
     private func addSingle(_ image: UIImage) {

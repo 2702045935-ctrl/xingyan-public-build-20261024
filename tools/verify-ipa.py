@@ -20,9 +20,12 @@ REQUIRED = {
     APP + "Assets.car",
     APP + "PrivacyInfo.xcprivacy",
     APP + "default.metallib",
-    APP + "emoji/nova-courier/pack.json",
-    APP + "emoji/nova-courier/shou-dao.gif",
-    APP + "emoji/nova-courier/xiang-ni.gif",
+    APP + "emoji/packs-v2.json",
+    APP + "emoji/covers/gif-motion-all.png",
+    APP + "emoji/covers/doro-daily.png",
+    APP + "emoji/covers/mygo-daily.png",
+    APP + "emoji/covers/mygo-update-01.png",
+    APP + "emoji/covers/yuanshen-stills.png",
     APP + "Frameworks/WebRTC.framework/WebRTC",
 }
 

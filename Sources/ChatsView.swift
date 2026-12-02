@@ -1126,6 +1126,49 @@ private struct NativeChatEntry: Identifiable, Equatable {
 }
 
 struct ChatsView: View {
+    private enum ChatHeaderState: Equatable {
+        case connecting
+        case collecting
+        case refreshing
+        case updating
+        case offline
+        case live
+        case updated
+
+        var title: String {
+            switch self {
+            case .connecting: return Tr("正在连接")
+            case .collecting: return Tr("收取中")
+            case .refreshing: return Tr("正在刷新")
+            case .updating: return Tr("正在同步")
+            case .offline: return Tr("未连接")
+            case .live: return Tr("已连接")
+            case .updated: return Tr("已更新")
+            }
+        }
+
+        var detail: String {
+            switch self {
+            case .connecting: return Tr("正在建立实时消息通道")
+            case .collecting: return Tr("正在收取最新会话")
+            case .refreshing: return Tr("正在刷新会话与消息")
+            case .updating: return Tr("正在校准本机消息")
+            case .offline: return Tr("仅显示本机已保存会话")
+            case .live: return Tr("消息实时收取")
+            case .updated: return Tr("会话已是最新")
+            }
+        }
+
+        var isWorking: Bool {
+            switch self {
+            case .connecting, .collecting, .refreshing, .updating:
+                return true
+            case .offline, .live, .updated:
+                return false
+            }
+        }
+    }
+
     private enum ChatFilter: String, CaseIterable, Identifiable, Hashable {
         case all = "全部"
         case unread = "未读"
@@ -1226,6 +1269,8 @@ struct ChatsView: View {
 
     @State private var chatTopScrolled: CGFloat = 0
     @State private var filterHidden = false
+    @State private var refreshingChats = false
+    @State private var chatsJustUpdated = false
 
     @State private var pullDown: CGFloat = 0
     @State private var floorDragActive = false
@@ -1629,16 +1674,71 @@ struct ChatsView: View {
     }
 
     private var navTitle: String {
-
-        if app.offline {
-            return Lang.isEnglish ? "\(chatListBrandTitle) (No Connection)"
-                                  : "\(chatListBrandTitle)（未连接）"
-        }
-
         return unreadTotal > 0 ? "\(chatListBrandTitle)(\(unreadTotal))" : chatListBrandTitle
     }
 
     private var unreadTotal: Int { app.unreadForIcon }
+
+    private var chatHeaderState: ChatHeaderState {
+        if app.offline { return .offline }
+        if refreshingChats { return .refreshing }
+        if chatsJustUpdated { return .updated }
+        if app.loadingChats { return .collecting }
+        if app.syncing { return .updating }
+        if realtime.connected && realtime.ready { return .live }
+        return .connecting
+    }
+
+    private var chatHeaderTint: Color {
+        switch chatHeaderState {
+        case .live, .updated:
+            return Color(uiColor: .systemGreen)
+        case .offline:
+            return Color(uiColor: .systemRed)
+        case .connecting, .collecting, .refreshing, .updating:
+            return ChatListVisual.previewInk
+        }
+    }
+
+    private var chatHeaderStatus: some View {
+        Button {
+            guard !chatHeaderState.isWorking else { return }
+            Task { await refreshChats() }
+        } label: {
+            HStack(spacing: 4) {
+                if chatHeaderState.isWorking {
+                    ProgressView()
+                        .controlSize(.mini)
+                        .tint(chatHeaderTint)
+                        .frame(width: 9, height: 9)
+                } else {
+                    Circle()
+                        .fill(chatHeaderTint)
+                        .frame(width: 5, height: 5)
+                }
+
+                Text(chatHeaderState.title)
+                    .font(pfStyled(size: 9.5, weight: .semibold))
+                    .foregroundStyle(chatHeaderTint)
+
+                Text("·")
+                    .font(pfStyled(size: 9.5, weight: .medium))
+                    .foregroundStyle(ChatListVisual.previewInk.opacity(0.55))
+
+                Text(chatHeaderState.detail)
+                    .font(pfStyled(size: 9.5, weight: .regular))
+                    .foregroundStyle(ChatListVisual.previewInk)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.76)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(
+            chatHeaderState.title + "，" + chatHeaderState.detail
+        )
+        .accessibilityHint(Tr("轻点刷新"))
+    }
 
     private var chatTopTitle: String {
         if Lang.isEnglish { return "Chats" }
@@ -1648,21 +1748,14 @@ struct ChatsView: View {
 
     private var chatTopHeader: some View {
         ZStack {
-            HStack(spacing: 7) {
+            VStack(spacing: 1) {
                 Text(navTitle)
                     .font(pf(17, .semibold))
                     .foregroundStyle(C.label)
                     .accessibilityLabel(navTitle)
-
-                if chatFilter != .all {
-                    Text(Tr(chatFilter.rawValue))
-                        .font(pfStyled(size: 10.5, weight: .semibold))
-                        .foregroundStyle(ChatListVisual.previewInk)
-                        .padding(.horizontal, 7)
-                        .frame(height: 18)
-                        .background(Capsule().fill(ChatListVisual.rule.opacity(0.7)))
-                }
+                chatHeaderStatus
             }
+            .padding(.horizontal, 66)
             .frame(maxWidth: .infinity)
 
             HStack(spacing: 8) {
@@ -1683,15 +1776,6 @@ struct ChatsView: View {
                 }
                 .buttonStyle(ChatChromeIconPressStyle())
                 .accessibilityLabel(Tr("打开账户侧边栏"))
-
-                if app.offline {
-                    Text(Tr("离线"))
-                        .font(pfStyled(size: 10.5, weight: .medium))
-                        .foregroundStyle(ChatListVisual.previewInk)
-                        .padding(.horizontal, 7)
-                        .frame(height: 18)
-                        .background(Capsule().fill(ChatListVisual.rule.opacity(0.7)))
-                }
 
                 Spacer(minLength: 6)
 
@@ -1771,6 +1855,7 @@ struct ChatsView: View {
         .frame(maxWidth: .infinity)
         .frame(height: chatsHeaderH)
         .offset(y: -13)
+        .animation(.easeOut(duration: 0.16), value: chatHeaderState)
     }
 
     private var nativeUnreadTotalBadge: some View {
@@ -2983,6 +3068,17 @@ struct ChatsView: View {
         return UInt32(raw, radix: 16).map { UIColor(hex: $0) }
     }
 
+    private func refreshChats() async {
+        guard !refreshingChats else { return }
+        refreshingChats = true
+        chatsJustUpdated = false
+        await app.loadChats()
+        refreshingChats = false
+        chatsJustUpdated = true
+        try? await Task.sleep(nanoseconds: 1_600_000_000)
+        chatsJustUpdated = false
+    }
+
     var body: some View {
         let snapshot = hasInitializedChatCache ? cachedSnapshot : chatSnapshot()
         let entries = hasInitializedChatCache
@@ -3019,7 +3115,7 @@ struct ChatsView: View {
                         loadMoreStressChatsIfNeeded()
                     },
                     onRefresh: {
-                        Task { await app.loadChats() }
+                        Task { await refreshChats() }
                     },
                     allowInsertionDuringScroll: true
                 ) { entry in

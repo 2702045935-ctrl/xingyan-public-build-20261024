@@ -1,12 +1,23 @@
 # 表情资源按需加载
 
-为避免 IPA 把完整表情仓库全部打包，客户端只内置：
+为避免 IPA 把完整表情仓库全部打包，客户端只内置一份完整的版本化目录：
 
-- `emoji/packs.json`
+- `emoji/packs-v2.json`
 - `emoji/covers/*.png` 五张分类封面
 
-内置资源约 0.4MB。完整表情包仍保存在服务器 `server/public/emoji/`，
+该目录同时包含 5 个新表情包和 22 个保留的旧表情包，运行时不再拼接多套
+线上目录。内置资源约 0.5MB。完整表情包仍保存在 `server/public/emoji/`，
 用户浏览或使用某个表情时按需下载。
+
+`emoji/packs.json` 只供旧客户端使用，新客户端不会读取它。修改新目录后运行：
+
+```bash
+python3 tools/build-sticker-catalog-v2.py
+python3 tools/build-sticker-catalog-v2.py --check
+```
+
+下载器会逐个验证资源是可解码图片且非空，全部成功后才把表情包加入“我的
+表情”；失败不会安装半套目录，也不会留下空白分类。
 
 ## 本地缓存
 

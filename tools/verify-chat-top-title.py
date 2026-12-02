@@ -27,5 +27,20 @@ require(
     and "chatsSearchH: CGFloat { 36 }" in CHATS,
     "the title unread count must stay inline with compact header spacing",
 )
+require(
+    "private enum ChatHeaderState: Equatable" in CHATS
+    and "case collecting" in CHATS
+    and "case refreshing" in CHATS
+    and "case updating" in CHATS
+    and "case connecting" in CHATS
+    and "case offline" in CHATS
+    and "case live" in CHATS
+    and "case updated" in CHATS
+    and "chatHeaderStatus" in CHATS
+    and "if chatFilter != .all" not in CHATS.split("private var chatTopHeader", 1)[1].split(
+        "private var nativeUnreadTotalBadge", 1
+    )[0],
+    "the IM title area must show live connection states instead of category selection",
+)
 
 print("chat-top-title: passed")

@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import UIKit
 
 struct RemoteStickerPack: Decodable, Hashable, Identifiable {
     var id: String
@@ -20,98 +21,121 @@ struct StickerCategory: Decodable, Hashable, Identifiable {
 }
 
 private struct StickerCatalogPayload: Decodable {
+    var version: Int?
     var categories: [StickerCategory]?
     var packs: [RemoteStickerPack]?
+
+    var isComplete: Bool {
+        guard let version, version >= 2,
+              let categories, !categories.isEmpty,
+              let packs, !packs.isEmpty else {
+            return false
+        }
+
+        let categoryIds = Set(categories.map(\.id))
+        guard categoryIds.count == categories.count,
+              Set(packs.map(\.id)).count == packs.count,
+              !categoryIds.contains("") else {
+            return false
+        }
+
+        let validExtensions = Set(["gif", "png", "jpg", "jpeg"])
+        return packs.allSatisfy { pack in
+            pack.id != "star-orbit-daily"
+                && !pack.name.isEmpty
+                && categoryIds.contains(pack.category)
+                && pack.dir.hasPrefix("/emoji/")
+                && pack.icon.hasPrefix("/emoji/")
+                && !pack.files.isEmpty
+                && pack.files.allSatisfy { file in
+                    !file.contains("/")
+                        && validExtensions.contains(
+                            URL(fileURLWithPath: file).pathExtension.lowercased()
+                        )
+                }
+        }
+    }
+}
+
+enum StickerCatalogStatus: Equatable {
+    case collecting
+    case connecting
+    case online
+    case offline
 }
 
 @MainActor
 final class StickerCatalog: ObservableObject {
     static let shared = StickerCatalog()
+    static let minimumCatalogVersion = 2
 
     @Published private(set) var categories: [StickerCategory] = []
     @Published private(set) var packs: [RemoteStickerPack] = []
     @Published private(set) var loading = false
+    @Published private(set) var catalogVersion = 0
+    @Published private(set) var status: StickerCatalogStatus = .collecting
     private var loaded = false
     private var bundledLoaded = false
 
-    /// The curated packs ship in the app. Load them synchronously before any
-    /// network work so the panel and store can never be blank while offline.
+    private init() {
+        loadBundledIfNeeded()
+    }
+
+    /// One complete versioned snapshot ships with the app. It already contains
+    /// both the new packs and the retained legacy packs, so runtime never
+    /// combines two catalogs or lets an older live catalog hide newer entries.
     func loadBundledIfNeeded() {
         guard !bundledLoaded else { return }
         bundledLoaded = true
 
-        if let url = Bundle.main.url(forResource: "pack",
-                                     withExtension: "json",
-                                     subdirectory: "emoji/nova-courier"),
-           let data = try? Data(contentsOf: url),
-           let payload = try? JSONDecoder().decode(StickerCatalogPayload.self, from: data) {
-            merge(payload)
-            StickerLib.removeBundledStarPackIfNeeded()
-            StickerLib.installNovaPackIfNeeded()
-        }
-
-        if let url = Bundle.main.url(forResource: "packs",
+        if let url = Bundle.main.url(forResource: "packs-v2",
                                      withExtension: "json",
                                      subdirectory: "emoji"),
            let data = try? Data(contentsOf: url),
-           let payload = try? JSONDecoder().decode(StickerCatalogPayload.self, from: data) {
-            merge(payload)
+           let payload = try? JSONDecoder().decode(
+               StickerCatalogPayload.self,
+               from: data
+           ),
+           payload.isComplete {
+            replace(with: payload)
         }
     }
 
     func loadIfNeeded() async {
+        loadBundledIfNeeded()
         if loaded || loading { return }
-        loading = true
-        defer { loading = false }
-
-        var remotePayloads: [StickerCatalogPayload] = []
-
-        for path in ["emoji/packs-v2.json", "emoji/packs.json"] {
-            guard let url = API.shared.assetURL(path),
-                  let data = try? await API.shared.assetData(url),
-                  let payload = try? JSONDecoder().decode(
-                    StickerCatalogPayload.self,
-                    from: data
-                  ) else { continue }
-            remotePayloads.append(payload)
-            break
-        }
-
-        // Keep first-party packs in a separate catalog so deploying them can never
-        // overwrite the existing live sticker catalog.
-        if let url = API.shared.assetURL("emoji/nova-courier/pack.json"),
-           let data = try? await API.shared.assetData(url),
-           let payload = try? JSONDecoder().decode(StickerCatalogPayload.self, from: data) {
-            remotePayloads.append(payload)
-        }
-
-        if !remotePayloads.isEmpty {
-            /* The server catalog and its files are one versioned unit. Mixing a
-               newer bundled catalog with an older deployed asset tree produces
-               valid tabs whose thumbnails are all 404. Prefer the complete
-               online catalog, and use bundled entries only as an offline
-               fallback. */
-            categories.removeAll(keepingCapacity: true)
-            packs.removeAll(keepingCapacity: true)
-            for payload in remotePayloads {
-                merge(payload)
-            }
-            loaded = true
-        } else {
-            loadBundledIfNeeded()
-            loaded = false
-        }
+        await refresh()
     }
 
-    private func merge(_ payload: StickerCatalogPayload) {
-        for category in payload.categories ?? [] where !categories.contains(where: { $0.id == category.id }) {
-            categories.append(category)
+    func refresh() async {
+        loadBundledIfNeeded()
+        if loading { return }
+        loading = true
+        status = .connecting
+        defer { loading = false }
+
+        guard let url = API.shared.assetURL("emoji/packs-v2.json"),
+              let data = try? await API.shared.assetData(url),
+              let payload = try? JSONDecoder().decode(
+                  StickerCatalogPayload.self,
+                  from: data
+              ),
+              payload.isComplete,
+              let remoteVersion = payload.version,
+              remoteVersion >= max(Self.minimumCatalogVersion,
+                                   catalogVersion) else {
+            status = .offline
+            return
         }
-        for pack in payload.packs ?? []
-            where pack.id != "star-orbit-daily"
-            && !packs.contains(where: { $0.id == pack.id }) {
-            packs.append(pack)
-        }
+        replace(with: payload)
+        loaded = true
+        status = .online
+    }
+
+    private func replace(with payload: StickerCatalogPayload) {
+        categories = payload.categories ?? []
+        packs = payload.packs ?? []
+        catalogVersion = payload.version ?? 0
     }
 
     func packs(in category: String) -> [RemoteStickerPack] {
@@ -147,13 +171,18 @@ final class StickerPackDownloader: ObservableObject {
         }
 
         let paths = pack.paths
-        guard !paths.isEmpty else { return false }
-        let missing = paths.filter { StickerDiskCache.shared.data(for: $0) == nil }
-        let total = max(1, missing.count)
+        guard paths.count == pack.files.count, !paths.isEmpty else { return false }
+        let missing = paths.filter { path in
+            guard let data = StickerDiskCache.shared.data(for: path) else {
+                return true
+            }
+            return data.isEmpty
+        }
         var completed = paths.count - missing.count
         onProgress(Double(completed) / Double(paths.count))
 
         let batchSize = 6
+        var failed = false
         for start in stride(from: 0, to: missing.count, by: batchSize) {
             let end = min(missing.count, start + batchSize)
             let batch = Array(missing[start..<end])
@@ -161,7 +190,9 @@ final class StickerPackDownloader: ObservableObject {
                 for path in batch {
                     group.addTask {
                         guard let url = API.shared.assetURL(path),
-                              let data = try? await API.shared.assetData(url) else {
+                              let data = try? await API.shared.assetData(url),
+                              !data.isEmpty,
+                              UIImage(data: data) != nil else {
                             return false
                         }
                         StickerDiskCache.shared.store(data, for: path)
@@ -169,20 +200,21 @@ final class StickerPackDownloader: ObservableObject {
                     }
                 }
                 for await ok in group {
-                    if ok { completed += 1 }
+                    if ok {
+                        completed += 1
+                    } else {
+                        failed = true
+                    }
                     let value = Double(completed) / Double(paths.count)
                     progress[pack.id] = value
                     onProgress(value)
                 }
             }
-            if completed < paths.count && end == missing.count {
-                return completed == paths.count
-            }
         }
         let final = Double(completed) / Double(paths.count)
         progress[pack.id] = final
         onProgress(final)
-        return completed == paths.count && total > 0
+        return !failed && completed == paths.count
     }
 }
 

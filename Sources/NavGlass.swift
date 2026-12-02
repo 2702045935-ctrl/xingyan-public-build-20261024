@@ -135,8 +135,8 @@ struct NativeComposerFrostedMaterial: UIViewRepresentable {
     private var effect: UIVisualEffect? {
         guard !reduceTransparency else { return nil }
         return UIBlurEffect(style: scheme == .dark
-                            ? .systemMaterialDark
-                            : .systemMaterialLight)
+                            ? .systemUltraThinMaterialDark
+                            : .systemUltraThinMaterialLight)
     }
 }
 #endif

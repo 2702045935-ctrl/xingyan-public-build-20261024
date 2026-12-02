@@ -53,17 +53,18 @@ require(
     "native system material is allowed only for the scroll-edge mask",
 )
 require(
-    SOURCES.count("UIGlassEffect(") == 2
+    SOURCES.count("UIGlassEffect(") == 1
     and "struct NativeMediaGlassMaterial" in NAV
     and "UIGlassEffect(style: .regular)" in NAV
-    and "struct NativeMediaGlassSurface" in NAV,
-    "media controls and the chat top mask may use the two approved native glass surfaces",
+    and "struct NativeMediaGlassSurface" in NAV
+    and "NativeMediaGlassSurface(" in CHAT,
+    "approved native glass must stay centralized in the reusable system surface",
 )
 require(
     "private struct NativeChatFrostedEdgeMaterial" in CHAT
-    and "UIGlassEffect(style: .regular)" in CHAT
-    and "glass.isInteractive = false" in CHAT,
-    "the chat top mask must use non-interactive native system glass",
+    and "NativeChatFrostedEdgeMaterial()" in CHAT
+    and "glass.isInteractive = interactive" in NAV,
+    "the chat masks and composer must use the shared non-interactive glass path",
 )
 require(
     (NAV + CHAT).count(
