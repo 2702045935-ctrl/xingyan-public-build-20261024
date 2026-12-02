@@ -36,6 +36,13 @@ require(
     "camera chrome must use the app's native material and emphasis language",
 )
 require(
+    "import AVKit" in CAMERA
+    and "VideoPlayer(player: reviewPlayer)" in CAMERA
+    and "UIApplication.shared.isIdleTimerDisabled = true" in CAMERA
+    and "UISelectionFeedbackGenerator().selectionChanged()" in CAMERA,
+    "the camera must keep the system preview, playback and tactile behaviours",
+)
+require(
     "AVVideoCodecType.jpeg" in CAMERA
     and "capturedPhotoData" in CAMERA
     and "onPick: (UIImage, Data)" in CAMERA

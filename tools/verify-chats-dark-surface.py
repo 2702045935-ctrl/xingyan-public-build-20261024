@@ -16,7 +16,9 @@ def require(condition: bool, message: str) -> None:
 require(
     "chatsIsDark\n            ? C.pageBg\n            : Color(uiColor: .systemGroupedBackground)" in CHATS
     and "private var chatsTopFill: Color" in CHATS
-    and "chatsIsDark\n            ? Color(uiColor: .secondarySystemBackground)\n            : chatsPageFill" in CHATS
+    and "Keep the dark canvas continuous from the status bar through the" in CHATS
+    and "Only the search control lifts above the canvas." in CHATS
+    and "secondarySystemBackground" not in CHATS
     and "base: chatsTopFill" in CHATS
     and ".background(chatsTopFill.ignoresSafeArea(edges: .horizontal))" in CHATS
     and ".background(chatsTopFill.ignoresSafeArea())" in CHATS
@@ -55,17 +57,14 @@ require(
     "reused native rows must clear old text and render on an opaque surface",
 )
 require(
-    "static let darkSearchFill = Color(hex: 0x121212)" in CHATS
-    and "chatsIsDark\n            ? ChatListVisual.darkSearchFill" in CHATS
+    "chatsIsDark\n            ? C.searchBg" in CHATS
     and "Color(uiColor: .systemGray5)" in CHATS
     and "Color(uiColor: .secondaryLabel)" in CHATS
-    and "Color.white.opacity(0.045)" in CHATS
+    and "chatsIsDark ? C.hairline.opacity(0.38) : Color.clear" in CHATS
+    and "0x121212" not in CHATS
+    and "darkSearchFill" not in CHATS
     and ".stroke(chatsSearchBorder, lineWidth: 0.5)" in CHATS,
-    "dark search must use a distinct charcoal layer while light keeps Apple gray",
-)
-require(
-    0x000000 < 0x121212 < 0x1C1C1E,
-    "dark search must sit between the black canvas and the quieter chrome above it",
+    "dark search must be the only lifted control on one continuous black canvas",
 )
 require(
     '"\\(chatsIsDark)-\\(scheme)-\\(Lang.code)' in CHATS

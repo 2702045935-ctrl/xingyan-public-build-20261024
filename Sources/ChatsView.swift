@@ -29,7 +29,6 @@ private enum ChatListVisual {
     static let chipInk = Color.dyn(0x5E6862, 0xAEAEB2)
     static let selectedChipFill = Color.dyn(0x171A18, 0x0A84FF)
     static let selectedChipInk = Color.dyn(0xF7F9F6, 0xFFFFFF)
-    static let darkSearchFill = Color(hex: 0x121212)
 }
 
 private enum OfficialRowVisual {
@@ -1238,11 +1237,9 @@ struct ChatsView: View {
             : Color(uiColor: .systemGroupedBackground)
     }
     private var chatsTopFill: Color {
-        // Match Apple's light grouped hierarchy in dark mode: the navigation
-        // chrome sits one quiet step above the conversation row surface.
-        chatsIsDark
-            ? Color(uiColor: .secondarySystemBackground)
-            : chatsPageFill
+        // Keep the dark canvas continuous from the status bar through the
+        // conversation rows. Only the search control lifts above the canvas.
+        chatsPageFill
     }
     private var chatsRowFill: Color {
         chatsIsDark
@@ -1254,11 +1251,11 @@ struct ChatsView: View {
     }
     private var chatsSearchFill: Color {
         chatsIsDark
-            ? ChatListVisual.darkSearchFill
+            ? C.searchBg
             : Color(uiColor: .systemGray5)
     }
     private var chatsSearchBorder: Color {
-        chatsIsDark ? Color.white.opacity(0.045) : Color.clear
+        chatsIsDark ? C.hairline.opacity(0.38) : Color.clear
     }
     private var chatsSearchInk: Color {
         chatsIsDark ? Color(hex: 0x8E8E93) : Color(uiColor: .secondaryLabel)

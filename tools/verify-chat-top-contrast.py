@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DETAIL = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+NAV = (ROOT / "Sources" / "NavGlass.swift").read_text(encoding="utf-8")
 
 
 def require(condition: bool, message: str) -> None:
@@ -17,23 +18,23 @@ require(
     "top-bar glyphs need an adaptive contrast edge",
 )
 require(
-    "private struct NativeChatFrostedEdgeMaterial" in DETAIL
-    and ".systemThinMaterialDark" in DETAIL
-    and ".systemThinMaterialLight" in DETAIL
-    and "private struct ChatFrostedEdgeMask" in DETAIL
-    and "ChatFrostedEdgeMask(edge: .top," in DETAIL
+    "private struct NativeChatFrostedEdgeMaterial" not in DETAIL
+    and "private struct ChatFrostedEdgeMask" not in DETAIL
+    and "NativeTopGlassMask(active: true" in DETAIL
+    and "base: chatTopMaskBase" in DETAIL
+    and "struct NativeTopGlassMask" in NAV
+    and "NativeFrostedHeaderMaterial()" in NAV
     and "ChatTopGlassBackdrop" not in DETAIL
     and "ChatImmersiveEdgeMask" not in DETAIL,
-    "chat chrome must use the restored native-frosted top mask",
+    "chat chrome must use the shared native-frosted top mask",
 )
 require(
-    "base.opacity(0.62)" in DETAIL
-    and "base.opacity(0.56)" in DETAIL
-    and "base.opacity(0.24)" in DETAIL
-    and "base.opacity(0.46)" in DETAIL
-    and "base.opacity(0.06)" in DETAIL
+    "base.opacity(0.64)" in NAV
+    and "base.opacity(0.56)" in NAV
+    and "base.opacity(0.24)" in NAV
+    and "base.opacity(0.20)" in NAV
     and "ChatMaterialGrainOverlay" not in DETAIL,
-    "chat masks must keep a light page-colour falloff through native frost",
+    "chat masks must keep the page-colour falloff through native frost",
 )
 require(
     "titleOutline: adaptiveTopOutline.opacity(0.55)" in DETAIL,

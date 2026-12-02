@@ -1,4 +1,5 @@
 import AVFoundation
+import AVKit
 import SwiftUI
 import UIKit
 
@@ -618,6 +619,7 @@ struct NativeCameraView: View {
     @State private var selectedImage: UIImage?
     @State private var selectedPhotoData: Data?
     @State private var selectedVideo: URL?
+    @State private var reviewPlayer: AVPlayer?
     @State private var showGrid = false
     @State private var focusPoint: CGPoint?
     @State private var zoomStart: CGFloat = 1
@@ -705,8 +707,15 @@ struct NativeCameraView: View {
         }
         .statusBarHidden(true)
         .preferredColorScheme(.dark)
-        .onAppear { camera.start() }
-        .onDisappear { camera.stop() }
+        .onAppear {
+            UIApplication.shared.isIdleTimerDisabled = true
+            camera.start()
+        }
+        .onDisappear {
+            UIApplication.shared.isIdleTimerDisabled = false
+            reviewPlayer?.pause()
+            camera.stop()
+        }
         .onChange(of: camera.capturedPhoto) { image in
             guard let image else { return }
             selectedPhotoData = camera.capturedPhotoData
@@ -716,6 +725,8 @@ struct NativeCameraView: View {
         }
         .onChange(of: camera.capturedVideo) { url in
             guard let url else { return }
+            reviewPlayer?.pause()
+            reviewPlayer = AVPlayer(url: url)
             selectedVideo = url
             camera.capturedVideo = nil
         }
@@ -894,6 +905,7 @@ struct NativeCameraView: View {
         HStack(spacing: 30) {
             ForEach(NativeCameraMode.allCases) { item in
                 Button {
+                    UISelectionFeedbackGenerator().selectionChanged()
                     withAnimation(.easeOut(duration: 0.16)) { mode = item }
                 } label: {
                     VStack(spacing: 6) {
@@ -1045,27 +1057,31 @@ struct NativeCameraView: View {
     }
 
     private func reviewVideo(_ url: URL) -> some View {
-        VStack(spacing: 0) {
-            VStack(spacing: 12) {
-                Image(systemName: "video.fill")
-                    .font(.system(size: 48))
-                Text(Tr("视频已录制"))
-                    .font(.title3.weight(.semibold))
-                Text("\(camera.recordingSeconds)s")
-                    .font(.system(size: 15, weight: .medium, design: .monospaced))
-                    .foregroundStyle(.secondary)
+        ZStack {
+            Color.black.ignoresSafeArea()
+            if let reviewPlayer {
+                VideoPlayer(player: reviewPlayer)
+                    .ignoresSafeArea()
+            } else {
+                ProgressView()
+                    .tint(.white)
             }
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color.black)
-            reviewActions {
-                try? FileManager.default.removeItem(at: url)
-                selectedVideo = nil
-                camera.start()
-            } onUse: {
-                camera.stop()
-                onVideo(url)
-                dismiss()
+
+            VStack {
+                Spacer()
+                reviewActions {
+                    reviewPlayer?.pause()
+                    reviewPlayer = nil
+                    try? FileManager.default.removeItem(at: url)
+                    selectedVideo = nil
+                    camera.start()
+                } onUse: {
+                    reviewPlayer?.pause()
+                    reviewPlayer = nil
+                    camera.stop()
+                    onVideo(url)
+                    dismiss()
+                }
             }
         }
     }
