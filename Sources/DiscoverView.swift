@@ -1870,6 +1870,12 @@ struct MomentsView: View {
                 stressText: momentStressStatus,
                 footerText: momentFooterText,
                 footerWaiting: loadingMore,
+                virtualMomentCount: MomentStressFixture.isActive
+                    ? MomentStressFixture.count
+                    : nil,
+                virtualMomentAt: MomentStressFixture.isActive
+                    ? { MomentStressFixture.moment(at: $0) }
+                    : nil,
                 dayLabel: { moment in
                     mineOnly
                         ? fullDateLabel(moment.createdAt)
@@ -2531,9 +2537,7 @@ struct MomentsView: View {
     }
 
     private var displayedMoments: [Moment] {
-        MomentStressFixture.isActive
-            ? stressLoadedMoments
-            : moments
+        MomentStressFixture.isActive ? [] : moments
     }
 
     private var nativeMomentActions: NativeMomentActions {
@@ -2560,7 +2564,7 @@ struct MomentsView: View {
 
     private var momentStressStatus: String? {
         guard MomentStressFixture.isActive else { return nil }
-        return "已加载 \(stressLoadedCount) / \(MomentStressFixture.count)"
+        return "虚拟滚动 · \(MomentStressFixture.count)"
     }
 
     private var momentFooterText: String? {
@@ -3212,23 +3216,11 @@ struct MomentsView: View {
         prefetchedMoments.removeAll(keepingCapacity: true)
         prefetchedHasMore = false
         if MomentStressFixture.isActive {
-            stressLoadedCount = min(
-                MomentStressFixture.count,
-                max(Self.stressMomentWindow, stressLoadedCount)
-            )
-            if stressLoadedMoments.count > stressLoadedCount {
-                setStressLoadedMoments(
-                    Array(stressLoadedMoments.prefix(stressLoadedCount))
-                )
-            } else if stressLoadedMoments.count < stressLoadedCount {
-                setStressLoadedMoments(
-                    stressLoadedMoments + MomentStressFixture.moments(
-                        range: stressLoadedMoments.count..<stressLoadedCount
-                    )
-                )
-            }
+            stressLoadedMoments.removeAll(keepingCapacity: false)
+            stressLoadedCount = MomentStressFixture.count
             momentTotal = MomentStressFixture.count
-            hasMoreMoments = stressLoadedCount < MomentStressFixture.count
+            hasMoreMoments = false
+            momentFeedRevision &+= 1
             return
         }
 
@@ -3262,23 +3254,7 @@ struct MomentsView: View {
 
     private func loadMoreMoments() async {
         if MomentStressFixture.isActive {
-            guard hasMoreMoments, !loadingMore else { return }
-            loadingMore = true
-            let previous = stressLoadedCount
-            let next = min(
-                MomentStressFixture.count,
-                previous + Self.stressMomentPageSize
-            )
-            momentTotal = MomentStressFixture.count
-            stressLoadedCount = next
-            if stressLoadedCount > previous {
-                setStressLoadedMoments(
-                    stressLoadedMoments + MomentStressFixture.moments(
-                        range: previous..<stressLoadedCount
-                    )
-                )
-            }
-            hasMoreMoments = stressLoadedCount < MomentStressFixture.count
+            hasMoreMoments = false
             loadingMore = false
             return
         }

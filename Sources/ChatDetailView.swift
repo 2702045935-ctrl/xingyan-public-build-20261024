@@ -9790,6 +9790,7 @@ final class FileTransferState: ObservableObject {
         case preparing
         case uploading
         case processing
+        case waiting
         case sent
         case failed(String)
     }
@@ -9827,6 +9828,11 @@ final class FileTransferState: ObservableObject {
     func processing() {
         progress = 1
         phase = .processing
+    }
+
+    func waiting() {
+        progress = max(progress, 0.97)
+        phase = .waiting
     }
 
     func sent() {

@@ -7,7 +7,9 @@ enum MomentStressFixture {
     static let isActive = count > 0
     private static let base = Date()
     private static let lock = NSLock()
-    private static var cache: [Moment] = []
+    private static let cacheLimit = 512
+    private static var cache: [Int: Moment] = [:]
+    private static var cacheOrder: [Int] = []
     private static let iso = ISO8601DateFormatter()
 
     static func moments(prefix: Int) -> [Moment] {
@@ -21,15 +23,35 @@ enum MomentStressFixture {
         let lower = max(0, min(count, range.lowerBound))
         let upper = max(lower, min(count, range.upperBound))
         guard lower < upper else { return [] }
-        lock.lock()
-        defer { lock.unlock() }
-        while cache.count < upper {
-            cache.append(moment(at: cache.count))
-        }
-        return Array(cache[lower..<upper])
+        return (lower..<upper).compactMap { moment(at: $0) }
     }
 
-    private static func moment(at index: Int) -> Moment {
+    /// Random-access source for the native virtual table. Only a small ring of
+    /// generated rows is retained, so scrolling millions of rows does not turn
+    /// the whole timeline into a resident Swift array.
+    static func moment(at index: Int) -> Moment? {
+        guard isActive, index >= 0, index < count else { return nil }
+        lock.lock()
+        if let hit = cache[index] {
+            lock.unlock()
+            return hit
+        }
+        lock.unlock()
+
+        let value = makeMoment(at: index)
+        lock.lock()
+        if cache[index] == nil {
+            cache[index] = value
+            cacheOrder.append(index)
+            while cacheOrder.count > cacheLimit {
+                cache.removeValue(forKey: cacheOrder.removeFirst())
+            }
+        }
+        lock.unlock()
+        return value
+    }
+
+    private static func makeMoment(at index: Int) -> Moment {
         let bodySamples = [
             "生活圈原生滚动压力测试。",
             "这是一条用于验证 4000 条生活圈卡片复用的测试内容，滚动时不应该出现重排、跳动或掉帧。",

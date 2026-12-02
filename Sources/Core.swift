@@ -1019,7 +1019,7 @@ final class ImageStore {
     private var bytes = 0
     private var avatarBytes = 0
 
-    private let memoryCap = 96 * 1024 * 1024
+    private let memoryCap = 64 * 1024 * 1024
     private let lock = NSLock()
     private var memoryObserver: NSObjectProtocol?
 
@@ -1124,7 +1124,7 @@ final class ImageStore {
         if avatarCache[key] != nil { return }
         avatarCache[key] = img
         avatarBytes += imageCost(img)
-        while avatarBytes > 48 * 1024 * 1024, avatarCache.count > 24 {
+        while avatarBytes > 24 * 1024 * 1024, avatarCache.count > 16 {
             let first = avatarCache.keys.first!
             if let old = avatarCache.removeValue(forKey: first) {
                 avatarBytes -= imageCost(old)
@@ -1138,7 +1138,7 @@ final class ImageStore {
         lock.lock()
         cache.removeAll(keepingCapacity: false)
         bytes = 0
-        while avatarBytes > 24 * 1024 * 1024, avatarCache.count > 16 {
+        while avatarBytes > 12 * 1024 * 1024, avatarCache.count > 8 {
             let first = avatarCache.keys.first!
             if let old = avatarCache.removeValue(forKey: first) {
                 avatarBytes -= imageCost(old)

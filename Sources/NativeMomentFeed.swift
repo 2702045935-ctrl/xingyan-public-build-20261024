@@ -44,6 +44,8 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
     let stressText: String?
     let footerText: String?
     let footerWaiting: Bool
+    var virtualMomentCount: Int? = nil
+    var virtualMomentAt: ((Int) -> Moment?)? = nil
     let dayLabel: (Moment) -> String
     @ViewBuilder let header: (CGFloat) -> Header
 
@@ -65,6 +67,8 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             stressText: stressText,
             footerText: footerText,
             footerWaiting: footerWaiting,
+            virtualMomentCount: virtualMomentCount,
+            virtualMomentAt: virtualMomentAt,
             dayLabel: dayLabel,
             header: header
         )
@@ -149,6 +153,8 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         coordinator.stressText = stressText
         coordinator.footerText = footerText
         coordinator.footerWaiting = footerWaiting
+        coordinator.virtualMomentCount = virtualMomentCount
+        coordinator.virtualMomentAt = virtualMomentAt
         coordinator.requestEnd = { [weak coordinator] in
             coordinator?.requestNextPage()
         }
@@ -187,6 +193,8 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         var stressText: String?
         var footerText: String?
         var footerWaiting: Bool
+        var virtualMomentCount: Int?
+        var virtualMomentAt: ((Int) -> Moment?)?
         var requestEnd: (() -> Void)?
 
         private(set) var items: [NativeMomentFeedItem] = []
@@ -199,6 +207,9 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         private var usingVirtualSource = false
         private var virtualMoments: [Moment] = []
         private var virtualDayText: [String: String] = [:]
+        private var virtualProviderRevision = Int.min
+        private var virtualProviderDayKey = ""
+        private var virtualProviderMineOnly = false
         private var footerSignature = ""
         private var headerHeight: CGFloat
         private var collapseOffset: CGFloat
@@ -226,6 +237,8 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
              stressText: String?,
              footerText: String?,
              footerWaiting: Bool,
+             virtualMomentCount: Int?,
+             virtualMomentAt: ((Int) -> Moment?)?,
              dayLabel: @escaping (Moment) -> String,
              header: @escaping (CGFloat) -> Header) {
             _ = moments
@@ -244,6 +257,8 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             self.stressText = stressText
             self.footerText = footerText
             self.footerWaiting = footerWaiting
+            self.virtualMomentCount = virtualMomentCount
+            self.virtualMomentAt = virtualMomentAt
             self.dayLabel = dayLabel
             self.header = header
             super.init()
@@ -312,6 +327,19 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             let signatureChanged = revision != sourceRevision
                 || mineOnly != sourceMineOnly
                 || dayKey != sourceDayKey
+            if let virtualMomentCount, virtualMomentAt != nil {
+                guard signatureChanged
+                    || virtualProviderRevision != revision
+                    || virtualProviderMineOnly != mineOnly
+                    || virtualProviderDayKey != dayKey else { return }
+                applyVirtualProvider(
+                    count: virtualMomentCount,
+                    revision: revision,
+                    mineOnly: mineOnly,
+                    dayKey: dayKey
+                )
+                return
+            }
             guard signatureChanged else { return }
 
             if usingVirtualSource
@@ -434,6 +462,30 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             }
         }
 
+        private func applyVirtualProvider(count: Int,
+                                          revision: Int,
+                                          mineOnly: Bool,
+                                          dayKey: String) {
+            guard let table else { return }
+            usingVirtualSource = true
+            virtualMoments.removeAll(keepingCapacity: true)
+            virtualDayText.removeAll(keepingCapacity: true)
+            items.removeAll(keepingCapacity: true)
+            sourceMomentCount = max(0, count)
+            sourceFirstMomentID = nil
+            sourceLastMomentID = nil
+            sourceRevision = revision
+            sourceMineOnly = mineOnly
+            sourceDayKey = dayKey
+            virtualProviderRevision = revision
+            virtualProviderMineOnly = mineOnly
+            virtualProviderDayKey = dayKey
+            endRequestInFlight = false
+            dataSource = nil
+            table.dataSource = self
+            table.reloadData()
+        }
+
         private func applyVirtual(moments: [Moment],
                                   revision: Int,
                                   mineOnly: Bool,
@@ -503,20 +555,41 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         }
 
         private func virtualItem(at index: Int) -> NativeMomentFeedItem? {
-            guard virtualMoments.indices.contains(index) else { return nil }
-            let moment = virtualMoments[index]
+            let moment: Moment
+            if let virtualMomentAt {
+                guard index >= 0, index < max(0, virtualMomentCount ?? 0),
+                      let value = virtualMomentAt(index) else { return nil }
+                moment = value
+            } else {
+                guard virtualMoments.indices.contains(index) else { return nil }
+                moment = virtualMoments[index]
+            }
             let currentDay = virtualDayText(for: moment)
-            let previousDay = index > 0
-                ? virtualDayText(for: virtualMoments[index - 1])
-                : ""
+            let previousMoment: Moment?
+            if index > 0 {
+                if let virtualMomentAt {
+                    previousMoment = virtualMomentAt(index - 1)
+                } else if virtualMoments.indices.contains(index - 1) {
+                    previousMoment = virtualMoments[index - 1]
+                } else {
+                    previousMoment = nil
+                }
+            } else {
+                previousMoment = nil
+            }
+            let previousDay = previousMoment.map { virtualDayText(for: $0) } ?? ""
             return NativeMomentFeedItem(
                 id: "moment:\(moment.id)",
                 moment: moment,
                 showsDayHeader: index == 0 || currentDay != previousDay,
                 dayText: currentDay,
                 isFirst: index == 0,
-                isLast: index == virtualMoments.count - 1
+                isLast: index == virtualRowCount - 1
             )
+        }
+
+        private var virtualRowCount: Int {
+            virtualMomentAt == nil ? virtualMoments.count : max(0, virtualMomentCount ?? 0)
         }
 
         private func virtualDayText(for moment: Moment) -> String {
@@ -531,12 +604,12 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         }
 
         private func reloadVirtualBoundaryRows() {
-            guard let table, usingVirtualSource, !virtualMoments.isEmpty else {
+            guard let table, usingVirtualSource, virtualRowCount > 0 else {
                 return
             }
             var rows = [IndexPath(row: 0, section: 0)]
-            if virtualMoments.count > 1 {
-                rows.append(IndexPath(row: virtualMoments.count - 1, section: 0))
+            if virtualRowCount > 1 {
+                rows.append(IndexPath(row: virtualRowCount - 1, section: 0))
             }
             table.reloadRows(at: rows, with: .none)
         }
@@ -547,7 +620,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
 
         func tableView(_ tableView: UITableView,
                        numberOfRowsInSection section: Int) -> Int {
-            usingVirtualSource ? virtualMoments.count : 0
+            usingVirtualSource ? virtualRowCount : 0
         }
 
         func tableView(_ tableView: UITableView,
@@ -573,7 +646,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         }
 
         func refreshFooterIfNeeded() {
-            guard let table, let dataSource, !items.isEmpty else { return }
+            guard let table else { return }
             let signature = [
                 stressText ?? "",
                 footerText ?? "",
@@ -581,6 +654,16 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             ].joined(separator: "|")
             guard signature != footerSignature else { return }
             footerSignature = signature
+            if usingVirtualSource {
+                var rows = [IndexPath(row: 0, section: 0)]
+                if virtualRowCount > 1 {
+                    rows.append(IndexPath(row: virtualRowCount - 1, section: 0))
+                }
+                guard virtualRowCount > 0 else { return }
+                table.reloadRows(at: rows.filter { $0.row < virtualRowCount }, with: .none)
+                return
+            }
+            guard let dataSource, !items.isEmpty else { return }
             var snapshot = dataSource.snapshot()
             var ids: [String] = [items[0].id]
             if items.count > 1 { ids.append(items.last!.id) }
@@ -693,12 +776,16 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         func tableView(_ tableView: UITableView,
                        prefetchRowsAt indexPaths: [IndexPath]) {
             if usingVirtualSource {
-                for indexPath in indexPaths
-                where virtualMoments.indices.contains(indexPath.row) {
-                    NativeMomentRowCell.prefetch(virtualMoments[indexPath.row])
+                for indexPath in indexPaths {
+                    let moment = virtualMomentAt?(indexPath.row)
+                        ?? (virtualMoments.indices.contains(indexPath.row)
+                            ? virtualMoments[indexPath.row]
+                            : nil)
+                    guard let moment else { continue }
+                    NativeMomentRowCell.prefetch(moment)
                 }
                 guard let maximum = indexPaths.map(\.row).max() else { return }
-                if maximum >= max(0, virtualMoments.count - 40) {
+                if maximum >= max(0, virtualRowCount - 40) {
                     requestNextPage()
                 }
                 return
@@ -720,7 +807,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                        forRowAt indexPath: IndexPath) {
             (cell as? NativeMomentRowCell)?.clearScrollPresentationAnimations()
             (cell as? NativeMomentRowCell)?.setPlaybackActive(true)
-            let count = usingVirtualSource ? virtualMoments.count : items.count
+            let count = usingVirtualSource ? virtualRowCount : items.count
             if indexPath.row >= max(0, count - 24) {
                 requestNextPage()
             }
