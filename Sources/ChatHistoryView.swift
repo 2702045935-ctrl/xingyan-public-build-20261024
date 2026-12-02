@@ -45,6 +45,10 @@ struct ChatHistoryView: View {
         List {
             Section {
                 VStack(alignment: .leading, spacing: 9) {
+                    Label(Tr("星言同步助手"),
+                          systemImage: "arrow.triangle.2.circlepath.circle.fill")
+                        .font(pfStyled(size: 13, weight: .semibold))
+                        .foregroundStyle(C.green)
                     HStack(alignment: .firstTextBaseline) {
                         Text(loading ? "…" : mb(info?.total ?? 0))
                             .font(pfStyled(size: 34, weight: .semibold, design: .rounded))
@@ -203,7 +207,7 @@ struct ChatHistoryView: View {
             }
         }
         .listStyle(.insetGrouped)
-        .navigationTitle(Tr("聊天记录管理"))
+        .navigationTitle(Tr("同步助手"))
         .navigationBarTitleDisplayMode(.large)
         .hidesTabBar()
         .task { await load() }

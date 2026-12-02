@@ -17,7 +17,8 @@ def require(condition: bool, message: str) -> None:
 require(
     "List {" in SOURCE
     and ".listStyle(.insetGrouped)" in SOURCE
-    and '.navigationTitle(Tr("聊天记录管理"))' in SOURCE
+    and '.navigationTitle(Tr("同步助手"))' in SOURCE
+    and 'Label(Tr("星言同步助手")' in SOURCE
     and ".navigationBarTitleDisplayMode(.large)" in SOURCE
     and "NavBar(" not in SOURCE,
     "chat history management must use native grouped settings navigation",
