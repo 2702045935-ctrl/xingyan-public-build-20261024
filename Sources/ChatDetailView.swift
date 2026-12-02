@@ -1658,10 +1658,13 @@ struct ChatDetailView: View {
     private var shouldLoadCompleteGroupHistory: Bool { false }
 
     private let chatHistoryPageSize = 20
+    private let chatRoamSegmentSize = 500
     private let initialMessageWindow = 120
     /* 固定六页活动窗口，前后各只保留一页跑道。向下返回时按页补回，
        不会为了所谓“完整窗口”继续堆到三千条。 */
-    private let maxMessageWindow = 120
+    private var maxMessageWindow: Int {
+        MessageStressFixture.isStressChat(chat.id) ? 1_200 : 120
+    }
 
     private var activeInitialMessageWindow: Int {
         initialMessageWindow
@@ -1704,7 +1707,7 @@ struct ChatDetailView: View {
            let first = messages.first?.seq, let last = messages.last?.seq {
             let page = max(
                 1,
-                ((MessageStressFixture.count - last) / chatHistoryPageSize) + 1
+                ((MessageStressFixture.count - last) / chatRoamSegmentSize) + 1
             )
             return "第 \(page) 页 · 窗口 \(messages.count) · \(first)–\(last) / \(MessageStressFixture.count)"
         }
@@ -7628,12 +7631,16 @@ struct ChatDetailView: View {
 
             let chatId = chat.id
             let local = await Task.detached(priority: .userInitiated) {
-                LocalStore.cachedChat(chatId)
+                LocalStore.cachedMessages(
+                    chatId,
+                    before: nil,
+                    limit: activeInitialMessageWindow
+                )
             }.value
-            if !local.isEmpty {
-                let rows = visibleMessages(local)
+            if !local.messages.isEmpty {
+                let rows = visibleMessages(local.messages)
                 messages = Array(rows.suffix(activeInitialMessageWindow))
-                hasOlder = rows.count > messages.count
+                hasOlder = local.hasMore || rows.count > messages.count
                 prefetchRecentFiles()
             }
         }
@@ -7826,12 +7833,26 @@ struct ChatDetailView: View {
             )
         }
         do {
-            let page = try await API.shared.messages(
-                chatId: chat.id,
-                limit: chatHistoryPageSize,
-                before: seq,
-                all: false
-            )
+            let chatId = chat.id
+            let cached = await Task.detached(priority: .userInitiated) {
+                LocalStore.cachedMessages(
+                    chatId,
+                    before: seq,
+                    limit: chatRoamSegmentSize
+                )
+            }.value
+            let page: (chat: Chat?, messages: [Message], hasMore: Bool)
+            if cached.messages.count >= chatRoamSegmentSize {
+                page = (nil, cached.messages, cached.hasMore)
+            } else {
+                let roam = try await API.shared.roamMessages(
+                    chatId: chat.id,
+                    anchorSeq: seq,
+                    direction: "older",
+                    limit: chatRoamSegmentSize
+                )
+                page = (roam.chat, roam.messages, roam.hasMore)
+            }
             var olderIds = Set<String>()
             var older: [Message] = []
             for message in page.messages where olderIds.insert(message.id).inserted {
@@ -7842,6 +7863,7 @@ struct ChatDetailView: View {
 
             guard !older.isEmpty else { hasOlder = more; return }
             consumedOlderCount = older.count
+            LocalStore.saveChat(chat.id, older)
             holdScroll = true
             let merged = visibleMessages(older + messages)
             let overflow = max(0, merged.count - maxMessageWindow)
@@ -7890,16 +7912,19 @@ struct ChatDetailView: View {
             )
         }
         do {
-            let page = try await API.shared.messagesSince(
+            let roam = try await API.shared.roamMessages(
                 chatId: chat.id,
-                since: newestHistorySeq,
-                limit: chatHistoryPageSize
+                anchorSeq: newestHistorySeq,
+                direction: "newer",
+                limit: chatRoamSegmentSize
             )
+            let page = (roam.chat, roam.messages, roam.hasMore)
             let newer = visibleMessages(page.messages)
             let more = page.hasMore
             hasNewer = more
             guard !newer.isEmpty else { return }
             consumedNewerCount = newer.count
+            LocalStore.saveChat(chat.id, newer)
 
             let merged = visibleMessages(messages + newer)
             let overflow = max(0, merged.count - maxMessageWindow)

@@ -131,6 +131,13 @@ enum LocalStore {
         return cachedLegacyChat(chatId)
     }
 
+    static func cachedMessages(_ chatId: String,
+                               before seq: Int?,
+                               limit: Int) -> (messages: [Message], hasMore: Bool) {
+        guard !MessageStressFixture.isStressChat(chatId) else { return ([], false) }
+        return LocalPersistence.loadChatRange(chatId, before: seq, limit: limit)
+    }
+
     static func cachedLegacyChat(_ chatId: String) -> [Message] {
         let file = chatFile(chatId)
         guard let values = try? file.resourceValues(forKeys: [.fileSizeKey]),

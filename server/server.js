@@ -24872,7 +24872,8 @@ async function handleApi(req, res, pathname, query) {
     const chat = db.chats.find((c) => c.id === parts[1]);
     if (!chat || !chat.memberIds.includes(user.id)) return fail(res, 404, '会话不存在');
     const hasSince = query.has('since');
-    const limit = Math.min(hasSince ? 500 : 100,
+    const segmentMode = query.get('segment') === '1';
+    const limit = Math.min(hasSince ? 500 : (segmentMode ? 1000 : 100),
       Math.max(1, Number(query.get('limit')) || 30));
     const before = Number(query.get('before')) || Number.MAX_SAFE_INTEGER;
     /* 自己清空过聊天记录：清空点之前的一律不返回（别人不受影响） */
@@ -24956,7 +24957,21 @@ async function handleApi(req, res, pathname, query) {
     ok(res, {
       chat: chatSummary(chat, user.id),
       messages,
-      hasMore: hasSince ? eligible.length > slice.length : slice.length === limit
+      hasMore: hasSince ? eligible.length > slice.length : slice.length === limit,
+      segment: segmentMode ? {
+        id: [
+          chat.id,
+          hasSince ? 'newer' : 'older',
+          slice[0]?.seq || 0,
+          slice[slice.length - 1]?.seq || 0
+        ].join(':'),
+        direction: hasSince ? 'newer' : 'older',
+        startSeq: slice[0]?.seq || 0,
+        endSeq: slice[slice.length - 1]?.seq || 0,
+        count: slice.length,
+        anchorSeq: hasSince ? since : (before === Number.MAX_SAFE_INTEGER ? 0 : before),
+        complete: slice.length < limit
+      } : undefined
     });
     return;
   }

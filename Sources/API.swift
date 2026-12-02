@@ -778,6 +778,17 @@ private struct MessagesPayload: Decodable {
     var chat: Chat?
     var messages: [Message]
     var hasMore: Bool?
+    var segment: MessageRoamSegment?
+}
+
+struct MessageRoamSegment: Decodable, Equatable {
+    var id: String?
+    var direction: String?
+    var startSeq: Int?
+    var endSeq: Int?
+    var count: Int?
+    var anchorSeq: Int?
+    var complete: Bool?
 }
 private struct MessageEventsPayload: Decodable {
     var events: [MessageEventEnvelope]?
@@ -4189,6 +4200,39 @@ private struct StarredPayload: Decodable {
         let path = "/api/chats/\(chatId)/messages?limit=\(limit)&since=\(max(0, since))"
         let payload: MessagesPayload = try await get(path, as: MessagesPayload.self)
         return (payload.chat, payload.messages, payload.hasMore ?? false)
+    }
+
+    func roamMessages(chatId: String,
+                      anchorSeq: Int,
+                      direction: String,
+                      limit: Int = 500)
+        async throws -> (chat: Chat?, messages: [Message], hasMore: Bool,
+                         segment: MessageRoamSegment?) {
+        let older = direction != "newer"
+        if MessageStressFixture.isStressChat(chatId) {
+            let page = MessageStressFixture.page(
+                chatId: chatId,
+                limit: limit,
+                before: older ? max(1, anchorSeq) : nil,
+                since: older ? nil : max(0, anchorSeq),
+                all: false
+            )
+            let seqs = page.messages.compactMap(\.seq)
+            let segment = MessageRoamSegment(
+                id: "\(chatId):\(older ? "older" : "newer"):\(seqs.first ?? 0):\(seqs.last ?? 0)",
+                direction: older ? "older" : "newer",
+                startSeq: seqs.first,
+                endSeq: seqs.last,
+                count: page.messages.count,
+                anchorSeq: anchorSeq,
+                complete: page.messages.count < limit
+            )
+            return (page.chat, page.messages, page.hasMore, segment)
+        }
+        var path = "/api/chats/\(chatId)/messages?segment=1&limit=\(max(1, min(1000, limit)))"
+        path += older ? "&before=\(max(1, anchorSeq))" : "&since=\(max(0, anchorSeq))"
+        let payload: MessagesPayload = try await get(path, as: MessagesPayload.self)
+        return (payload.chat, payload.messages, payload.hasMore ?? false, payload.segment)
     }
 
     func messageEvents(after: Int, limit: Int = 200)

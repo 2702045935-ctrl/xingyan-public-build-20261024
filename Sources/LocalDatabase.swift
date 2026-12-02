@@ -51,6 +51,45 @@ final class LocalDatabase: @unchecked Sendable {
         return payloads.compactMap { try? decoder.decode(Message.self, from: $0) }
     }
 
+    func loadChatRange(_ chatId: String,
+                       before seq: Int?,
+                       limit: Int) -> [Message] {
+        guard !chatId.isEmpty else { return [] }
+        let cap = max(1, min(2_000, limit))
+        let beforeSeq = max(0, seq ?? 0)
+        let payloads: [Data] = read { db -> [Data]? in
+            let sql = """
+                SELECT payload, created_at, seq, message_id
+                FROM (
+                    SELECT payload, created_at, seq, message_id
+                    FROM local_messages
+                    WHERE chat_id = ?
+                      AND (? = 0 OR seq < ?)
+                    ORDER BY created_at DESC, seq DESC, message_id DESC
+                    LIMIT ?
+                )
+                ORDER BY created_at ASC, seq ASC, message_id ASC
+                """
+            var statement: OpaquePointer?
+            guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK,
+                  let statement else { return nil }
+            defer { sqlite3_finalize(statement) }
+            bind(chatId, to: statement, at: 1)
+            sqlite3_bind_int64(statement, 2, sqlite3_int64(beforeSeq))
+            sqlite3_bind_int64(statement, 3, sqlite3_int64(beforeSeq))
+            sqlite3_bind_int(statement, 4, Int32(cap))
+            var values: [Data] = []
+            while sqlite3_step(statement) == SQLITE_ROW {
+                if let data = blob(statement, column: 0) {
+                    values.append(data)
+                }
+            }
+            return values
+        } ?? []
+        let decoder = JSONDecoder()
+        return payloads.compactMap { try? decoder.decode(Message.self, from: $0) }
+    }
+
     @discardableResult
     func saveChat(_ chatId: String, messages: [Message], migrationKey: String) -> Bool {
         guard !chatId.isEmpty, !messages.isEmpty else { return false }
@@ -528,6 +567,24 @@ enum LocalPersistence {
         }
         let stored = db.loadChat(chatId)
         return stored.isEmpty ? legacy : stored
+    }
+
+    static func loadChatRange(_ chatId: String,
+                              before: Int?,
+                              limit: Int) -> (messages: [Message], hasMore: Bool) {
+        let db = LocalDatabase.shared
+        let migrationKey = chatMigrationKey(chatId)
+        if db.chatNeedsLegacyMigration(migrationKey) {
+            let legacy = LocalStore.cachedLegacyChat(chatId)
+            if !legacy.isEmpty {
+                _ = saveChat(chatId, legacy)
+            } else {
+                _ = db.markChatMigrated(migrationKey)
+            }
+        }
+        let cap = max(1, min(2_000, limit))
+        let stored = db.loadChatRange(chatId, before: before, limit: cap)
+        return (stored, stored.count >= cap)
     }
 
     static func saveChat(

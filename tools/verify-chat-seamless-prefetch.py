@@ -56,12 +56,14 @@ require(
 )
 require(
     "private let chatHistoryPageSize = 20" in CHAT
+    and "private let chatRoamSegmentSize = 500" in CHAT
     and "private let initialMessageWindow = 120" in CHAT
-    and "private let maxMessageWindow = 120" in CHAT
+    and "MessageStressFixture.isStressChat(chat.id) ? 1_200 : 120" in CHAT
     and "limit: chatHistoryPageSize" in CHAT
+    and "limit: chatRoamSegmentSize" in CHAT
     and "before: seq" in CHAT
     and "let maxPages" not in CHAT,
-    "every native prefetch acknowledgement must materialize exactly twenty messages",
+    "initial cache remains small while roam pages use stable larger segments",
 )
 require(
     "prependAnchor =" in NATIVE

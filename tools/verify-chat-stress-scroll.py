@@ -51,8 +51,12 @@ require(
 )
 require(
     "private let chatHistoryPageSize = 20" in CHAT
+    and "private let chatRoamSegmentSize = 500" in CHAT
     and "private let initialMessageWindow = 120" in CHAT
     and "limit: chatHistoryPageSize" in CHAT
+    and "limit: chatRoamSegmentSize" in CHAT
+    and "API.shared.roamMessages(" in CHAT
+    and "LocalStore.cachedMessages(" in CHAT
     and "olderPrefetch" not in CHAT
     and "scheduleOlderPrefetch(" not in CHAT
     and "nativeMessageController.finishOlderPageRequest(" in CHAT,
@@ -106,7 +110,7 @@ require(
 )
 require(
     'return "第 \\(page) 页 · 窗口 \\(messages.count) · \\(first)–\\(last) / \\(MessageStressFixture.count)"' in CHAT
-    and "private let maxMessageWindow = 120" in CHAT,
+    and "MessageStressFixture.isStressChat(chat.id) ? 1_200 : 120" in CHAT,
     "stress chat header must expose page, bounded window and exact sequence range",
 )
 
