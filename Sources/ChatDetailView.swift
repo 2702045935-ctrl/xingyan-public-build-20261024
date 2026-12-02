@@ -463,11 +463,13 @@ private struct NativeChatFrostedEdgeMaterial: UIViewRepresentable {
     func makeUIView(context: Context) -> UIVisualEffectView {
         let view = UIVisualEffectView(effect: effect)
         view.isUserInteractionEnabled = false
+        view.overrideUserInterfaceStyle = scheme == .dark ? .dark : .light
         return view
     }
 
     func updateUIView(_ view: UIVisualEffectView, context: Context) {
         view.effect = effect
+        view.overrideUserInterfaceStyle = scheme == .dark ? .dark : .light
     }
 
     private var effect: UIVisualEffect {
@@ -482,6 +484,7 @@ private struct ChatFrostedEdgeMask: View {
     let edge: ChatWallpaperEdge
     let base: Color
 
+    @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
@@ -518,13 +521,21 @@ private struct ChatFrostedEdgeMask: View {
 
                         LinearGradient(
                             stops: edge == .top
-                                ? [
-                                    .init(color: base.opacity(0.90), location: 0),
-                                    .init(color: base.opacity(0.84), location: 0.56),
-                                    .init(color: base.opacity(0.56), location: 0.79),
-                                    .init(color: base.opacity(0.18), location: 0.93),
-                                    .init(color: .clear, location: 1)
-                                ]
+                                ? (scheme == .dark
+                                    ? [
+                                        .init(color: base.opacity(0.62), location: 0),
+                                        .init(color: base.opacity(0.50), location: 0.56),
+                                        .init(color: base.opacity(0.24), location: 0.79),
+                                        .init(color: base.opacity(0.07), location: 0.93),
+                                        .init(color: .clear, location: 1)
+                                    ]
+                                    : [
+                                        .init(color: base.opacity(0.56), location: 0),
+                                        .init(color: base.opacity(0.46), location: 0.56),
+                                        .init(color: base.opacity(0.22), location: 0.79),
+                                        .init(color: base.opacity(0.06), location: 0.93),
+                                        .init(color: .clear, location: 1)
+                                    ])
                                 : [
                                     .init(color: .clear, location: 0),
                                     .init(color: base.opacity(0.14), location: 0.10),
@@ -558,12 +569,32 @@ private struct ChatHeaderGlassGroup<Content: View>: View {
         let capsule = Capsule(style: .continuous)
         content
             .background {
-                capsule.fill(lightInk
-                             ? Color.black.opacity(0.84)
-                             : C.cardBg)
+                NativeMediaGlassSurface(
+                    shape: AnyShape(capsule),
+                    interactive: false,
+                    showsEdge: false
+                )
+                .environment(\.colorScheme, lightInk ? .dark : .light)
             }
             .overlay {
-                capsule.stroke(C.hairline, lineWidth: 0.5)
+                capsule.stroke(
+                    LinearGradient(
+                        colors: lightInk
+                            ? [
+                                Color.white.opacity(0.30),
+                                Color.white.opacity(0.06),
+                                Color.black.opacity(0.08)
+                            ]
+                            : [
+                                Color.white.opacity(0.62),
+                                Color.white.opacity(0.12),
+                                Color.black.opacity(0.045)
+                            ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 0.65
+                )
             }
     }
 }
@@ -1274,10 +1305,8 @@ struct ChatDetailView: View {
     @State private var settleTask: Task<Void, Never>? = nil
     @State private var hasOlder = false
     @State private var loadingOlder = false
-    @State private var olderPrefetch: [Message] = []
-    @State private var olderPrefetchHasMore = false
-    @State private var olderPrefetchTask: Task<Void, Never>?
-    @State private var olderPrefetchToken = UUID()
+    @State private var hasNewer = false
+    @State private var loadingNewer = false
 
     @State private var loadingAllGroupHistory = false
     @State private var holdScroll = false
@@ -1316,6 +1345,8 @@ struct ChatDetailView: View {
     @State private var sendingFileName = ""
     @State private var sendingFileBytes = 0
     @State private var sendingFileProgress: Double? = nil
+    @State private var sendingFileRetryURL: URL?
+    @State private var sendingFileClientId = ""
     @State private var sendingFileTransfer = FileTransferState()
     @State private var voiceMode = false
     @ObservedObject private var voicePlayer = VoicePlayer.shared
@@ -1354,22 +1385,24 @@ struct ChatDetailView: View {
     /// 群历史按需分页，不在进群时一次性合并最多 5000 条。
     private var shouldLoadCompleteGroupHistory: Bool { false }
 
-    private let initialMessageWindow = 200
-    /* 首屏只放最近 200 条，更早历史由用户继续上滑按页加载。
-       这能避免进群时一次合并数千条消息造成明显掉帧。 */
-    private let maxMessageWindow = 3_000
+    private let chatHistoryPageSize = 20
+    private let initialMessageWindow = 120
+    /* 固定六页活动窗口，前后各只保留一页跑道。向下返回时按页补回，
+       不会为了所谓“完整窗口”继续堆到三千条。 */
+    private let maxMessageWindow = 120
 
     private var activeInitialMessageWindow: Int {
-        MessageStressFixture.isActive
-            && StressTestConfiguration.eagerMessageMaterialization
-            ? max(initialMessageWindow, MessageStressFixture.count)
-            : initialMessageWindow
+        initialMessageWindow
     }
 
     /// 群聊顶部可能先出现没有 seq 的系统提示。分页游标必须跳过这些行，
     /// 否则滚到系统提示处会静默停止预取，表现为几千条以后“上不去”。
     private var oldestHistorySeq: Int {
         messages.lazy.compactMap(\.seq).first(where: { $0 > 0 }) ?? 0
+    }
+
+    private var newestHistorySeq: Int {
+        messages.lazy.compactMap(\.seq).max() ?? 0
     }
 
     private var navTitle: String {
@@ -1397,7 +1430,11 @@ struct ChatDetailView: View {
         }
         if MessageStressFixture.isStressChat(chat.id),
            let first = messages.first?.seq, let last = messages.last?.seq {
-            return "已加载 \(messages.count) · \(first)–\(last) / \(MessageStressFixture.count)"
+            let page = max(
+                1,
+                ((MessageStressFixture.count - last) / chatHistoryPageSize) + 1
+            )
+            return "第 \(page) 页 · 窗口 \(messages.count) · \(first)–\(last) / \(MessageStressFixture.count)"
         }
         if isGroup {
             let count = liveChat.memberCount ?? (liveChat.memberIds?.count ?? 0)
@@ -1830,19 +1867,7 @@ struct ChatDetailView: View {
     private var needBurnSweep: Bool { burnOn || hasBurnMsg }
 
     private var backgroundPath: String {
-        // 主题是一整套外观。用户主动选过主题后，旧的自定义壁纸不再遮挡主题背景。
-        if ChatThemeStore.shared.hasExplicitSelection(chatId: chat.id) {
-            return ""
-        }
-        if let synced = app.me?.chatBackgrounds?[chat.id],
-           !synced.isEmpty, synced != "auto" {
-            return normalizedChatBackground(synced)
-        }
-        let per = ChatBgStore.shared.get(chat.id)
-        if !per.isEmpty, per != "auto" { return normalizedChatBackground(per) }
-        let v = effectiveGlobalChatBackground(app.me?.chatBackground)
-        if !v.isEmpty, v != "auto" { return normalizedChatBackground(v) }
-        // 未主动选过主题时保留旧的全局面板壁纸；选过主题后由整套主题接管背景。
+        // 壁纸入口暂时下线；完整主题独占聊天画布，旧设备里的残留壁纸也不再覆盖主题。
         return ""
     }
 
@@ -2911,9 +2936,6 @@ struct ChatDetailView: View {
             }
             historySyncTask?.cancel()
             historySyncTask = nil
-            olderPrefetchTask?.cancel()
-            olderPrefetchTask = nil
-            olderPrefetchToken = UUID()
             persistTask?.cancel()
             persistTask = nil
             draftSaveTask?.cancel()
@@ -2988,11 +3010,8 @@ struct ChatDetailView: View {
                     frameCaptureTick &+= 1
                 }
             },
-            onScrollOffset: { y in
-                if y < 4200 {
-                    autoLoadOlder()
-                }
-            },
+            onApproachingStart: { autoLoadOlder() },
+            onApproachingEnd: { autoLoadNewer() },
             onSizeChange: {
                 let compensated = ChatScrollHandle.shared.compensatePendingPrepend()
                 if initialOpenSettling {
@@ -3138,8 +3157,8 @@ struct ChatDetailView: View {
         return clientId.isEmpty ? message.id : nativePendingItemID(clientId)
     }
 
-    private var olderPrefetchWaitingVisible: Bool {
-        loadingOlder && olderPrefetch.isEmpty
+    private var olderPageLoadingVisible: Bool {
+        loadingOlder
     }
 
     private func nativeGroupSignature(_ item: NativeGroupItem) -> String {
@@ -3147,7 +3166,7 @@ struct ChatDetailView: View {
         case .securityNotice:
             return "security-notice"
         case .older:
-            return "older:\(hasOlder):\(olderPrefetchWaitingVisible)"
+            return "older:\(hasOlder):\(olderPageLoadingVisible)"
         case .message(let message):
             return [
                 "message",
@@ -3196,19 +3215,15 @@ struct ChatDetailView: View {
 
         case .older:
             PrefetchWaitingIndicator(
-                waiting: olderPrefetchWaitingVisible,
+                waiting: olderPageLoadingVisible,
                 label: Tr("正在加载更早消息…")
             )
                 .frame(height: 44)
-                .onAppear { autoLoadOlder() }
 
         case .message(let message):
             messageBlock(message)
                 .padding(.horizontal, L.msgPad)
                 .onAppear {
-                    if hasOlder, messages.prefix(24).contains(where: { $0.id == message.id }) {
-                        autoLoadOlder()
-                    }
                     if message.id == messages.last?.id { atBottom = true }
                 }
 
@@ -3233,7 +3248,11 @@ struct ChatDetailView: View {
         case .sendingFile:
             HStack(spacing: 8) {
                 Spacer(minLength: 0)
-                SendingFileBubble(transfer: sendingFileTransfer)
+                SendingFileBubble(transfer: sendingFileTransfer) {
+                    guard let url = sendingFileRetryURL else { return }
+                    let clientId = sendingFileClientId
+                    Task { await uploadAndSendFile(url, clientId: clientId) }
+                }
             }
             .padding(.horizontal, L.msgPad)
             .padding(.bottom, 12)
@@ -3305,10 +3324,25 @@ struct ChatDetailView: View {
     }
 
     private func autoLoadOlder() {
-        guard hasOlder, !loadingOlder, !loadingAllGroupHistory, !loading else { return }
-        guard Date().timeIntervalSince(lastOlderLoad) > 0.08 else { return }
+        guard hasOlder, !loadingOlder, !loadingAllGroupHistory, !loading,
+              oldestHistorySeq > 0 else {
+            nativeMessageController.finishOlderPageRequest()
+            return
+        }
+        guard Date().timeIntervalSince(lastOlderLoad) > 0.08 else {
+            nativeMessageController.finishOlderPageRequest()
+            return
+        }
         lastOlderLoad = Date()
         Task { await loadOlder() }
+    }
+
+    private func autoLoadNewer() {
+        guard hasNewer, !loadingNewer, !loading, newestHistorySeq > 0 else {
+            nativeMessageController.finishNewerPageRequest()
+            return
+        }
+        Task { await loadNewer() }
     }
 
     private func handleSearchJump(_ target: ChatSearchJump.Target) {
@@ -3963,10 +3997,10 @@ struct ChatDetailView: View {
 
     @ViewBuilder
     private func timeLine(_ message: Message) -> some View {
-        Text(TimeFmt.bubble(message.createdAt))
-            .font(pf(12, .medium))
+        Text(nativeMessageTime(message.createdAt))
+            .font(.system(.caption, design: .default, weight: .medium).monospacedDigit())
             .foregroundColor(adaptiveSystemSecondaryInk)
-            .fixedSize(horizontal: true, vertical: false)
+            .lineLimit(1)
             .padding(.horizontal, L.o("chatTimePadX", 9))
             .padding(.vertical, L.o("chatTimePadY", 4))
             .background {
@@ -3981,6 +4015,20 @@ struct ChatDetailView: View {
             .frame(maxWidth: .infinity)
             .padding(.top, ChatFeedMetrics.timeGapTop)
             .padding(.bottom, ChatFeedMetrics.timeGapBottom)
+    }
+
+    private func nativeMessageTime(_ raw: String?) -> String {
+        guard let date = TimeFmt.date(raw) else {
+            return raw ?? ""
+        }
+        let calendar = Calendar.current
+        if calendar.isDateInToday(date) {
+            return date.formatted(.dateTime.hour().minute())
+        }
+        if calendar.isDate(date, equalTo: Date(), toGranularity: .year) {
+            return date.formatted(.dateTime.month().day().hour().minute())
+        }
+        return date.formatted(.dateTime.year().month().day().hour().minute())
     }
 
     @ViewBuilder
@@ -4279,6 +4327,15 @@ struct ChatDetailView: View {
     private func loadGroupSenderProfilesIfNeeded() async {
         guard isGroup, !groupSenderProfilesLoaded else { return }
         groupSenderProfilesLoaded = true
+        rememberSenderAvatars(messages)
+        let unresolved = Set(messages.compactMap { message -> String? in
+            guard message.kindName != "system",
+                  let senderId = message.senderId,
+                  !senderId.isEmpty,
+                  senderAvatarCache[senderId] == nil else { return nil }
+            return senderId
+        })
+        guard !unresolved.isEmpty else { return }
         guard let result = try? await API.shared.chatMembers(chatId: chat.id) else {
             groupSenderProfilesLoaded = false
             return
@@ -4847,42 +4904,6 @@ struct ChatDetailView: View {
     private var activeComposer: some View {
         VStack(spacing: 0) {
 
-            if let q = quote {
-                HStack(spacing: 8) {
-                    Rectangle().fill(adaptiveMicInk).frame(width: 3, height: 38)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(q.senderId == myId ? Tr("我") : displayName(q))
-                            .font(pf(11.5))
-                            .foregroundColor(adaptiveMicInk)
-                        Text(quoteComposerSummary(q))
-                            .font(pf(12.5))
-                            .foregroundColor(composerUsesLightInk
-                                             ? Color.white.opacity(0.84)
-                                             : Color(hex: 0x4B5055))
-                            .lineLimit(1)
-                    }
-                    Spacer(minLength: 0)
-                    if !quotePreviewThumb(q).isEmpty {
-                        RemoteImage(path: quotePreviewThumb(q), mode: .fill, maxSide: 240)
-                            .frame(width: 38, height: 38)
-                            .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous)
-                                .stroke(Color.black.opacity(0.08), lineWidth: 0.5))
-                    }
-                    Button { quote = nil } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 17))
-                            .foregroundColor(composerUsesLightInk
-                                             ? Color.white.opacity(0.68)
-                                             : C.subLabel)
-                    }
-                    .buttonStyle(.plain)
-                }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(adaptiveComposerSurface)
-            }
-
             if let draft = reEditDraft {
                 HStack(spacing: 8) {
                     Image(systemName: "arrow.uturn.backward")
@@ -5359,31 +5380,23 @@ struct ChatDetailView: View {
                     }
                 }
             }
+            .padding(.top, quote == nil ? 0 : 44)
             .padding(.horizontal, 7)
             .padding(.vertical, 3)
-            .background {
-                ZStack {
-                    NativeComposerFrostedMaterial()
-                    .environment(
-                        \.colorScheme,
-                        composerUsesLightInk ? .dark : .light
-                    )
-                    .clipShape(composerBarShape)
-
-                    composerBarShape
-                        .fill(
-                            LinearGradient(
-                                colors: [
-                                    Color.white.opacity(composerUsesLightInk ? 0.075 : 0.24),
-                                    Color.white.opacity(composerUsesLightInk ? 0.012 : 0.055),
-                                    Color.black.opacity(composerUsesLightInk ? 0.08 : 0.018)
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .blendMode(.overlay)
+            .overlay(alignment: .top) {
+                if let q = quote {
+                    inlineQuotePreview(q)
+                        .padding(.horizontal, 6)
+                        .padding(.top, 5)
+                        .transition(.opacity.combined(with: .move(edge: .bottom)))
                 }
+            }
+            .background {
+                NativeComposerFrostedMaterial()
+                .environment(
+                    \.colorScheme,
+                    composerUsesLightInk ? .dark : .light
+                )
                 .clipShape(composerBarShape)
                 .shadow(
                     color: Color.black.opacity(
@@ -5414,14 +5427,6 @@ struct ChatDetailView: View {
                         ),
                         lineWidth: 0.7
                     )
-            }
-            .overlay(alignment: .top) {
-                Capsule(style: .continuous)
-                    .fill(Color.white.opacity(composerUsesLightInk ? 0.24 : 0.52))
-                    .frame(height: 0.8)
-                    .padding(.horizontal, 20)
-                    .blur(radius: 0.15)
-                    .allowsHitTesting(false)
             }
             .animation(.spring(response: 0.24, dampingFraction: 0.82),
                        value: input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && draftImages.isEmpty)
@@ -5625,6 +5630,78 @@ struct ChatDetailView: View {
             try? await Task.sleep(nanoseconds: 260_000_000)
             guard !Task.isCancelled else { return }
             ChatDraftStore.shared.set(value, for: chat.id)
+        }
+    }
+
+    private func inlineQuotePreview(_ q: Message) -> some View {
+        HStack(spacing: 9) {
+            Capsule(style: .continuous)
+                .fill(adaptiveMicInk.opacity(0.88))
+                .frame(width: 3, height: 31)
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text(Tr("引用") + " · " + (q.senderId == myId ? Tr("我") : displayName(q)))
+                    .font(pf(11, .semibold))
+                    .foregroundStyle(
+                        composerUsesLightInk
+                            ? Color.white.opacity(0.76)
+                            : adaptiveMicInk.opacity(0.82)
+                    )
+                    .lineLimit(1)
+                Text(quoteComposerSummary(q))
+                    .font(pf(12.5))
+                    .foregroundStyle(
+                        composerUsesLightInk
+                            ? Color.white.opacity(0.90)
+                            : composerTextInk.opacity(0.76)
+                    )
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            if !quotePreviewThumb(q).isEmpty {
+                RemoteImage(path: quotePreviewThumb(q), mode: .fill, maxSide: 240)
+                    .frame(width: 30, height: 30)
+                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .stroke(Color.primary.opacity(0.08), lineWidth: 0.5)
+                    }
+            }
+
+            Button {
+                quote = nil
+                UISelectionFeedbackGenerator().selectionChanged()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 10.5, weight: .bold))
+                    .foregroundStyle(
+                        composerUsesLightInk
+                            ? Color.white.opacity(0.72)
+                            : composerUtilityInk
+                    )
+                    .frame(width: 26, height: 26)
+                    .background(
+                        composerUsesLightInk
+                            ? Color.white.opacity(0.08)
+                            : Color.primary.opacity(0.045),
+                        in: Circle()
+                    )
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Tr("取消引用"))
+        }
+        .padding(.horizontal, 9)
+        .frame(height: 39)
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(
+                    composerUsesLightInk
+                        ? Color.white.opacity(0.09)
+                        : Color.primary.opacity(0.055)
+                )
+                .frame(height: 0.5)
+                .padding(.leading, 21)
         }
     }
 
@@ -6028,36 +6105,89 @@ struct ChatDetailView: View {
         }
 
         if payload.kind == "image" || payload.kind == "images" {
-            var uploaded: [String] = []
             let total = max(1, payload.paths.count)
-            for (index, path) in payload.paths.enumerated() {
-                let data = try Data(contentsOf: URL(fileURLWithPath: path))
-                guard let image = UIImage(data: data) else {
-                    throw APIError.message(Tr("图片读取失败"))
-                }
-                let url = try await API.shared.uploadPreparedImageForSend(
-                    data,
-                    uploadGroup: payload.kind == "images" ? pending.id : nil,
-                    onProgress: { value in
-                        let done = Double(index) + min(1, max(0, value))
-                        DispatchQueue.main.async {
-                            pendingMediaProgress[pending.id] =
-                                min(0.97, max(0.03, done / Double(total)))
+            let datasets = try await withThrowingTaskGroup(of: (Int, Data).self) { group in
+                for (index, path) in payload.paths.enumerated() {
+                    group.addTask(priority: .userInitiated) {
+                        let data = try Data(contentsOf: URL(fileURLWithPath: path))
+                        guard UIImage(data: data) != nil else {
+                            throw APIError.message(Tr("图片读取失败"))
                         }
+                        return (index, data)
                     }
-                )
-                seedLocalImage(url, image, data: data)
-                uploaded.append(url)
+                }
+                var values = Array<Data?>(repeating: nil, count: total)
+                for try await (index, data) in group {
+                    values[index] = data
+                }
+                return values.map { $0 ?? Data() }
+            }
+
+            let progress = ImageUploadProgress(count: total)
+            var uploaded = Array(repeating: "", count: total)
+            try await withThrowingTaskGroup(of: (Int, String).self) { group in
+                var next = 0
+                while next < min(6, total) {
+                    let index = next
+                    let data = datasets[index]
+                    let groupId = payload.kind == "images" ? pending.id : nil
+                    group.addTask(priority: .userInitiated) {
+                        let url = try await API.shared.uploadPreparedImageForSend(
+                            data,
+                            uploadGroup: groupId,
+                            onProgress: { value in
+                                let snapshot = progress.update(index: index, value: value)
+                                DispatchQueue.main.async {
+                                    pendingMediaProgress[pending.id] =
+                                        min(0.97, max(0.03, snapshot.progress))
+                                }
+                            }
+                        )
+                        return (index, url)
+                    }
+                    next += 1
+                }
+                while let (index, url) = try await group.next() {
+                    uploaded[index] = url
+                    if next < total {
+                        let index = next
+                        let data = datasets[index]
+                        let groupId = payload.kind == "images" ? pending.id : nil
+                        group.addTask(priority: .userInitiated) {
+                            let url = try await API.shared.uploadPreparedImageForSend(
+                                data,
+                                uploadGroup: groupId,
+                                onProgress: { value in
+                                    let snapshot = progress.update(index: index, value: value)
+                                    DispatchQueue.main.async {
+                                        pendingMediaProgress[pending.id] =
+                                            min(0.97, max(0.03, snapshot.progress))
+                                    }
+                                }
+                            )
+                            return (index, url)
+                        }
+                        next += 1
+                    }
+                }
+            }
+
+            for (index, path) in payload.paths.enumerated() {
+                if let image = UIImage(data: datasets[index]) {
+                    seedLocalImage(uploaded[index], image, data: datasets[index])
+                } else {
+                    LocalStore.keep(uploaded[index], data: datasets[index])
+                    if !path.isEmpty {
+                        LocalStore.keep(path, data: datasets[index])
+                    }
+                }
             }
             if uploaded.count >= 2 {
                 let body = "{\"paths\":" + Self.jsonStringArray(uploaded) + "}"
-                return try await API.shared.send(
-                    chatId: chat.id,
+                return try await sendPendingMediaMessage(
                     kind: "images",
                     content: body,
-                    mentions: pending.mentions,
-                    clientId: pending.id,
-                    quote: Self.quoteDict(pending.quoteJSON)
+                    pending: pending
                 )
             }
             guard let url = uploaded.first else {
@@ -6065,15 +6195,12 @@ struct ChatDetailView: View {
             }
             let width = payload.widths.first ?? 0
             let height = payload.heights.first ?? 0
-            return try await API.shared.send(
-                chatId: chat.id,
+            return try await sendPendingMediaMessage(
                 kind: "image",
                 content: url,
-                mentions: pending.mentions,
-                clientId: pending.id,
+                pending: pending,
                 imgW: width,
-                imgH: height,
-                quote: Self.quoteDict(pending.quoteJSON)
+                imgH: height
             )
         }
 
@@ -6096,6 +6223,18 @@ struct ChatDetailView: View {
             let width = payload.widths.first ?? 0
             let height = payload.heights.first ?? 0
             let from = uploadFrom
+            let coverTask = Task { () -> (url: String, data: Data, image: UIImage)? in
+                guard let path = payload.coverPath,
+                      let data = try? Data(contentsOf: URL(fileURLWithPath: path)),
+                      let image = UIImage(data: data),
+                      let uploaded = try? await API.shared.uploadImageForSend(
+                          image,
+                          original: false
+                      ) else {
+                    return nil
+                }
+                return (uploaded.url, uploaded.data, image)
+            }
             guard let remote = await MediaTool.upload(
                 file,
                 onProgress: { value in
@@ -6111,16 +6250,9 @@ struct ChatDetailView: View {
             LocalStore.keepOriginal(remote, from: file)
 
             var coverURL: String?
-            if let path = payload.coverPath,
-               let data = try? Data(contentsOf: URL(fileURLWithPath: path)),
-               let image = UIImage(data: data) {
-                if let up = try? await API.shared.uploadImageForSend(
-                    image,
-                    original: false
-                ) {
-                    seedLocalImage(up.url, image, data: up.data)
-                    coverURL = up.url
-                }
+            if let cover = await coverTask.value {
+                seedLocalImage(cover.url, cover.image, data: cover.data)
+                coverURL = cover.url
             }
 
             var body: [String: Any] = ["url": remote, "seconds": seconds]
@@ -6131,17 +6263,45 @@ struct ChatDetailView: View {
             if let coverURL { body["cover"] = coverURL }
             let json = (try? JSONSerialization.data(withJSONObject: body))
                 .flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
-            return try await API.shared.send(
-                chatId: chat.id,
+            return try await sendPendingMediaMessage(
                 kind: "video",
                 content: json,
-                mentions: pending.mentions,
-                clientId: pending.id,
-                quote: Self.quoteDict(pending.quoteJSON)
+                pending: pending
             )
         }
 
         throw APIError.message(Tr("不支持的本地媒体类型"))
+    }
+
+    private func sendPendingMediaMessage(kind: String,
+                                         content: String,
+                                         pending: PendingMsg,
+                                         imgW: Int = 0,
+                                         imgH: Int = 0) async throws -> Message? {
+        var lastError: Error = APIError.message(Tr("服务器没有确认这条媒体消息"))
+        for attempt in 0..<3 {
+            do {
+                return try await API.shared.send(
+                    chatId: chat.id,
+                    kind: kind,
+                    content: content,
+                    mentions: pending.mentions,
+                    clientId: pending.id,
+                    imgW: imgW,
+                    imgH: imgH,
+                    quote: Self.quoteDict(pending.quoteJSON)
+                )
+            } catch {
+                lastError = error
+                if Task.isCancelled { throw error }
+                if attempt < 2 {
+                    try? await Task.sleep(
+                        nanoseconds: UInt64(attempt + 1) * 450_000_000
+                    )
+                }
+            }
+        }
+        throw lastError
     }
 
     private func cleanupOptimisticMedia(_ payload: PendingMediaPayload) {
@@ -6746,7 +6906,9 @@ struct ChatDetailView: View {
         send(kind: "file", content: content)
     }
 
-    private func uploadAndSendFile(_ url: URL, transfer: FileTransferState? = nil) async {
+    private func uploadAndSendFile(_ url: URL,
+                                   transfer: FileTransferState? = nil,
+                                   clientId suppliedClientId: String = "") async {
         let ok = url.startAccessingSecurityScopedResource()
         defer { if ok { url.stopAccessingSecurityScopedResource() } }
 
@@ -6791,6 +6953,10 @@ struct ChatDetailView: View {
             sendingFileName = name
             sendingFileBytes = sizeBytes
             sendingFileProgress = 0
+            sendingFileRetryURL = nil
+            sendingFileClientId = suppliedClientId.isEmpty
+                ? UUID().uuidString
+                : suppliedClientId
             sendingFileTransfer.begin(index: 1)
             sendingFileTransfer.prepare(name: name, bytes: sizeBytes)
             scrollTick += 1
@@ -6799,15 +6965,16 @@ struct ChatDetailView: View {
         }
         defer {
             uploading = false
-            if transfer == nil {
-                sendingFileName = ""
-                sendingFileBytes = 0
-                sendingFileProgress = nil
-            }
         }
 
         let sourceMime = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType
             ?? "application/octet-stream"
+        let clientId = suppliedClientId.isEmpty
+            ? (sendingFileClientId.isEmpty ? UUID().uuidString : sendingFileClientId)
+            : suppliedClientId
+        if transfer == nil {
+            sendingFileClientId = clientId
+        }
         do {
             let uploadedURL = try await API.shared.uploadBinaryFile(
                 uploadURL, mime: "application/octet-stream", skipTranscode: true, onProgress: { p in
@@ -6839,16 +7006,36 @@ struct ChatDetailView: View {
                 "mime": sourceMime
             ]
             transfer?.processing()
+            if transfer == nil {
+                sendingFileTransfer.processing()
+            }
             let jsonData = try JSONSerialization.data(withJSONObject: body)
             guard let content = String(data: jsonData, encoding: .utf8) else {
                 throw APIError.message("文件信息生成失败")
             }
-            let sent = try await API.shared.sendDirect(
-                chatId: chat.id,
-                kind: "file",
-                content: content,
-                clientId: UUID().uuidString
-            )
+            var sendAttempt = 0
+            var sent: Message?
+            while sent == nil {
+                do {
+                    sent = try await API.shared.send(
+                        chatId: chat.id,
+                        kind: "file",
+                        content: content,
+                        clientId: clientId
+                    )
+                } catch {
+                    sendAttempt += 1
+                    if transfer == nil {
+                        sendingFileTransfer.waiting()
+                    } else {
+                        transfer?.waiting()
+                    }
+                    if sendAttempt >= 3 { throw error }
+                    try? await Task.sleep(
+                        nanoseconds: UInt64(sendAttempt) * 700_000_000
+                    )
+                }
+            }
             appendVisibleMessage(try confirmedSentMessage(sent, kind: Tr("文件")))
             transfer?.sent()
             if transfer == nil {
@@ -6856,20 +7043,18 @@ struct ChatDetailView: View {
                 sendingFileProgress = nil
                 sendingFileName = ""
                 sendingFileBytes = 0
+                sendingFileRetryURL = nil
+                sendingFileClientId = ""
             }
         } catch {
-            let reason = FileUploadUX.failure(
-                (error as? APIError)?.errorDescription ?? ""
-            )
             if transfer == nil {
-                sendingFileTransfer.failed(reason)
-                sendingFileName = ""
-                sendingFileBytes = 0
-                sendingFileProgress = nil
+                sendingFileTransfer.waiting()
+                sendingFileRetryURL = url
                 uploading = false
                 scrollTick += 1
+            } else {
+                transfer?.waiting()
             }
-            transfer?.failed(reason)
         }
         await app.loadChats()
     }
@@ -7104,21 +7289,14 @@ struct ChatDetailView: View {
 
             let cachedLastSeq = messages.compactMap { $0.seq }.max() ?? 0
             let result: (chat: Chat?, messages: [Message], hasMore: Bool)
-            if cachedLastSeq > 0 {
-                var incoming: [Message] = []
-                var latestChat: Chat? = nil
-                var more = false
-                var since = cachedLastSeq
-                for _ in 0..<100 {
-                    let page = try await API.shared.messagesSince(chatId: chat.id, since: since, limit: 200)
-                    if let c = page.chat { latestChat = c }
-                    incoming.append(contentsOf: page.messages)
-                    more = page.hasMore
-                    let next = page.messages.compactMap { $0.seq }.max() ?? since
-                    if !more || page.messages.isEmpty || next <= since { break }
-                    since = next
-                }
-                result = (latestChat, incoming, more)
+            if initial {
+                result = try await initialMessageBatch()
+            } else if cachedLastSeq > 0 {
+                result = try await API.shared.messagesSince(
+                    chatId: chat.id,
+                    since: cachedLastSeq,
+                    limit: chatHistoryPageSize
+                )
             } else {
                 result = try await initialMessageBatch()
             }
@@ -7129,7 +7307,9 @@ struct ChatDetailView: View {
             let merged = mergedById.values.sorted(by: messageSortsBefore)
             let visible = visibleMessages(merged)
 
-            let nextMessages = Array(visible.suffix(activeInitialMessageWindow))
+            let nextMessages = initial
+                ? Array(visible.suffix(activeInitialMessageWindow))
+                : Array(visible.suffix(maxMessageWindow))
             let same = !initial && nextMessages.count == messages.count
                 && zip(nextMessages, messages).allSatisfy { $0.id == $1.id && $0.body == $1.body }
             if initial || !same {
@@ -7171,7 +7351,6 @@ struct ChatDetailView: View {
         initialRetryTask = nil
         }
         rebuildIndex()
-        scheduleOlderPrefetch()
         prefetchRecentFiles()
         loading = false
         autoOpenShopCard()
@@ -7187,6 +7366,7 @@ struct ChatDetailView: View {
     }
 
     private func prefetchRecentFiles() {
+        prefetchRecentChatMedia()
         var started = 0
         for message in messages.suffix(80).reversed()
         where message.kindName == "file" && started < 3 {
@@ -7205,37 +7385,51 @@ struct ChatDetailView: View {
         }
     }
 
-    /// 首屏优先一次拿 300 条，避免连续三次独立网络往返。
-    /// 旧服务器不认识 all=1 时只回 100 条，这里会自动续拉剩余两页。
-    private func initialMessageBatch() async throws
-        -> (chat: Chat?, messages: [Message], hasMore: Bool) {
-        var incoming: [Message] = []
-        var incomingIds = Set<String>()
-        var latestChat: Chat?
-        var more = false
-        var before = 0
-        for _ in 0..<3 {
-            let page = try await API.shared.messages(
-                chatId: chat.id,
-                limit: activeInitialMessageWindow,
-                before: before > 0 ? before : nil,
-                all: true
-            )
-            if let c = page.chat { latestChat = c }
-            if page.messages.isEmpty {
-                more = false
+    private func prefetchRecentChatMedia() {
+        var paths: [String] = []
+        var seen = Set<String>()
+
+        func add(_ raw: String) {
+            let path = ImageCacheKey.stablePath(raw)
+            guard !path.isEmpty, seen.insert(path).inserted else { return }
+            paths.append(path)
+        }
+
+        for message in messages.suffix(80).reversed() {
+            switch message.kindName {
+            case "image", "livephoto":
+                add(message.imagePath)
+            case "images":
+                if let data = message.body.data(using: .utf8),
+                   let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                   let list = object["paths"] as? [String] {
+                    for path in list.prefix(6) { add(path) }
+                }
+            case "video":
+                if let data = message.body.data(using: .utf8),
+                   let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                   let cover = object["cover"] as? String {
+                    add(cover)
+                }
+            default:
                 break
             }
-            for message in page.messages where incomingIds.insert(message.id).inserted {
-                incoming.append(message)
-            }
-            more = page.hasMore
-            if incoming.count >= activeInitialMessageWindow { break }
-            let next = page.messages.compactMap(\.seq).min() ?? 0
-            if !more || next <= 0 || (before > 0 && next >= before) { break }
-            before = next
+            if paths.count >= 24 { break }
         }
-        return (latestChat, incoming, more)
+
+        for path in paths.prefix(24) {
+            ImageStore.shared.prefetchImage(path, maxSide: 720)
+        }
+    }
+
+    /// 首屏只拿一页。更早历史由接近上边缘时的自动消费链路补入。
+    private func initialMessageBatch() async throws
+        -> (chat: Chat?, messages: [Message], hasMore: Bool) {
+        try await API.shared.messages(
+            chatId: chat.id,
+            limit: activeInitialMessageWindow,
+            all: false
+        )
     }
 
     private func burnCountText(_ deadline: Date, now: Date) -> String {
@@ -7260,53 +7454,46 @@ struct ChatDetailView: View {
 
     private func loadOlder() async {
         guard !loadingOlder, !loadingAllGroupHistory,
-              oldestHistorySeq > 0 else { return }
+              oldestHistorySeq > 0 else {
+            nativeMessageController.finishOlderPageRequest()
+            return
+        }
         let seq = oldestHistorySeq
         loadingOlder = true
         lastOlderLoad = Date()
-        defer { loadingOlder = false }
+        var consumedOlderCount = 0
+        defer {
+            loadingOlder = false
+            nativeMessageController.finishOlderPageRequest(
+                consumed: consumedOlderCount
+            )
+        }
         do {
-            if olderPrefetch.isEmpty, let pending = olderPrefetchTask {
-                await pending.value
+            let page = try await API.shared.messages(
+                chatId: chat.id,
+                limit: chatHistoryPageSize,
+                before: seq,
+                all: false
+            )
+            var olderIds = Set<String>()
+            var older: [Message] = []
+            for message in page.messages where olderIds.insert(message.id).inserted {
+                older.append(message)
             }
-            var older = takeOlderPrefetch()
-            var more = olderPrefetchHasMore
-            if older.isEmpty {
-                var cursor = seq
-                var olderIds = Set<String>()
-                more = true
-                /* 首屏之外始终保持一页预取；只有预取尚未完成时才现场补拉。 */
-                let target = isGroup ? 300 : 200
-                let maxPages = isGroup ? 2 : 3
-                for _ in 0..<maxPages {
-                    let page = try await API.shared.messages(
-                        chatId: chat.id,
-                        limit: target,
-                        before: cursor,
-                        all: true
-                    )
-                    if page.messages.isEmpty {
-                        more = false
-                        break
-                    }
-                    for message in page.messages where olderIds.insert(message.id).inserted {
-                        older.append(message)
-                    }
-                    more = page.hasMore
-                    let next = page.messages.compactMap(\.seq).min() ?? 0
-                    if !more || next <= 0 || next >= cursor { break }
-                    cursor = next
-                    if older.count >= target { break }
-                }
-            }
+            let more = page.messages.isEmpty ? false : page.hasMore
             hasOlder = more
 
             guard !older.isEmpty else { hasOlder = more; return }
+            consumedOlderCount = older.count
             holdScroll = true
             let merged = visibleMessages(older + messages)
-            let bounded = merged.count > maxMessageWindow
+            let overflow = max(0, merged.count - maxMessageWindow)
+            let bounded = overflow > 0
                 ? Array(merged.prefix(maxMessageWindow))
                 : merged
+            if overflow > 0 {
+                hasNewer = true
+            }
             /* 插入旧页和裁掉尾部窗口必须合成同一次快照。
                分两次 apply 会在后段触发第二次全列表 diff，形成顿挫。 */
             ChatScrollHandle.shared.prepareForPrepend()
@@ -7323,10 +7510,6 @@ struct ChatDetailView: View {
             }
 
             ChatScrollDiag.shared.note("上翻加载完 → 原子补偿当前位置")
-            let nextCursor = bounded.lazy.compactMap(\.seq).first(where: { $0 > 0 }) ?? 0
-            scheduleOlderPrefetch(before: nextCursor,
-                                  knownIds: Set(bounded.map(\.id)),
-                                  continues: more)
         } catch {
             // Continuous scroll events must not turn one failed prefetch into a
             // request storm. Hold the next automatic retry for a short, silent
@@ -7336,52 +7519,48 @@ struct ChatDetailView: View {
         }
     }
 
-    private func scheduleOlderPrefetch(before explicitSeq: Int? = nil,
-                                       knownIds: Set<String>? = nil,
-                                       continues explicitMore: Bool? = nil) {
-        let canContinue = explicitMore ?? hasOlder
-        guard canContinue, olderPrefetch.isEmpty, olderPrefetchTask == nil else { return }
-        let seq = explicitSeq ?? oldestHistorySeq
-        guard seq > 0 else { return }
-        let target = isGroup ? 300 : 200
-        let known = knownIds ?? Set(messages.map(\.id))
-        let token = UUID()
-        olderPrefetchToken = token
-        olderPrefetchTask = Task {
-            defer {
-                if olderPrefetchToken == token {
-                    olderPrefetchTask = nil
-                }
-            }
-            do {
-                let page = try await API.shared.messages(
-                    chatId: chat.id,
-                    limit: target,
-                    before: seq,
-                    all: true
-                )
-                guard !Task.isCancelled, olderPrefetchToken == token else { return }
-                olderPrefetchHasMore = page.hasMore
-                olderPrefetch = visibleMessages(page.messages)
-                    .filter { !known.contains($0.id) }
-                if page.messages.isEmpty, !page.hasMore {
-                    hasOlder = false
-                }
-            } catch {
-                if olderPrefetchToken == token {
-                    olderPrefetchTask = nil
-                }
-            }
+    private func loadNewer() async {
+        guard hasNewer, !loadingNewer, newestHistorySeq > 0 else {
+            nativeMessageController.finishNewerPageRequest()
+            return
         }
-    }
+        loadingNewer = true
+        var consumedNewerCount = 0
+        defer {
+            loadingNewer = false
+            nativeMessageController.finishNewerPageRequest(
+                consumed: consumedNewerCount
+            )
+        }
+        do {
+            let page = try await API.shared.messagesSince(
+                chatId: chat.id,
+                since: newestHistorySeq,
+                limit: chatHistoryPageSize
+            )
+            let newer = visibleMessages(page.messages)
+            let more = page.hasMore
+            hasNewer = more
+            guard !newer.isEmpty else { return }
+            consumedNewerCount = newer.count
 
-    private func takeOlderPrefetch() -> [Message] {
-        olderPrefetchTask?.cancel()
-        olderPrefetchTask = nil
-        olderPrefetchToken = UUID()
-        let rows = olderPrefetch
-        olderPrefetch = []
-        return rows
+            let merged = visibleMessages(messages + newer)
+            let overflow = max(0, merged.count - maxMessageWindow)
+            let bounded = overflow > 0
+                ? Array(merged.suffix(maxMessageWindow))
+                : merged
+            if overflow > 0 {
+                hasOlder = true
+            }
+            var transaction = Transaction(animation: nil)
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                messages = bounded
+            }
+            rebuildIndex()
+        } catch {
+            ChatScrollDiag.shared.note("向下补页失败，保留当前位置")
+        }
     }
 
     private func autoOpenShopCard() {
@@ -7412,9 +7591,9 @@ struct ChatDetailView: View {
         var before = oldestHistorySeq
         var pages = 0
         var consecutiveFailures = 0
-        /* 每页 5000 条，并且客户端只保留最近 5000 条。这样后台同步
-           只有一个完整批次，低内存机型不会继续累积到两万条。 */
-        let pageSize = 5_000
+        /* Compatibility path only. It follows the same one-page contract and
+           never asks the server for an unbounded history batch. */
+        let pageSize = chatHistoryPageSize
         while hasOlder, pages < 64, !Task.isCancelled, before > 0,
               messages.count < maxMessageWindow,
               consecutiveFailures < 5 {
@@ -7423,7 +7602,7 @@ struct ChatDetailView: View {
                     chatId: chat.id,
                     limit: pageSize,
                     before: before,
-                    all: true
+                    all: false
                 )
                 consecutiveFailures = 0
                 if page.messages.isEmpty {
@@ -7508,19 +7687,54 @@ struct SystemLine: View {
 
     var body: some View {
         if wechatGroup {
-            Text(message.body)
-                .font(pf(12, .regular))
-                .foregroundStyle(usesLightInk
-                                 ? Color.white.opacity(0.66)
-                                 : Color.dyn(0x8A8A8E, 0x8E9296))
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, 40)
-                .padding(.vertical, 4)
+            groupEventNotice
         } else {
             cardBody
         }
+    }
+
+    private var groupEventNotice: some View {
+        HStack(alignment: .center, spacing: 10) {
+            Image(systemName: promptSymbol)
+                .font(.system(size: 12.5, weight: .semibold))
+                .foregroundStyle(promptTint)
+                .frame(width: 29, height: 29)
+                .background(Circle().fill(promptTint.opacity(0.11)))
+                .overlay(Circle().stroke(promptTint.opacity(0.12), lineWidth: 0.6))
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(promptTitle)
+                    .font(pf(11.5, .semibold))
+                    .foregroundStyle(promptTint.opacity(usesLightInk ? 0.90 : 0.94))
+                displayText
+                    .font(pf(12.5))
+                    .multilineTextAlignment(.leading)
+                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 11)
+        .padding(.vertical, 8)
+        .frame(maxWidth: min(344, L.width * 0.84), alignment: .leading)
+        .background {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(
+                    usesLightInk
+                        ? Color.black.opacity(0.30)
+                        : Color(uiColor: .secondarySystemGroupedBackground)
+                            .opacity(0.94)
+                )
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(promptTint.opacity(0.12), lineWidth: 0.6)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 26)
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .combine)
     }
 
     private var cardBody: some View {
@@ -7590,7 +7804,10 @@ struct SystemLine: View {
         if raw.contains("禁言") {
             return Tr("群聊权限提醒")
         }
-        if raw.contains("邀请") || raw.contains("加入了群聊") {
+        if raw.contains("邀请"), raw.contains("加入了群聊") {
+            return Tr("群邀请")
+        }
+        if raw.contains("加入了群聊") {
             return Tr("群成员变化")
         }
         if raw.contains("退出了群聊") || raw.contains("移出群聊") {
@@ -7628,8 +7845,11 @@ struct SystemLine: View {
             || raw.contains("冻结") || raw.contains("账号") {
             return C.green
         }
-        if raw.contains("邀请") || raw.contains("加入") || raw.contains("退出") {
-            return .blue
+        if raw.contains("邀请") || raw.contains("加入") {
+            return OrbitTheme.jade
+        }
+        if raw.contains("退出") || raw.contains("移出") {
+            return Color(hex: 0xD48A24)
         }
         return usesLightInk ? Color.white.opacity(0.72) : Color(hex: 0x667781)
     }
@@ -7669,10 +7889,10 @@ struct SystemLine: View {
         guard !inviter.isEmpty, !invitees.isEmpty else {
             return Text(raw).foregroundColor(ink)
         }
-        let pink = usesLightInk ? Color(hex: 0xFF9CC4) : Color(hex: 0xC33F78)
-        return Text(inviter).foregroundColor(pink)
+        let highlight = usesLightInk ? Color(hex: 0x82E5BC) : OrbitTheme.jadeDeep
+        return Text(inviter).foregroundColor(highlight)
             + Text(Tr(" 邀请 ")).foregroundColor(ink)
-            + Text(invitees).foregroundColor(pink)
+            + Text(invitees).foregroundColor(highlight)
             + Text(Tr(" 加入了群聊")).foregroundColor(ink)
     }
 
@@ -8429,7 +8649,19 @@ struct MessageRow: View {
 
         default:
 
-            if message.body.hasPrefix("{") {
+            if let link = standaloneWebURL {
+                Button {
+                    onOpenWeb?(link)
+                } label: {
+                    messageLinkCard(link)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(
+                    Text(Tr("网页链接"))
+                        + Text("，")
+                        + Text(link.host ?? link.absoluteString)
+                )
+            } else if message.body.hasPrefix("{") {
                 Text(unknownCardText(message.body))
                     .font(pf(L.chatFontSize))
                     .foregroundColor(bubblePrimaryInk)
@@ -8455,6 +8687,101 @@ struct MessageRow: View {
                 )
                 }
         }
+    }
+
+    private var standaloneWebURL: URL? {
+        let raw = message.body.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !raw.isEmpty,
+              raw.count <= 2048,
+              !raw.contains("\n"),
+              !raw.contains(where: { $0.isWhitespace }) else { return nil }
+        let candidate: String
+        if raw.lowercased().hasPrefix("http://")
+            || raw.lowercased().hasPrefix("https://") {
+            candidate = raw
+        } else if raw.contains(".") {
+            candidate = "https://" + raw
+        } else {
+            return nil
+        }
+        guard let url = URL(string: candidate),
+              let scheme = url.scheme?.lowercased(),
+              scheme == "http" || scheme == "https",
+              let host = url.host,
+              !host.isEmpty,
+              !RichText.looksBadLink(url) else { return nil }
+        return url
+    }
+
+    private func messageLinkCard(_ url: URL) -> some View {
+        let host = (url.host ?? url.absoluteString)
+            .replacingOccurrences(of: "www.", with: "")
+        let detail: String = {
+            var value = url.path
+            if let query = url.query, !query.isEmpty {
+                value += "?" + query
+            }
+            value = value.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+            return value.isEmpty ? Tr("打开网页") : value.removingPercentEncoding ?? value
+        }()
+
+        return HStack(alignment: .center, spacing: 11) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(
+                        mine
+                            ? Color.white.opacity(0.15)
+                            : Color.dyn(0xEEF3F6, 0x262B2E)
+                    )
+                Image(systemName: "safari.fill")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(
+                        mine
+                            ? Color.white.opacity(0.94)
+                            : Color.dyn(0x1676C8, 0x65C8FF)
+                    )
+            }
+            .frame(width: 40, height: 40)
+            .overlay {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .stroke(
+                        mine
+                            ? Color.white.opacity(0.12)
+                            : Color.primary.opacity(0.06),
+                        lineWidth: 0.6
+                    )
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(host)
+                    .font(pf(14.5, .semibold))
+                    .foregroundStyle(bubblePrimaryInk)
+                    .lineLimit(1)
+                Text(detail)
+                    .font(pf(12))
+                    .foregroundStyle(bubbleSecondaryInk)
+                    .lineLimit(1)
+                Text(Tr("网页链接"))
+                    .font(pf(10.5, .medium))
+                    .foregroundStyle(bubbleLinkInk.opacity(mine ? 0.82 : 0.92))
+            }
+
+            Spacer(minLength: 6)
+
+            Image(systemName: "arrow.up.right")
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(bubbleLinkInk)
+                .frame(width: 27, height: 27)
+                .background(
+                    (mine ? Color.white.opacity(0.12) : C.fieldBg),
+                    in: Circle()
+                )
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 11)
+        .frame(maxWidth: min(286, maxBubbleWidth), alignment: .leading)
+        .background(BubbleFill(mine: mine, tail: showTail, glass: false))
+        .contentShape(Rectangle())
     }
 
     private func quotedTextBubble(_ q: QuoteRef, raw: String) -> some View {
@@ -8853,35 +9180,46 @@ struct MessageRow: View {
             ? max(0, min(total, voicePlayer.elapsed))
             : total
         let levels = voiceLevels(o, count: 28)
-        let width = min(maxBubbleWidth,
-                        min(220, 82 + min(CGFloat(secs), 60) * 2.1))
+        let width = starVoiceWidth(seconds: secs)
 
         return HStack(spacing: 10) {
             Spacer(minLength: 0)
 
-            HStack(spacing: 9) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(weChatVoiceClock(elapsed))
-                        .font(pfStyled(size: 10.5,
-                                       weight: .medium,
-                                       design: .monospaced))
-                        .foregroundStyle(bubblePrimaryInk.opacity(
-                            playing ? 1 : 0.82
-                        ))
+            HStack(spacing: 11) {
+                voicePlayGlyph(mine: true, playing: playing)
 
+                VStack(alignment: .leading, spacing: 5) {
                     voiceProgressTrack(
                         levels: levels,
                         progress: progress,
                         live: playing
                     )
-                    .frame(height: 23)
+                    .frame(height: 25)
+
+                    HStack(spacing: 4) {
+                        Text(playing ? voiceClock(elapsed) : voiceClock(total))
+                            .foregroundStyle(
+                                playing
+                                    ? bubblePrimaryInk.opacity(0.96)
+                                    : bubbleSecondaryInk
+                            )
+                        if playing {
+                            Text("·")
+                                .foregroundStyle(bubbleSecondaryInk.opacity(0.34))
+                            Text(voiceClock(total))
+                                .foregroundStyle(bubbleSecondaryInk.opacity(0.80))
+                        }
+                        Spacer(minLength: 0)
+                        if playing { speedChip }
+                    }
+                    .font(pfStyled(size: 9.8,
+                                   weight: .medium,
+                                   design: .monospaced))
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-
-                voiceSpeakerGlyph(playing: playing)
             }
-            .padding(.horizontal, 13)
-            .frame(width: width, height: 56, alignment: .leading)
+            .padding(.horizontal, 11)
+            .frame(width: width, height: 58, alignment: .leading)
             .background(BubbleFill(mine: true,
                                    tail: showTail,
                                    seed: bubbleSeed(message.id)))
@@ -8895,18 +9233,6 @@ struct MessageRow: View {
                 }
                 voicePlayer.toggle(id: message.id, url: url)
             }
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 8)
-                    .onChanged { value in
-                        let fraction = min(1, max(0, Double(value.location.x / max(1, width))))
-                        voiceScrub = fraction
-                        if voicePlayer.playingID != message.id, let url = voiceURL() {
-                            voicePlayer.toggle(id: message.id, url: url)
-                        }
-                        voicePlayer.seek(to: fraction)
-                    }
-                    .onEnded { _ in voiceScrub = -1 }
-            )
             .animation(.easeOut(duration: 0.16), value: playing)
         }
     }
@@ -8929,6 +9255,34 @@ struct MessageRow: View {
         return "\(value / 60)′\(String(format: "%02d″", value % 60))"
     }
 
+    private func starVoiceWidth(seconds: Int) -> CGFloat {
+        min(maxBubbleWidth,
+            min(252, 178 + CGFloat(min(seconds, 60)) * 1.25))
+    }
+
+    private func voicePlayGlyph(mine: Bool, playing: Bool) -> some View {
+        let accent = mine ? Color.white : C.green
+        return ZStack {
+            Circle()
+                .fill(mine ? Color.white.opacity(0.13) : C.green.opacity(0.095))
+            Circle()
+                .stroke(
+                    mine ? Color.white.opacity(0.24) : C.green.opacity(0.18),
+                    lineWidth: 0.7
+                )
+            if playing {
+                Circle()
+                    .stroke(accent.opacity(0.18), lineWidth: 1)
+                    .scaleEffect(1.12)
+            }
+            Image(systemName: playing ? "pause.fill" : "play.fill")
+                .font(.system(size: 11.5, weight: .bold))
+                .foregroundStyle(accent)
+                .offset(x: playing ? 0 : 0.8)
+        }
+        .frame(width: 34, height: 34)
+    }
+
     private var receivedVoiceBubble: some View {
         let o = dict(message.body)
         let secs = max(1, (o["seconds"] as? Int) ?? 1)
@@ -8943,38 +9297,18 @@ struct MessageRow: View {
             return 0
         }()
         let levels = voiceLevels(o, count: 36)
-        let width = min(maxBubbleWidth, min(286, 196 + CGFloat(secs) * 1.45))
+        let width = starVoiceWidth(seconds: secs)
         let live = playing || scrubbing
 
         return HStack(spacing: 10) {
             if mine { Spacer(minLength: 0) }
 
-            HStack(spacing: 12) {
-                ZStack {
-                    Circle()
-                        .fill(
-                            LinearGradient(
-                                colors: [Color(hex: 0x4EDC7C), C.green],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                    Circle()
-                        .stroke(Color.white.opacity(0.18), lineWidth: 0.7)
-                    Circle()
-                        .fill(Color.white.opacity(0.12))
-                        .frame(width: 25, height: 25)
-                    Image(systemName: playing ? "pause.fill" : "play.fill")
-                        .font(.system(size: 12.5, weight: .bold))
-                        .foregroundStyle(.white)
-                        .offset(x: playing ? 0 : 1)
-                }
-                .frame(width: 38, height: 38)
-                .shadow(color: C.green.opacity(0.20), radius: 6, y: 2)
+            HStack(spacing: 11) {
+                voicePlayGlyph(mine: false, playing: playing)
 
                 VStack(alignment: .leading, spacing: 4) {
                     voiceProgressTrack(levels: levels, progress: dot, live: live)
-                        .frame(height: 30)
+                        .frame(height: 25)
 
                     HStack(spacing: 5) {
                         Text(live ? voiceClock(elapsed) : voiceClock(total))
@@ -8992,8 +9326,8 @@ struct MessageRow: View {
                 }
                 .frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, 12)
-            .frame(width: width, height: 70, alignment: .leading)
+            .padding(.horizontal, 11)
+            .frame(width: width, height: 58, alignment: .leading)
             .background(BubbleFill(mine: mine,
                                    tail: showTail,
                                    seed: bubbleSeed(message.id)))
@@ -9042,7 +9376,7 @@ struct MessageRow: View {
             let width = max(24, geo.size.width)
             let height = max(12, geo.size.height)
             let count = max(4, levels.count)
-            let inset: CGFloat = 3
+            let inset: CGFloat = 1
             let trackWidth = max(18, width - inset * 2)
             let gap: CGFloat = count > 28 ? 1.25 : 1.8
             let barWidth = max(1.3,
@@ -9051,21 +9385,29 @@ struct MessageRow: View {
             let clamped = min(1, max(0, progress))
 
             ZStack(alignment: .leading) {
-                Capsule(style: .continuous)
-                    .fill(bubblePrimaryInk.opacity(live ? 0.07 : 0.10))
-                    .overlay {
-                        Capsule(style: .continuous)
-                            .stroke(
-                                bubblePrimaryInk.opacity(0.075),
-                                lineWidth: 0.5
-                            )
-                    }
-
                 Canvas { context, size in
+                    let railY = size.height / 2
+                    var rail = Path()
+                    rail.move(to: CGPoint(x: inset, y: railY))
+                    rail.addCurve(
+                        to: CGPoint(x: size.width - inset, y: railY),
+                        control1: CGPoint(x: size.width * 0.30, y: railY - 1.2),
+                        control2: CGPoint(x: size.width * 0.72, y: railY + 1.2)
+                    )
+                    context.stroke(
+                        rail,
+                        with: .color(bubblePrimaryInk.opacity(0.075)),
+                        lineWidth: 0.55
+                    )
+
                     for i in 0..<count {
                         let at = (Double(i) + 0.5) / Double(count)
                         let level = levels[min(i, levels.count - 1)]
-                        let barHeight = max(4, level * (size.height - 5))
+                        let shimmer = 0.92 + 0.08 * sin(Double(i) * 0.72)
+                        let barHeight = max(
+                            3.5,
+                            level * (size.height - 4) * CGFloat(shimmer)
+                        )
                         let rect = CGRect(
                             x: inset + CGFloat(i) * (barWidth + gap),
                             y: (size.height - barHeight) / 2,
@@ -9075,19 +9417,19 @@ struct MessageRow: View {
                         let path = Path(roundedRect: rect, cornerRadius: barWidth / 2)
                         let color = at <= clamped && live
                             ? (mine ? Color.white : C.green)
-                            : bubblePrimaryInk.opacity(live ? 0.16 : 0.24)
+                            : bubblePrimaryInk.opacity(live ? 0.15 : 0.23)
                         context.fill(path, with: .color(color))
                     }
                 }
 
                 if live {
                     ZStack {
-                        Circle()
-                            .fill((mine ? Color.white : C.green).opacity(0.20))
-                            .frame(width: 13, height: 13)
+                        Capsule(style: .continuous)
+                            .fill((mine ? Color.white : C.green).opacity(0.15))
+                            .frame(width: 11, height: 19)
                         Circle()
                             .fill(mine ? Color.white : C.green)
-                            .frame(width: 7, height: 7)
+                            .frame(width: 5, height: 5)
                             .overlay {
                                 Circle().stroke(
                                     Color.white.opacity(mine ? 0.18 : 0.48),
@@ -9097,8 +9439,8 @@ struct MessageRow: View {
                             .shadow(color: C.green.opacity(mine ? 0.16 : 0.42),
                                     radius: 4, y: 0)
                     }
-                    .position(x: min(width - inset - 4,
-                                     max(inset + 4,
+                    .position(x: min(width - inset - 5,
+                                     max(inset + 5,
                                          inset + trackWidth * clamped)),
                               y: height / 2)
                 }
@@ -9178,7 +9520,7 @@ struct MessageRow: View {
                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
                 onOpenImage?(paths[0])
             } label: {
-                RemoteImage(path: paths[0], maxSide: 1200)
+                RemoteImage(path: paths[0], maxSide: 700)
                     .frame(width: width, height: 171)
                     .clipped()
                     .contentShape(Rectangle())
@@ -9194,7 +9536,7 @@ struct MessageRow: View {
                         UIImpactFeedbackGenerator(style: .light).impactOccurred()
                         onOpenImage?(path)
                     } label: {
-                        RemoteImage(path: path, maxSide: 900)
+                        RemoteImage(path: path, maxSide: 520)
                             .frame(width: tileWidth, height: 156)
                             .clipped()
                             .contentShape(Rectangle())
@@ -9223,7 +9565,7 @@ struct MessageRow: View {
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
                     onOpenImage?(paths[0])
                 } label: {
-                    RemoteImage(path: paths[0], maxSide: 1200)
+                    RemoteImage(path: paths[0], maxSide: 700)
                         .frame(width: width, height: 142)
                         .clipped()
                         .contentShape(Rectangle())
@@ -9238,7 +9580,7 @@ struct MessageRow: View {
                             onOpenImage?(path)
                         } label: {
                             ZStack(alignment: .bottomTrailing) {
-                                RemoteImage(path: path, maxSide: 900)
+                                RemoteImage(path: path, maxSide: 420)
                                     .frame(width: tileWidth, height: 69)
                                     .clipped()
 
@@ -9545,7 +9887,10 @@ struct ImageBubble: View {
         var seed: CGSize? = nil
         var sticker = false
         if let p = pixel, p.width > 1, p.height > 1 {
-            if ImageBubble.looksLikeSticker(p) { sticker = true; seed = CGSize(width: 120, height: 120) }
+            if ImageBubble.looksLikeSticker(p) {
+                sticker = true
+                seed = ImageBubble.stickerSize(p)
+            }
             else { seed = ImageBubble.thumb(p) }
         }
         _box = State(initialValue: seed)
@@ -9557,11 +9902,13 @@ struct ImageBubble: View {
     }
 
     private var stickerLook: Bool { isSticker || smallSticker }
-    private let stickerSide: CGFloat = 120
+    private let stickerSide: CGFloat = 112
 
     var body: some View {
         let size = stickerLook
-            ? CGSize(width: stickerSide, height: stickerSide)
+            ? ImageBubble.stickerSize(
+                box ?? CGSize(width: stickerSide, height: stickerSide)
+            )
             : ImageBubble.thumb(box ?? CGSize(width: 150, height: 150))
 
         Button(action: onTap) {
@@ -9571,12 +9918,15 @@ struct ImageBubble: View {
                 } else {
                     RemoteImage(path: path, icon: "photo",
                                 mode: stickerLook ? .fit : .fill,
+                                maxSide: stickerLook ? 360 : 640,
                                 onLoaded: { img in
-                        guard !isSticker else { return }
                         if ImageBubble.looksLikeSticker(img.size) {
                             smallSticker = true
-                        } else if box == nil {
-                            let normalized = ImageBubble.thumb(img.size)
+                        }
+                        if box == nil {
+                            let normalized = stickerLook
+                                ? ImageBubble.stickerSize(img.size)
+                                : ImageBubble.thumb(img.size)
                             box = normalized
                             ImageSizeCache.put(path, normalized)
                         }
@@ -9649,6 +9999,18 @@ struct ImageBubble: View {
             th = (th * k).rounded()
         }
         return CGSize(width: min(200, tw), height: min(200, th))
+    }
+
+    static func stickerSize(_ size: CGSize) -> CGSize {
+        let w = max(1, size.width)
+        let h = max(1, size.height)
+        let aspect = w / h
+        let longest: CGFloat = 112
+        let shortest = max(48, longest / max(1, max(aspect, 1 / aspect)))
+        if aspect >= 1 {
+            return CGSize(width: longest, height: shortest.rounded())
+        }
+        return CGSize(width: shortest.rounded(), height: longest)
     }
 }
 
@@ -10236,7 +10598,7 @@ private struct FileTransferProgressCard: View {
         case .preparing: return Tr("准备发送")
         case .uploading: return FileUploadUX.uploading(transfer.progress)
         case .processing: return Tr("发送中…")
-        case .waiting: return Tr("等待网络 · 点按重试")
+        case .waiting: return Tr("等待网络…")
         case .sent: return Tr("已发送")
         case .failed: return Tr("发送失败")
         }
