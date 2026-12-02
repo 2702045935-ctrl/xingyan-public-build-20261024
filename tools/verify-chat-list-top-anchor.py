@@ -27,6 +27,10 @@ require(
     "foreground and metric reloads must restore their previous viewport",
 )
 require(
+    "table.showsVerticalScrollIndicator = true" in NATIVE,
+    "the native conversation list must show its system scroll indicator while scrolling",
+)
+require(
     '.id("\\(app.me?.id ?? "")-\\(chatFilter)")' in CHATS,
     "chat lists must reset scroll identity when the active account changes",
 )

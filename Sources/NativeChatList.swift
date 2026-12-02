@@ -93,7 +93,7 @@ where Item.ID: Hashable {
         table.alwaysBounceVertical = false
         table.bounces = false
         table.alwaysBounceHorizontal = false
-        table.showsVerticalScrollIndicator = false
+        table.showsVerticalScrollIndicator = true
         table.contentInsetAdjustmentBehavior = .never
         table.keyboardDismissMode = .interactive
         table.delaysContentTouches = false
