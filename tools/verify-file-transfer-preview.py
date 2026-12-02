@@ -35,9 +35,17 @@ require(
     "sendingFileTransfer.waiting()" in CHAT
     and "sendingFileRetryURL = url" in CHAT
     and "clientId: clientId" in CHAT
+    and "func sendDirect(chatId: String," in (
+        ROOT / "Sources" / "API.swift"
+    ).read_text(encoding="utf-8")
+    and 'path: "/api/chats/\\(chatId)/messages"' in (
+        ROOT / "Sources" / "API.swift"
+    ).read_text(encoding="utf-8")
+    and "API.shared.sendDirect(\n                chatId: chat.id,\n                kind: \"file\""
+    in CHAT
     and "sendingFileTransfer.failed(reason)\n"
         "                sendingFileName = \"\"" not in CHAT,
-    "file confirmation must retry idempotently and keep the progress card alive",
+    "file confirmation must commit on the same direct nodes used by the upload",
 )
 require(
     "await uploadAndSendFile(u)" in CHAT

@@ -6177,6 +6177,25 @@ private struct StarredPayload: Decodable {
         return payload.message
     }
 
+    func sendDirect(chatId: String,
+                    kind: String,
+                    content: String,
+                    clientId: String,
+                    mentions: [String] = []) async throws -> Message? {
+        let body: [String: Any] = [
+            "kind": kind,
+            "content": content,
+            "clientId": clientId,
+            "mentions": mentions
+        ]
+        let payload: MessagePayload = try await postDirectUpload(
+            body,
+            path: "/api/chats/\(chatId)/messages",
+            timeout: 8
+        )
+        return payload.message
+    }
+
     func recall(chatId: String, messageId: String) async -> String? {
         do {
             _ = try await request("POST", "/api/messages/\(messageId)/recall",

@@ -7049,29 +7049,12 @@ struct ChatDetailView: View {
             guard let content = String(data: jsonData, encoding: .utf8) else {
                 throw APIError.message("文件信息生成失败")
             }
-            var sendAttempt = 0
-            var sent: Message?
-            while sent == nil {
-                do {
-                    sent = try await API.shared.send(
-                        chatId: chat.id,
-                        kind: "file",
-                        content: content,
-                        clientId: clientId
-                    )
-                } catch {
-                    sendAttempt += 1
-                    if transfer == nil {
-                        sendingFileTransfer.waiting()
-                    } else {
-                        transfer?.waiting()
-                    }
-                    if sendAttempt >= 3 { throw error }
-                    try? await Task.sleep(
-                        nanoseconds: UInt64(sendAttempt) * 700_000_000
-                    )
-                }
-            }
+            let sent = try await API.shared.sendDirect(
+                chatId: chat.id,
+                kind: "file",
+                content: content,
+                clientId: clientId
+            )
             appendVisibleMessage(try confirmedSentMessage(sent, kind: Tr("文件")))
             transfer?.sent()
             if transfer == nil {
