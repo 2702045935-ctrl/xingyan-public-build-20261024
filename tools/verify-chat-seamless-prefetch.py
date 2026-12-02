@@ -43,7 +43,8 @@ require(
     and "self.olderPageAwaitingApply = false" in NATIVE
     and "!olderPageAwaitingApply" in NATIVE
     and "collection.transform = reversedVertical" in NATIVE
-    and "cell.transform = CGAffineTransform(scaleX: 1, y: -1)" in NATIVE
+    and "cell.contentView.transform = context.coordinator.reversedVertical" in NATIVE
+    and "cell.contentView.transform = reversedVertical" in NATIVE
     and "if active { requestOlderPage() }" not in NATIVE
     and ".onAppear { autoLoadOlder() }" not in CHAT
     and "messages.prefix(24).contains" not in CHAT,
