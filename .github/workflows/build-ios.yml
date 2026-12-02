@@ -18,6 +18,10 @@ on:
         description: "Skip stale client static checks during an explicit rollback build"
         required: false
         default: "false"
+      fastBuild:
+        description: "Use per-file release optimization for a test IPA (slower runtime is possible)"
+        required: false
+        default: "false"
   push:
     branches:
       - main
@@ -435,13 +439,18 @@ jobs:
               -o "/tmp/XingyanModules/lib$module_name.a" \
               "$module_source"
           done
+          SWIFT_OPT="-O"
+          if [ "$FAST_BUILD_INPUT" = "true" ]; then
+            SWIFT_OPT="$SWIFT_OPT -enable-batch-mode"
+          else
+            SWIFT_OPT="$SWIFT_OPT -whole-module-optimization"
+          fi
           xcrun --sdk iphoneos swiftc \
             -sdk "$SDK" \
             -target arm64-apple-ios16.0 \
             -swift-version 5 \
             -parse-as-library \
-            -O \
-            -whole-module-optimization \
+            $SWIFT_OPT \
             -F "$SDK/System/Library/Frameworks" \
             -F WebRTCKit/WebRTC.xcframework/ios-arm64 \
             -I /tmp/XingyanMallCore -I /tmp/XingyanModules \
@@ -520,6 +529,7 @@ jobs:
           IPA_PASSWORD: ${{ secrets.IPA_PASSWORD }}
           BUILD_NUMBER_INPUT: ${{ inputs.buildNumber }}
           BUILD_DATE_INPUT: ${{ inputs.buildDate }}
+          FAST_BUILD_INPUT: ${{ inputs.fastBuild }}
 
       - name: 上传安装包
         uses: actions/upload-artifact@v4
