@@ -175,6 +175,7 @@ struct NearbyPageView: View {
     @StateObject private var loc = NearbyLocator()
 
     @State private var people: [NearbyPerson] = []
+    @State private var virtualCount = 0
     @State private var loading = false
     @State private var tip = ""
 
@@ -210,6 +211,14 @@ struct NearbyPageView: View {
     private let subInk = Color(hex: 0x929292)
 
     private var stressMode: Bool { NearbyStressFixture.isActive }
+
+    private var displayedPeopleCount: Int {
+        stressMode ? virtualCount : people.count
+    }
+
+    private func stressPerson(rank: Int) -> NearbyPerson? {
+        NearbyStressFixture.person(rank: rank, gender: filter, maxKm: maxKm)
+    }
 
     private var filterTitle: String {
         switch filter {
@@ -357,9 +366,9 @@ struct NearbyPageView: View {
                 LazyVStack(spacing: 0) {
                     if loc.denied {
                         hint("需要定位权限才能看到附近的人\n去「设置 → CHRIS聊天 → 位置」打开", showSetting: true)
-                    } else if loading && people.isEmpty {
+                    } else if loading && displayedPeopleCount == 0 {
                         ProgressView().tint(.white).padding(.top, 70)
-                    } else if people.isEmpty {
+                    } else if displayedPeopleCount == 0 {
                         VStack(spacing: 12) {
                             hint(tip.isEmpty
                                  ? "\(Int(maxKm)) 公里内还没有其他人\n（对方也要打开「附近的人」，并且就在你附近）"
@@ -380,8 +389,16 @@ struct NearbyPageView: View {
                             }
                         }
                     } else {
-                        ForEach(people) { p in
-                            personRow(p)
+                        if stressMode {
+                            ForEach(0..<virtualCount, id: \.self) { rank in
+                                if let person = stressPerson(rank: rank) {
+                                    personRow(person)
+                                }
+                            }
+                        } else {
+                            ForEach(people) { person in
+                                personRow(person)
+                            }
                         }
                     }
                 }
@@ -507,7 +524,7 @@ struct NearbyPageView: View {
                 }
                 .frame(height: radarD * 2 + 40)
                 .padding(.top, 6)
-                if people.isEmpty {
+                if displayedPeopleCount == 0 {
                     Text(loading ? Tr("正在扫描附近的人…")
                                  : (tip.isEmpty
                                     ? Tr("\(Int(maxKm)) 公里内还没有其他人\n（对方也要打开「附近的人」，并且就在你附近）")
@@ -517,7 +534,7 @@ struct NearbyPageView: View {
                         .padding(.horizontal, 30)
                         .padding(.top, 8)
                 } else {
-                    Text(Tr("已扫到 ") + String(people.count) + Tr(" 个人 · 点亮着的点看资料"))
+                    Text(Tr("已扫到 ") + String(displayedPeopleCount) + Tr(" 个人 · 点亮着的点看资料"))
                         .font(pf(13)).foregroundColor(subInk)
                         .padding(.top, 8)
                 }
@@ -694,6 +711,11 @@ struct NearbyPageView: View {
         loading = true
         defer { loading = false }
         if stressMode {
+            _ = NearbyStressFixture.all
+            virtualCount = NearbyStressFixture.visibleCount(
+                gender: filter,
+                maxKm: maxKm
+            )
             people = NearbyStressFixture.people(gender: filter, maxKm: maxKm)
             wider = 0
             tip = ""
@@ -703,6 +725,7 @@ struct NearbyPageView: View {
             )
             return
         }
+        virtualCount = 0
         guard !loc.denied else {
             tip = "打开定位后才能找到附近的人"
             return
@@ -1021,7 +1044,7 @@ struct NearbyPageView: View {
                 VStack {
                     Spacer()
                     HStack {
-                        Text(Tr("\(Int(maxKm)) 公里内 · \(people.count) 人"))
+                        Text(Tr("\(Int(maxKm)) 公里内 · \(displayedPeopleCount) 人"))
                             .font(pf(12, .semibold))
                             .foregroundColor(C.label)
                             .padding(.horizontal, 11)
@@ -1082,7 +1105,9 @@ struct NearbyPageView: View {
                 Text(Tr("附近的人"))
                     .font(pf(22, .bold))
                     .foregroundColor(C.label)
-                Text(people.isEmpty ? Tr("正在寻找") : "\(people.count) " + Tr("人"))
+                Text(displayedPeopleCount == 0
+                     ? Tr("正在寻找")
+                     : "\(displayedPeopleCount) " + Tr("人"))
                     .font(pf(12.5, .medium))
                     .foregroundColor(C.subLabel)
                 Spacer()
@@ -1091,7 +1116,7 @@ struct NearbyPageView: View {
                     .foregroundColor(C.subLabel)
             }
 
-            if !people.isEmpty {
+            if displayedPeopleCount > 0 {
                 blindBoxCard
             }
 
@@ -1101,7 +1126,7 @@ struct NearbyPageView: View {
                     title: Tr("附近的人需要定位"),
                     detail: Tr("打开定位后，才能按真实距离和方位找到附近的人")
                 )
-            } else if loading && people.isEmpty {
+            } else if loading && displayedPeopleCount == 0 {
                 VStack(spacing: 0) {
                     ForEach(0..<3, id: \.self) { _ in
                         HStack(spacing: 12) {
@@ -1116,7 +1141,7 @@ struct NearbyPageView: View {
                     }
                 }
                 .background(C.cardBg, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            } else if people.isEmpty {
+            } else if displayedPeopleCount == 0 {
                 nearbyEmptyCard(
                     icon: "person.2.slash",
                     title: Tr("附近暂时没有人"),
@@ -1129,21 +1154,29 @@ struct NearbyPageView: View {
                     nearbyBubble(lead, hero: true)
                         .padding(.vertical, 8)
                 }
-                if people.count > 1 {
+                if displayedPeopleCount > 1 {
                     LazyVGrid(
                         columns: [GridItem(.adaptive(minimum: 108), spacing: 10)],
                         spacing: 14
                     ) {
-                        ForEach(Array(people.dropFirst().enumerated()), id: \.element.id) {
-                            index, person in
-                            nearbyBubble(person, index: index)
+                        if stressMode {
+                            ForEach(1..<virtualCount, id: \.self) { rank in
+                                if let person = stressPerson(rank: rank) {
+                                    nearbyBubble(person, index: rank - 1)
+                                }
+                            }
+                        } else {
+                            ForEach(Array(people.dropFirst().enumerated()), id: \.element.id) {
+                                index, person in
+                                nearbyBubble(person, index: index)
+                            }
                         }
                     }
                     .padding(.vertical, 8)
                 }
             }
 
-            if !people.isEmpty {
+            if displayedPeopleCount > 0 {
                 Text(Tr("为保护隐私，只显示约数距离和大致方位"))
                     .font(pf(11))
                     .foregroundColor(C.subLabel.opacity(0.78))
@@ -1159,8 +1192,14 @@ struct NearbyPageView: View {
 
     private var blindBoxCard: some View {
         Button {
-            let pool = people.filter { $0.friend != true }
-            guard let picked = (pool.isEmpty ? people : pool).randomElement() else {
+            let picked: NearbyPerson?
+            if stressMode {
+                picked = stressPerson(rank: Int.random(in: 0..<max(1, virtualCount)))
+            } else {
+                let pool = people.filter { $0.friend != true }
+                picked = (pool.isEmpty ? people : pool).randomElement()
+            }
+            guard let picked else {
                 return
             }
             UISelectionFeedbackGenerator().selectionChanged()

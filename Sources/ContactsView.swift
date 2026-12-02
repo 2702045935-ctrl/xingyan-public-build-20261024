@@ -54,6 +54,20 @@ struct ContactSection: Identifiable {
     var id: String { letter }
     let letter: String
     let users: [User]
+    var virtualStart: Int? = nil
+    var virtualCount: Int = 0
+
+    var count: Int {
+        virtualStart == nil ? users.count : virtualCount
+    }
+
+    func user(at index: Int) -> User? {
+        if let virtualStart {
+            return ContactStressFixture.contact(at: virtualStart + index)
+        }
+        guard users.indices.contains(index) else { return nil }
+        return users[index]
+    }
 }
 
 enum ContactVisual {
@@ -112,6 +126,35 @@ private struct ContactDirectorySnapshot {
             usersByID: contactByID,
             letters: Set(order),
             isEmpty: sorted.isEmpty
+        )
+    }
+
+    static func buildVirtualContacts(count: Int) -> Self {
+        guard count > 0 else { return Self() }
+        let letters = ContactIndexBar.letters
+        var sections: [ContactSection] = []
+        sections.reserveCapacity(letters.count)
+        var lower = 0
+        for (index, letter) in letters.enumerated() {
+            let remainingSections = letters.count - index
+            let upper = lower + (count - lower) / max(1, remainingSections)
+            if upper > lower {
+                sections.append(
+                    ContactSection(
+                        letter: letter,
+                        users: [],
+                        virtualStart: lower,
+                        virtualCount: upper - lower
+                    )
+                )
+            }
+            lower = upper
+        }
+        return Self(
+            sections: sections,
+            usersByID: [:],
+            letters: Set(sections.map(\.letter)),
+            isEmpty: false
         )
     }
 
@@ -320,6 +363,13 @@ private var funcs: [(String, String, Color, String)] {
 
     private func rebuildDirectory() {
         directoryBuildTask?.cancel()
+        if ContactStressFixture.isActive {
+            directory = ContactDirectorySnapshot.buildVirtualContacts(
+                count: ContactStressFixture.count
+            )
+            initialLoading = false
+            return
+        }
         let contacts = app.contacts
         let query = keyword
         directoryBuildTask = Task {
@@ -454,8 +504,8 @@ private var funcs: [(String, String, Color, String)] {
 
                                 ForEach(sections) { section in
                                     Section {
-                                      ForEach(section.users.indices, id: \.self) { i in
-                                        let user = section.users[i]
+                                      ForEach(0..<section.count, id: \.self) { i in
+                                        if let user = section.user(at: i) {
                                         VStack(spacing: 0) {
                                             NavigationLink(value: user) {
                                                 contactRow(user)
@@ -463,6 +513,7 @@ private var funcs: [(String, String, Color, String)] {
                                             .buttonStyle(MenuPressStyle())
                                         }
                                         .id(user.id)
+                                        }
                                       }
                                     } header: {
 

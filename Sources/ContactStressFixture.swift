@@ -4,10 +4,9 @@ import Foundation
 enum ContactStressFixture {
     static let count = StressTestConfiguration.contactCount
     static let isActive = count > 0
-    /// The production directory keeps a bounded resident projection. The full
-    /// fixture count remains available for stress reporting, while the view
-    /// window no longer materializes every synthetic User at once.
-    static let retainedLimit = min(count, 10_000)
+    /// A small resident seed supports existing profile lookups. The contact
+    /// directory itself addresses the complete count through `contact(at:)`.
+    static let retainedLimit = count
 
     private static let names = [
         "安", "白", "陈", "邓", "方", "高", "何", "黄", "江", "孔",
@@ -16,7 +15,10 @@ enum ContactStressFixture {
         "宋", "沈", "韩", "曹", "彭", "曾", "田", "董", "袁", "蔡"
     ]
 
-    static let contacts: [User] = (0..<retainedLimit).map { index in
+    static let contacts: [User] = (0..<count).map { contact(at: $0)! }
+
+    static func contact(at index: Int) -> User? {
+        guard index >= 0, index < count else { return nil }
         let given = names[index % names.count]
         let display = "\(given)联系人\(index + 1)"
         return User(
