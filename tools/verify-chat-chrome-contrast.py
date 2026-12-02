@@ -32,7 +32,8 @@ require(
     and "ChatFrostedEdgeMask(edge: .bottom, base: chatBottomMaskBase)" not in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" in CHAT
     and "private struct ChatHeaderGlassGroup" in CHAT
-    and "Color(hex: 0x1B1E20).opacity(0.34)" in CHAT
+    and ".saturation(0.68)" in CHAT
+    and "Color(hex: 0x1B1E20).opacity(0.44)" in CHAT
     and "if lightInk {" in CHAT
     and "ChatTopGlassBackdrop" not in CHAT
     and "ChatImmersiveEdgeMask" not in CHAT

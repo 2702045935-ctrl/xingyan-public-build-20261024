@@ -18,7 +18,8 @@ require(
     "private var composerBarShape: RoundedRectangle" in CHAT
     and "NativeComposerFrostedMaterial()" in CHAT
     and "NativeMediaGlassSurface(\n                        shape: AnyShape(composerBarShape)" in CHAT
-    and "Color(hex: 0x1B1E20).opacity(0.30)" in CHAT
+    and "Color(hex: 0x1B1E20).opacity(0.42)" in CHAT
+    and ".saturation(0.72)" in CHAT
     and "composerUsesLightInk || scheme == .dark" in CHAT
     and "composerUsesLightInk ? .dark : .light" in CHAT
     and ".clipShape(composerBarShape)" in CHAT,

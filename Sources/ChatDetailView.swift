@@ -847,12 +847,14 @@ private struct ChatHeaderGlassGroup<Content: View>: View {
                         interactive: false,
                         showsEdge: false
                     )
+                    .saturation(0.68)
+                    .opacity(0.62)
                     if lightInk {
                         LinearGradient(
                             colors: [
-                                Color.white.opacity(0.04),
-                                Color(hex: 0x1B1E20).opacity(0.34),
-                                Color.black.opacity(0.16)
+                                Color.white.opacity(0.025),
+                                Color(hex: 0x1B1E20).opacity(0.44),
+                                Color.black.opacity(0.20)
                             ],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
@@ -5769,12 +5771,13 @@ struct ChatDetailView: View {
             .background {
                 ZStack {
                     NativeComposerFrostedMaterial()
+                        .saturation(0.72)
                     if composerUsesLightInk || scheme == .dark {
                         LinearGradient(
                             colors: [
-                                Color.white.opacity(0.035),
-                                Color(hex: 0x1B1E20).opacity(0.30),
-                                Color.black.opacity(0.14)
+                                Color.white.opacity(0.02),
+                                Color(hex: 0x1B1E20).opacity(0.42),
+                                Color.black.opacity(0.18)
                             ],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
@@ -5787,7 +5790,8 @@ struct ChatDetailView: View {
                         interactive: false,
                         showsEdge: false
                     )
-                    .opacity(composerUsesLightInk ? 0.54 : 0.72)
+                    .saturation(0.72)
+                    .opacity(composerUsesLightInk ? 0.38 : 0.54)
                 }
                 .environment(
                     \.colorScheme,
