@@ -10236,6 +10236,7 @@ private struct FileTransferProgressCard: View {
         case .preparing: return Tr("准备发送")
         case .uploading: return FileUploadUX.uploading(transfer.progress)
         case .processing: return Tr("发送中…")
+        case .waiting: return Tr("等待网络 · 点按重试")
         case .sent: return Tr("已发送")
         case .failed: return Tr("发送失败")
         }
