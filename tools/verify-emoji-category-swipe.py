@@ -27,5 +27,8 @@ require("final class VisibilityAwareAnimatedImageView: UIImageView" in PANELS
         and "stopAnimating()" in PANELS
         and "startAnimating()" in PANELS,
         "GIFs must pause as soon as they leave the visible category viewport")
+require("max(52, (L.width - 48) / 5)" in PANELS
+        and "min(64, max(52, (L.width - 48) / 5))" not in PANELS,
+        "five sticker columns must fill the panel width without a bottom/right gap")
 
 print("emoji-category-swipe: passed")

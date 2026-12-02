@@ -535,7 +535,7 @@ struct EmojiPanel: View {
         count: 5
     )
     private var stickerCellSide: CGFloat {
-        min(64, max(52, (L.width - 48) / 5))
+        max(52, (L.width - 48) / 5)
     }
     private var stickerCellHeight: CGFloat {
         stickerCellSide + 8
