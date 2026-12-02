@@ -24,7 +24,12 @@ require(
     and "onApproachingEnd: { autoLoadNewer() }" in CHAT
     and "collection.prefetchDataSource = context.coordinator" in NATIVE
     and "prefetchItemsAt indexPaths" in NATIVE
-    and "if let first = indexPaths.map(\\.item).min(), first <= 24" in NATIVE
+    and "olderPageAwaitingApply" in NATIVE
+    and "olderRunwayCheckPending" in NATIVE
+    and "private let olderPrefetchRows = 40" in NATIVE
+    and "if let first = indexPaths.map(\\.item).min()," in NATIVE
+    and "first <= olderPrefetchRows" in NATIVE
+    and "if active { requestOlderPageIfNearStart() }" in NATIVE
     and "last >= max(0, order.count - 25)" in NATIVE
     and "top < max(2_400, scrollView.bounds.height * 4)" not in NATIVE
     and "if indexPath.item <= 24" not in NATIVE
