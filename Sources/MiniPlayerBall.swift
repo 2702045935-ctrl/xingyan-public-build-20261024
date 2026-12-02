@@ -82,7 +82,7 @@ struct MusicDockedPlayerBar: View {
 struct MiniPlayerBall: View {
     @ObservedObject private var player = MusicPlayer.shared
 
-    private var barStyle: Bool { UIConfig.num("miniBallStyle", 1) > 0 }
+    private var barStyle: Bool { UIConfig.num("miniBallStyle", 0) > 0 }
 
     var hidden: Bool = false
 

@@ -6,6 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 KERNEL = (ROOT / "Sources" / "SystemMusicKernel.swift").read_text(encoding="utf-8")
 PLAYER = (ROOT / "Sources" / "MusicShare.swift").read_text(encoding="utf-8")
 MAIN_TAB = (ROOT / "Sources" / "MainTab.swift").read_text(encoding="utf-8")
+BALL = (ROOT / "Sources" / "MiniPlayerBall.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 PRESENCE = (ROOT / "Sources" / "MusicPresenceStore.swift").read_text(encoding="utf-8")
 NATIVE_CHAT = (ROOT / "Sources" / "NativeChatRowCell.swift").read_text(encoding="utf-8")
@@ -186,6 +187,16 @@ require(
 require(
     "python3 tools/verify-music-kernel.py" in WORKFLOW,
     "music kernel regression must run in the iOS gate",
+)
+require(
+    'UIConfig.num("miniBallStyle", 0)' in BALL
+    and 'case "miniBallX"' not in BALL
+    and '@AppStorage("miniBallX")' in BALL
+    and '@AppStorage("miniBallY")' in BALL
+    and "private func drag(w: CGFloat, h: CGFloat)" in BALL
+    and MAIN_TAB.count("overlay(MiniPlayerBall())") >= 3
+    and ".overlay {\n            MiniPlayerBall()" in MAIN_TAB,
+    "the draggable mini player must be available from the app root and covered pages",
 )
 
 print("music-kernel: passed")

@@ -161,6 +161,10 @@ struct MainTabView: View {
             .environmentObject(app)
             .zIndex(200)
         }
+        .overlay {
+            MiniPlayerBall()
+                .zIndex(150)
+        }
         .overlay(CallOverlay())
         .onReceive(NotificationCenter.default.publisher(for: .chrisOpenAccountSidebar)) { _ in
             guard !showAccountSidebar else { return }
@@ -217,6 +221,7 @@ struct MainTabView: View {
                         app.scanWebURL = nil
                     }
                     .environmentObject(app)
+                    .overlay(MiniPlayerBall())
                     .overlay(CallOverlay())
                     .ignoresSafeArea()
                 }
@@ -234,6 +239,7 @@ struct MainTabView: View {
             .fullScreenCover(item: $app.nearbyDropInvite) { invite in
                 FaceToFaceFileSheet(rows: [], avatar: "", name: invite.name, mode: .join(invite))
                     .environmentObject(app)
+                    .overlay(MiniPlayerBall())
                     .overlay(CallOverlay())
             }
     }
@@ -288,6 +294,7 @@ struct MainTabView: View {
                 onDismiss: { app.miniAppDidClose() }
             ) { game in
                 GameWebPage(game: game).environmentObject(app)
+                    .overlay(MiniPlayerBall())
                     .overlay(CallOverlay())
             }
     }
