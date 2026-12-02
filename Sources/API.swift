@@ -4277,20 +4277,18 @@ private struct StarredPayload: Decodable {
         async throws -> (members: [User], ownerId: String, createdAt: String,
                          memberCount: Int, nextCursor: Int, hasMore: Bool) {
         if MessageStressFixture.isStressChat(chatId) {
-            let users = MessageStressFixture.members
-            let start = max(0, min(users.count, cursor))
-            let end = max(start, min(users.count, start + max(1, limit)))
+            let page = MessageStressFixture.memberPage(limit: limit, cursor: cursor)
             UserProfileDirectory.shared.merge(
-                MessageStressFixture.members,
+                page.members,
                 removeGroupAlias: true
             )
             return (
-                Array(users[start..<end]),
-                users.first?.id ?? "",
+                page.members,
+                MessageStressFixture.members.first?.id ?? "",
                 "2026-11-16T00:00:00Z",
-                users.count,
-                end,
-                end < users.count
+                page.memberCount,
+                page.nextCursor,
+                page.hasMore
             )
         }
         let p: ChatMembersPayload = try await get(
