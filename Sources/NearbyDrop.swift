@@ -45,9 +45,16 @@ final class NearbyDropCenter: NSObject, ObservableObject {
     @Published private(set) var activity: [String] = []
     @Published private(set) var sending = 0
     @Published private(set) var receiving = 0
+    @Published private(set) var transferProgress = 0.0
     var onChatBackupReceived: ((URL, String) -> Void)?
+    var onChatBackupProgress: ((Double) -> Void)?
+    var onChatBackupSent: ((String) -> Void)?
+    var onChatBackupFailed: ((String) -> Void)?
+    var onChatBackupImportAcknowledged: (() -> Void)?
 
     private let serviceType = "xydrop"
+    private let chatBackupMarker = "chat-sync-"
+    private let chatBackupAckPrefix = "xingyan-chat-sync-imported:"
     private var session: MCSession?
     private var advertiser: MCNearbyServiceAdvertiser?
     private var browser: MCNearbyServiceBrowser?
@@ -56,6 +63,7 @@ final class NearbyDropCenter: NSObject, ObservableObject {
     private var sendQueue: [URL] = []
     private var browseToken = UUID()
     private var tempFiles: [URL] = []
+    private var progressTimer: Timer?
 
     var isConnected: Bool { phase == .connected }
 
@@ -118,6 +126,8 @@ final class NearbyDropCenter: NSObject, ObservableObject {
 
     private func reset() {
         browseToken = UUID()
+        progressTimer?.invalidate()
+        progressTimer = nil
         advertiser?.stopAdvertisingPeer()
         advertiser?.delegate = nil
         advertiser = nil
@@ -136,6 +146,7 @@ final class NearbyDropCenter: NSObject, ObservableObject {
         status = "准备连接…"
         sending = 0
         receiving = 0
+        transferProgress = 0
     }
 
     private func makePeerID() -> MCPeerID {
@@ -187,6 +198,9 @@ final class NearbyDropCenter: NSObject, ObservableObject {
 
     private func enqueue(_ urls: [URL]) {
         guard isConnected, !urls.isEmpty else {
+            if urls.contains(where: isChatBackup) {
+                onChatBackupFailed?("连接已断开，请重新扫码")
+            }
             urls.forEach { try? FileManager.default.removeItem(at: $0) }
             status = "对方还没连上"
             return
@@ -201,7 +215,13 @@ final class NearbyDropCenter: NSObject, ObservableObject {
     private func sendNext() {
         guard let s = session, let peer = s.connectedPeers.first else {
             status = "对方已断开"
+            if sendQueue.contains(where: isChatBackup) {
+                onChatBackupFailed?("连接已断开，请重新扫码")
+            }
             sending = 0
+            sendQueue.removeAll()
+            progressTimer?.invalidate()
+            progressTimer = nil
             return
         }
         guard !sendQueue.isEmpty else {
@@ -211,23 +231,73 @@ final class NearbyDropCenter: NSObject, ObservableObject {
         }
         let url = sendQueue.removeFirst()
         let name = UUID().uuidString.prefix(6) + "-" + url.lastPathComponent
-        status = "正在发送 \(url.lastPathComponent)…"
-        s.sendResource(at: url, withName: name, toPeer: peer) { [weak self] error in
+        let chatBackup = isChatBackup(url)
+        status = chatBackup ? "正在传输聊天记录…" : "正在发送 \(url.lastPathComponent)…"
+        let progress = s.sendResource(at: url, withName: name, toPeer: peer) { [weak self] error in
             guard let self else { return }
             DispatchQueue.main.async {
                 try? FileManager.default.removeItem(at: url)
                 self.tempFiles.removeAll { $0 == url }
                 if let error {
-                    self.status = "发送失败：" + error.localizedDescription
+                    let message = "发送失败：" + error.localizedDescription
+                    self.status = message
+                    if chatBackup {
+                        self.finishChatBackupTransfer()
+                        self.onChatBackupFailed?(message)
+                    }
                     self.sending = 0
                     self.sendQueue.removeAll()
                     return
                 }
                 self.sending = max(0, self.sending - 1)
                 self.addActivity("已发送 " + url.lastPathComponent)
+                if chatBackup {
+                    self.finishChatBackupTransfer()
+                    self.status = "已传到新手机，正在等待导入…"
+                    self.onChatBackupSent?(url.lastPathComponent)
+                }
                 self.sendNext()
             }
         }
+        if chatBackup {
+            trackChatBackupProgress(progress)
+        }
+    }
+
+    private func isChatBackup(_ url: URL) -> Bool {
+        url.lastPathComponent.lowercased().contains(chatBackupMarker)
+    }
+
+    private func trackChatBackupProgress(_ progress: Progress?) {
+        progressTimer?.invalidate()
+        transferProgress = 0
+        onChatBackupProgress?(0)
+        guard let progress else { return }
+        let timer = Timer(timeInterval: 0.2, repeats: true) { [weak self] _ in
+            guard let self else { return }
+            let value = min(max(progress.fractionCompleted, 0), 1)
+            self.transferProgress = value
+            self.onChatBackupProgress?(value)
+            if progress.isFinished || progress.isCancelled {
+                self.progressTimer?.invalidate()
+                self.progressTimer = nil
+            }
+        }
+        progressTimer = timer
+        RunLoop.main.add(timer, forMode: .common)
+    }
+
+    private func finishChatBackupTransfer() {
+        progressTimer?.invalidate()
+        progressTimer = nil
+        transferProgress = 1
+        onChatBackupProgress?(1)
+    }
+
+    func acknowledgeChatBackupImport(resourceName: String) {
+        guard let session, let peer = session.connectedPeers.first else { return }
+        let data = Data((chatBackupAckPrefix + resourceName).utf8)
+        try? session.send(data, toPeers: [peer], with: .reliable)
     }
 
     private func addActivity(_ text: String) {
@@ -244,6 +314,8 @@ final class NearbyDropCenter: NSObject, ObservableObject {
             ? (URL(fileURLWithPath: name).pathExtension)
             : temp.pathExtension
         let base = URL(fileURLWithPath: name).deletingPathExtension().lastPathComponent
+        let chatBackup = ext.lowercased() == "json"
+            && base.lowercased().contains("chat-sync-")
         let safeBase = base.replacingOccurrences(of: "/", with: "_")
         let dst = dir.appendingPathComponent(
             (safeBase.isEmpty ? "文件" : safeBase) + "-" + String(UUID().uuidString.prefix(5))
@@ -253,8 +325,13 @@ final class NearbyDropCenter: NSObject, ObservableObject {
             try fm.copyItem(at: temp, to: dst)
         } catch {
             DispatchQueue.main.async {
-                self.status = "接收失败：" + error.localizedDescription
+                let message = "接收失败：" + error.localizedDescription
+                self.status = message
                 self.receiving = max(0, self.receiving - 1)
+                if chatBackup {
+                    self.finishChatBackupTransfer()
+                    self.onChatBackupFailed?(message)
+                }
             }
             return
         }
@@ -282,8 +359,7 @@ final class NearbyDropCenter: NSObject, ObservableObject {
             self.receiving = max(0, self.receiving - 1)
             self.status = "已收到 " + dst.lastPathComponent
             self.addActivity("已收到 " + dst.lastPathComponent)
-            if ext.lowercased() == "json",
-               base.lowercased().contains("chat-sync-") {
+            if chatBackup {
                 self.onChatBackupReceived?(dst, dst.lastPathComponent)
             }
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
@@ -304,6 +380,13 @@ extension NearbyDropCenter: MCNearbyServiceAdvertiserDelegate {
                     withContext context: Data?,
                     invitationHandler: @escaping (Bool, MCSession?) -> Void) {
         guard let session else {
+            invitationHandler(false, nil)
+            return
+        }
+        guard context == Data(sessionId.utf8) else {
+            DispatchQueue.main.async {
+                self.status = "已拒绝未经过二维码确认的设备"
+            }
             invitationHandler(false, nil)
             return
         }
@@ -359,7 +442,14 @@ extension NearbyDropCenter: MCSessionDelegate {
         }
     }
 
-    func session(_ session: MCSession, didReceive data: Data, fromPeer peerID: MCPeerID) { }
+    func session(_ session: MCSession, didReceive data: Data, fromPeer peerID: MCPeerID) {
+        guard let text = String(data: data, encoding: .utf8),
+              text.hasPrefix(chatBackupAckPrefix) else { return }
+        DispatchQueue.main.async {
+            self.status = "新手机已导入完成"
+            self.onChatBackupImportAcknowledged?()
+        }
+    }
 
     func session(_ session: MCSession,
                  didReceive stream: InputStream,
@@ -372,7 +462,12 @@ extension NearbyDropCenter: MCSessionDelegate {
                  with progress: Progress) {
         DispatchQueue.main.async {
             self.receiving += 1
-            self.status = "正在接收 " + resourceName
+            if resourceName.lowercased().contains(self.chatBackupMarker) {
+                self.status = "正在接收聊天记录…"
+                self.trackChatBackupProgress(progress)
+            } else {
+                self.status = "正在接收 " + resourceName
+            }
         }
     }
 
@@ -384,11 +479,32 @@ extension NearbyDropCenter: MCSessionDelegate {
         if let error {
             DispatchQueue.main.async {
                 self.receiving = max(0, self.receiving - 1)
-                self.status = "接收失败：" + error.localizedDescription
+                let message = "接收失败：" + error.localizedDescription
+                self.status = message
+                if resourceName.lowercased().contains(self.chatBackupMarker) {
+                    self.finishChatBackupTransfer()
+                    self.onChatBackupFailed?(message)
+                }
             }
             return
         }
-        guard let localURL else { return }
+        guard let localURL else {
+            DispatchQueue.main.async {
+                self.receiving = max(0, self.receiving - 1)
+                let message = "接收失败：没有收到完整文件"
+                self.status = message
+                if resourceName.lowercased().contains(self.chatBackupMarker) {
+                    self.finishChatBackupTransfer()
+                    self.onChatBackupFailed?(message)
+                }
+            }
+            return
+        }
+        if resourceName.lowercased().contains(chatBackupMarker) {
+            DispatchQueue.main.async {
+                self.finishChatBackupTransfer()
+            }
+        }
         saveReceived(localURL, name: resourceName)
     }
 }

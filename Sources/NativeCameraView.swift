@@ -24,6 +24,7 @@ final class NativeCameraController: NSObject, ObservableObject {
     @Published private(set) var isRecording = false
     @Published private(set) var recordingSeconds = 0
     @Published var capturedPhoto: UIImage?
+    @Published var capturedPhotoData: Data?
     @Published var capturedVideo: URL?
     @Published var errorText = ""
 
@@ -125,9 +126,9 @@ final class NativeCameraController: NSObject, ObservableObject {
         sessionQueue.async { [weak self] in
             guard let self else { return }
             let settings: AVCapturePhotoSettings
-            if self.photoOutput.availablePhotoCodecTypes.contains(.hevc) {
+            if self.photoOutput.availablePhotoCodecTypes.contains(.jpeg) {
                 settings = AVCapturePhotoSettings(format: [
-                    AVVideoCodecKey: AVVideoCodecType.hevc
+                    AVVideoCodecKey: AVVideoCodecType.jpeg
                 ])
             } else {
                 settings = AVCapturePhotoSettings()
@@ -349,10 +350,15 @@ extension NativeCameraController: AVCapturePhotoCaptureDelegate {
                      didFinishProcessingPhoto photo: AVCapturePhoto,
                      error: Error?) {
         guard let data = photo.fileDataRepresentation(),
-              let image = UIImage(data: data) else { return }
-        let marked = NativeCameraWatermark.apply(to: image)
+              let image = UIImage(data: data) else {
+            Task { @MainActor in
+                self.errorText = Tr("照片保存失败")
+            }
+            return
+        }
         Task { @MainActor in
-            self.capturedPhoto = marked
+            self.capturedPhotoData = data
+            self.capturedPhoto = image
         }
     }
 }
@@ -603,13 +609,14 @@ private struct NativeZoomCompass: View {
 
 struct NativeCameraView: View {
     let initialMode: NativeCameraMode
-    let onPick: (UIImage) -> Void
+    let onPick: (UIImage, Data) -> Void
     let onVideo: (URL) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @StateObject private var camera = NativeCameraController()
     @State private var mode: NativeCameraMode
     @State private var selectedImage: UIImage?
+    @State private var selectedPhotoData: Data?
     @State private var selectedVideo: URL?
     @State private var showGrid = false
     @State private var focusPoint: CGPoint?
@@ -617,7 +624,7 @@ struct NativeCameraView: View {
     @State private var flashOverlay = false
 
     init(initialMode: NativeCameraMode = .photo,
-         onPick: @escaping (UIImage) -> Void,
+         onPick: @escaping (UIImage, Data) -> Void,
          onVideo: @escaping (URL) -> Void) {
         self.initialMode = initialMode
         self.onPick = onPick
@@ -676,15 +683,13 @@ struct NativeCameraView: View {
                     cameraChromeShade
 
                     VStack(spacing: 0) {
-                        topBar
+                        cameraTopBar
                         Spacer()
-                        if camera.isRecording { recordingBadge }
-                        zoomBadge
-                        bottomBar
+                        cameraBottomShelf
                     }
-                    .padding(.top, max(8, geo.safeAreaInsets.top + 4))
-                    .padding(.bottom, max(12, geo.safeAreaInsets.bottom + 8))
-                    .padding(.horizontal, 16)
+                    .padding(.top, max(10, geo.safeAreaInsets.top + 4))
+                    .padding(.bottom, max(10, geo.safeAreaInsets.bottom + 6))
+                    .padding(.horizontal, 18)
                 }
 
                 if flashOverlay {
@@ -704,8 +709,10 @@ struct NativeCameraView: View {
         .onDisappear { camera.stop() }
         .onChange(of: camera.capturedPhoto) { image in
             guard let image else { return }
+            selectedPhotoData = camera.capturedPhotoData
             selectedImage = image
             camera.capturedPhoto = nil
+            camera.capturedPhotoData = nil
         }
         .onChange(of: camera.capturedVideo) { url in
             guard let url else { return }
@@ -722,49 +729,103 @@ struct NativeCameraView: View {
         }
     }
 
-    private var topBar: some View {
-        HStack {
-            circleButton("xmark") { close() }
-            Spacer()
-            if camera.isRecording {
-                EmptyView()
-            } else {
-                circleButton(camera.flashSymbol) { camera.cycleFlash() }
-                circleButton(showGrid ? "grid" : "grid.circle") {
-                    withAnimation(.easeOut(duration: 0.15)) { showGrid.toggle() }
+    private var cameraTopBar: some View {
+        ZStack {
+            HStack {
+                cameraToolButton("xmark", accessibility: Tr("关闭相机")) {
+                    close()
                 }
+                Spacer()
+                if !camera.isRecording {
+                    HStack(spacing: 9) {
+                        cameraToolButton(camera.flashSymbol,
+                                         accessibility: Tr("闪光灯")) {
+                            camera.cycleFlash()
+                        }
+                        cameraToolButton(showGrid ? "grid" : "grid.circle",
+                                         accessibility: Tr("构图网格")) {
+                            withAnimation(.easeOut(duration: 0.15)) {
+                                showGrid.toggle()
+                            }
+                        }
+                    }
+                }
+            }
+
+            if camera.isRecording {
+                recordingBadge
+            } else {
+                cameraModePill
             }
         }
     }
 
-    private var bottomBar: some View {
-        VStack(spacing: 14) {
-            modeSwitcher
-                .opacity(camera.isRecording ? 0 : 1)
-                .allowsHitTesting(!camera.isRecording)
+    private var cameraModePill: some View {
+        HStack(spacing: 6) {
+            Circle()
+                .fill(C.green)
+                .frame(width: 5, height: 5)
+            Text(mode.title)
+                .font(.system(size: 11.5, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.92))
+        }
+        .padding(.horizontal, 11)
+        .frame(height: 28)
+        .background(
+            Capsule(style: .continuous)
+                .fill(Color.black.opacity(0.30))
+                .background(.ultraThinMaterial, in: Capsule(style: .continuous))
+        )
+        .overlay {
+            Capsule(style: .continuous)
+                .stroke(Color.white.opacity(0.13), lineWidth: 0.7)
+        }
+        .allowsHitTesting(false)
+    }
+
+    private var cameraBottomShelf: some View {
+        VStack(spacing: 12) {
+            if !camera.isRecording {
+                modeSwitcher
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+            }
+
+            zoomBadge
+
             HStack {
                 Button {
                     AlbumPicker.present { image in
+                        guard let data = image.jpegData(compressionQuality: 1) else {
+                            UINotificationFeedbackGenerator()
+                                .notificationOccurred(.error)
+                            return
+                        }
                         camera.stop()
-                        onPick(image)
+                        onPick(image, data)
                         dismiss()
                     }
                 } label: {
-                    Image(systemName: "photo.on.rectangle.angled")
-                        .font(.system(size: 20, weight: .medium))
-                        .foregroundStyle(.white)
-                        .frame(width: 46, height: 46)
-                        .background(
-                            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                .fill(Color.black.opacity(0.22))
-                        )
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                .stroke(Color.white.opacity(0.15), lineWidth: 0.7)
-                        }
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 13, style: .continuous)
+                            .fill(Color.black.opacity(0.24))
+                            .background(
+                                .ultraThinMaterial,
+                                in: RoundedRectangle(cornerRadius: 13,
+                                                     style: .continuous)
+                            )
+                        RoundedRectangle(cornerRadius: 13, style: .continuous)
+                            .stroke(Color.white.opacity(0.18), lineWidth: 0.8)
+                        Image(systemName: "photo.stack")
+                            .font(.system(size: 19, weight: .medium))
+                            .foregroundStyle(.white.opacity(0.94))
+                    }
+                    .frame(width: 50, height: 50)
+                    .environment(\.colorScheme, .dark)
                 }
                 .buttonStyle(.plain)
                 .disabled(camera.isRecording)
+                .opacity(camera.isRecording ? 0 : 1)
+                .accessibilityLabel(Tr("从相册选择"))
 
                 Spacer()
 
@@ -774,78 +835,111 @@ struct NativeCameraView: View {
                 } label: {
                     ZStack {
                         Circle()
-                            .stroke(Color.white.opacity(0.96), lineWidth: 3.5)
-                            .frame(width: 76, height: 76)
+                            .stroke(Color.white.opacity(0.97), lineWidth: 4)
+                            .frame(width: 82, height: 82)
+                            .shadow(color: .black.opacity(0.24),
+                                    radius: 7, y: 2)
                         if mode == .photo {
-                            Circle().fill(Color.white).frame(width: 63, height: 63)
+                            Circle()
+                                .fill(Color.white)
+                                .frame(width: 68, height: 68)
+                                .transition(.scale(scale: 0.82).combined(with: .opacity))
                         } else {
                             Circle()
                                 .fill(Color.red)
-                                .frame(width: 63, height: 63)
-                            RoundedRectangle(cornerRadius: camera.isRecording ? 6 : 31,
+                                .frame(width: 68, height: 68)
+                            RoundedRectangle(cornerRadius: camera.isRecording ? 6 : 34,
                                              style: .continuous)
                                 .fill(Color.white)
-                                .frame(width: camera.isRecording ? 24 : 30,
-                                       height: camera.isRecording ? 24 : 30)
+                                .frame(width: camera.isRecording ? 27 : 34,
+                                       height: camera.isRecording ? 27 : 34)
                         }
                     }
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(mode == .photo ? Tr("拍照") : Tr("录制视频"))
 
                 Spacer()
 
                 Button { camera.flip() } label: {
                     Image(systemName: "arrow.triangle.2.circlepath.camera")
-                        .font(.system(size: 20, weight: .medium))
+                        .font(.system(size: 20, weight: .semibold))
                         .foregroundStyle(.white)
-                        .frame(width: 48, height: 48)
-                        .background(Circle().fill(Color.black.opacity(0.22)))
+                        .frame(width: 50, height: 50)
+                        .background(
+                            Circle()
+                                .fill(Color.black.opacity(0.24))
+                                .background(.ultraThinMaterial, in: Circle())
+                        )
+                        .overlay {
+                            Circle()
+                                .stroke(Color.white.opacity(0.17), lineWidth: 0.8)
+                        }
+                        .environment(\.colorScheme, .dark)
                 }
                 .buttonStyle(.plain)
                 .disabled(camera.isRecording)
+                .opacity(camera.isRecording ? 0 : 1)
+                .accessibilityLabel(Tr("切换摄像头"))
             }
+            .frame(height: 82)
+            .padding(.horizontal, 6)
         }
+        .padding(.top, 10)
+        .padding(.bottom, 2)
+        .animation(.easeOut(duration: 0.18), value: camera.isRecording)
     }
 
     private var modeSwitcher: some View {
-        HStack(spacing: 34) {
+        HStack(spacing: 30) {
             ForEach(NativeCameraMode.allCases) { item in
                 Button {
                     withAnimation(.easeOut(duration: 0.16)) { mode = item }
                 } label: {
-                    VStack(spacing: 5) {
-                        Text(item.title.uppercased())
-                            .font(.system(size: 12.5, weight: .semibold))
-                            .tracking(0.35)
-                            .foregroundStyle(mode == item ? Color.yellow : Color.white.opacity(0.66))
-                        Circle()
-                            .fill(mode == item ? Color.yellow : Color.clear)
-                            .frame(width: 4, height: 4)
+                    VStack(spacing: 6) {
+                        Text(item.title)
+                            .font(.system(size: 13.5, weight: .semibold))
+                            .foregroundStyle(mode == item
+                                             ? Color.white
+                                             : Color.white.opacity(0.56))
+                        Capsule(style: .continuous)
+                            .fill(mode == item ? C.green : Color.clear)
+                            .frame(width: 22, height: 2.5)
                     }
-                    .frame(minWidth: 68)
+                    .frame(minWidth: 66, minHeight: 34)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(mode == item ? .isSelected : [])
             }
         }
-        .frame(height: 30)
+        .frame(height: 34)
     }
 
     private var cameraChromeShade: some View {
         VStack(spacing: 0) {
             LinearGradient(
-                colors: [Color.black.opacity(0.46), Color.black.opacity(0.08), Color.clear],
+                colors: [
+                    Color.black.opacity(0.52),
+                    Color.black.opacity(0.18),
+                    Color.clear
+                ],
                 startPoint: .top,
                 endPoint: .bottom
             )
-            .frame(height: 150)
+            .frame(height: 172)
             Spacer()
             LinearGradient(
-                colors: [Color.clear, Color.black.opacity(0.30), Color.black.opacity(0.72)],
+                colors: [
+                    Color.clear,
+                    Color.black.opacity(0.24),
+                    Color.black.opacity(0.58),
+                    Color.black.opacity(0.84)
+                ],
                 startPoint: .top,
                 endPoint: .bottom
             )
-            .frame(height: 310)
+            .frame(height: 360)
         }
         .ignoresSafeArea()
         .allowsHitTesting(false)
@@ -872,8 +966,16 @@ struct NativeCameraView: View {
         .foregroundStyle(.white)
         .padding(.horizontal, 12)
         .frame(height: 30)
-        .background(Capsule().fill(Color.black.opacity(0.42)))
-        .padding(.bottom, 14)
+        .background(
+            Capsule(style: .continuous)
+                .fill(Color.black.opacity(0.34))
+                .background(.ultraThinMaterial,
+                            in: Capsule(style: .continuous))
+        )
+        .overlay {
+            Capsule(style: .continuous)
+                .stroke(Color.white.opacity(0.13), lineWidth: 0.7)
+        }
     }
 
     private var gridOverlay: some View {
@@ -929,10 +1031,13 @@ struct NativeCameraView: View {
                 .background(Color.black)
             reviewActions {
                 selectedImage = nil
+                selectedPhotoData = nil
                 camera.start()
             } onUse: {
+                guard let data = selectedPhotoData
+                    ?? image.jpegData(compressionQuality: 1) else { return }
                 camera.stop()
-                onPick(image)
+                onPick(image, data)
                 dismiss()
             }
         }
@@ -973,29 +1078,60 @@ struct NativeCameraView: View {
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
                 .frame(height: 48)
-                .background(Capsule().fill(Color.white.opacity(0.16)))
+                .background(
+                    Capsule(style: .continuous)
+                        .fill(Color.white.opacity(0.10))
+                        .background(.ultraThinMaterial,
+                                    in: Capsule(style: .continuous))
+                )
+                .overlay {
+                    Capsule(style: .continuous)
+                        .stroke(Color.white.opacity(0.14), lineWidth: 0.7)
+                }
             Button(Tr("使用"), action: onUse)
                 .font(.headline)
-                .foregroundStyle(.black)
+                .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
                 .frame(height: 48)
-                .background(Capsule().fill(Color.white))
+                .background(Capsule(style: .continuous).fill(C.green))
         }
         .buttonStyle(.plain)
         .padding(.horizontal, 18)
         .padding(.vertical, 18)
-        .background(Color.black)
+        .background {
+            LinearGradient(
+                colors: [
+                    Color.black.opacity(0.74),
+                    Color.black
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
+        }
     }
 
-    private func circleButton(_ symbol: String, action: @escaping () -> Void) -> some View {
+    private func cameraToolButton(_ symbol: String,
+                                  accessibility: String,
+                                  action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(.white)
-                .frame(width: 40, height: 40)
-                .background(Circle().fill(Color.black.opacity(0.30)))
+                .frame(width: 42, height: 42)
+                .background(
+                    Circle()
+                        .fill(Color.black.opacity(0.32))
+                        .background(.ultraThinMaterial, in: Circle())
+                )
+                .overlay {
+                    Circle()
+                        .stroke(Color.white.opacity(0.16), lineWidth: 0.8)
+                }
+                .environment(\.colorScheme, .dark)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(accessibility)
     }
 
     private func takePhoto() {

@@ -167,6 +167,7 @@ jobs:
           python3 tools/verify-works-douyin.py
           python3 tools/verify-phone-theme-previews.py
           python3 tools/verify-photo-picker-performance.py
+          python3 tools/verify-native-camera-system.py
           python3 tools/verify-chat-prepend-anchor.py
           python3 tools/verify-news-compact-scroll.py
           python3 tools/verify-native-list-incremental-signatures.py

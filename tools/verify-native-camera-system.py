@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+CAMERA = (ROOT / "Sources" / "NativeCameraView.swift").read_text(encoding="utf-8")
+CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
+    encoding="utf-8"
+)
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise SystemExit("native camera system verification failed: " + message)
+
+
+require(
+    CHAT.count("NativeCameraView(") >= 2
+    and "CameraPicker(onPick:" not in CHAT
+    and "CameraVideoPicker { url in" not in CHAT,
+    "chat camera entrypoints must use the native camera kernel",
+)
+require(
+    "private struct NativeZoomCompass: View" in CAMERA
+    and "NativeZoomCompass(value: camera.zoomFactor" in CAMERA,
+    "the native zoom scale must remain in place",
+)
+require(
+    "private var cameraTopBar" in CAMERA
+    and "private var cameraBottomShelf" in CAMERA
+    and "private func cameraToolButton" in CAMERA
+    and ".ultraThinMaterial" in CAMERA
+    and "C.green" in CAMERA
+    and "private var cameraModePill" in CAMERA,
+    "camera chrome must use the app's native material and emphasis language",
+)
+require(
+    "AVVideoCodecType.jpeg" in CAMERA
+    and "capturedPhotoData" in CAMERA
+    and "onPick: (UIImage, Data)" in CAMERA
+    and "sendNativeCameraPhoto" in CHAT
+    and '"outbox-\\(id)-original.jpg"' in CHAT
+    and "original: true" in CHAT
+    and "sendMedia(.video(file, cover), live: false, original: true)" in CHAT
+    and "skipServerTranscode: true" in CHAT,
+    "captured photos and videos must retain and upload their original data",
+)
+require(
+    "python3 tools/verify-native-camera-system.py" in WORKFLOW,
+    "the native camera regression must run in the iOS gate",
+)
+
+print("native-camera-system: passed")

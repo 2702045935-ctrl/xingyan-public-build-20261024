@@ -9,10 +9,46 @@ struct ChatSyncAssistantView: View {
     @State private var scanning = false
     @State private var exporting = false
     @State private var importing = false
+    @State private var transferProgress = 0.0
+    @State private var transferStarted = false
+    @State private var sentToReceiver = false
+    @State private var acknowledged = false
+    @State private var storage: API.StorageInfo?
     @State private var resultText = ""
     @State private var errorText = ""
 
     private var isSender: Bool { role == 0 }
+    private var totalMessages: Int {
+        (storage?.chats ?? []).reduce(0) { $0 + $1.messages }
+    }
+    private var transferTitle: String {
+        if importing { return Tr("正在导入聊天记录") }
+        if exporting { return Tr("正在整理聊天记录") }
+        if transferStarted { return Tr("正在传输聊天记录") }
+        return Tr("正在同步")
+    }
+    private var transferDetail: String {
+        if importing {
+            return Tr("新手机正在写入收到的内容，请保持两台手机靠近。")
+        }
+        if exporting {
+            return Tr("正在生成完整备份，请暂时不要退出这个页面。")
+        }
+        if transferStarted {
+            return Tr("请保持两台手机靠近，不要锁屏、切换页面或断开网络。")
+        }
+        return Tr("请保持两台手机靠近。")
+    }
+    private var transferProgressValue: Double? {
+        guard transferStarted, !exporting else { return nil }
+        return min(max(transferProgress, 0), 1)
+    }
+    private var resultTitle: String {
+        if isSender && sentToReceiver && !acknowledged {
+            return Tr("等待新手机确认")
+        }
+        return Tr("同步完成")
+    }
 
     var body: some View {
         ScrollView {
@@ -25,28 +61,33 @@ struct ChatSyncAssistantView: View {
                 }
                 .pickerStyle(.segmented)
 
+                migrationSummary
+
                 if isSender {
                     senderSection
                 } else {
                     receiverSection
                 }
 
-                if importing || exporting {
+                if importing || exporting || transferStarted {
                     statusCard(
-                        title: importing ? Tr("正在导入聊天记录") : Tr("正在准备聊天备份"),
-                        detail: Tr("请保持两台手机靠近，不要锁屏或退出。"),
-                        working: true,
+                        title: transferTitle,
+                        detail: transferDetail,
+                        working: !acknowledged,
                         symbol: "arrow.triangle.2.circlepath",
-                        tint: C.green
+                        tint: C.green,
+                        progress: transferProgressValue
                     )
                 }
 
                 if !resultText.isEmpty {
                     statusCard(
-                        title: Tr("同步完成"),
+                        title: resultTitle,
                         detail: resultText,
                         working: false,
-                        symbol: "checkmark.circle.fill",
+                        symbol: sentToReceiver && !acknowledged
+                            ? "iphone.and.arrow.forward"
+                            : "checkmark.circle.fill",
                         tint: .green
                     )
                 }
@@ -75,13 +116,41 @@ struct ChatSyncAssistantView: View {
             drop.onChatBackupReceived = { url, _ in
                 importReceived(url)
             }
+            drop.onChatBackupProgress = { progress in
+                transferProgress = progress
+            }
+            drop.onChatBackupSent = { _ in
+                transferStarted = false
+                sentToReceiver = true
+                resultText = Tr("聊天记录已安全传到新手机，正在等待导入完成。")
+            }
+            drop.onChatBackupFailed = { message in
+                transferStarted = false
+                sentToReceiver = false
+                errorText = message
+            }
+            drop.onChatBackupImportAcknowledged = {
+                acknowledged = true
+                resultText = Tr("新手机已导入完成，聊天记录同步完成。")
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
+            }
+            UIApplication.shared.isIdleTimerDisabled = true
+            Task { await loadStorage() }
         }
         .onDisappear {
             drop.onChatBackupReceived = nil
+            drop.onChatBackupProgress = nil
+            drop.onChatBackupSent = nil
+            drop.onChatBackupFailed = nil
+            drop.onChatBackupImportAcknowledged = nil
+            UIApplication.shared.isIdleTimerDisabled = false
             drop.stop()
         }
+        .onChange(of: role) { _ in
+            resetTransfer()
+        }
         .onChange(of: drop.phase) { phase in
-            if isSender, phase == .connected {
+            if isSender, phase == .connected, !sentToReceiver, !acknowledged {
                 sendBackup()
             }
         }
@@ -130,11 +199,52 @@ struct ChatSyncAssistantView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 24)
-        .background(C.cardBg)
+        .background(Color(uiColor: .secondarySystemGroupedBackground))
         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 24, style: .continuous)
                 .stroke(C.hairline.opacity(0.72), lineWidth: 0.7)
+        }
+    }
+
+    private var migrationSummary: some View {
+        HStack(spacing: 13) {
+            Image(systemName: "bubble.left.and.bubble.right.fill")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(C.green)
+                .frame(width: 42, height: 42)
+                .background(
+                    C.green.opacity(0.10),
+                    in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                )
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(Tr("聊天记录"))
+                    .font(pf(15, .semibold))
+                if let storage {
+                    Text("\(storage.chats.count) " + Tr("个会话")
+                         + " · \(totalMessages) " + Tr("条消息"))
+                        .font(pf(12.5))
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                } else {
+                    Text(Tr("正在统计可迁移内容…"))
+                        .font(pf(12.5))
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            Spacer(minLength: 8)
+            Text(Tr("自动迁移"))
+                .font(pf(11.5, .semibold))
+                .foregroundStyle(.secondary)
+        }
+        .padding(15)
+        .background(Color(uiColor: .secondarySystemGroupedBackground))
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(C.hairline.opacity(0.58), lineWidth: 0.7)
         }
     }
 
@@ -145,7 +255,8 @@ struct ChatSyncAssistantView: View {
                 .foregroundStyle(active ? C.green : C.subLabel)
                 .frame(width: 82, height: 82)
                 .background(
-                    active ? C.green.opacity(0.10) : C.controlSurface,
+                    active ? C.green.opacity(0.10)
+                        : Color(uiColor: .tertiarySystemFill),
                     in: RoundedRectangle(cornerRadius: 22, style: .continuous)
                 )
             Text(title)
@@ -158,30 +269,43 @@ struct ChatSyncAssistantView: View {
                             detail: String,
                             working: Bool,
                             symbol: String,
-                            tint: Color) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Group {
-                if working {
-                    ProgressView().controlSize(.small)
-                } else {
-                    Image(systemName: symbol)
+                            tint: Color,
+                            progress: Double? = nil) -> some View {
+        VStack(alignment: .leading, spacing: progress == nil ? 0 : 10) {
+            HStack(alignment: .top, spacing: 12) {
+                Group {
+                    if working {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Image(systemName: symbol)
+                    }
                 }
-            }
-            .foregroundStyle(tint)
-            .frame(width: 24, height: 24)
+                .foregroundStyle(tint)
+                .frame(width: 24, height: 24)
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title)
-                    .font(pf(15, .semibold))
-                Text(detail)
-                    .font(pf(12.5))
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title)
+                        .font(pf(15, .semibold))
+                    Text(detail)
+                        .font(pf(12.5))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
             }
-            Spacer(minLength: 0)
+
+            if let progress {
+                ProgressView(value: progress)
+                    .tint(C.green)
+                Text("\(Int((progress * 100).rounded()))%")
+                    .font(pf(11.5, .medium))
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
         }
         .padding(14)
-        .background(C.cardBg)
+        .background(Color(uiColor: .secondarySystemGroupedBackground))
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
@@ -189,8 +313,7 @@ struct ChatSyncAssistantView: View {
     private var primaryAction: some View {
         if isSender && drop.invite == nil {
             actionButton(Tr("生成换机二维码"), symbol: "qrcode") {
-                resultText = ""
-                errorText = ""
+                resetTransfer()
                 drop.startHosting(name: UIDevice.current.name)
             }
         } else if !isSender && drop.invite == nil {
@@ -198,12 +321,18 @@ struct ChatSyncAssistantView: View {
                 scanning = true
             }
         } else if drop.invite != nil {
-            actionButton(Tr("重新连接"), symbol: "arrow.clockwise") {
-                drop.stop()
-                resultText = ""
-                errorText = ""
+            actionButton(trConnectionAction, symbol: "arrow.clockwise") {
+                resetTransfer()
             }
         }
+    }
+
+    private var trConnectionAction: String {
+        if exporting || importing || transferStarted || drop.sending > 0
+            || drop.receiving > 0 {
+            return Tr("取消并断开")
+        }
+        return Tr("重新连接")
     }
 
     private func actionButton(_ title: String,
@@ -273,7 +402,7 @@ struct ChatSyncAssistantView: View {
             }
         }
         .padding(16)
-        .background(C.cardBg)
+        .background(Color(uiColor: .secondarySystemGroupedBackground))
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 
@@ -300,13 +429,17 @@ struct ChatSyncAssistantView: View {
             }
         }
         .padding(16)
-        .background(C.cardBg)
+        .background(Color(uiColor: .secondarySystemGroupedBackground))
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 
     private func sendBackup() {
         guard !exporting else { return }
         exporting = true
+        transferStarted = false
+        sentToReceiver = false
+        acknowledged = false
+        transferProgress = 0
         errorText = ""
         resultText = ""
         Task {
@@ -320,13 +453,14 @@ struct ChatSyncAssistantView: View {
                 let url = FileManager.default.temporaryDirectory
                     .appendingPathComponent(
                         "chat-sync-\(Int(Date().timeIntervalSince1970))-\(UUID().uuidString.prefix(6)).json"
-                    )
+                )
                 try data.write(to: url, options: .atomic)
+                transferStarted = true
                 drop.send(files: [url])
-                resultText = Tr("已准备 ") + "\(dump.chats)" + Tr(" 个会话，等待设备间传完")
             } catch {
                 errorText = (error as? APIError)?.errorDescription
                     ?? Tr("聊天备份生成失败")
+                transferStarted = false
             }
             exporting = false
         }
@@ -338,6 +472,10 @@ struct ChatSyncAssistantView: View {
         errorText = ""
         resultText = ""
         Task {
+            defer {
+                importing = false
+                try? FileManager.default.removeItem(at: url)
+            }
             do {
                 let data = try Data(contentsOf: url)
                 guard let object = try JSONSerialization.jsonObject(with: data)
@@ -348,11 +486,30 @@ struct ChatSyncAssistantView: View {
                 await app.loadChats()
                 resultText = Tr("同步完成：新增 ") + "\(result.imported)"
                     + Tr(" 条，跳过 ") + "\(result.skipped)" + Tr(" 条")
+                drop.acknowledgeChatBackupImport(resourceName: url.lastPathComponent)
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
             } catch {
                 errorText = (error as? APIError)?.errorDescription
                     ?? Tr("聊天记录导入失败")
             }
-            importing = false
         }
+    }
+
+    private func loadStorage() async {
+        guard storage == nil else { return }
+        storage = try? await API.shared.storage()
+    }
+
+    private func resetTransfer() {
+        drop.stop()
+        exporting = false
+        importing = false
+        transferProgress = 0
+        transferStarted = false
+        sentToReceiver = false
+        acknowledged = false
+        resultText = ""
+        errorText = ""
+        UIApplication.shared.isIdleTimerDisabled = true
     }
 }

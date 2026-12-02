@@ -140,7 +140,7 @@ struct ChatHistoryView: View {
                 }
                 .disabled(busy || cleanupChats.isEmpty)
             } footer: {
-                Text(Tr("清空后这台手机上的聊天记录不能恢复，建议先导出备份。"))
+                Text(Tr("清空后这台手机上的聊天记录不能恢复，建议先使用同步助手迁移。"))
             }
         }
         .listStyle(.insetGrouped)

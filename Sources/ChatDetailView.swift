@@ -1028,7 +1028,6 @@ struct ChatDetailView: View {
     @State private var showCamera = false
 
     @State private var showCameraVideo = false
-    @State private var recordedVideo: URL?
     @State private var showLocation = false
 
     @State private var showLocationMenu = false
@@ -2695,21 +2694,27 @@ struct ChatDetailView: View {
                               onNotice: { msg in app.show(msg) })
         }
         .fullScreenCover(isPresented: $showCamera) {
-            CameraPicker(onPick: { image in
-                             pendingMedia = .image(image, nativeCamera: false)
-                         },
-                         onVideo: { url in sendRecordedVideo(url) })
+            NativeCameraView(
+                initialMode: .photo,
+                onPick: { image, data in
+                    sendNativeCameraPhoto(image, data: data)
+                },
+                onVideo: { url in
+                    sendRecordedVideo(url)
+                }
+            )
         }
 
-        .fullScreenCover(isPresented: $showCameraVideo, onDismiss: {
-            guard let url = recordedVideo else { return }
-            recordedVideo = nil
-            sendRecordedVideo(url)
-        }) {
-            CameraVideoPicker { url in
-                recordedVideo = url
-                showCameraVideo = false
-            }
+        .fullScreenCover(isPresented: $showCameraVideo) {
+            NativeCameraView(
+                initialMode: .video,
+                onPick: { image, data in
+                    sendNativeCameraPhoto(image, data: data)
+                },
+                onVideo: { url in
+                    sendRecordedVideo(url)
+                }
+            )
         }
 
         .sheet(isPresented: $showPickCard) {
@@ -6173,15 +6178,58 @@ struct ChatDetailView: View {
 
     private func sendRecordedVideo(_ url: URL) {
         Task {
-
             var file = url
             let dst = FileManager.default.temporaryDirectory
                 .appendingPathComponent("shot-\(Int(Date().timeIntervalSince1970 * 1000)).mov")
             if (try? FileManager.default.copyItem(at: url, to: dst)) != nil { file = dst }
             let cover = await MediaTool.firstFrame(file)
+            sendMedia(.video(file, cover), live: false, original: true)
+        }
+    }
 
-            try? await Task.sleep(nanoseconds: 200_000_000)
-            sendMedia(.video(file, cover), live: false, original: false)
+    private func sendNativeCameraPhoto(_ image: UIImage, data: Data) {
+        guard !data.isEmpty else {
+            app.show(Tr("照片保存失败"))
+            return
+        }
+        let id = enqueueOptimisticMedia(kind: "image", images: [image])
+        Task {
+            let payload: PendingMediaPayload? = await Task.detached(
+                priority: .userInitiated
+            ) {
+                let dir = LocalStore.root
+                    .appendingPathComponent("Media/image", isDirectory: true)
+                try? FileManager.default.createDirectory(
+                    at: dir,
+                    withIntermediateDirectories: true
+                )
+                let file = dir.appendingPathComponent("outbox-\(id)-original.jpg")
+                guard (try? data.write(to: file, options: .atomic)) != nil else {
+                    return nil
+                }
+                let px = image.sendPixelSize
+                return PendingMediaPayload(
+                    kind: "image",
+                    paths: [file.path],
+                    widths: [px.w],
+                    heights: [px.h],
+                    seconds: 0,
+                    coverPath: file.path,
+                    original: true
+                )
+            }.value
+
+            await MainActor.run {
+                if let payload {
+                    commitOptimisticMedia(id, payload: payload)
+                } else {
+                    outbox.removeAll { $0.id == id }
+                    pendingMediaPreviews.removeValue(forKey: id)
+                    pendingMediaProgress.removeValue(forKey: id)
+                    rebuildIndex()
+                    app.show(Tr("照片保存失败"))
+                }
+            }
         }
     }
 

@@ -134,7 +134,7 @@ struct AppleSettingsView: View {
                 NavigationLink {
                     ChatHistoryView()
                 } label: {
-                    settingsRow(Tr("聊天记录管理"), symbol: "clock.arrow.circlepath",
+                    settingsRow(Tr("同步助手"), symbol: "arrow.triangle.2.circlepath",
                                 color: C.green)
                 }
             }

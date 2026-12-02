@@ -6,6 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = (ROOT / "Sources" / "ChatHistoryView.swift").read_text(encoding="utf-8")
 SYNC = (ROOT / "Sources" / "ChatSyncAssistant.swift").read_text(encoding="utf-8")
 NEARBY = (ROOT / "Sources" / "NearbyDrop.swift").read_text(encoding="utf-8")
+INFO = (ROOT / "Info.plist").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -41,6 +42,22 @@ require(
     and "onChatBackupReceived" in NEARBY
     and "contains(\"chat-sync-\")" in NEARBY,
     "sync assistant must transfer an encrypted device-to-device backup and import it",
+)
+require(
+    "context == Data(sessionId.utf8)" in NEARBY
+    and "chatBackupAckPrefix" in NEARBY
+    and "acknowledgeChatBackupImport" in NEARBY
+    and "onChatBackupImportAcknowledged" in SYNC
+    and "ProgressView(value: progress)" in SYNC
+    and ".onChange(of: role)" in SYNC
+    and "resetTransfer()" in SYNC,
+    "sync assistant must verify the QR invitation, report real progress and close both ends",
+)
+require(
+    "_xydrop._tcp" in INFO
+    and "_xydrop._udp" in INFO
+    and "面对面迁移聊天记录" in INFO,
+    "the app must declare the Bonjour service and local-network migration purpose",
 )
 require(
     'Text(Tr("面对面迁移聊天记录"))' in SYNC

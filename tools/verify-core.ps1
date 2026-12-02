@@ -20,7 +20,12 @@ foreach ($entry in $manifest.files) {
     $text = [IO.File]::ReadAllText($file).Replace("`r`n", "`n").Replace("`r", "`n")
     $text = Get-VerifiedText $entry.path $text
     $bytes = [Text.Encoding]::UTF8.GetBytes($text)
-    $digest = [Security.Cryptography.SHA256]::HashData($bytes)
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try {
+        $digest = $sha.ComputeHash($bytes)
+    } finally {
+        $sha.Dispose()
+    }
     $hash = [BitConverter]::ToString($digest).Replace("-", "").ToLowerInvariant()
     if ($bytes.Length -ne [int64]$entry.size -or $hash -ne $entry.sha256) {
         $failed += "$($entry.path): changed"
@@ -46,7 +51,12 @@ foreach ($entry in $protected.files) {
     $text = [IO.File]::ReadAllText($file).Replace("`r`n", "`n").Replace("`r", "`n")
     $text = Get-VerifiedText $entry.path $text
     $bytes = [Text.Encoding]::UTF8.GetBytes($text)
-    $digest = [Security.Cryptography.SHA256]::HashData($bytes)
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try {
+        $digest = $sha.ComputeHash($bytes)
+    } finally {
+        $sha.Dispose()
+    }
     $hash = [BitConverter]::ToString($digest).Replace("-", "").ToLowerInvariant()
     if ($bytes.Length -ne [int64]$entry.size -or $hash -ne $entry.sha256) {
         $protectedFailed += "$($entry.path): protected chat baseline changed"
