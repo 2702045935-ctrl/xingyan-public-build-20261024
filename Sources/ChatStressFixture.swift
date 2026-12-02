@@ -120,7 +120,7 @@ enum ChatStressFixture {
             "livephoto", "miniapp"
         ]
         let moods = ["", "", "🌙", "🔥", "💤", "🎧", "💬"]
-        let unreadValues = [0, 1, 8, 99, 128]
+        let unread = index % 29 == 0 ? 0 : ((index * 37) % 128) + 1
         let isGroup = index % 4 != 1
         let memberCount = isGroup ? 3 + (index % 997) : 2
         let memberIds = (0..<min(memberCount, 9)).map {
@@ -155,7 +155,7 @@ enum ChatStressFixture {
             title: title,
             avatar: index % 5 == 0 ? "" : StressAvatarFixture.path(1_900_000 + index),
             moodIcon: moods[index % moods.count].isEmpty ? nil : moods[index % moods.count],
-            unread: unreadValues[index % unreadValues.count],
+            unread: unread,
             pinned: index % 7 == 0,
             botRank: 9,
             oaId: isOfficial ? "chaos-oa-\(index % 6)" : nil,
@@ -166,9 +166,9 @@ enum ChatStressFixture {
             onlineMemberIds: Array(memberIds.prefix(isGroup ? index % 5 : 1)),
             lastMessage: last,
             updatedAt: stamp,
-            muted: index % 5 == 0,
+            muted: index % 17 == 0,
             burn: index % 31 == 0,
-            flagged: index % 37 == 0,
+            flagged: index % 97 == 0,
             announce: index % 23 == 0
                 ? "置顶公告：这个群会同时出现图片、文件、长昵称、未读数字和状态徽标。"
                 : nil,
