@@ -717,115 +717,10 @@ struct BubbleFill: View {
 
 enum PanelKind { case none, emoji, plus, gift, mention }
 
-private enum ChatWallpaperEdge: Equatable {
-    case top
-    case bottom
-}
-
 private struct TypingPeer {
     let userId: String
     var nickname: String
     var updatedAt: Date
-}
-
-#if canImport(UIKit)
-private struct NativeChatFrostedEdgeMaterial: UIViewRepresentable {
-    @Environment(\.colorScheme) private var scheme
-
-    func makeUIView(context: Context) -> UIVisualEffectView {
-        let view = UIVisualEffectView(effect: effect)
-        view.isUserInteractionEnabled = false
-        view.overrideUserInterfaceStyle = scheme == .dark ? .dark : .light
-        return view
-    }
-
-    func updateUIView(_ view: UIVisualEffectView, context: Context) {
-        view.effect = effect
-        view.overrideUserInterfaceStyle = scheme == .dark ? .dark : .light
-    }
-
-    private var effect: UIVisualEffect {
-        UIBlurEffect(style: scheme == .dark
-                     ? .systemThinMaterialDark
-                     : .systemThinMaterialLight)
-    }
-}
-#endif
-
-private struct ChatFrostedEdgeMask: View {
-    let edge: ChatWallpaperEdge
-    let base: Color
-
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
-    var body: some View {
-        GeometryReader { proxy in
-            let direction: (UnitPoint, UnitPoint) = edge == .top
-                ? (.top, .bottom)
-                : (.bottom, .top)
-            let materialMask = LinearGradient(
-                stops: edge == .top
-                    ? [
-                        .init(color: .black, location: 0),
-                        .init(color: .black.opacity(0.94), location: 0.56),
-                        .init(color: .black.opacity(0.62), location: 0.78),
-                        .init(color: .black.opacity(0.20), location: 0.92),
-                        .init(color: .clear, location: 1)
-                    ]
-                    : [
-                        .init(color: .clear, location: 0),
-                        .init(color: .black.opacity(0.18), location: 0.10),
-                        .init(color: .black.opacity(0.60), location: 0.30),
-                        .init(color: .black.opacity(0.94), location: 0.58),
-                        .init(color: .black, location: 1)
-                    ],
-                startPoint: direction.0,
-                endPoint: direction.1
-            )
-
-            Group {
-                if reduceTransparency {
-                    base
-                } else {
-                    ZStack {
-                    NativeChatFrostedEdgeMaterial()
-
-                        LinearGradient(
-                            stops: edge == .top
-                                ? (scheme == .dark
-                                    ? [
-                                        .init(color: base.opacity(0.62), location: 0),
-                                        .init(color: base.opacity(0.50), location: 0.56),
-                                        .init(color: base.opacity(0.24), location: 0.79),
-                                        .init(color: base.opacity(0.07), location: 0.93),
-                                        .init(color: .clear, location: 1)
-                                    ]
-                                    : [
-                                        .init(color: base.opacity(0.56), location: 0),
-                                        .init(color: base.opacity(0.46), location: 0.56),
-                                        .init(color: base.opacity(0.22), location: 0.79),
-                                        .init(color: base.opacity(0.06), location: 0.93),
-                                        .init(color: .clear, location: 1)
-                                    ])
-                                : [
-                                    .init(color: .clear, location: 0),
-                                    .init(color: base.opacity(0.14), location: 0.10),
-                                    .init(color: base.opacity(0.50), location: 0.32),
-                                    .init(color: base.opacity(0.82), location: 0.62),
-                                    .init(color: base.opacity(0.94), location: 1)
-                                ],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    }
-                    .mask { materialMask }
-                }
-            }
-            .frame(width: proxy.size.width, height: proxy.size.height)
-        }
-        .allowsHitTesting(false)
-    }
 }
 
 private struct ChatHeaderGlassGroup<Content: View>: View {
@@ -2591,7 +2486,8 @@ struct ChatDetailView: View {
                     if isStarWorld && newsMode {
                         newsMaskColor
                     } else {
-                        ChatFrostedEdgeMask(edge: .top, base: chatTopMaskBase)
+                        NativeTopGlassMask(active: true,
+                                           base: chatTopMaskBase)
                     }
                 }
                 .ignoresSafeArea(edges: .top)

@@ -16,20 +16,11 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "private struct NativeChatFrostedEdgeMaterial" in CHAT
-    and ".systemThinMaterialDark" in CHAT
-    and ".systemThinMaterialLight" in CHAT
-    and "private struct ChatFrostedEdgeMask" in CHAT
-    and "let base: Color" in CHAT
-    and "base.opacity(0.62)" in CHAT
-    and "base.opacity(0.56)" in CHAT
-    and "base.opacity(0.50)" in CHAT
-    and "base.opacity(0.46)" in CHAT
-    and "base.opacity(0.24)" in CHAT
-    and "base.opacity(0.22)" in CHAT
-    and "base.opacity(0.94)" in CHAT
-    and "ChatFrostedEdgeMask(edge: .top, base: chatTopMaskBase)" in CHAT
-    and "ChatFrostedEdgeMask(edge: .bottom, base: chatBottomMaskBase)" not in CHAT
+    "private struct NativeChatFrostedEdgeMaterial" not in CHAT
+    and "private struct ChatFrostedEdgeMask" not in CHAT
+    and "NativeTopGlassMask(active: true" in CHAT
+    and "base: chatTopMaskBase" in CHAT
+    and "ChatFrostedEdgeMask(edge: .bottom" not in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" in CHAT
     and "private struct ChatHeaderGlassGroup" in CHAT
     and ".saturation(0.68)" in CHAT
@@ -51,13 +42,16 @@ require(
     "composer controls must share one floating wallpaper-aware native frosted surface",
 )
 require(
-    "ChatFrostedEdgeMask(edge: .top, base: chatTopMaskBase)" in CHAT
+    "NativeTopGlassMask(active: true" in CHAT
+    and "struct NativeTopGlassMask" in (
+        ROOT / "Sources" / "NavGlass.swift"
+    ).read_text(encoding="utf-8")
     and "private var chatTopNavigation: AnyView" in CHAT
     and "return AnyView(whatsAppChatHeader)" in CHAT
     and "AnyShape(capsule)" in CHAT
     and ".environment(\\.colorScheme, lightInk ? .dark : .light)" in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" in CHAT
-    and "ChatFrostedEdgeMask(edge: .bottom, base: chatBottomMaskBase)" not in CHAT,
+    and "ChatFrostedEdgeMask(edge: .bottom" not in CHAT,
     "the original chat header must use its adaptive capsules and frosted top rail",
 )
 require(

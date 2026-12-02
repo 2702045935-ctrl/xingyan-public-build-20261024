@@ -97,11 +97,10 @@ require("NativeTopGlassMask(active: navScrolled > 0," in DISCOVER
         and "TopGlassLine(" not in DISCOVER,
         "world top bar must observe the native scroll view and use the shared material")
 require(
-    "struct NativeChatFrostedEdgeMaterial" in CHAT
-    and ".systemThinMaterialDark" in CHAT
-    and "struct ChatFrostedEdgeMask" in CHAT
-    and "ChatFrostedEdgeMask(edge: .top, base: chatTopMaskBase)" in CHAT
-    and "ChatFrostedEdgeMask(edge: .bottom, base: chatBottomMaskBase)" not in CHAT
+    "NativeChatFrostedEdgeMaterial" not in CHAT
+    and "ChatFrostedEdgeMask" not in CHAT
+    and "NativeTopGlassMask(active: true" in CHAT
+    and "base: chatTopMaskBase" in CHAT
     and "private struct ChatHeaderGlassGroup" in CHAT
     and "ChatEmojiPanelMaterial()" in CHAT
     and "ChatPanelNativeGlassMaterial()" in CHAT
