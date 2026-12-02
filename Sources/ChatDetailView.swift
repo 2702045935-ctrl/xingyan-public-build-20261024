@@ -8,65 +8,103 @@ import CoreImage
 
 private struct ChatTypingDots: View {
     let color: Color
-    @State private var active = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HStack(spacing: 3) {
-            ForEach(0..<3, id: \.self) { index in
-                Circle()
-                    .fill(color)
-                    .frame(width: 3.6, height: 3.6)
-                    .scaleEffect(active ? 1 : 0.58)
-                    .opacity(active ? 1 : 0.42)
-                    .animation(
-                        .easeInOut(duration: 0.58)
-                            .repeatForever(autoreverses: true)
-                            .delay(Double(index) * 0.13),
-                        value: active
-                    )
+        Group {
+            if reduceMotion {
+                dots(level: 0.72)
+            } else {
+                TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { timeline in
+                    let t = timeline.date.timeIntervalSinceReferenceDate
+                    HStack(spacing: 3) {
+                        ForEach(0..<3, id: \.self) { index in
+                            let phase = (sin(t * 5.2 - Double(index) * 0.82) + 1) / 2
+                            Circle()
+                                .fill(color)
+                                .frame(width: 3.6, height: 3.6)
+                                .scaleEffect(0.58 + phase * 0.42)
+                                .opacity(0.42 + phase * 0.58)
+                        }
+                    }
+                }
             }
         }
         .frame(width: 17, height: 10)
-        .onAppear { active = true }
         .accessibilityHidden(true)
+    }
+
+    private func dots(level: Double) -> some View {
+        HStack(spacing: 3) {
+            ForEach(0..<3, id: \.self) { _ in
+                Circle()
+                    .fill(color)
+                    .frame(width: 3.6, height: 3.6)
+                    .opacity(level)
+            }
+        }
     }
 }
 
-enum ChatTheme {
+private final class ImageUploadProgress: @unchecked Sendable {
+    private let lock = NSLock()
+    private var values: [Double]
+    private var completed = 0
+
+    init(count: Int) {
+        values = Array(repeating: 0, count: max(1, count))
+    }
+
+    func update(index: Int, value: Double) -> (progress: Double, completed: Int) {
+        lock.lock()
+        defer { lock.unlock() }
+        if values.indices.contains(index) {
+            if values[index] < 0.999, value >= 0.999 {
+                completed += 1
+            }
+            values[index] = min(1, max(0, value))
+        }
+        return (values.reduce(0, +) / Double(values.count), completed)
+    }
+}
+
+private enum ChatTheme {
     static var preset: ChatAppearancePreset { ChatThemeStore.shared.selected() }
-    static var usesGlass: Bool { preset == .glass }
     static var page: Color { preset.canvas }
     static var panel: Color { preset.panel }
-    static var bubbleMine: Color { preset.mine }
+    static var bubbleMine: Color {
+        preset.mine
+    }
     static var bubbleOther: Color { preset.other }
-    static let ink = Color.dyn(0x111B21, 0xE9EDEF)
-    static var mineInk: Color {
-        preset == .wechat
-            ? Color.dyn(0x111111, 0xE9EDEF)
-            : Color.white.opacity(0.98)
-    }
-    static var mineSecondaryInk: Color {
-        preset == .wechat
-            ? Color.dyn(0x5D6B60, 0xB8C4BC)
-            : Color(hex: 0xD4F5EF).opacity(0.92)
-    }
-    static var mineLinkInk: Color {
-        preset == .wechat
-            ? Color.dyn(0x576B95, 0x8FC7FF)
-            : Color(hex: 0xEFFFFC)
-    }
-    static let secondary = Color.dyn(0x667781, 0x8696A0)
-    static let groupSenderNameOnLight = Color.dyn(0x111B21, 0x111B21)
-    static let groupSenderNameOnDark = Color.dyn(0xE9EDEF, 0xE9EDEF)
-    static let secondaryOnMine = Color.dyn(0xD4F5EF, 0xE5E5EA)
-    static let timeInk = Color.dyn(0x667781, 0x8696A0)
+    static let ink = Color.dyn(0x171A18, 0xEDF1EE)
+    static let mineInk = Color.dyn(0xF7F9F6, 0xEDF1EE)
+    static let secondary = Color.dyn(0x626B66, 0xAEAEB2)
+    static let groupSenderNameOnLight = Color.dyn(0x171A18, 0x171A18)
+    static let groupSenderNameOnDark = Color.dyn(0xEDF1EE, 0xEDF1EE)
+    static let secondaryOnMine = Color.dyn(0xD8F5EC, 0xE3EAE6)
+    static let timeInk = Color.dyn(0x858D88, 0x8E8E93)
     static var composerBg: Color { preset.panel }
-    static let separator = Color.dyn(0xE9EDEF, 0x38383A)
-    static let link = Color.dyn(0x0056D6, 0x8FD3FF)
+    static let separator = Color.dyn(0xDDE2DD, 0x38383A)
+    static let link = Color.dyn(0x0A60BE, 0x8FD3FF)
     static let linkOnMine = Color.dyn(0xEFFFFC, 0xD9FFF8)
     static let readReceipt = Color(hex: 0x53BDEB)
-    static let mentionMe = Color.dyn(0xE53935, 0xFF9E91)
+    static let mentionMe = Color.dyn(0xD84747, 0xFF9E91)
     static let mentionMeOnMine = Color.dyn(0x7A1717, 0xFFD2CA)
+}
+
+private enum ChatFeedMetrics {
+    static var avatarSize: CGFloat { L.chatAvatar }
+    static var avatarGap: CGFloat { L.chatGapMsg }
+    static var maxBubbleWidth: CGFloat { L.bubbleMaxW }
+    static let runGap: CGFloat = 6
+    static let senderChangeGap: CGFloat = 14
+    static let systemGap: CGFloat = 12
+    static let metadataGap: CGFloat = 3
+    static let statusGap: CGFloat = 3
+    static let timeGapTop: CGFloat = 16
+    static let timeGapBottom: CGFloat = 10
+    static let textHorizontalPadding: CGFloat = 13
+    static let textVerticalPadding: CGFloat = 8
 }
 
 enum AlbumFold {
@@ -119,51 +157,64 @@ struct PendingMsg: Identifiable, Hashable {
     }
 }
 
-private final class ImageUploadProgress: @unchecked Sendable {
-    private let lock = NSLock()
-    private var values: [Double]
-    private var completed = 0
+struct PendingMediaPayload: Hashable {
+    let kind: String
+    var paths: [String]
+    var widths: [Int]
+    var heights: [Int]
+    var seconds: Int
+    var coverPath: String?
+    var original: Bool
 
-    init(count: Int) {
-        values = Array(repeating: 0, count: max(1, count))
+    static func placeholder(kind: String, original: Bool) -> PendingMediaPayload {
+        PendingMediaPayload(kind: kind, paths: [], widths: [], heights: [],
+                            seconds: 0, coverPath: nil, original: original)
     }
 
-    func update(index: Int, value: Double) -> (progress: Double, completed: Int) {
-        lock.lock()
-        defer { lock.unlock() }
-        if values.indices.contains(index) {
-            if values[index] < 0.999, value >= 0.999 {
-                completed += 1
-            }
-            values[index] = min(1, max(0, value))
+    init(kind: String, paths: [String], widths: [Int], heights: [Int],
+         seconds: Int, coverPath: String?, original: Bool) {
+        self.kind = kind
+        self.paths = paths
+        self.widths = widths
+        self.heights = heights
+        self.seconds = seconds
+        self.coverPath = coverPath
+        self.original = original
+    }
+
+    init?(json: String) {
+        guard let data = json.data(using: .utf8),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              object["xingyanOutboxMedia"] as? Bool == true,
+              let kind = object["kind"] as? String else { return nil }
+        func integers(_ key: String) -> [Int] {
+            (object[key] as? [Any])?.compactMap {
+                ($0 as? NSNumber)?.intValue
+            } ?? []
         }
-        return (values.reduce(0, +) / Double(values.count), completed)
+        self.kind = kind
+        paths = object["paths"] as? [String] ?? []
+        widths = integers("widths")
+        heights = integers("heights")
+        seconds = (object["seconds"] as? NSNumber)?.intValue ?? 0
+        coverPath = object["coverPath"] as? String
+        original = object["original"] as? Bool ?? false
     }
-}
 
-private struct TypingPeer: Equatable {
-    var userId: String
-    var name: String
-    var updatedAt: Date
-}
-
-private final class ChatHistoryRuntime {
-    var revision = 0
-    var loadingOlder = false
-    var oldestLoadedSeq = 0
-    var newestLoadedSeq = 0
-    var olderPrefetch: [Message] = []
-    var olderPrefetchHasMore = false
-    var olderNextCursor = 0
-
-    var loadingNewer = false
-    var lastOlderLoad = Date.distantPast
-    var lastNewerLoad = Date.distantPast
-    var newerPrefetch: [Message] = []
-    var newerPrefetchHasMore = false
-    var newerNextCursor = 0
-    var newestKnownSeq = 0
-
+    var json: String {
+        let object: [String: Any] = [
+            "xingyanOutboxMedia": true,
+            "kind": kind,
+            "paths": paths,
+            "widths": widths,
+            "heights": heights,
+            "seconds": seconds,
+            "coverPath": coverPath ?? "",
+            "original": original
+        ]
+        return (try? JSONSerialization.data(withJSONObject: object))
+            .flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+    }
 }
 
 private enum DeliveryFailureAction {
@@ -222,7 +273,7 @@ private struct DeliveryFailureCopy {
                 title: copy("群聊已禁言", "Chat muted", "Чат ограничен"),
                 detail: reason,
                 symbol: "speaker.slash.fill",
-                tint: .orange,
+                tint: C.green,
                 action: nil
             )
         }
@@ -263,7 +314,7 @@ private struct DeliveryFailureCopy {
                 title: copy("账号暂受限", "Account restricted", "Аккаунт ограничен"),
                 detail: reason,
                 symbol: "lock.shield.fill",
-                tint: .orange,
+                tint: C.green,
                 action: nil
             )
         }
@@ -281,8 +332,6 @@ private struct DeliveryFailureCopy {
 private enum NativeGroupItemKind: Equatable {
     case securityNotice
     case older
-    case newerWaiting
-    case timestamp(Message)
     case message(Message)
     case outbox(PendingMsg)
     case sendingVideo
@@ -296,6 +345,13 @@ private struct NativeGroupItem: Identifiable, Equatable {
     let kind: NativeGroupItemKind
 }
 
+private struct ChatContentHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
+    }
+}
+
 func bubbleSeed(_ id: String) -> Double {
     var h = 5381
     for u in id.unicodeScalars { h = (h &* 33) &+ Int(u.value) }
@@ -304,31 +360,23 @@ func bubbleSeed(_ id: String) -> Double {
 
 struct BubbleShape: Shape {
     let mine: Bool
-    var radius: CGFloat = WhatsAppChatLayout.cornerRadius
+    var radius: CGFloat = 12
     var tail: Bool = true
 
     var pill: Bool = false
 
     func path(in rect: CGRect) -> Path {
-        let r = min(pill ? min(rect.height / 2, 24) : radius, rect.height / 2, rect.width / 2)
+        let r = min(pill ? min(rect.height / 2, 18) : radius, rect.height / 2, rect.width / 2)
 
-        // Message runs use one continuous rounded silhouette. No bubble type
-        // draws a pointed tail, including images, files, voice and cards.
-        let out: CGFloat = 0
-        let h = WhatsAppChatLayout.tailHeight
-        let y0 = rect.minY + WhatsAppChatLayout.tailCenterY - h / 2
-        let x0 = rect.minX, x1 = rect.maxX, yA = rect.minY, yB = rect.maxY
+        let x0 = rect.minX
+        let x1 = rect.maxX
+        let yA = rect.minY, yB = rect.maxY
         var p = Path()
 
         if mine {
             p.move(to: CGPoint(x: x0 + r, y: yA))
             p.addLine(to: CGPoint(x: x1 - r, y: yA))
             p.addQuadCurve(to: CGPoint(x: x1, y: yA + r), control: CGPoint(x: x1, y: yA))
-            if out > 0 {
-                p.addLine(to: CGPoint(x: x1, y: y0))
-                p.addLine(to: CGPoint(x: x1 + out, y: y0 + h / 2))
-                p.addLine(to: CGPoint(x: x1, y: y0 + h))
-            }
             p.addLine(to: CGPoint(x: x1, y: yB - r))
             p.addQuadCurve(to: CGPoint(x: x1 - r, y: yB), control: CGPoint(x: x1, y: yB))
             p.addLine(to: CGPoint(x: x0 + r, y: yB))
@@ -339,11 +387,6 @@ struct BubbleShape: Shape {
             p.move(to: CGPoint(x: x1 - r, y: yA))
             p.addLine(to: CGPoint(x: x0 + r, y: yA))
             p.addQuadCurve(to: CGPoint(x: x0, y: yA + r), control: CGPoint(x: x0, y: yA))
-            if out > 0 {
-                p.addLine(to: CGPoint(x: x0, y: y0))
-                p.addLine(to: CGPoint(x: x0 - out, y: y0 + h / 2))
-                p.addLine(to: CGPoint(x: x0, y: y0 + h))
-            }
             p.addLine(to: CGPoint(x: x0, y: yB - r))
             p.addQuadCurve(to: CGPoint(x: x0 + r, y: yB), control: CGPoint(x: x0, y: yB))
             p.addLine(to: CGPoint(x: x1 - r, y: yB))
@@ -384,79 +427,16 @@ struct BubbleFill: View {
 
     var seed: Double = 0
 
-    var glass: Bool = false
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.bubbleUsesLightInk) private var wallpaperUsesLightInk
-    private var usesDarkBackdrop: Bool { wallpaperUsesLightInk ?? (scheme == .dark) }
-    private var capsule: Bool { pill }
-
-    private var gloss: Color {
-        return Color.white.opacity(UIConfig.num("bubbleGloss", 0))
-    }
-    private var shade: Color {
-        Color.black.opacity(UIConfig.num("bubbleShade", 0))
-    }
-
-    private var edgeAlpha: CGFloat { UIConfig.num("bubbleEdge", 0) }
-
-    // 11/22 material baseline: the wallpaper never changes bubble opacity or
-    // adds a translucent layer. Both default and custom wallpapers use this fill.
-    private var mineFill: LinearGradient {
-        LinearGradient(
-            colors: [
-                ChatTheme.bubbleMine,
-                ChatTheme.bubbleMine.opacity(0.88)
-            ],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
-    }
+    var glass: Bool = true
 
     var body: some View {
         ZStack {
             if mine {
-                if glass {
-                    BubbleShape(mine: mine, tail: tail, pill: capsule)
-                        .fill(mineFill)
-                } else {
-                    BubbleShape(mine: mine, tail: tail, pill: capsule)
-                        .fill(ChatTheme.bubbleMine)
-                }
+                BubbleShape(mine: mine, tail: tail, pill: pill)
+                    .fill(ChatTheme.bubbleMine)
             } else {
-                BubbleShape(mine: mine, tail: tail, pill: capsule)
+                BubbleShape(mine: mine, tail: tail, pill: pill)
                     .fill(ChatTheme.bubbleOther)
-            }
-
-            if UIConfig.num("bubbleGloss", 0) > 0
-                || UIConfig.num("bubbleShade", 0) > 0 {
-                BubbleShape(mine: mine, tail: tail, pill: capsule)
-                    .fill(LinearGradient(stops: [
-                        .init(color: gloss, location: 0),
-                        .init(color: Color.clear, location: 0.42),
-                        .init(color: Color.clear, location: 0.68),
-                        .init(color: shade, location: 1)
-                    ], startPoint: .top, endPoint: .bottom))
-            }
-
-            if edgeAlpha > 0 {
-                BubbleShape(mine: mine, tail: tail, pill: capsule)
-                    .stroke(Color.white.opacity(edgeAlpha), lineWidth: 0.9)
-            }
-
-            if UIConfig.num("bubbleIridescent", 0) > 0 {
-                BubbleShape(mine: mine, tail: tail, pill: capsule)
-                    .stroke(AngularGradient(
-                        colors: [
-                            Color(red: 0.32, green: 0.86, blue: 1.00).opacity(0.55),
-                            Color(red: 0.72, green: 0.58, blue: 1.00).opacity(0.50),
-                            Color(red: 1.00, green: 0.58, blue: 0.78).opacity(0.46),
-                            Color(red: 1.00, green: 0.86, blue: 0.48).opacity(0.50),
-                            Color(red: 0.55, green: 1.00, blue: 0.72).opacity(0.46),
-                            Color(red: 0.32, green: 0.86, blue: 1.00).opacity(0.55)
-                        ],
-                        center: .center,
-                        angle: .degrees(seed * 360)),
-                            lineWidth: 1.1)
             }
         }
         .allowsHitTesting(false)
@@ -470,211 +450,108 @@ private enum ChatWallpaperEdge: Equatable {
     case bottom
 }
 
-private struct ChatImmersiveEdgeMask: View {
-    let path: String
-    let edge: ChatWallpaperEdge
-    let tint: Color?
-    let dark: Bool
-    let effect: ChatBackgroundEffect
-    let preset: ChatAppearancePreset
-    let themeVersion: Int
+private struct TypingPeer {
+    let userId: String
+    var nickname: String
+    var updatedAt: Date
+}
+
+#if canImport(UIKit)
+private struct NativeChatFrostedEdgeMaterial: UIViewRepresentable {
     @Environment(\.colorScheme) private var scheme
 
-    var body: some View {
-        GeometryReader { proxy in
-            if path.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                ChatDefaultWallpaper(preset: preset)
-                    .frame(width: max(1, proxy.size.width),
-                           height: max(1, proxy.size.height),
-                           alignment: edge == .top ? .top : .bottom)
-                    .id("edge-theme-\(preset.rawValue)-\(themeVersion)-\(edge == .top ? "top" : "bottom")")
-            } else if normalizedChatBackground(path) == "solid:black" {
-                Rectangle()
-                    .fill(Color.black)
-                    .frame(width: max(1, proxy.size.width),
-                           height: max(1, proxy.size.height),
-                           alignment: edge == .top ? .top : .bottom)
-            } else {
-            let width = max(1, proxy.size.width)
-            let height = max(1, proxy.size.height)
-            let alignment: Alignment = edge == .top ? .top : .bottom
-            let resolved = effect.resolved(for: scheme)
-            let blurred = resolved != .original
-            let effectiveDark = resolved == .blackBlur
-                || (resolved != .whiteBlur && dark)
-            let base = tint ?? (effectiveDark ? Color(hex: 0x111312)
-                                              : Color(hex: 0xF3F5F2))
-            let direction: (UnitPoint, UnitPoint) = edge == .top
-                ? (.top, .bottom)
-                : (.bottom, .top)
-            let contrastScrim = effectiveDark ? Color.black : Color.white
+    func makeUIView(context: Context) -> UIVisualEffectView {
+        let view = UIVisualEffectView(effect: effect)
+        view.isUserInteractionEnabled = false
+        view.overrideUserInterfaceStyle = scheme == .dark ? .dark : .light
+        return view
+    }
 
-            ZStack(alignment: alignment) {
-                Rectangle()
-                    .fill(base)
+    func updateUIView(_ view: UIVisualEffectView, context: Context) {
+        view.effect = effect
+        view.overrideUserInterfaceStyle = scheme == .dark ? .dark : .light
+    }
 
-                if !path.isEmpty {
-                    if let solid = renderedChatBackgroundSolidColor(
-                        path,
-                        dark: effectiveDark
-                    ) {
-                        solid
-                    } else if blurred {
-                        ChatWallpaperEffectImage(
-                            path: path,
-                            effect: resolved,
-                            renderSize: CGSize(width: width, height: L.height),
-                            displayAlignment: alignment
-                        )
-                        .id(path + (edge == .top
-                                    ? ":mask-top-blur"
-                                    : ":mask-bottom-blur"))
-                    } else {
-                        RemoteImage(path: path,
-                                    mode: .fill,
-                                    maxSide: chatWallpaperDecodeSide())
-                            .id(path + (edge == .top ? ":mask-top" : ":mask-bottom"))
-                            .frame(width: width, height: L.height)
-                    }
-                }
-
-                Rectangle()
-                    .fill(base.opacity(blurred
-                                       ? (effectiveDark ? 0.065 : 0.045)
-                                       : (effectiveDark ? 0.045 : 0.025)))
-
-                LinearGradient(
-                    stops: [
-                        .init(color: contrastScrim.opacity(effectiveDark ? 0.24 : 0.20),
-                              location: 0),
-                        .init(color: contrastScrim.opacity(effectiveDark ? 0.14 : 0.11),
-                              location: 0.58),
-                        .init(color: .clear, location: 1)
-                    ],
-                    startPoint: direction.0,
-                    endPoint: direction.1
-                )
-
-                LinearGradient(
-                    colors: [
-                        Color.white.opacity(effectiveDark ? 0.025 : 0.055),
-                        Color.clear,
-                        Color.black.opacity(effectiveDark ? 0.028 : 0.008)
-                    ],
-                    startPoint: direction.0,
-                    endPoint: direction.1
-                )
-
-                LinearGradient(
-                    colors: [
-                        Color.clear,
-                        base.opacity(blurred
-                                     ? (effectiveDark ? 0.075 : 0.035)
-                                     : (effectiveDark ? 0.055 : 0.025))
-                    ],
-                    startPoint: direction.0,
-                    endPoint: direction.1
-                )
-
-                ChatMaterialGrainOverlay()
-            }
-            .frame(width: width, height: height, alignment: alignment)
-            .clipped()
-            }
-        }
-        .allowsHitTesting(false)
+    private var effect: UIVisualEffect {
+        UIBlurEffect(style: scheme == .dark
+                     ? .systemThinMaterialDark
+                     : .systemThinMaterialLight)
     }
 }
+#endif
 
-private struct ChatCleanEdgeMask: View {
+private struct ChatFrostedEdgeMask: View {
     let edge: ChatWallpaperEdge
-    let fill: Color
+    let base: Color
 
-    var body: some View {
-        let colors: [Color] = edge == .top
-            ? [fill, fill.opacity(0.985), fill.opacity(0.94), fill.opacity(0)]
-            : [fill.opacity(0), fill.opacity(0.94), fill.opacity(0.985), fill]
-        let stops: [Gradient.Stop] = [
-            .init(color: colors[0], location: 0),
-            .init(color: colors[1], location: edge == .top ? 0.58 : 0.16),
-            .init(color: colors[2], location: edge == .top ? 0.84 : 0.42),
-            .init(color: colors[3], location: 1)
-        ]
-
-        LinearGradient(stops: stops,
-                       startPoint: edge == .top ? .top : .bottom,
-                       endPoint: edge == .top ? .bottom : .top)
-            .overlay(alignment: edge == .top ? .bottom : .top) {
-                Rectangle()
-                    .fill(Color.black.opacity(0.045))
-                    .frame(height: 0.5)
-            }
-            .allowsHitTesting(false)
-    }
-}
-
-private struct ChatTopGlassBackdrop: View {
-    let lightInk: Bool
-
+    @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
-        Group {
-            if reduceTransparency {
-                Rectangle()
-                    .fill(lightInk
-                          ? Color.black.opacity(0.94)
-                          : Color(uiColor: .systemBackground).opacity(0.97))
-            } else {
-                ZStack {
-                    NativePremiumGlassMaterial(dark: lightInk)
-                    LinearGradient(
-                        colors: lightInk
-                            ? [Color.black.opacity(0.17),
-                               Color.white.opacity(0.018),
-                               .clear,
-                               Color.black.opacity(0.025)]
-                            : [Color.white.opacity(0.16),
-                               Color.white.opacity(0.025),
-                               .clear,
-                               Color.black.opacity(0.022)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                    LinearGradient(
-                        colors: [
-                            Color.white.opacity(lightInk ? 0.025 : 0.075),
-                            .clear,
-                            Color.black.opacity(lightInk ? 0.035 : 0.012)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                    ChatMaterialGrainOverlay()
-                        .opacity(lightInk ? 0.34 : 0.24)
-                    VStack {
-                        Spacer()
-                        Rectangle()
-                            .fill(lightInk
-                                  ? Color.white.opacity(0.07)
-                                  : Color.black.opacity(0.05))
-                            .frame(height: 0.55)
+        GeometryReader { proxy in
+            let direction: (UnitPoint, UnitPoint) = edge == .top
+                ? (.top, .bottom)
+                : (.bottom, .top)
+            let materialMask = LinearGradient(
+                stops: edge == .top
+                    ? [
+                        .init(color: .black, location: 0),
+                        .init(color: .black.opacity(0.94), location: 0.56),
+                        .init(color: .black.opacity(0.62), location: 0.78),
+                        .init(color: .black.opacity(0.20), location: 0.92),
+                        .init(color: .clear, location: 1)
+                    ]
+                    : [
+                        .init(color: .clear, location: 0),
+                        .init(color: .black.opacity(0.18), location: 0.10),
+                        .init(color: .black.opacity(0.60), location: 0.30),
+                        .init(color: .black.opacity(0.94), location: 0.58),
+                        .init(color: .black, location: 1)
+                    ],
+                startPoint: direction.0,
+                endPoint: direction.1
+            )
+
+            Group {
+                if reduceTransparency {
+                    base
+                } else {
+                    ZStack {
+                    NativeChatFrostedEdgeMaterial()
+
+                        LinearGradient(
+                            stops: edge == .top
+                                ? (scheme == .dark
+                                    ? [
+                                        .init(color: base.opacity(0.62), location: 0),
+                                        .init(color: base.opacity(0.50), location: 0.56),
+                                        .init(color: base.opacity(0.24), location: 0.79),
+                                        .init(color: base.opacity(0.07), location: 0.93),
+                                        .init(color: .clear, location: 1)
+                                    ]
+                                    : [
+                                        .init(color: base.opacity(0.56), location: 0),
+                                        .init(color: base.opacity(0.46), location: 0.56),
+                                        .init(color: base.opacity(0.22), location: 0.79),
+                                        .init(color: base.opacity(0.06), location: 0.93),
+                                        .init(color: .clear, location: 1)
+                                    ])
+                                : [
+                                    .init(color: .clear, location: 0),
+                                    .init(color: base.opacity(0.14), location: 0.10),
+                                    .init(color: base.opacity(0.50), location: 0.32),
+                                    .init(color: base.opacity(0.82), location: 0.62),
+                                    .init(color: base.opacity(0.94), location: 1)
+                                ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
                     }
-                }
-                .mask {
-                    LinearGradient(
-                        stops: [
-                            .init(color: .black, location: 0),
-                            .init(color: .black.opacity(0.97), location: 0.82),
-                            .init(color: .clear, location: 1)
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
+                    .mask { materialMask }
                 }
             }
+            .frame(width: proxy.size.width, height: proxy.size.height)
         }
-        .ignoresSafeArea(edges: .top)
         .allowsHitTesting(false)
     }
 }
@@ -683,8 +560,6 @@ private struct ChatHeaderGlassGroup<Content: View>: View {
     let lightInk: Bool
     private let content: Content
 
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
     init(lightInk: Bool, @ViewBuilder content: () -> Content) {
         self.lightInk = lightInk
         self.content = content()
@@ -692,68 +567,35 @@ private struct ChatHeaderGlassGroup<Content: View>: View {
 
     var body: some View {
         let capsule = Capsule(style: .continuous)
-
-        if reduceTransparency {
-            ZStack {
-                content
-                    .background {
-                        capsule.fill(lightInk
-                                     ? Color.black.opacity(0.86)
-                                     : Color(uiColor: .secondarySystemBackground))
-                    }
-            }
-        } else {
-            #if compiler(>=6.2)
-            if #available(iOS 26.0, *) {
-                content
-                    .background {
-                        ZStack {
-                            Color.clear
-                                .glassEffect(.regular.interactive(), in: capsule)
-                            capsule.fill(lightInk
-                                         ? Color.black.opacity(0.24)
-                                         : Color.white.opacity(0.025))
-                        }
-                    }
-                    .overlay {
-                        capsule.stroke(lightInk
-                                       ? Color.white.opacity(0.18)
-                                       : Color.black.opacity(0.055),
-                                       lineWidth: 0.6)
-                    }
-            } else {
-                legacyGlass
-            }
-            #else
-            legacyGlass
-            #endif
-        }
-    }
-
-    private var legacyGlass: some View {
-        let capsule = Capsule(style: .continuous)
-        let tint = lightInk
-            ? Color.black.opacity(0.06)
-            : Color.white.opacity(0.08)
-
-        return content
+        content
             .background {
-                ZStack {
-                    NativeGlassHeaderMaterial(forcedDark: lightInk)
-                    capsule.fill(tint)
-                }
-                .clipShape(capsule)
+                NativeMediaGlassSurface(
+                    shape: AnyShape(capsule),
+                    interactive: false,
+                    showsEdge: false
+                )
+                .environment(\.colorScheme, lightInk ? .dark : .light)
             }
             .overlay {
                 capsule.stroke(
-                    lightInk
-                        ? Color.white.opacity(0.20)
-                        : Color.black.opacity(0.055),
-                    lineWidth: 0.6
+                    LinearGradient(
+                        colors: lightInk
+                            ? [
+                                Color.white.opacity(0.30),
+                                Color.white.opacity(0.06),
+                                Color.black.opacity(0.08)
+                            ]
+                            : [
+                                Color.white.opacity(0.62),
+                                Color.white.opacity(0.12),
+                                Color.black.opacity(0.045)
+                            ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 0.65
                 )
             }
-            .shadow(color: Color.black.opacity(lightInk ? 0.14 : 0.055),
-                    radius: 7, x: 0, y: 2)
     }
 }
 
@@ -779,19 +621,12 @@ private struct ComposerIconButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .background {
-                ZStack {
-                    GlassBackground(
-                        shape: Circle(),
-                        opacity: 0.92,
-                        edgeAlpha: 0,
-                        seed: 0.19,
-                        native: true
+                Circle()
+                    .fill(
+                        (active || configuration.isPressed)
+                            ? ink.opacity(configuration.isPressed ? 0.16 : 0.10)
+                            : Color.clear
                     )
-                    Circle()
-                        .fill((active || configuration.isPressed)
-                              ? ink.opacity(configuration.isPressed ? 0.13 : 0.08)
-                              : Color.clear)
-                }
             }
             .scaleEffect(configuration.isPressed ? 0.90 : 1)
             .opacity(configuration.isPressed ? 0.70 : 1)
@@ -862,7 +697,7 @@ private struct StarWhisperLine: View {
         .background {
             if !plain {
                 ZStack {
-                    Capsule(style: .continuous).fill(.ultraThinMaterial)
+                    Capsule(style: .continuous).fill(C.floatingSurface)
                     Capsule(style: .continuous).fill(surface)
                 }
             }
@@ -907,8 +742,6 @@ private struct StarWhisperLine: View {
 }
 
 struct ChatDetailView: View {
-    private static let initialMessageSeed = 240
-
     @ObservedObject private var lang = LangStore.shared
 
     @ObservedObject private var chatBg = ChatBgStore.shared
@@ -918,8 +751,6 @@ struct ChatDetailView: View {
 
     init(chat: Chat, initialMessages: [Message] = []) {
         self.chat = chat
-        // Resolve this conversation's theme before the first body evaluation.
-        // Waiting for onAppear paints the previous chat's palette for one frame.
         ChatThemeStore.shared.activate(chat.id)
         let hidden = Set(
             UserDefaults.standard.stringArray(forKey: "chris.deleted." + chat.id) ?? []
@@ -931,57 +762,22 @@ struct ChatDetailView: View {
             if sa != sb { return sa < sb }
             return a.id < b.id
         }
-        let seed = Array(
-            sorted.filter { !hidden.contains($0.id) }
-                .suffix(Self.initialMessageSeed)
-        )
+        let seed = Array(sorted.filter { !hidden.contains($0.id) }.suffix(200))
         let draft = ChatDraftStore.shared.text(for: chat.id)
-        let queued = LocalPersistence.loadOutbox(chat.id)
-        let friendBlocked = queued.contains {
-            $0.kind == "text"
-                && (($0.failureReason ?? "").contains("还不是他")
-                    || ($0.failureReason ?? "").contains("还不是她")
-                    || ($0.failureReason ?? "").contains("朋友验证"))
-        }
-        let unavailable = queued.contains {
-            let reason = $0.failureReason ?? ""
-            return reason.contains("会话不存在")
-                || reason.contains("群聊已解散")
-                || reason.contains("你不在这个会话里")
-        }
-        let retainedOutbox = queued.filter { pending in
-            guard friendBlocked || unavailable,
-                  let reason = pending.failureReason else { return true }
-            return !(reason.contains("还不是他")
-                || reason.contains("还不是她")
-                || reason.contains("朋友验证")
-                || reason.contains("会话不存在")
-                || reason.contains("群聊已解散")
-                || reason.contains("你不在这个会话里"))
-        }
-        let restored = draft.isEmpty
-            ? queued.first(where: {
-                $0.kind == "text"
-                    && (($0.failureReason ?? "").contains("还不是他")
-                        || ($0.failureReason ?? "").contains("还不是她")
-                        || ($0.failureReason ?? "").contains("朋友验证"))
-            })?.content ?? ""
-            : draft
         _messages = State(initialValue: seed)
         _loading = State(initialValue: seed.isEmpty)
         _initialCacheReady = State(initialValue: !seed.isEmpty)
         _hiddenMessageIds = State(initialValue: hidden)
-        _outbox = State(initialValue: retainedOutbox)
-        _input = State(initialValue: restored)
-        _lastInputSnapshot = State(initialValue: restored)
-        _peerMessageBlocked = State(initialValue: friendBlocked)
-        _chatUnavailable = State(initialValue: unavailable)
+        _outbox = State(initialValue: LocalPersistence.loadOutbox(chat.id))
+        _input = State(initialValue: draft)
+        _lastInputSnapshot = State(initialValue: draft)
+        _plusItems = State(initialValue: Self.localPlusItems)
     }
 
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var chatTypographyRevision = 0
 
     @State private var messages: [Message] = []
     @State private var chatUnavailable = false
@@ -993,7 +789,6 @@ struct ChatDetailView: View {
     @State private var backgroundLuminance: Double? = nil
     @State private var backgroundTopLuminance: Double? = nil
     @State private var backgroundBottomLuminance: Double? = nil
-    @State private var backgroundSamplePath = ""
     @State private var wallpaperTopTint: Color? = nil
     @State private var wallpaperBottomTint: Color? = nil
     @State private var historySyncTask: Task<Void, Never>?
@@ -1007,11 +802,10 @@ struct ChatDetailView: View {
     @State private var dismissDragActive = false
     @State private var loading = true
     @State private var initialCacheReady = false
-    @State private var olderPrefetchWaiting = false
-    @State private var newerPrefetchWaiting = false
     @State private var initialRetryTask: Task<Void, Never>?
     @State private var initialScrollReady = false
     @State private var initialOpenSettling = false
+    @State private var initialOpenQuietUntil = Date.distantPast
     @State private var initialScrollTask: Task<Void, Never>?
     @State private var panel: PanelKind = .none
     @State private var emojiPanelExpanded = false
@@ -1039,6 +833,9 @@ struct ChatDetailView: View {
 
     @State private var lastBurnSweep = Date.distantPast
     @State private var burnedIds: Set<String> = []
+
+    @State private var frameBox = MsgFrameBox()
+    @State private var frameCaptureTick = 0
 
     @State private var msgIndex: [String: Int] = [:]
     @State private var menuRect: CGRect = .zero
@@ -1084,7 +881,6 @@ struct ChatDetailView: View {
     @State private var peerBanned = false
     @State private var peerBanReason = ""
     @State private var peerBlockedByMe = false
-    @State private var peerMessageBlocked = false
 
     @State private var announcePage = ""
     @State private var showAnnouncePage = false
@@ -1106,7 +902,6 @@ struct ChatDetailView: View {
 
     @State private var outbox: [PendingMsg] = []
     @State private var flushing = false
-    @State private var postSendRefreshTask: Task<Void, Never>?
 
     @State private var filePreview: FilePreviewData?
 
@@ -1115,6 +910,7 @@ struct ChatDetailView: View {
     @State private var oaArticleId = ""
     @State private var showOaArticle = false
 
+    @State private var lastContentHeight: CGFloat = 0
     @State private var followOwnSendUntil = Date.distantPast
 
     @State private var cardUser: User?
@@ -1134,15 +930,9 @@ struct ChatDetailView: View {
         )
     }
 
-    private func openActions(_ m: Message, bubbleFrame: CGRect? = nil) {
+    private func openActions(_ m: Message) {
         if selectMode { toggleSelect(m); return }
-        if let bubbleFrame, bubbleFrame.width > 1 {
-            menuRect = bubbleFrame
-            actionMessage = m
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
-            return
-        }
-        let contentRect = nativeMessageController.frameForID(m.id) ?? .zero
+        let contentRect = frameBox.frames[m.id] ?? .zero
         if isGroup, contentRect.width > 1 {
             // Group rows include an avatar and a full-width spacer. Anchoring
             // from the row center makes the card appear between the bubble and
@@ -1181,46 +971,6 @@ struct ChatDetailView: View {
     private func visibleMessages(_ rows: [Message]) -> [Message] {
         let sorted = rows.filter { !hiddenMessageIds.contains($0.id) }
             .sorted(by: messageSortsBefore)
-        return deduplicatedVisibleMessages(sorted)
-    }
-
-    /// Older/newer pages are already ordered. Merge them into the active
-    /// window linearly instead of sorting the complete bounded window again
-    /// for every 48-row rotation during a long fling.
-    private func mergeVisibleMessages(_ left: [Message],
-                                      _ right: [Message]) -> [Message] {
-        let a = visibleMessages(left)
-        let b = right.filter { !hiddenMessageIds.contains($0.id) }
-        guard !a.isEmpty else { return deduplicatedVisibleMessages(b) }
-        guard !b.isEmpty else { return deduplicatedVisibleMessages(a) }
-
-        var merged: [Message] = []
-        merged.reserveCapacity(a.count + b.count)
-        var ai = 0
-        var bi = 0
-        while ai < a.count, bi < b.count {
-            let older = a[ai]
-            let newer = b[bi]
-            if older.id == newer.id {
-                // Prefer the active-window copy: it may contain a newer
-                // receipt/read state than the runway copy.
-                merged.append(newer)
-                ai += 1
-                bi += 1
-            } else if messageSortsBefore(older, newer) {
-                merged.append(older)
-                ai += 1
-            } else {
-                merged.append(newer)
-                bi += 1
-            }
-        }
-        if ai < a.count { merged.append(contentsOf: a[ai...]) }
-        if bi < b.count { merged.append(contentsOf: b[bi...]) }
-        return deduplicatedVisibleMessages(merged)
-    }
-
-    private func deduplicatedVisibleMessages(_ sorted: [Message]) -> [Message] {
         var seenClientIds = Set<String>()
         var recentProductCards: [String: Message] = [:]
         var out: [Message] = []
@@ -1245,73 +995,6 @@ struct ChatDetailView: View {
         return out
     }
 
-    /// Install one bounded history window with a single index build. The
-    /// evicted edge becomes the opposite runway, so reversing direction never
-    /// waits for a duplicate network request.
-    private func installHistoryWindow(_ rows: [Message],
-                                      evictingNewestIntoOlder: Bool) {
-        let bounded: [Message]
-        let evicted: [Message]
-        if evictingNewestIntoOlder {
-            let overflow = max(0, rows.count - maxMessageWindow)
-            bounded = overflow > 0 ? Array(rows.dropLast(overflow)) : rows
-            evicted = overflow > 0 ? Array(rows.suffix(overflow)) : []
-        } else {
-            let overflow = max(0, rows.count - maxMessageWindow)
-            bounded = overflow > 0 ? Array(rows.dropFirst(overflow)) : rows
-            evicted = overflow > 0 ? Array(rows.prefix(overflow)) : []
-        }
-
-        var index = [String: Int](minimumCapacity: bounded.count)
-        var oldest = 0
-        var newest = 0
-        for (position, message) in bounded.enumerated() {
-            index[message.id] = position
-            let seq = message.seq ?? 0
-            guard seq > 0 else { continue }
-            if oldest == 0 || seq < oldest { oldest = seq }
-            if seq > newest { newest = seq }
-        }
-
-        var transaction = Transaction()
-        transaction.disablesAnimations = true
-        withTransaction(transaction) {
-            messages = bounded
-        }
-        msgIndex = index
-        historyRuntime.oldestLoadedSeq = oldest
-        historyRuntime.newestLoadedSeq = newest
-        historyRuntime.revision &+= 1
-
-        if evictingNewestIntoOlder {
-            rotateNewerRunway(with: evicted)
-        } else {
-            rotateOlderRunway(with: evicted)
-        }
-    }
-
-    private func rotateNewerRunway(with evicted: [Message]) {
-        let edge = historyRuntime.newestLoadedSeq
-        let target = historyRunwayTarget
-        let combined = visibleMessages(evicted + newerPrefetch)
-            .filter { edge <= 0 || ($0.seq ?? 0) > edge }
-        newerPrefetch = Array(combined.prefix(target))
-        newerPrefetchHasMore = historyRuntime.newestLoadedSeq < newestAvailableSeq
-        newerNextCursor = newerPrefetch.last?.seq ?? edge
-    }
-
-    private func rotateOlderRunway(with evicted: [Message]) {
-        let edge = historyRuntime.oldestLoadedSeq
-        let target = historyRunwayTarget
-        let combined = visibleMessages(evicted + olderPrefetch)
-            .filter {
-                edge <= 0 || ($0.seq ?? 0) == 0 || ($0.seq ?? 0) < edge
-            }
-        olderPrefetch = Array(combined.suffix(target))
-        olderPrefetchHasMore = edge > 1
-        olderNextCursor = olderPrefetch.first?.seq ?? max(1, edge)
-    }
-
     private func duplicateProductCard(_ first: Message, _ second: Message) -> Bool {
         guard first.senderId == second.senderId,
               first.body == second.body else { return false }
@@ -1333,35 +1016,37 @@ struct ChatDetailView: View {
         return a.id < b.id
     }
 
-    private func appendVisibleMessage(_ message: Message,
-                                      pinOwnMessage: Bool = true) {
+    private func appendVisibleMessage(_ message: Message) {
         guard !hiddenMessageIds.contains(message.id) else { return }
-        let pendingTwin = message.clientId.map { clientId in
-            outbox.contains { $0.id == clientId }
-        } ?? false
-        let shouldPinOwn = pinOwnMessage && !pendingTwin
-        if let index = messages.firstIndex(where: { $0.id == message.id }) {
-            guard messages[index] != message else { return }
-            messages[index] = message
-            newestKnownSeq = max(newestKnownSeq, message.seq ?? 0)
-            rebuildIndex()
-            if message.senderId == myId, shouldPinOwn {
-                followOwnSendUntil = Date().addingTimeInterval(2)
-                pinToBottomSoon(force: true, animated: false)
-            }
-            return
+        let clientId = message.clientId?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if !clientId.isEmpty {
+            outbox.removeAll { $0.id == clientId }
+            pendingMediaPreviews.removeValue(forKey: clientId)
+            pendingMediaProgress.removeValue(forKey: clientId)
         }
-        if let cid = message.clientId?.trimmingCharacters(in: .whitespacesAndNewlines),
-           !cid.isEmpty,
-           let index = messages.firstIndex(where: { $0.clientId == cid }) {
-            guard messages[index] != message else { return }
-            messages[index] = message
-            newestKnownSeq = max(newestKnownSeq, message.seq ?? 0)
-            rebuildIndex()
-            if message.senderId == myId, shouldPinOwn {
-                followOwnSendUntil = Date().addingTimeInterval(2)
-                pinToBottomSoon(force: true, animated: false)
+        if let index = messages.firstIndex(where: { $0.id == message.id }) {
+            let existing = messages[index]
+            if existing.kindName == "transfer",
+               message.kindName == "transfer",
+               let old = TransferInfo(json: existing.body),
+               let incoming = TransferInfo(json: message.body),
+               shouldKeepTransferState(old, incoming) {
+                // A shard replay or an out-of-order relay must never move a
+                // received/refunded card back to pending.
+                return
             }
+            if existing.kindName == "redpacket",
+               message.kindName == "redpacket",
+               let old = RedPacketInfo(json: existing.body),
+               let incoming = RedPacketInfo(json: message.body),
+               shouldKeepRedPacketState(old, incoming) {
+                return
+            }
+            messages.remove(at: index)
+        }
+        if !clientId.isEmpty,
+           messages.contains(where: { $0.clientId == clientId }) {
             return
         }
         if message.kindName == "mall",
@@ -1380,29 +1065,48 @@ struct ChatDetailView: View {
             }
         }
         messages.insert(message, at: low)
-        newestKnownSeq = max(newestKnownSeq, message.seq ?? 0)
         if messages.count > maxMessageWindow {
             messages.removeFirst(messages.count - maxMessageWindow)
             hasOlder = true
         }
         rebuildIndex()
-        if message.senderId == myId, shouldPinOwn {
-            followOwnSendUntil = Date().addingTimeInterval(2)
-            pinToBottomSoon(force: true, animated: false)
+    }
+
+    private func transferLifecycleRank(_ info: TransferInfo) -> Int {
+        switch info.lifecycle() {
+        case .pending, .claiming: return 0
+        case .received: return 1
+        case .expired, .refunding, .refunded: return 2
+        case .failed: return -1
         }
     }
 
-    /// The queue records transport work; the list renders one projection.
-    /// A confirmed message owns its clientId, so its pending twin is hidden
-    /// immediately regardless of whether the echo or HTTP response arrives first.
-    private var visiblePendingMessages: [PendingMsg] {
-        let confirmedClientIds = Set(messages.compactMap { message -> String? in
-            guard let clientId = message.clientId?
-                .trimmingCharacters(in: .whitespacesAndNewlines),
-                !clientId.isEmpty else { return nil }
-            return clientId
-        })
-        return outbox.filter { !confirmedClientIds.contains($0.id) }
+    private func shouldKeepTransferState(_ old: TransferInfo,
+                                         _ incoming: TransferInfo) -> Bool {
+        let oldRank = transferLifecycleRank(old)
+        let incomingRank = transferLifecycleRank(incoming)
+        if oldRank != incomingRank { return oldRank > incomingRank }
+        guard !old.updatedAt.isEmpty, !incoming.updatedAt.isEmpty else { return false }
+        return old.updatedAt > incoming.updatedAt
+    }
+
+    private func shouldKeepRedPacketState(_ old: RedPacketInfo,
+                                          _ incoming: RedPacketInfo) -> Bool {
+        func rank(_ info: RedPacketInfo) -> Int {
+            switch info.lifecycle(for: "") {
+            case .pending: return 0
+            case .claimed: return 1
+            case .exhausted, .expired: return 2
+            case .failed: return -1
+            }
+        }
+        let oldRank = rank(old), incomingRank = rank(incoming)
+        if oldRank != incomingRank { return oldRank > incomingRank }
+        if old.claimedCount != incoming.claimedCount {
+            return old.claimedCount > incoming.claimedCount
+        }
+        guard !old.updatedAt.isEmpty, !incoming.updatedAt.isEmpty else { return false }
+        return old.updatedAt > incoming.updatedAt
     }
 
     private func upsertVisibleMessage(_ message: Message) {
@@ -1453,36 +1157,6 @@ struct ChatDetailView: View {
         }
     }
 
-    private func messageAccessibilityLabel(_ message: Message) -> String {
-        let content: String = {
-            if message.isRecalled { return Tr("撤回了一条消息") }
-            let readable = readableText(message)
-            if !readable.isEmpty { return readable }
-            switch message.kindName {
-            case "image", "images", "livephoto": return Tr("图片")
-            case "video": return Tr("视频")
-            case "audio": return Tr("语音")
-            case "file": return Tr("文件")
-            case "location": return Tr("位置")
-            case "transfer": return Tr("转账")
-            case "redpacket": return Tr("红包")
-            case "gift": return Tr("礼物")
-            case "card": return Tr("名片")
-            case "music": return Tr("音乐")
-            case "mall": return Tr("商品")
-            case "miniapp": return Tr("小程序")
-            case "note": return Tr("笔记")
-            case "announce": return Tr("群公告")
-            case "system": return message.body
-            case "pat": return message.patText(myId: myId)
-            default: return Tr("消息")
-            }
-        }()
-        let sender = mineFor(message) ? Tr("我") : displayName(message)
-        let separator = (Lang.isEnglish || Lang.isRussian) ? ", " : "，"
-        return sender.isEmpty ? content : sender + separator + content
-    }
-
     private func run(_ a: MsgAction, on m: Message) {
         switch a.key {
         case "asr":
@@ -1505,7 +1179,7 @@ struct ChatDetailView: View {
                                                       content: fav.content,
                                                       title: chat.name,
                                                       from: displayName(m))
-                app.show(ok ? Tr("已收藏") : Tr("收藏失败"))
+                if ok { app.show(Tr("已收藏")) }
             }
         case "quote":
             quote = m
@@ -1611,6 +1285,7 @@ struct ChatDetailView: View {
     @StateObject private var composerBridge = ChatComposerBridge()
     @ObservedObject private var recentPhotos = RecentPhotoStore.shared
     @ObservedObject private var realtime = Realtime.shared
+    @State private var lastRealtimeEventTick = 0
     @ObservedObject private var recorder = VoiceRecorder.shared
 
     @State private var pressStart: Date?
@@ -1629,15 +1304,20 @@ struct ChatDetailView: View {
 
     @State private var settleTask: Task<Void, Never>? = nil
     @State private var hasOlder = false
-    @State private var historyRuntime = ChatHistoryRuntime()
+    @State private var loadingOlder = false
+    @State private var hasNewer = false
+    @State private var loadingNewer = false
 
     @State private var loadingAllGroupHistory = false
+    @State private var holdScroll = false
     @State private var allowSettledBottom = false
     @State private var atBottom = true
 
     @State private var wasAtBottom = true
 
     @State private var nativeMessageController = NativeStaticListController()
+
+    @State private var lastOlderLoad = Date.distantPast
 
     @State private var lastReadSyncAt = Date.distantPast
 
@@ -1650,8 +1330,6 @@ struct ChatDetailView: View {
     @State private var videoPayload = ""
 
     @State private var typingPeers: [String: TypingPeer] = [:]
-    @State private var peerMusic: FriendNowPlaying?
-    @ObservedObject private var musicPresence = MusicPresenceStore.shared
     @State private var typingClear: Task<Void, Never>?
 
     @State private var lastTypingSent = Date.distantPast
@@ -1659,10 +1337,17 @@ struct ChatDetailView: View {
     @State private var sendingMedia = ""
 
     @State private var sendingPreview: UIImage?
+    @State private var sendingPreviews: [UIImage] = []
+    @State private var sendingVideoURL: URL?
+    @State private var pendingMediaPreviews: [String: [UIImage]] = [:]
+    @State private var pendingMediaProgress: [String: Double] = [:]
     @State private var sendProgress: Double = 0
     @State private var sendingFileName = ""
     @State private var sendingFileBytes = 0
     @State private var sendingFileProgress: Double? = nil
+    @State private var sendingFileRetryURL: URL?
+    @State private var sendingFileClientId = ""
+    @State private var sendingFileTransfer = FileTransferState()
     @State private var voiceMode = false
     @ObservedObject private var voicePlayer = VoicePlayer.shared
     @State private var pendingVoiceURL: URL?
@@ -1676,105 +1361,48 @@ struct ChatDetailView: View {
 
     @State private var lastInputSnapshot = ""
 
-    private var loadingOlder: Bool {
-        get { historyRuntime.loadingOlder }
-        nonmutating set { historyRuntime.loadingOlder = newValue }
-    }
-
-    private var olderPrefetch: [Message] {
-        get { historyRuntime.olderPrefetch }
-        nonmutating set { historyRuntime.olderPrefetch = newValue }
-    }
-
-    private var olderPrefetchHasMore: Bool {
-        get { historyRuntime.olderPrefetchHasMore }
-        nonmutating set { historyRuntime.olderPrefetchHasMore = newValue }
-    }
-
-    private var olderNextCursor: Int {
-        get { historyRuntime.olderNextCursor }
-        nonmutating set { historyRuntime.olderNextCursor = newValue }
-    }
-
-    private var loadingNewer: Bool {
-        get { historyRuntime.loadingNewer }
-        nonmutating set { historyRuntime.loadingNewer = newValue }
-    }
-
-    private var lastOlderLoad: Date {
-        get { historyRuntime.lastOlderLoad }
-        nonmutating set { historyRuntime.lastOlderLoad = newValue }
-    }
-
-    private var lastNewerLoad: Date {
-        get { historyRuntime.lastNewerLoad }
-        nonmutating set { historyRuntime.lastNewerLoad = newValue }
-    }
-
-    private var newerPrefetch: [Message] {
-        get { historyRuntime.newerPrefetch }
-        nonmutating set { historyRuntime.newerPrefetch = newValue }
-    }
-
-    private var newerPrefetchHasMore: Bool {
-        get { historyRuntime.newerPrefetchHasMore }
-        nonmutating set { historyRuntime.newerPrefetchHasMore = newValue }
-    }
-
-    private var newestKnownSeq: Int {
-        get { historyRuntime.newestKnownSeq }
-        nonmutating set { historyRuntime.newestKnownSeq = newValue }
-    }
-
-    private var newerNextCursor: Int {
-        get { historyRuntime.newerNextCursor }
-        nonmutating set { historyRuntime.newerNextCursor = newValue }
-    }
-
     private var myId: String { app.me?.id ?? "" }
+    private var myAvatarPath: String {
+        let current = (app.me?.avatarPath ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return current.isEmpty ? app.lastAvatar : current
+    }
     private var isGroup: Bool {
+
         if chat.type == "group" { return true }
-        if (chat.memberCount ?? 0) > 2 { return true }
         if (chat.memberIds ?? []).count >= 3 { return true }
         return false
     }
 
-    /// Ordinary conversations backfill the complete history in the background.
-    /// The 300k synthetic stress fixture remains windowed so it cannot exhaust
-    /// device memory, but a normal 7k group must eventually expose all 7k rows.
-    private var shouldLoadCompleteGroupHistory: Bool {
-        !MessageStressFixture.isActive
+    private var groupBubbleMaxWidth: CGFloat {
+        max(190, min(L.bubbleMaxW, L.width - (L.msgPad * 2 + L.chatAvatar + L.chatGapMsg + 18)))
     }
 
-    private let initialMessageWindow = Self.initialMessageSeed
-    /* 首屏放最近 240 条，更早历史由用户继续上滑按页加载。
-       这能避免进群时一次合并数千条消息造成明显掉帧。 */
-    private let stressMessageWindow = 1_800
-    private var maxMessageWindow: Int {
-        MessageStressFixture.isActive ? stressMessageWindow : historyWindowLimit
+    private var usesShortConversationSurface: Bool {
+        messages.count + outbox.count <= 12
     }
-    private let historyPageSize = 120
-    private let historyScrollChunkSize = 48
-    private let historyPrefetchPages = 3
-    private let historyWindowPages = 10
-    private var historyRunwayTarget: Int {
-        historyPageSize * historyPrefetchPages
-    }
-    private var historyWindowLimit: Int {
-        historyPageSize * historyWindowPages
-    }
+
+    /// 群历史按需分页，不在进群时一次性合并最多 5000 条。
+    private var shouldLoadCompleteGroupHistory: Bool { false }
+
+    private let chatHistoryPageSize = 20
+    private let initialMessageWindow = 120
+    /* 固定六页活动窗口，前后各只保留一页跑道。向下返回时按页补回，
+       不会为了所谓“完整窗口”继续堆到三千条。 */
+    private let maxMessageWindow = 120
 
     private var activeInitialMessageWindow: Int {
-        MessageStressFixture.isActive
-            && StressTestConfiguration.eagerMessageMaterialization
-            ? max(initialMessageWindow, MessageStressFixture.count)
-            : initialMessageWindow
+        initialMessageWindow
     }
 
     /// 群聊顶部可能先出现没有 seq 的系统提示。分页游标必须跳过这些行，
     /// 否则滚到系统提示处会静默停止预取，表现为几千条以后“上不去”。
     private var oldestHistorySeq: Int {
-        historyRuntime.oldestLoadedSeq
+        messages.lazy.compactMap(\.seq).first(where: { $0 > 0 }) ?? 0
+    }
+
+    private var newestHistorySeq: Int {
+        messages.lazy.compactMap(\.seq).max() ?? 0
     }
 
     private var navTitle: String {
@@ -1790,113 +1418,23 @@ struct ChatDetailView: View {
 
     private var navTitleShown: String {
         if selectMode { return Tr("已选择") + " \(selected.count) " + Tr("项") }
-        return navTitle
-    }
-
-    private var sortedTypingPeers: [TypingPeer] {
-        typingPeers.values.sorted { $0.updatedAt > $1.updatedAt }
-    }
-
-    private var isPeerTyping: Bool {
-        !typingPeers.isEmpty
-    }
-
-    private var typingSummary: String {
-        let peers = sortedTypingPeers
-        guard !peers.isEmpty else { return "" }
-        if !isGroup { return Tr("正在输入") }
-        if peers.count == 1 {
-            return "\(peers[0].name)" + Tr("正在输入")
-        }
-        if peers.count == 2 {
-            return "\(peers[0].name)、\(peers[1].name)" + Tr("正在输入")
-        }
-        return "\(peers.count)" + Tr("人正在输入")
-    }
-
-    private var typingAccessibilityText: String {
-        let peers = sortedTypingPeers
-        guard !peers.isEmpty else { return "" }
-        if !isGroup { return Tr("对方正在输入") }
-        if peers.count <= 2 {
-            return peers.map(\.name).joined(separator: "、") + Tr("正在输入")
-        }
-        return "\(peers.count)" + Tr("人正在输入")
-    }
-
-    private var typingDots: some View {
-        Group {
-            if reduceMotion {
-                HStack(spacing: 3) {
-                    ForEach(0..<3, id: \.self) { index in
-                        Circle()
-                            .fill(adaptiveTopInk.opacity(index == 1 ? 0.9 : 0.58))
-                            .frame(width: 3.2, height: 3.2)
-                    }
-                }
-            } else {
-                TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { context in
-                    let phase = context.date.timeIntervalSinceReferenceDate * 6.4
-                    HStack(spacing: 3) {
-                        ForEach(0..<3, id: \.self) { index in
-                            let wave = 0.5 + 0.5 * sin(
-                                phase - Double(index) * 0.82
-                            )
-                            Circle()
-                                .fill(adaptiveTopInk.opacity(0.50 + wave * 0.46))
-                                .frame(width: 3.2, height: 3.2)
-                                .offset(y: -2.1 * wave)
-                        }
-                    }
-                    .frame(height: 10, alignment: .bottom)
-                }
-            }
-        }
-        .frame(width: 17, height: 10)
-        .accessibilityHidden(true)
-    }
-
-    private var chatTypingIndicator: some View {
-        HStack(spacing: 5) {
-            typingDots
-            Text(typingSummary)
-                .font(pfStyled(10.2, .medium))
-                .foregroundStyle(adaptiveTopInk.opacity(0.72))
-                .lineLimit(1)
-        }
-        .padding(.horizontal, 7)
-        .frame(height: 18)
-        .background {
-            Capsule(style: .continuous)
-                .fill(adaptiveTopInk.opacity(topBarUsesLightInk ? 0.09 : 0.075))
-        }
-        .overlay {
-            Capsule(style: .continuous)
-                .stroke(adaptiveTopInk.opacity(0.10), lineWidth: 0.55)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(typingAccessibilityText)
-        .transition(
-            reduceMotion
-                ? .opacity
-                : .opacity.combined(with: .scale(scale: 0.96, anchor: .leading))
-        )
+        if loadingAllGroupHistory { return Tr("正在同步全部消息…") }
+        guard isPeerTyping else { return navTitle }
+        return isGroup ? typingIndicatorText : "对方正在输入…"
     }
 
     private var chatNavigationStatus: String {
         guard !selectMode else { return "" }
         if isPeerTyping {
-            return typingSummary
-        }
-        if let peerMusic {
-            if peerMusic.playing == false {
-                return "\(peerMusic.name) 最近在听《\(peerMusic.title)》"
-            }
-            return "\(peerMusic.name) \(peerMusic.line)"
+            return isGroup ? typingIndicatorText : "对方正在输入…"
         }
         if MessageStressFixture.isStressChat(chat.id),
            let first = messages.first?.seq, let last = messages.last?.seq {
-            return "已加载 \(messages.count) · \(first)–\(last) / \(MessageStressFixture.count)"
+            let page = max(
+                1,
+                ((MessageStressFixture.count - last) / chatHistoryPageSize) + 1
+            )
+            return "第 \(page) 页 · 窗口 \(messages.count) · \(first)–\(last) / \(MessageStressFixture.count)"
         }
         if isGroup {
             let count = liveChat.memberCount ?? (liveChat.memberIds?.count ?? 0)
@@ -1910,21 +1448,56 @@ struct ChatDetailView: View {
 
     private var whatsAppChatSubtitle: String {
         if loadingAllGroupHistory { return navTitle }
-        if isPeerTyping { return typingSummary }
+        if isPeerTyping {
+            return isGroup ? typingIndicatorText : "对方正在输入…"
+        }
         return chatNavigationStatus.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    private func loadPeerMusic() async {
-        guard !isGroup, let peer = peerUserId, !peer.isEmpty else {
-            peerMusic = nil
-            return
+    private var isPeerTyping: Bool {
+        !typingPeers.isEmpty
+    }
+
+    private var sortedTypingPeers: [TypingPeer] {
+        typingPeers.values.sorted {
+            if $0.updatedAt == $1.updatedAt {
+                return $0.userId < $1.userId
+            }
+            return $0.updatedAt > $1.updatedAt
         }
-        guard let list = await API.shared.friendsNowPlaying() else { return }
-        let cutoff = Date().timeIntervalSince1970 * 1000 - 2 * 60 * 60 * 1000
-        musicPresence.merge(list)
-        peerMusic = list.first {
-            $0.id == peer && ($0.at ?? 0) >= cutoff
+    }
+
+    private var typingIndicatorText: String {
+        let peers = sortedTypingPeers
+        guard !peers.isEmpty else { return "" }
+        if peers.count == 1 {
+            let name = peers[0].nickname.trimmingCharacters(in: .whitespacesAndNewlines)
+            return (name.isEmpty ? "对方" : name) + "正在输入…"
         }
+        if peers.count == 2 {
+            let first = peers[0].nickname.trimmingCharacters(in: .whitespacesAndNewlines)
+            let second = peers[1].nickname.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !first.isEmpty, !second.isEmpty {
+                return first + "、" + second + "正在输入…"
+            }
+        }
+        return "\(peers.count)" + Tr("人正在输入") + "…"
+    }
+
+    private var typingAccessibilityText: Text {
+        Text(typingIndicatorText)
+    }
+
+    private var chatTypingIndicator: some View {
+        HStack(spacing: 4) {
+            ChatTypingDots(color: Color(hex: 0x25D366))
+            Text(typingIndicatorText)
+                .font(pf(10.5, .regular))
+                .foregroundStyle(adaptiveTopInk.opacity(0.74))
+                .lineLimit(1)
+        }
+        .frame(height: 18)
+        .accessibilityLabel(typingAccessibilityText)
     }
 
     private var navAvatarPath: String {
@@ -1968,151 +1541,155 @@ struct ChatDetailView: View {
                     .accessibilityHidden(true)
             }
         }
-        .overlay {
-            if let peerMusic, peerMusic.playing != false {
-                MusicListeningRing(size: 46, active: true)
-            }
-        }
     }
 
     private var whatsAppChatHeader: some View {
-        let memberCount = liveChat.memberCount ?? (liveChat.memberIds?.count ?? 0)
-        let title = isGroup && memberCount > 0
-            ? "\(navTitle)(\(memberCount))"
-            : navTitle
-        let detail: String = {
-            if isPeerTyping { return "" }
-            if let music = peerMusic {
-                if music.playing == false {
-                    return "\(music.name) " + Tr("最近在听") + "《\(music.title)》"
-                }
-                return "\(music.name) \(music.line)"
-            }
-            if MessageStressFixture.isStressChat(chat.id),
-               let first = messages.first?.seq, let last = messages.last?.seq {
-                return "已加载 \(messages.count) · \(first)–\(last) / \(MessageStressFixture.count)"
-            }
-            return ""
-        }()
+        let title = loadingAllGroupHistory ? Tr("正在同步全部消息…") : navTitle
 
         return ZStack {
             HStack(spacing: 8) {
                 if let back = navBackAction {
-                    Button(action: back) {
-                        Image(systemName: "chevron.left")
-                            .font(.system(size: 19, weight: .semibold))
-                            .foregroundStyle(adaptiveTopInk)
-                            .frame(width: 44, height: 44)
-                            .contentShape(Rectangle())
+                    ChatHeaderGlassGroup(lightInk: topBarUsesLightInk) {
+                        HStack(spacing: 2) {
+                            Button(action: back) {
+                                Image(systemName: "chevron.left")
+                                    .font(.system(size: 18.5, weight: .semibold))
+                                    .foregroundStyle(adaptiveTopInk)
+                                    .frame(width: 39, height: 39)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Tr("返回"))
+
+                            if let badge = leftUnreadBadge {
+                                badge
+                                    .padding(.trailing, 8)
+                            }
+                        }
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Tr("返回"))
                 } else {
-                    Color.clear.frame(width: 44, height: 44)
+                    Color.clear.frame(width: 42, height: 42)
                 }
 
                 Spacer(minLength: 0)
 
-                Menu {
-                    Button {
-                        startRealCall(video: true)
-                    } label: {
-                        Label(Tr("视频通话"), systemImage: "video")
-                    }
-
-                    Button {
-                        startRealCall(video: false)
-                    } label: {
-                        Label(Tr("语音通话"), systemImage: "phone")
-                    }
-
-                    Divider()
-
-                    Button {
-                        if isGroup { showGroupInfo = true } else { showChatInfo = true }
-                    } label: {
-                        Label(Tr("会话信息"), systemImage: "info.circle")
-                    }
-
-                    if isGroup && !groupAnnouncement.isEmpty {
+                ChatHeaderGlassGroup(lightInk: topBarUsesLightInk) {
+                    HStack(spacing: 0) {
                         Button {
-                            announcePage = groupAnnouncement
-                            showAnnouncePage = true
+                            startRealCall(video: true)
                         } label: {
-                            Label(Tr("群公告"), systemImage: "megaphone")
+                            Image(systemName: "video")
+                                .font(.system(size: 17.5, weight: .medium))
+                                .foregroundStyle(adaptiveTopInk.opacity(0.82))
+                                .frame(width: 38, height: 39)
+                                .contentShape(Rectangle())
                         }
-                    }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Tr("视频通话"))
 
-                    Button {
-                        showChatFavorites = true
-                    } label: {
-                        Label(Tr("收藏"), systemImage: "bookmark")
-                    }
+                        Rectangle()
+                            .fill(adaptiveTopInk.opacity(0.10))
+                            .frame(width: 0.5, height: 18)
 
-                    if isStarWorld {
                         Button {
-                            withAnimation(.easeInOut(duration: 0.18)) {
-                                newsMode.toggle()
+                            startRealCall(video: false)
+                        } label: {
+                            Image(systemName: "phone")
+                                .font(.system(size: 17.5, weight: .medium))
+                                .foregroundStyle(adaptiveTopInk.opacity(0.82))
+                                .frame(width: 38, height: 39)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Tr("语音通话"))
+
+                        Rectangle()
+                            .fill(adaptiveTopInk.opacity(0.10))
+                            .frame(width: 0.5, height: 18)
+
+                        Menu {
+                            Button {
+                                if isGroup { showGroupInfo = true } else { showChatInfo = true }
+                            } label: {
+                                Label(Tr("会话信息"), systemImage: "info.circle")
+                            }
+
+                            if isGroup && !groupAnnouncement.isEmpty {
+                                Button {
+                                    announcePage = groupAnnouncement
+                                    showAnnouncePage = true
+                                } label: {
+                                    Label(Tr("群公告"), systemImage: "megaphone")
+                                }
+                            }
+
+                            Button {
+                                showChatFavorites = true
+                            } label: {
+                                Label(Tr("收藏"), systemImage: "bookmark")
+                            }
+
+                            if isStarWorld {
+                                Button {
+                                    withAnimation(.easeInOut(duration: 0.18)) {
+                                        newsMode.toggle()
+                                    }
+                                } label: {
+                                    Label(Tr("世界"), systemImage: "globe.asia.australia")
+                                }
                             }
                         } label: {
-                            Label(Tr("世界"), systemImage: "globe.asia.australia")
+                            Image(systemName: "ellipsis")
+                                .font(.system(size: 16.5, weight: .semibold))
+                                .foregroundStyle(adaptiveTopInk)
+                                .frame(width: 39, height: 39)
+                                .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Tr("更多"))
                     }
-                } label: {
-                    Image(systemName: "ellipsis")
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(adaptiveTopInk)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Tr("更多"))
             }
 
-            Button {
-                if let music = peerMusic {
-                    let track = music.asTrack
-                    if !MusicPlayer.shared.isPlaying(track.id) {
-                        MusicPlayer.shared.setQueue([track])
-                        MusicPlayer.shared.play(track)
-                    }
-                    MusicSheet.shared.open(track)
-                } else if isGroup {
-                    showGroupInfo = true
-                } else {
-                    showChatInfo = true
-                }
-            } label: {
-                VStack(spacing: 1) {
-                    Text(title)
-                        .font(pfStyled(16, .semibold))
-                        .foregroundStyle(adaptiveTopInk)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                    Group {
-                        if isPeerTyping {
-                            chatTypingIndicator
-                        } else if !detail.isEmpty {
-                            Text(detail)
-                                .font(pfStyled(10.5))
-                                .foregroundStyle(adaptiveTopInk.opacity(0.62))
+            ChatHeaderGlassGroup(lightInk: topBarUsesLightInk) {
+                Button {
+                    if isGroup { showGroupInfo = true } else { showChatInfo = true }
+                } label: {
+                    HStack(spacing: 7) {
+                        whatsAppChatAvatar
+                            .scaleEffect(0.84)
+                            .frame(width: 29, height: 29)
+
+                        VStack(alignment: .leading, spacing: 0.5) {
+                            Text(title)
+                                .font(pf(15.5, .semibold))
+                                .foregroundStyle(adaptiveTopInk)
                                 .lineLimit(1)
-                        } else {
-                            Color.clear
+                                .truncationMode(.tail)
+
+                            if isPeerTyping {
+                                chatTypingIndicator
+                                    .transition(.opacity.combined(with: .move(edge: .top)))
+                            } else if !whatsAppChatSubtitle.isEmpty {
+                                Text(whatsAppChatSubtitle)
+                                    .font(pf(10.5, .regular))
+                                    .foregroundStyle(adaptiveTopInk.opacity(0.72))
+                                    .lineLimit(1)
+                            }
                         }
                     }
-                    .frame(height: 18)
+                    .padding(.horizontal, 7)
+                    .frame(height: 39)
+                    .contentShape(Capsule())
                 }
-                .frame(maxWidth: 238)
-                .contentShape(Rectangle())
+                .buttonStyle(.plain)
+                .accessibilityLabel(title)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(title)
-            .padding(.horizontal, 48)
+            .frame(maxWidth: 126)
         }
-        .padding(.horizontal, 6)
+        .shadow(color: adaptiveTopGlyphShadow, radius: 0.9, x: 0, y: 0.35)
+        .padding(.horizontal, 4)
         .frame(height: L.navH)
-        .offset(y: -7)
     }
 
     private var chatTopNavigation: AnyView {
@@ -2144,7 +1721,7 @@ struct ChatDetailView: View {
     }
 
     private var chatNavigationTitle: AnyView {
-        let text = selectMode ? navTitleShown : navTitle
+        let text = (selectMode || loadingAllGroupHistory) ? navTitleShown : navTitle
         return AnyView(
             VStack(spacing: 1) {
                 HStack(spacing: 5) {
@@ -2226,58 +1803,6 @@ struct ChatDetailView: View {
         dismiss()
     }
 
-    private func markPeerTyping(userId: String, nickname: String) {
-        let peerId = userId.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !peerId.isEmpty, peerId != myId else { return }
-        let contactName = app.contact(for: peerId)?.name ?? ""
-        let resolved = [nickname, contactName]
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .first { !$0.isEmpty } ?? Tr("有人")
-        let peer = TypingPeer(userId: peerId, name: resolved, updatedAt: Date())
-        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.16)) {
-            typingPeers[peerId] = peer
-        }
-        scheduleTypingExpiry()
-    }
-
-    private func clearTyping(_ userId: String? = nil) {
-        if let userId, !userId.isEmpty {
-            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.14)) {
-                typingPeers.removeValue(forKey: userId)
-            }
-        } else if !typingPeers.isEmpty {
-            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.14)) {
-                typingPeers.removeAll()
-            }
-        }
-        scheduleTypingExpiry()
-    }
-
-    private func scheduleTypingExpiry() {
-        typingClear?.cancel()
-        typingClear = nil
-        let now = Date()
-        let nextExpiry = typingPeers.values
-            .map { $0.updatedAt.addingTimeInterval(5) }
-            .min()
-        guard let nextExpiry else { return }
-        let delay = max(0.05, min(5, nextExpiry.timeIntervalSince(now)))
-        typingClear = Task { @MainActor in
-            try? await Task.sleep(
-                nanoseconds: UInt64(delay * 1_000_000_000)
-            )
-            guard !Task.isCancelled else { return }
-            let cutoff = Date().addingTimeInterval(-5)
-            let expired = typingPeers.filter { $0.value.updatedAt < cutoff }.keys
-            if !expired.isEmpty {
-                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.16)) {
-                    expired.forEach { typingPeers.removeValue(forKey: $0) }
-                }
-            }
-            scheduleTypingExpiry()
-        }
-    }
-
     private func reportTyping() {
         guard Date().timeIntervalSince(lastTypingSent) > 2.0 else { return }
         lastTypingSent = Date()
@@ -2342,29 +1867,8 @@ struct ChatDetailView: View {
     private var needBurnSweep: Bool { burnOn || hasBurnMsg }
 
     private var backgroundPath: String {
-        // 主题是一整套外观。用户主动选过主题后，旧的自定义壁纸不再遮挡主题背景。
-        if ChatThemeStore.shared.hasExplicitSelection(chatId: chat.id) {
-            return ""
-        }
-        if let synced = app.me?.chatBackgrounds?[chat.id],
-           !synced.isEmpty, synced != "auto" {
-            return normalizedChatBackground(synced)
-        }
-        let per = ChatBgStore.shared.get(chat.id)
-        if !per.isEmpty, per != "auto" { return normalizedChatBackground(per) }
-        let v = effectiveGlobalChatBackground(app.me?.chatBackground)
-        if !v.isEmpty, v != "auto" { return normalizedChatBackground(v) }
-        // 未主动选过主题时保留旧的全局面板壁纸；选过主题后由整套主题接管背景。
+        // 壁纸入口暂时下线；完整主题独占聊天画布，旧设备里的残留壁纸也不再覆盖主题。
         return ""
-    }
-
-    private var hasPerChatBackground: Bool {
-        if let synced = app.me?.chatBackgrounds?[chat.id],
-           !synced.isEmpty, synced != "auto" {
-            return true
-        }
-        let local = ChatBgStore.shared.get(chat.id)
-        return !local.isEmpty && local != "auto"
     }
 
     private var usesPlainDefaultChatChrome: Bool {
@@ -2394,9 +1898,7 @@ struct ChatDetailView: View {
         default:
             break
         }
-        if backgroundSamplePath == path, let backgroundLuminance {
-            return backgroundLuminance < 0.46
-        }
+        if let backgroundLuminance { return backgroundLuminance < 0.46 }
         return scheme == .dark
     }
 
@@ -2421,10 +1923,10 @@ struct ChatDetailView: View {
         default:
             break
         }
-        if backgroundSamplePath == path, let backgroundBottomLuminance {
-            return backgroundBottomLuminance < 0.46
+        if let backgroundBottomLuminance {
+            return Self.prefersLightInk(for: backgroundBottomLuminance)
         }
-        if !path.isEmpty { return scheme == .dark }
+        if !path.isEmpty { return true }
         return senderNameUsesLightInk
     }
 
@@ -2444,10 +1946,10 @@ struct ChatDetailView: View {
         default:
             break
         }
-        if backgroundSamplePath == path, let backgroundTopLuminance {
-            return Self.prefersLightTopInk(for: backgroundTopLuminance)
+        if let backgroundTopLuminance {
+            return Self.prefersLightInk(for: backgroundTopLuminance)
         }
-        if !path.isEmpty { return scheme == .dark }
+        if !path.isEmpty { return true }
         return senderNameUsesLightInk
     }
 
@@ -2455,7 +1957,18 @@ struct ChatDetailView: View {
         Color(uiColor: .systemGroupedBackground)
     }
 
-    private static func prefersLightTopInk(for luminance: Double) -> Bool {
+    private var chatTopMaskBase: Color {
+        if isStarWorld && newsMode { return newsMaskColor }
+        if usesPlainDefaultChatChrome { return ChatTheme.page }
+        return topBarUsesLightInk ? Color.black : Color.white
+    }
+
+    private var chatBottomMaskBase: Color {
+        if isStarWorld && newsMode { return newsMaskColor }
+        return C.pageBg
+    }
+
+    private static func prefersLightInk(for luminance: Double) -> Bool {
         let lightInkLuminance = 0.86
         let darkInkLuminance = 0.018
         let lightContrast = (lightInkLuminance + 0.05) / (luminance + 0.05)
@@ -2464,9 +1977,7 @@ struct ChatDetailView: View {
     }
 
     private var adaptiveTopInk: Color {
-        topBarUsesLightInk
-            ? Color(hex: 0xF7FAF8)
-            : Color(hex: 0x101714)
+        topBarUsesLightInk ? .white : .black
     }
 
     private var adaptiveTopAccent: Color {
@@ -2483,8 +1994,8 @@ struct ChatDetailView: View {
 
     private var adaptiveTopGlyphShadow: Color {
         topBarUsesLightInk
-            ? Color.black.opacity(0.46)
-            : Color.white.opacity(0.54)
+            ? Color.black.opacity(0.52)
+            : Color.white.opacity(0.62)
     }
 
     private var adaptiveSystemSecondaryInk: Color {
@@ -2494,17 +2005,15 @@ struct ChatDetailView: View {
     }
 
     private var adaptiveSystemSurface: Color {
-        ChatSurfaceMaterial.system(
-            dark: senderNameUsesLightInk,
-            plain: false
-        ).fill
+        senderNameUsesLightInk
+            ? Color.black.opacity(0.40)
+            : Color.white.opacity(0.76)
     }
 
     private var adaptiveSystemBorder: Color {
-        ChatSurfaceMaterial.system(
-            dark: senderNameUsesLightInk,
-            plain: false
-        ).border
+        senderNameUsesLightInk
+            ? Color.white.opacity(0.16)
+            : Color.black.opacity(0.07)
     }
 
     private var adaptiveMicInk: Color {
@@ -2523,20 +2032,18 @@ struct ChatDetailView: View {
 
     private var composerUtilityInk: Color {
         composerUsesLightInk
-            ? Color(hex: 0xEFF5F1).opacity(0.92)
-            : Color(hex: 0x35413C)
+            ? Color.white.opacity(0.88)
+            : Color(hex: 0x343A3E)
     }
 
     private var adaptiveComposerSurface: Color {
         composerUsesLightInk
-            ? Color.black.opacity(0.24)
-            : Color.white.opacity(0.70)
+            ? Color.black.opacity(0.34)
+            : Color.white.opacity(0.82)
     }
 
     private var composerTextInk: Color {
-        composerUsesLightInk
-            ? Color(hex: 0xF7FAF8)
-            : Color(hex: 0x101714)
+        composerUsesLightInk ? .white : Color(hex: 0x111B21)
     }
 
     private var adaptiveComposerStroke: Color {
@@ -2551,7 +2058,6 @@ struct ChatDetailView: View {
             backgroundLuminance = nil
             backgroundTopLuminance = nil
             backgroundBottomLuminance = nil
-            backgroundSamplePath = ""
             wallpaperTopTint = nil
             wallpaperBottomTint = nil
             return
@@ -2561,7 +2067,6 @@ struct ChatDetailView: View {
             backgroundLuminance = 1
             backgroundTopLuminance = 1
             backgroundBottomLuminance = 1
-            backgroundSamplePath = path
             wallpaperTopTint = .white
             wallpaperBottomTint = .white
             return
@@ -2569,7 +2074,6 @@ struct ChatDetailView: View {
             backgroundLuminance = 0
             backgroundTopLuminance = 0
             backgroundBottomLuminance = 0
-            backgroundSamplePath = path
             wallpaperTopTint = .black
             wallpaperBottomTint = .black
             return
@@ -2610,46 +2114,6 @@ struct ChatDetailView: View {
         backgroundLuminance = samples.full[0]
         backgroundTopLuminance = samples.top[0]
         backgroundBottomLuminance = samples.bottom[0]
-        backgroundSamplePath = path
-        wallpaperTopTint = Color(
-            red: samples.top[1],
-            green: samples.top[2],
-            blue: samples.top[3]
-        )
-        wallpaperBottomTint = Color(
-            red: samples.bottom[1],
-            green: samples.bottom[2],
-            blue: samples.bottom[3]
-        )
-    }
-
-    private func refreshPreviewLuminance(_ image: UIImage) async {
-        let path = normalizedChatBackground(backgroundPath)
-        guard !path.isEmpty else { return }
-        let samples = await Task.detached(priority: .utility) {
-            () -> (full: [Double], top: [Double], bottom: [Double])? in
-            guard let cgImage = image.cgImage else { return nil }
-            guard let full = Self.averageImageSample(
-                cgImage,
-                normalizedRect: CGRect(x: 0, y: 0, width: 1, height: 1)
-            ),
-            let top = Self.averageImageSample(
-                cgImage,
-                normalizedRect: CGRect(x: 0, y: 0.66, width: 1, height: 0.34)
-            ),
-            let bottom = Self.averageImageSample(
-                cgImage,
-                normalizedRect: CGRect(x: 0, y: 0, width: 1, height: 0.34)
-            ) else { return nil }
-            return (full, top, bottom)
-        }.value
-        guard !Task.isCancelled,
-              path == normalizedChatBackground(backgroundPath),
-              let samples else { return }
-        backgroundLuminance = samples.full[0]
-        backgroundTopLuminance = samples.top[0]
-        backgroundBottomLuminance = samples.bottom[0]
-        backgroundSamplePath = path
         wallpaperTopTint = Color(
             red: samples.top[1],
             green: samples.top[2],
@@ -2749,13 +2213,14 @@ struct ChatDetailView: View {
                 .zIndex(60)
             }
 
-            if !atBottomNow, !initialOpenSettling {
+            if !atBottomNow {
                 VStack {
                     Spacer(minLength: 0)
                     HStack {
                         Spacer(minLength: 0)
                         VStack(spacing: 8) {
-                            if let lastMsg = messages.last?.id {
+
+                            if messages.last != nil {
                                 Button {
                                     nativeMessageController.scrollToBottom(animated: true)
                                     unreadHere = 0
@@ -2776,15 +2241,11 @@ struct ChatDetailView: View {
                                     }
                                     .padding(.horizontal, unreadHere > 0 ? 11 : 0)
                                     .frame(minWidth: 34, minHeight: 34)
-                                    .background(Capsule().fill(.regularMaterial))
-                                    .overlay(Capsule().stroke(Color.white.opacity(0.16),
-                                                              lineWidth: 0.5))
-                                    .shadow(color: Color.black.opacity(0.18),
-                                            radius: 8, y: 3)
+                                    .background(Capsule().fill(C.floatingSurface))
+                                    .overlay(Capsule().stroke(Color.white.opacity(0.16), lineWidth: 0.5))
+                                    .shadow(color: Color.black.opacity(0.18), radius: 8, y: 3)
                                 }
                                 .buttonStyle(.plain)
-                                .accessibilityLabel(Tr("回到底部"))
-                                .accessibilityValue("\(unreadHere)")
                             }
                         }
                         .padding(.trailing, 12)
@@ -2794,12 +2255,6 @@ struct ChatDetailView: View {
                 .zIndex(55)
             }
 
-        }
-
-        .onChange(of: atBottom) { bottom in
-            if bottom, !initialOpenSettling {
-                unreadHere = 0
-            }
         }
 
         .onChange(of: recorder.seconds) { s in
@@ -2820,22 +2275,6 @@ struct ChatDetailView: View {
             }
             if applyNote.isEmpty { applyNote = "我是" + (app.me?.nickname ?? "") }
         }
-        .task(id: chat.id) {
-            guard !isGroup else {
-                peerMusic = nil
-                return
-            }
-            while !Task.isCancelled {
-                await loadPeerMusic()
-                try? await Task.sleep(nanoseconds: 15_000_000_000)
-            }
-        }
-        .onReceive(NotificationCenter.default.publisher(
-            for: .chrisMusicPresenceChanged
-        )) { _ in
-            guard !isGroup else { return }
-            Task { await loadPeerMusic() }
-        }
 
         .alert(Tr("发送朋友验证申请"), isPresented: $showApply) {
             TextField(Tr("验证消息"), text: $applyNote)
@@ -2845,34 +2284,22 @@ struct ChatDetailView: View {
             Text(Tr("你需要发送朋友验证申请，对方通过后才能聊天。"))
         }
 
-        .onChange(of: focused) { pinAfterFocusChange($0) }
+        .onChange(of: focused) { value in
+            if !value { pinToBottomSoon() }
+        }
+        .onChange(of: panel) { _ in pinToBottomSoon() }
 
         .safeAreaInset(edge: .top, spacing: 0) {
-
             AnyView(VStack(spacing: 0) {
-
             VStack(spacing: 0) {
-            chatTopNavigation
+                chatTopNavigation
             }
             .background {
                 Group {
                     if isStarWorld && newsMode {
                         newsMaskColor
-                    } else if scheme == .light && !topBarUsesLightInk {
-                        ChatCleanEdgeMask(
-                            edge: .top,
-                            fill: Color(uiColor: .systemBackground)
-                        )
-                    } else if scheme == .light {
-                        ChatImmersiveEdgeMask(path: backgroundPath,
-                                              edge: .top,
-                                              tint: wallpaperTopTint,
-                                              dark: topBarUsesLightInk,
-                                              effect: backgroundEffect,
-                                              preset: ChatTheme.preset,
-                                              themeVersion: chatTheme.version)
                     } else {
-                        ChatTopGlassBackdrop(lightInk: topBarUsesLightInk)
+                        ChatFrostedEdgeMask(edge: .top, base: chatTopMaskBase)
                     }
                 }
                 .ignoresSafeArea(edges: .top)
@@ -2905,7 +2332,7 @@ struct ChatDetailView: View {
                 .padding(.vertical, 8)
                 .background {
                     ZStack {
-                        Rectangle().fill(.regularMaterial)
+                        Rectangle().fill(C.floatingSurface)
                         Color.red.opacity(0.055)
                     }
                 }
@@ -2930,7 +2357,7 @@ struct ChatDetailView: View {
                     }
                     .padding(.horizontal, 14)
                     .frame(height: 34)
-                    .background(.regularMaterial)
+                    .background(C.floatingSurface)
                     .overlay(alignment: .bottom) {
                         Rectangle().fill(C.green.opacity(0.18)).frame(height: 0.5)
                     }
@@ -2957,7 +2384,6 @@ struct ChatDetailView: View {
                 }
             })
         }
-
         .onChange(of: panel) { next in
             if next != .emoji { emojiPanelExpanded = false }
         }
@@ -2986,24 +2412,15 @@ struct ChatDetailView: View {
                             run(a, on: m)
                         }
                         .offset(x: x, y: max(8, y))
-                        .transition(
-                            .asymmetric(
-                                insertion: .scale(scale: 0.92, anchor: .center)
-                                    .combined(with: .opacity),
-                                removal: .opacity
-                            )
-                        )
                     }
                 }
             }
             .zIndex(30)
-            .animation(.spring(response: 0.22, dampingFraction: 0.88),
-                       value: actionMessage?.id)
         }
     }
 
     private var chatDetailPanels: some View {
-        chatDetailMain
+        AnyView(chatDetailMain)
         .sheet(isPresented: $showForward) {
             ForwardPickerView(items: forwardItems) { }
                 .environmentObject(app)
@@ -3113,29 +2530,78 @@ struct ChatDetailView: View {
         }
         .sheet(isPresented: $showLocation) {
             LocationSheet { payload in send(kind: "location", content: payload) }
+                .presentationDetents([.medium])
+                .presentationDragIndicator(.visible)
         }
 
-        .confirmationDialog(Tr("位置"), isPresented: $showLocationMenu, titleVisibility: .visible) {
-            Button(Tr("发送位置")) { showSendLocation = true }
-            Button(Tr("共享实时位置")) { showLiveLocation = true }
-            Button(Tr("取消"), role: .cancel) { }
+        .sheet(isPresented: $showLocationMenu) {
+            BottomChoiceSheet(
+                title: Tr("位置"),
+                headerSymbol: "location.fill",
+                items: [
+                    BottomChoiceItem(
+                        id: "send",
+                        title: Tr("发送位置"),
+                        detail: Tr("选择地图上的地点"),
+                        symbol: "mappin.and.ellipse"
+                    ),
+                    BottomChoiceItem(
+                        id: "live",
+                        title: Tr("共享实时位置"),
+                        detail: Tr("和聊天成员一起看位置"),
+                        symbol: "location.circle.fill"
+                    )
+                ]
+            ) { selected in
+                if selected == "send" {
+                    showSendLocation = true
+                } else {
+                    showLiveLocation = true
+                }
+            }
+            .presentationDetents([
+                .height(BottomChoiceSheet.preferredHeight(itemCount: 2))
+            ])
+            .presentationDragIndicator(.hidden)
         }
         .sheet(isPresented: $showSendLocation) {
             SendLocationView { payload in send(kind: "location", content: payload) }
+                .presentationDetents([.fraction(0.72), .large])
+                .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $showLiveLocation) {
             LiveLocationView(chat: chat) {
                 send(kind: "text", content: "📍 我发起了共享实时位置，点＋→位置→共享实时位置就能加入")
             }
             .environmentObject(app)
+            .presentationDetents([.fraction(0.78), .large])
+            .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $showTransfer, onDismiss: {
 
             Task { await load(initial: false); await app.loadChats() }
         }) {
 
-            TransferView(chat: chat, onPaid: {
-                Task { await load(initial: false); await app.loadChats() }
+            TransferView(chat: chat, onPaid: { message, transfer in
+                let fallback = message ?? transfer.flatMap(makeTransferMessage)
+                if let fallback {
+                    appendVisibleMessage(fallback)
+                    app.ensureChatVisible(chat, latest: fallback)
+                }
+                Task {
+                    await load(initial: false)
+                    if let transfer,
+                       !messages.contains(where: {
+                           $0.kindName == "transfer"
+                               && TransferInfo(json: $0.body)?.id == transfer.id
+                       }),
+                       let fallback {
+                        upsertVisibleMessage(fallback)
+                        app.ensureChatVisible(chat, latest: fallback)
+                        pinToBottomSoon(force: true)
+                    }
+                    await app.loadChats()
+                }
             })
         }
 
@@ -3156,7 +2622,7 @@ struct ChatDetailView: View {
     }
 
     private var chatDetailCovers: some View {
-        chatDetailPanels
+        AnyView(chatDetailPanels)
         .fullScreenCover(item: $openRedPacket) { info in
             RedPacketOpenView(info: info, myId: myId) { id in
                 redPacketDetail = id
@@ -3206,7 +2672,10 @@ struct ChatDetailView: View {
         })
 
         .sheet(item: $openLocation) { p in
-            LocationDetailView(point: p).environmentObject(app)
+            LocationDetailView(point: p)
+                .environmentObject(app)
+                .presentationDetents([.fraction(0.86), .large])
+                .presentationDragIndicator(.visible)
         }
         .onChange(of: messages.count) { _ in autoOpenShopCard() }
 
@@ -3222,11 +2691,7 @@ struct ChatDetailView: View {
         .onReceive(NotificationCenter.default.publisher(for: ChatSearchJump.didRequest)) { note in
             guard let target = ChatSearchJump.destination(from: note),
                   target.chatId == chat.id else { return }
-            showSearch = false
-            Task { @MainActor in
-                try? await Task.sleep(nanoseconds: 350_000_000)
-                jumpToMessage(target.messageId, seq: target.seq)
-            }
+            handleSearchJump(target)
         }
         .onReceive(NotificationCenter.default.publisher(for: .chrisChatCleared)) { note in
             guard let chatId = note.object as? String, chatId == chat.id else { return }
@@ -3234,9 +2699,6 @@ struct ChatDetailView: View {
             persistTask = nil
             messages.removeAll()
             outbox.removeAll()
-            olderPrefetch.removeAll()
-            newerPrefetch.removeAll()
-            newestKnownSeq = 0
             selected.removeAll()
             selectMode = false
             hasOlder = false
@@ -3334,7 +2796,8 @@ struct ChatDetailView: View {
         .fullScreenCover(item: $filePreview) { f in
             FilePreviewSheet(name: f.name, local: f.local,
                              favoriteTitle: f.favoriteTitle,
-                             favoriteFrom: f.favoriteFrom)
+                             favoriteFrom: f.favoriteFrom,
+                             transfer: f.transfer)
                 .environmentObject(app)
         }
         .sheet(item: $shareFile) { f in
@@ -3366,24 +2829,17 @@ struct ChatDetailView: View {
     }
 
     var body: some View {
-        chatDetailCovers
+        AnyView(chatDetailCovers)
         .task(id: chat.id) {
             HitchWatch.shared.start("聊天页")
             app.markChatReadLocally(chat.id)
             loadDeletedMessageIds()
             loadOutbox()
             await load(initial: true)
-            if plusItems.isEmpty {
-                let items = (try? await API.shared.plusPanel()) ?? []
-                plusItems = normalizedPlusItems(items)
-            }
             await refreshReceipts()
             historySyncTask?.cancel()
-            if shouldLoadCompleteGroupHistory,
-               UIConfig.num("chatEagerHistorySync", 0) > 0 {
+            if shouldLoadCompleteGroupHistory {
                 historySyncTask = Task { @MainActor in
-                    try? await Task.sleep(nanoseconds: 800_000_000)
-                    guard !Task.isCancelled else { return }
                     await loadAllGroupHistory()
                 }
             }
@@ -3412,22 +2868,15 @@ struct ChatDetailView: View {
                 }
             }
         }
+        .task(id: "plus-panel-\(chat.id)") {
+            await refreshPlusPanelConfig()
+        }
         .onDisappear {
             if pendingVoiceURL != nil { discardPendingVoice() }
         }
 
         .task(id: backgroundPath) {
             await refreshBackgroundLuminance()
-        }
-        .onAppear {
-            if let preview = chatBg.previewImage(chatId: chat.id) {
-                Task { await refreshPreviewLuminance(preview) }
-            }
-        }
-        .onChange(of: chatBg.version) { _ in
-            if let preview = chatBg.previewImage(chatId: chat.id) {
-                Task { await refreshPreviewLuminance(preview) }
-            }
         }
 
         .task(id: chat.id) {
@@ -3444,82 +2893,31 @@ struct ChatDetailView: View {
             if !off { Task { await flushOutbox() } }
         }
         .onChange(of: realtime.event) { _ in
-            let ev = realtime.event
-
-            if !isGroup, let user = ev.user, user.id == peerId {
-                peerBanned = user.banned == true
-                peerBanReason = user.banReason?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            }
-
-            if ev.type == "typing", ev.chatId == chat.id {
-                markPeerTyping(userId: ev.userId, nickname: ev.nickname)
-            }
-
-            if ev.type == "message", ev.chatId == chat.id {
-                clearTyping(ev.userId.isEmpty ? nil : ev.userId)
-            }
-
-            if ev.type == "pat", ev.chatId == chat.id {
-                UIImpactFeedbackGenerator(style: ev.patTo == myId ? .medium : .light).impactOccurred()
-            }
-
-            if ev.type == "burn", ev.chatId == chat.id, !ev.burnIds.isEmpty {
-                burnAway(ev.burnIds)
-            }
-
-            if ev.type == "recall", ev.chatId == chat.id, !ev.messageId.isEmpty {
-                markMessageRecalledLocally(ev.messageId)
-                pushTask?.cancel()
-                pushTask = Task {
-                    try? await Task.sleep(nanoseconds: 180_000_000)
-                    if !Task.isCancelled { await load(initial: true) }
-                }
-            }
-
-            if ev.type == "sync", ev.action == "read", ev.chatId == chat.id {
-                unreadHere = 0
-            }
-
-            if (ev.type == "receipt" || ev.type == "read"),
-               ev.chatId == chat.id,
-               !ev.userId.isEmpty,
-               ev.userId != myId {
-                var row = receiptCursors[ev.userId]
-                    ?? ChatReceiptCursor(userId: ev.userId, deliveredSeq: 0, readSeq: 0)
-                row.deliveredSeq = max(row.deliveredSeq, max(ev.deliveredSeq, ev.seq))
-                row.readSeq = max(row.readSeq, ev.readSeq)
-                receiptCursors[ev.userId] = row
-                receiptDeliveredSeq = max(receiptDeliveredSeq, row.deliveredSeq)
-                receiptReadSeq = max(receiptReadSeq, row.readSeq)
-            }
-
-            if ev.type == "message", ev.chatId == chat.id, let message = ev.message {
-                upsertVisibleMessage(message)
-                if message.kindName == "pat" {
-                    animateStarWhisper(message.id)
-                }
-                if let seq = message.seq { Realtime.shared.ackDelivery(chatId: chat.id, seq: seq) }
-                markConversationReadSoon()
-            } else if (ev.type == "message" || ev.type == "chat"), ev.chatId == chat.id {
-                pushTask?.cancel()
-                pushTask = Task {
-                    try? await Task.sleep(nanoseconds: 250_000_000)
-                    if Task.isCancelled { return }
-                    await load(initial: false)
-                }
-            }
+            handleRealtimeEvent(realtime.event)
         }
 
         .onChange(of: messages) { _ in
             rememberSenderAvatars(messages)
             schedulePersist()
         }
+        .onChange(of: chatTheme.version) { _ in
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                frameCaptureTick &+= 1
+            }
+        }
         .onAppear {
-            chatTheme.activate(chat.id)
             InteractionKernel.shared.complete(page: "chat", id: chat.id)
+            Realtime.shared.setChatDetailEventHandler(chatId: chat.id) { event in
+                handleRealtimeEvent(event)
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: .chrisStickersChanged)) { _ in
             Task { await loadMyStickers() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .chrisUIPrefsChanged)) { _ in
+            chatTypographyRevision &+= 1
         }
         .onChange(of: realtime.connected) { connected in
             if connected {
@@ -3527,12 +2925,11 @@ struct ChatDetailView: View {
                     await load(initial: false)
                     await refreshReceipts()
                 }
-            } else {
-                clearTyping()
             }
         }
 
         .onDisappear {
+            Realtime.shared.clearChatDetailEventHandler(chatId: chat.id)
             if dismissDragActive {
                 dismissDragActive = false
                 ScrollGate.shared.setScrolling(false)
@@ -3550,15 +2947,9 @@ struct ChatDetailView: View {
             initialScrollTask = nil
             pinTask?.cancel()
             pinTask = nil
-            typingClear?.cancel()
-            typingClear = nil
-            typingPeers.removeAll()
-            postSendRefreshTask?.cancel()
-            postSendRefreshTask = nil
             patAnimationTask?.cancel()
             patAnimationTask = nil
             let snapshot = messages
-            app.rememberChatPageMessages(chat.id, snapshot)
             let clearVersion = LocalStore.clearVersion(chat.id)
             Task.detached(priority: .utility) {
                 LocalStore.saveChat(
@@ -3580,20 +2971,25 @@ struct ChatDetailView: View {
         nativeMessageList
     }
 
+    /* Small conversations do not need the history prefetch/pinning kernel. On
+       content that is only slightly taller (or shorter) than the viewport, the
+       bottom offset can clamp repeatedly while content-size observers try to
+       pin it again. A light ScrollView keeps the same message rows without that
+       feedback path. */
     private var nativeMessageList: some View {
         NativeStaticList(
             items: nativeGroupItems,
-            revision: nativeMessageListRevision,
             controller: nativeMessageController,
+            dark: scheme == .dark,
             onScrollViewReady: { scrollView in
                 ChatScrollHandle.shared.scroll = scrollView
             },
             onScrollStateChange: { scrolling in
                 if scrolling {
-                    actionMessage = nil
-                    atBottom = false
-                    wasAtBottom = false
-                    initialOpenSettling = false
+                    if actionMessage != nil { actionMessage = nil }
+                    if atBottom { atBottom = false }
+                    if wasAtBottom { wasAtBottom = false }
+                    if initialOpenSettling { initialOpenSettling = false }
                     if !initialScrollReady {
                         initialScrollTask?.cancel()
                         initialScrollTask = nil
@@ -3601,26 +2997,23 @@ struct ChatDetailView: View {
                         allowSettledBottom = false
                     }
                     ScrollGate.shared.setScrolling(true)
-                    followOwnSendUntil = Date.distantPast
+                    if followOwnSendUntil != .distantPast {
+                        followOwnSendUntil = .distantPast
+                    }
                 } else {
                     if let gap = ChatScrollHandle.shared.gap {
-                        atBottom = gap <= 16
-                        wasAtBottom = gap <= 16
+                        let next = gap <= 16
+                        if atBottom != next { atBottom = next }
+                        if wasAtBottom != next { wasAtBottom = next }
                     }
                     ScrollGate.shared.setScrolling(false)
-                    if Date() < followOwnSendUntil,
-                       messages.last?.senderId == myId {
-                        nativeMessageController.scrollToBottom(animated: false)
-                    }
-                    ChatScrollHandle.shared.endOlderRunwayIntent()
-                    ChatScrollHandle.shared.endNewerRunwayIntent()
+                    frameCaptureTick &+= 1
                 }
             },
-            // UICollectionView owns prefetch timing. The app only reacts to
-            // the system's prefetch callbacks below; scroll offsets do not
-            // start app-managed history requests.
-            onScrollOffset: nil,
+            onApproachingStart: { autoLoadOlder() },
+            onApproachingEnd: { autoLoadNewer() },
             onSizeChange: {
+                let compensated = ChatScrollHandle.shared.compensatePendingPrepend()
                 if initialOpenSettling {
                     return
                 }
@@ -3629,31 +3022,27 @@ struct ChatDetailView: View {
                     // the same layout transaction before pixels are presented.
                     return
                 }
-                guard atBottomNow else { return }
+                guard atBottomNow, !holdScroll else { return }
                 if ChatScrollHandle.shared.moving { return }
-                if Date() < followOwnSendUntil,
-                   messages.last?.senderId == myId {
-                    return
-                }
+                if Date() < followOwnSendUntil { return }
                 ChatScrollDiag.shared.note("内容变高 → 原生消息列表贴底")
-                nativeMessageController.scrollToBottom(animated: false)
+                nativeMessageController.scrollToBottom(
+                    animated: shouldAnimateAutomaticBottomScroll
+                )
             },
             initiallyPinnedToBottom: true,
-            keepsBottomOnItemChange: true,
-            virtualHistoryPosition: nil,
-            layoutRevision: nativeRowLayoutKey,
             signature: nativeGroupSignature,
-            nativeEligible: nativeGroupUIKitEligible,
-            nativeRow: nativeGroupUIKitRow,
-            nativeHeight: nativeGroupUIKitHeight,
-            onPrefetchStart: {
-                DispatchQueue.main.async {
-                    requestOlderPageFromSystemPrefetch()
-                }
-            },
-            onPrefetchEnd: {
-                DispatchQueue.main.async {
-                    requestNewerPageFromSystemPrefetch()
+            prependDetector: { oldItems, nextItems in
+                let oldMessageIDs = Set(oldItems.compactMap { item -> String? in
+                    guard case .message(let message) = item.kind else { return nil }
+                    return message.id
+                })
+                guard let firstKept = nextItems.first(where: {
+                    oldMessageIDs.contains($0.id)
+                }) else { return false }
+                return nextItems.prefix(while: { $0.id != firstKept.id }).contains {
+                    guard case .message(let message) = $0.kind else { return false }
+                    return !oldMessageIDs.contains(message.id)
                 }
             }
         ) { item in
@@ -3668,12 +3057,12 @@ struct ChatDetailView: View {
                 if !loading { settleInitialNativeScroll() }
                 return
             }
-            let followingOwnSend = Date() < followOwnSendUntil
-                && messages.last?.senderId == myId
-            guard atBottomNow || followingOwnSend else { return }
-            if !followingOwnSend {
-                nativeMessageController.scrollToBottom(animated: false)
-            }
+            guard !holdScroll else { return }
+            if Date() < followOwnSendUntil { return }
+            guard atBottomNow || messages.last?.senderId == myId else { return }
+            nativeMessageController.scrollToBottom(
+                animated: shouldAnimateAutomaticBottomScroll
+            )
             scheduleSettledBottom()
             markConversationReadSoon()
         }
@@ -3685,9 +3074,7 @@ struct ChatDetailView: View {
                     initialOpenSettling = true
                     settleInitialNativeScroll()
                 }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                    allowSettledBottom = true
-                }
+                allowSettledBottom = true
             }
         }
         .onChange(of: scrollTick) { _ in
@@ -3701,15 +3088,15 @@ struct ChatDetailView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { notice in
             ChatScrollDiag.shared.note("键盘位置变了")
-            pinThroughKeyboardTransition(notice)
-        }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
-            pinToBottomImmediately()
+            followKeyboardBottom(notice)
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             if atBottomNow { nativeMessageController.scrollToBottom(animated: false) }
         }
         .onAppear {
+            if let target = ChatSearchJump.consume(chatId: chat.id) {
+                handleSearchJump(target)
+            }
             backfillVoiceText()
             wasAtBottom = true
             atBottom = true
@@ -3724,9 +3111,7 @@ struct ChatDetailView: View {
             if ready {
                 initialOpenSettling = true
                 settleInitialNativeScroll()
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                    allowSettledBottom = true
-                }
+                allowSettledBottom = true
             }
         }
     }
@@ -3739,15 +3124,16 @@ struct ChatDetailView: View {
             items.append(NativeGroupItem(id: "native-older", kind: .older))
         }
         for message in messages {
-            if showTime(for: message) {
-                items.append(NativeGroupItem(id: "native-time:\(message.id)",
-                                             kind: .timestamp(message)))
-            }
             items.append(NativeGroupItem(id: nativeMessageItemID(message),
                                          kind: .message(message)))
         }
-        for pending in visiblePendingMessages {
-            items.append(NativeGroupItem(id: "native-outbox:\(pending.id)",
+        let confirmedClientIds = Set(messages.compactMap { message -> String? in
+            let id = message.clientId?
+                .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            return id.isEmpty ? nil : id
+        })
+        for pending in outbox where !confirmedClientIds.contains(pending.id) {
+            items.append(NativeGroupItem(id: nativePendingItemID(pending.id),
                                          kind: .outbox(pending)))
         }
         if !sendingMedia.isEmpty {
@@ -3756,62 +3142,23 @@ struct ChatDetailView: View {
         if sendingFileProgress != nil && !sendingFileName.isEmpty {
             items.append(NativeGroupItem(id: "native-sending-file", kind: .sendingFile))
         }
-        if newerPrefetchWaiting {
-            items.append(NativeGroupItem(id: "native-newer-waiting",
-                                         kind: .newerWaiting))
-        }
         items.append(NativeGroupItem(id: "__bottom", kind: .bottom))
         items.append(NativeGroupItem(id: "native-spacer", kind: .spacer))
         return items
     }
 
-    private var nativeMessageListRevision: Int {
-        var hasher = Hasher()
-        hasher.combine(historyRuntime.revision)
-        hasher.combine(hasOlder)
-        hasher.combine(olderPrefetchWaiting)
-        hasher.combine(newerPrefetchWaiting)
-        hasher.combine(selectMode)
-        hasher.combine(hiddenMessageIds.count)
-        hasher.combine(sendingMedia.count)
-        hasher.combine(Int((sendProgress * 500).rounded()))
-        hasher.combine(sendingFileName)
-        hasher.combine(Int(((sendingFileProgress ?? 0) * 500).rounded()))
-        for pending in visiblePendingMessages {
-            hasher.combine(pending.id)
-            hasher.combine(pending.failed)
-            hasher.combine(pending.content)
-        }
-        return hasher.finalize()
+    private func nativePendingItemID(_ clientId: String) -> String {
+        "native-outgoing:" + clientId
     }
 
-    /// A server-confirmed own message keeps the optimistic row's collection
-    /// identity. Replacing the pending kind in place avoids a remove/insert
-    /// diff, which otherwise flashes once at send acknowledgement.
     private func nativeMessageItemID(_ message: Message) -> String {
-        guard mineFor(message),
-              let clientId = message.clientId?
-                .trimmingCharacters(in: .whitespacesAndNewlines),
-              !clientId.isEmpty else {
-            return message.id
-        }
-        return "native-outbox:\(clientId)"
+        let clientId = message.clientId?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return clientId.isEmpty ? message.id : nativePendingItemID(clientId)
     }
 
-    private var nativeRowLayoutKey: String {
-        [
-            "wa-chat-\(WhatsAppChatLayout.version)",
-            String(format: "%.4f", fontScale),
-            String(format: "%.4f", CareMode.scale),
-            AppFontPrefs.family,
-            "\(chatTheme.version)",
-            String(format: "%.2f", L.msgPad),
-            String(format: "%.2f", L.chatAvatar),
-            String(format: "%.2f", L.chatGapMsg),
-            String(format: "%.2f", L.bubblePadH),
-            String(format: "%.2f", L.bubblePadV),
-            String(format: "%.2f", L.bubbleMaxW)
-        ].joined(separator: "|")
+    private var olderPageLoadingVisible: Bool {
+        loadingOlder
     }
 
     private func nativeGroupSignature(_ item: NativeGroupItem) -> String {
@@ -3819,16 +3166,7 @@ struct ChatDetailView: View {
         case .securityNotice:
             return "security-notice"
         case .older:
-            return "older:\(hasOlder):\(olderPrefetchWaiting)"
-        case .newerWaiting:
-            return "newer-waiting:\(newerPrefetchWaiting)"
-        case .timestamp(let message):
-            return [
-                "timestamp",
-                TimeFmt.bubble(message.createdAt),
-                Lang.code,
-                nativeRowLayoutKey
-            ].joined(separator: "|")
+            return "older:\(hasOlder):\(olderPageLoadingVisible)"
         case .message(let message):
             return [
                 "message",
@@ -3838,13 +3176,11 @@ struct ChatDetailView: View {
                 senderNameFor(message),
                 senderAvatarFor(message),
                 deliveryState(for: message).accessibilityText,
-                isRunStart(message) ? "run-start" : "run-mid",
-                isRunEnd(message) ? "tail" : "no-tail",
-                asrBusy.contains(message.id) ? "asr-busy" : "",
                 backgroundPath,
+                ChatTheme.preset.rawValue,
                 Lang.code,
-                usesPlainDefaultChatChrome ? "plain" : "styled",
-                nativeRowLayoutKey
+                "font:\(AppFontPrefs.family):\(String(format: "%.2f", AppFontPrefs.scale)):\(chatTypographyRevision)",
+                usesPlainDefaultChatChrome ? "plain" : "styled"
             ].joined(separator: "|")
         case .outbox(let pending):
             // `sending` flips from false to true immediately after the bubble
@@ -3857,333 +3193,17 @@ struct ChatDetailView: View {
                 pending.content,
                 pending.failed ? "failed" : "ok",
                 pending.failureReason ?? "",
-                pendingShowsAvatar(pending) ? "avatar" : "no-avatar",
-                pendingShowsTail(pending) ? "tail" : "no-tail"
+                ChatTheme.preset.rawValue,
+                "font:\(AppFontPrefs.family):\(String(format: "%.2f", AppFontPrefs.scale)):\(chatTypographyRevision)"
             ].joined(separator: "|")
         case .sendingVideo:
-            return "sending-video:\(sendProgress):\(sendingPreview != nil)"
+            return "sending-video:\(sendProgress):\(sendingPreviews.count):\(sendingPreview != nil):\(sendingVideoURL?.lastPathComponent ?? "")"
         case .sendingFile:
-            return "sending-file:\(sendingFileName):\(sendingFileBytes):\(sendingFileProgress ?? 0)"
+            return "sending-file:\(sendingFileName):\(sendingFileBytes)"
         case .bottom:
             return "bottom"
         case .spacer:
             return "spacer:\(L.msgPad)"
-        }
-    }
-
-    private func nativeTextModel(_ item: NativeGroupItem) -> NativeChatTextRowModel? {
-        guard case .message(let message) = item.kind,
-              message.kindName == "text",
-              !message.isRecalled,
-              message.quote == nil,
-              message.burn != true,
-              !selectMode,
-              !message.body.hasPrefix("{"),
-              !needsSwiftUIRichText(message.body) else { return nil }
-        let mine = mineFor(message)
-        return NativeChatTextRowModel(
-            messageID: message.id,
-            text: message.body,
-            mine: mine,
-            senderName: (!mine && isGroup && isRunStart(message))
-                ? senderNameFor(message)
-                : "",
-            senderNameColor: UIColor(groupSenderNameColor(message)),
-            avatarPath: senderAvatarFor(message),
-            avatarName: mine
-                ? (app.me?.nickname ?? "")
-                : displayName(message),
-            avatarSize: isGroup
-                ? WhatsAppChatLayout.groupAvatarSide
-                : WhatsAppChatLayout.avatarSide,
-            maxBubbleWidth: WhatsAppChatLayout.maxBubbleWidth,
-            horizontalMargin: L.msgPad,
-            avatarGap: WhatsAppChatLayout.avatarGap,
-            bubblePadH: WhatsAppChatLayout.bubblePadH,
-            bubblePadV: WhatsAppChatLayout.bubblePadV,
-            bottomGap: gapAfter(message),
-            textColor: UIColor(mine ? ChatTheme.mineInk : ChatTheme.ink),
-            bubbleColor: UIColor(mine ? ChatTheme.bubbleMine : ChatTheme.bubbleOther),
-            secondaryColor: UIColor(ChatTheme.secondary),
-            mentionColor: UIColor(mine ? ChatTheme.mentionMeOnMine : ChatTheme.mentionMe),
-            showTail: false,
-            showsAvatar: true,
-            reservesAvatarSpace: true,
-            metaText: TimeFmt.messageClock(message.createdAt),
-            metaColor: UIColor(mine ? ChatTheme.mineSecondaryInk : ChatTheme.secondary),
-            tickCount: mine ? deliveryState(for: message).tickCount : 0,
-            tickColor: UIColor(deliveryState(for: message).color)
-        )
-    }
-
-    private func nativeOutboxTextModel(_ pending: PendingMsg) -> NativeChatTextRowModel? {
-        guard pending.kind == "text",
-              !pending.failed,
-              !pending.content.hasPrefix("{"),
-              !needsSwiftUIRichText(pending.content) else { return nil }
-        return NativeChatTextRowModel(
-            messageID: pending.id,
-            text: pending.content,
-            mine: true,
-            senderName: "",
-            senderNameColor: .clear,
-            avatarPath: app.me?.avatarPath ?? "",
-            avatarName: app.me?.nickname ?? "",
-            avatarSize: isGroup
-                ? WhatsAppChatLayout.groupAvatarSide
-                : WhatsAppChatLayout.avatarSide,
-            maxBubbleWidth: WhatsAppChatLayout.maxBubbleWidth,
-            horizontalMargin: L.msgPad,
-            avatarGap: WhatsAppChatLayout.avatarGap,
-            bubblePadH: WhatsAppChatLayout.bubblePadH,
-            bubblePadV: WhatsAppChatLayout.bubblePadV,
-            bottomGap: 4,
-            textColor: UIColor(ChatTheme.mineInk),
-            bubbleColor: UIColor(ChatTheme.bubbleMine),
-            secondaryColor: UIColor(ChatTheme.mineSecondaryInk),
-            mentionColor: UIColor(ChatTheme.mentionMeOnMine),
-            showTail: false,
-            showsAvatar: true,
-            reservesAvatarSpace: true,
-            metaText: TimeFmt.messageClock(pending.at),
-            metaColor: UIColor(ChatTheme.mineSecondaryInk),
-            tickCount: 1,
-            tickColor: UIColor(MessageDeliveryState.sent.color)
-        )
-    }
-
-    private func pendingShowsTail(_ pending: PendingMsg) -> Bool {
-        let pendingIndex = visiblePendingMessages.firstIndex(where: { $0.id == pending.id }) ?? 0
-        guard pendingIndex == 0, let last = messages.last else {
-            return pendingIndex == 0
-        }
-        if last.senderId != myId { return true }
-        guard let date = TimeFmt.date(last.createdAt) else { return true }
-        return pending.at.timeIntervalSince(date) >= 300
-    }
-
-    private func pendingShowsAvatar(_ pending: PendingMsg) -> Bool {
-        guard let index = visiblePendingMessages.firstIndex(where: { $0.id == pending.id }) else {
-            return true
-        }
-        return index == 0
-    }
-
-    private func nativeChatMediaModel(_ item: NativeGroupItem) -> NativeChatMediaRowModel? {
-        guard case .message(let message) = item.kind,
-              !message.isRecalled,
-              message.burn != true,
-              !selectMode else { return nil }
-        let media: NativeChatMediaKind
-        switch message.kindName {
-        case "image":
-            let path = message.imagePath
-            media = .image(
-                path: path,
-                pixel: message.imagePixelSize
-                    ?? ImageSizeCache.get(path)
-                    ?? CGSize(width: 4, height: 3)
-            )
-        case "images":
-            let object = ((try? JSONSerialization.jsonObject(
-                with: Data(message.body.utf8)
-            )) as? [String: Any]) ?? [:]
-            let paths = (object["paths"] as? [String]) ?? []
-            guard !paths.isEmpty else { return nil }
-            media = .images(paths: paths)
-        case "video":
-            let object = ((try? JSONSerialization.jsonObject(
-                with: Data(message.body.utf8)
-            )) as? [String: Any]) ?? [:]
-            let cover = (object["cover"] as? String) ?? ""
-            let seconds = (object["seconds"] as? NSNumber)?.intValue ?? 0
-            let width = (object["w"] as? NSNumber)?.intValue ?? 0
-            let height = (object["h"] as? NSNumber)?.intValue ?? 0
-            media = .video(cover: cover, seconds: seconds, w: width, h: height)
-        case "file":
-            let object = ((try? JSONSerialization.jsonObject(
-                with: Data(message.body.utf8)
-            )) as? [String: Any]) ?? [:]
-            let name = (object["name"] as? String) ?? Tr("文件")
-            let path = (object["url"] as? String) ?? ""
-            let bytes = (object["bytes"] as? NSNumber)?.intValue ?? 0
-            let ext = (name as NSString).pathExtension
-            let type = UTType(filenameExtension: ext)?.localizedDescription
-                ?? (ext.isEmpty ? Tr("文件") : ext.uppercased())
-            media = .file(name: name, path: path, bytes: bytes, type: type)
-        default:
-            return nil
-        }
-        let mine = mineFor(message)
-        let hidesBubbleMetadata = [
-            "image", "images", "video", "livephoto", "transfer"
-        ].contains(message.kindName)
-        return NativeChatMediaRowModel(
-            messageID: message.id,
-            kind: media,
-            mine: mine,
-            senderName: (!hidesBubbleMetadata && !mine && isGroup && isRunStart(message))
-                ? senderNameFor(message)
-                : "",
-            senderNameColor: UIColor(groupSenderNameColor(message)),
-            avatarPath: senderAvatarFor(message),
-            avatarName: mine
-                ? (app.me?.nickname ?? "")
-                : displayName(message),
-            avatarSize: isGroup
-                ? WhatsAppChatLayout.groupAvatarSide
-                : WhatsAppChatLayout.avatarSide,
-            maxBubbleWidth: WhatsAppChatLayout.maxBubbleWidth,
-            horizontalMargin: L.msgPad,
-            avatarGap: WhatsAppChatLayout.avatarGap,
-            bottomGap: gapAfter(message),
-            primaryColor: UIColor(mine ? ChatTheme.mineInk : ChatTheme.ink),
-            secondaryColor: UIColor(mine ? ChatTheme.mineSecondaryInk : ChatTheme.secondary),
-            bubbleColor: UIColor(mine ? ChatTheme.bubbleMine : ChatTheme.bubbleOther),
-            showTail: false,
-            showsAvatar: true,
-            reservesAvatarSpace: true,
-            metaText: hidesBubbleMetadata ? "" : TimeFmt.messageClock(message.createdAt),
-            metaColor: UIColor(mine ? ChatTheme.mineSecondaryInk : ChatTheme.secondary),
-            tickCount: hidesBubbleMetadata
-                ? 0
-                : (mine ? deliveryState(for: message).tickCount : 0),
-            tickColor: UIColor(deliveryState(for: message).color)
-        )
-    }
-
-    private func nativeGroupUIKitEligible(_ item: NativeGroupItem) -> Bool {
-        switch item.kind {
-        case .timestamp:
-            return true
-        case .message(let message):
-            if ["image", "images", "video", "file"].contains(message.kindName) {
-                return !message.isRecalled
-                    && message.burn != true
-                    && !selectMode
-            }
-            return message.kindName == "text"
-                && !message.isRecalled
-                && message.quote == nil
-                && message.burn != true
-                && !selectMode
-                && !message.body.hasPrefix("{")
-                && !needsSwiftUIRichText(message.body)
-        case .outbox(let pending):
-            return nativeOutboxTextModel(pending) != nil
-        default:
-            return false
-        }
-    }
-
-    private func needsSwiftUIRichText(_ raw: String) -> Bool {
-        if raw.contains("@") { return true }
-        let lower = raw.lowercased()
-        return lower.contains("http://")
-            || lower.contains("https://")
-            || lower.contains("www.")
-    }
-
-    private func nativeGroupUIKitRow(_ item: NativeGroupItem, reuse: UIView?) -> UIView? {
-        switch item.kind {
-        case .timestamp(let message):
-            let view = (reuse as? NativeChatTimeRowView) ?? NativeChatTimeRowView()
-            view.configure(
-                text: TimeFmt.bubble(message.createdAt),
-                plain: ChatTheme.preset == .wechat
-            )
-            return view
-        case .message(let message):
-            if let model = nativeChatMediaModel(item) {
-                let view = (reuse as? NativeChatMediaRowView) ?? NativeChatMediaRowView()
-                view.configure(model)
-                let path: String
-                switch model.kind {
-                case .image(let imagePath, _): path = imagePath
-                case .images(let paths): path = paths.first ?? ""
-                case .video(let cover, _, _, _): path = cover
-                case .file(_, let filePath, _, _): path = filePath
-                }
-                view.setActions(
-                    onTap: {
-                        switch model.kind {
-                        case .image(let imagePath, _):
-                            openImage(imagePath)
-                        case .images(_):
-                            if !path.isEmpty { openImage(path) }
-                        case .video:
-                            let raw = Self.firstJSONString(message.body, key: "url") ?? ""
-                            let url = raw.hasPrefix("file://")
-                                ? URL(string: raw)
-                                : (FileManager.default.fileExists(atPath: raw)
-                                   ? URL(fileURLWithPath: raw)
-                                   : API.shared.assetURL(raw))
-                            if let url {
-                                videoToPlay = url
-                                videoPayload = message.body
-                            }
-                        case .file:
-                            openFile(message.body)
-                        }
-                    },
-                    onLongPress: { [weak view] in
-                        guard let view else { return }
-                        openActions(message, bubbleFrame: view.bubbleWindowFrame())
-                    },
-                    onAvatar: {
-                        openAvatar(message.senderId ?? "")
-                    }
-                )
-                return view
-            }
-            guard let model = nativeTextModel(item) else { return nil }
-            let view = (reuse as? NativeChatTextRowView) ?? NativeChatTextRowView()
-            view.configure(model)
-            view.setActions(
-                onTap: {
-                    guard CareMode.on, CareMode.speakText else { return }
-                    let text = readableText(message)
-                    if !text.isEmpty { Speaker.shared.speak(text) }
-                },
-                onLongPress: { [weak view] in
-                    guard let view else { return }
-                    openActions(message, bubbleFrame: view.bubbleWindowFrame())
-                },
-                onAvatarTap: { openAvatar(message.senderId ?? "") }
-            )
-            return view
-        case .outbox(let pending):
-            guard let model = nativeOutboxTextModel(pending) else { return nil }
-            let view = (reuse as? NativeChatTextRowView) ?? NativeChatTextRowView()
-            view.configure(model)
-            view.setActions(
-                onTap: {},
-                onLongPress: {},
-                onAvatarTap: { openAvatar(myId) }
-            )
-            return view
-        default:
-            return nil
-        }
-    }
-
-    private func nativeGroupUIKitHeight(_ item: NativeGroupItem, width: CGFloat) -> CGFloat? {
-        switch item.kind {
-        case .timestamp:
-            return NativeChatTimeRowView.height(
-                plain: ChatTheme.preset == .wechat
-            )
-        case .message:
-            if let media = nativeChatMediaModel(item) {
-                return NativeChatMediaRowView.height(for: media, width: width)
-            }
-            guard let model = nativeTextModel(item) else { return nil }
-            return NativeChatTextRowView.height(for: model, width: width)
-        case .outbox(let pending):
-            guard let model = nativeOutboxTextModel(pending) else { return nil }
-            return NativeChatTextRowView.height(for: model, width: width)
-        default:
-            return nil
         }
     }
 
@@ -4195,29 +3215,14 @@ struct ChatDetailView: View {
 
         case .older:
             PrefetchWaitingIndicator(
-                waiting: olderPrefetchWaiting,
+                waiting: olderPageLoadingVisible,
                 label: Tr("正在加载更早消息…")
             )
-
-        case .newerWaiting:
-            PrefetchWaitingIndicator(
-                waiting: newerPrefetchWaiting,
-                label: Tr("正在加载新消息…")
-            )
-
-        case .timestamp(let message):
-            timeLine(message)
-                .padding(.horizontal, L.msgPad)
+                .frame(height: 44)
 
         case .message(let message):
-            messageBlock(message, includesTime: false)
+            messageBlock(message)
                 .padding(.horizontal, L.msgPad)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(messageAccessibilityLabel(message))
-                .accessibilityAddTraits(.isButton)
-                .accessibilityAction(named: Tr("操作")) {
-                    openActions(message)
-                }
                 .onAppear {
                     if message.id == messages.last?.id { atBottom = true }
                 }
@@ -4229,7 +3234,13 @@ struct ChatDetailView: View {
         case .sendingVideo:
             HStack(spacing: 8) {
                 Spacer(minLength: 0)
-                SendingVideoBubble(cover: sendingPreview, progress: sendProgress)
+                SendingVideoBubble(cover: sendingPreview,
+                                   previews: sendingPreviews,
+                                   progress: sendProgress,
+                                   localURL: sendingVideoURL) { url in
+                    videoToPlay = url
+                    videoPayload = ""
+                }
             }
             .padding(.horizontal, L.msgPad)
             .padding(.bottom, 12)
@@ -4237,9 +3248,11 @@ struct ChatDetailView: View {
         case .sendingFile:
             HStack(spacing: 8) {
                 Spacer(minLength: 0)
-                SendingFileBubble(name: sendingFileName,
-                                  bytes: sendingFileBytes,
-                                  progress: sendingFileProgress ?? 0)
+                SendingFileBubble(transfer: sendingFileTransfer) {
+                    guard let url = sendingFileRetryURL else { return }
+                    let clientId = sendingFileClientId
+                    Task { await uploadAndSendFile(url, clientId: clientId) }
+                }
             }
             .padding(.horizontal, L.msgPad)
             .padding(.bottom, 12)
@@ -4253,68 +3266,45 @@ struct ChatDetailView: View {
     }
 
     private var securityNotice: some View {
-        // WhatsApp 的加密提示统一使用次级灰绿，而不是更暗的系统灰。
-        let noticeInk = Color.dyn(0x667781, 0xAEBAC1)
-        return HStack(alignment: .top, spacing: 9) {
+        HStack(alignment: .top, spacing: 9) {
             Image(systemName: "lock.shield.fill")
-                .font(.system(size: 11.5, weight: .semibold))
-                .foregroundStyle(noticeInk)
-                .frame(width: 22, height: 22)
-                .background(noticeInk.opacity(scheme == .dark ? 0.12 : 0.08),
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(C.green)
+                .frame(width: 24, height: 24)
+                .background(C.green.opacity(scheme == .dark ? 0.16 : 0.11),
                             in: Circle())
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(Tr("消息已加密保护"))
-                    .font(pf(11.5, .semibold))
-                    .foregroundStyle(noticeInk)
+                    .font(pf(12.5, .semibold))
+                    .foregroundStyle(Color.primary)
                 Text(Tr("消息通过加密连接传输，媒体文件加密存储于星言自有服务器。"))
-                    .font(pf(11, .regular))
-                    .foregroundStyle(noticeInk)
+                    .font(pf(11.5, .regular))
+                    .foregroundStyle(Color.primary.opacity(0.72))
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
         }
-        .frame(maxWidth: 390, alignment: .leading)
+        .frame(maxWidth: 520, alignment: .leading)
         .padding(.horizontal, 12)
         .padding(.vertical, 9)
         .background(
             ZStack {
-                RoundedRectangle(cornerRadius: 11, style: .continuous)
-                    .fill(Color.dyn(0xF7F6ED, 0x18231D))
-                RoundedRectangle(cornerRadius: 11, style: .continuous)
-                    .fill(noticeInk.opacity(scheme == .dark ? 0.055 : 0.035))
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(C.floatingSurface)
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(Color(uiColor: .secondarySystemBackground)
+                        .opacity(scheme == .dark ? 0.48 : 0.76))
             }
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 11, style: .continuous)
-                .stroke(Color.dyn(0xE2E1D8, 0x2C3A32).opacity(0.82),
-                        lineWidth: 0.55)
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .stroke(Color.primary.opacity(0.09), lineWidth: 0.6)
         )
         .frame(maxWidth: .infinity)
         .padding(.horizontal, 18)
         .padding(.vertical, 9)
         .accessibilityElement(children: .combine)
-    }
-
-    /// Kept temporarily for reference while direct chats transition independently.
-    private func settleInitialScroll(_ proxy: ScrollViewProxy) {
-        guard !initialScrollReady else { return }
-        initialScrollTask?.cancel()
-        ChatScrollHandle.shared.allowAutomaticPinning()
-        initialScrollTask = Task { @MainActor in
-            initialOpenSettling = true
-            atBottom = true
-            wasAtBottom = true
-            await Task.yield()
-            if Task.isCancelled { return }
-            proxy.scrollTo("__bottom", anchor: .bottom)
-            await Task.yield()
-            if Task.isCancelled { return }
-            initialScrollReady = true
-            await Task.yield()
-            if Task.isCancelled { return }
-            initialOpenSettling = false
-        }
     }
 
     private func settleInitialNativeScroll() {
@@ -4326,9 +3316,7 @@ struct ChatDetailView: View {
             wasAtBottom = true
             await Task.yield()
             if Task.isCancelled { return }
-            nativeMessageController.scrollToBottom(animated: false)
-            try? await Task.sleep(nanoseconds: 100_000_000)
-            if Task.isCancelled { return }
+            initialOpenQuietUntil = Date().addingTimeInterval(0.55)
             initialScrollReady = true
             initialOpenSettling = false
             allowSettledBottom = true
@@ -4336,123 +3324,165 @@ struct ChatDetailView: View {
     }
 
     private func autoLoadOlder() {
-        guard hasOlder, !loadingOlder, !loading else { return }
-        guard Date().timeIntervalSince(lastOlderLoad) > 0.08 else { return }
+        guard hasOlder, !loadingOlder, !loadingAllGroupHistory, !loading,
+              oldestHistorySeq > 0 else {
+            nativeMessageController.finishOlderPageRequest()
+            return
+        }
+        guard Date().timeIntervalSince(lastOlderLoad) > 0.08 else {
+            nativeMessageController.finishOlderPageRequest()
+            return
+        }
         lastOlderLoad = Date()
         Task { await loadOlder() }
     }
 
-    private func scheduleOlderRunwayRetry() {
-        guard hasOlder else { return }
-        lastOlderLoad = Date().addingTimeInterval(0.8)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { [self] in
-            requestOlderPageFromSystemPrefetch()
-        }
-    }
-
-    /// UICollectionViewDataSourcePrefetching decides when this edge is close.
-    /// Do not infer a second runway from pixels or timers here.
-    private func requestOlderPageFromSystemPrefetch() {
-        guard initialScrollReady,
-              hasOlder,
-              !loadingOlder,
-              let scroll = ChatScrollHandle.shared.scroll else { return }
-        guard scroll.isDragging || scroll.isTracking || scroll.isDecelerating else {
+    private func autoLoadNewer() {
+        guard hasNewer, !loadingNewer, !loading, newestHistorySeq > 0 else {
+            nativeMessageController.finishNewerPageRequest()
             return
         }
-        ChatScrollHandle.shared.markOlderRunwayIntent()
-        lastOlderLoad = .distantPast
-        autoLoadOlder()
-    }
-
-    private var newestAvailableSeq: Int {
-        if MessageStressFixture.isStressChat(chat.id) {
-            return MessageStressFixture.count
-        }
-        return max(newestKnownSeq, historyRuntime.newestLoadedSeq)
-    }
-
-    private var hasNewerMessages: Bool {
-        historyRuntime.newestLoadedSeq < newestAvailableSeq
-    }
-
-    private func requestNewerPageFromSystemPrefetch() {
-        guard initialScrollReady,
-              hasNewerMessages,
-              !loadingNewer,
-              let scroll = ChatScrollHandle.shared.scroll else { return }
-        guard scroll.isDragging || scroll.isTracking || scroll.isDecelerating else {
-            return
-        }
-        ChatScrollHandle.shared.markNewerRunwayIntent()
-        lastNewerLoad = Date()
         Task { await loadNewer() }
     }
 
-    private func scheduleNewerRunwayRetry() {
-        guard hasNewerMessages else { return }
-        lastNewerLoad = Date().addingTimeInterval(0.8)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { [self] in
-            requestNewerPageFromSystemPrefetch()
+    private func handleSearchJump(_ target: ChatSearchJump.Target) {
+        showSearch = false
+        Task { @MainActor in
+            await Task.yield()
+            guard !Task.isCancelled else { return }
+            jumpToMessage(target.messageId, seq: target.seq)
         }
     }
 
-    private func loadNewer() async {
-        guard !loadingNewer, hasNewerMessages else { return }
-        let cursor = historyRuntime.newestLoadedSeq
-        guard cursor > 0 else { return }
-        loadingNewer = true
-        newerPrefetchWaiting = newerPrefetch.isEmpty
-        defer {
-            loadingNewer = false
-            newerPrefetchWaiting = false
+    private func handleRealtimeEvent(_ ev: PushEvent) {
+        if ev.tick > 0 {
+            guard ev.tick > lastRealtimeEventTick else { return }
+            lastRealtimeEventTick = ev.tick
         }
-        do {
-            var incoming = takeNewerPrefetch()
-                .filter { ($0.seq ?? 0) > cursor }
-            var more = newerPrefetchHasMore
-            if incoming.isEmpty {
-                let page = try await API.shared.messagesSince(
-                    chatId: chat.id,
-                    since: cursor,
-                    limit: historyPageSize
-                )
-                incoming = page.messages.filter { ($0.seq ?? 0) > cursor }
-                more = page.hasMore
-                newestKnownSeq = max(
-                    newestKnownSeq,
-                    page.messages.compactMap(\.seq).max() ?? 0
-                )
+
+        if !isGroup, let user = ev.user, user.id == peerId {
+            peerBanned = user.banned == true
+            peerBanReason = user.banReason?
+                .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        }
+
+        if ev.type == "typing", ev.chatId == chat.id {
+            markPeerTyping(userId: ev.userId, nickname: ev.nickname)
+        }
+
+        if ev.type == "message", ev.chatId == chat.id {
+            clearTyping(ev.userId.isEmpty ? nil : ev.userId)
+        }
+
+        if ev.type == "pat", ev.chatId == chat.id {
+            UIImpactFeedbackGenerator(
+                style: ev.patTo == myId ? .medium : .light
+            ).impactOccurred()
+        }
+
+        if ev.type == "burn", ev.chatId == chat.id, !ev.burnIds.isEmpty {
+            burnAway(ev.burnIds)
+        }
+
+        if ev.type == "recall", ev.chatId == chat.id, !ev.messageId.isEmpty {
+            markMessageRecalledLocally(ev.messageId)
+            pushTask?.cancel()
+            pushTask = Task {
+                try? await Task.sleep(nanoseconds: 180_000_000)
+                if !Task.isCancelled { await load(initial: true) }
             }
-            guard historyRuntime.newestLoadedSeq == cursor else { return }
-            guard !incoming.isEmpty else {
-                if more { scheduleNewerRunwayRetry() }
-                return
+        }
+
+        if ev.type == "sync", ev.action == "read", ev.chatId == chat.id {
+            unreadHere = 0
+        }
+
+        if (ev.type == "receipt" || ev.type == "read"),
+           ev.chatId == chat.id,
+           !ev.userId.isEmpty,
+           ev.userId != myId {
+            var row = receiptCursors[ev.userId]
+                ?? ChatReceiptCursor(userId: ev.userId, deliveredSeq: 0, readSeq: 0)
+            row.deliveredSeq = max(row.deliveredSeq, max(ev.deliveredSeq, ev.seq))
+            row.readSeq = max(row.readSeq, ev.readSeq)
+            receiptCursors[ev.userId] = row
+            receiptDeliveredSeq = max(receiptDeliveredSeq, row.deliveredSeq)
+            receiptReadSeq = max(receiptReadSeq, row.readSeq)
+        }
+
+        if ev.type == "message", ev.chatId == chat.id, let message = ev.message {
+            upsertVisibleMessage(message)
+            if message.kindName == "pat" {
+                animateStarWhisper(message.id)
             }
-            let merged = mergeVisibleMessages(messages, incoming)
-            installHistoryWindow(merged, evictingNewestIntoOlder: false)
-            hasOlder = (messages.first?.seq ?? 0) > 1
-            let nextCursor = max(cursor, historyRuntime.newestLoadedSeq)
-            newestKnownSeq = max(newestKnownSeq, nextCursor)
-        } catch {
-            lastNewerLoad = Date().addingTimeInterval(1.2)
-            scheduleNewerRunwayRetry()
+            if let seq = message.seq {
+                Realtime.shared.ackDelivery(chatId: chat.id, seq: seq)
+            }
+            let incomingMessage = message.senderId != myId
+                && message.kindName != "system"
+            if incomingMessage && !atBottomNow {
+                unreadHere += 1
+            } else if incomingMessage {
+                markConversationReadSoon()
+            }
+        } else if (ev.type == "message" || ev.type == "chat"),
+                  ev.chatId == chat.id {
+            pushTask?.cancel()
+            pushTask = Task {
+                try? await Task.sleep(nanoseconds: 250_000_000)
+                if Task.isCancelled { return }
+                await load(initial: false)
+            }
         }
     }
 
-    private func takeNewerPrefetch() -> [Message] {
-        let rows = newerPrefetch
-        guard !rows.isEmpty else { return [] }
-        let consumeLimit = ChatScrollHandle.shared.moving
-            ? historyScrollChunkSize
-            : historyPageSize
-        let count = min(consumeLimit, rows.count)
-        newerPrefetch = Array(rows.dropFirst(count))
-        return Array(rows.prefix(count))
+    private func markPeerTyping(userId: String, nickname: String) {
+        let id = userId.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !id.isEmpty, id != myId else { return }
+        let fallback = app.contact(for: id)?.name ?? ""
+        let name = nickname.trimmingCharacters(in: .whitespacesAndNewlines)
+        typingPeers[id] = TypingPeer(
+            userId: id,
+            nickname: name.isEmpty ? fallback : name,
+            updatedAt: Date()
+        )
+        scheduleTypingExpiry()
     }
 
-    private func pinToBottomSoon(force: Bool = false,
-                                 animated: Bool = true) {
+    private func clearTyping(_ userId: String? = nil) {
+        if let userId, !userId.isEmpty {
+            typingPeers.removeValue(forKey: userId)
+        } else {
+            typingPeers.removeAll()
+        }
+        if typingPeers.isEmpty {
+            typingClear?.cancel()
+            typingClear = nil
+        }
+    }
+
+    private func scheduleTypingExpiry() {
+        guard typingClear == nil else { return }
+        typingClear = Task { @MainActor in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                if Task.isCancelled { return }
+                let cutoff = Date().addingTimeInterval(-5)
+                let expired = typingPeers.filter {
+                    $0.value.updatedAt < cutoff
+                }.keys
+                for id in expired {
+                    typingPeers.removeValue(forKey: id)
+                }
+                if typingPeers.isEmpty {
+                    typingClear = nil
+                    return
+                }
+            }
+        }
+    }
+
+    private func pinToBottomSoon(force: Bool = false) {
 
         var stick = force || atBottomNow
 
@@ -4462,31 +3492,24 @@ struct ChatDetailView: View {
         if force { ChatScrollHandle.shared.allowAutomaticPinning() }
         pinTask?.cancel()
         pinTask = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: force ? 24_000_000 : 280_000_000)
+            await Task.yield()
             if Task.isCancelled { return }
-            guard !ChatScrollHandle.shared.moving else { return }
-            guard force || atBottomNow else { return }
+            guard force || (atBottomNow &&
+                            !holdScroll &&
+                            !ChatScrollHandle.shared.moving) else { return }
             atBottom = true
             wasAtBottom = true
             if force {
                 ChatScrollHandle.shared.allowAutomaticPinning()
-                nativeMessageController.scrollToBottom(animated: animated)
+                nativeMessageController.scrollToBottom(animated: false)
                 return
             }
             pinTick += 1
         }
     }
 
-    private func pinAfterFocusChange(_ focused: Bool) {
-        if focused {
-            pinToBottomImmediately()
-        } else {
-            pinToBottomSoon()
-        }
-    }
-
-    private func pinToBottomImmediately() {
-        guard atBottomNow else { return }
+    private func pinToBottomImmediately(force: Bool = false) {
+        guard force || atBottomNow else { return }
         pinTask?.cancel()
         ChatScrollHandle.shared.allowAutomaticPinning()
         atBottom = true
@@ -4495,44 +3518,29 @@ struct ChatDetailView: View {
         pinTick += 1
     }
 
-    private func pinToBottomImmediately(_ proxy: ScrollViewProxy) {
+    private func followKeyboardBottom(_ notice: Notification) {
         guard atBottomNow else { return }
-        ChatScrollHandle.shared.allowAutomaticPinning()
-        scrollToEnd(proxy, animated: false)
-    }
-
-    private func pinThroughKeyboardTransition(_ proxy: ScrollViewProxy,
-                                              notice: Notification) {
-        guard atBottomNow else { return }
-        let value = notice.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey]
+        let duration = notice.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey]
             as? Double ?? 0.25
-        pinToBottomImmediately(proxy)
-        DispatchQueue.main.async {
-            pinToBottomImmediately(proxy)
+        pinTask?.cancel()
+        pinTask = Task { @MainActor in
+            // Let SwiftUI finish the safe-area transaction, then move the
+            // native collection on the same curve as the keyboard. This avoids
+            // a late snap and avoids repinning several times during one lift.
+            await Task.yield()
+            if Task.isCancelled { return }
+            guard atBottomNow, !holdScroll else { return }
+            ChatScrollHandle.shared.allowAutomaticPinning()
+            atBottom = true
+            wasAtBottom = true
+            UIView.animate(
+                withDuration: duration,
+                delay: 0,
+                options: [.beginFromCurrentState, .allowUserInteraction, .curveEaseOut]
+            ) {
+                nativeMessageController.scrollToBottom(animated: false)
+            }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + value + 0.02) {
-            pinToBottomImmediately(proxy)
-        }
-    }
-
-    private func pinThroughKeyboardTransition(_ notice: Notification) {
-        guard atBottomNow else { return }
-        let value = notice.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey]
-            as? Double ?? 0.25
-        pinToBottomImmediately()
-        DispatchQueue.main.async {
-            self.pinToBottomImmediately()
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + value + 0.02) {
-            self.pinToBottomImmediately()
-        }
-    }
-
-    private func scrollToEnd(_ proxy: ScrollViewProxy, animated: Bool) {
-
-        ChatScrollDiag.shared.note("scrollToEnd anim=\(animated ? 1 : 0)")
-        if ChatScrollHandle.shared.pinToBottom(animated: animated) { return }
-        nativeMessageController.scrollToBottom(animated: animated)
     }
 
     private func repinIfAtBottom() {
@@ -4544,6 +3552,7 @@ struct ChatDetailView: View {
     }
 
     private func markConversationReadSoon() {
+        guard atBottomNow else { return }
         let now = Date()
         guard now.timeIntervalSince(lastReadSyncAt) > 1.5 else { return }
         lastReadSyncAt = now
@@ -4555,115 +3564,189 @@ struct ChatDetailView: View {
         }
     }
 
-    private func scheduleSettledBottom(delayMs: UInt64 = 120) {
+    private func scheduleSettledBottom() {
         guard allowSettledBottom else { return }
-        guard atBottomNow, !ChatScrollHandle.shared.moving else { return }
-        let followOwnSend = Date() < followOwnSendUntil
+        guard atBottomNow, !holdScroll, !ChatScrollHandle.shared.moving else { return }
+        guard Date() >= followOwnSendUntil else { return }
         settleTask?.cancel()
         settleTask = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: delayMs * 1_000_000)
+            await Task.yield()
             if Task.isCancelled { return }
-            guard atBottomNow, !ChatScrollHandle.shared.moving else { return }
-            if !followOwnSend, let gap = ChatScrollHandle.shared.gap, gap > 24 { return }
+            guard atBottomNow, !holdScroll, !ChatScrollHandle.shared.moving else { return }
+            if let gap = ChatScrollHandle.shared.gap, gap > 24 { return }
             pinTick += 1
         }
     }
 
+    private var shouldAnimateAutomaticBottomScroll: Bool {
+        Date() >= max(followOwnSendUntil, initialOpenQuietUntil)
+    }
+
     private var atBottomNow: Bool { wasAtBottom || atBottom }
 
+    private func pendingIsRunStart(_ p: PendingMsg) -> Bool {
+        if let index = outbox.firstIndex(where: { $0.id == p.id }), index > 0 {
+            return false
+        }
+        guard let last = messages.last else { return true }
+        if last.senderId != myId { return true }
+        return TimeFmt.minutesBetween(
+            last.createdAt,
+            TimeFmt.isoFrac.string(from: p.at)
+        ) >= 5
+    }
+
+    private func pendingGapAfter(_ p: PendingMsg) -> CGFloat {
+        guard let index = outbox.firstIndex(where: { $0.id == p.id }) else { return 4 }
+        return index + 1 < outbox.count ? ChatFeedMetrics.runGap : 4
+    }
+
+    private func pendingTextLineSpacing(_ raw: String) -> CGFloat {
+        let lineCount = raw.reduce(1) { count, character in
+            count + (character == "\n" ? 1 : 0)
+        }
+        let preferred: CGFloat = raw.count >= 120 || lineCount >= 5 ? 3.2 : 2.4
+        let configured = max(2.2, min(3.2, L.msgLineSpacing))
+        return min(preferred, configured)
+    }
+
+    private func pendingDisplayText(_ raw: String) -> String {
+        ClassicEmojiSet.expand(raw)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     private func pendingBubble(_ p: PendingMsg) -> some View {
-        let showsTail = pendingShowsTail(p)
-        let showsAvatar = pendingShowsAvatar(p)
+        let isRunStart = pendingIsRunStart(p)
+        let showsAvatar = true
+        let pendingText = p.kind == "text"
+            ? pendingDisplayText(p.preview)
+            : p.preview
         return HStack(alignment: .top, spacing: 0) {
             Spacer(minLength: 0)
-            VStack(alignment: .trailing, spacing: 2) {
+
+            VStack(alignment: .trailing,
+                   spacing: ChatFeedMetrics.metadataGap) {
                 HStack(alignment: .center, spacing: 7) {
-                if p.failed {
-                    Button {
-                        Task { await flushOutbox() }
-                    } label: {
-                        Image(systemName: "exclamationmark.circle.fill")
-                            .font(.system(size: 18))
-                            .foregroundColor(C.red)
-                    }
-                    .buttonStyle(.plain)
-                }
-                Text(p.preview)
-                    .font(pfStyled(L.chatFontSize))
-                    .foregroundColor(ChatTheme.mineInk)
-                    .lineLimit(6)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, WhatsAppChatLayout.bubblePadH)
-                    .padding(.top, WhatsAppChatLayout.bubblePadV)
-                    .padding(
-                        .bottom,
-                        WhatsAppChatLayout.bubblePadV
-                            + WhatsAppChatLayout.metadataHeight
-                            + WhatsAppChatLayout.metadataGap
-                    )
-                    .frame(
-                        minWidth: WhatsAppChatLayout.metadataWidth(
-                            time: TimeFmt.messageClock(p.at),
-                            tickCount: 1
-                        ) + WhatsAppChatLayout.bubblePadH * 2,
-                        alignment: .leading
-                    )
-                    .background(BubbleFill(mine: true, tail: false))
-                    .overlay(alignment: .bottomTrailing) {
-                        HStack(spacing: 3) {
-                            Text(TimeFmt.messageClock(p.at))
-                                .font(pf(10.5))
-                                .monospacedDigit()
-                            WhatsAppMessageTicks(
-                                count: MessageDeliveryState.sent.tickCount,
-                                color: MessageDeliveryState.sent.color
-                            )
+                    Spacer(minLength: 0)
+                    if p.failed {
+                        Button {
+                            Task { await flushOutbox() }
+                        } label: {
+                            Image(systemName: "exclamationmark.circle.fill")
+                                .font(.system(size: 18))
+                                .foregroundColor(C.red)
                         }
-                        .foregroundColor(ChatTheme.mineSecondaryInk)
-                        .padding(.trailing, WhatsAppChatLayout.bubblePadH)
-                        .padding(.bottom, WhatsAppChatLayout.bubblePadV)
+                        .buttonStyle(.plain)
                     }
-                    .opacity(p.failed ? 0.9 : 1)
+                    if p.kind == "audio" {
+                        pendingAudioBubble(p, tail: isRunStart)
+                    } else if let media = PendingMediaPayload(json: p.content) {
+                        pendingMediaBubble(p, media: media)
+                    } else {
+                        Text(pendingText)
+                            .font(pf(L.chatFontSize))
+                            .foregroundColor(Color.white.opacity(0.98))
+                            .lineLimit(6)
+                            .lineSpacing(pendingTextLineSpacing(pendingText))
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.horizontal,
+                                     ChatFeedMetrics.textHorizontalPadding)
+                            .padding(.vertical,
+                                     ChatFeedMetrics.textVerticalPadding)
+                            .background(BubbleFill(mine: true,
+                                                   tail: isRunStart,
+                                                   glass: false))
+                            .opacity(p.failed ? 0.9 : 1)
+                    }
                 }
+
                 if p.failed, let reason = p.failureReason, !reason.isEmpty {
                     deliveryFailureCard(DeliveryFailureCopy.make(reason: reason))
                 }
             }
-            .frame(maxWidth: WhatsAppChatLayout.maxBubbleWidth,
+            .frame(maxWidth: ChatFeedMetrics.maxBubbleWidth,
                    alignment: .trailing)
-            Spacer().frame(width: WhatsAppChatLayout.avatarGap)
+
+            Spacer().frame(width: ChatFeedMetrics.avatarGap)
             if showsAvatar {
-                Avatar(
-                    path: app.me?.avatarPath ?? "",
-                    size: isGroup
-                        ? WhatsAppChatLayout.groupAvatarSide
-                        : WhatsAppChatLayout.avatarSide,
-                    radius: (isGroup
-                        ? WhatsAppChatLayout.groupAvatarSide
-                        : WhatsAppChatLayout.avatarSide) / 2,
-                    circle: true,
-                    level: GrowthStore.shared.shownLevel
-                )
+                Avatar(path: myAvatarPath,
+                       size: ChatFeedMetrics.avatarSize,
+                       radius: ChatFeedMetrics.avatarSize / 2)
             } else {
                 Color.clear.frame(
-                    width: isGroup
-                        ? WhatsAppChatLayout.groupAvatarSide
-                        : WhatsAppChatLayout.avatarSide,
-                    height: isGroup
-                        ? WhatsAppChatLayout.groupAvatarSide
-                        : WhatsAppChatLayout.avatarSide
+                    width: ChatFeedMetrics.avatarSize,
+                    height: ChatFeedMetrics.avatarSize
                 )
             }
         }
-        .padding(.vertical, 4)
+        .padding(.bottom, pendingGapAfter(p))
         .id(p.id)
-        .transition(
-            .asymmetric(
-                insertion: .scale(scale: 0.94, anchor: .bottomTrailing)
-                    .combined(with: .opacity),
-                removal: .opacity
-            )
+    }
+
+    private func pendingMediaBubble(_ pending: PendingMsg,
+                                    media: PendingMediaPayload) -> some View {
+        let restoredImages: [UIImage]
+        if media.kind == "video" {
+            restoredImages = media.coverPath
+                .flatMap { UIImage(contentsOfFile: $0) }
+                .map { [$0] } ?? []
+        } else {
+            restoredImages = media.paths.compactMap {
+                UIImage(contentsOfFile: $0)
+            }
+        }
+        let images = pendingMediaPreviews[pending.id] ?? restoredImages
+        let progress = pendingMediaProgress[pending.id] ?? 0.02
+        let videoURL = media.kind == "video"
+            ? media.paths.first.flatMap { URL(fileURLWithPath: $0) }
+            : nil
+        return SendingVideoBubble(
+            cover: images.first,
+            previews: images,
+            progress: progress,
+            localURL: videoURL
+        ) { url in
+            videoToPlay = url
+            videoPayload = ""
+        }
+    }
+
+    private func pendingAudioBubble(_ pending: PendingMsg, tail: Bool) -> some View {
+        let fields = pendingAudioFields(pending.content)
+        let seconds = max(1, fields.seconds)
+        let width = min(
+            ChatFeedMetrics.maxBubbleWidth,
+            min(220, 82 + min(CGFloat(seconds), 60) * 2.1)
+        )
+        return HStack(spacing: 8) {
+            Text("\(seconds)″")
+            Spacer(minLength: 6)
+            Image(systemName: "speaker.wave.2.fill")
+                .font(.system(size: 17, weight: .medium))
+        }
+        .font(pfStyled(size: 15, weight: .medium, design: .rounded))
+        .foregroundStyle(Color.white.opacity(0.98))
+        .padding(.horizontal, 13)
+        .frame(width: width, height: 42, alignment: .leading)
+        .background(BubbleFill(mine: true, tail: tail, glass: false))
+        .contentShape(Rectangle())
+        .onTapGesture {
+            guard let local = LocalStore.localURL(fields.url),
+                  FileManager.default.fileExists(atPath: local.path) else { return }
+            voicePlayer.toggle(id: "pending-" + pending.id, url: local)
+        }
+        .accessibilityLabel(Tr("语音") + "，\(seconds)″")
+    }
+
+    private func pendingAudioFields(_ raw: String) -> (seconds: Int, url: String) {
+        guard let data = raw.data(using: .utf8),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return (1, "")
+        }
+        return (
+            max(1, (object["seconds"] as? Int) ?? 1),
+            (object["url"] as? String) ?? ""
         )
     }
 
@@ -4745,10 +3828,10 @@ struct ChatDetailView: View {
 
     private var chatBackdrop: some View {
         ZStack {
-            ChatTheme.page
             if backgroundPath.isEmpty {
                 ChatDefaultWallpaper(preset: ChatTheme.preset)
             } else {
+                ChatTheme.page
                 if let solid = renderedChatBackgroundSolidColor(
                     backgroundPath,
                     dark: scheme == .dark
@@ -4758,18 +3841,14 @@ struct ChatDetailView: View {
                     if resolvedBackgroundEffect == .original {
                         RemoteImage(path: backgroundPath,
                                     mode: .fill,
-                                    maxSide: chatWallpaperDecodeSide(),
-                                    placeholder: ChatTheme.page)
+                                    maxSide: chatWallpaperDecodeSide())
                             .id(backgroundPath)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .clipped()
                     } else {
                         ChatWallpaperEffectImage(path: backgroundPath,
-                                                 effect: resolvedBackgroundEffect,
-                                                 placeholderImage: wallpaperPreviewImage)
-                            .id(backgroundPath + "#"
-                                + resolvedBackgroundEffect.rawValue
-                                + "#" + String(chatBg.version))
+                                                 effect: resolvedBackgroundEffect)
+                            .id(backgroundPath + "#" + resolvedBackgroundEffect.rawValue)
                     }
                     wallpaperEffectOverlay
                     if resolvedBackgroundEffect == .original {
@@ -4778,21 +3857,6 @@ struct ChatDetailView: View {
                 }
             }
         }
-    }
-
-    private var wallpaperPreviewImage: UIImage? {
-        let target = normalizedChatBackground(backgroundPath)
-        guard !target.isEmpty else { return nil }
-        if let image = chatBg.previewImage(chatId: chat.id),
-           normalizedChatBackground(chatBg.previewPath(chatId: chat.id)) == target {
-            return image
-        }
-        if !hasPerChatBackground,
-           let image = chatBg.globalPreviewImage(),
-           normalizedChatBackground(chatBg.previewPath(chatId: "")) == target {
-            return image
-        }
-        return ImageStore.shared.getWallpaper(target)
     }
 
     @ViewBuilder
@@ -4839,10 +3903,9 @@ struct ChatDetailView: View {
     }
 
     @ViewBuilder
-    private func messageBlock(_ message: Message,
-                              includesTime: Bool = true) -> some View {
+    private func messageBlock(_ message: Message) -> some View {
         VStack(spacing: 0) {
-            if includesTime, showTime(for: message) { timeLine(message) }
+            if showTime(for: message) { timeLine(message) }
             if message.kindName == "pat" {
 
                 StarWhisperLine(
@@ -4896,7 +3959,7 @@ struct ChatDetailView: View {
                                 .padding(.vertical, 2)
                                 .background {
                                     if !usesPlainDefaultChatChrome {
-                                        Capsule().fill(.thinMaterial)
+                                        Capsule().fill(C.controlSurface)
                                     }
                                 }
                                 .overlay {
@@ -4934,49 +3997,52 @@ struct ChatDetailView: View {
 
     @ViewBuilder
     private func timeLine(_ message: Message) -> some View {
-        if ChatTheme.preset == .wechat {
-            Text(TimeFmt.bubble(message.createdAt))
-                .font(pf(11.5, .medium))
-                .foregroundColor(adaptiveSystemSecondaryInk.opacity(0.92))
-                .frame(maxWidth: .infinity)
-                .padding(.top, 8)
-                .padding(.bottom, 7)
-        } else {
-            Text(TimeFmt.bubble(message.createdAt))
-                .font(pf(12, .medium))
-                .foregroundColor(adaptiveSystemSecondaryInk)
-                .padding(.horizontal, L.o("chatTimePadX", 9))
-                .padding(.vertical, L.o("chatTimePadY", 4))
-                .background {
-                    ZStack {
-                        Capsule(style: .continuous)
-                            .fill(.ultraThinMaterial)
-                        Capsule(style: .continuous)
-                            .fill(adaptiveSystemSurface)
-                    }
-                }
-                .overlay {
+        Text(nativeMessageTime(message.createdAt))
+            .font(.system(.caption, design: .default, weight: .medium).monospacedDigit())
+            .foregroundColor(adaptiveSystemSecondaryInk)
+            .lineLimit(1)
+            .padding(.horizontal, L.o("chatTimePadX", 9))
+            .padding(.vertical, L.o("chatTimePadY", 4))
+            .background {
+                ZStack {
+                    NativeGlassControlMaterial()
                     Capsule(style: .continuous)
-                        .stroke(adaptiveSystemBorder, lineWidth: 0.6)
+                        .fill(adaptiveSystemSurface.opacity(
+                            scheme == .dark ? 0.08 : 0.12
+                        ))
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.top, L.o("chatTimeGapTop", 10))
-                .padding(.bottom, L.o("chatTimeGapBottom", 10))
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.top, ChatFeedMetrics.timeGapTop)
+            .padding(.bottom, ChatFeedMetrics.timeGapBottom)
+    }
+
+    private func nativeMessageTime(_ raw: String?) -> String {
+        guard let date = TimeFmt.date(raw) else {
+            return raw ?? ""
         }
+        let calendar = Calendar.current
+        if calendar.isDateInToday(date) {
+            return date.formatted(.dateTime.hour().minute())
+        }
+        if calendar.isDate(date, equalTo: Date(), toGranularity: .year) {
+            return date.formatted(.dateTime.month().day().hour().minute())
+        }
+        return date.formatted(.dateTime.year().month().day().hour().minute())
     }
 
     @ViewBuilder
     private func recallLine(_ message: Message) -> some View {
         if isGroup || usesPlainDefaultChatChrome {
             Text(recallText(message))
-                .font(pfStyled(12.5))
+                .font(pf(12.5))
                 .foregroundColor(adaptiveSystemSecondaryInk.opacity(0.92))
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal, 40)
         } else {
             Text(recallText(message))
-                .font(pfStyled(13))
+                .font(pf(13))
                 .foregroundColor(adaptiveSystemSecondaryInk)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 10)
@@ -4984,7 +4050,7 @@ struct ChatDetailView: View {
                 .background(
                     ZStack {
                         RoundedRectangle(cornerRadius: 4, style: .continuous)
-                            .fill(.ultraThinMaterial)
+                            .fill(C.floatingSurface)
                         RoundedRectangle(cornerRadius: 4, style: .continuous)
                             .fill(adaptiveSystemSurface)
                     }
@@ -5006,24 +4072,21 @@ struct ChatDetailView: View {
                    mine: mineFor(message),
                    deliveryState: deliveryState(for: message),
                    myId: myId,
-                   senderName: (!mineFor(message) && isGroup && isRunStart(message))
-                       ? senderNameFor(message)
-                       : "",
+                   senderName: senderNameFor(message),
                    senderNameUsesLightInk: senderNameUsesLightInk,
                    senderNameColor: groupSenderNameColor(message),
                    wallpaperTint: wallpaperBottomTint,
                    senderAvatarPath: senderAvatarFor(message),
                    senderQQLevel: app.contact(for: message.senderId ?? "")?.qqLevel ?? 0,
                    senderOnline: senderIsOnline(message),
-                   avatarSize: isGroup
-                       ? WhatsAppChatLayout.groupAvatarSide
-                       : WhatsAppChatLayout.avatarSide,
-                   maxBubbleWidth: WhatsAppChatLayout.maxBubbleWidth,
+                   avatarSize: L.chatAvatar,
+                   maxBubbleWidth: isGroup ? groupBubbleMaxWidth : L.bubbleMaxW,
                    showsAvatar: true,
                    reservesAvatarSpace: true,
                    currentNickname: app.me?.nickname ?? "",
                    currentUsername: app.me?.username ?? "",
-                   showTail: false,
+                   themePreset: ChatTheme.preset,
+                   showTail: isRunStart(message),
                    onTapTransfer: { info in billInfo = info },
                    onOpenImage: { path in openImage(path) },
                    onOpenAvatar: { id in openAvatar(id) },
@@ -5043,9 +4106,34 @@ struct ChatDetailView: View {
                    onLayoutChanged: { scheduleSettledBottom() },
 
                    onOpenQuote: { ref in quoteInspect = QuoteInspectItem(quote: ref) },
-                   onShowToast: { text in app.show(text) },
-                   onRequestActions: { openActions(message) }))
+                   onShowToast: { text in app.show(text) }))
             .padding(.bottom, gapAfter(message))
+
+            .simultaneousGesture(
+                LongPressGesture(minimumDuration: 0.42).onEnded { _ in openActions(message) }
+            )
+
+            .simultaneousGesture(
+                TapGesture().onEnded {
+                    guard CareMode.on, CareMode.speakText else { return }
+                    let t = readableText(message)
+                    if !t.isEmpty { Speaker.shared.speak(t) }
+                }
+            )
+            .background(GeometryReader { g in
+
+                let contentFrame = g.frame(in: .global)
+                Color.clear
+                    .onAppear { frameBox.frames[message.id] = contentFrame }
+                    .onChange(of: contentFrame) { f in
+                        if !ChatScrollHandle.shared.moving {
+                            frameBox.frames[message.id] = f
+                        }
+                    }
+                    .onChange(of: frameCaptureTick) { _ in
+                        frameBox.frames[message.id] = contentFrame
+                    }
+            })
     }
 
     private func mineFor(_ message: Message) -> Bool {
@@ -5099,7 +4187,7 @@ struct ChatDetailView: View {
             if mine { Spacer(minLength: 0) }
             if !mine {
                 Avatar(path: callerAvatar, size: L.chatAvatar, radius: L.chatAvatar / 2)
-                Spacer().frame(width: WhatsAppChatLayout.avatarGap)
+                Spacer().frame(width: L.chatGapMsg)
             }
             Button {
                 redialAsk = message
@@ -5116,6 +4204,19 @@ struct ChatDetailView: View {
         .padding(.bottom, gapAfter(message))
 
         .onLongPressGesture { openActions(message) }
+        .background(GeometryReader { g in
+            let contentFrame = g.frame(in: .global)
+            Color.clear
+                .onAppear { frameBox.frames[message.id] = contentFrame }
+                .onChange(of: contentFrame) { f in
+                    if !ChatScrollHandle.shared.moving {
+                        frameBox.frames[message.id] = f
+                    }
+                }
+                .onChange(of: frameCaptureTick) { _ in
+                    frameBox.frames[message.id] = contentFrame
+                }
+        })
     }
 
     private func pat(_ userId: String) {
@@ -5169,19 +4270,8 @@ struct ChatDetailView: View {
 
     private func rebuildIndex() {
         var m = [String: Int](minimumCapacity: messages.count)
-        var oldest = 0
-        var newest = 0
-        for (i, x) in messages.enumerated() {
-            m[x.id] = i
-            let seq = x.seq ?? 0
-            if seq <= 0 { continue }
-            if oldest == 0 || seq < oldest { oldest = seq }
-            if seq > newest { newest = seq }
-        }
+        for (i, x) in messages.enumerated() { m[x.id] = i }
         msgIndex = m
-        historyRuntime.oldestLoadedSeq = oldest
-        historyRuntime.newestLoadedSeq = newest
-        historyRuntime.revision &+= 1
     }
 
     private func isRunStart(_ message: Message) -> Bool {
@@ -5192,40 +4282,25 @@ struct ChatDetailView: View {
         return TimeFmt.minutesBetween(prev.createdAt, message.createdAt) >= 5
     }
 
-    private func isRunEnd(_ message: Message) -> Bool {
-        guard let i = indexOf(message), i + 1 < messages.count else { return true }
-        let next = messages[i + 1]
-        if showTime(for: next)
-            || next.kindName == "system"
-            || next.kindName == "pat"
-            || next.isRecalled {
-            return true
-        }
-        if (next.senderId ?? "") != (message.senderId ?? "") {
-            return true
-        }
-        return TimeFmt.minutesBetween(message.createdAt, next.createdAt) >= 5
-    }
-
     private func senderNameFor(_ message: Message) -> String {
         guard isGroup, message.senderId != myId else { return "" }
-        return displayName(message)
+        return isRunStart(message) ? displayName(message) : ""
     }
 
     private func groupSenderNameColor(_ message: Message) -> Color {
         senderNameUsesLightInk
-            ? Color(hex: 0x82D9C7)
-            : Color(hex: 0x008069)
+            ? Color.white.opacity(0.62)
+            : Color.dyn(0x8A8A8E, 0x8E9296)
     }
 
     private func senderAvatarFor(_ message: Message) -> String {
+        if let path = message.senderAvatar, !path.isEmpty { return path }
         let senderId = message.senderId ?? ""
         if senderId == app.me?.id {
-            let mine = (app.me?.avatarPath ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let mine = myAvatarPath
             if !mine.isEmpty { return mine }
         }
         if let path = app.contact(for: senderId)?.avatarPath, !path.isEmpty { return path }
-        if let path = message.senderAvatar, !path.isEmpty { return path }
         return senderAvatarCache[senderId] ?? ""
     }
 
@@ -5252,6 +4327,15 @@ struct ChatDetailView: View {
     private func loadGroupSenderProfilesIfNeeded() async {
         guard isGroup, !groupSenderProfilesLoaded else { return }
         groupSenderProfilesLoaded = true
+        rememberSenderAvatars(messages)
+        let unresolved = Set(messages.compactMap { message -> String? in
+            guard message.kindName != "system",
+                  let senderId = message.senderId,
+                  !senderId.isEmpty,
+                  senderAvatarCache[senderId] == nil else { return nil }
+            return senderId
+        })
+        guard !unresolved.isEmpty else { return }
         guard let result = try? await API.shared.chatMembers(chatId: chat.id) else {
             groupSenderProfilesLoaded = false
             return
@@ -5265,18 +4349,21 @@ struct ChatDetailView: View {
     }
 
     private func gapAfter(_ message: Message) -> CGFloat {
-        guard let i = indexOf(message) else { return 15 }
+        guard let i = indexOf(message) else { return ChatFeedMetrics.senderChangeGap }
         guard i + 1 < messages.count else {
-            return 4
+            return outbox.isEmpty ? 4 : ChatFeedMetrics.runGap
         }
         let next = messages[i + 1]
         if showTime(for: next) { return 0 }
-        if next.kindName == "system" || next.kindName == "pat" || next.isRecalled { return 12 }
-        if message.kindName == "system" || message.kindName == "pat" || message.isRecalled { return 12 }
+        if next.kindName == "system" || next.kindName == "pat" || next.isRecalled {
+            return ChatFeedMetrics.systemGap
+        }
+        if message.kindName == "system" || message.kindName == "pat" || message.isRecalled {
+            return ChatFeedMetrics.systemGap
+        }
         let same = (next.senderId ?? "") == (message.senderId ?? "")
-        return same
-            ? WhatsAppChatLayout.sameRunGap
-            : WhatsAppChatLayout.runGap
+
+        return same ? ChatFeedMetrics.runGap : ChatFeedMetrics.senderChangeGap
     }
 
     private var leftUnreadBadge: AnyView? {
@@ -5366,7 +4453,7 @@ struct ChatDetailView: View {
                     .frame(width: max(20, side - 2), height: max(20, side - 2))
             } else {
                 Image(systemName: "plus")
-                    .font(.system(size: max(20, side - 1), weight: .semibold))
+                    .font(.system(size: max(20, side - 1), weight: .bold))
                     .foregroundStyle(panel == .plus ? C.green : adaptivePlusInk)
             }
         }
@@ -5443,20 +4530,6 @@ struct ChatDetailView: View {
         default:
             return "plus.circle.fill"
         }
-    }
-
-    private var displayedPlusItems: [PlusItem] {
-        if !plusItems.isEmpty { return plusItems }
-        return normalizedPlusItems([
-            PlusItem(id: "photo-fallback", label: Tr("照片"),
-                     icon: "photo", action: "photo", enabled: true),
-            PlusItem(id: "camera-fallback", label: Tr("拍摄"),
-                     icon: "camera", action: "camera", enabled: true),
-            PlusItem(id: "location-fallback", label: Tr("位置"),
-                     icon: "location", action: "location", enabled: true),
-            PlusItem(id: "file-fallback", label: Tr("文件"),
-                     icon: "file", action: "file", enabled: true)
-        ])
     }
 
     private var sysTeamToolsBar: some View {
@@ -5559,7 +4632,6 @@ struct ChatDetailView: View {
     private var isFriendPeer: Bool {
         guard !isGroup, !peerId.isEmpty else { return true }
         if (chat.bot ?? "").isEmpty == false || (chat.oaId ?? "").isEmpty == false { return true }
-        if peerMessageBlocked { return false }
         if app.contacts.isEmpty { return true }
         if app.contacts.contains(where: { $0.id == peerId }) { return true }
         if serverPeerRelation == "friend" || serverPeerRelation == "self" { return true }
@@ -5584,7 +4656,6 @@ struct ChatDetailView: View {
             return
         }
         serverPeerRelation = user.relation
-        peerMessageBlocked = false
         peerBanned = user.banned == true
         peerBanReason = user.banReason?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if let meta = try? await API.shared.friendMeta(userId: peerId) {
@@ -5700,8 +4771,6 @@ struct ChatDetailView: View {
                     if let user = result.friend ?? app.contact(for: peerId) {
                         app.applyFriendAccepted(user)
                     }
-                    peerMessageBlocked = false
-                    serverPeerRelation = "friend"
                     await app.loadChats()
                     app.show(Tr("你们已经是朋友了"))
                 } else {
@@ -5745,11 +4814,10 @@ struct ChatDetailView: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
         .background {
-            GlassBackground(shape: Rectangle(),
-                            opacity: max(UIConfig.num("glassAlpha", 0.8), 0.92),
-                            edgeAlpha: UIConfig.num("glassEdgeAlpha", 0.65),
-                            seed: 0.31,
-                            native: true)
+            NativeMediaGlassSurface(
+                shape: AnyShape(Rectangle()),
+                showsEdge: false
+            )
             .ignoresSafeArea(edges: .bottom)
         }
     }
@@ -5772,18 +4840,11 @@ struct ChatDetailView: View {
             && backgroundPath.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
-    private var composerFieldRadius: CGFloat {
-        min(21, composerInputHeight / 2)
-    }
-
-    private var composerFieldShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: composerFieldRadius, style: .continuous)
-    }
-
-    private var composerFieldBorder: Color {
-        composerUsesLightInk
-            ? Color.white.opacity(0.12)
-            : Color.black.opacity(0.045)
+    private var composerBarShape: RoundedRectangle {
+        RoundedRectangle(
+            cornerRadius: min(26, composerInputHeight / 2 + 4),
+            style: .continuous
+        )
     }
 
     private var draftImagesBar: some View {
@@ -5843,42 +4904,6 @@ struct ChatDetailView: View {
     private var activeComposer: some View {
         VStack(spacing: 0) {
 
-            if let q = quote {
-                HStack(spacing: 8) {
-                    Rectangle().fill(adaptiveMicInk).frame(width: 3, height: 38)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(q.senderId == myId ? Tr("我") : displayName(q))
-                            .font(pf(11.5))
-                            .foregroundColor(adaptiveMicInk)
-                        Text(quoteComposerSummary(q))
-                            .font(pf(12.5))
-                            .foregroundColor(composerUsesLightInk
-                                             ? Color.white.opacity(0.84)
-                                             : Color(hex: 0x4B5055))
-                            .lineLimit(1)
-                    }
-                    Spacer(minLength: 0)
-                    if !quotePreviewThumb(q).isEmpty {
-                        RemoteImage(path: quotePreviewThumb(q), mode: .fill, maxSide: 240)
-                            .frame(width: 38, height: 38)
-                            .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous)
-                                .stroke(Color.black.opacity(0.08), lineWidth: 0.5))
-                    }
-                    Button { quote = nil } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 17))
-                            .foregroundColor(composerUsesLightInk
-                                             ? Color.white.opacity(0.68)
-                                             : C.subLabel)
-                    }
-                    .buttonStyle(.plain)
-                }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(adaptiveComposerSurface)
-            }
-
             if let draft = reEditDraft {
                 HStack(spacing: 8) {
                     Image(systemName: "arrow.uturn.backward")
@@ -5937,26 +4962,32 @@ struct ChatDetailView: View {
                     UISelectionFeedbackGenerator().selectionChanged()
                     if voiceMode {
                         if pendingVoiceURL != nil { discardPendingVoice() }
-                        voiceMode = false
-                        focused = true
+                        withAnimation(.spring(response: 0.28,
+                                              dampingFraction: 0.90)) {
+                            voiceMode = false
+                            focused = true
+                        }
                     } else {
-                        focused = false
-                        panel = .none
-                        voiceMode = true
+                        withAnimation(.spring(response: 0.30,
+                                              dampingFraction: 0.90)) {
+                            focused = false
+                            panel = .none
+                            voiceMode = true
+                        }
                     }
                 } label: {
                     Group {
                         if recorder.recording {
                             Image(systemName: "waveform")
-                                .font(.system(size: 15, weight: .medium))
+                                .font(.system(size: 15, weight: .semibold))
                                 .foregroundStyle(recorder.willCancel ? C.red : OrbitTheme.jadeDeep)
                         } else if voiceMode {
                             Image(systemName: "keyboard")
-                                .font(.system(size: 20, weight: .medium))
+                                .font(.system(size: 20, weight: .semibold))
                                 .foregroundStyle(composerUtilityInk)
                         } else {
-                            Image(systemName: "mic")
-                                .font(.system(size: 22, weight: .medium))
+                            Image(systemName: "mic.fill")
+                                .font(.system(size: 21, weight: .semibold))
                                 .foregroundStyle(composerUtilityInk)
                         }
                     }
@@ -6098,6 +5129,8 @@ struct ChatDetailView: View {
                                : Color.clear),
                             in: Capsule()
                         )
+                        .animation(.spring(response: 0.28, dampingFraction: 0.90),
+                                   value: voiceMode)
                         .contentShape(Rectangle())
 
                         .scaleEffect(pressStart != nil ? 0.965 : 1)
@@ -6204,7 +5237,7 @@ struct ChatDetailView: View {
                         .overlay(alignment: .leading) {
                             if input.isEmpty && !voiceMode && !recorder.recording {
                                 Text(Tr("输入消息"))
-                                    .font(pfStyled(16))
+                                    .font(pf(16))
                                     .foregroundStyle(composerUtilityInk.opacity(0.82))
                                     .padding(.leading, 2)
                                     .allowsHitTesting(false)
@@ -6223,28 +5256,13 @@ struct ChatDetailView: View {
                 .padding(.trailing, composerCanExpand ? 28 : 0)
                 .frame(height: composerInputHeight)
                 .background {
-                    ZStack {
-                        NativeGlassHeaderMaterial(
-                            forcedDark: composerUsesLightInk
+                    if recorder.recording {
+                        composerBarShape.fill(
+                            recorder.willCancel
+                                ? Color.red.opacity(0.12)
+                                : Color.white.opacity(0.055)
                         )
-                        composerFieldShape.fill(
-                            composerUsesLightInk
-                                ? Color.black.opacity(0.28)
-                                : Color.white.opacity(0.76)
-                        )
-                        if recorder.recording {
-                            composerFieldShape.fill(
-                                recorder.willCancel
-                                    ? Color.red.opacity(0.12)
-                                    : Color.white.opacity(0.08)
-                            )
-                        }
                     }
-                    .clipShape(composerFieldShape)
-                }
-                .overlay {
-                    composerFieldShape
-                        .stroke(composerFieldBorder, lineWidth: 0.6)
                 }
                 .overlay(alignment: .trailing) {
                     if composerCanExpand {
@@ -6274,7 +5292,7 @@ struct ChatDetailView: View {
                             panel = (panel == .emoji) ? .none : .emoji
                         } label: {
                             Image(systemName: "face.smiling")
-                                .font(.system(size: 24, weight: .medium))
+                                .font(.system(size: 24, weight: .semibold))
                                 .symbolRenderingMode(.monochrome)
                                 .foregroundStyle(panel == .emoji ? C.green : adaptiveEmojiInk)
                                 .frame(width: 38, height: 42)
@@ -6290,17 +5308,10 @@ struct ChatDetailView: View {
                             UISelectionFeedbackGenerator().selectionChanged()
                             focused = false
                             panel = (panel == .plus) ? .none : .plus
-                            if panel == .plus && plusItems.isEmpty {
+                            if panel == .plus {
                                 Task {
                                     await recentPhotos.loadIfNeeded(force: true,
-                                                                    requestAccess: false)
-                                    let items = (try? await API.shared.plusPanel()) ?? []
-                                    plusItems = normalizedPlusItems(items)
-                                }
-                            } else if panel == .plus {
-                                Task {
-                                    await recentPhotos.loadIfNeeded(force: true,
-                                                                    requestAccess: false)
+                                                                    requestAccess: true)
                                 }
                             }
                         } label: {
@@ -6324,7 +5335,7 @@ struct ChatDetailView: View {
                                 panel = (panel == .emoji) ? .none : .emoji
                             } label: {
                                 Image(systemName: "face.smiling")
-                                    .font(.system(size: 24, weight: .medium))
+                                    .font(.system(size: 24, weight: .semibold))
                                     .symbolRenderingMode(.monochrome)
                                     .foregroundStyle(panel == .emoji ? C.green : adaptiveEmojiInk)
                                     .frame(width: 38, height: 42)
@@ -6369,8 +5380,54 @@ struct ChatDetailView: View {
                     }
                 }
             }
-            .padding(.horizontal, 9)
-            .padding(.vertical, 7)
+            .padding(.top, quote == nil ? 0 : 44)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 3)
+            .overlay(alignment: .top) {
+                if let q = quote {
+                    inlineQuotePreview(q)
+                        .padding(.horizontal, 6)
+                        .padding(.top, 5)
+                        .transition(.opacity.combined(with: .move(edge: .bottom)))
+                }
+            }
+            .background {
+                NativeComposerFrostedMaterial()
+                .environment(
+                    \.colorScheme,
+                    composerUsesLightInk ? .dark : .light
+                )
+                .clipShape(composerBarShape)
+                .shadow(
+                    color: Color.black.opacity(
+                        composerUsesLightInk ? 0.24 : 0.13
+                    ),
+                    radius: 12,
+                    x: 0,
+                    y: 5
+                )
+            }
+            .overlay {
+                composerBarShape
+                    .stroke(
+                        LinearGradient(
+                            colors: composerUsesLightInk
+                                ? [
+                                    Color.white.opacity(0.34),
+                                    Color.white.opacity(0.07),
+                                    Color.black.opacity(0.08)
+                                ]
+                                : [
+                                    Color.white.opacity(0.62),
+                                    Color.white.opacity(0.16),
+                                    Color.black.opacity(0.055)
+                                ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 0.7
+                    )
+            }
             .animation(.spring(response: 0.24, dampingFraction: 0.82),
                        value: input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && draftImages.isEmpty)
 
@@ -6383,7 +5440,7 @@ struct ChatDetailView: View {
                         } else if panel == .plus {
                             ChatPlusPanelMaterial()
                         } else if panel != .none {
-                            ChatPanelGlassBackground()
+                            ChatPanelNativeGlassMaterial()
                         } else {
                             Color.clear
                         }
@@ -6391,34 +5448,23 @@ struct ChatDetailView: View {
                     .ignoresSafeArea(edges: .bottom)
                 }
         }
-        .background {
-            if !(panel == .emoji && emojiPanelExpanded) {
-                Group {
-                    if isStarWorld && newsMode {
-                        newsMaskColor
-                    } else if scheme == .light && !composerUsesLightInk {
-                        ChatCleanEdgeMask(
-                            edge: .bottom,
-                            fill: ChatTheme.composerBg
-                        )
-                    } else {
-                        ChatImmersiveEdgeMask(path: backgroundPath,
-                                              edge: .bottom,
-                                              tint: wallpaperBottomTint,
-                                              dark: composerUsesLightInk,
-                                              effect: backgroundEffect,
-                                              preset: ChatTheme.preset,
-                                              themeVersion: chatTheme.version)
-                    }
-                }
-                .ignoresSafeArea(edges: .bottom)
-            }
-        }
     }
 
     @ViewBuilder
     private var panelView: some View {
-        switch panel {
+        ZStack(alignment: .top) {
+            NativePlusPanel(items: plusItems,
+                            onTap: { item in handlePlus(item) },
+                            onLongPress: { item in handlePlusLong(item) })
+                .frame(height: NativePlusPanel.requiredHeight(for: plusItems))
+                .frame(height: panel == .plus
+                       ? NativePlusPanel.requiredHeight(for: plusItems) : 0)
+                .opacity(panel == .plus ? 1 : 0)
+                .clipped()
+                .allowsHitTesting(panel == .plus)
+                .accessibilityHidden(panel != .plus)
+
+            switch panel {
         case .emoji:
             EmojiPanel(draft: $input,
                        onSend: { sendText(); panel = .none },
@@ -6436,9 +5482,7 @@ struct ChatDetailView: View {
                        mine: myStickers,
                        onExpandedChange: { emojiPanelExpanded = $0 })
         case .plus:
-            PlusPanel(items: displayedPlusItems,
-                      onTap: { item in handlePlus(item) },
-                      onLongPress: { item in handlePlusLong(item) })
+            EmptyView()
         case .mention:
             MentionPanel(members: mentionMembers,
                          query: $mentionQuery,
@@ -6454,6 +5498,7 @@ struct ChatDetailView: View {
             }
         case .none:
             EmptyView()
+            }
         }
     }
 
@@ -6585,6 +5630,78 @@ struct ChatDetailView: View {
             try? await Task.sleep(nanoseconds: 260_000_000)
             guard !Task.isCancelled else { return }
             ChatDraftStore.shared.set(value, for: chat.id)
+        }
+    }
+
+    private func inlineQuotePreview(_ q: Message) -> some View {
+        HStack(spacing: 9) {
+            Capsule(style: .continuous)
+                .fill(adaptiveMicInk.opacity(0.88))
+                .frame(width: 3, height: 31)
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text(Tr("引用") + " · " + (q.senderId == myId ? Tr("我") : displayName(q)))
+                    .font(pf(11, .semibold))
+                    .foregroundStyle(
+                        composerUsesLightInk
+                            ? Color.white.opacity(0.76)
+                            : adaptiveMicInk.opacity(0.82)
+                    )
+                    .lineLimit(1)
+                Text(quoteComposerSummary(q))
+                    .font(pf(12.5))
+                    .foregroundStyle(
+                        composerUsesLightInk
+                            ? Color.white.opacity(0.90)
+                            : composerTextInk.opacity(0.76)
+                    )
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            if !quotePreviewThumb(q).isEmpty {
+                RemoteImage(path: quotePreviewThumb(q), mode: .fill, maxSide: 240)
+                    .frame(width: 30, height: 30)
+                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .stroke(Color.primary.opacity(0.08), lineWidth: 0.5)
+                    }
+            }
+
+            Button {
+                quote = nil
+                UISelectionFeedbackGenerator().selectionChanged()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 10.5, weight: .bold))
+                    .foregroundStyle(
+                        composerUsesLightInk
+                            ? Color.white.opacity(0.72)
+                            : composerUtilityInk
+                    )
+                    .frame(width: 26, height: 26)
+                    .background(
+                        composerUsesLightInk
+                            ? Color.white.opacity(0.08)
+                            : Color.primary.opacity(0.045),
+                        in: Circle()
+                    )
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Tr("取消引用"))
+        }
+        .padding(.horizontal, 9)
+        .frame(height: 39)
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(
+                    composerUsesLightInk
+                        ? Color.white.opacity(0.09)
+                        : Color.primary.opacity(0.055)
+                )
+                .frame(height: 0.5)
+                .padding(.leading, 21)
         }
     }
 
@@ -6797,6 +5914,41 @@ struct ChatDetailView: View {
         }
     }
 
+    private func confirmedSentMessage(_ message: Message?, kind: String) throws -> Message {
+        guard let message, !message.id.isEmpty else {
+            throw APIError.message(Tr("服务器没有确认这条") + kind + Tr("消息，请重试"))
+        }
+        return message
+    }
+
+    private func makeTransferMessage(_ transfer: API.TransferPayment) -> Message {
+        let object: [String: Any] = [
+            "id": transfer.id,
+            "chatId": transfer.chatId ?? chat.id,
+            "fromId": transfer.fromId ?? myId,
+            "toId": transfer.toId ?? "",
+            "amount": transfer.amount ?? 0,
+            "note": transfer.note ?? "",
+            "method": transfer.method ?? "balance",
+            "status": transfer.status ?? "pending",
+            "createdAt": transfer.createdAt ?? TimeFmt.isoFrac.string(from: Date()),
+            "expiresAt": transfer.expiresAt ?? 0,
+            "receivedAt": transfer.receivedAt ?? "",
+            "refundedAt": transfer.refundedAt ?? ""
+        ]
+        let body = (try? JSONSerialization.data(withJSONObject: object))
+            .flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+        return Message(
+            id: transfer.messageId ?? ("local-transfer-" + transfer.id),
+            chatId: chat.id,
+            senderId: myId,
+            kind: "transfer",
+            content: body,
+            createdAt: transfer.createdAt ?? TimeFmt.isoFrac.string(from: Date()),
+            senderName: app.me?.name
+        )
+    }
+
     private func send(kind: String, content: String, mentions: [String] = [],
                       quote: [String: Any]? = nil) {
         guard !chatUnavailable else {
@@ -6813,29 +5965,26 @@ struct ChatDetailView: View {
         }
         let pending = PendingMsg(id: UUID().uuidString, kind: kind, content: content,
                                  mentions: mentions, quoteJSON: qJSON)
-        var sendTransaction = Transaction()
-        sendTransaction.disablesAnimations = true
-        withTransaction(sendTransaction) {
+        nativeMessageController.prepareForOutgoingTailAppend(
+            following: nativePendingItemID(pending.id)
+        )
+        var transaction = Transaction(animation: nil)
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
             outbox.append(pending)
-        }
-        DispatchQueue.main.async {
-            app.previewOutgoingMessage(chat,
-                                       clientId: pending.id,
-                                       kind: kind,
-                                       content: content,
-                                       mentions: mentions)
+            app.previewOutgoingMessage(
+                chat,
+                clientId: pending.id,
+                kind: pending.kind,
+                content: pending.content,
+                mentions: pending.mentions
+            )
         }
         followOwnSendUntil = Date().addingTimeInterval(5)
         persistOutboxAfterFrame()
 
         UINotification.lightTap()
-        pinToBottomSoon(force: true, animated: false)
-        Task { @MainActor in
-            // Let the optimistic bubble and keyboard/bottom transaction land
-            // on screen before transport state starts mutating the queue.
-            try? await Task.sleep(nanoseconds: 16_000_000)
-            await flushOutbox()
-        }
+        Task { await flushOutbox() }
     }
 
     @MainActor
@@ -6852,49 +6001,42 @@ struct ChatDetailView: View {
             outbox[idx].sending = true
             outbox[idx].failed = false
             outbox[idx].failureReason = nil
+            if let media = PendingMediaPayload(json: p.content) {
+                startPendingMediaSend(p, payload: media)
+                continue
+            }
             do {
-                if let message = try await API.shared.send(chatId: chat.id, kind: p.kind, content: p.content,
-                                                           mentions: p.mentions, clientId: p.id,
-                                                           quote: Self.quoteDict(p.quoteJSON)) {
+                let outgoingContent = p.kind == "audio"
+                    ? try await prepareAudioContentForSend(p.content)
+                    : p.content
+                if let message = try await API.shared.send(
+                    chatId: chat.id,
+                    kind: p.kind,
+                    content: outgoingContent,
+                    mentions: p.mentions,
+                    clientId: p.id,
+                    quote: Self.quoteDict(p.quoteJSON)
+                ) {
                     /* 先把本地发送占位撤掉，再落入服务端确认气泡。
                        两步在同一个 MainActor 事务里完成，避免同一条消息短暂出现两张气泡。 */
-                    var commitTransaction = Transaction()
-                    commitTransaction.disablesAnimations = true
-                    withTransaction(commitTransaction) {
+                    var commit = Transaction(animation: nil)
+                    commit.disablesAnimations = true
+                    withTransaction(commit) {
                         outbox.removeAll { $0.id == p.id }
-                        appendVisibleMessage(message, pinOwnMessage: false)
+                        appendVisibleMessage(message)
+                        app.ensureChatVisible(chat, latest: message)
                     }
-                    app.rememberChatPageMessages(chat.id, [message])
-                    app.ensureChatVisible(chat, latest: message)
                 } else if let i2 = outbox.firstIndex(where: { $0.id == p.id }) {
                     outbox[i2].sending = false
                     outbox[i2].failed = true
-                    outbox[i2].failureReason = "消息没有发出去，点重试再发一次"
+                    outbox[i2].failureReason = "还没有发出去，点重试"
                     break
                 }
             } catch {
                 let reason = (error as? APIError)?.errorDescription ?? "发送失败"
-                if reason.contains("群聊已解散")
-                    || reason.contains("你不在这个会话里")
-                    || reason.contains("会话不存在") {
+                if reason.contains("群聊已解散") || reason.contains("你不在这个会话里") {
                     outbox.removeAll { $0.id == p.id }
                     chatUnavailable = true
-                    LocalPersistence.saveOutbox(chat.id, [])
-                    app.show(reason)
-                    Task { await app.loadChats() }
-                    break
-                } else if p.kind == "text",
-                          (reason.contains("还不是他")
-                            || reason.contains("还不是她")
-                            || reason.contains("朋友验证")) {
-                    // The server has definitively ended the stranger-message
-                    // allowance. Stop presenting an active composer that can
-                    // only fail again; switch to the friend-verification card.
-                    peerMessageBlocked = true
-                    peerRelationChecked = true
-                    serverPeerRelation = "none"
-                    outbox.removeAll { $0.id == p.id }
-                    if input.isEmpty { input = p.content }
                     LocalPersistence.saveOutbox(chat.id, [])
                     app.show(reason)
                     break
@@ -6912,17 +6054,264 @@ struct ChatDetailView: View {
             }
         }
         persistOutboxAfterFrame()
-        scheduleChatListRefreshAfterSend()
+        await app.loadChats()
     }
 
-    @MainActor
-    private func scheduleChatListRefreshAfterSend() {
-        postSendRefreshTask?.cancel()
-        let state = app
-        postSendRefreshTask = Task { @MainActor [weak state] in
-            try? await Task.sleep(nanoseconds: 650_000_000)
-            guard !Task.isCancelled else { return }
-            await state?.loadChats()
+    private func startPendingMediaSend(_ pending: PendingMsg,
+                                       payload: PendingMediaPayload) {
+        Task { @MainActor in
+            var succeeded = false
+            do {
+                let message = try await sendPendingMedia(
+                    pending,
+                    payload: payload
+                )
+                guard let message else {
+                    throw APIError.message(Tr("服务器没有确认这条媒体消息"))
+                }
+                var commit = Transaction(animation: nil)
+                commit.disablesAnimations = true
+                withTransaction(commit) {
+                    outbox.removeAll { $0.id == pending.id }
+                    appendVisibleMessage(message)
+                    app.ensureChatVisible(chat, latest: message)
+                }
+                cleanupOptimisticMedia(payload)
+                pendingMediaPreviews.removeValue(forKey: pending.id)
+                pendingMediaProgress.removeValue(forKey: pending.id)
+                succeeded = true
+            } catch {
+                let reason = (error as? APIError)?.errorDescription
+                    ?? Tr("媒体没有发出去")
+                if let index = outbox.firstIndex(where: { $0.id == pending.id }) {
+                    outbox[index].sending = false
+                    outbox[index].failed = true
+                    outbox[index].failureReason = reason
+                }
+                pendingMediaProgress[pending.id] = 0.02
+            }
+            persistOutboxAfterFrame()
+            await app.loadChats()
+            if succeeded {
+                await flushOutbox()
+            }
+        }
+    }
+
+    private func sendPendingMedia(_ pending: PendingMsg,
+                                  payload: PendingMediaPayload) async throws -> Message? {
+        guard !payload.paths.isEmpty else {
+            throw APIError.message(Tr("本地文件还没有准备好"))
+        }
+
+        if payload.kind == "image" || payload.kind == "images" {
+            let total = max(1, payload.paths.count)
+            let datasets = try await withThrowingTaskGroup(of: (Int, Data).self) { group in
+                for (index, path) in payload.paths.enumerated() {
+                    group.addTask(priority: .userInitiated) {
+                        let data = try Data(contentsOf: URL(fileURLWithPath: path))
+                        guard UIImage(data: data) != nil else {
+                            throw APIError.message(Tr("图片读取失败"))
+                        }
+                        return (index, data)
+                    }
+                }
+                var values = Array<Data?>(repeating: nil, count: total)
+                for try await (index, data) in group {
+                    values[index] = data
+                }
+                return values.map { $0 ?? Data() }
+            }
+
+            let progress = ImageUploadProgress(count: total)
+            var uploaded = Array(repeating: "", count: total)
+            try await withThrowingTaskGroup(of: (Int, String).self) { group in
+                var next = 0
+                while next < min(6, total) {
+                    let index = next
+                    let data = datasets[index]
+                    let groupId = payload.kind == "images" ? pending.id : nil
+                    group.addTask(priority: .userInitiated) {
+                        let url = try await API.shared.uploadPreparedImageForSend(
+                            data,
+                            uploadGroup: groupId,
+                            onProgress: { value in
+                                let snapshot = progress.update(index: index, value: value)
+                                DispatchQueue.main.async {
+                                    pendingMediaProgress[pending.id] =
+                                        min(0.97, max(0.03, snapshot.progress))
+                                }
+                            }
+                        )
+                        return (index, url)
+                    }
+                    next += 1
+                }
+                while let (index, url) = try await group.next() {
+                    uploaded[index] = url
+                    if next < total {
+                        let index = next
+                        let data = datasets[index]
+                        let groupId = payload.kind == "images" ? pending.id : nil
+                        group.addTask(priority: .userInitiated) {
+                            let url = try await API.shared.uploadPreparedImageForSend(
+                                data,
+                                uploadGroup: groupId,
+                                onProgress: { value in
+                                    let snapshot = progress.update(index: index, value: value)
+                                    DispatchQueue.main.async {
+                                        pendingMediaProgress[pending.id] =
+                                            min(0.97, max(0.03, snapshot.progress))
+                                    }
+                                }
+                            )
+                            return (index, url)
+                        }
+                        next += 1
+                    }
+                }
+            }
+
+            for (index, path) in payload.paths.enumerated() {
+                if let image = UIImage(data: datasets[index]) {
+                    seedLocalImage(uploaded[index], image, data: datasets[index])
+                } else {
+                    LocalStore.keep(uploaded[index], data: datasets[index])
+                    if !path.isEmpty {
+                        LocalStore.keep(path, data: datasets[index])
+                    }
+                }
+            }
+            if uploaded.count >= 2 {
+                let body = "{\"paths\":" + Self.jsonStringArray(uploaded) + "}"
+                return try await sendPendingMediaMessage(
+                    kind: "images",
+                    content: body,
+                    pending: pending
+                )
+            }
+            guard let url = uploaded.first else {
+                throw APIError.message(Tr("图片上传失败"))
+            }
+            let width = payload.widths.first ?? 0
+            let height = payload.heights.first ?? 0
+            return try await sendPendingMediaMessage(
+                kind: "image",
+                content: url,
+                pending: pending,
+                imgW: width,
+                imgH: height
+            )
+        }
+
+        if payload.kind == "video" {
+            guard let path = payload.paths.first else {
+                throw APIError.message(Tr("视频文件还没准备好"))
+            }
+            var file = URL(fileURLWithPath: path)
+            var uploadFrom = 0.03
+            if !payload.original, await MediaTool.needsCompress(file) {
+                uploadFrom = 0.42
+                file = (await MediaTool.compress(file) { value in
+                    DispatchQueue.main.async {
+                        pendingMediaProgress[pending.id] =
+                            min(0.42, 0.03 + value * 0.39)
+                    }
+                }) ?? file
+            }
+            let seconds = max(1, payload.seconds)
+            let width = payload.widths.first ?? 0
+            let height = payload.heights.first ?? 0
+            let from = uploadFrom
+            let coverTask = Task { () -> (url: String, data: Data, image: UIImage)? in
+                guard let path = payload.coverPath,
+                      let data = try? Data(contentsOf: URL(fileURLWithPath: path)),
+                      let image = UIImage(data: data),
+                      let uploaded = try? await API.shared.uploadImageForSend(
+                          image,
+                          original: false
+                      ) else {
+                    return nil
+                }
+                return (uploaded.url, uploaded.data, image)
+            }
+            guard let remote = await MediaTool.upload(
+                file,
+                onProgress: { value in
+                    DispatchQueue.main.async {
+                        pendingMediaProgress[pending.id] =
+                            min(0.97, from + value * (0.97 - from))
+                    }
+                },
+                skipServerTranscode: true
+            ) else {
+                throw APIError.message(Tr("视频上传失败"))
+            }
+            LocalStore.keepOriginal(remote, from: file)
+
+            var coverURL: String?
+            if let cover = await coverTask.value {
+                seedLocalImage(cover.url, cover.image, data: cover.data)
+                coverURL = cover.url
+            }
+
+            var body: [String: Any] = ["url": remote, "seconds": seconds]
+            if width > 1, height > 1 {
+                body["w"] = width
+                body["h"] = height
+            }
+            if let coverURL { body["cover"] = coverURL }
+            let json = (try? JSONSerialization.data(withJSONObject: body))
+                .flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+            return try await sendPendingMediaMessage(
+                kind: "video",
+                content: json,
+                pending: pending
+            )
+        }
+
+        throw APIError.message(Tr("不支持的本地媒体类型"))
+    }
+
+    private func sendPendingMediaMessage(kind: String,
+                                         content: String,
+                                         pending: PendingMsg,
+                                         imgW: Int = 0,
+                                         imgH: Int = 0) async throws -> Message? {
+        var lastError: Error = APIError.message(Tr("服务器没有确认这条媒体消息"))
+        for attempt in 0..<3 {
+            do {
+                return try await API.shared.send(
+                    chatId: chat.id,
+                    kind: kind,
+                    content: content,
+                    mentions: pending.mentions,
+                    clientId: pending.id,
+                    imgW: imgW,
+                    imgH: imgH,
+                    quote: Self.quoteDict(pending.quoteJSON)
+                )
+            } catch {
+                lastError = error
+                if Task.isCancelled { throw error }
+                if attempt < 2 {
+                    try? await Task.sleep(
+                        nanoseconds: UInt64(attempt + 1) * 450_000_000
+                    )
+                }
+            }
+        }
+        throw lastError
+    }
+
+    private func cleanupOptimisticMedia(_ payload: PendingMediaPayload) {
+        let rootPath = LocalStore.root.standardizedFileURL.path
+        var files = Set(payload.paths)
+        if let coverPath = payload.coverPath { files.insert(coverPath) }
+        for path in files {
+            let url = URL(fileURLWithPath: path).standardizedFileURL
+            guard url.path.hasPrefix(rootPath + "/") else { continue }
+            try? FileManager.default.removeItem(at: url)
         }
     }
 
@@ -6972,281 +6361,202 @@ struct ChatDetailView: View {
         sendMedia(.images(images), live: false, original: false)
     }
 
+    @discardableResult
+    private func enqueueOptimisticMedia(kind: String,
+                                        images: [UIImage]) -> String {
+        let id = UUID().uuidString
+        let payload = PendingMediaPayload.placeholder(
+            kind: kind,
+            original: false
+        )
+        let pending = PendingMsg(
+            id: id,
+            kind: kind,
+            content: payload.json,
+            sending: true
+        )
+        pendingMediaPreviews[id] = images
+        pendingMediaProgress[id] = 0.02
+        nativeMessageController.prepareForOutgoingTailAppend(
+            following: nativePendingItemID(id)
+        )
+        var transaction = Transaction(animation: nil)
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            outbox.append(pending)
+            app.previewOutgoingMessage(
+                chat,
+                clientId: id,
+                kind: kind,
+                content: payload.json
+            )
+        }
+        followOwnSendUntil = Date().addingTimeInterval(5)
+        persistOutboxAfterFrame()
+        pinToBottomSoon(force: true)
+        UINotification.lightTap()
+        return id
+    }
+
+    private func commitOptimisticMedia(_ id: String,
+                                       payload: PendingMediaPayload) {
+        guard let index = outbox.firstIndex(where: { $0.id == id }) else {
+            cleanupOptimisticMedia(payload)
+            return
+        }
+        outbox[index].content = payload.json
+        outbox[index].sending = false
+        pendingMediaProgress[id] = 0.03
+        persistOutboxAfterFrame()
+        pinToBottomSoon()
+        Task { await flushOutbox() }
+    }
+
+    private func enqueueOptimisticImages(_ images: [UIImage],
+                                         original: Bool,
+                                         preserveResolution: Bool) {
+        guard !images.isEmpty else { return }
+        let kind = images.count > 1 ? "images" : "image"
+        let id = enqueueOptimisticMedia(kind: kind, images: images)
+        Task {
+            let payload = await Task.detached(priority: .userInitiated) {
+                () -> PendingMediaPayload in
+                let dir = LocalStore.root
+                    .appendingPathComponent("Media/image", isDirectory: true)
+                try? FileManager.default.createDirectory(
+                    at: dir,
+                    withIntermediateDirectories: true
+                )
+                var paths: [String] = []
+                var widths: [Int] = []
+                var heights: [Int] = []
+                for (index, image) in images.enumerated() {
+                    let side: CGFloat = original ? 1920 : 1280
+                    let quality: CGFloat = preserveResolution
+                        ? 1.0
+                        : (original ? 0.88 : 0.75)
+                    let data = preserveResolution
+                        ? image.jpegData(compressionQuality: quality)
+                        : image.resizedJPEG(maxSide: side, quality: quality)
+                    guard let data, !data.isEmpty else { continue }
+                    let file = dir.appendingPathComponent(
+                        "outbox-\(id)-\(index).jpg"
+                    )
+                    guard (try? data.write(to: file, options: .atomic)) != nil else {
+                        continue
+                    }
+                    let px = image.sendPixelSize
+                    paths.append(file.path)
+                    widths.append(px.w)
+                    heights.append(px.h)
+                }
+                return PendingMediaPayload(
+                    kind: kind,
+                    paths: paths,
+                    widths: widths,
+                    heights: heights,
+                    seconds: 0,
+                    coverPath: paths.first,
+                    original: original
+                )
+            }.value
+            await MainActor.run {
+                commitOptimisticMedia(id, payload: payload)
+            }
+        }
+    }
+
+    private func enqueueOptimisticVideo(_ url: URL,
+                                        cover: UIImage?,
+                                        original: Bool) {
+        let images = [cover].compactMap { $0 }
+        let id = enqueueOptimisticMedia(kind: "video", images: images)
+        Task {
+            let payload = await Task.detached(priority: .userInitiated) {
+                () -> PendingMediaPayload in
+                let dir = LocalStore.root
+                    .appendingPathComponent("Media/video", isDirectory: true)
+                try? FileManager.default.createDirectory(
+                    at: dir,
+                    withIntermediateDirectories: true
+                )
+                let ext = url.pathExtension.isEmpty ? "mp4" : url.pathExtension
+                let file = dir.appendingPathComponent("outbox-\(id).\(ext)")
+                try? FileManager.default.copyItem(at: url, to: file)
+
+                var coverPath: String?
+                if let cover,
+                   let data = cover.jpegData(compressionQuality: 0.82) {
+                    let imageDir = LocalStore.root
+                        .appendingPathComponent("Media/image", isDirectory: true)
+                    try? FileManager.default.createDirectory(
+                        at: imageDir,
+                        withIntermediateDirectories: true
+                    )
+                    let coverFile = imageDir.appendingPathComponent(
+                        "outbox-\(id)-cover.jpg"
+                    )
+                    if (try? data.write(to: coverFile, options: .atomic)) != nil {
+                        coverPath = coverFile.path
+                    }
+                }
+
+                let wh = await MediaTool.aspect(file)
+                let seconds = await MediaTool.seconds(file)
+                return PendingMediaPayload(
+                    kind: "video",
+                    paths: FileManager.default.fileExists(atPath: file.path)
+                        ? [file.path] : [],
+                    widths: [wh?.w ?? Int(cover?.size.width ?? 0)],
+                    heights: [wh?.h ?? Int(cover?.size.height ?? 0)],
+                    seconds: seconds,
+                    coverPath: coverPath,
+                    original: original
+                )
+            }.value
+            await MainActor.run {
+                commitOptimisticMedia(id, payload: payload)
+            }
+        }
+    }
+
     private func sendMedia(_ p: MediaSendSheet.Payload, live: Bool, original: Bool) {
         switch p {
         case .image(let img, let nativeCamera):
-            uploading = true
-            sendingPreview = img
-            sendingMedia = Tr("图片上传中…")
-            sendProgress = 0
-            scrollTick += 1
-            let px = img.sendPixelSize
-            let clientId = UUID().uuidString
-            if let localPath = persistPendingImage(img, clientId: clientId, index: 0) {
-                showLocalMediaMessage(
-                    localMediaMessage(
-                        kind: "image",
-                        content: localPath,
-                        clientId: clientId
-                    )
-                )
-            }
-            Task {
-                let t0 = Date()
-                do {
-                    let up = try await API.shared.uploadImageForSend(
-                        img, original: original,
-                        preserveResolution: nativeCamera,
-                        onProgress: { p in
-                            DispatchQueue.main.async {
-                                sendProgress = min(0.82, max(0.01, p * 0.82))
-                            }
-                        })
-                    let url = up.url
-                    seedLocalImage(url, img, data: up.data)
-                    sendingMedia = Tr("正在发送…")
-                    sendProgress = 0.9
-                    let tUp = Date()
-                    if let m = try await API.shared.send(chatId: chat.id, kind: "image", content: url,
-                                                         clientId: clientId,
-                                                         imgW: px.w, imgH: px.h) {
-                        appendVisibleMessage(m)
-                    }
-                    let tSend = Date()
-                    Task { await API.shared.callDiag("发图(+) 压+传=\(Int(tUp.timeIntervalSince(t0) * 1000))ms"
-                        + " 发送=\(Int(tSend.timeIntervalSince(tUp) * 1000))ms"
-                        + " 原图=\(original ? 1 : 0) 原始=\(Int(img.size.width))x\(Int(img.size.height))") }
-                } catch {
-                    discardLocalMediaMessage(clientId: clientId)
-                    app.show((error as? APIError)?.errorDescription ?? "图片发送失败")
-                }
-                schedulePersist()
-                uploading = false
-                sendingMedia = ""
-                sendingPreview = nil
-                sendProgress = 0
-                await app.loadChats()
-            }
+            enqueueOptimisticImages(
+                [img],
+                original: original,
+                preserveResolution: nativeCamera
+            )
 
         case .images(let list):
-
             guard !list.isEmpty else { return }
-            CrashCatcher.note("发图", "多选 \(list.count) 张，开始上传")
-            uploading = true
-            sendingPreview = list.first
-            sendingMedia = Tr("图片上传中…") + " 0/\(list.count)"
-            sendProgress = 0
-            scrollTick += 1
-            let progress = ImageUploadProgress(count: list.count)
-            let clientId = UUID().uuidString
-            let localPaths = list.enumerated().compactMap { item in
-                persistPendingImage(item.element, clientId: clientId, index: item.offset)
-            }
-            if localPaths.count == list.count, !localPaths.isEmpty {
-                let localBody = "{\"paths\":" + Self.jsonStringArray(localPaths) + "}"
-                showLocalMediaMessage(
-                    localMediaMessage(
-                        kind: "images",
-                        content: localBody,
-                        clientId: clientId
-                    )
-                )
-            }
-            Task {
-                do {
-                    var urls: [String] = []
-                    var dims: [(w: Int, h: Int)] = []
-
-                    var upResults: [(idx: Int, url: String, w: Int, h: Int, data: Data)] = []
-                    var upError: String? = nil
-                    await withTaskGroup(of: (Int, String, Int, Int, Data, String?).self) { group in
-                        var nextIdx = 0
-                        func addUpload(_ i: Int) {
-                            let img = list[i]
-                            let px = img.sendPixelSize
-                            group.addTask {
-                                do {
-                                    let up = try await API.shared.uploadImageForSend(
-                                        img, original: original,
-                                        onProgress: { p in
-                                            let state = progress.update(index: i, value: p)
-                                            DispatchQueue.main.async {
-                                                sendProgress = min(0.82,
-                                                                   max(0.01,
-                                                                       state.progress * 0.82))
-                                                sendingMedia = Tr("图片上传中…") + " \(state.completed)/\(list.count)"
-                                            }
-                                        })
-                                    return (i, up.url, px.w, px.h, up.data, nil)
-                                } catch {
-                                    return (i, "", 0, 0, Data(),
-                                            (error as? APIError)?.errorDescription ?? "图片上传失败")
-                                }
-                            }
-                        }
-                        while nextIdx < min(3, list.count) { addUpload(nextIdx); nextIdx += 1 }
-                        for await r in group {
-                            if let e = r.5 {
-                                if upError == nil { upError = e }
-                            } else {
-                                upResults.append((idx: r.0, url: r.1, w: r.2, h: r.3, data: r.4))
-                            }
-                            if nextIdx < list.count { addUpload(nextIdx); nextIdx += 1 }
-                        }
-                    }
-                    if let e = upError, upResults.count != list.count { throw APIError.message(e) }
-                    for r in upResults.sorted(by: { $0.idx < $1.idx }) {
-                        urls.append(r.url)
-                        dims.append((w: r.w, h: r.h))
-                        seedLocalImage(r.url, list[r.idx], data: r.data)
-                    }
-                    if urls.count >= 2 {
-                        sendingMedia = Tr("正在发送…")
-                        sendProgress = 0.9
-                        CrashCatcher.note("发图", "合成一条相册消息（\(urls.count) 张）")
-                        let body = "{\"paths\":" + Self.jsonStringArray(urls) + "}"
-                        if let m = try await API.shared.send(chatId: chat.id,
-                                                             kind: "images",
-                                                             content: body,
-                                                             clientId: clientId) {
-                            appendVisibleMessage(m)
-                        }
-                    } else {
-                        CrashCatcher.note("发图", "\(urls.count) 张，分开一条一条发")
-                        for (i, u) in urls.enumerated() {
-                            let d: (w: Int, h: Int) = i < dims.count ? dims[i] : (w: 0, h: 0)
-                            if let m = try await API.shared.send(chatId: chat.id, kind: "image", content: u,
-                                                                 clientId: clientId,
-                                                                 imgW: d.w, imgH: d.h) {
-                                appendVisibleMessage(m)
-                            }
-                        }
-                    }
-                } catch {
-                    discardLocalMediaMessage(clientId: clientId)
-                    app.show((error as? APIError)?.errorDescription ?? "图片发送失败")
-                }
-                schedulePersist()
-                uploading = false
-                sendingMedia = ""
-                sendingPreview = nil
-                sendProgress = 0
-                await app.loadChats()
-            }
+            enqueueOptimisticImages(
+                list,
+                original: original,
+                preserveResolution: false
+            )
 
         case .video(let url, let preview):
-            uploading = true
-            sendProgress = 0
-            sendingPreview = preview
-            sendingMedia = Tr("视频发送中…")
-            scrollTick += 1
-            let clientId = UUID().uuidString
-            Task {
-
-                let cover: UIImage?
-                if let p = preview { cover = p } else { cover = await MediaTool.firstFrame(url) }
-                if cover != nil { sendingPreview = cover }
-
-                let directory = pendingMediaDirectory()
-                let localVideo = directory.appendingPathComponent("\(clientId).mov")
-                try? FileManager.default.copyItem(at: url, to: localVideo)
-                let localCover = directory.appendingPathComponent("\(clientId)-cover.jpg")
-                if let data = cover?.jpegData(compressionQuality: 0.86) {
-                    try? data.write(to: localCover, options: .atomic)
-                }
-                if FileManager.default.fileExists(atPath: localVideo.path) {
-                    let localBody: [String: Any] = [
-                        "url": localVideo.path,
-                        "cover": FileManager.default.fileExists(atPath: localCover.path)
-                            ? localCover.path : "",
-                        "seconds": 0,
-                        "local": true
-                    ]
-                    let localJSON = (try? JSONSerialization.data(withJSONObject: localBody))
-                        .flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
-                    showLocalMediaMessage(
-                        localMediaMessage(
-                            kind: "video",
-                            content: localJSON,
-                            clientId: clientId
-                        )
-                    )
-                }
-
-                let coverTask = Task { () -> String? in
-                    guard let c = cover else { return nil }
-                    let up = try? await API.shared.uploadImageForSend(c, original: false)
-                    if let up = up { seedLocalImage(up.url, c, data: up.data) }
-                    return up?.url
-                }
-
-                var file = url
-
-                var uploadFrom = 0.0
-                if !original, await MediaTool.needsCompress(url) {
-                    sendingMedia = Tr("视频压缩中…")
-                    uploadFrom = 0.45
-                    file = (await MediaTool.compress(url) { p in
-                        DispatchQueue.main.async { sendProgress = min(0.45, p * 0.45) }
-                    }) ?? url
-                    sendingMedia = Tr("视频发送中…")
-                }
-
-                let secs = await MediaTool.seconds(file)
-
-                let wh = await MediaTool.aspect(file)
-                let from = uploadFrom
-                guard let up = await MediaTool.upload(file, onProgress: { p in
-                    DispatchQueue.main.async {
-                        sendProgress = from + p * (1 - from)
-                        if p >= 0.999 { sendingMedia = Tr("服务器处理中…") }
-                    }
-                }, skipServerTranscode: true) else {
-                    discardLocalMediaMessage(clientId: clientId)
-                    uploading = false
-                    sendingMedia = ""
-                    sendingPreview = nil
-                    app.show(Tr("视频上传失败"))
-                    return
-                }
-
-                LocalStore.keepOriginal(up, from: file)
-                var body: [String: Any] = ["url": up, "seconds": secs]
-                if let wh = wh { body["w"] = wh.w; body["h"] = wh.h }
-
-                if let cp = await coverTask.value {
-                    body["cover"] = cp
-                }
-                let json = (try? JSONSerialization.data(withJSONObject: body)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
-                if let m = try? await API.shared.send(chatId: chat.id,
-                                                      kind: "video",
-                                                      content: json,
-                                                      clientId: clientId) {
-                    appendVisibleMessage(m)
-                } else {
-                    discardLocalMediaMessage(clientId: clientId)
-                    app.show(Tr("视频发送失败"))
-                }
-                schedulePersist()
-                uploading = false
-                sendingMedia = ""
-                sendingPreview = nil
-                await app.loadChats()
-            }
+            enqueueOptimisticVideo(url, cover: preview, original: original)
 
         case .live(let img, let url):
 
             if !live { sendImage(img); return }
             uploading = true
-            sendProgress = 0
+            sendProgress = 0.02
             sendingPreview = img
+            sendingPreviews = [img]
             sendingMedia = Tr("实况发送中…")
             scrollTick += 1
             Task {
                 do {
-                    let up = try await API.shared.uploadImageForSend(img, original: original)
-                    let iurl = up.url
-                    seedLocalImage(iurl, img, data: up.data)
+                    let upstream = try await API.shared.uploadImageForSend(
+                        img,
+                        original: original
+                    )
+                    let iurl = upstream.url
+                    seedLocalImage(iurl, img, data: upstream.data)
                     DispatchQueue.main.async { sendProgress = 0.25 }
                     var file = url
                     var uploadFrom = 0.25
@@ -7266,13 +6576,17 @@ struct ChatDetailView: View {
                     LocalStore.keepOriginal(vurl, from: file)
                     let body: [String: Any] = ["image": iurl, "video": vurl]
                     let json = (try? JSONSerialization.data(withJSONObject: body)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
-                    if let m = try await API.shared.send(chatId: chat.id, kind: "livephoto", content: json) {
-                        appendVisibleMessage(m)
-                    }
+                    let sent = try await API.shared.send(
+                        chatId: chat.id,
+                        kind: "livephoto",
+                        content: json
+                    )
+                    appendVisibleMessage(try confirmedSentMessage(sent, kind: Tr("实况")))
                 } catch { app.show((error as? APIError)?.errorDescription ?? "实况发送失败") }
                 uploading = false
                 sendingMedia = ""
                 sendingPreview = nil
+                sendingPreviews = []
                 await app.loadChats()
             }
         }
@@ -7280,94 +6594,55 @@ struct ChatDetailView: View {
 
     private func seedLocalImage(_ path: String, _ image: UIImage, data: Data) {
         guard !path.isEmpty else { return }
-        let cacheKey = ImageCacheKey.stablePath(path)
-        ImageStore.shared.put(cacheKey, image)
-        ImageSizeCache.put(cacheKey, ImageBubble.thumb(image.size))
+        let stable = ImageCacheKey.stablePath(path)
+        ImageStore.shared.put(path, image)
+        if stable != path {
+            ImageStore.shared.put(stable, image)
+        }
+        ImageSizeCache.put(path, ImageBubble.thumb(image.size))
+        ImageSizeCache.put(stable, ImageBubble.thumb(image.size))
         guard !data.isEmpty else { return }
         Task.detached(priority: .utility) {
-            ImageStore.shared.diskWrite(cacheKey, data)
-            LocalStore.keep(cacheKey, data: data)
+            ImageStore.shared.diskWrite(path, data)
+            if stable != path {
+                ImageStore.shared.diskWrite(stable, data)
+            }
+            LocalStore.keep(path, data: data)
+            if stable != path {
+                LocalStore.keep(stable, data: data)
+            }
         }
-    }
-
-    private func pendingMediaDirectory() -> URL {
-        let root = FileManager.default.urls(
-            for: .cachesDirectory,
-            in: .userDomainMask
-        )[0].appendingPathComponent("xingyan-outbox-media", isDirectory: true)
-        try? FileManager.default.createDirectory(
-            at: root,
-            withIntermediateDirectories: true
-        )
-        return root
-    }
-
-    private func persistPendingImage(_ image: UIImage,
-                                     clientId: String,
-                                     index: Int) -> String? {
-        guard let data = image.jpegData(compressionQuality: 0.88) else { return nil }
-        let url = pendingMediaDirectory()
-            .appendingPathComponent("\(clientId)-\(index).jpg")
-        do {
-            try data.write(to: url, options: .atomic)
-            return url.path
-        } catch {
-            return nil
-        }
-    }
-
-    private func localMediaMessage(kind: String,
-                                   content: String,
-                                   clientId: String) -> Message {
-        Message(
-            id: "pending-" + clientId,
-            clientId: clientId,
-            chatId: chat.id,
-            senderId: myId,
-            kind: kind,
-            content: content,
-            createdAt: TimeFmt.isoFrac.string(from: Date()),
-            senderName: app.me?.name
-        )
-    }
-
-    private func showLocalMediaMessage(_ message: Message) {
-        var transaction = Transaction()
-        transaction.disablesAnimations = true
-        withTransaction(transaction) {
-            appendVisibleMessage(message, pinOwnMessage: false)
-        }
-        app.rememberChatPageMessages(chat.id, [message])
-        schedulePersist()
-        followOwnSendUntil = Date().addingTimeInterval(5)
-        pinToBottomSoon(force: true, animated: false)
-    }
-
-    private func discardLocalMediaMessage(clientId: String) {
-        guard !clientId.isEmpty else { return }
-        messages.removeAll {
-            $0.clientId == clientId || $0.id == "pending-" + clientId
-        }
-        app.rememberChatPageMessages(chat.id, messages)
-        schedulePersist()
-        rebuildIndex()
     }
 
     private func sendImage(_ image: UIImage) {
         uploading = true
+        sendingPreview = image
+        sendingPreviews = [image]
+        sendingMedia = Tr("图片上传中…")
         let px = image.sendPixelSize
         Task {
             let t0 = Date()
             do {
-                let up = try await API.shared.uploadImageForSend(image, original: false)
-                let url = up.url
-
-                seedLocalImage(url, image, data: up.data)
+                let upstream = try await API.shared.uploadImageForSend(
+                    image,
+                    original: false,
+                    onProgress: { p in
+                        DispatchQueue.main.async {
+                            sendProgress = min(0.82, 0.02 + p * 0.80)
+                        }
+                    }
+                )
+                let url = upstream.url
+                seedLocalImage(url, image, data: upstream.data)
                 let tUp = Date()
-                if let message = try await API.shared.send(chatId: chat.id, kind: "image", content: url,
-                                                           imgW: px.w, imgH: px.h) {
-                    appendVisibleMessage(message)
-                }
+                let sent = try await API.shared.send(
+                    chatId: chat.id,
+                    kind: "image",
+                    content: url,
+                    imgW: px.w,
+                    imgH: px.h
+                )
+                appendVisibleMessage(try confirmedSentMessage(sent, kind: Tr("图片")))
                 let tSend = Date()
 
                 Task { await API.shared.callDiag("发图 压+传=\(Int(tUp.timeIntervalSince(t0) * 1000))ms"
@@ -7377,6 +6652,9 @@ struct ChatDetailView: View {
                 app.show((error as? APIError)?.errorDescription ?? "图片发送失败")
             }
             uploading = false
+            sendingMedia = ""
+            sendingPreview = nil
+            sendingPreviews = []
             await app.loadChats()
         }
     }
@@ -7421,8 +6699,16 @@ struct ChatDetailView: View {
     private func transcribeMessage(_ m: Message) {
         guard let data = m.body.data(using: .utf8),
               let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let path = o["url"] as? String,
-              let url = API.shared.assetURL(path) else {
+              let path = o["url"] as? String, !path.isEmpty else {
+            app.show(Tr("这条语音找不到了"))
+            return
+        }
+        let local = LocalStore.localURL(path)
+        let localExists = local.map {
+            FileManager.default.fileExists(atPath: $0.path)
+        } ?? false
+        let remote = API.shared.assetURL(path)
+        guard localExists || remote != nil else {
             app.show(Tr("这条语音找不到了"))
             return
         }
@@ -7435,8 +6721,19 @@ struct ChatDetailView: View {
                 return
             }
             var text = ""
-            if let d = try? await API.shared.assetData(url), !d.isEmpty {
-                let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("asr-\(m.id).m4a")
+            let audioData: Data?
+            if localExists, let local {
+                audioData = try? Data(contentsOf: local)
+            } else if let remote {
+                audioData = try? await API.shared.assetData(remote)
+            } else {
+                audioData = nil
+            }
+            if let d = audioData, !d.isEmpty {
+                let ext = path.isEmpty ? "m4a" : (path as NSString).pathExtension
+                let suffix = ext.isEmpty ? "m4a" : ext
+                let tmp = FileManager.default.temporaryDirectory
+                    .appendingPathComponent("asr-\(m.id).\(suffix)")
                 try? d.write(to: tmp)
                 text = await FileSpeech.recognize(url: tmp)
                 try? FileManager.default.removeItem(at: tmp)
@@ -7463,17 +6760,16 @@ struct ChatDetailView: View {
             if text.isEmpty {
                 app.show(Tr("没听清，再说一次或者直接发语音"))
             } else {
-                input = text
-                voiceMode = false
+                withAnimation(.spring(response: 0.28, dampingFraction: 0.90)) {
+                    input = text
+                    voiceMode = false
+                }
             }
         }
     }
 
     private func sendVoice(url: URL, seconds: Int, waveform: [CGFloat]) {
-        Task {
-            uploading = true
-            defer { uploading = false }
-
+        Task { @MainActor in
             let effect = VoiceChangerStore.shared.current
             var file = url
             if effect.id != "origin" {
@@ -7485,39 +6781,68 @@ struct ChatDetailView: View {
                 app.show(Tr("录音读不到，再录一次"))
                 return
             }
-            do {
-                let uploadedURL = try await API.shared.uploadBinary(
-                    data,
-                    mime: "audio/mp4"
-                )
-                var info: [String: Any] = [
-                    "url": uploadedURL,
-                    "seconds": seconds,
-                    "bytes": data.count
-                ]
-                if !waveform.isEmpty {
-                    info["wave"] = waveform.map { Double(($0 * 1000).rounded() / 1000) }
-                }
-                let body = (try? JSONSerialization.data(withJSONObject: info))
-                    .flatMap { String(data: $0, encoding: .utf8) }
-                    ?? "{\"url\":\"\(uploadedURL)\",\"seconds\":\(seconds)}"
-                send(kind: "audio", content: body)
-            } catch {
-                app.show((error as? APIError)?.errorDescription ?? "语音发送失败")
+            let ext = file.pathExtension.isEmpty ? "m4a" : file.pathExtension
+            let stagedPath = "local-voice-\(UUID().uuidString).\(ext)"
+            let staged = await Task.detached(priority: .utility) {
+                LocalStore.keepOriginal(stagedPath, from: file)
+                return LocalStore.has(stagedPath)
+            }.value
+            guard staged else {
+                app.show(Tr("语音保存失败，再录一次"))
+                return
             }
+
+            var info: [String: Any] = [
+                "url": stagedPath,
+                "seconds": seconds,
+                "bytes": data.count
+            ]
+            if !waveform.isEmpty {
+                info["wave"] = waveform.map { Double(($0 * 1000).rounded() / 1000) }
+            }
+            let body = (try? JSONSerialization.data(withJSONObject: info))
+                .flatMap { String(data: $0, encoding: .utf8) }
+                ?? "{\"url\":\"\(stagedPath)\",\"seconds\":\(seconds)}"
+
+            // Insert the playable local voice row before any network work.
+            send(kind: "audio", content: body)
             try? FileManager.default.removeItem(at: url)
             if file != url { try? FileManager.default.removeItem(at: file) }
         }
     }
 
+    private func prepareAudioContentForSend(_ raw: String) async throws -> String {
+        guard let data = raw.data(using: .utf8),
+              var object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let path = object["url"] as? String,
+              path.hasPrefix("local-voice-"),
+              let local = LocalStore.localURL(path),
+              FileManager.default.fileExists(atPath: local.path) else {
+            return raw
+        }
+        let remote = try await API.shared.uploadBinaryFile(
+            local,
+            mime: "audio/mp4",
+            skipTranscode: true
+        ) { _ in }
+        LocalStore.keepOriginal(remote, from: local)
+        object["url"] = remote
+        let encoded = try JSONSerialization.data(withJSONObject: object)
+        return String(data: encoded, encoding: .utf8) ?? raw
+    }
+
     private func sendFile(_ url: URL) {
-        Task { await uploadAndSendFile(url) }
+        sendFiles([url])
     }
 
     private func sendFiles(_ urls: [URL]) {
         guard !urls.isEmpty else { return }
         Task {
-            for u in urls { await uploadAndSendFile(u) }
+            for u in urls {
+                let accessing = u.startAccessingSecurityScopedResource()
+                await uploadAndSendFile(u)
+                if accessing { u.stopAccessingSecurityScopedResource() }
+            }
         }
     }
 
@@ -7545,6 +6870,33 @@ struct ChatDetailView: View {
         return items
     }
 
+    private static var localPlusItems: [PlusItem] {
+        [
+            PlusItem(id: "p01", label: "照片", icon: "photo", action: "photo", enabled: true),
+            PlusItem(id: "p02", label: "拍摄", icon: "camera", action: "camera", enabled: true),
+            PlusItem(id: "p03", label: "视频通话", icon: "video", action: "videocall", enabled: true),
+            PlusItem(id: "p04", label: "位置", icon: "location", action: "location", enabled: true),
+            PlusItem(id: "p05", label: "红包", icon: "redpacket", action: "redpacket", enabled: true),
+            PlusItem(id: "p06", label: "礼物", icon: "gift", action: "gift", enabled: true),
+            PlusItem(id: "p07", label: "转账", icon: "transfer", action: "transfer", enabled: true),
+            PlusItem(id: "p08", label: "语音输入", icon: "voice", action: "voice", enabled: true),
+            PlusItem(id: "p09", label: "收藏", icon: "favorite", action: "favorite", enabled: true),
+            PlusItem(id: "p10", label: "名片", icon: "card", action: "card", enabled: true),
+            PlusItem(id: "p11", label: "文件", icon: "file", action: "file", enabled: true),
+            PlusItem(id: "p12", label: "音乐", icon: "music", action: "music", enabled: true),
+            PlusItem(id: "p13", label: "卡券", icon: "coupon", action: "coupon", enabled: true),
+            PlusItem(id: "p16", label: "共享屏幕", icon: "screen",
+                     action: "screenshare", enabled: true)
+        ]
+    }
+
+    private func refreshPlusPanelConfig() async {
+        guard let items = try? await API.shared.plusPanel(), !items.isEmpty else { return }
+        let next = normalizedPlusItems(items)
+        guard next != plusItems else { return }
+        plusItems = next
+    }
+
     private func sendExistingFile(_ f: API.MyFileItem) {
         let url = f.url ?? ""
         guard !url.isEmpty else { app.show(Tr("这个文件找不到了")); return }
@@ -7554,7 +6906,9 @@ struct ChatDetailView: View {
         send(kind: "file", content: content)
     }
 
-    private func uploadAndSendFile(_ url: URL) async {
+    private func uploadAndSendFile(_ url: URL,
+                                   transfer: FileTransferState? = nil,
+                                   clientId suppliedClientId: String = "") async {
         let ok = url.startAccessingSecurityScopedResource()
         defer { if ok { url.stopAccessingSecurityScopedResource() } }
 
@@ -7586,58 +6940,52 @@ struct ChatDetailView: View {
         )
         let sizeBytes = uploadedValues?.fileSize ?? values?.fileSize ?? 0
         let name = values?.name ?? url.lastPathComponent
-        if sizeBytes > 100 * 1024 * 1024 {
-            app.show(Tr("这个文件超过 100MB，先压缩一下再发"))
+        if FileUploadUX.exceedsLimit(sizeBytes) {
+            app.show(FileUploadUX.limitMessage)
             return
         }
         guard sizeBytes > 0 else {
             app.show(Tr("读不到这个文件"))
             return
         }
-        let clientId = UUID().uuidString
-        let safeName = name.replacingOccurrences(of: "/", with: "_")
-            .replacingOccurrences(of: ":", with: "_")
-        let localFile = pendingMediaDirectory()
-            .appendingPathComponent("\(clientId)-\(safeName)")
-        try? FileManager.default.copyItem(at: uploadURL, to: localFile)
-        if FileManager.default.fileExists(atPath: localFile.path) {
-            let localBody: [String: Any] = [
-                "url": localFile.path,
-                "name": name,
-                "bytes": sizeBytes,
-                "local": true
-            ]
-            let localJSON = (try? JSONSerialization.data(withJSONObject: localBody))
-                .flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
-            showLocalMediaMessage(
-                localMediaMessage(
-                    kind: "file",
-                    content: localJSON,
-                    clientId: clientId
-                )
-            )
-        }
         uploading = true
-        sendingFileName = name
-        sendingFileBytes = sizeBytes
-        sendingFileProgress = 0.01
-        scrollTick += 1
+        if transfer == nil {
+            sendingFileName = name
+            sendingFileBytes = sizeBytes
+            sendingFileProgress = 0
+            sendingFileRetryURL = nil
+            sendingFileClientId = suppliedClientId.isEmpty
+                ? UUID().uuidString
+                : suppliedClientId
+            sendingFileTransfer.begin(index: 1)
+            sendingFileTransfer.prepare(name: name, bytes: sizeBytes)
+            scrollTick += 1
+        } else {
+            transfer?.prepare(name: name, bytes: sizeBytes)
+        }
         defer {
             uploading = false
-            sendingFileName = ""
-            sendingFileBytes = 0
-            sendingFileProgress = nil
         }
 
         let sourceMime = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType
             ?? "application/octet-stream"
+        let clientId = suppliedClientId.isEmpty
+            ? (sendingFileClientId.isEmpty ? UUID().uuidString : sendingFileClientId)
+            : suppliedClientId
+        if transfer == nil {
+            sendingFileClientId = clientId
+        }
         do {
             let uploadedURL = try await API.shared.uploadBinaryFile(
                 uploadURL, mime: "application/octet-stream", skipTranscode: true, onProgress: { p in
                     let value = min(1, max(0.01, p))
                     DispatchQueue.main.async {
-                        guard sendingFileName == name else { return }
-                        sendingFileProgress = value
+                        if let transfer {
+                            transfer.upload(progress: value)
+                        } else {
+                            guard sendingFileName == name else { return }
+                            sendingFileTransfer.upload(progress: value)
+                        }
                     }
                 })
             if let preview = try? await RemoteFileCache.shared.rememberLocal(
@@ -7657,23 +7005,56 @@ struct ChatDetailView: View {
                 "bytes": sizeBytes,
                 "mime": sourceMime
             ]
+            transfer?.processing()
+            if transfer == nil {
+                sendingFileTransfer.processing()
+            }
             let jsonData = try JSONSerialization.data(withJSONObject: body)
             guard let content = String(data: jsonData, encoding: .utf8) else {
                 throw APIError.message("文件信息生成失败")
             }
-            if let message = try await API.shared.send(chatId: chat.id,
-                                                       kind: "file",
-                                                       content: content,
-                                                       clientId: clientId) {
-                appendVisibleMessage(message)
+            var sendAttempt = 0
+            var sent: Message?
+            while sent == nil {
+                do {
+                    sent = try await API.shared.send(
+                        chatId: chat.id,
+                        kind: "file",
+                        content: content,
+                        clientId: clientId
+                    )
+                } catch {
+                    sendAttempt += 1
+                    if transfer == nil {
+                        sendingFileTransfer.waiting()
+                    } else {
+                        transfer?.waiting()
+                    }
+                    if sendAttempt >= 3 { throw error }
+                    try? await Task.sleep(
+                        nanoseconds: UInt64(sendAttempt) * 700_000_000
+                    )
+                }
             }
-            schedulePersist()
-            sendingFileProgress = nil
-            sendingFileName = ""
-            sendingFileBytes = 0
+            appendVisibleMessage(try confirmedSentMessage(sent, kind: Tr("文件")))
+            transfer?.sent()
+            if transfer == nil {
+                sendingFileTransfer.sent()
+                sendingFileProgress = nil
+                sendingFileName = ""
+                sendingFileBytes = 0
+                sendingFileRetryURL = nil
+                sendingFileClientId = ""
+            }
         } catch {
-            discardLocalMediaMessage(clientId: clientId)
-            app.show((error as? APIError)?.errorDescription ?? "文件发送失败")
+            if transfer == nil {
+                sendingFileTransfer.waiting()
+                sendingFileRetryURL = url
+                uploading = false
+                scrollTick += 1
+            } else {
+                transfer?.waiting()
+            }
         }
         await app.loadChats()
     }
@@ -7689,17 +7070,12 @@ struct ChatDetailView: View {
         let raw = (o["name"] as? String) ?? "文件"
 
         let name = MyFilesPickerView.previewName(raw, path: path)
-        if path.hasPrefix("data:") {
-            openInlineFile(dataURL: path, name: name)
-            return
-        }
         if let local = RemoteFileCache.localFile(path: path, preferredName: name) {
             filePreview = FilePreviewData(name: local.name, local: local.local,
                                           favoriteTitle: chat.name,
                                           favoriteFrom: "聊天文件")
             return
         }
-        app.show(Tr("正在打开文件…"))
         Task {
             do {
                 let file = try await RemoteFileCache.shared.file(path: path,
@@ -7711,42 +7087,6 @@ struct ChatDetailView: View {
             } catch {
                 app.show(Tr("文件下载失败，检查一下网络"))
             }
-        }
-    }
-
-    private func openInlineFile(dataURL: String, name: String) {
-        guard let comma = dataURL.firstIndex(of: ",") else {
-            app.show(Tr("这个文件找不到了"))
-            return
-        }
-        let meta = String(dataURL[dataURL.index(dataURL.startIndex, offsetBy: 5)..<comma])
-        let payload = String(dataURL[dataURL.index(after: comma)...])
-        let data: Data?
-        if meta.lowercased().contains(";base64") {
-            data = Data(base64Encoded: payload, options: .ignoreUnknownCharacters)
-        } else {
-            data = payload.removingPercentEncoding?.data(using: .utf8)
-        }
-        guard let data, !data.isEmpty else {
-            app.show(Tr("这个文件找不到了"))
-            return
-        }
-        let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let safeName = cleanName.isEmpty ? "文件" : cleanName
-        let ext = (safeName as NSString).pathExtension
-        let local = FileManager.default.temporaryDirectory
-            .appendingPathComponent("inline-\(UUID().uuidString)")
-            .appendingPathExtension(ext.isEmpty ? "dat" : ext)
-        do {
-            try data.write(to: local, options: .atomic)
-            filePreview = FilePreviewData(
-                name: safeName,
-                local: local,
-                favoriteTitle: chat.name,
-                favoriteFrom: "聊天文件"
-            )
-        } catch {
-            app.show(Tr("文件打不开"))
         }
     }
 
@@ -7871,6 +7211,8 @@ struct ChatDetailView: View {
         }
 
         guard !older.isEmpty else { return }
+        let keep = messages.first?.id
+        holdScroll = true
         var mergedById = Dictionary(
             messages.map { ($0.id, $0) },
             uniquingKeysWith: { _, latest in latest }
@@ -7880,6 +7222,14 @@ struct ChatDetailView: View {
         messages = visibleMessages(merged)
         hasOlder = pageHasMore
         rebuildIndex()
+
+        if let keep {
+            DispatchQueue.main.async {
+                nativeMessageController.scrollToID(keep, at: .top, animated: false)
+                holdScroll = false
+            }
+        }
+        if keep == nil { holdScroll = false }
     }
 
     private func report(_ message: Message) {
@@ -7915,7 +7265,6 @@ struct ChatDetailView: View {
         if initial, messages.isEmpty, let cached = app.prefetched[chat.id], !cached.isEmpty {
             let rows = visibleMessages(cached)
             messages = Array(rows.suffix(activeInitialMessageWindow))
-            newestKnownSeq = max(newestKnownSeq, messages.compactMap(\.seq).max() ?? 0)
             hasOlder = rows.count > messages.count
             prefetchRecentFiles()
         } else if initial, messages.isEmpty {
@@ -7927,7 +7276,6 @@ struct ChatDetailView: View {
             if !local.isEmpty {
                 let rows = visibleMessages(local)
                 messages = Array(rows.suffix(activeInitialMessageWindow))
-                newestKnownSeq = max(newestKnownSeq, messages.compactMap(\.seq).max() ?? 0)
                 hasOlder = rows.count > messages.count
                 prefetchRecentFiles()
             }
@@ -7936,29 +7284,19 @@ struct ChatDetailView: View {
         if initial {
             // 缓存用于立即放开聊天页；网络首屏继续在后台补齐最新消息。
             initialCacheReady = true
-            // The collection's prefetch data source owns page timing after the
-            // cached window becomes inspectable.
-            rebuildIndex()
         }
         do {
 
             let cachedLastSeq = messages.compactMap { $0.seq }.max() ?? 0
             let result: (chat: Chat?, messages: [Message], hasMore: Bool)
-            if cachedLastSeq > 0 {
-                var incoming: [Message] = []
-                var latestChat: Chat? = nil
-                var more = false
-                var since = cachedLastSeq
-                for _ in 0..<100 {
-                    let page = try await API.shared.messagesSince(chatId: chat.id, since: since, limit: 200)
-                    if let c = page.chat { latestChat = c }
-                    incoming.append(contentsOf: page.messages)
-                    more = page.hasMore
-                    let next = page.messages.compactMap { $0.seq }.max() ?? since
-                    if !more || page.messages.isEmpty || next <= since { break }
-                    since = next
-                }
-                result = (latestChat, incoming, more)
+            if initial {
+                result = try await initialMessageBatch()
+            } else if cachedLastSeq > 0 {
+                result = try await API.shared.messagesSince(
+                    chatId: chat.id,
+                    since: cachedLastSeq,
+                    limit: chatHistoryPageSize
+                )
             } else {
                 result = try await initialMessageBatch()
             }
@@ -7968,47 +7306,34 @@ struct ChatDetailView: View {
             for m in result.messages { mergedById[m.id] = m }
             let merged = mergedById.values.sorted(by: messageSortsBefore)
             let visible = visibleMessages(merged)
-            newestKnownSeq = max(
-                newestKnownSeq,
-                max(
-                    messages.compactMap(\.seq).max() ?? 0,
-                    max(
-                        result.messages.compactMap(\.seq).max() ?? 0,
-                        visible.compactMap(\.seq).max() ?? 0
-                    )
-                )
-            )
 
-            // Realtime refreshes must merge into the window the user has
-            // actually loaded. Rebuilding every refresh to the initial 240
-            // rows makes an up-scrolled conversation visibly swap content.
-            let refreshWindow = initial ? activeInitialMessageWindow : maxMessageWindow
-            let nextMessages = Array(visible.suffix(refreshWindow))
-            let same = nextMessages.count == messages.count
+            let nextMessages = initial
+                ? Array(visible.suffix(activeInitialMessageWindow))
+                : Array(visible.suffix(maxMessageWindow))
+            let same = !initial && nextMessages.count == messages.count
                 && zip(nextMessages, messages).allSatisfy { $0.id == $1.id && $0.body == $1.body }
-            if !same {
-                if !initial, !messages.isEmpty {
+            if initial || !same {
+
+                if initial {
+                    unreadHere = chat.unreadCount
+                } else if !messages.isEmpty {
+
                     let oldLastSeq = messages.last?.seq ?? 0
                     let incoming = result.messages.filter {
-                        ($0.seq ?? 0) > oldLastSeq && $0.senderId != myId
-                            && $0.kindName != "system"
+                        ($0.seq ?? 0) > oldLastSeq && $0.senderId != myId && $0.kindName != "system"
                     }.count
                     if incoming > 0 { unreadHere += incoming }
                 }
-                var initialMessageTransaction = Transaction()
-                initialMessageTransaction.disablesAnimations = true
-                withTransaction(initialMessageTransaction) {
-                    messages = nextMessages
+                messages = nextMessages
+                if initial {
+                    hasOlder = result.hasMore
+                        || nextMessages.count > result.messages.count
+                        || (nextMessages.first?.seq ?? 0) < (result.messages.first?.seq ?? 0)
                 }
-            }
-            if initial {
-                unreadHere = chat.unreadCount
-                hasOlder = result.hasMore
-                    || nextMessages.count > result.messages.count
-                    || (nextMessages.first?.seq ?? 0) < (result.messages.first?.seq ?? 0)
-            }
-            if let last = result.messages.last, let sq = last.seq {
-                Realtime.shared.ackDelivery(chatId: chat.id, seq: sq)
+
+                if let last = result.messages.last, let sq = last.seq {
+                    Realtime.shared.ackDelivery(chatId: chat.id, seq: sq)
+                }
             }
         } catch {
             ChatScrollDiag.shared.note("聊天记录加载失败，静默重试")
@@ -8041,6 +7366,7 @@ struct ChatDetailView: View {
     }
 
     private func prefetchRecentFiles() {
+        prefetchRecentChatMedia()
         var started = 0
         for message in messages.suffix(80).reversed()
         where message.kindName == "file" && started < 3 {
@@ -8059,37 +7385,51 @@ struct ChatDetailView: View {
         }
     }
 
-    /// 首屏优先一次拿 300 条，避免连续三次独立网络往返。
-    /// 旧服务器不认识 all=1 时只回 100 条，这里会自动续拉剩余两页。
-    private func initialMessageBatch() async throws
-        -> (chat: Chat?, messages: [Message], hasMore: Bool) {
-        var incoming: [Message] = []
-        var incomingIds = Set<String>()
-        var latestChat: Chat?
-        var more = false
-        var before = 0
-        for _ in 0..<3 {
-            let page = try await API.shared.messages(
-                chatId: chat.id,
-                limit: activeInitialMessageWindow,
-                before: before > 0 ? before : nil,
-                all: true
-            )
-            if let c = page.chat { latestChat = c }
-            if page.messages.isEmpty {
-                more = false
+    private func prefetchRecentChatMedia() {
+        var paths: [String] = []
+        var seen = Set<String>()
+
+        func add(_ raw: String) {
+            let path = ImageCacheKey.stablePath(raw)
+            guard !path.isEmpty, seen.insert(path).inserted else { return }
+            paths.append(path)
+        }
+
+        for message in messages.suffix(80).reversed() {
+            switch message.kindName {
+            case "image", "livephoto":
+                add(message.imagePath)
+            case "images":
+                if let data = message.body.data(using: .utf8),
+                   let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                   let list = object["paths"] as? [String] {
+                    for path in list.prefix(6) { add(path) }
+                }
+            case "video":
+                if let data = message.body.data(using: .utf8),
+                   let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                   let cover = object["cover"] as? String {
+                    add(cover)
+                }
+            default:
                 break
             }
-            for message in page.messages where incomingIds.insert(message.id).inserted {
-                incoming.append(message)
-            }
-            more = page.hasMore
-            if incoming.count >= activeInitialMessageWindow { break }
-            let next = page.messages.compactMap(\.seq).min() ?? 0
-            if !more || next <= 0 || (before > 0 && next >= before) { break }
-            before = next
+            if paths.count >= 24 { break }
         }
-        return (latestChat, incoming, more)
+
+        for path in paths.prefix(24) {
+            ImageStore.shared.prefetchImage(path, maxSide: 720)
+        }
+    }
+
+    /// 首屏只拿一页。更早历史由接近上边缘时的自动消费链路补入。
+    private func initialMessageBatch() async throws
+        -> (chat: Chat?, messages: [Message], hasMore: Bool) {
+        try await API.shared.messages(
+            chatId: chat.id,
+            limit: activeInitialMessageWindow,
+            all: false
+        )
     }
 
     private func burnCountText(_ deadline: Date, now: Date) -> String {
@@ -8113,75 +7453,61 @@ struct ChatDetailView: View {
     }
 
     private func loadOlder() async {
-        guard !loadingOlder,
-              oldestHistorySeq > 0 else { return }
+        guard !loadingOlder, !loadingAllGroupHistory,
+              oldestHistorySeq > 0 else {
+            nativeMessageController.finishOlderPageRequest()
+            return
+        }
         let seq = oldestHistorySeq
         loadingOlder = true
-        olderPrefetchWaiting = olderPrefetch.isEmpty
         lastOlderLoad = Date()
+        var consumedOlderCount = 0
         defer {
             loadingOlder = false
-            olderPrefetchWaiting = false
+            nativeMessageController.finishOlderPageRequest(
+                consumed: consumedOlderCount
+            )
         }
         do {
-            var older = takeOlderPrefetch()
-            var more = olderPrefetchHasMore
-            if older.isEmpty {
-                var cursor = olderNextCursor > 0 && olderNextCursor < seq
-                    ? olderNextCursor
-                    : seq
-                var olderIds = Set<String>()
-                more = true
-                /* A foreground fallback is exactly one native page. The runway
-                   task may fill up to 360 rows in the background, but it must
-                   never turn a missed prefetch into a 360-row list mutation. */
-                let target = historyPageSize
-                let maxPages = 1
-                for _ in 0..<maxPages {
-                    let page = try await API.shared.messages(
-                        chatId: chat.id,
-                        limit: target,
-                        before: cursor,
-                        all: true
-                    )
-                    if page.messages.isEmpty {
-                        more = page.hasMore
-                        break
-                    }
-                    for message in page.messages where olderIds.insert(message.id).inserted {
-                        older.append(message)
-                    }
-                    more = page.hasMore
-                    let next = page.messages.compactMap(\.seq).min() ?? 0
-                    let advanced = next > 0 && next < cursor
-                        ? next
-                        : max(1, cursor - 1)
-                    olderNextCursor = advanced
-                    if !more || advanced <= 0 { break }
-                    cursor = advanced
-                    if older.count >= target { break }
-                }
+            let page = try await API.shared.messages(
+                chatId: chat.id,
+                limit: chatHistoryPageSize,
+                before: seq,
+                all: false
+            )
+            var olderIds = Set<String>()
+            var older: [Message] = []
+            for message in page.messages where olderIds.insert(message.id).inserted {
+                older.append(message)
             }
+            let more = page.messages.isEmpty ? false : page.hasMore
             hasOlder = more
 
-            guard !older.isEmpty else {
-                hasOlder = more
-                if more {
-                    scheduleOlderRunwayRetry()
-                }
-                return
+            guard !older.isEmpty else { hasOlder = more; return }
+            consumedOlderCount = older.count
+            holdScroll = true
+            let merged = visibleMessages(older + messages)
+            let overflow = max(0, merged.count - maxMessageWindow)
+            let bounded = overflow > 0
+                ? Array(merged.prefix(maxMessageWindow))
+                : merged
+            if overflow > 0 {
+                hasNewer = true
             }
-            let merged = mergeVisibleMessages(older, messages)
             /* 插入旧页和裁掉尾部窗口必须合成同一次快照。
                分两次 apply 会在后段触发第二次全列表 diff，形成顿挫。 */
             ChatScrollHandle.shared.prepareForPrepend()
-            installHistoryWindow(merged, evictingNewestIntoOlder: true)
-            // Once the server reports the actual beginning, a full visible
-            // window must not resurrect a phantom "older page".
-            hasOlder = more
-            // NativeStaticList restores the exact visible-row anchor in the
-            // same diffable apply. A second height-delta fallback here would
-            // move the viewport again after the anchor was already restored.
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                messages = bounded
+            }
+            if merged.count > maxMessageWindow || more { hasOlder = true }
+            rebuildIndex()
+            DispatchQueue.main.async {
+                _ = ChatScrollHandle.shared.compensatePendingPrepend()
+                holdScroll = false
+            }
 
             ChatScrollDiag.shared.note("上翻加载完 → 原子补偿当前位置")
         } catch {
@@ -8190,19 +7516,51 @@ struct ChatDetailView: View {
             // backoff; explicit jump-to-message can still retry independently.
             lastOlderLoad = Date().addingTimeInterval(1.2)
             ChatScrollDiag.shared.note("上翻历史加载失败，保留当前位置")
-            scheduleOlderRunwayRetry()
         }
     }
 
-    private func takeOlderPrefetch() -> [Message] {
-        let rows = olderPrefetch
-        guard !rows.isEmpty else { return [] }
-        let consumeLimit = ChatScrollHandle.shared.moving
-            ? historyScrollChunkSize
-            : historyPageSize
-        let count = min(consumeLimit, rows.count)
-        olderPrefetch = Array(rows.dropLast(count))
-        return Array(rows.suffix(count))
+    private func loadNewer() async {
+        guard hasNewer, !loadingNewer, newestHistorySeq > 0 else {
+            nativeMessageController.finishNewerPageRequest()
+            return
+        }
+        loadingNewer = true
+        var consumedNewerCount = 0
+        defer {
+            loadingNewer = false
+            nativeMessageController.finishNewerPageRequest(
+                consumed: consumedNewerCount
+            )
+        }
+        do {
+            let page = try await API.shared.messagesSince(
+                chatId: chat.id,
+                since: newestHistorySeq,
+                limit: chatHistoryPageSize
+            )
+            let newer = visibleMessages(page.messages)
+            let more = page.hasMore
+            hasNewer = more
+            guard !newer.isEmpty else { return }
+            consumedNewerCount = newer.count
+
+            let merged = visibleMessages(messages + newer)
+            let overflow = max(0, merged.count - maxMessageWindow)
+            let bounded = overflow > 0
+                ? Array(merged.suffix(maxMessageWindow))
+                : merged
+            if overflow > 0 {
+                hasOlder = true
+            }
+            var transaction = Transaction(animation: nil)
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                messages = bounded
+            }
+            rebuildIndex()
+        } catch {
+            ChatScrollDiag.shared.note("向下补页失败，保留当前位置")
+        }
     }
 
     private func autoOpenShopCard() {
@@ -8228,85 +7586,63 @@ struct ChatDetailView: View {
         loadingAllGroupHistory = true
         defer { loadingAllGroupHistory = false }
 
+        var olderById: [String: Message] = [:]
         var reachedStart = false
         var before = oldestHistorySeq
         var pages = 0
         var consecutiveFailures = 0
-        var staged: [String: Message] = [:]
-        let commitEveryPages = 6
-        /* Backfill uses the same 120-row page and anchor path as interactive
-           paging, so a background page can never behave differently from a
-           finger-driven runway page. */
-        let pageSize = historyPageSize
-        let maxPages = max(
-            64,
-            Int(ceil(Double(maxMessageWindow) / Double(historyPageSize))) + 8
-        )
-
-        func commitStaged() {
-            guard !staged.isEmpty else { return }
-            let followBottom = atBottomNow
-            let known = Set(messages.map(\.id))
-            let additions = visibleMessages(
-                staged.values.filter { !known.contains($0.id) }
-            )
-            staged.removeAll(keepingCapacity: true)
-            guard !additions.isEmpty else { return }
-
-            ChatScrollHandle.shared.prepareForPrepend()
-            messages = Array((additions + messages).suffix(maxMessageWindow))
-            hasOlder = true
-            rebuildIndex()
-
-            if followBottom {
-                ChatScrollHandle.shared.allowAutomaticPinning()
-                DispatchQueue.main.async {
-                    nativeMessageController.scrollToBottom(animated: false)
-                }
-            }
-        }
-
-        while hasOlder, pages < maxPages, !Task.isCancelled, before > 0,
-              messages.count + staged.count < maxMessageWindow,
+        /* Compatibility path only. It follows the same one-page contract and
+           never asks the server for an unbounded history batch. */
+        let pageSize = chatHistoryPageSize
+        while hasOlder, pages < 64, !Task.isCancelled, before > 0,
+              messages.count < maxMessageWindow,
               consecutiveFailures < 5 {
             do {
                 let page = try await API.shared.messages(
                     chatId: chat.id,
                     limit: pageSize,
                     before: before,
-                    all: true
+                    all: false
                 )
                 consecutiveFailures = 0
                 if page.messages.isEmpty {
-                    if page.hasMore {
-                        consecutiveFailures += 1
-                        if consecutiveFailures >= 5 { break }
-                        try? await Task.sleep(nanoseconds: 700_000_000)
-                        continue
-                    }
                     reachedStart = true
                     break
                 }
-                let next = page.messages.compactMap(\.seq).min() ?? 0
-                for message in page.messages {
-                    staged[message.id] = message
-                }
-                pages += 1
-                let reachedTip = !page.hasMore
-                if reachedTip {
-                    reachedStart = true
-                }
-                if pages % commitEveryPages == 0 || reachedTip {
-                    while ChatScrollHandle.shared.moving, !Task.isCancelled {
-                        try? await Task.sleep(nanoseconds: 50_000_000)
+                for message in page.messages { olderById[message.id] = message }
+                /* 每拿到一页就先并入当前会话，用户能马上看到新增的
+                   更早消息，而不是等所有页拉完才一次性“跳出来”。 */
+                let followBottom = atBottomNow
+                let keepAnchor = messages.first?.id
+                var mergedById = Dictionary(
+                    messages.map { ($0.id, $0) },
+                    uniquingKeysWith: { _, latest in latest }
+                )
+                for (id, message) in olderById { mergedById[id] = message }
+                let merged = mergedById.values.sorted(by: messageSortsBefore)
+                messages = Array(visibleMessages(merged).suffix(maxMessageWindow))
+                hasOlder = true
+                rebuildIndex()
+                if followBottom {
+                    ChatScrollHandle.shared.allowAutomaticPinning()
+                    DispatchQueue.main.async {
+                        nativeMessageController.scrollToBottom(animated: false)
                     }
-                    guard !Task.isCancelled else { return }
-                    commitStaged()
-                    try? await Task.sleep(nanoseconds: 35_000_000)
+                } else if let keepAnchor {
+                    holdScroll = true
+                    DispatchQueue.main.async {
+                        nativeMessageController.scrollToID(keepAnchor, at: .top, animated: false)
+                        holdScroll = false
+                    }
                 }
-                if reachedTip { break }
+                let next = page.messages.compactMap(\.seq).min() ?? 0
+                if !page.hasMore {
+                    reachedStart = true
+                    break
+                }
                 if next <= 0 || next >= before { break }
                 before = next
+                pages += 1
                 await Task.yield()
             } catch {
                 consecutiveFailures += 1
@@ -8315,9 +7651,30 @@ struct ChatDetailView: View {
             }
         }
 
-        commitStaged()
-        if !Task.isCancelled {
-            hasOlder = !reachedStart
+        guard !olderById.isEmpty, !Task.isCancelled else {
+            if reachedStart { hasOlder = false }
+            return
+        }
+
+        let followBottom = atBottomNow
+        let keepAnchor = messages.first?.id
+        var mergedById = Dictionary(
+            messages.map { ($0.id, $0) },
+            uniquingKeysWith: { _, latest in latest }
+        )
+        for (id, message) in olderById { mergedById[id] = message }
+        let merged = mergedById.values.sorted(by: messageSortsBefore)
+        let visible = visibleMessages(merged)
+        messages = Array(visible.suffix(maxMessageWindow))
+        hasOlder = !reachedStart
+        rebuildIndex()
+
+        if !followBottom, let keepAnchor {
+            holdScroll = true
+            DispatchQueue.main.async {
+                nativeMessageController.scrollToID(keepAnchor, at: .top, animated: false)
+                holdScroll = false
+            }
         }
     }
 }
@@ -8330,19 +7687,54 @@ struct SystemLine: View {
 
     var body: some View {
         if wechatGroup {
-            Text(message.body)
-                .font(pf(12, .regular))
-                .foregroundStyle(usesLightInk
-                                 ? Color.white.opacity(0.66)
-                                 : Color.dyn(0x8A8A8E, 0x8E9296))
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, 40)
-                .padding(.vertical, 4)
+            groupEventNotice
         } else {
             cardBody
         }
+    }
+
+    private var groupEventNotice: some View {
+        HStack(alignment: .center, spacing: 10) {
+            Image(systemName: promptSymbol)
+                .font(.system(size: 12.5, weight: .semibold))
+                .foregroundStyle(promptTint)
+                .frame(width: 29, height: 29)
+                .background(Circle().fill(promptTint.opacity(0.11)))
+                .overlay(Circle().stroke(promptTint.opacity(0.12), lineWidth: 0.6))
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(promptTitle)
+                    .font(pf(11.5, .semibold))
+                    .foregroundStyle(promptTint.opacity(usesLightInk ? 0.90 : 0.94))
+                displayText
+                    .font(pf(12.5))
+                    .multilineTextAlignment(.leading)
+                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 11)
+        .padding(.vertical, 8)
+        .frame(maxWidth: min(344, L.width * 0.84), alignment: .leading)
+        .background {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(
+                    usesLightInk
+                        ? Color.black.opacity(0.30)
+                        : Color(uiColor: .secondarySystemGroupedBackground)
+                            .opacity(0.94)
+                )
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(promptTint.opacity(0.12), lineWidth: 0.6)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 26)
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .combine)
     }
 
     private var cardBody: some View {
@@ -8372,7 +7764,7 @@ struct SystemLine: View {
                 if !plain {
                     ZStack {
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(.ultraThinMaterial)
+                            .fill(C.floatingSurface)
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
                             .fill(usesLightInk
                                   ? Color.black.opacity(0.42)
@@ -8412,7 +7804,10 @@ struct SystemLine: View {
         if raw.contains("禁言") {
             return Tr("群聊权限提醒")
         }
-        if raw.contains("邀请") || raw.contains("加入了群聊") {
+        if raw.contains("邀请"), raw.contains("加入了群聊") {
+            return Tr("群邀请")
+        }
+        if raw.contains("加入了群聊") {
             return Tr("群成员变化")
         }
         if raw.contains("退出了群聊") || raw.contains("移出群聊") {
@@ -8448,10 +7843,13 @@ struct SystemLine: View {
         }
         if raw.contains("禁言") || raw.contains("封禁")
             || raw.contains("冻结") || raw.contains("账号") {
-            return .orange
+            return C.green
         }
-        if raw.contains("邀请") || raw.contains("加入") || raw.contains("退出") {
-            return .blue
+        if raw.contains("邀请") || raw.contains("加入") {
+            return OrbitTheme.jade
+        }
+        if raw.contains("退出") || raw.contains("移出") {
+            return Color(hex: 0xD48A24)
         }
         return usesLightInk ? Color.white.opacity(0.72) : Color(hex: 0x667781)
     }
@@ -8491,10 +7889,10 @@ struct SystemLine: View {
         guard !inviter.isEmpty, !invitees.isEmpty else {
             return Text(raw).foregroundColor(ink)
         }
-        let pink = usesLightInk ? Color(hex: 0xFF9CC4) : Color(hex: 0xC33F78)
-        return Text(inviter).foregroundColor(pink)
+        let highlight = usesLightInk ? Color(hex: 0x82E5BC) : OrbitTheme.jadeDeep
+        return Text(inviter).foregroundColor(highlight)
             + Text(Tr(" 邀请 ")).foregroundColor(ink)
-            + Text(invitees).foregroundColor(pink)
+            + Text(invitees).foregroundColor(highlight)
             + Text(Tr(" 加入了群聊")).foregroundColor(ink)
     }
 
@@ -8514,26 +7912,111 @@ struct CallRecordBubble: View {
     let message: Message
     let mine: Bool
 
-    var body: some View {
-        HStack(spacing: 6) {
-            Text(message.callText)
-                .font(pf(L.chatFontSize))
-                .foregroundColor(ink)
-            callIcon
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 9)
-        .background(BubbleFill(mine: mine))
-        .frame(maxWidth: L.bubbleMaxW, alignment: mine ? .trailing : .leading)
-        .accessibilityElement(children: .combine)
+    private var accent: Color {
+        message.isBadCallRecord ? Color(hex: 0xE36A63) : OrbitTheme.jade
     }
 
-    private var callIcon: some View {
-        CallIcon(key: callIconKey,
-                 symbol: message.isVideoCall ? "video.fill" : "phone.fill",
-                 builtin: callIconMarkup,
-                 size: 15,
-                 color: ink)
+    var body: some View {
+        HStack(spacing: 11) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: mine
+                                ? [Color.white.opacity(0.22), Color.white.opacity(0.10)]
+                                : [accent.opacity(0.18), accent.opacity(0.08)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                CallIcon(key: callIconKey,
+                         symbol: message.isVideoCall ? "video.fill" : "phone.fill",
+                         builtin: callIconMarkup,
+                         size: 18,
+                         color: mine ? .white : accent)
+            }
+            .frame(width: 38, height: 38)
+            .overlay {
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .stroke(mine ? Color.white.opacity(0.18) : accent.opacity(0.16),
+                            lineWidth: 0.7)
+            }
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(message.isVideoCall ? Tr("视频通话") : Tr("语音通话"))
+                    .font(pf(14.5, .semibold))
+                    .foregroundColor(primaryInk)
+                HStack(spacing: 4) {
+                    Image(systemName: statusSymbol)
+                        .font(.system(size: 9.5, weight: .semibold))
+                    Text(detailText)
+                        .font(pf(12.5, .medium))
+                        .lineLimit(1)
+                }
+                .foregroundColor(message.isBadCallRecord
+                                 ? (mine ? Color.white.opacity(0.82) : accent)
+                                 : secondaryInk)
+            }
+
+            Spacer(minLength: 10)
+
+            Image(systemName: "phone.arrow.up.right.fill")
+                .font(.system(size: 12.5, weight: .semibold))
+                .foregroundColor(secondaryInk)
+                .frame(width: 28, height: 28)
+                .background(
+                    Circle().fill(mine ? Color.white.opacity(0.12) : C.controlSurface)
+                )
+        }
+        .padding(.leading, 10)
+        .padding(.trailing, 11)
+        .padding(.vertical, 10)
+        .background {
+            BubbleFill(mine: mine, tail: true)
+                .overlay {
+                    BubbleShape(mine: mine, tail: true)
+                        .stroke(
+                            mine ? Color.white.opacity(0.12) : Color.black.opacity(0.05),
+                            lineWidth: 0.6
+                        )
+                }
+        }
+        .frame(minWidth: 208, maxWidth: min(L.bubbleMaxW, 274),
+               alignment: mine ? .trailing : .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(Tr("点按回拨"))
+    }
+
+    private var detailText: String {
+        let raw = message.callText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !raw.isEmpty else {
+            return message.isBadCallRecord ? Tr("未接通") : Tr("通话已结束")
+        }
+        if raw.contains("通话时长") {
+            let duration = raw.replacingOccurrences(of: "通话时长", with: "")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            return duration.isEmpty ? Tr("通话已结束") : Tr("通话时长 ") + duration
+        }
+        if raw.contains("已取消") || raw.localizedCaseInsensitiveContains("cancel") {
+            return mine ? Tr("你已取消") : Tr("对方已取消")
+        }
+        if raw.contains("已拒绝") || raw.localizedCaseInsensitiveContains("reject") {
+            return mine ? Tr("已拒绝") : Tr("对方已拒绝")
+        }
+        if raw.contains("未接听") || raw.contains("无人接听")
+            || raw.localizedCaseInsensitiveContains("missed") {
+            return mine ? Tr("未接通") : Tr("未接听")
+        }
+        if raw.contains("忙线") || raw.localizedCaseInsensitiveContains("busy") {
+            return Tr("对方忙线")
+        }
+        if raw.contains("不在线") || raw.localizedCaseInsensitiveContains("offline") {
+            return Tr("对方不在线")
+        }
+        if raw.contains("无应答") || raw.localizedCaseInsensitiveContains("timeout") {
+            return Tr("无人接听")
+        }
+        return raw
     }
 
     private var callIconKey: String {
@@ -8543,6 +8026,20 @@ struct CallRecordBubble: View {
         return message.isVideoCall ? "ui.callRecordVideo" : "ui.callRecord"
     }
 
+    private var statusSymbol: String {
+        let raw = message.callText
+        if raw.contains("取消") || raw.localizedCaseInsensitiveContains("cancel") {
+            return "xmark.circle.fill"
+        }
+        if raw.contains("拒绝") || raw.localizedCaseInsensitiveContains("reject") {
+            return "phone.down.fill"
+        }
+        if message.isBadCallRecord {
+            return "phone.down.fill"
+        }
+        return "clock.fill"
+    }
+
     private var callIconMarkup: String {
         if message.isBadCallRecord {
             return message.isVideoCall ? I.callRecordVideoMissed : I.callRecordMissed
@@ -8550,8 +8047,15 @@ struct CallRecordBubble: View {
         return message.isVideoCall ? I.callRecordVideo : I.callRecord
     }
 
-    private var ink: Color {
-        message.isBadCallRecord ? ChatTheme.mentionMe : ChatTheme.ink
+    private var primaryInk: Color {
+        mine ? Color.white.opacity(0.98) : ChatTheme.ink
+    }
+
+    private var secondaryInk: Color {
+        if mine { return Color.white.opacity(0.68) }
+        return message.isBadCallRecord
+            ? Color(hex: 0xC75A54)
+            : ChatTheme.secondary
     }
 }
 
@@ -8570,7 +8074,7 @@ struct QuoteInspectSheet: View {
     var body: some View {
         ZStack {
             Rectangle()
-                .fill(.regularMaterial)
+                .fill(C.floatingSurface)
                 .ignoresSafeArea()
 
             VStack(alignment: .leading, spacing: 16) {
@@ -8660,35 +8164,10 @@ struct QuoteInspectSheet: View {
     }
 }
 
-private struct WhatsAppMessageTicks: View {
-    let count: Int
-    let color: Color
-
-    var body: some View {
-        HStack(spacing: -4.4) {
-            ForEach(0..<max(1, min(2, count)), id: \.self) { index in
-                Image(systemName: "checkmark")
-                    .font(.system(size: 8.2, weight: .bold))
-                    .foregroundStyle(color)
-            }
-        }
-        .frame(height: 10)
-        .accessibilityHidden(true)
-    }
-}
-
 enum MessageDeliveryState: Equatable {
     case sent
     case delivered
     case read
-
-    var tickCount: Int { self == .sent ? 1 : 2 }
-
-    var color: Color {
-        self == .read
-            ? ChatTheme.readReceipt
-            : Color.dyn(0xA5A9AE, 0xB7BBC0)
-    }
 
     var accessibilityText: String {
         switch self {
@@ -8719,8 +8198,10 @@ struct MessageRow: View {
     var reservesAvatarSpace: Bool = true
     var currentNickname: String = ""
     var currentUsername: String = ""
+    var themePreset: ChatAppearancePreset = .whatsapp
 
     var showTail: Bool = true
+
     var onTapTransfer: ((TransferInfo) -> Void)? = nil
 
     var onOpenImage: ((String) -> Void)? = nil
@@ -8755,7 +8236,6 @@ struct MessageRow: View {
 
     var onOpenQuote: ((QuoteRef) -> Void)? = nil
     var onShowToast: ((String) -> Void)? = nil
-    var onRequestActions: (() -> Void)? = nil
 
     @ObservedObject private var voicePlayer = VoicePlayer.shared
 
@@ -8777,6 +8257,8 @@ struct MessageRow: View {
             if !mine {
                 if showsAvatar {
                     avatarView
+                        .fixedSize()
+                        .layoutPriority(2)
                 } else if reservesAvatarSpace {
                     Color.clear.frame(width: avatarSize, height: avatarSize)
                 }
@@ -8784,21 +8266,29 @@ struct MessageRow: View {
             }
 
             bubbleColumn
+                .layoutPriority(1)
 
-            if mine, reservesAvatarSpace {
-                Spacer().frame(width: WhatsAppChatLayout.avatarGap)
+            if mine {
+                Spacer().frame(width: ChatFeedMetrics.avatarGap)
                 if showsAvatar {
                     avatarView
-                } else {
-                    Color.clear.frame(width: avatarSize, height: avatarSize)
+                        .fixedSize()
+                        .layoutPriority(2)
+                } else if reservesAvatarSpace {
+                    Color.clear.frame(
+                        width: ChatFeedMetrics.avatarSize,
+                        height: ChatFeedMetrics.avatarSize
+                    )
                 }
             }
 
             if !mine { Spacer(minLength: 0) }
         }
+        .frame(minHeight: avatarSize, alignment: .top)
 
         .environment(\.bubbleUsesLightInk, senderNameUsesLightInk)
         .environment(\.bubbleWallpaperTint, wallpaperTint)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private var avatarView: some View {
@@ -8827,154 +8317,45 @@ struct MessageRow: View {
                     radius: patPulse ? 9 : 0)
             .animation(.spring(response: 0.24, dampingFraction: 0.62), value: patPulse)
             .contentShape(Rectangle())
-            .gesture(
-                TapGesture(count: 2).exclusively(before: TapGesture())
-                    .onEnded { result in
-                        switch result {
-                        case .first:
-                            patPulse = true
-                            Task { @MainActor in
-                                try? await Task.sleep(nanoseconds: 190_000_000)
-                                patPulse = false
-                            }
-                            onPat?(message.senderId ?? "")
-                        case .second:
-                            onOpenAvatar?(message.senderId ?? "")
-                        }
-                    }
-            )
+
+            .onTapGesture(count: 2) {
+                patPulse = true
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: 190_000_000)
+                    patPulse = false
+                }
+                onPat?(message.senderId ?? "")
+            }
+            .onTapGesture { onOpenAvatar?(message.senderId ?? "") }
     }
 
     private var bubbleColumn: some View {
         VStack(alignment: mine ? .trailing : .leading,
-               spacing: 0) {
+               spacing: ChatFeedMetrics.metadataGap) {
+            if !senderName.isEmpty {
+
+                HStack(spacing: 4) {
+                    Text(senderName)
+                        .font(pf(12, .medium))
+                        .foregroundColor(senderNameColor ?? (senderNameUsesLightInk
+                                         ? ChatTheme.groupSenderNameOnDark
+                                         : ChatTheme.groupSenderNameOnLight))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.78)
+                    if senderQQLevel > 0,
+                       GrowthFlags.showInChats == true {
+                        QQLevelBadge(level: senderQQLevel, size: 11, maxIcons: 2).fixedSize()
+                    }
+                }
+                .padding(.leading, 3)
+            }
             content
-                .overlay(alignment: .topLeading) {
-                    if showsBubbleMetadata,
-                       message.kindName != "audio",
-                       !senderName.isEmpty {
-                        HStack(spacing: 4) {
-                            Text(senderName)
-                                .font(pfStyled(12.5, .semibold))
-                                .foregroundColor(
-                                    senderOverlayUsesLightInk
-                                        ? .white
-                                        : (senderNameColor ?? ChatTheme.groupSenderNameOnLight)
-                                )
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.78)
-                            if senderQQLevel > 0,
-                               GrowthFlags.showInChats == true {
-                                QQLevelBadge(level: senderQQLevel,
-                                             size: 11,
-                                             maxIcons: 2)
-                                    .fixedSize()
-                            }
-                        }
-                        .padding(.horizontal, senderOverlayUsesLightInk ? 5 : 0)
-                        .padding(.vertical, senderOverlayUsesLightInk ? 2 : 0)
-                        .background {
-                            if senderOverlayUsesLightInk {
-                                Capsule(style: .continuous)
-                                    .fill(Color.black.opacity(0.30))
-                            }
-                        }
-                        .padding(.leading, WhatsAppChatLayout.bubblePadH)
-                        .padding(.top, WhatsAppChatLayout.bubblePadV)
-                    }
-                }
-                .overlay(alignment: .bottomTrailing) {
-                    if showsBubbleMetadata {
-                        HStack(spacing: 3) {
-                            Text(TimeFmt.messageClock(message.createdAt))
-                                .font(metadataFont)
-                                .monospacedDigit()
-                                .foregroundColor(
-                                    senderOverlayUsesLightInk
-                                        ? .white.opacity(0.94)
-                                        : bubbleSecondaryInk
-                                )
-                            if mine,
-                               deliveryState.tickCount > 0,
-                               !message.isRecalled {
-                                WhatsAppMessageTicks(
-                                    count: deliveryState.tickCount,
-                                    color: deliveryState.color
-                                )
-                            }
-                        }
-                        .padding(.horizontal, senderOverlayUsesLightInk ? 5 : 0)
-                        .padding(.vertical, senderOverlayUsesLightInk ? 2 : 0)
-                        .background {
-                            if senderOverlayUsesLightInk {
-                                Capsule(style: .continuous)
-                                    .fill(Color.black.opacity(0.42))
-                            }
-                        }
-                        .padding(.trailing, WhatsAppChatLayout.bubblePadH)
-                        .padding(.bottom, WhatsAppChatLayout.bubblePadV)
-                    }
-                }
-                .simultaneousGesture(
-                    LongPressGesture(minimumDuration: 0.42).onEnded { _ in
-                        onRequestActions?()
-                    }
-                )
-                .simultaneousGesture(
-                    TapGesture().onEnded {
-                        guard CareMode.on, CareMode.speakText else { return }
-                        let text = readableMessageText
-                        if !text.isEmpty { Speaker.shared.speak(text) }
-                    }
-                )
+
             if asrBusy || !asrText.isEmpty {
                 asrLine
             }
         }
         .frame(maxWidth: maxBubbleWidth, alignment: mine ? .trailing : .leading)
-    }
-
-    private var metadataFont: Font {
-        pf(10.5, .regular)
-    }
-
-    private var senderOverlayUsesLightInk: Bool {
-        ["image", "images", "video", "livephoto"].contains(message.kindName)
-    }
-
-    private var showsBubbleMetadata: Bool {
-        !["image", "images", "video", "livephoto", "transfer", "audio"]
-            .contains(message.kindName)
-    }
-
-    private var textBubbleTopPadding: CGFloat {
-        WhatsAppChatLayout.bubblePadV
-            + (senderName.isEmpty
-                ? 0
-                : WhatsAppChatLayout.senderHeight + 1)
-    }
-
-    private var textBubbleBottomPadding: CGFloat {
-        WhatsAppChatLayout.bubblePadV
-            + WhatsAppChatLayout.metadataHeight
-            + WhatsAppChatLayout.metadataGap
-    }
-
-    private var metadataMinimumWidth: CGFloat {
-        WhatsAppChatLayout.metadataWidth(
-            time: TimeFmt.messageClock(message.createdAt),
-            tickCount: mine ? deliveryState.tickCount : 0
-        ) + WhatsAppChatLayout.bubblePadH * 2
-    }
-
-    private var readableMessageText: String {
-        if message.isCallRecord { return message.callText }
-        switch message.kindName {
-        case "text", "link", "announce":
-            return message.body
-        default:
-            return ""
-        }
     }
 
     private var asrLine: some View {
@@ -9015,17 +8396,8 @@ struct MessageRow: View {
         }
         .padding(.horizontal, 11)
         .padding(.vertical, 9)
-        .background(
-            ZStack {
-                RoundedRectangle(cornerRadius: 11, style: .continuous)
-                    .fill(.thinMaterial)
-                RoundedRectangle(cornerRadius: 11, style: .continuous)
-                    .fill(
-                        LinearGradient(colors: [C.green.opacity(0.16), C.green.opacity(0.04)],
-                                       startPoint: .topLeading, endPoint: .bottomTrailing)
-                    )
-            }
-        )
+        .background(C.cardBg,
+                    in: RoundedRectangle(cornerRadius: 11, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 11, style: .continuous)
                 .stroke(C.green.opacity(0.22), lineWidth: 0.8)
@@ -9056,7 +8428,7 @@ struct MessageRow: View {
                 .background(
                     ZStack {
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .fill(.ultraThinMaterial)
+                            .fill(C.floatingSurface)
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
                             .fill(senderNameUsesLightInk
                                   ? Color.black.opacity(0.40)
@@ -9071,43 +8443,51 @@ struct MessageRow: View {
     private var bubbleFill: Color { mine ? ChatTheme.bubbleMine : ChatTheme.bubbleOther }
 
     private var bubblePrimaryInk: Color {
-        mine ? ChatTheme.mineInk : ChatTheme.ink
+        mine ? Color.white.opacity(0.98) : ChatTheme.ink
     }
 
     private var bubbleSecondaryInk: Color {
-        mine ? ChatTheme.mineSecondaryInk : ChatTheme.secondary
+        mine ? Color(hex: 0xD4F5EF).opacity(0.92) : ChatTheme.secondary
     }
 
     private var bubbleMentionInk: Color {
         mine
-            ? (ChatTheme.preset == .wechat
-               ? Color.dyn(0x576B95, 0xFFD2CA)
-               : Color.white.opacity(0.96))
-            : Color.dyn(0x576B95, 0x7D90A9)
+            ? Color.white.opacity(0.98)
+            : Color.dyn(0x0F8B65, 0x36CA95)
     }
 
     private var bubbleLinkInk: Color {
-        mine ? ChatTheme.mineLinkInk : ChatTheme.link
-    }
-
-    private var chatOpenURLAction: OpenURLAction {
-        OpenURLAction { url in
-            guard let onOpenWeb else { return .systemAction }
-            onOpenWeb(url)
-            return .handled
-        }
+        mine
+            ? Color.white.opacity(0.98)
+            : Color.dyn(0x0068D9, 0x64D2FF)
     }
 
     private var quoteSurface: Color {
         mine
             ? Color.white.opacity(0.14)
-            : Color.dyn(0xF0F1F3, 0x34383E).opacity(0.88)
+            : Color.dyn(0xE8EBED, 0x34383E).opacity(0.96)
+    }
+
+    private var quoteBaseSurface: Color {
+        mine ? ChatTheme.bubbleMine : C.floatingSurface
     }
 
     private var quoteBorder: Color {
         mine
             ? Color.white.opacity(0.18)
-            : Color.black.opacity(0.075)
+            : Color.dyn(0xCDD3D6, 0x4A5055)
+    }
+
+    private var quotePrimaryInk: Color {
+        mine
+            ? Color.white.opacity(0.96)
+            : Color.dyn(0x343A37, 0xD7DADD)
+    }
+
+    private var quoteSecondaryInk: Color {
+        mine
+            ? Color.white.opacity(0.82)
+            : Color.dyn(0x525A56, 0xBDC1C5)
     }
 
     @ViewBuilder
@@ -9146,7 +8526,7 @@ struct MessageRow: View {
 
         case "link":
             if let link = ShopLink(json: message.body) {
-                ShopLinkCard(link: link, mine: mine, showTail: showTail) {
+                ShopLinkCard(link: link) {
                     ShopOpener.open(link) { url in onOpenWeb?(url) }
                 }
             } else {
@@ -9154,8 +8534,8 @@ struct MessageRow: View {
                 Text(linkFallbackText(message.body))
                     .font(pf(L.chatFontSize))
                     .foregroundColor(bubblePrimaryInk)
-                    .padding(.horizontal, WhatsAppChatLayout.bubblePadH)
-                    .padding(.vertical, WhatsAppChatLayout.bubblePadV)
+                    .padding(.horizontal, ChatFeedMetrics.textHorizontalPadding)
+                    .padding(.vertical, ChatFeedMetrics.textVerticalPadding)
                 .background(BubbleFill(mine: mine, tail: showTail, seed: bubbleSeed(message.id)))
             }
 
@@ -9175,11 +8555,7 @@ struct MessageRow: View {
         case "card":
 
             if let info = UserCardInfo(json: message.body) {
-                UserCardBubble(
-                    info: info,
-                    mine: mine,
-                    showTail: showTail
-                )
+                UserCardBubble(info: info)
                     .onTapGesture { onOpenUserCard?(info.userId) }
             } else {
 
@@ -9188,15 +8564,15 @@ struct MessageRow: View {
                      : Tr("[名片]"))
                     .font(pf(L.chatFontSize))
                     .foregroundColor(bubblePrimaryInk)
-                    .padding(.horizontal, WhatsAppChatLayout.bubblePadH)
-                    .padding(.vertical, WhatsAppChatLayout.bubblePadV)
+                    .padding(.horizontal, ChatFeedMetrics.textHorizontalPadding)
+                    .padding(.vertical, ChatFeedMetrics.textVerticalPadding)
                     .background(BubbleFill(mine: mine, tail: showTail, seed: bubbleSeed(message.id)))
             }
 
         case "music":
 
             if let m = MusicCardInfo(json: message.body) {
-                MusicBubble(info: m, mine: mine, showTail: showTail) {
+                MusicBubble(info: m) {
                     let t = m.asTrack
                     MusicPlayer.shared.play(t)
                     MusicSheet.shared.open(t)
@@ -9205,33 +8581,29 @@ struct MessageRow: View {
                 Text(Tr("[音乐]"))
                     .font(pf(L.chatFontSize))
                     .foregroundColor(bubblePrimaryInk)
-                    .padding(.horizontal, WhatsAppChatLayout.bubblePadH)
-                    .padding(.vertical, WhatsAppChatLayout.bubblePadV)
+                    .padding(.horizontal, ChatFeedMetrics.textHorizontalPadding)
+                    .padding(.vertical, ChatFeedMetrics.textVerticalPadding)
                     .background(BubbleFill(mine: mine, tail: showTail, seed: bubbleSeed(message.id)))
             }
 
         case "mall":
 
             if let m = MallCardInfo(json: message.body) {
-                MallCardBubble(info: m, mine: mine, showTail: showTail) {
+                MallCardBubble(info: m) {
                     MallSheet.shared.open(m.asProduct)
                 }
             } else {
                 Text(Tr("[商品]"))
                     .font(pf(L.chatFontSize))
                     .foregroundColor(bubblePrimaryInk)
-                    .padding(.horizontal, WhatsAppChatLayout.bubblePadH)
-                    .padding(.vertical, WhatsAppChatLayout.bubblePadV)
+                    .padding(.horizontal, ChatFeedMetrics.textHorizontalPadding)
+                    .padding(.vertical, ChatFeedMetrics.textVerticalPadding)
                     .background(BubbleFill(mine: mine, tail: showTail, seed: bubbleSeed(message.id)))
             }
 
         case "announce":
 
-            AnnounceBubble(
-                text: message.body,
-                mine: mine,
-                showTail: showTail
-            ) {
+            AnnounceBubble(text: message.body) {
                 onOpenAnnounce?(message.body)
             }
 
@@ -9243,36 +8615,26 @@ struct MessageRow: View {
         case "miniapp":
 
             if let m = MiniAppShare(json: message.body) {
-                MiniAppCardBubble(
-                    info: m,
-                    mine: mine,
-                    showTail: showTail
-                ) { onOpenMiniApp?(m.asApp) }
+                MiniAppCardBubble(info: m) { onOpenMiniApp?(m.asApp) }
             } else {
                 Text(Tr("[小游戏]"))
                     .font(pf(L.chatFontSize))
                     .foregroundColor(bubblePrimaryInk)
-                    .padding(.horizontal, WhatsAppChatLayout.bubblePadH)
-                    .padding(.vertical, WhatsAppChatLayout.bubblePadV)
+                    .padding(.horizontal, ChatFeedMetrics.textHorizontalPadding)
+                    .padding(.vertical, ChatFeedMetrics.textVerticalPadding)
                     .background(BubbleFill(mine: mine, tail: showTail, seed: bubbleSeed(message.id)))
             }
 
         case "sysnotice":
 
             if let n = SysNoticeInfo(json: message.body) {
-                SysNoticeBubble(
-                    info: n,
-                    mine: mine,
-                    showTail: showTail
-                ) {
-                    onOpenAnnounce?(n.fullText)
-                }
+                SysNoticeBubble(info: n) { onOpenAnnounce?(n.fullText) }
             } else {
                 Text(Tr("[通知]"))
                     .font(pf(L.chatFontSize))
                     .foregroundColor(bubblePrimaryInk)
-                    .padding(.horizontal, WhatsAppChatLayout.bubblePadH)
-                    .padding(.vertical, WhatsAppChatLayout.bubblePadV)
+                    .padding(.horizontal, ChatFeedMetrics.textHorizontalPadding)
+                    .padding(.vertical, ChatFeedMetrics.textVerticalPadding)
                     .background(BubbleFill(mine: mine, tail: showTail, seed: bubbleSeed(message.id)))
             }
 
@@ -9287,12 +8649,24 @@ struct MessageRow: View {
 
         default:
 
-            if message.body.hasPrefix("{") {
+            if let link = standaloneWebURL {
+                Button {
+                    onOpenWeb?(link)
+                } label: {
+                    messageLinkCard(link)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(
+                    Text(Tr("网页链接"))
+                        + Text("，")
+                        + Text(link.host ?? link.absoluteString)
+                )
+            } else if message.body.hasPrefix("{") {
                 Text(unknownCardText(message.body))
                     .font(pf(L.chatFontSize))
                     .foregroundColor(bubblePrimaryInk)
-                    .padding(.horizontal, WhatsAppChatLayout.bubblePadH)
-                    .padding(.vertical, L.bubblePadV)
+                    .padding(.horizontal, ChatFeedMetrics.textHorizontalPadding)
+                    .padding(.vertical, ChatFeedMetrics.textVerticalPadding)
                     .background(BubbleFill(mine: mine, tail: showTail, seed: bubbleSeed(message.id)))
                 } else if let q = message.quote {
 
@@ -9300,17 +8674,14 @@ struct MessageRow: View {
                 } else {
 
             Text(richBody(message.body))
-                .font(pfStyled(L.chatFontSize))
+                .font(pf(L.chatFontSize))
 
                 .foregroundColor(bubblePrimaryInk)
                 .lineSpacing(textLineSpacing(message.body))
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
-                .environment(\.openURL, chatOpenURLAction)
-                .padding(.horizontal, WhatsAppChatLayout.bubblePadH)
-                .padding(.top, textBubbleTopPadding)
-                .padding(.bottom, textBubbleBottomPadding)
-                .frame(minWidth: metadataMinimumWidth, alignment: .leading)
+                .padding(.horizontal, ChatFeedMetrics.textHorizontalPadding)
+                .padding(.vertical, ChatFeedMetrics.textVerticalPadding)
                 .background(
                     BubbleFill(mine: mine, tail: showTail, glass: false)
                 )
@@ -9318,8 +8689,113 @@ struct MessageRow: View {
         }
     }
 
+    private var standaloneWebURL: URL? {
+        let raw = message.body.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !raw.isEmpty,
+              raw.count <= 2048,
+              !raw.contains("\n"),
+              !raw.contains(where: { $0.isWhitespace }) else { return nil }
+        let candidate: String
+        if raw.lowercased().hasPrefix("http://")
+            || raw.lowercased().hasPrefix("https://") {
+            candidate = raw
+        } else if raw.contains(".") {
+            candidate = "https://" + raw
+        } else {
+            return nil
+        }
+        guard let url = URL(string: candidate),
+              let scheme = url.scheme?.lowercased(),
+              scheme == "http" || scheme == "https",
+              let host = url.host,
+              !host.isEmpty,
+              !RichText.looksBadLink(url) else { return nil }
+        return url
+    }
+
+    private func messageLinkCard(_ url: URL) -> some View {
+        let host = (url.host ?? url.absoluteString)
+            .replacingOccurrences(of: "www.", with: "")
+        let detail: String = {
+            var value = url.path
+            if let query = url.query, !query.isEmpty {
+                value += "?" + query
+            }
+            value = value.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+            return value.isEmpty ? Tr("打开网页") : value.removingPercentEncoding ?? value
+        }()
+
+        return HStack(alignment: .center, spacing: 11) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(
+                        mine
+                            ? Color.white.opacity(0.15)
+                            : Color.dyn(0xEEF3F6, 0x262B2E)
+                    )
+                Image(systemName: "safari.fill")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(
+                        mine
+                            ? Color.white.opacity(0.94)
+                            : Color.dyn(0x1676C8, 0x65C8FF)
+                    )
+            }
+            .frame(width: 40, height: 40)
+            .overlay {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .stroke(
+                        mine
+                            ? Color.white.opacity(0.12)
+                            : Color.primary.opacity(0.06),
+                        lineWidth: 0.6
+                    )
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(host)
+                    .font(pf(14.5, .semibold))
+                    .foregroundStyle(bubblePrimaryInk)
+                    .lineLimit(1)
+                Text(detail)
+                    .font(pf(12))
+                    .foregroundStyle(bubbleSecondaryInk)
+                    .lineLimit(1)
+                Text(Tr("网页链接"))
+                    .font(pf(10.5, .medium))
+                    .foregroundStyle(bubbleLinkInk.opacity(mine ? 0.82 : 0.92))
+            }
+
+            Spacer(minLength: 6)
+
+            Image(systemName: "arrow.up.right")
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(bubbleLinkInk)
+                .frame(width: 27, height: 27)
+                .background(
+                    (mine ? Color.white.opacity(0.12) : C.fieldBg),
+                    in: Circle()
+                )
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 11)
+        .frame(maxWidth: min(286, maxBubbleWidth), alignment: .leading)
+        .background(BubbleFill(mine: mine, tail: showTail, glass: false))
+        .contentShape(Rectangle())
+    }
+
     private func quotedTextBubble(_ q: QuoteRef, raw: String) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: mine ? .trailing : .leading, spacing: 4) {
+            Text(richBody(raw))
+                .font(pf(L.chatFontSize))
+                .foregroundColor(bubblePrimaryInk)
+                .lineSpacing(textLineSpacing(raw))
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, ChatFeedMetrics.textHorizontalPadding)
+                .padding(.vertical, ChatFeedMetrics.textVerticalPadding)
+                .background(BubbleFill(mine: mine, tail: showTail, glass: false))
+
             Button {
                 if (q.kind == "image" || q.kind == "images"), !q.thumbPath.isEmpty {
                     onOpenImage?(q.thumbPath)
@@ -9328,20 +8804,16 @@ struct MessageRow: View {
                 }
             } label: {
                 HStack(alignment: .top, spacing: 8) {
-                    RoundedRectangle(cornerRadius: 1.5, style: .continuous)
-                        .fill(bubbleLinkInk.opacity(0.88))
-                        .frame(width: 3)
-
                     VStack(alignment: .leading, spacing: 2) {
                         if !q.sender.isEmpty {
                             Text(q.sender)
-                                .font(pfStyled(12.5, .semibold))
-                                .foregroundColor(bubbleLinkInk)
+                                .font(pf(12.5, .medium))
+                                .foregroundColor(quotePrimaryInk)
                                 .lineLimit(1)
                         }
                         Text(q.summary.isEmpty ? Tr("[引用]") : q.summary)
-                            .font(pfStyled(13, .regular))
-                            .foregroundColor(bubbleSecondaryInk)
+                            .font(pf(13, .regular))
+                            .foregroundColor(quoteSecondaryInk)
                             .lineLimit(2)
                             .multilineTextAlignment(.leading)
                     }
@@ -9357,28 +8829,20 @@ struct MessageRow: View {
             .buttonStyle(.plain)
             .padding(.horizontal, 7)
             .padding(.vertical, 6)
-            .background(
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(quoteSurface)
-            )
+            .background {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                        .fill(quoteBaseSurface)
+                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                        .fill(quoteSurface)
+                }
+            }
             .overlay {
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                RoundedRectangle(cornerRadius: 4, style: .continuous)
                     .stroke(quoteBorder, lineWidth: 0.5)
             }
-
-            Text(richBody(raw))
-                .font(pfStyled(L.chatFontSize))
-                .foregroundColor(bubblePrimaryInk)
-                .lineSpacing(textLineSpacing(raw))
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-                .environment(\.openURL, chatOpenURLAction)
+            .frame(maxWidth: 250, alignment: mine ? .trailing : .leading)
         }
-        .padding(.horizontal, WhatsAppChatLayout.bubblePadH)
-        .padding(.top, textBubbleTopPadding)
-        .padding(.bottom, textBubbleBottomPadding)
-        .frame(minWidth: metadataMinimumWidth, alignment: .leading)
-        .background(BubbleFill(mine: mine, tail: showTail, glass: false))
     }
 
     private func quoteThumbnail(_ q: QuoteRef) -> some View {
@@ -9395,10 +8859,8 @@ struct MessageRow: View {
             }
         }
         .frame(width: 58, height: 58)
-        .clipShape(RoundedRectangle(cornerRadius: ChatMessageSurface.mediaRadius,
-                                    style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: ChatMessageSurface.mediaRadius,
-                                  style: .continuous)
+        .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous)
             .stroke(Color.black.opacity(0.10), lineWidth: 0.5))
         .accessibilityHidden(true)
     }
@@ -9415,9 +8877,17 @@ struct MessageRow: View {
         let linkRanges = linked.runs.compactMap { $0.link == nil ? nil : $0.range }
         for range in linkRanges {
             linked[range].foregroundColor = bubbleLinkInk
+            linked[range].font = pfStyled(size: richBaseFontSize, weight: .medium)
             linked[range].underlineStyle = .single
         }
         return linked
+    }
+
+    private var richBaseFontSize: CGFloat {
+        let preferredSize = L.chatFontSize * fontScale * CareMode.scale
+        return max(12, UIFontMetrics(forTextStyle: .body)
+            .scaledValue(for: preferredSize)
+            .rounded())
     }
 
     private func linkFallbackText(_ raw: String) -> String {
@@ -9443,23 +8913,36 @@ struct MessageRow: View {
     }
 
     private func textLineSpacing(_ raw: String) -> CGFloat {
-        _ = raw
-        return 2.5
+        let lineCount = raw.reduce(1) { count, character in
+            count + (character == "\n" ? 1 : 0)
+        }
+        let isLong = raw.count >= 120 || lineCount >= 5
+        let preferred: CGFloat = isLong ? 3.2 : 2.4
+        let configured = max(2.2, min(3.2, L.msgLineSpacing))
+        return min(preferred, configured)
     }
 
     private func richBody(_ raw: String) -> AttributedString {
 
-        let cacheKey = message.id + "|" + raw
+        let cacheKey = [
+            message.id,
+            raw,
+            mine ? "mine" : "other",
+            senderNameUsesLightInk ? "light" : "adaptive",
+            ChatTheme.preset.rawValue,
+            String(format: "%.2f", fontScale),
+            String(format: "%.2f", CareMode.scale),
+            AppFontPrefs.family,
+            currentNickname,
+            currentUsername
+        ].joined(separator: "|")
         if let hit = RichBodyCache.get(cacheKey) { return hit }
 
         let s = ClassicEmojiSet.expand(raw).trimmingCharacters(in: .whitespacesAndNewlines)
         let atMe = message.mentionsUser(myId)
         let mineNames = atMe ? myMentionNames : []
 
-        let preferredSize = L.chatFontSize * fontScale * CareMode.scale
-        let baseSize = max(12, UIFontMetrics(forTextStyle: .body)
-            .scaledValue(for: preferredSize)
-            .rounded())
+        let baseSize = richBaseFontSize
         let mono = Font.system(size: baseSize, weight: .regular, design: .monospaced)
         let base = pfStyled(baseSize)
         var out = AttributedString()
@@ -9469,10 +8952,10 @@ struct MessageRow: View {
             if RichText.looksLikeCode(line) {
                 var seg = AttributedString(line)
                 seg.font = mono
+                seg.foregroundColor = bubblePrimaryInk
                 out += seg
             } else if line.contains("@") || line.contains("http") {
-                var seg = decorateLine(line, atMe: atMe, mineNames: mineNames)
-                seg.font = base
+                let seg = decorateLine(line, atMe: atMe, mineNames: mineNames)
                 out += seg
             } else {
                 var seg = AttributedString(line)
@@ -9494,6 +8977,7 @@ struct MessageRow: View {
                 while j < s.endIndex, !isMentionStop(s[j]) { j = s.index(after: j) }
                 let token = String(s[i..<j])
                 var seg = AttributedString(token)
+                seg.font = pfStyled(size: richBaseFontSize, weight: .medium)
                 let name = String(token.dropFirst())
                 if atMe && mineNames.contains(name) {
                     seg.foregroundColor = bubbleMentionInk
@@ -9533,35 +9017,79 @@ struct MessageRow: View {
         let addr = (o["addr"] as? String) ?? ""
         let pt = LocationPoint(lat: lat, lng: lng, name: name, addr: addr)
         return VStack(spacing: 0) {
-
-            MapSnapshotView(point: pt, width: 216, height: 136)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(name).font(pf(15)).foregroundColor(bubblePrimaryInk).lineLimit(1)
-                Text(addr.isEmpty ? "点击查看地图" : addr)
-                    .font(pf(12)).foregroundColor(bubbleSecondaryInk).lineLimit(1)
+            ZStack(alignment: .topLeading) {
+                MapSnapshotView(point: pt, width: 238, height: 144)
+                Label(Tr("地图"), systemImage: "map.fill")
+                    .font(pf(10.5, .semibold))
+                    .foregroundStyle(Color.black.opacity(0.72))
+                    .padding(.horizontal, 8)
+                    .frame(height: 24)
+                    .background(Color.white.opacity(0.86), in: Capsule())
+                    .padding(9)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, WhatsAppChatLayout.bubblePadH)
-            .padding(.vertical, WhatsAppChatLayout.bubblePadV)
+
+            HStack(spacing: 10) {
+                Image(systemName: "mappin.and.ellipse")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(mine ? Color.white : C.green)
+                    .frame(width: 30, height: 30)
+                    .background(
+                        mine
+                            ? Color.white.opacity(0.14)
+                            : C.green.opacity(0.10),
+                        in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    )
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(name)
+                        .font(pf(15, .semibold))
+                        .foregroundColor(bubblePrimaryInk)
+                        .lineLimit(1)
+                    Text(addr.isEmpty ? Tr("点击查看地图") : addr)
+                        .font(pf(11.5))
+                        .foregroundColor(bubbleSecondaryInk)
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 4)
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundColor(bubbleSecondaryInk.opacity(0.82))
+            }
+            .padding(.horizontal, 12)
+            .frame(height: 58)
+            .background(bubbleFill)
         }
-        .frame(width: 216)
-        .background(BubbleFill(mine: mine, tail: showTail))
-        .clipShape(BubbleShape(mine: mine, tail: showTail))
-        .contentShape(BubbleShape(mine: mine, tail: showTail))
+        .frame(width: 238)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(
+                    mine
+                        ? Color.white.opacity(0.15)
+                        : Color.black.opacity(0.055),
+                    lineWidth: 0.6
+                )
+        }
     }
 
     private var transferBubble: some View {
         let o = dict(message.body)
-        let amount = (o["amount"] as? Double) ?? 0
-        let note = (o["note"] as? String) ?? ""
-        let status = (o["status"] as? String) ?? "pending"
-        let state = status == "received" ? "已收款" : (status == "refunded" ? "已退回" : "待对方确认收款")
+        let parsed = TransferInfo(json: message.body)
+        let amount = parsed?.amount ?? ((o["amount"] as? NSNumber)?.doubleValue ?? 0)
+        let note = parsed?.note ?? ((o["note"] as? String) ?? "")
+        let lifecycle = parsed?.lifecycle() ?? .pending
+        let state = parsed?.statusText(mine: mine, life: lifecycle)
+            ?? (mine ? "等待对方确认收款" : "等待你确认收款")
 
         let card: Color
-        if status == "refunded" {
+        if lifecycle == .refunded || lifecycle == .expired {
             card = Color(hex: 0xC2C2C2)
-        } else if status == "received" {
+        } else if lifecycle == .received {
             card = Color(hex: 0xF0C69A)
+        } else if lifecycle == .failed {
+            card = Color(hex: 0xD46B62)
         } else {
             card = Color(hex: 0xFA9D3C)
         }
@@ -9587,9 +9115,9 @@ struct MessageRow: View {
                 }
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, WhatsAppChatLayout.bubblePadH)
-            .padding(.top, WhatsAppChatLayout.bubblePadV)
-            .padding(.bottom, WhatsAppChatLayout.bubblePadV)
+            .padding(.horizontal, 11)
+            .padding(.top, 11)
+            .padding(.bottom, 10)
 
             Rectangle()
                 .fill(Color.white.opacity(0.22))
@@ -9608,7 +9136,7 @@ struct MessageRow: View {
                     .foregroundColor(.white)
                     .lineLimit(1)
             }
-            .padding(.horizontal, WhatsAppChatLayout.bubblePadH)
+            .padding(.horizontal, 11)
             .frame(height: 28)
         }
 
@@ -9635,88 +9163,11 @@ struct MessageRow: View {
 
     @ViewBuilder
     private var audioBubble: some View {
-        whatsappVoiceBubble(mine: mine)
-    }
-
-    private func whatsappVoiceBubble(mine: Bool) -> some View {
-        let info = dict(message.body)
-        let seconds = max(1, (info["seconds"] as? Int) ?? 1)
-        let playing = voicePlayer.playingID == message.id
-        let scrubbing = voiceScrub >= 0
-        let progress: Double = scrubbing
-            ? voiceScrub
-            : (playing ? voicePlayer.progress : 0)
-        let duration = playing && voicePlayer.total > 0
-            ? voicePlayer.total
-            : Double(seconds)
-        let levels = voiceLevels(info, count: 30)
-        let width = min(
-            maxBubbleWidth,
-            min(258, 158 + min(CGFloat(seconds), 60) * 1.25)
-        )
-        let live = playing || scrubbing
-
-        return HStack(spacing: 0) {
-            if mine { Spacer(minLength: 0) }
-
-            HStack(spacing: 9) {
-                if mine {
-                    Text(voiceClock(duration))
-                    voiceProgressTrack(levels: levels, progress: progress, live: live)
-                        .frame(height: 24)
-                    voicePlayGlyph(playing: playing)
-                } else {
-                    voicePlayGlyph(playing: playing)
-                    voiceProgressTrack(levels: levels, progress: progress, live: live)
-                        .frame(height: 24)
-                    Text(voiceClock(duration))
-                }
-            }
-            .padding(.horizontal, 11)
-            .frame(width: width, height: 46, alignment: .leading)
-            .background(BubbleFill(
-                mine: mine,
-                tail: showTail,
-                seed: bubbleSeed(message.id)
-            ))
-            .clipShape(BubbleShape(mine: mine, tail: showTail))
-            .overlay(alignment: mine ? .topLeading : .topTrailing) {
-                if !mine, !playedVoice.contains(message.id),
-                   !VoicePlayed.isPlayed(message.id) {
-                    Circle()
-                        .fill(Color(.systemRed))
-                        .frame(width: 8, height: 8)
-                        .offset(x: mine ? -4 : 4, y: -4)
-                }
-            }
-            .contentShape(BubbleShape(mine: mine, tail: showTail))
-            .onTapGesture {
-                playedVoice.insert(message.id)
-                VoicePlayed.markPlayed(message.id)
-                guard let url = voiceURL() else {
-                    onShowToast?(Tr("这条语音找不到了"))
-                    return
-                }
-                voicePlayer.toggle(id: message.id, url: url)
-            }
-            .animation(.easeOut(duration: 0.16), value: playing)
-
-            if !mine { Spacer(minLength: 0) }
+        if mine {
+            sentVoiceBubble
+        } else {
+            receivedVoiceBubble
         }
-        .font(pfStyled(size: 10.5, weight: .medium, design: .monospaced))
-        .foregroundStyle(bubbleSecondaryInk)
-    }
-
-    private func voicePlayGlyph(playing: Bool) -> some View {
-        Image(systemName: playing ? "pause.fill" : "play.fill")
-            .font(.system(size: 10.5, weight: .bold))
-            .foregroundStyle(bubblePrimaryInk)
-            .frame(width: 24, height: 24)
-            .background(
-                Circle().fill(bubblePrimaryInk.opacity(playing ? 0.15 : 0.10))
-            )
-            .offset(x: playing ? 0 : 0.7)
-            .accessibilityHidden(true)
     }
 
     private var sentVoiceBubble: some View {
@@ -9724,21 +9175,51 @@ struct MessageRow: View {
         let secs = max(1, (o["seconds"] as? Int) ?? 1)
         let playing = voicePlayer.playingID == message.id
         let total = playing && voicePlayer.total > 0 ? voicePlayer.total : Double(secs)
-        let width = min(maxBubbleWidth,
-                        min(220, 82 + min(CGFloat(secs), 60) * 2.1))
+        let progress = playing ? voicePlayer.progress : 0
+        let elapsed = playing
+            ? max(0, min(total, voicePlayer.elapsed))
+            : total
+        let levels = voiceLevels(o, count: 28)
+        let width = starVoiceWidth(seconds: secs)
 
         return HStack(spacing: 10) {
             Spacer(minLength: 0)
 
-            HStack(spacing: 8) {
-                Text(weChatVoiceClock(total))
-                    .foregroundStyle(bubblePrimaryInk)
-                Spacer(minLength: 6)
-                voiceSpeakerGlyph(playing: playing)
+            HStack(spacing: 11) {
+                voicePlayGlyph(mine: true, playing: playing)
+
+                VStack(alignment: .leading, spacing: 5) {
+                    voiceProgressTrack(
+                        levels: levels,
+                        progress: progress,
+                        live: playing
+                    )
+                    .frame(height: 25)
+
+                    HStack(spacing: 4) {
+                        Text(playing ? voiceClock(elapsed) : voiceClock(total))
+                            .foregroundStyle(
+                                playing
+                                    ? bubblePrimaryInk.opacity(0.96)
+                                    : bubbleSecondaryInk
+                            )
+                        if playing {
+                            Text("·")
+                                .foregroundStyle(bubbleSecondaryInk.opacity(0.34))
+                            Text(voiceClock(total))
+                                .foregroundStyle(bubbleSecondaryInk.opacity(0.80))
+                        }
+                        Spacer(minLength: 0)
+                        if playing { speedChip }
+                    }
+                    .font(pfStyled(size: 9.8,
+                                   weight: .medium,
+                                   design: .monospaced))
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .font(pfStyled(size: 15, weight: .medium, design: .rounded))
-            .padding(.horizontal, 13)
-            .frame(width: width, height: 42, alignment: .leading)
+            .padding(.horizontal, 11)
+            .frame(width: width, height: 58, alignment: .leading)
             .background(BubbleFill(mine: true,
                                    tail: showTail,
                                    seed: bubbleSeed(message.id)))
@@ -9752,18 +9233,6 @@ struct MessageRow: View {
                 }
                 voicePlayer.toggle(id: message.id, url: url)
             }
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 8)
-                    .onChanged { value in
-                        let fraction = min(1, max(0, Double(value.location.x / max(1, width))))
-                        voiceScrub = fraction
-                        if voicePlayer.playingID != message.id, let url = voiceURL() {
-                            voicePlayer.toggle(id: message.id, url: url)
-                        }
-                        voicePlayer.seek(to: fraction)
-                    }
-                    .onEnded { _ in voiceScrub = -1 }
-            )
             .animation(.easeOut(duration: 0.16), value: playing)
         }
     }
@@ -9786,6 +9255,34 @@ struct MessageRow: View {
         return "\(value / 60)′\(String(format: "%02d″", value % 60))"
     }
 
+    private func starVoiceWidth(seconds: Int) -> CGFloat {
+        min(maxBubbleWidth,
+            min(252, 178 + CGFloat(min(seconds, 60)) * 1.25))
+    }
+
+    private func voicePlayGlyph(mine: Bool, playing: Bool) -> some View {
+        let accent = mine ? Color.white : C.green
+        return ZStack {
+            Circle()
+                .fill(mine ? Color.white.opacity(0.13) : C.green.opacity(0.095))
+            Circle()
+                .stroke(
+                    mine ? Color.white.opacity(0.24) : C.green.opacity(0.18),
+                    lineWidth: 0.7
+                )
+            if playing {
+                Circle()
+                    .stroke(accent.opacity(0.18), lineWidth: 1)
+                    .scaleEffect(1.12)
+            }
+            Image(systemName: playing ? "pause.fill" : "play.fill")
+                .font(.system(size: 11.5, weight: .bold))
+                .foregroundStyle(accent)
+                .offset(x: playing ? 0 : 0.8)
+        }
+        .frame(width: 34, height: 34)
+    }
+
     private var receivedVoiceBubble: some View {
         let o = dict(message.body)
         let secs = max(1, (o["seconds"] as? Int) ?? 1)
@@ -9800,34 +9297,14 @@ struct MessageRow: View {
             return 0
         }()
         let levels = voiceLevels(o, count: 36)
-        let width = min(maxBubbleWidth, min(286, 196 + CGFloat(secs) * 1.45))
+        let width = starVoiceWidth(seconds: secs)
         let live = playing || scrubbing
 
         return HStack(spacing: 10) {
             if mine { Spacer(minLength: 0) }
 
-            HStack(spacing: 12) {
-                ZStack {
-                    Circle()
-                        .fill(
-                            LinearGradient(
-                                colors: [Color(hex: 0x4EDC7C), C.green],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                    Circle()
-                        .stroke(Color.white.opacity(0.18), lineWidth: 0.7)
-                    Circle()
-                        .fill(Color.white.opacity(0.12))
-                        .frame(width: 25, height: 25)
-                    Image(systemName: playing ? "pause.fill" : "play.fill")
-                        .font(.system(size: 12.5, weight: .bold))
-                        .foregroundStyle(.white)
-                        .offset(x: playing ? 0 : 1)
-                }
-                .frame(width: 38, height: 38)
-                .shadow(color: C.green.opacity(0.20), radius: 6, y: 2)
+            HStack(spacing: 11) {
+                voicePlayGlyph(mine: false, playing: playing)
 
                 VStack(alignment: .leading, spacing: 4) {
                     voiceProgressTrack(levels: levels, progress: dot, live: live)
@@ -9849,8 +9326,8 @@ struct MessageRow: View {
                 }
                 .frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, 12)
-            .frame(width: width, height: 64, alignment: .leading)
+            .padding(.horizontal, 11)
+            .frame(width: width, height: 58, alignment: .leading)
             .background(BubbleFill(mine: mine,
                                    tail: showTail,
                                    seed: bubbleSeed(message.id)))
@@ -9899,38 +9376,73 @@ struct MessageRow: View {
             let width = max(24, geo.size.width)
             let height = max(12, geo.size.height)
             let count = max(4, levels.count)
-            let gap: CGFloat = count > 28 ? 1.1 : 1.7
-            let barWidth = max(1.2, (width - gap * CGFloat(count - 1)) / CGFloat(count))
+            let inset: CGFloat = 1
+            let trackWidth = max(18, width - inset * 2)
+            let gap: CGFloat = count > 28 ? 1.25 : 1.8
+            let barWidth = max(1.3,
+                               (trackWidth - gap * CGFloat(count - 1))
+                                   / CGFloat(count))
             let clamped = min(1, max(0, progress))
 
             ZStack(alignment: .leading) {
                 Canvas { context, size in
+                    let railY = size.height / 2
+                    var rail = Path()
+                    rail.move(to: CGPoint(x: inset, y: railY))
+                    rail.addCurve(
+                        to: CGPoint(x: size.width - inset, y: railY),
+                        control1: CGPoint(x: size.width * 0.30, y: railY - 1.2),
+                        control2: CGPoint(x: size.width * 0.72, y: railY + 1.2)
+                    )
+                    context.stroke(
+                        rail,
+                        with: .color(bubblePrimaryInk.opacity(0.075)),
+                        lineWidth: 0.55
+                    )
+
                     for i in 0..<count {
                         let at = (Double(i) + 0.5) / Double(count)
                         let level = levels[min(i, levels.count - 1)]
-                        let barHeight = max(4, level * (size.height - 3))
+                        let shimmer = 0.92 + 0.08 * sin(Double(i) * 0.72)
+                        let barHeight = max(
+                            3.5,
+                            level * (size.height - 4) * CGFloat(shimmer)
+                        )
                         let rect = CGRect(
-                            x: CGFloat(i) * (barWidth + gap),
+                            x: inset + CGFloat(i) * (barWidth + gap),
                             y: (size.height - barHeight) / 2,
                             width: barWidth,
                             height: barHeight
                         )
                         let path = Path(roundedRect: rect, cornerRadius: barWidth / 2)
                         let color = at <= clamped && live
-                            ? C.green
-                            : bubblePrimaryInk.opacity(live ? 0.16 : 0.24)
+                            ? (mine ? Color.white : C.green)
+                            : bubblePrimaryInk.opacity(live ? 0.15 : 0.23)
                         context.fill(path, with: .color(color))
                     }
                 }
 
                 if live {
-                    Capsule(style: .continuous)
-                        .fill(Color.white.opacity(0.96))
-                        .frame(width: 2, height: max(12, height - 2))
-                        .shadow(color: C.green.opacity(0.48),
-                                radius: 3, y: 0)
-                        .position(x: min(width - 2, max(2, width * clamped)),
-                                  y: height / 2)
+                    ZStack {
+                        Capsule(style: .continuous)
+                            .fill((mine ? Color.white : C.green).opacity(0.15))
+                            .frame(width: 11, height: 19)
+                        Circle()
+                            .fill(mine ? Color.white : C.green)
+                            .frame(width: 5, height: 5)
+                            .overlay {
+                                Circle().stroke(
+                                    Color.white.opacity(mine ? 0.18 : 0.48),
+                                    lineWidth: 0.6
+                                )
+                            }
+                            .shadow(color: C.green.opacity(mine ? 0.16 : 0.42),
+                                    radius: 4, y: 0)
+                    }
+                    .position(x: min(width - inset - 5,
+                                     max(inset + 5,
+                                         inset + trackWidth * clamped)),
+                              y: height / 2)
                 }
             }
             .contentShape(Rectangle())
@@ -9998,70 +9510,244 @@ struct MessageRow: View {
     @ViewBuilder
     private func albumGridBubble(_ paths: [String]) -> some View {
         let total = paths.count
-        let width: CGFloat = 229
+        let gap: CGFloat = 2.5
+        let width: CGFloat = 208
 
         if total == 0 {
             EmptyView()
+        } else if total == 1 {
+            Button {
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                onOpenImage?(paths[0])
+            } label: {
+                RemoteImage(path: paths[0], maxSide: 700)
+                    .frame(width: width, height: 171)
+                    .clipped()
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
+            .shadow(color: Color.black.opacity(0.14), radius: 7, x: 0, y: 2)
+        } else if total == 2 {
+            let tileWidth = (width - gap) / 2
+            HStack(spacing: gap) {
+                ForEach(Array(paths.enumerated()), id: \.offset) { index, path in
+                    Button {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        onOpenImage?(path)
+                    } label: {
+                        RemoteImage(path: path, maxSide: 520)
+                            .frame(width: tileWidth, height: 156)
+                            .clipped()
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Tr("预览图片") + " \(index + 1)")
+                }
+            }
+            .frame(width: width)
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .stroke(Color.white.opacity(0.14), lineWidth: 0.5)
+                    .allowsHitTesting(false)
+            }
+            .padding(4)
+            .background {
+                stackedMultiImageGlass(cornerRadius: 18)
+            }
         } else {
-            let visible = MultiImageMosaic.visibleCount(for: total)
-            let size = MultiImageMosaic.containerSize(for: total, width: width)
-            let frames = MultiImageMosaic.frames(
-                count: total,
-                in: CGRect(origin: .zero, size: size)
-            )
-            let outerRadius: CGFloat = total == 1 ? 12 : 18
+            let strip = Array(paths.dropFirst().prefix(3))
+            let tileWidth = (width - CGFloat(strip.count - 1) * gap) / CGFloat(max(1, strip.count))
 
-            ZStack(alignment: .topLeading) {
-                RoundedRectangle(cornerRadius: outerRadius, style: .continuous)
-                    .fill(Color.black.opacity(mine ? 0.18 : 0.10))
+            VStack(spacing: gap) {
+                Button {
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    onOpenImage?(paths[0])
+                } label: {
+                    RemoteImage(path: paths[0], maxSide: 700)
+                        .frame(width: width, height: 142)
+                        .clipped()
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Tr("预览图片") + " 1")
 
-                ForEach(0..<visible, id: \.self) { index in
-                    if index < paths.count, index < frames.count {
-                        let frame = frames[index]
-                        let tileRadius = min(12, min(frame.width, frame.height) * 0.18)
+                HStack(spacing: gap) {
+                    ForEach(Array(strip.enumerated()), id: \.offset) { offset, path in
                         Button {
                             UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                            onOpenImage?(paths[index])
+                            onOpenImage?(path)
                         } label: {
-                            RemoteImage(path: paths[index], maxSide: 1200)
-                                .frame(width: frame.width, height: frame.height)
-                                .clipped()
-                                .clipShape(RoundedRectangle(cornerRadius: tileRadius,
-                                                            style: .continuous))
-                                .contentShape(Rectangle())
+                            ZStack(alignment: .bottomTrailing) {
+                                RemoteImage(path: path, maxSide: 420)
+                                    .frame(width: tileWidth, height: 69)
+                                    .clipped()
+
+                                if offset == strip.count - 1 && total > strip.count + 1 {
+                                    Text("+\(total - strip.count - 1)")
+                                        .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                                        .foregroundColor(.white)
+                                        .padding(.horizontal, 8)
+                                        .frame(height: 25)
+                                        .background {
+                                            GlassBackground(
+                                                shape: Capsule(style: .continuous),
+                                                opacity: 0.84,
+                                                tint: Color.black.opacity(0.30)
+                                            )
+                                        }
+                                        .padding(6)
+                                }
+                            }
+                            .frame(width: tileWidth, height: 69)
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .offset(x: frame.minX, y: frame.minY)
-                        .accessibilityLabel(Tr("预览图片") + " \(index + 1)")
+                        .accessibilityLabel(Tr("预览图片") + " \(offset + 2)")
                     }
-                }
-
-                if total > visible, let last = frames.last {
-                    ZStack {
-                        Color.black.opacity(0.34)
-                        Text("+\(total - visible)")
-                            .font(.system(size: 20, weight: .semibold, design: .rounded))
-                            .foregroundColor(.white)
-                            .monospacedDigit()
-                    }
-                    .frame(width: last.width, height: last.height)
-                    .clipShape(RoundedRectangle(
-                        cornerRadius: min(12, min(last.width, last.height) * 0.18),
-                        style: .continuous
-                    ))
-                    .offset(x: last.minX, y: last.minY)
-                    .allowsHitTesting(false)
                 }
             }
-            .frame(width: size.width, height: size.height)
-            .clipShape(RoundedRectangle(cornerRadius: outerRadius,
-                                        style: .continuous))
+            .frame(width: width)
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: outerRadius, style: .continuous)
-                    .stroke(Color.white.opacity(0.06),
-                            lineWidth: 0.7)
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .stroke(Color.white.opacity(0.10), lineWidth: 0.5)
+                    .allowsHitTesting(false)
+            }
+            .padding(4)
+            .background {
+                stackedMultiImageGlass(cornerRadius: 18)
             }
         }
+    }
+
+    private func stackedMultiImageGlass(cornerRadius: CGFloat) -> some View {
+        GeometryReader { proxy in
+            let plateW = max(1, proxy.size.width - 6)
+            let plateH = max(1, proxy.size.height - 8)
+            ZStack {
+                RoundedRectangle(cornerRadius: cornerRadius + 2, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color.dyn(0xFFFFFF, 0x2A2A2D).opacity(0.58),
+                                Color.dyn(0xD9E1E5, 0x0C0C0E).opacity(0.28)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .overlay {
+                        RoundedRectangle(cornerRadius: cornerRadius + 2,
+                                         style: .continuous)
+                            .stroke(Color.white.opacity(0.13), lineWidth: 0.5)
+                    }
+                    .frame(width: plateW, height: plateH)
+                    .rotationEffect(.degrees(-2.8), anchor: .bottomLeading)
+                    .rotation3DEffect(
+                        .degrees(8),
+                        axis: (x: 0, y: 1, z: 0),
+                        perspective: 0.52
+                    )
+                    .offset(x: -8, y: 6)
+                    .shadow(color: Color.black.opacity(0.10),
+                            radius: 6, x: 0, y: 4)
+
+                RoundedRectangle(cornerRadius: cornerRadius + 1, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color.dyn(0xFFFFFF, 0x242426).opacity(0.76),
+                                Color.dyn(0xE9EEF1, 0x111113).opacity(0.42)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .overlay {
+                        RoundedRectangle(cornerRadius: cornerRadius + 1,
+                                         style: .continuous)
+                            .stroke(Color.white.opacity(0.18), lineWidth: 0.6)
+                    }
+                    .frame(width: plateW, height: plateH)
+                    .rotationEffect(.degrees(-1.35), anchor: .bottomLeading)
+                    .rotation3DEffect(
+                        .degrees(-5),
+                        axis: (x: 1, y: 0, z: 0),
+                        perspective: 0.52
+                    )
+                    .offset(x: -4, y: 3)
+                    .shadow(color: Color.black.opacity(0.11),
+                            radius: 7, x: 0, y: 4)
+
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color.dyn(0xFFFFFF, 0x1E1E20).opacity(0.68),
+                                Color.dyn(0xDFE6E9, 0x0E0E10).opacity(0.34)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                    .overlay {
+                        RoundedRectangle(cornerRadius: cornerRadius,
+                                         style: .continuous)
+                            .stroke(Color.white.opacity(0.15), lineWidth: 0.6)
+                    }
+                    .frame(width: plateW, height: plateH)
+                    .rotationEffect(.degrees(1.05), anchor: .bottomTrailing)
+                    .rotation3DEffect(
+                        .degrees(3),
+                        axis: (x: 1, y: 0, z: 0),
+                        perspective: 0.52
+                    )
+                    .offset(x: 4, y: 2)
+                    .shadow(color: Color.black.opacity(0.12),
+                            radius: 8, x: 0, y: 4)
+
+                NativeMediaGlassSurface(
+                    shape: AnyShape(RoundedRectangle(cornerRadius: cornerRadius,
+                                                     style: .continuous)),
+                    showsEdge: false
+                )
+                .opacity(0.92)
+
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(0.13),
+                                Color.clear,
+                                Color.black.opacity(0.035)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .stroke(
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(0.34),
+                                Color.white.opacity(0.07),
+                                Color.black.opacity(0.08)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 0.75
+                    )
+                    .padding(0.5)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .shadow(color: Color.black.opacity(0.13), radius: 9, x: 0, y: 4)
+        .compositingGroup()
+        .allowsHitTesting(false)
     }
 
     private var giftBubble: some View {
@@ -10076,8 +9762,8 @@ struct MessageRow: View {
                     Text("¥\(String(format: "%.0f", price))").font(pfMoney(12)).foregroundColor(C.red)
             }
         }
-        .padding(.horizontal, WhatsAppChatLayout.bubblePadH)
-        .padding(.vertical, WhatsAppChatLayout.bubblePadV)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 11)
         .background(
             BubbleFill(mine: mine, tail: showTail)
         )
@@ -10091,36 +9777,38 @@ struct MessageRow: View {
         let look = FileKind.look(name)
         let ext = (name as NSString).pathExtension
         let typeName = UTType(filenameExtension: ext)?.localizedDescription ?? look.badge
-        return HStack(spacing: 12) {
+        return HStack(spacing: 11) {
             NativeFileThumbnail(name: name, path: path)
 
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(name)
-                    .font(pf(14.5, .semibold))
-                    .foregroundColor(C.label)
+                    .font(pf(15, .semibold))
+                    .foregroundColor(ChatTheme.ink)
                     .lineLimit(1)
                     .truncationMode(.middle)
                 Text(typeName + " · " + byteText(bytes))
-                    .font(pf(11.5))
-                    .foregroundColor(C.subLabel)
+                    .font(pf(12))
+                    .foregroundColor(ChatTheme.secondary)
                     .lineLimit(1)
             }
             Spacer(minLength: 0)
-            Image(systemName: "arrow.down.circle.fill")
-                .font(.system(size: 19, weight: .medium))
-                .foregroundStyle(look.color)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundColor(ChatTheme.secondary.opacity(0.7))
         }
-        .padding(.horizontal, 12)
-        .frame(width: min(236, maxBubbleWidth), height: 78, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 13, style: .continuous)
+        .padding(.horizontal, 13)
+        .frame(width: min(224, maxBubbleWidth), height: 72, alignment: .leading)
+        .background {
+            RoundedRectangle(cornerRadius: 15, style: .continuous)
                 .fill(C.cardBg)
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: 13, style: .continuous)
-                .stroke(C.hairline.opacity(0.72), lineWidth: 0.6)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 15, style: .continuous)
+                        .stroke(Color.primary.opacity(0.07), lineWidth: 0.6)
+                }
+                .shadow(color: Color.black.opacity(mine ? 0.05 : 0.10),
+                        radius: 6, x: 0, y: 3)
         }
-        .contentShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+        .contentShape(Rectangle())
         .onTapGesture { onOpenFile?(message.body) }
     }
 
@@ -10140,8 +9828,8 @@ struct MessageRow: View {
                 }
             }
         }
-        .padding(.horizontal, WhatsAppChatLayout.bubblePadH)
-        .padding(.vertical, WhatsAppChatLayout.bubblePadV)
+        .padding(.horizontal, ChatFeedMetrics.textHorizontalPadding)
+        .padding(.vertical, ChatFeedMetrics.textVerticalPadding)
         .background(
             BubbleFill(mine: mine, tail: showTail)
         )
@@ -10186,6 +9874,7 @@ struct ImageBubble: View {
     var pixel: CGSize? = nil
     let onTap: () -> Void
 
+    @Environment(\.colorScheme) private var scheme
     @State private var box: CGSize? = nil
 
     @State private var smallSticker = false
@@ -10198,7 +9887,10 @@ struct ImageBubble: View {
         var seed: CGSize? = nil
         var sticker = false
         if let p = pixel, p.width > 1, p.height > 1 {
-            if ImageBubble.looksLikeSticker(p) { sticker = true; seed = CGSize(width: 120, height: 120) }
+            if ImageBubble.looksLikeSticker(p) {
+                sticker = true
+                seed = ImageBubble.stickerSize(p)
+            }
             else { seed = ImageBubble.thumb(p) }
         }
         _box = State(initialValue: seed)
@@ -10210,12 +9902,14 @@ struct ImageBubble: View {
     }
 
     private var stickerLook: Bool { isSticker || smallSticker }
-    private let stickerSide: CGFloat = 120
+    private let stickerSide: CGFloat = 112
 
     var body: some View {
         let size = stickerLook
-            ? CGSize(width: stickerSide, height: stickerSide)
-            : (box ?? CGSize(width: 150, height: 150))
+            ? ImageBubble.stickerSize(
+                box ?? CGSize(width: stickerSide, height: stickerSide)
+            )
+            : ImageBubble.thumb(box ?? CGSize(width: 150, height: 150))
 
         Button(action: onTap) {
             Group {
@@ -10224,30 +9918,49 @@ struct ImageBubble: View {
                 } else {
                     RemoteImage(path: path, icon: "photo",
                                 mode: stickerLook ? .fit : .fill,
+                                maxSide: stickerLook ? 360 : 640,
                                 onLoaded: { img in
-                        guard !isSticker else { return }
                         if ImageBubble.looksLikeSticker(img.size) {
                             smallSticker = true
-                        } else if box == nil {
-                            box = ImageBubble.thumb(img.size)
-                            ImageSizeCache.put(path, box ?? ImageBubble.thumb(img.size))
+                        }
+                        if box == nil {
+                            let normalized = stickerLook
+                                ? ImageBubble.stickerSize(img.size)
+                                : ImageBubble.thumb(img.size)
+                            box = normalized
+                            ImageSizeCache.put(path, normalized)
                         }
                         onSized?()
                     })
                 }
             }
             .frame(width: size.width, height: size.height)
-            .clipShape(RoundedRectangle(cornerRadius: stickerLook
-                                        ? 8
-                                        : ChatMessageSurface.mediaRadius,
+            .clipShape(RoundedRectangle(cornerRadius: stickerLook ? 8 : 5,
                                         style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: stickerLook
-                                 ? 8
-                                 : ChatMessageSurface.mediaRadius,
+                RoundedRectangle(cornerRadius: stickerLook ? 8 : 5,
                                  style: .continuous)
                     .stroke(Color.black.opacity(stickerLook ? 0 : 0.10),
                             lineWidth: 0.6)
+            )
+            .saturation(stickerLook ? 1.025 : 1)
+            .contrast(stickerLook ? 1.025 : 1)
+            .compositingGroup()
+            .shadow(
+                color: Color.black.opacity(
+                    stickerLook ? (scheme == .dark ? 0.30 : 0.14) : 0.16
+                ),
+                radius: stickerLook ? 9 : 7,
+                x: 0,
+                y: stickerLook ? 5 : 3
+            )
+            .shadow(
+                color: stickerLook
+                    ? Color.black.opacity(scheme == .dark ? 0.16 : 0.08)
+                    : .clear,
+                radius: 2.5,
+                x: 0,
+                y: 1
             )
             .contentShape(Rectangle())
         }
@@ -10255,7 +9968,11 @@ struct ImageBubble: View {
         .accessibilityLabel(Tr(stickerLook ? "查看表情" : "查看图片"))
 
         .onAppear {
-            if box == nil, let cached = ImageSizeCache.get(path) { box = cached }
+            if box == nil, let cached = ImageSizeCache.get(path) {
+                let normalized = ImageBubble.thumb(cached)
+                box = normalized
+                ImageSizeCache.put(path, normalized)
+            }
 
             if let p = pixel, p.width > 1, p.height > 1, !stickerLook {
                 ImageSizeCache.put(path, ImageBubble.looksLikeSticker(p) ? CGSize(width: 120, height: 120) : ImageBubble.thumb(p))
@@ -10282,6 +9999,18 @@ struct ImageBubble: View {
             th = (th * k).rounded()
         }
         return CGSize(width: min(200, tw), height: min(200, th))
+    }
+
+    static func stickerSize(_ size: CGSize) -> CGSize {
+        let w = max(1, size.width)
+        let h = max(1, size.height)
+        let aspect = w / h
+        let longest: CGFloat = 112
+        let shortest = max(48, longest / max(1, max(aspect, 1 / aspect)))
+        if aspect >= 1 {
+            return CGSize(width: longest, height: shortest.rounded())
+        }
+        return CGSize(width: shortest.rounded(), height: longest)
     }
 }
 
@@ -10410,11 +10139,72 @@ extension MessageRow: Equatable {
             && lhs.reservesAvatarSpace == rhs.reservesAvatarSpace
             && lhs.currentNickname == rhs.currentNickname
             && lhs.currentUsername == rhs.currentUsername
+            && lhs.themePreset == rhs.themePreset
             && lhs.showTail == rhs.showTail
             && lhs.asrText == rhs.asrText
             && lhs.asrBusy == rhs.asrBusy
     }
 
+}
+
+final class FileTransferState: ObservableObject {
+    enum Phase: Equatable {
+        case preparing
+        case uploading
+        case processing
+        case waiting
+        case sent
+        case failed(String)
+    }
+
+    @Published private(set) var phase: Phase = .preparing
+    @Published private(set) var progress: Double = 0
+    @Published private(set) var name: String
+    @Published private(set) var bytes: Int
+    @Published private(set) var fileIndex = 1
+    @Published private(set) var fileCount: Int
+
+    init(name: String = "", bytes: Int = 0, fileCount: Int = 1) {
+        self.name = name
+        self.bytes = bytes
+        self.fileCount = max(1, fileCount)
+    }
+
+    func begin(index: Int) {
+        fileIndex = max(1, index)
+        phase = .preparing
+        progress = 0
+    }
+
+    func prepare(name: String, bytes: Int) {
+        self.name = name
+        self.bytes = bytes
+        if phase != .sent { phase = .preparing }
+    }
+
+    func upload(progress value: Double) {
+        progress = FileUploadUX.progress(max(progress, value))
+        phase = .uploading
+    }
+
+    func processing() {
+        progress = 1
+        phase = .processing
+    }
+
+    func waiting() {
+        progress = max(progress, 0.97)
+        phase = .waiting
+    }
+
+    func sent() {
+        progress = 1
+        phase = .sent
+    }
+
+    func failed(_ reason: String) {
+        phase = .failed(FileUploadUX.failure(reason))
+    }
 }
 
 struct FilePreviewData: Identifiable {
@@ -10423,6 +10213,7 @@ struct FilePreviewData: Identifiable {
     var local: URL
     var favoriteTitle: String = ""
     var favoriteFrom: String = ""
+    var transfer: FileTransferState? = nil
 }
 
 struct FilePreviewSheet: View {
@@ -10430,6 +10221,7 @@ struct FilePreviewSheet: View {
     let local: URL
     var favoriteTitle: String = ""
     var favoriteFrom: String = ""
+    var transfer: FileTransferState? = nil
 
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
@@ -10505,7 +10297,7 @@ struct FilePreviewSheet: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                Color(uiColor: .systemGroupedBackground).ignoresSafeArea()
+                C.pageBg.ignoresSafeArea()
                 VStack(spacing: 10) {
                     if let kind = officeKind {
                         OfficeDocumentHeader(kind: kind, name: displayName, local: local)
@@ -10513,14 +10305,19 @@ struct FilePreviewSheet: View {
                         fileHero
                     }
 
+                    if let transfer {
+                        FileTransferProgressCard(transfer: transfer)
+                            .padding(.horizontal, 12)
+                    }
+
                     QuickLookView(url: local, title: displayName)
-                        .background(Color(uiColor: .secondarySystemGroupedBackground))
-                        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .background(C.cardBg)
+                        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                         .overlay {
-                            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                                .stroke(Color.primary.opacity(0.075), lineWidth: 0.7)
+                            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                                .stroke(C.hairline, lineWidth: 0.7)
                         }
-                        .shadow(color: Color.black.opacity(0.055), radius: 12, y: 5)
+                        .shadow(color: Color.black.opacity(0.12), radius: 18, y: 7)
                         .padding(.horizontal, 12)
                         .padding(.bottom, 8)
                 }
@@ -10627,11 +10424,11 @@ struct FilePreviewSheet: View {
         .padding(13)
         .background(
             RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .fill(Color(uiColor: .secondarySystemGroupedBackground))
+                .fill(C.cardBg)
         )
         .overlay {
             RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .stroke(Color.primary.opacity(0.07), lineWidth: 0.7)
+                .stroke(C.hairline, lineWidth: 0.7)
         }
         .padding(.horizontal, 12)
     }
@@ -10655,7 +10452,7 @@ struct FilePreviewSheet: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: 50)
                 .background(RoundedRectangle(cornerRadius: 15, style: .continuous)
-                    .fill(Color.primary.opacity(0.045)))
+                    .fill(C.controlSurface))
             }
             .buttonStyle(.plain)
             .disabled(favoriting)
@@ -10671,7 +10468,7 @@ struct FilePreviewSheet: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: 50)
                 .background(RoundedRectangle(cornerRadius: 15, style: .continuous)
-                    .fill(Color.primary.opacity(0.045)))
+                    .fill(C.controlSurface))
             }
             .buttonStyle(.plain)
 
@@ -10700,13 +10497,7 @@ struct FilePreviewSheet: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 9)
         .background {
-            GlassBackground(
-                shape: Rectangle(),
-                opacity: 0.92,
-                edgeAlpha: 0.18,
-                seed: 0.27,
-                native: true
-            )
+            NativeMediaGlassSurface(shape: AnyShape(Rectangle()))
             .ignoresSafeArea(edges: .bottom)
         }
     }
@@ -10733,8 +10524,102 @@ struct FilePreviewSheet: View {
                                                   title: favoriteTitle,
                                                   from: favoriteFrom)
             favoriting = false
-            app.show(ok ? Tr("已收藏") : Tr("收藏失败"))
+            if ok { app.show(Tr("已收藏")) }
         }
+    }
+}
+
+private struct FileTransferProgressCard: View {
+    @ObservedObject var transfer: FileTransferState
+
+    private var look: (symbol: String, color: Color, badge: String) {
+        FileKind.look(transfer.name)
+    }
+
+    private var accent: Color {
+        if case .failed = transfer.phase { return C.red }
+        return look.color
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                ZStack {
+                    Circle().fill(accent.opacity(0.12))
+                    Image(systemName: symbol)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(accent)
+                }
+                .frame(width: 34, height: 34)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(statusTitle)
+                        .font(pf(14, .semibold))
+                        .foregroundColor(C.label)
+                    Text(detail)
+                        .font(pf(11.5))
+                        .foregroundColor(C.subLabel)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 8)
+                if transfer.phase == .sent {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundColor(OrbitTheme.jade)
+                } else if case .processing = transfer.phase {
+                    ProgressView()
+                        .controlSize(.small)
+                } else {
+                    Text("\(Int(transfer.progress * 100))%")
+                        .font(pf(12, .semibold))
+                        .foregroundColor(accent)
+                        .monospacedDigit()
+                }
+            }
+
+            FileUploadProgressBar(progress: transfer.progress,
+                                  tint: accent,
+                                  height: 5)
+        }
+        .padding(13)
+        .background(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(C.cardBg)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .stroke(C.hairline, lineWidth: 0.7)
+                }
+        )
+        .accessibilityElement(children: .combine)
+    }
+
+    private var statusTitle: String {
+        switch transfer.phase {
+        case .preparing: return Tr("准备发送")
+        case .uploading: return FileUploadUX.uploading(transfer.progress)
+        case .processing: return Tr("发送中…")
+        case .waiting: return Tr("等待网络…")
+        case .sent: return Tr("已发送")
+        case .failed: return Tr("发送失败")
+        }
+    }
+
+    private var detail: String {
+        let size = ByteCountFormatter.string(
+            fromByteCount: Int64(transfer.bytes),
+            countStyle: .file
+        )
+        let index = transfer.fileCount > 1
+            ? "\(transfer.fileIndex)/\(transfer.fileCount) · "
+            : ""
+        if case .failed(let reason) = transfer.phase {
+            return index + FileUploadUX.failure(reason)
+        }
+        return index + transfer.name + " · " + size
+    }
+
+    private var symbol: String {
+        look.symbol
     }
 }
 
