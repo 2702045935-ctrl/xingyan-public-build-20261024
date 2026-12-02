@@ -240,7 +240,9 @@ where Item.ID: Hashable {
         private var sizeChangeScheduled = false
         private var olderRequestInFlight = false
         private var newerRequestInFlight = false
-        private let olderPrefetchRows = 40
+        private var prefetchWindow: Int {
+            max(24, min(48, order.count / 6))
+        }
         fileprivate lazy var measurementHost: UIHostingController<AnyView> = {
             let host = UIHostingController(rootView: AnyView(Color.clear))
             host.view.backgroundColor = .clear
@@ -339,11 +341,21 @@ where Item.ID: Hashable {
                 self.flush()
                 collection.layoutIfNeeded()
             }
-            controller.olderPageRequestFinishedHandler = { [weak self] _ in
-                self?.olderRequestInFlight = false
+            controller.olderPageRequestFinishedHandler = { [weak self] consumed in
+                guard let self else { return }
+                self.olderRequestInFlight = false
+                guard consumed > 0 else { return }
+                DispatchQueue.main.async { [weak self] in
+                    self?.requestOlderPageIfNeeded()
+                }
             }
-            controller.newerPageRequestFinishedHandler = { [weak self] _ in
-                self?.newerRequestInFlight = false
+            controller.newerPageRequestFinishedHandler = { [weak self] consumed in
+                guard let self else { return }
+                self.newerRequestInFlight = false
+                guard consumed > 0 else { return }
+                DispatchQueue.main.async { [weak self] in
+                    self?.requestNewerPageIfNeeded()
+                }
             }
         }
 
@@ -668,11 +680,11 @@ where Item.ID: Hashable {
         func collectionView(_ collectionView: UICollectionView,
                             prefetchItemsAt indexPaths: [IndexPath]) {
             if let first = indexPaths.map(\.item).min(),
-               first <= olderPrefetchRows {
+               first <= prefetchWindow {
                 requestOlderPage()
             }
             if let last = indexPaths.map(\.item).max(),
-               last >= max(0, order.count - 25) {
+               last >= max(0, order.count - prefetchWindow - 1) {
                 requestNewerPage()
             }
         }
@@ -682,7 +694,30 @@ where Item.ID: Hashable {
 
         func collectionView(_ collectionView: UICollectionView,
                             willDisplay cell: UICollectionViewCell,
-                            forItemAt indexPath: IndexPath) {}
+                            forItemAt indexPath: IndexPath) {
+            if indexPath.item <= prefetchWindow {
+                requestOlderPage()
+            }
+            if indexPath.item >= max(0, order.count - prefetchWindow - 1) {
+                requestNewerPage()
+            }
+        }
+
+        private func requestOlderPageIfNeeded() {
+            guard !olderRequestInFlight,
+                  let collection,
+                  let first = collection.indexPathsForVisibleItems.map(\.item).min(),
+                  first <= prefetchWindow else { return }
+            requestOlderPage()
+        }
+
+        private func requestNewerPageIfNeeded() {
+            guard !newerRequestInFlight,
+                  let collection,
+                  let last = collection.indexPathsForVisibleItems.map(\.item).max(),
+                  last >= max(0, order.count - prefetchWindow - 1) else { return }
+            requestNewerPage()
+        }
 
         private func requestOlderPage() {
             guard !olderRequestInFlight else { return }

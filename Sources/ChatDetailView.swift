@@ -1397,11 +1397,11 @@ struct ChatDetailView: View {
     /// 群历史按需分页，不在进群时一次性合并最多 5000 条。
     private var shouldLoadCompleteGroupHistory: Bool { false }
 
-    private let chatHistoryPageSize = 20
-    private let initialMessageWindow = 120
-    /* 固定六页活动窗口，前后各只保留一页跑道。向下返回时按页补回，
-       不会为了所谓“完整窗口”继续堆到三千条。 */
-    private let maxMessageWindow = 120
+    private let chatHistoryPageSize = 60
+    private let initialMessageWindow = 180
+    /* 十页有界活动窗口。原生列表在前后边缘按页滑动，窗口能覆盖连续
+       快速滚动，同时不会把长历史整体物化到内存。 */
+    private let maxMessageWindow = 600
 
     private var activeInitialMessageWindow: Int {
         initialMessageWindow
