@@ -30,6 +30,11 @@ enum StressTestConfiguration {
             ?? (profile == "full-100000" ? 100_000 : 0)
     }()
 
+    static let chatLayoutChaos: Bool = {
+        let raw = environment["XINGYAN_CHAT_LAYOUT_CHAOS"] ?? ""
+        return ["1", "true", "yes", "on"].contains(raw.lowercased())
+    }()
+
     static let messageCount: Int = {
         value("XINGYAN_MESSAGE_STRESS")
             ?? profileValue("messages-")
