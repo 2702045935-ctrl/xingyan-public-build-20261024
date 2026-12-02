@@ -42,6 +42,16 @@ require(
     "link cards must preserve message chrome while inline text links remain inline",
 )
 require(
+    "private final class ChatWebLinkPreviewStore" in CHAT
+    and "og:title" in CHAT
+    and "og:description" in CHAT
+    and "og:image" in CHAT
+    and "twitter:image" in CHAT
+    and "AsyncImage(url: imageURL" in CHAT
+    and "URLSession.shared.data(for: request)" in CHAT,
+    "link cards must fetch and render the destination site's real preview metadata",
+)
+require(
     "python3 tools/verify-chat-link-card.py" in WORKFLOW,
     "chat link card regression must run in the iOS gate",
 )

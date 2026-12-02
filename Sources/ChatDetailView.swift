@@ -9150,108 +9150,15 @@ struct MessageRow: View {
     }
 
     private func messageLinkCard(_ url: URL) -> some View {
-        let host = (url.host ?? url.absoluteString)
-            .replacingOccurrences(of: "www.", with: "")
-        let pageTitle: String = {
-            let raw = (url.lastPathComponent.removingPercentEncoding ?? "")
-                .replacingOccurrences(of: "-", with: " ")
-                .replacingOccurrences(of: "_", with: " ")
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-            if raw.isEmpty { return host }
-            return raw.count > 46 ? String(raw.prefix(46)) + "…" : raw
-        }()
-        let detail: String = {
-            var value = url.path
-            if let query = url.query, !query.isEmpty {
-                value += "?" + query
-            }
-            value = value.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-            return value.isEmpty ? Tr("打开网页") : value.removingPercentEncoding ?? value
-        }()
-
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .center, spacing: 11) {
-                linkSiteMark(host: host)
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(pageTitle)
-                        .font(pf(15, .semibold))
-                        .foregroundStyle(bubblePrimaryInk)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.leading)
-                    Text(host)
-                        .font(pf(11.5, .medium))
-                        .foregroundStyle(bubbleLinkInk.opacity(mine ? 0.86 : 0.94))
-                        .lineLimit(1)
-                }
-
-                Spacer(minLength: 5)
-
-                Image(systemName: "arrow.up.right")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(bubbleLinkInk)
-                    .frame(width: 28, height: 28)
-                    .background(
-                        mine
-                            ? Color.white.opacity(0.13)
-                            : Color.dyn(0xEDF4FA, 0x20262A),
-                        in: Circle()
-                    )
-            }
-
-            Rectangle()
-                .fill(bubbleSecondaryInk.opacity(0.12))
-                .frame(height: 0.5)
-
-            HStack(spacing: 5) {
-                Image(systemName: "globe")
-                    .font(.system(size: 10.5, weight: .medium))
-                Text(detail)
-                    .font(pf(10.5))
-                    .foregroundStyle(bubbleSecondaryInk)
-                    .lineLimit(1)
-                Spacer(minLength: 5)
-                Text(Tr("网页链接"))
-                    .font(pf(10.5, .semibold))
-                    .foregroundStyle(bubbleLinkInk.opacity(mine ? 0.84 : 0.94))
-            }
-        }
-        .padding(.horizontal, 13)
-        .padding(.vertical, 12)
-        .frame(maxWidth: min(304, maxBubbleWidth), alignment: .leading)
-        .background(BubbleFill(mine: mine, tail: showTail, glass: false))
-        .contentShape(Rectangle())
-    }
-
-    private func linkSiteMark(host: String) -> some View {
-        let seed = host.unicodeScalars.reduce(0) { $0 &+ Int($1.value) }
-        let palettes: [[Color]] = [
-            [Color(hex: 0x2C8CFF), Color(hex: 0x4F5DFF)],
-            [Color(hex: 0x20A67A), Color(hex: 0x0E7D77)],
-            [Color(hex: 0xF08A3E), Color(hex: 0xD54D46)],
-            [Color(hex: 0x8A63D2), Color(hex: 0x4F62C8)]
-        ]
-        let colors = palettes[abs(seed) % palettes.count]
-        let initial = host.first.map(String.init)?.uppercased() ?? "W"
-        return ZStack {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: colors,
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-            Text(initial)
-                .font(.system(size: 18, weight: .bold, design: .rounded))
-                .foregroundStyle(.white)
-        }
-        .frame(width: 44, height: 44)
-        .overlay {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .stroke(Color.white.opacity(0.20), lineWidth: 0.7)
-        }
-        .shadow(color: colors[0].opacity(0.18), radius: 5, y: 2)
+        ChatWebLinkCard(
+            url: url,
+            mine: mine,
+            showTail: showTail,
+            maxWidth: maxBubbleWidth,
+            primaryInk: bubblePrimaryInk,
+            secondaryInk: bubbleSecondaryInk,
+            linkInk: bubbleLinkInk
+        )
     }
 
     private func quotedTextBubble(_ q: QuoteRef, raw: String) -> some View {
@@ -10204,6 +10111,299 @@ enum ImageSizeCache {
         disk[path] = [size.width, size.height]
         if disk.count > 1200 { disk.removeAll(); disk[path] = [size.width, size.height] }
         UserDefaults.standard.set(disk, forKey: defaultsKey)
+    }
+}
+
+private struct ChatWebLinkPreview {
+    var title: String
+    var description: String
+    var imageURL: URL?
+}
+
+@MainActor
+private final class ChatWebLinkPreviewStore {
+    static let shared = ChatWebLinkPreviewStore()
+
+    private var cache: [String: ChatWebLinkPreview] = [:]
+    private var order: [String] = []
+    private var inFlight: [String: Task<ChatWebLinkPreview, Never>] = [:]
+
+    func preview(for url: URL) async -> ChatWebLinkPreview {
+        let key = url.absoluteString
+        if let cached = cache[key] { return cached }
+        if let task = inFlight[key] {
+            return await task.value
+        }
+        let task = Task { await Self.fetch(url) }
+        inFlight[key] = task
+        let preview = await task.value
+        inFlight[key] = nil
+        cache[key] = preview
+        order.append(key)
+        if order.count > 300 {
+            let dropped = order.prefix(100)
+            order.removeFirst(dropped.count)
+            for item in dropped { cache.removeValue(forKey: item) }
+        }
+        return preview
+    }
+
+    private static func fetch(_ url: URL) async -> ChatWebLinkPreview {
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 8
+        request.setValue(
+            "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15",
+            forHTTPHeaderField: "User-Agent"
+        )
+        request.setValue("text/html,application/xhtml+xml", forHTTPHeaderField: "Accept")
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              let http = response as? HTTPURLResponse,
+              (200...399).contains(http.statusCode),
+              !data.isEmpty else {
+            return ChatWebLinkPreview(title: "", description: "", imageURL: nil)
+        }
+        let html = String(decoding: data.prefix(1_500_000), as: UTF8.self)
+        let title = meta(html, keys: ["og:title", "twitter:title"])
+            ?? firstGroup(html, pattern: "<title[^>]*>(.*?)</title>",
+                          options: [.caseInsensitive, .dotMatchesLineSeparators])
+            ?? ""
+        let description = meta(html, keys: [
+            "og:description", "twitter:description", "description"
+        ]) ?? ""
+        let imageRaw = meta(html, keys: [
+            "og:image", "og:image:url", "twitter:image", "twitter:image:src"
+        ])
+        let imageURL = imageRaw.flatMap { raw -> URL? in
+            guard let resolved = URL(string: raw, relativeTo: url)?.absoluteURL,
+                  let scheme = resolved.scheme?.lowercased(),
+                  scheme == "http" || scheme == "https",
+                  !RichText.looksBadLink(resolved) else { return nil }
+            return resolved
+        }
+        return ChatWebLinkPreview(
+            title: clean(title, limit: 100),
+            description: clean(description, limit: 220),
+            imageURL: imageURL
+        )
+    }
+
+    private static func meta(_ html: String, keys: [String]) -> String? {
+        for key in keys {
+            let escaped = NSRegularExpression.escapedPattern(for: key)
+            let patterns = [
+                "<meta[^>]+(?:property|name)\\s*=\\s*[\"']\(escaped)[\"'][^>]*content\\s*=\\s*[\"']([^\"']*)[\"']",
+                "<meta[^>]+content\\s*=\\s*[\"']([^\"']*)[\"'][^>]*(?:property|name)\\s*=\\s*[\"']\(escaped)[\"']"
+            ]
+            for pattern in patterns {
+                if let value = firstGroup(html, pattern: pattern,
+                                          options: [.caseInsensitive]) {
+                    return value
+                }
+            }
+        }
+        return nil
+    }
+
+    private static func firstGroup(_ text: String,
+                                   pattern: String,
+                                   options: NSRegularExpression.Options)
+        -> String? {
+        guard let regex = try? NSRegularExpression(pattern: pattern, options: options) else {
+            return nil
+        }
+        let range = NSRange(text.startIndex..<text.endIndex, in: text)
+        guard let match = regex.firstMatch(in: text, options: [], range: range),
+              match.numberOfRanges > 1,
+              let valueRange = Range(match.range(at: 1), in: text) else {
+            return nil
+        }
+        return decodeHTMLEntities(String(text[valueRange]))
+    }
+
+    private static func decodeHTMLEntities(_ value: String) -> String {
+        value
+            .replacingOccurrences(of: "&amp;", with: "&")
+            .replacingOccurrences(of: "&quot;", with: "\"")
+            .replacingOccurrences(of: "&#39;", with: "'")
+            .replacingOccurrences(of: "&apos;", with: "'")
+            .replacingOccurrences(of: "&lt;", with: "<")
+            .replacingOccurrences(of: "&gt;", with: ">")
+    }
+
+    private static func clean(_ value: String, limit: Int) -> String {
+        let text = decodeHTMLEntities(value)
+            .replacingOccurrences(of: "\\s+", with: " ",
+                                  options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.count > limit ? String(text.prefix(limit)) + "…" : text
+    }
+}
+
+private struct ChatWebLinkCard: View {
+    let url: URL
+    let mine: Bool
+    let showTail: Bool
+    let maxWidth: CGFloat
+    let primaryInk: Color
+    let secondaryInk: Color
+    let linkInk: Color
+
+    @State private var preview = ChatWebLinkPreview(
+        title: "", description: "", imageURL: nil
+    )
+
+    private var host: String {
+        (url.host ?? url.absoluteString).replacingOccurrences(of: "www.", with: "")
+    }
+    private var fallbackTitle: String {
+        let raw = (url.lastPathComponent.removingPercentEncoding ?? "")
+            .replacingOccurrences(of: "-", with: " ")
+            .replacingOccurrences(of: "_", with: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return raw.isEmpty ? host : raw
+    }
+    private var title: String {
+        preview.title.isEmpty ? fallbackTitle : preview.title
+    }
+    private var detail: String {
+        if !preview.description.isEmpty { return preview.description }
+        var value = url.path
+        if let query = url.query, !query.isEmpty { value += "?" + query }
+        value = value.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        return value.isEmpty ? Tr("打开网页")
+            : (value.removingPercentEncoding ?? value)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let imageURL = preview.imageURL {
+                linkPreviewImage(imageURL)
+                    .frame(height: 146)
+                    .padding(6)
+            }
+
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .center, spacing: 10) {
+                    if preview.imageURL == nil {
+                        siteMark
+                    }
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(title)
+                            .font(pf(15.5, .semibold))
+                            .foregroundStyle(primaryInk)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+                        Text(host)
+                            .font(pf(11.5, .medium))
+                            .foregroundStyle(linkInk.opacity(mine ? 0.88 : 0.96))
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 5)
+                    Image(systemName: "arrow.up.right")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(linkInk)
+                        .frame(width: 28, height: 28)
+                        .background(
+                            mine ? Color.white.opacity(0.13)
+                                : Color.dyn(0xEDF4FA, 0x20262A),
+                            in: Circle()
+                        )
+                }
+
+                if !detail.isEmpty {
+                    Text(detail)
+                        .font(pf(12))
+                        .foregroundStyle(secondaryInk)
+                        .lineLimit(preview.imageURL == nil ? 2 : 3)
+                        .multilineTextAlignment(.leading)
+                }
+
+                Rectangle()
+                    .fill(secondaryInk.opacity(0.12))
+                    .frame(height: 0.5)
+
+                HStack(spacing: 5) {
+                    Image(systemName: "globe")
+                        .font(.system(size: 10.5, weight: .medium))
+                    Text(host)
+                        .font(pf(10.5))
+                        .foregroundStyle(secondaryInk)
+                        .lineLimit(1)
+                    Spacer(minLength: 5)
+                    Text(Tr("网页链接"))
+                        .font(pf(10.5, .semibold))
+                        .foregroundStyle(linkInk.opacity(mine ? 0.84 : 0.94))
+                }
+            }
+            .padding(.horizontal, 13)
+            .padding(.vertical, 12)
+        }
+        .frame(maxWidth: min(304, maxWidth), alignment: .leading)
+        .background(BubbleFill(mine: mine, tail: showTail, glass: false))
+        .contentShape(Rectangle())
+        .task(id: url.absoluteString) {
+            preview = await ChatWebLinkPreviewStore.shared.preview(for: url)
+        }
+    }
+
+    private func linkPreviewImage(_ imageURL: URL) -> some View {
+        AsyncImage(url: imageURL,
+                   transaction: Transaction(animation: .easeOut(duration: 0.18))) { phase in
+            switch phase {
+            case .success(let image):
+                image.resizable().scaledToFill()
+            case .failure:
+                imageFallback
+            default:
+                imageFallback.overlay {
+                    ProgressView().controlSize(.small).tint(.white)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .clipped()
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+
+    private var imageFallback: some View {
+        LinearGradient(
+            colors: [
+                Color(hex: 0x2C8CFF).opacity(0.88),
+                Color(hex: 0x4F5DFF).opacity(0.92)
+            ],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+        .overlay {
+            Image(systemName: "safari.fill")
+                .font(.system(size: 28, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.88))
+        }
+    }
+
+    private var siteMark: some View {
+        let seed = host.unicodeScalars.reduce(0) { $0 &+ Int($1.value) }
+        let palettes: [[Color]] = [
+            [Color(hex: 0x2C8CFF), Color(hex: 0x4F5DFF)],
+            [Color(hex: 0x20A67A), Color(hex: 0x0E7D77)],
+            [Color(hex: 0xF08A3E), Color(hex: 0xD54D46)],
+            [Color(hex: 0x8A63D2), Color(hex: 0x4F62C8)]
+        ]
+        let colors = palettes[abs(seed) % palettes.count]
+        return ZStack {
+            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                .fill(LinearGradient(colors: colors,
+                                     startPoint: .topLeading,
+                                     endPoint: .bottomTrailing))
+            Text(host.first.map(String.init)?.uppercased() ?? "W")
+                .font(.system(size: 17, weight: .bold, design: .rounded))
+                .foregroundStyle(.white)
+        }
+        .frame(width: 42, height: 42)
+        .overlay {
+            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                .stroke(Color.white.opacity(0.20), lineWidth: 0.7)
+        }
     }
 }
 
