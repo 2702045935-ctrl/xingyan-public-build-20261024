@@ -40,8 +40,9 @@ require(
     and "MultiImageMosaic.frames(" in MEDIA
     and "SendingVideoBubble" in MEDIA
     and "enum ChatMediaCardMetrics" in MEDIA
-    and "cornerRadius: ChatMediaCardMetrics.radius" in MEDIA,
-    "pending media rows must use the same adaptive mosaic and card geometry",
+    and MEDIA.count("cornerRadius: ChatMediaCardMetrics.radius") >= 4
+    and CHAT.count("ChatMediaCardMetrics.radius") >= 3,
+    "single image, multi-image, video and file cards must share one geometry",
 )
 require(
     "python3 tools/verify-multi-image-mosaic.py" in WORKFLOW,
