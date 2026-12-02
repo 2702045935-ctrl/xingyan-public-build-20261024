@@ -6,6 +6,9 @@ import Foundation
 enum NearbyStressFixture {
     static let count = StressTestConfiguration.nearbyCount
     static let isActive = count > 0
+    /// Keep the synthetic population addressable without mounting 100k cards
+    /// into the bubble wall. This mirrors a real service-side result page.
+    static let retainedLimit = min(count, 600)
 
     private static let names = [
         "安", "白", "陈", "邓", "方", "高", "何", "黄", "江", "孔",
@@ -19,7 +22,7 @@ enum NearbyStressFixture {
         "想找个人聊聊天", "路过这座城市"
     ]
 
-    static let all: [NearbyPerson] = (0..<count).map { index in
+    static let all: [NearbyPerson] = (0..<retainedLimit).map { index in
         let female = index % 2 == 0
         let km = 0.08 + Double(index % 490) / 100
         return NearbyPerson(
