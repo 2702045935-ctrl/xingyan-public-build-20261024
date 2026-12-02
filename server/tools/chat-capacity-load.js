@@ -26,6 +26,10 @@ function percentile(values, fraction) {
   return sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * fraction) - 1)];
 }
 
+function readyTimeoutMs() {
+  return Math.max(90_000, Number(arg('ready-timeout-ms', '90000')) || 90_000);
+}
+
 function freePort() {
   return new Promise((resolve, reject) => {
     const server = net.createServer();
@@ -168,7 +172,10 @@ function openSocket(base, user, host = '127.0.0.1', sourceHost = '127.0.0.1',
     momentBatched: false
   };
   connection.readyPromise = new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error(`websocket ready timeout: ${user.id}`)), 90000);
+    const timer = setTimeout(
+      () => reject(new Error(`websocket ready timeout: ${user.id}`)),
+      readyTimeoutMs()
+    );
     let buffer = Buffer.alloc(0);
     let upgraded = false;
 
@@ -761,7 +768,12 @@ async function runDistributed(base, users, child, workerCount, rounds) {
       workers.push(record);
     }
     const ready = await Promise.all(workers.map((record) =>
-      waitForChildMessage(record, (message) => message.type === 'ready', 180000, pending)
+      waitForChildMessage(
+        record,
+        (message) => message.type === 'ready',
+        readyTimeoutMs() + 60_000,
+        pending
+      )
     ));
     const connected = ready.reduce((sum, row) => sum + Number(row.count || 0), 0);
     const memoryBefore = processMemoryMb(child.pid);
