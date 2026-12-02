@@ -140,8 +140,7 @@ struct ContactCardWechat: View {
     private var contactBackdrop: some View {
         ZStack {
             OrbitTheme.canvas
-            RadialGradient(colors: [Color.white.opacity(scheme == .dark ? 0.045 : 0.34),
-                                    .clear],
+            RadialGradient(colors: [green.opacity(scheme == .dark ? 0.09 : 0.12), .clear],
                            center: .topTrailing, startRadius: 0, endRadius: 330)
         }
         .ignoresSafeArea()

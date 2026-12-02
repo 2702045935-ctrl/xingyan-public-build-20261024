@@ -36,11 +36,9 @@ struct UserCardBubble: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        PremiumGlassCard(
-            radius: 18,
-            tint: scheme == .dark ? Color.white.opacity(0.012)
-                                  : Color.black.opacity(0.008)
-        ) {
+        PremiumGlassCard(radius: 18,
+                         tint: scheme == .dark ? C.green.opacity(0.045)
+                                               : Color.white.opacity(0.03)) {
             VStack(spacing: 0) {
                 HStack(spacing: 12) {
                     ZStack {
