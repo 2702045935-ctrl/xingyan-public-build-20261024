@@ -32,12 +32,16 @@ require(
     and "if indexPath.item <= 24" not in NATIVE
     and "if active { requestOlderPageIfNearStart() }" in NATIVE
     and "func requestOlderPageIfNearStart()" in NATIVE
-    and "guard consumed > 0 else { return }" in NATIVE
+    and "guard consumed > 0 else {" in NATIVE
     and "self?.requestOlderPageIfNearStart()" in NATIVE
+    and "private var olderPageAwaitingApply = false" in NATIVE
+    and "if self.olderPageAwaitingApply" in NATIVE
+    and "self.olderPageAwaitingApply = false" in NATIVE
+    and "!olderPageAwaitingApply" in NATIVE
     and "if active { requestOlderPage() }" not in NATIVE
     and ".onAppear { autoLoadOlder() }" not in CHAT
     and "messages.prefix(24).contains" not in CHAT,
-    "chat must continue a bounded one-page runway after each consumed history page",
+    "chat must wait for the consumed page snapshot before continuing the runway",
 )
 require(
     "olderRequestInFlight = false\n            newerRequestInFlight = false" not in NATIVE
