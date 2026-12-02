@@ -27,6 +27,16 @@ const ALWAYS_ALLOWED_API = new Set([
   '/api/version',
   '/api/capacity/moments'
 ]);
+const PAYMENT_PRIORITY_API = [
+  '/api/payment',
+  '/api/pay',
+  '/api/transfer',
+  '/api/transfers',
+  '/api/redpacket',
+  '/api/redpackets',
+  '/api/wallet',
+  '/api/ledger'
+];
 const BOUNDED_READ_API = new Set([
   '/api/moments'
 ]);
@@ -307,6 +317,14 @@ class RuntimePressureGate {
   httpDecision(method, pathname) {
     const pathName = String(pathname || '');
     if (!this.enabled || this.state === 'normal') return { allow: true };
+    if (PAYMENT_PRIORITY_API.some((prefix) =>
+      pathName === prefix || pathName.startsWith(prefix + '/'))) {
+      return {
+        allow: true,
+        state: this.state,
+        reason: 'payment-priority'
+      };
+    }
     if (ALWAYS_ALLOWED_API.has(pathName)) return { allow: true };
     if (method === 'GET' && BOUNDED_READ_API.has(pathName)) return { allow: true };
     if (!pathName.startsWith('/api')) return { allow: true };

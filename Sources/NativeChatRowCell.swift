@@ -748,6 +748,7 @@ private final class PaddingLabel: UILabel {
 final class NativeChatAvatarView: UIView {
     private let tileContainer = UIView()
     private let tileViews = (0..<4).map { _ in UIImageView() }
+    private let fallbackIcon = UIImageView()
     private var tilePaths = Array(repeating: "", count: 4)
     private var requestedPaths = Array(repeating: "", count: 4)
     private let moodLabel = UILabel()
@@ -770,6 +771,7 @@ final class NativeChatAvatarView: UIView {
         tileContainer.layer.cornerRadius = 25
         tileContainer.layer.cornerCurve = .continuous
         tileContainer.backgroundColor = UIColor.secondarySystemFill
+        tileContainer.layer.borderWidth = 0.5
         musicRing.fillColor = UIColor.clear.cgColor
         musicRing.strokeColor = UIColor(hex: 0x25D366).cgColor
         musicRing.lineWidth = 2
@@ -783,6 +785,10 @@ final class NativeChatAvatarView: UIView {
             $0.backgroundColor = UIColor.tertiarySystemFill
             tileContainer.addSubview($0)
         }
+        fallbackIcon.contentMode = .scaleAspectFit
+        fallbackIcon.tintColor = .secondaryLabel
+        fallbackIcon.isUserInteractionEnabled = false
+        tileContainer.addSubview(fallbackIcon)
         moodLabel.font = .systemFont(ofSize: 9)
         moodLabel.textAlignment = .center
         moodLabel.backgroundColor = .systemBackground
@@ -791,6 +797,7 @@ final class NativeChatAvatarView: UIView {
         addSubview(moodLabel)
         onlineDot.backgroundColor = UIColor(hex: 0x4FD229)
         onlineDot.layer.cornerRadius = 7
+        onlineDot.layer.borderWidth = 2
         addSubview(onlineDot)
         musicOrbit.isUserInteractionEnabled = false
         musicOrbit.isHidden = true
@@ -803,6 +810,7 @@ final class NativeChatAvatarView: UIView {
         musicNote.layer.borderColor = UIColor.white.withAlphaComponent(0.75).cgColor
         musicNote.layer.borderWidth = 0.8
         musicOrbit.addSubview(musicNote)
+        applyAvatarTheme()
     }
 
     required init?(coder: NSCoder) {
@@ -813,6 +821,8 @@ final class NativeChatAvatarView: UIView {
         super.layoutSubviews()
         tileContainer.frame = bounds
         tileContainer.layer.cornerRadius = min(bounds.width, bounds.height) / 2
+        fallbackIcon.frame = bounds.insetBy(dx: bounds.width * 0.27,
+                                            dy: bounds.height * 0.27)
         let gap: CGFloat = 1.2
         let visibleCount = tileViews.filter { !$0.isHidden }.count
         if visibleCount <= 1 {
@@ -855,6 +865,7 @@ final class NativeChatAvatarView: UIView {
             width: 15,
             height: 15
         )
+        updateFallback()
     }
 
     func invalidate() {
@@ -871,6 +882,9 @@ final class NativeChatAvatarView: UIView {
                    online: Bool,
                    listening: Bool,
                    mood: String) {
+        fallbackIcon.image = UIImage(
+            systemName: group ? "person.3.fill" : "person.fill"
+        )
         let shown = group ? Array(paths.prefix(4)) : Array(paths.prefix(1))
         let nextSourceSignature = [
             shown.joined(separator: "\u{1F}"),
@@ -907,6 +921,29 @@ final class NativeChatAvatarView: UIView {
             stopMusicOrbit()
         }
         setNeedsLayout()
+        applyAvatarTheme()
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        if previousTraitCollection?.hasDifferentColorAppearance(comparedTo: traitCollection)
+            == true {
+            applyAvatarTheme()
+        }
+    }
+
+    private func applyAvatarTheme() {
+        let dark = traitCollection.userInterfaceStyle == .dark
+        tileContainer.layer.borderColor = (dark
+            ? UIColor.white.withAlphaComponent(0.09)
+            : UIColor.black.withAlphaComponent(0.10)).cgColor
+        onlineDot.layer.borderColor = (dark ? UIColor.black : UIColor.white).cgColor
+    }
+
+    private func updateFallback() {
+        fallbackIcon.isHidden = tileViews.contains {
+            !$0.isHidden && $0.image != nil
+        }
     }
 
     private func startMusicOrbit() {
@@ -970,9 +1007,11 @@ final class NativeChatAvatarView: UIView {
                             imageView.image = image
                         }
                     }
+                    self.updateFallback()
                 }
             }
         }
+        updateFallback()
     }
 
     private func load(path: String,

@@ -72,6 +72,10 @@ const { RelationshipStateStore } = require('./lib/relationship-state');
 const { CallSessionDirectory } = require('./lib/call-session-directory');
 const { RuntimePressureGate } = require('./lib/runtime-pressure');
 const {
+  PaymentPeakQueue,
+  paymentPriority
+} = require('./lib/payment-peak-queue');
+const {
   MallInventoryDatabase,
   stockOf: mallStockOf
 } = require('./lib/mall-inventory-db');
@@ -85,6 +89,26 @@ if (!process.env.CAPACITY_LOAD_SECRET) {
   process.env.CAPACITY_LOAD_SECRET = crypto.randomBytes(32).toString('hex');
 }
 const runtimePressure = new RuntimePressureGate();
+const paymentPeakQueue = new PaymentPeakQueue();
+const PAYMENT_QUEUE_PREFIXES = [
+  '/api/payment',
+  '/api/pay',
+  '/api/transfer',
+  '/api/transfers',
+  '/api/redpacket',
+  '/api/redpackets',
+  '/api/wallet',
+  '/api/ledger'
+];
+
+function paymentQueueApplies(method, pathname) {
+  if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(String(method).toUpperCase())) {
+    return false;
+  }
+  const path = String(pathname || '');
+  return PAYMENT_QUEUE_PREFIXES.some((prefix) =>
+    path === prefix || path.startsWith(prefix + '/'));
+}
 let forcedGc = null;
 function compactLargeChatMemory() {
   try {
@@ -28380,7 +28404,38 @@ async function handleHttpRequest(req, res) {
       res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS');
       res.setHeader('Access-Control-Max-Age', '600');
       if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
-      await handleApi(req, res, parsed.pathname, parsed.searchParams);
+      let paymentLease = null;
+      if (paymentQueueApplies(req.method, parsed.pathname)) {
+        const queueKey = String(
+          req.headers['x-device-id'] || ip || 'payment-client'
+        );
+        const admission = await paymentPeakQueue.acquire(queueKey, {
+          priority: paymentPriority(parsed.pathname)
+        });
+        if (!admission.allowed) {
+          return sendJson(res, 429, {
+            ok: false,
+            error: admission.reason === 'payment-queue-full'
+              ? '支付请求正在排队，请稍后重试'
+              : '支付请求排队超时，请重试',
+            details: {
+              queue: paymentPeakQueue.snapshot(),
+              reason: admission.reason
+            }
+          }, {
+            'Retry-After': String(admission.retryAfterSeconds || 1),
+            'X-Payment-Queue': 'throttled'
+          });
+        }
+        paymentLease = admission.release;
+        res.setHeader('X-Payment-Queue', 'admitted');
+        res.setHeader('X-Payment-Queue-Ms', String(Math.round(admission.queuedMs)));
+      }
+      try {
+        await handleApi(req, res, parsed.pathname, parsed.searchParams);
+      } finally {
+        if (paymentLease) paymentLease();
+      }
       return;
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') return fail(res, 405, '静态资源只支持 GET');

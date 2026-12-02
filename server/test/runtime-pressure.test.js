@@ -62,6 +62,11 @@ assert.strictEqual(gate.state, 'guarded',
 gate.evaluate(metrics({ elu: 0.98, lagP99Ms: 220 }), start + 4000);
 assert.strictEqual(gate.state, 'open');
 assert.strictEqual(gate.httpDecision('POST', '/api/chats/c1/messages').allow, false);
+assert.strictEqual(gate.httpDecision('POST', '/api/transfer').allow, true);
+assert.strictEqual(gate.httpDecision('POST', '/api/transfers/t1/claim').allow, true);
+assert.strictEqual(gate.httpDecision('POST', '/api/redpacket').allow, true);
+assert.strictEqual(gate.httpDecision('POST', '/api/wallet/withdraw').allow, true);
+assert.strictEqual(gate.httpDecision('GET', '/api/ledger').allow, true);
 assert.strictEqual(gate.httpDecision('GET', '/api/moments').allow, true);
 assert.strictEqual(gate.httpDecision('GET', '/api/health').allow, true);
 assert.strictEqual(gate.broadcastBatch(4096), 256);

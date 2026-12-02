@@ -1704,20 +1704,25 @@ struct ChatsView: View {
             Task { await refreshChats() }
         } label: {
             HStack(spacing: 4) {
-                if chatHeaderState.isWorking {
-                    ProgressView()
-                        .controlSize(.mini)
-                        .tint(chatHeaderTint)
-                        .frame(width: 9, height: 9)
-                } else {
-                    Circle()
-                        .fill(chatHeaderTint)
-                        .frame(width: 5, height: 5)
+                ZStack {
+                    if chatHeaderState.isWorking {
+                        ProgressView()
+                            .controlSize(.mini)
+                            .tint(chatHeaderTint)
+                            .transition(.opacity.combined(with: .scale(scale: 0.82)))
+                    } else {
+                        Circle()
+                            .fill(chatHeaderTint)
+                            .frame(width: 5, height: 5)
+                            .transition(.opacity.combined(with: .scale(scale: 0.72)))
+                    }
                 }
+                .frame(width: 9, height: 9)
 
                 Text(chatHeaderState.title)
                     .font(pfStyled(size: 9.5, weight: .semibold))
                     .foregroundStyle(chatHeaderTint)
+                    .contentTransition(.opacity)
 
                 Text("·")
                     .font(pfStyled(size: 9.5, weight: .medium))
@@ -1728,10 +1733,12 @@ struct ChatsView: View {
                     .foregroundStyle(ChatListVisual.previewInk)
                     .lineLimit(1)
                     .minimumScaleFactor(0.76)
+                    .contentTransition(.opacity)
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .animation(.easeInOut(duration: 0.18), value: chatHeaderState)
         .accessibilityLabel(
             chatHeaderState.title + "，" + chatHeaderState.detail
         )
