@@ -313,6 +313,7 @@ jobs:
           node server/test/push-burst.test.js
           node server/test/device-sync-state.test.js
           node server/test/billion-topology-plan.test.js
+          node server/test/billion-circuit-breaker.test.js
           node server/test/physical-scale-plan.test.js
           node server/test/physical-scale-orchestrator.test.js
           node server/test/physical-auto-scale-controller.test.js
