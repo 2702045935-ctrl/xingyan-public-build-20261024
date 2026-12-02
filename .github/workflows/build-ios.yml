@@ -116,6 +116,7 @@ jobs:
           python3 tools/verify-chat-local-media.py
           python3 tools/verify-chat-native-time.py
           python3 tools/verify-chat-link-card.py
+          python3 tools/verify-chat-user-card-surface.py
           python3 tools/verify-chat-feed-skeleton.py
           python3 tools/verify-chats-dark-surface.py
           python3 tools/verify-chat-chrome-contrast.py

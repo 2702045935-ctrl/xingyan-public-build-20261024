@@ -28,8 +28,8 @@
     },
     {
       "path": "Sources/ChatMediaBubbles.swift",
-      "size": 38910,
-      "sha256": "caa662d45f98332a57661d6933b68bceabc332137d3b105d25a416f44f6e30a3"
+      "size": 38911,
+      "sha256": "344fdd01d3fd8f21415643a5739252a9aa938723f204408079a6a28b4cd25e58"
     },
     {
       "path": "Sources/ChatStressFixture.swift",
