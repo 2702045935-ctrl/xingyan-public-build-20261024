@@ -25,6 +25,87 @@ private final class NativeStaticHostCell: UICollectionViewCell {
     }
 }
 
+/// Places item 0 at the bottom edge and grows toward the top without rotating
+/// either the collection view or its cells. Chat uses this so newest-first
+/// paging can append history without transforming text or scroll coordinates.
+private final class NativeBottomAlignedVerticalLayout: UICollectionViewLayout {
+    private var cachedAttributes: [UICollectionViewLayoutAttributes] = []
+    private var contentHeight: CGFloat = 0
+
+    override func prepare() {
+        super.prepare()
+        guard let collectionView, collectionView.numberOfSections > 0 else {
+            cachedAttributes = []
+            contentHeight = 0
+            return
+        }
+
+        let itemCount = collectionView.numberOfItems(inSection: 0)
+        let width = max(1, collectionView.bounds.width)
+        let delegate = collectionView.delegate as? UICollectionViewDelegateFlowLayout
+        var sizes = Array(repeating: CGSize.zero, count: itemCount)
+        var totalHeight: CGFloat = 0
+        for item in 0..<itemCount {
+            let indexPath = IndexPath(item: item, section: 0)
+            let size = delegate?.collectionView(
+                collectionView,
+                layout: self,
+                sizeForItemAt: indexPath
+            ) ?? .zero
+            sizes[item] = size
+            totalHeight += size.height
+        }
+
+        // Keep short conversations visually pinned to the bottom by giving
+        // them a viewport-sized content canvas.
+        contentHeight = max(totalHeight, collectionView.bounds.height)
+        var attributes: [UICollectionViewLayoutAttributes] = []
+        attributes.reserveCapacity(itemCount)
+        var cursor = contentHeight
+        for item in 0..<itemCount {
+            let indexPath = IndexPath(item: item, section: 0)
+            let itemHeight = sizes[item].height
+            cursor -= itemHeight
+            let frame = CGRect(
+                x: 0,
+                y: cursor,
+                width: width,
+                height: itemHeight
+            )
+            let value = UICollectionViewLayoutAttributes(forCellWith: indexPath)
+            value.frame = frame
+            value.zIndex = 0
+            attributes.append(value)
+        }
+        cachedAttributes = attributes
+    }
+
+    override var collectionViewContentSize: CGSize {
+        guard let collectionView else { return .zero }
+        return CGSize(width: collectionView.bounds.width, height: contentHeight)
+    }
+
+    override func layoutAttributesForElements(in rect: CGRect)
+        -> [UICollectionViewLayoutAttributes]? {
+        cachedAttributes
+            .filter { $0.frame.intersects(rect) }
+            .sorted { $0.frame.minY < $1.frame.minY }
+    }
+
+    override func layoutAttributesForItem(at indexPath: IndexPath)
+        -> UICollectionViewLayoutAttributes? {
+        guard indexPath.section == 0,
+              cachedAttributes.indices.contains(indexPath.item) else { return nil }
+        return cachedAttributes[indexPath.item]
+    }
+
+    override func shouldInvalidateLayout(forBoundsChange newBounds: CGRect) -> Bool {
+        guard let collectionView else { return false }
+        return abs(newBounds.width - collectionView.bounds.width) > 0.5
+            || abs(newBounds.height - collectionView.bounds.height) > 0.5
+    }
+}
+
 final class NativeStaticListController {
     fileprivate var scrollToIDHandler: ((String, UICollectionView.ScrollPosition, Bool) -> Bool)?
     fileprivate var scrollToBottomHandler: ((Bool) -> Bool)?
@@ -71,6 +152,7 @@ where Item.ID: Hashable {
     let controller: NativeStaticListController?
     let dark: Bool?
     let reservedTopInset: CGFloat
+    let bottomAligned: Bool
     let onScrollViewReady: ((UIScrollView) -> Void)?
     let onScrollStateChange: ((Bool) -> Void)?
     let onScrollOffset: ((CGFloat) -> Void)?
@@ -86,6 +168,7 @@ where Item.ID: Hashable {
          controller: NativeStaticListController? = nil,
          dark: Bool? = nil,
          reservedTopInset: CGFloat = 0,
+         bottomAligned: Bool = false,
          onScrollViewReady: ((UIScrollView) -> Void)? = nil,
          onScrollStateChange: ((Bool) -> Void)? = nil,
          onScrollOffset: ((CGFloat) -> Void)? = nil,
@@ -100,6 +183,7 @@ where Item.ID: Hashable {
         self.controller = controller
         self.dark = dark
         self.reservedTopInset = reservedTopInset
+        self.bottomAligned = bottomAligned
         self.onScrollViewReady = onScrollViewReady
         self.onScrollStateChange = onScrollStateChange
         self.onScrollOffset = onScrollOffset
@@ -114,6 +198,7 @@ where Item.ID: Hashable {
 
     func makeCoordinator() -> Coordinator {
         Coordinator(controller: controller,
+                    bottomAligned: bottomAligned,
                     onScrollViewReady: onScrollViewReady,
                     onScrollStateChange: onScrollStateChange,
                     onScrollOffset: onScrollOffset,
@@ -127,11 +212,17 @@ where Item.ID: Hashable {
     }
 
     func makeUIViewController(context: Context) -> UICollectionViewController {
-        let layout = UICollectionViewFlowLayout()
-        layout.scrollDirection = .vertical
-        layout.minimumLineSpacing = 0
-        layout.minimumInteritemSpacing = 0
-        layout.estimatedItemSize = .zero
+        let layout: UICollectionViewLayout
+        if bottomAligned {
+            layout = NativeBottomAlignedVerticalLayout()
+        } else {
+            let flow = UICollectionViewFlowLayout()
+            flow.scrollDirection = .vertical
+            flow.minimumLineSpacing = 0
+            flow.minimumInteritemSpacing = 0
+            flow.estimatedItemSize = .zero
+            layout = flow
+        }
 
         let controller = UICollectionViewController(collectionViewLayout: layout)
         controller.view.backgroundColor = .clear
@@ -145,8 +236,10 @@ where Item.ID: Hashable {
         collection.isDirectionalLockEnabled = true
         collection.showsVerticalScrollIndicator = true
         collection.contentInsetAdjustmentBehavior = .never
-        collection.contentInset.top = reservedTopInset
-        collection.verticalScrollIndicatorInsets.top = reservedTopInset
+        collection.contentInset.top = bottomAligned ? 0 : reservedTopInset
+        collection.contentInset.bottom = bottomAligned ? reservedTopInset : 0
+        collection.verticalScrollIndicatorInsets.top = bottomAligned ? 0 : reservedTopInset
+        collection.verticalScrollIndicatorInsets.bottom = bottomAligned ? reservedTopInset : 0
         collection.keyboardDismissMode = .interactive
         collection.delaysContentTouches = false
         collection.canCancelContentTouches = true
@@ -204,8 +297,10 @@ where Item.ID: Hashable {
         context.coordinator.prependDetector = prependDetector
         context.coordinator.attachController()
         if let collection = controller.collectionView {
-            collection.contentInset.top = reservedTopInset
-            collection.verticalScrollIndicatorInsets.top = reservedTopInset
+            collection.contentInset.top = context.coordinator.bottomAligned ? 0 : reservedTopInset
+            collection.contentInset.bottom = context.coordinator.bottomAligned ? reservedTopInset : 0
+            collection.verticalScrollIndicatorInsets.top = context.coordinator.bottomAligned ? 0 : reservedTopInset
+            collection.verticalScrollIndicatorInsets.bottom = context.coordinator.bottomAligned ? reservedTopInset : 0
             context.coordinator.attachScroll(collection)
         }
         context.coordinator.apply(items, animated: false)
@@ -219,6 +314,7 @@ where Item.ID: Hashable {
         weak var collection: UICollectionView?
         var dataSource: UICollectionViewDiffableDataSource<Int, Item.ID>?
         let controller: NativeStaticListController?
+        let bottomAligned: Bool
         var onScrollViewReady: ((UIScrollView) -> Void)?
         var onScrollStateChange: ((Bool) -> Void)?
         var onScrollOffset: ((CGFloat) -> Void)?
@@ -250,6 +346,7 @@ where Item.ID: Hashable {
         }()
 
         init(controller: NativeStaticListController?,
+             bottomAligned: Bool,
              onScrollViewReady: ((UIScrollView) -> Void)?,
              onScrollStateChange: ((Bool) -> Void)?,
              onScrollOffset: ((CGFloat) -> Void)?,
@@ -261,6 +358,7 @@ where Item.ID: Hashable {
              prependDetector: (([Item], [Item]) -> Bool)?,
              row: @escaping (Item) -> Row) {
             self.controller = controller
+            self.bottomAligned = bottomAligned
             self.onScrollViewReady = onScrollViewReady
             self.onScrollStateChange = onScrollStateChange
             self.onScrollOffset = onScrollOffset
@@ -443,11 +541,14 @@ where Item.ID: Hashable {
             }
             let oldIDSet = Set(order)
             let nextIDSet = Set(nextOrder)
+            let removedIDs = oldIDSet.subtracting(nextIDSet)
+            let insertedIDs = nextIDSet.subtracting(oldIDSet)
             let isSlidingWindow = !isPureAppend
                 && !isPrepending
                 && order.count == nextOrder.count
-                && order.first != nextOrder.first
-                && order.last.map(nextIDSet.contains) == true
+                && !removedIDs.isEmpty
+                && !insertedIDs.isEmpty
+                && (bottomAligned || order.first != nextOrder.first)
             if !order.isEmpty,
                collection.isDragging || collection.isTracking || collection.isDecelerating {
                 let commonOrder = nextOrder.filter { oldIDSet.contains($0) }
@@ -480,6 +581,22 @@ where Item.ID: Hashable {
                 ? nextOrder
                 : Array(Set(changed).union(addedIDs)))
             let previousOffset = collection.contentOffset
+            let bottomHistoryAnchor: (id: Item.ID, delta: CGFloat)?
+            if bottomAligned,
+               let indexPath = collection.indexPathsForVisibleItems.min(by: {
+                   $0.item < $1.item
+               }),
+               let id = dataSource.itemIdentifier(for: indexPath),
+               nextOrder.contains(id),
+               let attributes = collection.collectionViewLayout
+                   .layoutAttributesForItem(at: indexPath) {
+                bottomHistoryAnchor = (
+                    id,
+                    attributes.frame.minY - collection.contentOffset.y
+                )
+            } else {
+                bottomHistoryAnchor = nil
+            }
             let prependAnchor: (id: Item.ID, delta: CGFloat)?
             if isPrepending,
                let indexPath = collection.indexPathsForVisibleItems.min(by: {
@@ -513,7 +630,8 @@ where Item.ID: Hashable {
             }
             applyGeneration += 1
             let generation = applyGeneration
-            if isPrepending {
+            if isPrepending
+                || (bottomAligned && (isPureAppend || isSlidingWindow)) {
                 olderPageAwaitingApply = false
                 if olderRunwayCheckPending {
                     olderRunwayCheckPending = false
@@ -591,6 +709,23 @@ where Item.ID: Hashable {
                         ),
                         animated: false
                     )
+                    ChatScrollHandle.shared.clearPendingPrepend()
+                    return
+                }
+                if bottomAligned,
+                   isPureAppend,
+                   let anchor = bottomHistoryAnchor,
+                   let indexPath = dataSource.indexPath(for: anchor.id),
+                   let attributes = collection.collectionViewLayout
+                       .layoutAttributesForItem(at: indexPath) {
+                    collection.setContentOffset(
+                        CGPoint(
+                            x: previousOffset.x,
+                            y: attributes.frame.minY - anchor.delta
+                        ),
+                        animated: false
+                    )
+                    ChatScrollHandle.shared.clearPendingPrepend()
                     return
                 }
                 if isPrepending {
@@ -698,12 +833,20 @@ where Item.ID: Hashable {
 
         func collectionView(_ collectionView: UICollectionView,
                             prefetchItemsAt indexPaths: [IndexPath]) {
-            if let first = indexPaths.map(\.item).min(),
-               first <= olderPrefetchRows {
+            let minimum = indexPaths.map(\.item).min()
+            let maximum = indexPaths.map(\.item).max()
+            let olderNear = bottomAligned
+                ? maximum.map {
+                    $0 >= max(0, order.count - olderPrefetchRows - 1)
+                } == true
+                : minimum.map { $0 <= olderPrefetchRows } == true
+            if olderNear {
                 requestOlderPage()
             }
-            if let last = indexPaths.map(\.item).max(),
-               last >= max(0, order.count - 25) {
+            let newerNear = bottomAligned
+                ? minimum.map { $0 <= 25 } == true
+                : maximum.map { $0 >= max(0, order.count - 25) } == true
+            if newerNear {
                 requestNewerPage()
             }
         }
@@ -719,11 +862,14 @@ where Item.ID: Hashable {
             guard !olderRequestInFlight,
                   !olderPageAwaitingApply,
                   !olderRunwayCheckPending,
-                  let collection,
-                  let first = collection.indexPathsForVisibleItems
-                    .map(\.item)
-                    .min(),
-                  first <= olderPrefetchRows else { return }
+                  let collection else { return }
+            let indices = collection.indexPathsForVisibleItems.map(\.item)
+            let near = bottomAligned
+                ? indices.max().map {
+                    $0 >= max(0, order.count - olderPrefetchRows - 1)
+                } == true
+                : indices.min().map { $0 <= olderPrefetchRows } == true
+            guard near else { return }
             requestOlderPage()
         }
 

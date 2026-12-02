@@ -2990,9 +2990,10 @@ struct ChatDetailView: View {
        feedback path. */
     private var nativeMessageList: some View {
         NativeStaticList(
-            items: nativeGroupItems,
+            items: nativeChatFeedItems,
             controller: nativeMessageController,
             dark: scheme == .dark,
+            bottomAligned: true,
             onScrollViewReady: { scrollView in
                 ChatScrollHandle.shared.scroll = scrollView
             },
@@ -3157,6 +3158,13 @@ struct ChatDetailView: View {
         items.append(NativeGroupItem(id: "__bottom", kind: .bottom))
         items.append(NativeGroupItem(id: "native-spacer", kind: .spacer))
         return items
+    }
+
+    /// The native chat layout owns only coordinate placement. Keeping the
+    /// newest-first data order lets UIKit append older pages at the tail and
+    /// leaves every hosted cell upright.
+    private var nativeChatFeedItems: [NativeGroupItem] {
+        Array(nativeGroupItems.reversed())
     }
 
     private func nativePendingItemID(_ clientId: String) -> String {
