@@ -27,6 +27,10 @@ require("final class VisibilityAwareAnimatedImageView: UIImageView" in PANELS
         and "stopAnimating()" in PANELS
         and "startAnimating()" in PANELS,
         "GIFs must pause as soon as they leave the visible category viewport")
+require("private final class StickerAnimationBudget" in PANELS
+        and "private let limit = 6" in PANELS
+        and "guard active.count < limit else { return false }" in PANELS,
+        "the visible GIF panel must cap concurrent animated decoders")
 require("max(52, (L.width - 48) / 5)" in PANELS
         and "min(64, max(52, (L.width - 48) / 5))" not in PANELS,
         "five sticker columns must fill the panel width without a bottom/right gap")

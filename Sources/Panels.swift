@@ -265,16 +265,20 @@ private final class VisibilityAwareAnimatedImageView: UIImageView {
     func refreshPlayback() {
         guard let window, !bounds.isEmpty,
               let frames = animationImages, frames.count > 1 else {
+            StickerAnimationBudget.shared.release(self)
             stopAnimating()
             return
         }
         let visibleRect = convert(bounds, to: window)
             .insetBy(dx: -12, dy: -64)
         if window.bounds.intersects(visibleRect) {
-            if !isAnimating {
+            if StickerAnimationBudget.shared.acquire(self), !isAnimating {
                 startAnimating()
+            } else if !StickerAnimationBudget.shared.contains(self) {
+                stopAnimating()
             }
         } else {
+            StickerAnimationBudget.shared.release(self)
             stopAnimating()
         }
     }
@@ -318,6 +322,29 @@ private final class VisibilityAwareAnimatedImageView: UIImageView {
     }
 }
 
+@MainActor
+private final class StickerAnimationBudget {
+    static let shared = StickerAnimationBudget()
+    private let limit = 6
+    private var active: Set<ObjectIdentifier> = []
+
+    func contains(_ owner: AnyObject) -> Bool {
+        active.contains(ObjectIdentifier(owner))
+    }
+
+    func acquire(_ owner: AnyObject) -> Bool {
+        let id = ObjectIdentifier(owner)
+        if active.contains(id) { return true }
+        guard active.count < limit else { return false }
+        active.insert(id)
+        return true
+    }
+
+    func release(_ owner: AnyObject) {
+        active.remove(ObjectIdentifier(owner))
+    }
+}
+
 struct AnimatedStickerView: UIViewRepresentable {
     let image: UIImage
     var contentMode: UIView.ContentMode = .scaleAspectFit
@@ -339,6 +366,7 @@ struct AnimatedStickerView: UIViewRepresentable {
 
     static func dismantleUIView(_ view: VisibilityAwareAnimatedImageView,
                                 coordinator: Void) {
+        StickerAnimationBudget.shared.release(view)
         view.stopAnimating()
         view.animationImages = nil
     }
@@ -346,6 +374,7 @@ struct AnimatedStickerView: UIViewRepresentable {
     private func apply(_ image: UIImage,
                        to view: VisibilityAwareAnimatedImageView) {
         guard let frames = image.images, frames.count > 1 else {
+            StickerAnimationBudget.shared.release(view)
             view.stopAnimating()
             view.animationImages = nil
             view.image = image
