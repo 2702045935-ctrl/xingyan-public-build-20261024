@@ -7313,7 +7313,7 @@ struct ChatDetailView: View {
             var sent: Message?
             while sent == nil {
                 do {
-                    sent = try await API.shared.send(
+                    sent = try await API.shared.sendDirect(
                         chatId: chat.id,
                         kind: "file",
                         content: content,

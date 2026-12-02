@@ -245,7 +245,7 @@ final class StickerDiskCache {
     }
 }
 
-private final class VisibilityAwareAnimatedImageView: UIImageView {
+final class VisibilityAwareAnimatedImageView: UIImageView {
     private weak var observedScrollView: UIScrollView?
     private var scrollObserver: NSObjectProtocol?
 

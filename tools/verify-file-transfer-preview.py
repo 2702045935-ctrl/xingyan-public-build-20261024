@@ -41,7 +41,7 @@ require(
     and 'path: "/api/chats/\\(chatId)/messages"' in (
         ROOT / "Sources" / "API.swift"
     ).read_text(encoding="utf-8")
-    and "API.shared.sendDirect(\n                chatId: chat.id,\n                kind: \"file\""
+    and "API.shared.sendDirect(\n                        chatId: chat.id,\n                        kind: \"file\""
     in CHAT
     and "sendingFileTransfer.failed(reason)\n"
         "                sendingFileName = \"\"" not in CHAT,
