@@ -8925,6 +8925,8 @@ struct MessageRow: View {
                 ShopLinkCard(link: link) {
                     ShopOpener.open(link) { url in onOpenWeb?(url) }
                 }
+            } else if let url = linkMessageURL {
+                tappableLinkCard(url)
             } else {
 
                 Text(linkFallbackText(message.body))
@@ -9046,17 +9048,7 @@ struct MessageRow: View {
         default:
 
             if let link = standaloneWebURL {
-                Button {
-                    onOpenWeb?(link)
-                } label: {
-                    messageLinkCard(link)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(
-                    Text(Tr("网页链接"))
-                        + Text("，")
-                        + Text(link.host ?? link.absoluteString)
-                )
+                tappableLinkCard(link)
             } else if message.body.hasPrefix("{") {
                 Text(unknownCardText(message.body))
                     .font(pf(L.chatFontSize))
@@ -9085,6 +9077,60 @@ struct MessageRow: View {
         }
     }
 
+    private func tappableLinkCard(_ link: URL) -> some View {
+        Button {
+            onOpenWeb?(link)
+        } label: {
+            messageLinkCard(link)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(
+            Text(Tr("网页链接"))
+                + Text("，")
+                + Text(link.host ?? link.absoluteString)
+        )
+    }
+
+    private var linkMessageURL: URL? {
+        let raw = message.body.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !raw.isEmpty else { return nil }
+        if let data = raw.data(using: .utf8),
+           let object = try? JSONSerialization.jsonObject(with: data)
+                as? [String: Any] {
+            for key in ["url", "link", "href"] {
+                if let value = object[key] as? String,
+                   let url = validatedWebURL(value) {
+                    return url
+                }
+            }
+        }
+        guard let detector = try? NSDataDetector(
+            types: NSTextCheckingResult.CheckingType.link.rawValue
+        ) else { return standaloneWebURL }
+        let range = NSRange(raw.startIndex..<raw.endIndex, in: raw)
+        for match in detector.matches(in: raw, options: [], range: range) {
+            guard let candidate = match.url,
+                  let url = validatedWebURL(candidate.absoluteString) else {
+                continue
+            }
+            return url
+        }
+        return standaloneWebURL
+    }
+
+    private func validatedWebURL(_ raw: String) -> URL? {
+        let value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty, value.count <= 2048,
+              value.lowercased().hasPrefix("http://")
+                || value.lowercased().hasPrefix("https://") else { return nil }
+        guard let url = URL(string: value),
+              let scheme = url.scheme?.lowercased(),
+              scheme == "http" || scheme == "https",
+              let host = url.host, !host.isEmpty,
+              !RichText.looksBadLink(url) else { return nil }
+        return url
+    }
+
     private var standaloneWebURL: URL? {
         let raw = message.body.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !raw.isEmpty,
@@ -9100,13 +9146,7 @@ struct MessageRow: View {
         } else {
             return nil
         }
-        guard let url = URL(string: candidate),
-              let scheme = url.scheme?.lowercased(),
-              scheme == "http" || scheme == "https",
-              let host = url.host,
-              !host.isEmpty,
-              !RichText.looksBadLink(url) else { return nil }
-        return url
+        return validatedWebURL(candidate)
     }
 
     private func messageLinkCard(_ url: URL) -> some View {

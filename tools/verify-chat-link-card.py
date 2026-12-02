@@ -27,6 +27,14 @@ require(
     "standalone links must render as a tappable message card",
 )
 require(
+    "private var linkMessageURL: URL?" in CHAT
+    and 'for key in ["url", "link", "href"]' in CHAT
+    and "NSDataDetector(" in CHAT
+    and "} else if let url = linkMessageURL {\n                tappableLinkCard(url)"
+    in CHAT,
+    "shared link messages and URL payloads must never fall back to inert text",
+)
+require(
     "private func messageLinkCard(_ url: URL)" in CHAT
     and 'Text(Tr("网页链接"))' in CHAT
     and 'Image(systemName: "arrow.up.right")' in CHAT
