@@ -4091,7 +4091,6 @@ private struct MusicTransportOrbit: View {
 private struct FullPlayerAmbient: View {
     let track: MusicTrack?
     @Environment(\.colorScheme) private var scheme
-    @ObservedObject private var player = MusicPlayer.shared
     @State private var drifting = false
 
     private var ambientCover: String {
@@ -4107,13 +4106,14 @@ private struct FullPlayerAmbient: View {
                     RemoteImage(path: ambientCover, mode: .fill, maxSide: 1400)
                         .frame(width: max(640, geo.size.width * 1.52),
                                height: max(760, geo.size.height * 1.52))
-                        .scaleEffect((drifting ? 1.30 : 1.18) + player.level * 0.08)
-                        .offset(x: drifting ? geo.size.width * 0.075 : -geo.size.width * 0.055,
-                                 y: drifting ? -geo.size.height * 0.035 : geo.size.height * 0.055)
                         .blur(radius: 76, opaque: false)
                         .saturation(scheme == .dark ? 1.52 : 1.58)
                         .brightness(0.025)
-                        .opacity(0.66 + Double(player.level) * 0.08)
+                        .drawingGroup()
+                        .scaleEffect(drifting ? 1.30 : 1.18)
+                        .offset(x: drifting ? geo.size.width * 0.075 : -geo.size.width * 0.055,
+                                y: drifting ? -geo.size.height * 0.035 : geo.size.height * 0.055)
+                        .opacity(0.70)
                         .id(ambientCover)
                         .transition(.opacity)
 
@@ -4124,7 +4124,8 @@ private struct FullPlayerAmbient: View {
                         .blur(radius: 110, opaque: false)
                         .saturation(1.46)
                         .blendMode(scheme == .dark ? .screen : .softLight)
-                        .opacity(0.28 + Double(player.level) * 0.12)
+                        .opacity(0.34)
+                        .drawingGroup()
                         .id("detail-\(ambientCover)")
                         .transition(.opacity)
                 }
@@ -4183,8 +4184,6 @@ private struct FullPlayerAmbient: View {
         .onAppear { drifting = true }
         .animation(.easeInOut(duration: 14).repeatForever(autoreverses: true),
                    value: drifting)
-        .animation(.linear(duration: 0.28), value: player.level)
-        .animation(.easeInOut(duration: 0.4), value: player.playing)
         .animation(.easeInOut(duration: 0.8), value: ambientCover)
     }
 }
