@@ -16,6 +16,8 @@ struct ChatHistoryView: View {
     @State private var exportBusy = false
     @State private var importBusy = false
     @State private var importTip = ""
+    @State private var showMigrationScanner = false
+    @State private var migrationPairCode: String?
 
     private func mb(_ bytes: Int) -> String {
         let value = Double(bytes) / 1024 / 1024
@@ -113,6 +115,40 @@ struct ChatHistoryView: View {
             }
 
             Section {
+                Button {
+                    showMigrationScanner = true
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "qrcode.viewfinder")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundColor(.white)
+                            .frame(width: 30, height: 30)
+                            .background(
+                                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                    .fill(Color(hex: 0x0A84FF))
+                            )
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(Tr("扫码换设备"))
+                                .foregroundStyle(.primary)
+                            Text(Tr("扫描新设备的登录二维码，确认后切换账号"))
+                                .font(pfStyled(size: 12))
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            } header: {
+                Text(Tr("设备迁移"))
+            } footer: {
+                Text(Tr("二维码只包含一次性登录确认码，不会直接包含聊天内容。完成换机后可继续使用本机导入或漫游同步历史记录。"))
+            }
+
+            Section {
                 if loading {
                     HStack(spacing: 10) {
                         ProgressView()
@@ -173,6 +209,28 @@ struct ChatHistoryView: View {
         .task { await load() }
         .sheet(item: $shareFile) { file in
             ShareSheet(items: [file.url])
+        }
+        .sheet(isPresented: $showMigrationScanner) {
+            ScannerView { text in
+                showMigrationScanner = false
+                let digits = String(text.filter { $0.isNumber }.prefix(6))
+                guard digits.count == 6 else {
+                    app.show(Tr("这不是有效的星言登录二维码"))
+                    return
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) {
+                    migrationPairCode = digits
+                }
+            }
+        }
+        .sheet(isPresented: Binding(
+            get: { migrationPairCode != nil },
+            set: { if !$0 { migrationPairCode = nil } }
+        )) {
+            NavigationStack {
+                PairApproveView(startCode: migrationPairCode ?? "")
+                    .environmentObject(app)
+            }
         }
         .fileImporter(isPresented: $showImport,
                       allowedContentTypes: [.json, .item],
