@@ -144,7 +144,8 @@ struct LoginDevicesView: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
                 }
-                if let time = wxTime(d.at), !time.isEmpty {
+                let time = wxTime(d.at)
+                if !time.isEmpty {
                     Text(time)
                         .font(pf(11.5))
                         .foregroundStyle(.tertiary)

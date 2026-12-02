@@ -247,7 +247,7 @@ final class StickerDiskCache {
 
 final class VisibilityAwareAnimatedImageView: UIImageView {
     private weak var observedScrollView: UIScrollView?
-    private var scrollObserver: NSObjectProtocol?
+    private var scrollObservation: NSKeyValueObservation?
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
@@ -293,11 +293,8 @@ final class VisibilityAwareAnimatedImageView: UIImageView {
                 }
                 detachScrollObserver()
                 observedScrollView = scroll
-                scrollObserver = NotificationCenter.default.addObserver(
-                    forName: UIScrollView.didScrollNotification,
-                    object: scroll,
-                    queue: .main
-                ) { [weak self] _ in
+                scrollObservation = scroll.observe(\.contentOffset,
+                                                   options: [.new]) { [weak self] _, _ in
                     self?.refreshPlayback()
                 }
                 refreshPlayback()
@@ -310,10 +307,8 @@ final class VisibilityAwareAnimatedImageView: UIImageView {
     }
 
     private func detachScrollObserver() {
-        if let scrollObserver {
-            NotificationCenter.default.removeObserver(scrollObserver)
-            self.scrollObserver = nil
-        }
+        scrollObservation?.invalidate()
+        scrollObservation = nil
         observedScrollView = nil
     }
 
