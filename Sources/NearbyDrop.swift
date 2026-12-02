@@ -45,6 +45,7 @@ final class NearbyDropCenter: NSObject, ObservableObject {
     @Published private(set) var activity: [String] = []
     @Published private(set) var sending = 0
     @Published private(set) var receiving = 0
+    var onChatBackupReceived: ((URL, String) -> Void)?
 
     private let serviceType = "xydrop"
     private var session: MCSession?
@@ -281,6 +282,10 @@ final class NearbyDropCenter: NSObject, ObservableObject {
             self.receiving = max(0, self.receiving - 1)
             self.status = "已收到 " + dst.lastPathComponent
             self.addActivity("已收到 " + dst.lastPathComponent)
+            if ext.lowercased() == "json",
+               base.lowercased().contains("chat-sync-") {
+                self.onChatBackupReceived?(dst, dst.lastPathComponent)
+            }
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
         }
     }

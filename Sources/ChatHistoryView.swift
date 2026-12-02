@@ -11,13 +11,6 @@ struct ChatHistoryView: View {
     @State private var confirmChat: API.StorageChat?
     @State private var doneTip = ""
 
-    @State private var shareFile: ShareFile?
-    @State private var showImport = false
-    @State private var exportBusy = false
-    @State private var importBusy = false
-    @State private var importTip = ""
-    @State private var showMigrationScanner = false
-    @State private var migrationPairCode: String?
 
     private func mb(_ bytes: Int) -> String {
         let value = Double(bytes) / 1024 / 1024
@@ -84,72 +77,16 @@ struct ChatHistoryView: View {
             }
 
             Section {
-                backupRow(
-                    title: Tr("导出聊天记录"),
-                    detail: exportBusy ? Tr("正在导出…")
-                        : Tr("JSON 备份，换手机后可再导入"),
-                    symbol: "square.and.arrow.up",
-                    color: Color(hex: 0x3478F6)
-                ) {
-                    exportChats(json: true)
-                }
-
-                backupRow(
-                    title: Tr("导出为文本"),
-                    detail: Tr("TXT 文件，可直接阅读"),
-                    symbol: "doc.text",
-                    color: Color(hex: 0x64748B)
-                ) {
-                    exportChats(json: false)
-                }
-
-                backupRow(
-                    title: Tr("从文件导入"),
-                    detail: importBusy ? Tr("正在导入…")
-                        : (importTip.isEmpty ? Tr("选择导出的 JSON 备份") : importTip),
-                    symbol: "square.and.arrow.down",
-                    color: Color(hex: 0x22C55E)
-                ) {
-                    showImport = true
-                }
-            } header: {
-                Text(Tr("备份与迁移"))
-            } footer: {
-                Text(Tr("导出的 JSON 备份可在新手机上重新导入；重复导入不会产生重复消息。"))
-            }
-
-            Section {
-                Button {
-                    showMigrationScanner = true
+                NavigationLink {
+                    ChatSyncAssistantView()
                 } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: "qrcode.viewfinder")
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundColor(.white)
-                            .frame(width: 30, height: 30)
-                            .background(
-                                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                    .fill(Color(hex: 0x0A84FF))
-                            )
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(Tr("扫码换设备"))
-                                .foregroundStyle(.primary)
-                            Text(Tr("扫描新设备的登录二维码，确认后切换账号"))
-                                .font(pfStyled(size: 12))
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer(minLength: 0)
-                        Image(systemName: "chevron.right")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.tertiary)
-                    }
-                    .contentShape(Rectangle())
+                    Label(Tr("星言同步助手"),
+                          systemImage: "arrow.left.arrow.right.circle.fill")
                 }
-                .buttonStyle(.plain)
             } header: {
-                Text(Tr("设备迁移"))
+                Text(Tr("同步"))
             } footer: {
-                Text(Tr("二维码只包含一次性登录确认码，不会直接包含聊天内容。完成换机后可继续使用本机导入或漫游同步历史记录。"))
+                Text(Tr("新旧手机面对面连接，自动传输并导入聊天记录。"))
             }
 
             Section {
@@ -211,36 +148,6 @@ struct ChatHistoryView: View {
         .navigationBarTitleDisplayMode(.large)
         .hidesTabBar()
         .task { await load() }
-        .sheet(item: $shareFile) { file in
-            ShareSheet(items: [file.url])
-        }
-        .sheet(isPresented: $showMigrationScanner) {
-            ScannerView { text in
-                showMigrationScanner = false
-                let digits = String(text.filter { $0.isNumber }.prefix(6))
-                guard digits.count == 6 else {
-                    app.show(Tr("这不是有效的星言登录二维码"))
-                    return
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) {
-                    migrationPairCode = digits
-                }
-            }
-        }
-        .sheet(isPresented: Binding(
-            get: { migrationPairCode != nil },
-            set: { if !$0 { migrationPairCode = nil } }
-        )) {
-            NavigationStack {
-                PairApproveView(startCode: migrationPairCode ?? "")
-                    .environmentObject(app)
-            }
-        }
-        .fileImporter(isPresented: $showImport,
-                      allowedContentTypes: [.json, .item],
-                      allowsMultipleSelection: false) { result in
-            handleImport(result)
-        }
         .confirmationDialog(Tr("清空这个会话的聊天记录？"),
                             isPresented: Binding(
                                 get: { confirmChat != nil },
@@ -283,111 +190,9 @@ struct ChatHistoryView: View {
         .contentShape(Rectangle())
     }
 
-    private func backupRow(title: String,
-                           detail: String,
-                           symbol: String,
-                           color: Color,
-                           action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 12) {
-                Image(systemName: symbol)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 30, height: 30)
-                    .background(
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .fill(color)
-                    )
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title)
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
-                    Text(detail)
-                        .font(pfStyled(size: 12))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
-                }
-                Spacer(minLength: 6)
-                if exportBusy || importBusy {
-                    ProgressView()
-                        .controlSize(.small)
-                } else {
-                    Image(systemName: "chevron.right")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.tertiary)
-                }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(exportBusy || importBusy)
-    }
-
     private func load() async {
         info = try? await API.shared.storage()
         loading = false
-    }
-
-    private func exportChats(json: Bool) {
-        guard !exportBusy else { return }
-        exportBusy = true
-        doneTip = ""
-        Task {
-            do {
-                let dump = try await API.shared.exportChats(format: json ? "json" : "txt")
-                let text: String
-                if json {
-                    let object = dump.payload ?? [:]
-                    let data = try JSONSerialization.data(withJSONObject: object,
-                                                          options: [.prettyPrinted, .sortedKeys])
-                    text = String(data: data, encoding: .utf8) ?? "{}"
-                } else {
-                    text = dump.text
-                }
-                if let url = writeTempFile(name: dump.fileName, text: text) {
-                    shareFile = ShareFile(url: url)
-                    doneTip = Tr("已导出 ") + "\(dump.chats)" + Tr(" 个会话 / ")
-                        + "\(dump.total)" + Tr(" 条消息")
-                } else {
-                    app.show(Tr("写文件失败"))
-                }
-            } catch {
-                app.show((error as? APIError)?.errorDescription ?? Tr("导出失败"))
-            }
-            exportBusy = false
-        }
-    }
-
-    private func handleImport(_ result: Result<[URL], Error>) {
-        guard case .success(let urls) = result, let url = urls.first else { return }
-        let scoped = url.startAccessingSecurityScopedResource()
-        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        guard let data = try? Data(contentsOf: url) else {
-            importTip = Tr("读不到这个文件")
-            app.show(importTip)
-            return
-        }
-        guard let object = try? JSONSerialization.jsonObject(with: data) else {
-            importTip = Tr("这不是聊天记录备份文件")
-            app.show(importTip)
-            return
-        }
-        importBusy = true
-        Task {
-            do {
-                let result = try await API.shared.importChats(payload: object)
-                importTip = Tr("导入完成：新增 ") + "\(result.imported)"
-                    + Tr(" 条，跳过（已存在）") + "\(result.skipped)" + Tr(" 条")
-                doneTip = importTip
-                await load()
-                await app.loadChats()
-            } catch {
-                let message = (error as? APIError)?.errorDescription ?? Tr("导入失败")
-                importTip = message
-                app.show(message)
-            }
-            importBusy = false
-        }
     }
 
     private func clear(_ chatId: String) {

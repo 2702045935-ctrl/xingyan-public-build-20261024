@@ -4,6 +4,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = (ROOT / "Sources" / "ChatHistoryView.swift").read_text(encoding="utf-8")
+SYNC = (ROOT / "Sources" / "ChatSyncAssistant.swift").read_text(encoding="utf-8")
+NEARBY = (ROOT / "Sources" / "NearbyDrop.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -18,29 +20,34 @@ require(
     "List {" in SOURCE
     and ".listStyle(.insetGrouped)" in SOURCE
     and '.navigationTitle(Tr("同步助手"))' in SOURCE
-    and 'Label(Tr("星言同步助手")' in SOURCE
     and ".navigationBarTitleDisplayMode(.large)" in SOURCE
     and "NavBar(" not in SOURCE,
     "chat history management must use native grouped settings navigation",
 )
 require(
-    'title: Tr("导出聊天记录")' in SOURCE
-    and 'title: Tr("导出为文本")' in SOURCE
-    and 'title: Tr("从文件导入")' in SOURCE
-    and ".fileImporter(" in SOURCE
-    and ".sheet(item: $shareFile)" in SOURCE
-    and "API.shared.exportChats(" in SOURCE
-    and "API.shared.importChats(" in SOURCE,
-    "system export, text export and file restore must remain available",
+    "ChatSyncAssistantView()" in SOURCE
+    and ".fileImporter(" not in SOURCE
+    and "API.shared.exportChats(" not in SOURCE
+    and "API.shared.importChats(" not in SOURCE,
+    "the history page must expose one sync-assistant entry without duplicate import/export UI",
 )
 require(
-    'Text(Tr("扫码换设备"))' in SOURCE
-    and "showMigrationScanner = true" in SOURCE
-    and "ScannerView { text in" in SOURCE
-    and "PairApproveView(startCode:" in SOURCE
-    and "一次性登录确认码" in SOURCE
-    and "不会直接包含聊天内容" in SOURCE,
-    "QR device transfer must use a one-time pairing code rather than embedding history",
+    "NearbyDropCenter" in SYNC
+    and "drop.startHosting(" in SYNC
+    and "drop.join(invite)" in SYNC
+    and "drop.send(files: [url])" in SYNC
+    and "API.shared.exportChats(format: \"json\")" in SYNC
+    and "API.shared.importChats(payload: object)" in SYNC
+    and "onChatBackupReceived" in NEARBY
+    and "contains(\"chat-sync-\")" in NEARBY,
+    "sync assistant must transfer an encrypted device-to-device backup and import it",
+)
+require(
+    'Text(Tr("面对面迁移聊天记录"))' in SYNC
+    and "private var transferHero: some View" in SYNC
+    and "primaryAction" in SYNC
+    and "ScannerView { text in" in SYNC,
+    "sync assistant must present the full system-style transfer workflow",
 )
 require(
     "python3 tools/verify-chat-history-management.py" in WORKFLOW,
