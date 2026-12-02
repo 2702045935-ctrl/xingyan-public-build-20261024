@@ -61,17 +61,17 @@ def main() -> None:
         })
 
     light_fill = {
-        "linear-gradient": [p3("#59DE70"), p3("#1CAD49")],
+        "linear-gradient": [p3("#78E8D1"), p3("#20B995"), p3("#08705A")],
         "orientation": {
-            "start": {"x": 0.18, "y": 0.0},
-            "stop": {"x": 0.82, "y": 0.72},
+            "start": {"x": 0.12, "y": 0.0},
+            "stop": {"x": 0.88, "y": 0.80},
         },
     }
     dark_fill = {
-        "linear-gradient": [p3("#145E37"), p3("#073B24")],
+        "linear-gradient": [p3("#225D50"), p3("#0C352B"), p3("#041814")],
         "orientation": {
-            "start": {"x": 0.18, "y": 0.0},
-            "stop": {"x": 0.82, "y": 0.72},
+            "start": {"x": 0.12, "y": 0.0},
+            "stop": {"x": 0.88, "y": 0.80},
         },
     }
     manifest = {
@@ -87,9 +87,9 @@ def main() -> None:
                 "layers": list(reversed(icon_layers)),
                 "lighting": "individual",
                 "specular": True,
-                "shadow": {"kind": "layer-color", "opacity": 0.56},
-                "blur-material": 0.18,
-                "translucency": {"enabled": True, "value": 0.68},
+                "shadow": {"kind": "layer-color", "opacity": 0.48},
+                "blur-material": 0.22,
+                "translucency": {"enabled": True, "value": 0.72},
             }
         ],
         "supported-platforms": {"squares": "shared"},
