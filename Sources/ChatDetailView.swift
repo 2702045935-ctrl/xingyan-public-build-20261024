@@ -96,15 +96,15 @@ private enum ChatFeedMetrics {
     static var avatarSize: CGFloat { L.chatAvatar }
     static var avatarGap: CGFloat { L.chatGapMsg }
     static var maxBubbleWidth: CGFloat { L.bubbleMaxW }
-    static let runGap: CGFloat = 6
-    static let senderChangeGap: CGFloat = 14
+    static let runGap: CGFloat = 4
+    static let senderChangeGap: CGFloat = 10
     static let systemGap: CGFloat = 12
-    static let metadataGap: CGFloat = 3
-    static let statusGap: CGFloat = 3
+    static let metadataGap: CGFloat = 2
+    static let statusGap: CGFloat = 2
     static let timeGapTop: CGFloat = 16
     static let timeGapBottom: CGFloat = 10
-    static let textHorizontalPadding: CGFloat = 13
-    static let textVerticalPadding: CGFloat = 8
+    static let textHorizontalPadding: CGFloat = 12
+    static let textVerticalPadding: CGFloat = 7
 }
 
 private struct NativeChatTextPresentation {
