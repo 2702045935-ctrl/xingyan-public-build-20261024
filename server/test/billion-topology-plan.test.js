@@ -37,6 +37,10 @@ assert.strictEqual(hundredMillion.cells.length, 900);
 assert.strictEqual(hundredMillion.gateways.length, 300);
 assert.strictEqual(hundredMillion.regions.length, 3);
 assert.ok(hundredMillion.capacity.oneRegionLossCapacity >= 12_000_000);
+assert.strictEqual(
+  hundredMillion.capacity.oneRegionLossGatewayCapacity,
+  12_000_000
+);
 for (let shard = 0; shard < 128; shard += 1) {
   const holders = hundredMillion.cells.filter((cell) =>
     cell.replicaShards.includes(shard));

@@ -139,6 +139,12 @@ function buildBillionTopologyPlan(input) {
   const regionMinimum = Math.min(...regionSummary.map((row) => row.onlineCapacity));
   const regionMaximum = Math.max(...regionSummary.map((row) => row.onlineCapacity));
   const oneRegionLossCapacity = regionMinimum * (regions.length - 1);
+  const largestRegionGateways = Math.max(
+    ...regionSummary.map((row) => row.gateways)
+  );
+  const oneRegionLossGatewayCapacity = (
+    gatewayCount - largestRegionGateways
+  ) * connectionsPerGateway;
   if (oneRegionLossCapacity < peakOnline) {
     failures.push({
       code: 'single-region-loss-undercapacity',
@@ -173,6 +179,7 @@ function buildBillionTopologyPlan(input) {
       requiredOnline,
       provisionedOnline: cellCount * onlinePerCell,
       connectionCapacity: gatewayCount * connectionsPerGateway,
+      oneRegionLossGatewayCapacity,
       regionCapacitySpread: regionMaximum - regionMinimum,
       oneRegionLossCapacity
     },

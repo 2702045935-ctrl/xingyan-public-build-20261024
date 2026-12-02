@@ -32,6 +32,10 @@ Every shard receives three replicas in independent regions. A region loss
 leaves enough capacity for peak concurrency, but not necessarily the full
 1.5x procurement headroom.
 
+At 100M DAU the gateway plan has a nominal 18M WebSocket capacity. Losing one
+complete region leaves 12M connection slots, enough for peak concurrency but
+without spare gateway headroom.
+
 ## Hard boundaries
 
 - Gateways are stateless and do not own chat history.
