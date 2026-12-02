@@ -55,12 +55,17 @@ require(
     "reused native rows must clear old text and render on an opaque surface",
 )
 require(
-    "chatsIsDark\n            ? C.searchBg" in CHATS
+    "static let darkSearchFill = Color(hex: 0x121212)" in CHATS
+    and "chatsIsDark\n            ? ChatListVisual.darkSearchFill" in CHATS
     and "Color(uiColor: .systemGray5)" in CHATS
     and "Color(uiColor: .secondaryLabel)" in CHATS
     and "Color.white.opacity(0.045)" in CHATS
     and ".stroke(chatsSearchBorder, lineWidth: 0.5)" in CHATS,
-    "search must use the Apple gray fill on the light hierarchy and stay quiet in dark",
+    "dark search must use a distinct charcoal layer while light keeps Apple gray",
+)
+require(
+    0x000000 < 0x121212 < 0x1C1C1E,
+    "dark search must sit between the black canvas and the quieter chrome above it",
 )
 require(
     '"\\(chatsIsDark)-\\(scheme)-\\(Lang.code)' in CHATS

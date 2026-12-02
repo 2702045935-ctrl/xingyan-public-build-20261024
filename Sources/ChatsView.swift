@@ -29,6 +29,7 @@ private enum ChatListVisual {
     static let chipInk = Color.dyn(0x5E6862, 0xAEAEB2)
     static let selectedChipFill = Color.dyn(0x171A18, 0x0A84FF)
     static let selectedChipInk = Color.dyn(0xF7F9F6, 0xFFFFFF)
+    static let darkSearchFill = Color(hex: 0x121212)
 }
 
 private enum OfficialRowVisual {
@@ -1210,7 +1211,7 @@ struct ChatsView: View {
     }
     private var chatsSearchFill: Color {
         chatsIsDark
-            ? C.searchBg
+            ? ChatListVisual.darkSearchFill
             : Color(uiColor: .systemGray5)
     }
     private var chatsSearchBorder: Color {
