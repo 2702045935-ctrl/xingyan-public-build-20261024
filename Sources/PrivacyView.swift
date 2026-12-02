@@ -180,29 +180,39 @@ struct NotifyView: View {
                         UIApplication.shared.open(url)
                     }
                 } label: {
-                    HStack {
-                        Text(Tr("接收新消息通知"))
+                    HStack(spacing: 12) {
+                        Image(systemName: "bell.badge.fill")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(push.authorized ? C.green : Color.secondary)
+                            .frame(width: 28, height: 28)
+                        Text(Tr("通知权限"))
                             .foregroundStyle(.primary)
                         Spacer()
                         Text(sysText)
-                            .foregroundStyle(push.authorized ? Color.secondary : Color(.systemBlue))
+                            .foregroundStyle(push.authorized ? Color.secondary : Color.accentColor)
                         Image(systemName: "chevron.right")
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.tertiary)
                     }
                     .contentShape(Rectangle())
                 }
+            } header: {
+                Text(Tr("系统"))
+            } footer: {
+                Text(Tr("通知权限由 iOS 管理。关闭后，App 在后台无法提醒你。"))
             }
 
             Section {
-                row(Tr("App 内提醒"), $n.on, "on")
+                row(Tr("接收新消息通知"), $n.on, "on")
                 row(Tr("声音"), $n.sound, "sound")
-                row(Tr("振动"), $n.vibrate, "vibrate")
-                row(Tr("通知显示消息详情"), $n.showDetail, "showDetail")
+                row(Tr("触感"), $n.vibrate, "vibrate")
+                row(Tr("显示消息预览"), $n.showDetail, "showDetail")
+            } header: {
+                Text(Tr("提醒方式"))
             } footer: {
-                if !push.authorized {
-                    Text(Tr("系统通知还没开：点上面那行去 iOS 设置里打开「允许通知」，不然 App 在后台收不到提醒。"))
-                }
+                Text(push.authorized
+                     ? Tr("关闭预览后，通知只显示“你收到一条新消息”。")
+                     : Tr("系统通知还没开：点上面的“通知权限”去 iOS 设置里允许通知。"))
             }
 
             Section {
@@ -219,12 +229,15 @@ struct NotifyView: View {
                                 set: { n.muteEnd = Self.hhmm($0) }),
                                displayedComponents: .hourAndMinute)
                 }
+            } header: {
+                Text(Tr("专注"))
             } footer: {
-                Text(Tr("免打扰时段里收到消息不响不震，进 App 还是能看到小红点。"))
+                Text(Tr("免打扰时段里收到消息不响不震，进 App 仍会显示未读提醒。"))
             }
         }
         .listStyle(.insetGrouped)
         .navigationTitle(Tr("通知"))
+        .navigationBarTitleDisplayMode(.large)
         .hidesTabBar()
         .task {
             n = await API.shared.notifySettings()
