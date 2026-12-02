@@ -189,7 +189,7 @@ where Item.ID: Hashable {
                let cell = nativeCell(collectionView, indexPath, item) {
                 return cell
             }
-            collectionView.dequeueConfiguredReusableCell(
+            return collectionView.dequeueConfiguredReusableCell(
                 using: registration,
                 for: indexPath,
                 item: id
