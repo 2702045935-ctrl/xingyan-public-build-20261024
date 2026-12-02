@@ -86,46 +86,54 @@ struct MeView: View {
 
     @ViewBuilder
     private var currentMeRows: some View {
-        Section {
-            NavigationLink(value: "profile") {
-                VStack(spacing: 8) {
-                    Avatar(path: app.me?.avatarPath ?? "",
-                           size: 72,
-                           radius: 36,
-                           circle: true,
-                           level: growth.shownLevel)
+        Button {
+            path.append("profile")
+        } label: {
+            VStack(spacing: 8) {
+                Avatar(path: app.me?.avatarPath ?? "",
+                       size: 78,
+                       radius: 39,
+                       circle: true,
+                       level: growth.shownLevel)
+                    .shadow(color: .black.opacity(scheme == .dark ? 0.28 : 0.12),
+                            radius: 12, y: 5)
 
-                    HStack(spacing: 6) {
-                        if teenOn {
-                            UmbrellaIcon(color: Color(hex: 0x3E9BF0), size: 14)
-                        }
-                        Text(app.me?.name ?? Tr("星言用户"))
-                            .nicknameStyle(.profile)
-                            .foregroundStyle(.primary)
-                            .lineLimit(1)
-                        MemberBadge(tier: app.me?.memberTier,
-                                    short: app.me?.memberShort,
-                                    color: app.me?.memberColor,
-                                    color2: app.me?.memberColor2,
-                                    height: 13)
-                            .fixedSize()
+                HStack(spacing: 6) {
+                    if teenOn {
+                        UmbrellaIcon(color: Color(hex: 0x3E9BF0), size: 14)
                     }
-                    Text(Tr("星言号") + "：" + (app.me?.username ?? "-"))
-                        .font(systemTextFont(13, .regular, relativeTo: .footnote))
-                        .foregroundStyle(.secondary)
+                    Text(app.me?.name ?? Tr("星言用户"))
+                        .nicknameStyle(.profile)
+                        .foregroundStyle(.primary)
                         .lineLimit(1)
-                        .monospacedDigit()
-                    let bio = (app.me?.bio ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-                    Text(bio.isEmpty ? Tr("点击编辑个人资料") : bio)
-                        .font(systemTextFont(12, .regular, relativeTo: .caption1))
-                        .foregroundStyle(.tertiary)
-                        .lineLimit(1)
+                    MemberBadge(tier: app.me?.memberTier,
+                                short: app.me?.memberShort,
+                                color: app.me?.memberColor,
+                                color2: app.me?.memberColor2,
+                                height: 13)
+                        .fixedSize()
                 }
-                .frame(maxWidth: .infinity, alignment: .center)
-                .multilineTextAlignment(.center)
-                .padding(.vertical, 12)
+                Text(Tr("星言号") + "：" + (app.me?.username ?? "-"))
+                    .font(systemTextFont(13, .regular, relativeTo: .footnote))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .monospacedDigit()
+                let bio = (app.me?.bio ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                Text(bio.isEmpty ? Tr("点击编辑个人资料") : bio)
+                    .font(systemTextFont(12, .regular, relativeTo: .caption1))
+                    .foregroundStyle(.tertiary)
+                    .lineLimit(1)
             }
+            .frame(maxWidth: .infinity, alignment: .center)
+            .multilineTextAlignment(.center)
+            .padding(.vertical, 18)
+            .padding(.horizontal, 16)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .listRowInsets(EdgeInsets())
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
 
         ForEach(grouped.indices, id: \.self) { gi in
             Section {

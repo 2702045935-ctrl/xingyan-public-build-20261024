@@ -56,6 +56,14 @@ require(
     "contact rows, identity cards, profile heroes and the sidebar must not drift",
 )
 require(
+    "Button {\n            path.append(\"profile\")" in ME
+    and "size: 78" in ME
+    and ".listRowInsets(EdgeInsets())" in ME
+    and ".listRowBackground(Color.clear)" in ME
+    and ".listRowSeparator(.hidden)" in ME,
+    "my-profile hero must be immersive without a grouped card behind the avatar",
+)
+require(
     "NicknameTypography.uiFont(.moment)" in NATIVE_MOMENT
     and "NicknameTypography.uiFont(.participant)" in NATIVE_MOMENT
     and "label.attributedText = commentText" in NATIVE_MOMENT,
