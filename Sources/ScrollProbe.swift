@@ -4,6 +4,7 @@ import UIKit
 final class ChatScrollHandle {
     static let shared = ChatScrollHandle()
     weak var scroll: UIScrollView?
+    var isReversed = false
     /// 用户刚滑动过的短暂保护期：列表预渲染/图片解码触发的“补底”
     /// 不能在这一小段时间里抢走滚动位置。
     private var lastUserMotionAt = -Double.greatestFiniteMagnitude
@@ -21,6 +22,7 @@ final class ChatScrollHandle {
     /// 在向聊天顶部插入旧消息前记录当前内容高度与位置。
     /// 下一次 contentSize 更新时直接补偿差值，避免先跳动再 scrollTo。
     func prepareForPrepend() {
+        guard !isReversed else { return }
         guard let sv = scroll, sv.window != nil else { return }
         pendingPrepend = (sv.contentSize.height, sv.contentOffset)
     }
@@ -33,6 +35,7 @@ final class ChatScrollHandle {
 
     @discardableResult
     func compensatePendingPrepend() -> Bool {
+        guard !isReversed else { return false }
         guard let sv = scroll, sv.window != nil,
               let pending = pendingPrepend else { return false }
         let delta = sv.contentSize.height - pending.height
@@ -54,14 +57,19 @@ final class ChatScrollHandle {
         if moving || CFAbsoluteTimeGetCurrent() - lastUserMotionAt < 0.45 {
             return true
         }
-        let bottom = sv.contentSize.height - sv.bounds.height + sv.adjustedContentInset.bottom
-        let y = max(bottom, -sv.adjustedContentInset.top)
+        let bottom = isReversed
+            ? -sv.adjustedContentInset.top
+            : sv.contentSize.height - sv.bounds.height + sv.adjustedContentInset.bottom
+        let y = isReversed ? bottom : max(bottom, -sv.adjustedContentInset.top)
         sv.setContentOffset(CGPoint(x: 0, y: y), animated: animated)
         return true
     }
 
     var gap: CGFloat? {
         guard let sv = scroll, sv.window != nil else { return nil }
+        if isReversed {
+            return sv.contentOffset.y + sv.adjustedContentInset.top
+        }
         let maxY = sv.contentSize.height - sv.bounds.height + sv.adjustedContentInset.bottom
         return maxY - sv.contentOffset.y
     }

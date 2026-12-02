@@ -22,12 +22,16 @@ require(
 require(
     "onApproachingStart: { autoLoadOlder() }" in CHAT
     and "onApproachingEnd: { autoLoadNewer() }" in CHAT
+    and "items: nativeChatFeedItems" in CHAT
+    and "reversedVertical: true" in CHAT
+    and "Array(nativeGroupItems.reversed())" in CHAT
     and "collection.prefetchDataSource = context.coordinator" in NATIVE
     and "prefetchItemsAt indexPaths" in NATIVE
-    and "if let first = indexPaths.map(\\.item).min()," in NATIVE
-    and "first <= olderPrefetchRows" in NATIVE
+    and "let olderNear = reversedVertical" in NATIVE
+    and "$0 >= max(0, order.count - olderPrefetchRows - 1)" in NATIVE
     and "private let olderPrefetchRows = 40" in NATIVE
-    and "last >= max(0, order.count - 25)" in NATIVE
+    and "let newerNear = reversedVertical" in NATIVE
+    and "$0 <= 25" in NATIVE
     and "top < max(2_400, scrollView.bounds.height * 4)" not in NATIVE
     and "if indexPath.item <= 24" not in NATIVE
     and "if active { requestOlderPageIfNearStart() }" in NATIVE
@@ -38,10 +42,12 @@ require(
     and "if self.olderPageAwaitingApply" in NATIVE
     and "self.olderPageAwaitingApply = false" in NATIVE
     and "!olderPageAwaitingApply" in NATIVE
+    and "collection.transform = reversedVertical" in NATIVE
+    and "cell.transform = CGAffineTransform(scaleX: 1, y: -1)" in NATIVE
     and "if active { requestOlderPage() }" not in NATIVE
     and ".onAppear { autoLoadOlder() }" not in CHAT
     and "messages.prefix(24).contains" not in CHAT,
-    "chat must wait for the consumed page snapshot before continuing the runway",
+    "chat history must append in reverse and continue only after the page is applied",
 )
 require(
     "olderRequestInFlight = false\n            newerRequestInFlight = false" not in NATIVE

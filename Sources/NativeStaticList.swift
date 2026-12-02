@@ -71,6 +71,7 @@ where Item.ID: Hashable {
     let controller: NativeStaticListController?
     let dark: Bool?
     let reservedTopInset: CGFloat
+    let reversedVertical: Bool
     let onScrollViewReady: ((UIScrollView) -> Void)?
     let onScrollStateChange: ((Bool) -> Void)?
     let onScrollOffset: ((CGFloat) -> Void)?
@@ -86,6 +87,7 @@ where Item.ID: Hashable {
          controller: NativeStaticListController? = nil,
          dark: Bool? = nil,
          reservedTopInset: CGFloat = 0,
+         reversedVertical: Bool = false,
          onScrollViewReady: ((UIScrollView) -> Void)? = nil,
          onScrollStateChange: ((Bool) -> Void)? = nil,
          onScrollOffset: ((CGFloat) -> Void)? = nil,
@@ -100,6 +102,7 @@ where Item.ID: Hashable {
         self.controller = controller
         self.dark = dark
         self.reservedTopInset = reservedTopInset
+        self.reversedVertical = reversedVertical
         self.onScrollViewReady = onScrollViewReady
         self.onScrollStateChange = onScrollStateChange
         self.onScrollOffset = onScrollOffset
@@ -114,6 +117,7 @@ where Item.ID: Hashable {
 
     func makeCoordinator() -> Coordinator {
         Coordinator(controller: controller,
+                    reversedVertical: reversedVertical,
                     onScrollViewReady: onScrollViewReady,
                     onScrollStateChange: onScrollStateChange,
                     onScrollOffset: onScrollOffset,
@@ -145,13 +149,18 @@ where Item.ID: Hashable {
         collection.isDirectionalLockEnabled = true
         collection.showsVerticalScrollIndicator = true
         collection.contentInsetAdjustmentBehavior = .never
-        collection.contentInset.top = reservedTopInset
-        collection.verticalScrollIndicatorInsets.top = reservedTopInset
+        collection.contentInset.top = reversedVertical ? 0 : reservedTopInset
+        collection.contentInset.bottom = reversedVertical ? reservedTopInset : 0
+        collection.verticalScrollIndicatorInsets.top = reversedVertical ? 0 : reservedTopInset
+        collection.verticalScrollIndicatorInsets.bottom = reversedVertical ? reservedTopInset : 0
         collection.keyboardDismissMode = .interactive
         collection.delaysContentTouches = false
         collection.canCancelContentTouches = true
         collection.scrollsToTop = true
         collection.isPrefetchingEnabled = true
+        collection.transform = reversedVertical
+            ? CGAffineTransform(scaleX: 1, y: -1)
+            : .identity
         collection.alpha = initiallyPinnedToBottom ? 0 : 1
         collection.delegate = context.coordinator
         collection.prefetchDataSource = context.coordinator
@@ -162,6 +171,9 @@ where Item.ID: Hashable {
                   let item = coordinator.lookup[id],
                   let rootView = coordinator.rootView(for: item) else { return }
             cell.setRootView(rootView)
+            cell.transform = context.coordinator.reversedVertical
+                ? CGAffineTransform(scaleX: 1, y: -1)
+                : .identity
             cell.backgroundConfiguration = .clear()
             cell.backgroundColor = .clear
             cell.clipsToBounds = false
@@ -204,8 +216,10 @@ where Item.ID: Hashable {
         context.coordinator.prependDetector = prependDetector
         context.coordinator.attachController()
         if let collection = controller.collectionView {
-            collection.contentInset.top = reservedTopInset
-            collection.verticalScrollIndicatorInsets.top = reservedTopInset
+            collection.contentInset.top = context.coordinator.reversedVertical ? 0 : reservedTopInset
+            collection.contentInset.bottom = context.coordinator.reversedVertical ? reservedTopInset : 0
+            collection.verticalScrollIndicatorInsets.top = context.coordinator.reversedVertical ? 0 : reservedTopInset
+            collection.verticalScrollIndicatorInsets.bottom = context.coordinator.reversedVertical ? reservedTopInset : 0
             context.coordinator.attachScroll(collection)
         }
         context.coordinator.apply(items, animated: false)
@@ -219,6 +233,7 @@ where Item.ID: Hashable {
         weak var collection: UICollectionView?
         var dataSource: UICollectionViewDiffableDataSource<Int, Item.ID>?
         let controller: NativeStaticListController?
+        let reversedVertical: Bool
         var onScrollViewReady: ((UIScrollView) -> Void)?
         var onScrollStateChange: ((Bool) -> Void)?
         var onScrollOffset: ((CGFloat) -> Void)?
@@ -250,6 +265,7 @@ where Item.ID: Hashable {
         }()
 
         init(controller: NativeStaticListController?,
+             reversedVertical: Bool,
              onScrollViewReady: ((UIScrollView) -> Void)?,
              onScrollStateChange: ((Bool) -> Void)?,
              onScrollOffset: ((CGFloat) -> Void)?,
@@ -261,6 +277,7 @@ where Item.ID: Hashable {
              prependDetector: (([Item], [Item]) -> Bool)?,
              row: @escaping (Item) -> Row) {
             self.controller = controller
+            self.reversedVertical = reversedVertical
             self.onScrollViewReady = onScrollViewReady
             self.onScrollStateChange = onScrollStateChange
             self.onScrollOffset = onScrollOffset
@@ -280,6 +297,7 @@ where Item.ID: Hashable {
         }
 
         func attachScroll(_ scrollView: UIScrollView) {
+            ChatScrollHandle.shared.isReversed = reversedVertical
             onScrollViewReady?(scrollView)
             if sizeObservation == nil {
                 sizeObservation = scrollView.observe(\.contentSize, options: [.new]) {
@@ -370,6 +388,10 @@ where Item.ID: Hashable {
 
         private func setBottom(_ collection: UICollectionView, animated: Bool) {
             let minimumY = -collection.adjustedContentInset.top
+            if reversedVertical {
+                collection.setContentOffset(CGPoint(x: 0, y: minimumY), animated: animated)
+                return
+            }
             let maximumY = max(
                 minimumY,
                 collection.contentSize.height - collection.bounds.height
@@ -513,7 +535,8 @@ where Item.ID: Hashable {
             }
             applyGeneration += 1
             let generation = applyGeneration
-            if isPrepending {
+            if isPrepending
+                || (reversedVertical && (isPureAppend || isSlidingWindow)) {
                 olderPageAwaitingApply = false
                 if olderRunwayCheckPending {
                     olderRunwayCheckPending = false
@@ -698,12 +721,18 @@ where Item.ID: Hashable {
 
         func collectionView(_ collectionView: UICollectionView,
                             prefetchItemsAt indexPaths: [IndexPath]) {
-            if let first = indexPaths.map(\.item).min(),
-               first <= olderPrefetchRows {
+            let minimum = indexPaths.map(\.item).min()
+            let maximum = indexPaths.map(\.item).max()
+            let olderNear = reversedVertical
+                ? maximum.map { $0 >= max(0, order.count - olderPrefetchRows - 1) } == true
+                : minimum.map { $0 <= olderPrefetchRows } == true
+            if olderNear {
                 requestOlderPage()
             }
-            if let last = indexPaths.map(\.item).max(),
-               last >= max(0, order.count - 25) {
+            let newerNear = reversedVertical
+                ? minimum.map { $0 <= 25 } == true
+                : maximum.map { $0 >= max(0, order.count - 25) } == true
+            if newerNear {
                 requestNewerPage()
             }
         }
@@ -713,17 +742,22 @@ where Item.ID: Hashable {
 
         func collectionView(_ collectionView: UICollectionView,
                             willDisplay cell: UICollectionViewCell,
-                            forItemAt indexPath: IndexPath) {}
+                            forItemAt indexPath: IndexPath) {
+            if reversedVertical {
+                cell.transform = CGAffineTransform(scaleX: 1, y: -1)
+            }
+        }
 
         private func requestOlderPageIfNearStart() {
             guard !olderRequestInFlight,
                   !olderPageAwaitingApply,
                   !olderRunwayCheckPending,
-                  let collection,
-                  let first = collection.indexPathsForVisibleItems
-                    .map(\.item)
-                    .min(),
-                  first <= olderPrefetchRows else { return }
+                  let collection else { return }
+            let indices = collection.indexPathsForVisibleItems.map(\.item)
+            let near = reversedVertical
+                ? indices.max().map { $0 >= max(0, order.count - olderPrefetchRows - 1) } == true
+                : indices.min().map { $0 <= olderPrefetchRows } == true
+            guard near else { return }
             requestOlderPage()
         }
 
