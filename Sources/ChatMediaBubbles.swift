@@ -3,6 +3,17 @@ import AVFoundation
 import AVKit
 import Photos
 
+enum ChatMediaCardMetrics {
+    static let radius: CGFloat = 16
+    static let spacing: CGFloat = 2.5
+    static let albumWidth: CGFloat = 208
+    static let border = Color.white.opacity(0.12)
+    static let photoSurface = Color.dyn(0xFFFFFF, 0x101010)
+    static let shadow = Color.black.opacity(0.10)
+    static let shadowRadius: CGFloat = 8
+    static let shadowY: CGFloat = 3
+}
+
 private func jsonDict(_ s: String) -> [String: Any] {
     guard let d = s.data(using: .utf8),
           let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return [:] }
@@ -212,7 +223,16 @@ struct VideoBubble: View {
                 if info.seconds > 0 { timeBadge }
             }
             .frame(width: size.width, height: size.height)
-            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: ChatMediaCardMetrics.radius,
+                                        style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: ChatMediaCardMetrics.radius,
+                                 style: .continuous)
+                    .stroke(ChatMediaCardMetrics.border, lineWidth: 0.6)
+            }
+            .shadow(color: ChatMediaCardMetrics.shadow,
+                    radius: ChatMediaCardMetrics.shadowRadius,
+                    y: ChatMediaCardMetrics.shadowY)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -278,7 +298,16 @@ struct LivePhotoBubble: View {
                     .padding(7)
             }
             .frame(width: 150, height: 200)
-            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: ChatMediaCardMetrics.radius,
+                                        style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: ChatMediaCardMetrics.radius,
+                                 style: .continuous)
+                    .stroke(ChatMediaCardMetrics.border, lineWidth: 0.6)
+            }
+            .shadow(color: ChatMediaCardMetrics.shadow,
+                    radius: ChatMediaCardMetrics.shadowRadius,
+                    y: ChatMediaCardMetrics.shadowY)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -877,9 +906,11 @@ struct SendingVideoBubble: View {
             .padding(9)
         }
         .frame(width: size.width, height: size.height)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: ChatMediaCardMetrics.radius,
+                                    style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: ChatMediaCardMetrics.radius,
+                             style: .continuous)
                 .stroke(
                     LinearGradient(
                         colors: [.white.opacity(0.34), .white.opacity(0.06)],
@@ -993,10 +1024,12 @@ struct SendingFileBubble: View {
         .padding(.vertical, 11)
         .frame(width: 218)
         .background {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            RoundedRectangle(cornerRadius: ChatMediaCardMetrics.radius,
+                             style: .continuous)
                 .fill(C.cardBg)
                 .overlay {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    RoundedRectangle(cornerRadius: ChatMediaCardMetrics.radius,
+                                     style: .continuous)
                         .stroke(C.hairline.opacity(0.78), lineWidth: 0.6)
                 }
                 .shadow(color: Color.black.opacity(0.10),
@@ -1005,7 +1038,8 @@ struct SendingFileBubble: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(statusText + " " + name))
         .accessibilityValue(Text("\(Int(value * 100))%"))
-        .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: ChatMediaCardMetrics.radius,
+                                       style: .continuous))
         .onTapGesture {
             if transfer.phase == .waiting {
                 onRetry?()

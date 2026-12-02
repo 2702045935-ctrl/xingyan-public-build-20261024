@@ -28,21 +28,20 @@ require(
     "let strip = Array(paths.dropFirst().prefix(3))" in CHAT
     and 'Text("+\\(total - strip.count - 1)")' in CHAT
     and "RemoteImage(path: paths[0], maxSide: 700)" in CHAT
-    and "private func stackedMultiImageGlass" in CHAT
-    and ".rotationEffect(.degrees(-2.8), anchor: .bottomLeading)" in CHAT
-    and ".rotationEffect(.degrees(-1.35), anchor: .bottomLeading)" in CHAT
-    and ".rotationEffect(.degrees(1.05), anchor: .bottomTrailing)" in CHAT
-    and CHAT.count(".rotation3DEffect(") >= 3
-    and "perspective: 0.52" in CHAT
-    and CHAT.count(".frame(width: plateW, height: plateH)") >= 3
-    and "NativeMediaGlassSurface(" in CHAT,
-    "SwiftUI multi-image messages must render the shared adaptive mosaic",
+    and "private func albumContainer<Content: View>" in CHAT
+    and CHAT.count("albumContainer {") == 3
+    and "stackedMultiImageGlass" not in CHAT
+    and ".rotation3DEffect(" not in CHAT
+    and ".background(ChatMediaCardMetrics.photoSurface)" in CHAT,
+    "SwiftUI multi-image messages must use one clean Apple-style album surface",
 )
 require(
     "MultiImageMosaic.containerSize(for: images.count, width: 208)" in MEDIA
     and "MultiImageMosaic.frames(" in MEDIA
-    and "SendingVideoBubble" in MEDIA,
-    "pending media rows must use the same adaptive mosaic geometry",
+    and "SendingVideoBubble" in MEDIA
+    and "enum ChatMediaCardMetrics" in MEDIA
+    and "cornerRadius: ChatMediaCardMetrics.radius" in MEDIA,
+    "pending media rows must use the same adaptive mosaic and card geometry",
 )
 require(
     "python3 tools/verify-multi-image-mosaic.py" in WORKFLOW,

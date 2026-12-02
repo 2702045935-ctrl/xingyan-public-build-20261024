@@ -9940,244 +9940,111 @@ struct MessageRow: View {
     @ViewBuilder
     private func albumGridBubble(_ paths: [String]) -> some View {
         let total = paths.count
-        let gap: CGFloat = 2.5
-        let width: CGFloat = 208
+        let gap = ChatMediaCardMetrics.spacing
+        let width = ChatMediaCardMetrics.albumWidth
 
         if total == 0 {
             EmptyView()
         } else if total == 1 {
-            Button {
-                UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                onOpenImage?(paths[0])
-            } label: {
-                RemoteImage(path: paths[0], maxSide: 700)
-                    .frame(width: width, height: 171)
-                    .clipped()
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
-            .shadow(color: Color.black.opacity(0.14), radius: 7, x: 0, y: 2)
-        } else if total == 2 {
-            let tileWidth = (width - gap) / 2
-            HStack(spacing: gap) {
-                ForEach(Array(paths.enumerated()), id: \.offset) { index, path in
-                    Button {
-                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                        onOpenImage?(path)
-                    } label: {
-                        RemoteImage(path: path, maxSide: 520)
-                            .frame(width: tileWidth, height: 156)
-                            .clipped()
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Tr("预览图片") + " \(index + 1)")
-                }
-            }
-            .frame(width: width)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(Color.white.opacity(0.14), lineWidth: 0.5)
-                    .allowsHitTesting(false)
-            }
-            .padding(4)
-            .background {
-                stackedMultiImageGlass(cornerRadius: 18)
-            }
-        } else {
-            let strip = Array(paths.dropFirst().prefix(3))
-            let tileWidth = (width - CGFloat(strip.count - 1) * gap) / CGFloat(max(1, strip.count))
-
-            VStack(spacing: gap) {
+            albumContainer {
                 Button {
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
                     onOpenImage?(paths[0])
                 } label: {
                     RemoteImage(path: paths[0], maxSide: 700)
-                        .frame(width: width, height: 142)
+                        .frame(width: width, height: 171)
                         .clipped()
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Tr("预览图片") + " 1")
-
+            }
+        } else if total == 2 {
+            let tileWidth = (width - gap) / 2
+            albumContainer {
                 HStack(spacing: gap) {
-                    ForEach(Array(strip.enumerated()), id: \.offset) { offset, path in
+                    ForEach(Array(paths.enumerated()), id: \.offset) { index, path in
                         Button {
                             UIImpactFeedbackGenerator(style: .light).impactOccurred()
                             onOpenImage?(path)
                         } label: {
-                            ZStack(alignment: .bottomTrailing) {
-                                RemoteImage(path: path, maxSide: 420)
-                                    .frame(width: tileWidth, height: 69)
-                                    .clipped()
-
-                                if offset == strip.count - 1 && total > strip.count + 1 {
-                                    Text("+\(total - strip.count - 1)")
-                                        .font(.system(size: 12.5, weight: .semibold, design: .rounded))
-                                        .foregroundColor(.white)
-                                        .padding(.horizontal, 8)
-                                        .frame(height: 25)
-                                        .background {
-                                            GlassBackground(
-                                                shape: Capsule(style: .continuous),
-                                                opacity: 0.84,
-                                                tint: Color.black.opacity(0.30)
-                                            )
-                                        }
-                                        .padding(6)
-                                }
-                            }
-                            .frame(width: tileWidth, height: 69)
-                            .contentShape(Rectangle())
+                            RemoteImage(path: path, maxSide: 520)
+                                .frame(width: tileWidth, height: 156)
+                                .clipped()
+                                .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel(Tr("预览图片") + " \(offset + 2)")
+                        .accessibilityLabel(Tr("预览图片") + " \(index + 1)")
                     }
                 }
             }
-            .frame(width: width)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(Color.white.opacity(0.10), lineWidth: 0.5)
-                    .allowsHitTesting(false)
-            }
-            .padding(4)
-            .background {
-                stackedMultiImageGlass(cornerRadius: 18)
+        } else {
+            let strip = Array(paths.dropFirst().prefix(3))
+            let tileWidth = (width - CGFloat(strip.count - 1) * gap) / CGFloat(max(1, strip.count))
+
+            albumContainer {
+                VStack(spacing: gap) {
+                    Button {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        onOpenImage?(paths[0])
+                    } label: {
+                        RemoteImage(path: paths[0], maxSide: 700)
+                            .frame(width: width, height: 142)
+                            .clipped()
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Tr("预览图片") + " 1")
+
+                    HStack(spacing: gap) {
+                        ForEach(Array(strip.enumerated()), id: \.offset) { offset, path in
+                            Button {
+                                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                onOpenImage?(path)
+                            } label: {
+                                ZStack(alignment: .bottomTrailing) {
+                                    RemoteImage(path: path, maxSide: 420)
+                                        .frame(width: tileWidth, height: 69)
+                                        .clipped()
+
+                                    if offset == strip.count - 1 && total > strip.count + 1 {
+                                        Text("+\(total - strip.count - 1)")
+                                            .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                                            .foregroundColor(.white)
+                                            .padding(.horizontal, 8)
+                                            .frame(height: 25)
+                                            .background(.black.opacity(0.48), in: Capsule())
+                                            .padding(6)
+                                    }
+                                }
+                                .frame(width: tileWidth, height: 69)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Tr("预览图片") + " \(offset + 2)")
+                        }
+                    }
+                }
             }
         }
     }
 
-    private func stackedMultiImageGlass(cornerRadius: CGFloat) -> some View {
-        GeometryReader { proxy in
-            let plateW = max(1, proxy.size.width - 6)
-            let plateH = max(1, proxy.size.height - 8)
-            ZStack {
-                RoundedRectangle(cornerRadius: cornerRadius + 2, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                Color.dyn(0xFFFFFF, 0x2A2A2D).opacity(0.58),
-                                Color.dyn(0xD9E1E5, 0x0C0C0E).opacity(0.28)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    .overlay {
-                        RoundedRectangle(cornerRadius: cornerRadius + 2,
-                                         style: .continuous)
-                            .stroke(Color.white.opacity(0.13), lineWidth: 0.5)
-                    }
-                    .frame(width: plateW, height: plateH)
-                    .rotationEffect(.degrees(-2.8), anchor: .bottomLeading)
-                    .rotation3DEffect(
-                        .degrees(8),
-                        axis: (x: 0, y: 1, z: 0),
-                        perspective: 0.52
-                    )
-                    .offset(x: -8, y: 6)
-                    .shadow(color: Color.black.opacity(0.10),
-                            radius: 6, x: 0, y: 4)
-
-                RoundedRectangle(cornerRadius: cornerRadius + 1, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                Color.dyn(0xFFFFFF, 0x242426).opacity(0.76),
-                                Color.dyn(0xE9EEF1, 0x111113).opacity(0.42)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    .overlay {
-                        RoundedRectangle(cornerRadius: cornerRadius + 1,
-                                         style: .continuous)
-                            .stroke(Color.white.opacity(0.18), lineWidth: 0.6)
-                    }
-                    .frame(width: plateW, height: plateH)
-                    .rotationEffect(.degrees(-1.35), anchor: .bottomLeading)
-                    .rotation3DEffect(
-                        .degrees(-5),
-                        axis: (x: 1, y: 0, z: 0),
-                        perspective: 0.52
-                    )
-                    .offset(x: -4, y: 3)
-                    .shadow(color: Color.black.opacity(0.11),
-                            radius: 7, x: 0, y: 4)
-
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                Color.dyn(0xFFFFFF, 0x1E1E20).opacity(0.68),
-                                Color.dyn(0xDFE6E9, 0x0E0E10).opacity(0.34)
-                            ],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
-                    .overlay {
-                        RoundedRectangle(cornerRadius: cornerRadius,
-                                         style: .continuous)
-                            .stroke(Color.white.opacity(0.15), lineWidth: 0.6)
-                    }
-                    .frame(width: plateW, height: plateH)
-                    .rotationEffect(.degrees(1.05), anchor: .bottomTrailing)
-                    .rotation3DEffect(
-                        .degrees(3),
-                        axis: (x: 1, y: 0, z: 0),
-                        perspective: 0.52
-                    )
-                    .offset(x: 4, y: 2)
-                    .shadow(color: Color.black.opacity(0.12),
-                            radius: 8, x: 0, y: 4)
-
-                NativeMediaGlassSurface(
-                    shape: AnyShape(RoundedRectangle(cornerRadius: cornerRadius,
-                                                     style: .continuous)),
-                    showsEdge: false
-                )
-                .opacity(0.92)
-
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                Color.white.opacity(0.13),
-                                Color.clear,
-                                Color.black.opacity(0.035)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .stroke(
-                        LinearGradient(
-                            colors: [
-                                Color.white.opacity(0.34),
-                                Color.white.opacity(0.07),
-                                Color.black.opacity(0.08)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 0.75
-                    )
-                    .padding(0.5)
+    private func albumContainer<Content: View>(
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        content()
+            .frame(width: ChatMediaCardMetrics.albumWidth)
+            .background(ChatMediaCardMetrics.photoSurface)
+            .clipShape(RoundedRectangle(cornerRadius: ChatMediaCardMetrics.radius,
+                                        style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: ChatMediaCardMetrics.radius,
+                                 style: .continuous)
+                    .stroke(ChatMediaCardMetrics.border, lineWidth: 0.6)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-        .shadow(color: Color.black.opacity(0.13), radius: 9, x: 0, y: 4)
-        .compositingGroup()
-        .allowsHitTesting(false)
+            .shadow(color: ChatMediaCardMetrics.shadow,
+                    radius: ChatMediaCardMetrics.shadowRadius,
+                    y: ChatMediaCardMetrics.shadowY)
     }
 
     private var giftBubble: some View {
@@ -10229,16 +10096,20 @@ struct MessageRow: View {
         .padding(.horizontal, 13)
         .frame(width: min(224, maxBubbleWidth), height: 72, alignment: .leading)
         .background {
-            RoundedRectangle(cornerRadius: 15, style: .continuous)
+            RoundedRectangle(cornerRadius: ChatMediaCardMetrics.radius,
+                             style: .continuous)
                 .fill(C.cardBg)
                 .overlay {
-                    RoundedRectangle(cornerRadius: 15, style: .continuous)
-                        .stroke(Color.primary.opacity(0.07), lineWidth: 0.6)
+                    RoundedRectangle(cornerRadius: ChatMediaCardMetrics.radius,
+                                     style: .continuous)
+                        .stroke(ChatMediaCardMetrics.border, lineWidth: 0.6)
                 }
-                .shadow(color: Color.black.opacity(mine ? 0.05 : 0.10),
-                        radius: 6, x: 0, y: 3)
+                .shadow(color: ChatMediaCardMetrics.shadow,
+                        radius: ChatMediaCardMetrics.shadowRadius,
+                        y: ChatMediaCardMetrics.shadowY)
         }
-        .contentShape(Rectangle())
+        .contentShape(RoundedRectangle(cornerRadius: ChatMediaCardMetrics.radius,
+                                       style: .continuous))
         .onTapGesture { onOpenFile?(message.body) }
     }
 
@@ -10365,11 +10236,15 @@ struct ImageBubble: View {
                 }
             }
             .frame(width: size.width, height: size.height)
-            .clipShape(RoundedRectangle(cornerRadius: stickerLook ? 8 : 5,
-                                        style: .continuous))
+            .clipShape(RoundedRectangle(
+                cornerRadius: stickerLook ? 8 : ChatMediaCardMetrics.radius,
+                style: .continuous
+            ))
             .overlay(
-                RoundedRectangle(cornerRadius: stickerLook ? 8 : 5,
-                                 style: .continuous)
+                RoundedRectangle(
+                    cornerRadius: stickerLook ? 8 : ChatMediaCardMetrics.radius,
+                    style: .continuous
+                )
                     .stroke(Color.black.opacity(stickerLook ? 0 : 0.10),
                             lineWidth: 0.6)
             )

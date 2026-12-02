@@ -49,7 +49,7 @@ require(
 require(
     ".saturation(stickerLook ? 1.025 : 1)" in CHAT
     and ".contrast(stickerLook ? 1.025 : 1)" in CHAT
-    and CHAT.count(".compositingGroup()") >= 2
+    and CHAT.count(".compositingGroup()") >= 1
     and "scheme == .dark ? 0.30 : 0.14" in CHAT
     and "radius: stickerLook ? 9 : 7" in CHAT
     and "radius: 2.5" in CHAT,
@@ -73,21 +73,17 @@ require(
 require(
     CHAT.count("NativeMediaGlassSurface") <= 6
     and "NativeGlassControlMaterial()" in CHAT
-    and CHAT.count("GlassBackground(") >= 1,
-    "per-row timestamps and media controls must use the 2611280617 lightweight glass",
+    and "ChatMediaCardMetrics.radius" in CHAT,
+    "per-row timestamps and media controls must use the lightweight system chrome",
 )
 require(
-    "private func stackedMultiImageGlass(cornerRadius: CGFloat) -> some View" in CHAT
-    and CHAT.count("stackedMultiImageGlass(cornerRadius: 18)") == 2
-    and ".rotationEffect(.degrees(-2.8), anchor: .bottomLeading)" in CHAT
-    and ".rotationEffect(.degrees(-1.35), anchor: .bottomLeading)" in CHAT
-    and ".rotationEffect(.degrees(1.05), anchor: .bottomTrailing)" in CHAT
-    and CHAT.count(".rotation3DEffect(") >= 3
-    and "perspective: 0.52" in CHAT
-    and ".compositingGroup()" in CHAT
-    and "Color.white.opacity(0.34)" in CHAT
-    and "NativeMediaGlassSurface(" in CHAT,
-    "multi-image messages must use layered glass plates with one native glass base",
+    "private func albumContainer<Content: View>" in CHAT
+    and CHAT.count("albumContainer {") == 3
+    and "stackedMultiImageGlass" not in CHAT
+    and ".rotation3DEffect(" not in CHAT
+    and "ChatMediaCardMetrics.border" in CHAT
+    and "ChatMediaCardMetrics.shadow" in CHAT,
+    "multi-image messages must share one clean system media surface",
 )
 require(
     ".fill(ChatTheme.bubbleMine)" in CHAT
