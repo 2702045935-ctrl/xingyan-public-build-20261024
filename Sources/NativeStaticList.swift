@@ -171,8 +171,7 @@ where Item.ID: Hashable {
                   let item = coordinator.lookup[id],
                   let rootView = coordinator.rootView(for: item) else { return }
             cell.setRootView(rootView)
-            cell.transform = .identity
-            cell.contentView.transform = context.coordinator.reversedVertical
+            cell.transform = context.coordinator.reversedVertical
                 ? CGAffineTransform(scaleX: 1, y: -1)
                 : .identity
             cell.backgroundConfiguration = .clear()
@@ -744,10 +743,9 @@ where Item.ID: Hashable {
         func collectionView(_ collectionView: UICollectionView,
                             willDisplay cell: UICollectionViewCell,
                             forItemAt indexPath: IndexPath) {
-            cell.transform = .identity
-            cell.contentView.transform = reversedVertical
-                ? CGAffineTransform(scaleX: 1, y: -1)
-                : .identity
+            if reversedVertical {
+                cell.transform = CGAffineTransform(scaleX: 1, y: -1)
+            }
         }
 
         private func requestOlderPageIfNearStart() {
