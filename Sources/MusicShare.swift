@@ -5096,17 +5096,6 @@ struct MusicPlayingView: View {
             }
     }
 
-    private var exitSwipeGesture: some Gesture {
-        DragGesture(minimumDistance: 24)
-            .onEnded { value in
-                let horizontal = value.translation.width
-                let vertical = value.translation.height
-                guard horizontal < -72,
-                      abs(horizontal) > abs(vertical) * 1.30 else { return }
-                closeMe()
-            }
-    }
-
     private var titleBlock: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(t?.title ?? "")
@@ -5284,7 +5273,7 @@ struct MusicPlayingView: View {
             }
             .buttonStyle(MusicPrimaryTransportStyle())
             .accessibilityLabel(player.playing ? Tr("暂停") : Tr("播放"))
-            .accessibilityHint(Tr("在封面或歌词上上下滑动切歌，左滑返回"))
+            .accessibilityHint(Tr("在封面或歌词上上下滑动切歌，从屏幕左缘右滑返回"))
             Spacer(minLength: 0)
         }
     }
@@ -5373,7 +5362,6 @@ struct MusicPlayingView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .contentShape(Rectangle())
         .simultaneousGesture(songSwitchGesture)
-        .simultaneousGesture(exitSwipeGesture)
         .accessibilityAction(named: Text(Tr("上一首"))) {
             MusicPlayer.shared.prev()
         }
@@ -5454,7 +5442,7 @@ struct MusicPlayingView: View {
                     .accessibilityLabel(Tr("翻到歌词"))
                 }
                 Spacer()
-                Text(Tr("上滑下一首 · 下滑上一首 · 左滑返回"))
+                Text(Tr("上滑下一首 · 下滑上一首 · 左缘右滑返回"))
                     .font(pf(11.5, .medium))
                     .foregroundColor(.white.opacity(0.68))
                     .padding(.bottom, 12)
@@ -5588,7 +5576,6 @@ struct MusicPlayingView: View {
                 .frame(maxHeight: .infinity)
                 .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .simultaneousGesture(songSwitchGesture)
-                .simultaneousGesture(exitSwipeGesture)
                 .onTapGesture {
                     withAnimation(.easeInOut(duration: 0.22)) {
                         flipped.toggle()
@@ -5600,7 +5587,6 @@ struct MusicPlayingView: View {
                 lyricsViewport(active: true)
                     .contentShape(Rectangle())
                     .simultaneousGesture(songSwitchGesture)
-                    .simultaneousGesture(exitSwipeGesture)
                 progressBlock(compact: true)
                 landscapeControlStrip
             }

@@ -101,7 +101,7 @@ require(
     "private var lyricTopBar" in PLAYER
     and "private var lyricTrackHeader" in PLAYER
     and "private var songSwitchGesture" in PLAYER
-    and "private var exitSwipeGesture" in PLAYER
+    and "private var exitSwipeGesture" not in PLAYER
     and "private func lyricsCard(width: CGFloat, height: CGFloat)" in PLAYER
     and "private func portraitFlipCard(width: CGFloat, height: CGFloat)" in PLAYER
     and "private func portraitCoverFace(width: CGFloat, height: CGFloat)" in PLAYER
@@ -124,10 +124,10 @@ require(
     and "MusicPlayer.shared.prev()" in PLAYER
     and "transportSideControl" not in PLAYER
     and "vertical < 0" in PLAYER
-    and "horizontal < -72" in PLAYER
     and ".simultaneousGesture(songSwitchGesture)" in PLAYER
-    and ".simultaneousGesture(exitSwipeGesture)" in PLAYER,
-    "the lyric board must switch songs vertically and exit with a left swipe",
+    and ".simultaneousGesture(exitSwipeGesture)" not in PLAYER
+    and ".swipeBack { closeMe() }" in PLAYER,
+    "the lyric board must switch songs vertically and exit only from the screen edge",
 )
 queue_start = PLAYER.index("private var queueEmptyCard")
 queue_end = PLAYER.index("private var musicCardJSON", queue_start)
