@@ -473,14 +473,9 @@ private struct NativeChatFrostedEdgeMaterial: UIViewRepresentable {
     }
 
     private var effect: UIVisualEffect {
-        if #available(iOS 26.0, *) {
-            let glass = UIGlassEffect(style: .regular)
-            glass.isInteractive = false
-            return glass
-        }
-        return UIBlurEffect(style: scheme == .dark
-                            ? .systemThinMaterialDark
-                            : .systemThinMaterialLight)
+        UIBlurEffect(style: scheme == .dark
+                     ? .systemThinMaterialDark
+                     : .systemThinMaterialLight)
     }
 }
 #endif
@@ -1119,13 +1114,7 @@ struct ChatDetailView: View {
     }
 
     private func actionTitle(_ m: Message) -> String {
-        let label: String
-        switch m.kindName {
-        case "image", "images": label = "图片"
-        case "sticker", "emoji": label = "表情"
-        default: label = m.kindName
-        }
-        let t = m.kindName == "text" ? m.body : "[" + label + "]"
+        let t = m.kindName == "text" ? m.body : "[" + ((m.kindName == "image" || m.kindName == "images") ? "图片" : m.kindName) + "]"
         return String(t.prefix(40))
     }
 
@@ -1228,8 +1217,7 @@ struct ChatDetailView: View {
     private func forwardedKind(_ m: Message) -> String {
         switch m.kindName {
 
-        case "images", "image", "sticker", "emoji", "file", "video",
-             "livephoto", "location", "link":
+        case "images", "image", "file", "video", "livephoto", "location", "link":
             return m.kindName
 
         case "mall":
@@ -3649,15 +3637,6 @@ struct ChatDetailView: View {
                                 .foregroundColor(C.red)
                         }
                         .buttonStyle(.plain)
-                        Button {
-                            discardFailedPending(p)
-                        } label: {
-                            Image(systemName: "xmark.circle.fill")
-                                .font(.system(size: 17))
-                                .foregroundColor(C.subLabel)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(Tr("删除发送失败的消息"))
                     }
                     if p.kind == "audio" {
                         pendingAudioBubble(p, tail: isRunStart)
@@ -3703,21 +3682,6 @@ struct ChatDetailView: View {
         }
         .padding(.bottom, pendingGapAfter(p))
         .id(p.id)
-    }
-
-    private func discardFailedPending(_ pending: PendingMsg) {
-        guard pending.failed,
-              let current = outbox.first(where: { $0.id == pending.id }),
-              !current.sending else { return }
-        if let media = PendingMediaPayload(json: current.content) {
-            cleanupOptimisticMedia(media)
-            pendingMediaPreviews.removeValue(forKey: pending.id)
-            pendingMediaProgress.removeValue(forKey: pending.id)
-        }
-        outbox.removeAll { $0.id == pending.id }
-        LocalPersistence.saveOutbox(chat.id, outbox)
-        persistOutboxAfterFrame()
-        UINotification.lightTap()
     }
 
     private func pendingMediaBubble(_ pending: PendingMsg,
@@ -7049,12 +7013,29 @@ struct ChatDetailView: View {
             guard let content = String(data: jsonData, encoding: .utf8) else {
                 throw APIError.message("文件信息生成失败")
             }
-            let sent = try await API.shared.sendDirect(
-                chatId: chat.id,
-                kind: "file",
-                content: content,
-                clientId: clientId
-            )
+            var sendAttempt = 0
+            var sent: Message?
+            while sent == nil {
+                do {
+                    sent = try await API.shared.send(
+                        chatId: chat.id,
+                        kind: "file",
+                        content: content,
+                        clientId: clientId
+                    )
+                } catch {
+                    sendAttempt += 1
+                    if transfer == nil {
+                        sendingFileTransfer.waiting()
+                    } else {
+                        transfer?.waiting()
+                    }
+                    if sendAttempt >= 3 { throw error }
+                    try? await Task.sleep(
+                        nanoseconds: UInt64(sendAttempt) * 700_000_000
+                    )
+                }
+            }
             appendVisibleMessage(try confirmedSentMessage(sent, kind: Tr("文件")))
             transfer?.sent()
             if transfer == nil {
@@ -8355,7 +8336,7 @@ struct MessageRow: View {
 
                 HStack(spacing: 4) {
                     Text(senderName)
-                        .nicknameStyle(.sender)
+                        .font(pf(12, .medium))
                         .foregroundColor(senderNameColor ?? (senderNameUsesLightInk
                                          ? ChatTheme.groupSenderNameOnDark
                                          : ChatTheme.groupSenderNameOnLight))
@@ -8516,9 +8497,6 @@ struct MessageRow: View {
 
             ImageBubble(path: message.imagePath, pixel: message.imagePixelSize,
                         onSized: { onLayoutChanged?() }) { onOpenImage?(message.imagePath) }
-
-        case "sticker", "emoji":
-            stickerBubble
 
         case "images":
 
@@ -8708,37 +8686,6 @@ struct MessageRow: View {
                     BubbleFill(mine: mine, tail: showTail, glass: false)
                 )
                 }
-        }
-    }
-
-    @ViewBuilder
-    private var stickerBubble: some View {
-        let path = message.imagePath.trimmingCharacters(in: .whitespacesAndNewlines)
-        let lower = path.lowercased()
-        let isAsset = lower.hasPrefix("http://")
-            || lower.hasPrefix("https://")
-            || lower.hasPrefix("/")
-            || lower.hasPrefix("emoji/")
-            || lower.hasPrefix("uploads/")
-            || lower.hasPrefix("data:")
-            || lower.hasSuffix(".gif")
-        if isAsset, !path.isEmpty {
-            ImageBubble(path: path, pixel: message.imagePixelSize,
-                        onSized: { onLayoutChanged?() }) {
-                onOpenImage?(path)
-            }
-        } else if !path.isEmpty {
-            Text(ClassicEmojiSet.expand(path))
-                .font(.system(size: 54))
-                .fixedSize()
-                .padding(6)
-                .accessibilityLabel(Tr("表情"))
-        } else {
-            Image(systemName: "face.smiling")
-                .font(.system(size: 28, weight: .regular))
-                .foregroundStyle(C.subLabel)
-                .frame(width: 64, height: 64)
-                .accessibilityLabel(Tr("表情"))
         }
     }
 

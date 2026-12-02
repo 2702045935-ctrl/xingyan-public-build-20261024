@@ -55,12 +55,12 @@ require(
     "reused native rows must clear old text and render on an opaque surface",
 )
 require(
-    "chatsIsDark\n            ? Color(hex: 0x0B0B0D)" in CHATS
+    "chatsIsDark\n            ? C.searchBg" in CHATS
     and "Color(uiColor: .systemGray5)" in CHATS
     and "Color(uiColor: .secondaryLabel)" in CHATS
-    and "Color(uiColor: .separator).opacity(0.65)" in CHATS
+    and "Color.white.opacity(0.045)" in CHATS
     and ".stroke(chatsSearchBorder, lineWidth: 0.5)" in CHATS,
-    "search must use carbon black while the existing dark chrome stays unchanged",
+    "search must use the Apple gray fill on the light hierarchy and stay quiet in dark",
 )
 require(
     '"\\(chatsIsDark)-\\(scheme)-\\(Lang.code)' in CHATS
@@ -141,8 +141,8 @@ require(
     "static let avatarSize: CGFloat = 48" in CHATS
     and "static let avatarGap: CGFloat = 12" in CHATS
     and "max(72, (72 + (combinedScale - 1) * 34).rounded())" in ROW
-    and "NicknameTypography.uiFont(.conversation)" in ROW,
-    "conversation rows must use the tighter avatar grid and one Apple title style",
+    and "weight: .medium, textStyle: .headline" in ROW,
+    "conversation rows must use the tighter avatar grid and one medium title weight",
 )
 require(
     "private enum OfficialRowVisual" in CHATS

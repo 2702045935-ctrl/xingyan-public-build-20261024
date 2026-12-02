@@ -381,7 +381,7 @@ struct ChatRow: View, Equatable {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 5) {
                     Text(displayTitle)
-                        .nicknameStyle(.conversation)
+                        .font(pfStyled(size: 16.5, weight: .medium))
                         .foregroundStyle(chat.showsOfficialMark
                                          ? AnyShapeStyle(OfficialAccountVisual.name)
                                          : AnyShapeStyle(ChatListVisual.ink))
@@ -710,13 +710,13 @@ struct ChatRow: View, Equatable {
         if chat.flagged == true, chat.bot != "qqnews" {
             Image(systemName: "bell.fill")
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(ChatNotificationVisual.color)
+                .foregroundStyle(ChatListVisual.utilityIconInk)
                 .frame(width: 16, height: 16)
                 .accessibilityLabel(Tr("标为未读"))
         } else if chat.unreadCount > 0 {
             if chat.muted == true, chat.bot != "qqnews" {
                 Circle()
-                    .fill(ChatNotificationVisual.color)
+                    .fill(ChatListVisual.utilityIconInk)
                     .frame(width: 8, height: 8)
                     .overlay(Circle().stroke(ChatListVisual.badgeRing, lineWidth: 1.5))
             } else {
@@ -727,7 +727,7 @@ struct ChatRow: View, Equatable {
                     .minimumScaleFactor(0.72)
                     .padding(.horizontal, chat.unreadCount > 9 ? 5 : 0)
                     .frame(minWidth: 18, minHeight: 18)
-                    .background(Capsule().fill(ChatNotificationVisual.color))
+                    .background(Capsule().fill(C.red))
                     .overlay(Capsule().stroke(ChatListVisual.badgeRing, lineWidth: 1.5))
             }
         }
@@ -1210,16 +1210,14 @@ struct ChatsView: View {
     }
     private var chatsSearchFill: Color {
         chatsIsDark
-            ? Color(hex: 0x0B0B0D)
+            ? C.searchBg
             : Color(uiColor: .systemGray5)
     }
     private var chatsSearchBorder: Color {
-        chatsIsDark
-            ? Color(uiColor: .separator).opacity(0.65)
-            : Color.clear
+        chatsIsDark ? Color.white.opacity(0.045) : Color.clear
     }
     private var chatsSearchInk: Color {
-        Color(uiColor: .secondaryLabel)
+        chatsIsDark ? Color(hex: 0x8E8E93) : Color(uiColor: .secondaryLabel)
     }
     private var chatsCardFill: Color {
         chatsRowFill
@@ -1435,8 +1433,7 @@ struct ChatsView: View {
         if count > 0 {
             Group {
                 if item == .all {
-                    Circle().fill(ChatNotificationVisual.color)
-                        .frame(width: 7, height: 7)
+                    Circle().fill(Color(.systemRed)).frame(width: 7, height: 7)
                 } else {
                     Text(count > 99 ? "99+" : "\(count)")
                         .font(pfExact(9, .semibold))
@@ -1446,7 +1443,7 @@ struct ChatsView: View {
                         .padding(.horizontal, count > 9 ? 4 : 3)
                         .frame(minWidth: 15)
                         .frame(height: 15)
-                        .background(Capsule().fill(ChatNotificationVisual.color))
+                        .background(Capsule().fill(Color(.systemRed)))
                 }
             }
             .overlay {
@@ -1539,7 +1536,7 @@ struct ChatsView: View {
                                             Capsule().fill(
                                                 chatFilter == item
                                                     ? Color.white.opacity(0.24)
-                                                    : ChatNotificationVisual.color
+                                                    : Color(.systemRed)
                                             )
                                         )
                                         .foregroundStyle(.white)
@@ -1784,7 +1781,7 @@ struct ChatsView: View {
             .minimumScaleFactor(0.72)
             .padding(.horizontal, unreadTotal > 9 ? 5 : 0)
             .frame(minWidth: 18, minHeight: 18)
-            .background(Capsule().fill(ChatNotificationVisual.color))
+            .background(Capsule().fill(Color(.systemRed)))
             .overlay(Capsule().stroke(ChatListVisual.badgeRing, lineWidth: 1.5))
             .accessibilityHidden(true)
     }
@@ -1796,7 +1793,7 @@ struct ChatsView: View {
             HStack(spacing: 7) {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(chatsSearchInk)
+                    .foregroundStyle(ChatListVisual.utilityIconInk)
                 Text(Tr("搜索"))
                     .font(pfStyled(size: 15, weight: .regular))
                     .foregroundStyle(chatsSearchInk)
@@ -2303,7 +2300,8 @@ struct ChatsView: View {
                     VStack(alignment: .leading, spacing: scheme == .dark ? 4 : 6) {
                         HStack(spacing: 5) {
                             Text(officialRowName)
-                                .nicknameStyle(.conversation)
+                                .font(pfStyled(size: scheme == .dark ? 16.5 : 17,
+                                               weight: .semibold))
                                 .foregroundStyle(OfficialAccountVisual.name)
                                 .lineLimit(1)
                         }

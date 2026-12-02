@@ -30,18 +30,9 @@ require(
 require(
     "onApproachingStart: { autoLoadOlder() }" in CHAT
     and "prefetchItemsAt indexPaths" in LIST
-    and "if let first = indexPaths.map(\\.item).min()," in LIST
-    and "first <= olderPrefetchRows" in LIST
-    and "private let olderPrefetchRows = 40" in LIST
-    and "func requestOlderPageIfNearStart()" in LIST
-    and "if active { requestOlderPageIfNearStart() }" in LIST
-    and "guard consumed > 0 else {" in LIST
-    and "self?.requestOlderPageIfNearStart()" in LIST
-    and "private var olderPageAwaitingApply = false" in LIST
-    and "if self.olderPageAwaitingApply" in LIST
-    and "self.olderPageAwaitingApply = false" in LIST
+    and "if let first = indexPaths.map(\\.item).min(), first <= 24" in LIST
     and "top < max(2_400, scrollView.bounds.height * 4)" not in LIST,
-    "group history must keep an automatic single-page runway without finger retriggers",
+    "group history must use UICollectionView prefetch as the only page trigger",
 )
 require(
     "private let chatHistoryPageSize = 20" in CHAT

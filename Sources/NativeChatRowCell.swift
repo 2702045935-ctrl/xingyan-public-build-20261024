@@ -235,14 +235,9 @@ final class NativeChatRowCell: UITableViewCell {
         foreground.isOpaque = opaque
         foreground.layer.isOpaque = opaque
         contentView.isOpaque = true
-        titleLabel.attributedText = NSAttributedString(
-            string: configuration.title,
-            attributes: [
-                .font: NicknameTypography.uiFont(.conversation),
-                .foregroundColor: configuration.titleColor,
-                .kern: NicknameTypography.tracking(.conversation)
-            ]
-        )
+        titleLabel.text = configuration.title
+        titleLabel.textColor = configuration.titleColor
+        titleLabel.font = NativeChatRowMetrics.font(16.5, weight: .medium, textStyle: .headline)
         previewLabel.font = NativeChatRowMetrics.font(14,
                                                      weight: .regular,
                                                      textStyle: .body)
@@ -258,7 +253,7 @@ final class NativeChatRowCell: UITableViewCell {
         divider.isHidden = !configuration.showsDivider
         unreadBell.isHidden = !configuration.isManuallyUnread
         unreadBell.image = UIImage(systemName: "bell.fill")
-        unreadBell.tintColor = ChatNotificationVisual.ui
+        unreadBell.tintColor = Self.utilityInk
         unreadBell.contentMode = .scaleAspectFit
         unreadLabel.isHidden = configuration.isManuallyUnread || configuration.unread <= 0
         unreadFill.isHidden = unreadLabel.isHidden
@@ -268,13 +263,13 @@ final class NativeChatRowCell: UITableViewCell {
                 unreadLabel.text = "●"
                 unreadLabel.font = NativeChatRowMetrics.font(7, weight: .bold,
                                                              textStyle: .caption2)
-                unreadLabel.textColor = .white
+                unreadLabel.textColor = Self.utilityInk
                 unreadLabel.layer.cornerRadius = 4
                 unreadFill.layer.cornerRadius = 4
                 unreadFill.layer.shadowOpacity = 0
                 unreadGradient.colors = [
-                    ChatNotificationVisual.uiTop.cgColor,
-                    ChatNotificationVisual.uiDepth.cgColor
+                    Self.utilityInk.withAlphaComponent(0.92).cgColor,
+                    Self.utilityInk.withAlphaComponent(0.72).cgColor
                 ]
             } else {
                 unreadLabel.text = configuration.unread > 99 ? "99+" : "\(configuration.unread)"
@@ -283,12 +278,12 @@ final class NativeChatRowCell: UITableViewCell {
                 unreadLabel.textColor = .white
                 unreadLabel.layer.cornerRadius = 9
                 unreadFill.layer.cornerRadius = 9
-                unreadFill.layer.shadowColor = ChatNotificationVisual.uiDepth.cgColor
+                unreadFill.layer.shadowColor = UIColor(hex: 0xE1192D).cgColor
                 unreadFill.layer.shadowOpacity = 0.26
                 unreadGradient.colors = [
-                    ChatNotificationVisual.uiTop.cgColor,
-                    ChatNotificationVisual.ui.cgColor,
-                    ChatNotificationVisual.uiDepth.cgColor
+                    UIColor(hex: 0xFF6670).cgColor,
+                    UIColor(hex: 0xEC2638).cgColor,
+                    UIColor(hex: 0xD8142B).cgColor
                 ]
             }
             unreadLabel.layer.borderWidth = 2

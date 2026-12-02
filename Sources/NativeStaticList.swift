@@ -240,9 +240,6 @@ where Item.ID: Hashable {
         private var sizeChangeScheduled = false
         private var olderRequestInFlight = false
         private var newerRequestInFlight = false
-        private var olderPageAwaitingApply = false
-        private var olderRunwayCheckPending = false
-        private let olderPrefetchRows = 40
         fileprivate lazy var measurementHost: UIHostingController<AnyView> = {
             let host = UIHostingController(rootView: AnyView(Color.clear))
             host.view.backgroundColor = .clear
@@ -342,29 +339,18 @@ where Item.ID: Hashable {
                 collection.layoutIfNeeded()
             }
             controller.olderPageRequestFinishedHandler = { [weak self] consumed in
-                guard let self else { return }
-                self.olderRequestInFlight = false
-                guard consumed > 0 else {
-                    self.olderPageAwaitingApply = false
-                    self.olderRunwayCheckPending = false
-                    return
-                }
-                if self.olderPageAwaitingApply {
-                    self.olderRunwayCheckPending = true
-                } else {
-                    DispatchQueue.main.async { [weak self] in
-                        self?.requestOlderPageIfNearStart()
-                    }
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
-                    guard let self, self.olderPageAwaitingApply else { return }
-                    self.olderPageAwaitingApply = false
-                    self.olderRunwayCheckPending = false
-                    self.requestOlderPageIfNearStart()
+                self?.olderRequestInFlight = false
+                guard consumed > 0, let collection = self?.collection else { return }
+                DispatchQueue.main.async {
+                    collection.collectionViewLayout.invalidateLayout()
                 }
             }
-            controller.newerPageRequestFinishedHandler = { [weak self] _ in
+            controller.newerPageRequestFinishedHandler = { [weak self] consumed in
                 self?.newerRequestInFlight = false
+                guard consumed > 0, let collection = self?.collection else { return }
+                DispatchQueue.main.async {
+                    collection.collectionViewLayout.invalidateLayout()
+                }
             }
         }
 
@@ -475,6 +461,8 @@ where Item.ID: Hashable {
             signatures = nextSignatures
             order = nextOrder
             pending = nil
+            olderRequestInFlight = false
+            newerRequestInFlight = false
             let addedIDs = nextOrder.filter { !knownOld.contains($0) }
             premeasure(widthChanged
                 ? nextOrder
@@ -513,15 +501,6 @@ where Item.ID: Hashable {
             }
             applyGeneration += 1
             let generation = applyGeneration
-            if isPrepending {
-                olderPageAwaitingApply = false
-                if olderRunwayCheckPending {
-                    olderRunwayCheckPending = false
-                    DispatchQueue.main.async { [weak self] in
-                        self?.requestOlderPageIfNearStart()
-                    }
-                }
-            }
             if isPrepending {
                 let oldSet = Set(knownOld)
                 let nextSet = Set(nextOrder)
@@ -674,6 +653,8 @@ where Item.ID: Hashable {
         func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
             ChatScrollHandle.shared.noteUserMotion()
             waitsForInitialBottom = false
+            olderRequestInFlight = false
+            newerRequestInFlight = false
             scrollView.alpha = 1
             publishScrollState(true)
         }
@@ -693,13 +674,11 @@ where Item.ID: Hashable {
             }
             onScrollOffset?(scrollView.contentOffset.y)
             publishScrollState(active)
-            if active { requestOlderPageIfNearStart() }
         }
 
         func collectionView(_ collectionView: UICollectionView,
                             prefetchItemsAt indexPaths: [IndexPath]) {
-            if let first = indexPaths.map(\.item).min(),
-               first <= olderPrefetchRows {
+            if let first = indexPaths.map(\.item).min(), first <= 24 {
                 requestOlderPage()
             }
             if let last = indexPaths.map(\.item).max(),
@@ -715,24 +694,9 @@ where Item.ID: Hashable {
                             willDisplay cell: UICollectionViewCell,
                             forItemAt indexPath: IndexPath) {}
 
-        private func requestOlderPageIfNearStart() {
-            guard !olderRequestInFlight,
-                  !olderPageAwaitingApply,
-                  !olderRunwayCheckPending,
-                  let collection,
-                  let first = collection.indexPathsForVisibleItems
-                    .map(\.item)
-                    .min(),
-                  first <= olderPrefetchRows else { return }
-            requestOlderPage()
-        }
-
         private func requestOlderPage() {
-            guard !olderRequestInFlight,
-                  !olderPageAwaitingApply,
-                  !olderRunwayCheckPending else { return }
+            guard !olderRequestInFlight else { return }
             olderRequestInFlight = true
-            olderPageAwaitingApply = true
             DispatchQueue.main.async { [weak self] in
                 self?.onApproachingStart?()
             }
