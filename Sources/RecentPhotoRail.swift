@@ -17,6 +17,8 @@ final class RecentPhotoStore: NSObject, ObservableObject, PHPhotoLibraryChangeOb
     private var reloadTask: Task<Void, Never>?
 
     private override init() {
+        thumbCache.countLimit = 160
+        thumbCache.totalCostLimit = 32 * 1024 * 1024
         super.init()
         PHPhotoLibrary.shared().register(self)
     }
@@ -82,7 +84,11 @@ final class RecentPhotoStore: NSObject, ObservableObject, PHPhotoLibraryChangeOb
                 continuation.resume(returning: image)
             }
         }
-        if let image { thumbCache.setObject(image, forKey: key) }
+        if let image {
+            let cost = max(1, (image.cgImage?.bytesPerRow ?? 0)
+                * (image.cgImage?.height ?? 0))
+            thumbCache.setObject(image, forKey: key, cost: cost)
+        }
         return image
     }
 

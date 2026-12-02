@@ -747,10 +747,10 @@ final class ChatWallpaperEffectRenderer {
     ])
 
     private init() {
-        cache.countLimit = 24
-        cache.totalCostLimit = 128 * 1024 * 1024
-        sourceCache.countLimit = 12
-        sourceCache.totalCostLimit = 64 * 1024 * 1024
+        cache.countLimit = 12
+        cache.totalCostLimit = 64 * 1024 * 1024
+        sourceCache.countLimit = 6
+        sourceCache.totalCostLimit = 32 * 1024 * 1024
     }
 
     func image(path: String,
