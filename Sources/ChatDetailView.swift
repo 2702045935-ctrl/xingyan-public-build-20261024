@@ -2990,10 +2990,9 @@ struct ChatDetailView: View {
        feedback path. */
     private var nativeMessageList: some View {
         NativeStaticList(
-            items: nativeChatFeedItems,
+            items: nativeGroupItems,
             controller: nativeMessageController,
             dark: scheme == .dark,
-            reversedVertical: true,
             onScrollViewReady: { scrollView in
                 ChatScrollHandle.shared.scroll = scrollView
             },
@@ -3158,10 +3157,6 @@ struct ChatDetailView: View {
         items.append(NativeGroupItem(id: "__bottom", kind: .bottom))
         items.append(NativeGroupItem(id: "native-spacer", kind: .spacer))
         return items
-    }
-
-    private var nativeChatFeedItems: [NativeGroupItem] {
-        Array(nativeGroupItems.reversed())
     }
 
     private func nativePendingItemID(_ clientId: String) -> String {
