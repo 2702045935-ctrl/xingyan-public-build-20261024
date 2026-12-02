@@ -22,5 +22,10 @@ require("StickerThumb(url: pack.icon, fillsFrame: true)" in PANELS
         and "StickerThumb(url: sticker, fillsFrame: true)" in PANELS
         and "contentMode: fillsFrame ? .scaleAspectFill : .scaleAspectFit" in PANELS,
         "category thumbnails and GIFs must fill one identical square slot")
+require("final class VisibilityAwareAnimatedImageView: UIImageView" in PANELS
+        and "UIScrollView.didScrollNotification" in PANELS
+        and "stopAnimating()" in PANELS
+        and "startAnimating()" in PANELS,
+        "GIFs must pause as soon as they leave the visible category viewport")
 
 print("emoji-category-swipe: passed")

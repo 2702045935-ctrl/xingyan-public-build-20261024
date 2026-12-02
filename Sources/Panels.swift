@@ -245,12 +245,85 @@ final class StickerDiskCache {
     }
 }
 
+private final class VisibilityAwareAnimatedImageView: UIImageView {
+    private weak var observedScrollView: UIScrollView?
+    private var scrollObserver: NSObjectProtocol?
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        DispatchQueue.main.async { [weak self] in
+            self?.attachToNearestScrollView()
+            self?.refreshPlayback()
+        }
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        refreshPlayback()
+    }
+
+    func refreshPlayback() {
+        guard let window, !bounds.isEmpty,
+              let frames = animationImages, frames.count > 1 else {
+            stopAnimating()
+            return
+        }
+        let visibleRect = convert(bounds, to: window)
+            .insetBy(dx: -12, dy: -64)
+        if window.bounds.intersects(visibleRect) {
+            if !isAnimating {
+                startAnimating()
+            }
+        } else {
+            stopAnimating()
+        }
+    }
+
+    private func attachToNearestScrollView() {
+        var candidate = superview
+        while let current = candidate {
+            if let scroll = current as? UIScrollView {
+                if let observedScrollView, observedScrollView === scroll {
+                    refreshPlayback()
+                    return
+                }
+                detachScrollObserver()
+                observedScrollView = scroll
+                scrollObserver = NotificationCenter.default.addObserver(
+                    forName: UIScrollView.didScrollNotification,
+                    object: scroll,
+                    queue: .main
+                ) { [weak self] _ in
+                    self?.refreshPlayback()
+                }
+                refreshPlayback()
+                return
+            }
+            candidate = current.superview
+        }
+        detachScrollObserver()
+        refreshPlayback()
+    }
+
+    private func detachScrollObserver() {
+        if let scrollObserver {
+            NotificationCenter.default.removeObserver(scrollObserver)
+            self.scrollObserver = nil
+        }
+        observedScrollView = nil
+    }
+
+    deinit {
+        detachScrollObserver()
+    }
+}
+
 struct AnimatedStickerView: UIViewRepresentable {
     let image: UIImage
     var contentMode: UIView.ContentMode = .scaleAspectFit
 
-    func makeUIView(context: Context) -> UIImageView {
-        let view = UIImageView()
+    func makeUIView(context: Context) -> VisibilityAwareAnimatedImageView {
+        let view = VisibilityAwareAnimatedImageView()
         view.contentMode = contentMode
         view.clipsToBounds = true
         view.backgroundColor = .clear
@@ -258,17 +331,20 @@ struct AnimatedStickerView: UIViewRepresentable {
         return view
     }
 
-    func updateUIView(_ view: UIImageView, context: Context) {
+    func updateUIView(_ view: VisibilityAwareAnimatedImageView, context: Context) {
         view.contentMode = contentMode
         apply(image, to: view)
+        view.refreshPlayback()
     }
 
-    static func dismantleUIView(_ view: UIImageView, coordinator: Void) {
+    static func dismantleUIView(_ view: VisibilityAwareAnimatedImageView,
+                                coordinator: Void) {
         view.stopAnimating()
         view.animationImages = nil
     }
 
-    private func apply(_ image: UIImage, to view: UIImageView) {
+    private func apply(_ image: UIImage,
+                       to view: VisibilityAwareAnimatedImageView) {
         guard let frames = image.images, frames.count > 1 else {
             view.stopAnimating()
             view.animationImages = nil
@@ -282,7 +358,7 @@ struct AnimatedStickerView: UIViewRepresentable {
             view.animationRepeatCount = 0
         }
         if !view.isAnimating {
-            view.startAnimating()
+            view.refreshPlayback()
         }
     }
 }
