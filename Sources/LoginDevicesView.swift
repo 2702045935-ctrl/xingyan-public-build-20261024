@@ -2,190 +2,177 @@ import SwiftUI
 
 struct LoginDevicesView: View {
     @EnvironmentObject var app: AppState
-    @Environment(\.dismiss) private var dismiss
 
     @State private var list: [API.LoginDevice] = []
     @State private var loading = true
-    @State private var editing = false
     @State private var askDelete: API.LoginDevice?
     @State private var busy = false
 
     var body: some View {
-        VStack(spacing: 0) {
-            NavBar(title: Tr("登录设备管理"), back: { dismiss() }) {
-                Button {
-                    withAnimation(.easeOut(duration: 0.16)) { editing.toggle() }
+        List {
+            Section {
+                Text(Tr("你的账号在以下设备中登录过。移除设备后，该设备下次登录需要重新验证。"))
+                    .font(pf(13))
+                    .foregroundStyle(.secondary)
+            }
+
+            if loading {
+                Section {
+                    HStack(spacing: 10) {
+                        ProgressView()
+                        Text(Tr("正在加载…"))
+                            .foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 8)
+                }
+            }
+
+            if !currentDevices.isEmpty {
+                Section {
+                    ForEach(currentDevices, id: \.id) { device in
+                        deviceRow(device)
+                    }
+                } header: {
+                    Text(Tr("当前设备"))
+                }
+            }
+
+            if !recentDevices.isEmpty {
+                Section {
+                    ForEach(recentDevices, id: \.id) { device in
+                        deviceRow(device)
+                            .swipeActions {
+                                Button(role: .destructive) {
+                                    askDelete = device
+                                } label: {
+                                    Label(Tr("移除"), systemImage: "trash")
+                                }
+                            }
+                    }
+                } header: {
+                    Text(Tr("最近登录"))
+                }
+            }
+
+            if !deadDevices.isEmpty {
+                Section {
+                    ForEach(deadDevices, id: \.id) { device in
+                        deviceRow(device)
+                            .swipeActions {
+                                Button(role: .destructive) {
+                                    askDelete = device
+                                } label: {
+                                    Label(Tr("移除"), systemImage: "trash")
+                                }
+                            }
+                    }
+                } header: {
+                    Text(Tr("历史设备"))
+                }
+            }
+
+            if !loading && list.isEmpty {
+                Section {
+                    Label(Tr("还没有设备记录"), systemImage: "iphone.slash")
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            Section {
+                NavigationLink {
+                    PairApproveView()
                 } label: {
-                    Text(editing ? Tr("完成") : Tr("编辑"))
-                        .font(pf(17))
-                        .foregroundColor(C.label)
-                        .frame(height: L.navH)
-                        .padding(.trailing, 16)
+                    Label(Tr("确认新设备登录"), systemImage: "checkmark.shield")
                 }
-                .buttonStyle(.plain)
-                .disabled(list.isEmpty)
-            }
-
-            ScrollView {
-                VStack(spacing: 0) {
-                    Text(Tr("你的账号在以下设备中登录过，你可以删除设备，删除后在该设备登录时需进行安全验证。"))
-                        .font(pf(13))
-                        .foregroundColor(C.subLabel)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 22)
-                        .padding(.top, 14)
-
-                    if loading {
-                        HStack(spacing: 10) {
-                            ProgressView()
-                            Text(Tr("正在加载…")).font(pf(15)).foregroundColor(C.subLabel)
-                            Spacer(minLength: 0)
-                        }
-                        .padding(.horizontal, 22)
-                        .frame(height: 60)
-                    } else if list.isEmpty {
-                        Text(Tr("还没有设备记录"))
-                            .font(pf(15)).foregroundColor(C.subLabel)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, 22)
-                            .frame(height: 60)
-                    }
-
-                    if !living.isEmpty {
-                        header(Tr("已登录的设备"))
-                        GroupCard {
-                            ForEach(Array(living.enumerated()), id: \.offset) { i, d in
-                                if i > 0 { HairLine(inset: 16) }
-                                row(d, right: d.current == true ? Tr("当前设备") : wxTime(d.at))
-                            }
-                        }
-                        .padding(.horizontal, 12)
-                    }
-
-                    if !dead.isEmpty {
-                        header(Tr("已退出登录的设备"))
-                        GroupCard {
-                            ForEach(Array(dead.enumerated()), id: \.offset) { i, d in
-                                if i > 0 { HairLine(inset: 16) }
-                                row(d, right: wxTime(d.at))
-                            }
-                        }
-                        .padding(.horizontal, 12)
-                    }
-
-                    Spacer().frame(height: 14)
-
-                    GroupCard {
-                        NavigationLink {
-                            PairApproveView()
-                        } label: {
-                            HStack(spacing: 12) {
-                                Text(Tr("确认新设备登录")).font(pf(17)).foregroundColor(C.label)
-                                Spacer(minLength: 8)
-                                Chevron(size: 9, line: 1.6).padding(.trailing, 3)
-                            }
-                            .padding(.horizontal, 16)
-                            .frame(height: 54)
-                            .background(C.cardBg)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        HairLine(inset: 16)
-                        NavigationLink {
-                            DevicesFaqView()
-                        } label: {
-                            HStack(spacing: 12) {
-                                Text(Tr("常见问题")).font(pf(17)).foregroundColor(C.label)
-                                Spacer(minLength: 8)
-                                Chevron(size: 9, line: 1.6).padding(.trailing, 3)
-                            }
-                            .padding(.horizontal, 16)
-                            .frame(height: 54)
-                            .background(C.cardBg)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                    }
-
-                    Spacer().frame(height: 30)
+                NavigationLink {
+                    DevicesFaqView()
+                } label: {
+                    Label(Tr("常见问题"), systemImage: "questionmark.circle")
                 }
             }
-            .background(C.pageBg)
         }
-        .background(C.pageBg.ignoresSafeArea(edges: .bottom))
-        .background(C.pageBg.ignoresSafeArea(edges: .top))
-        .toolbar(.hidden, for: .navigationBar)
-        .swipeBack { dismiss() }
+        .listStyle(.insetGrouped)
+        .navigationTitle(Tr("登录设备管理"))
+        .navigationBarTitleDisplayMode(.inline)
+        .refreshable { await load() }
         .hidesTabBar()
         .task { await load() }
-        .confirmationDialog(Tr("删除这台设备？"),
+        .confirmationDialog(Tr("移除这台设备？"),
                             isPresented: Binding(get: { askDelete != nil },
                                                  set: { if !$0 { askDelete = nil } }),
                             titleVisibility: .visible) {
-            Button(Tr("删除"), role: .destructive) {
+            Button(Tr("移除"), role: .destructive) {
                 if let d = askDelete { Task { await remove(d) } }
             }
             Button(Tr("取消"), role: .cancel) { askDelete = nil }
+        } message: {
+            Text(Tr("移除后，该设备下次登录需要进行安全验证。"))
         }
+        .disabled(busy)
     }
 
-    private func header(_ t: String) -> some View {
-        Text(t)
-            .font(pf(13))
-            .foregroundColor(C.subLabel)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 22)
-            .padding(.top, 16)
-            .padding(.bottom, 6)
-    }
-
-    private func row(_ d: API.LoginDevice, right: String) -> some View {
+    private func deviceRow(_ d: API.LoginDevice) -> some View {
         HStack(spacing: 12) {
-
-            if editing, d.current != true {
-                Button { askDelete = d } label: {
-                    Text(Tr("删除"))
-                        .font(pf(14))
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 12)
-                        .frame(height: 30)
-                        .background(Capsule().fill(C.red))
-                }
-                .buttonStyle(.plain)
-                .disabled(busy)
-                .transition(.scale(scale: 0.6).combined(with: .opacity))
-            }
+            Image(systemName: deviceSymbol(d))
+                .font(.system(size: 18, weight: .medium))
+                .foregroundStyle(C.label)
+                .frame(width: 36, height: 36)
+                .background(
+                    C.controlSurface,
+                    in: RoundedRectangle(cornerRadius: 9, style: .continuous)
+                )
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(title(d))
-                    .font(pf(17))
-                    .foregroundColor(C.label)
-                    .lineLimit(1)
+                HStack(spacing: 6) {
+                    Text(title(d))
+                        .font(pf(16.5, .medium))
+                        .foregroundStyle(C.label)
+                        .lineLimit(1)
+                    if d.current == true {
+                        Text(Tr("此设备"))
+                            .font(pf(11, .semibold))
+                            .foregroundStyle(C.green)
+                            .padding(.horizontal, 7)
+                            .frame(height: 20)
+                            .background(C.green.opacity(0.10), in: Capsule())
+                    }
+                }
                 if !deviceSub(d).isEmpty {
                     Text(deviceSub(d))
-                        .font(pf(13))
-                        .foregroundColor(C.subLabel)
+                        .font(pf(12.5))
+                        .foregroundStyle(.secondary)
                         .lineLimit(2)
                 }
+                if let time = wxTime(d.at), !time.isEmpty {
+                    Text(time)
+                        .font(pf(11.5))
+                        .foregroundStyle(.tertiary)
+                }
             }
-            Spacer(minLength: 8)
-            if !right.isEmpty {
-                Text(right)
-                    .font(pf(15))
-                    .foregroundColor(C.subLabel)
-                    .lineLimit(1)
-            }
+
+            Spacer(minLength: 0)
         }
-        .padding(.horizontal, 16)
-        .frame(minHeight: 74)
-        .background(C.cardBg)
+        .padding(.vertical, 4)
     }
 
-    private var living: [API.LoginDevice] {
-        list.filter { $0.current == true || recent($0.at) }
+    private func deviceSymbol(_ d: API.LoginDevice) -> String {
+        switch (d.kind ?? "").lowercased() {
+        case "tablet": return "ipad"
+        case "desktop": return "laptopcomputer"
+        default: return "iphone.gen3"
+        }
     }
 
-    private var dead: [API.LoginDevice] {
+    private var currentDevices: [API.LoginDevice] {
+        list.filter { $0.current == true }
+    }
+
+    private var recentDevices: [API.LoginDevice] {
+        list.filter { $0.current != true && recent($0.at) }
+    }
+
+    private var deadDevices: [API.LoginDevice] {
         list.filter { $0.current != true && !recent($0.at) }
     }
     private func recent(_ ms: Double?) -> Bool {
@@ -271,11 +258,9 @@ struct LoginDevicesView: View {
 }
 
 struct DevicesFaqView: View {
-    @Environment(\.dismiss) private var dismiss
-
     private let qa: [(String, String)] = [
         ("怎么知道有没有别人登录我的账号？",
-         "这一页会列出所有登录过的设备。不是你自己的设备，点右上「编辑」把它删掉，"
+         "这一页会列出所有登录过的设备。不是你自己的设备，向左滑动后点「移除」，"
          + "并且尽快改一次登录密码。"),
         ("删掉设备以后，对方还能用吗？",
          "删掉记录以后，那台设备下次登录要重新做安全验证。想让它立刻下线，"
@@ -286,35 +271,27 @@ struct DevicesFaqView: View {
     ]
 
     var body: some View {
-        VStack(spacing: 0) {
-            NavBar(title: Tr("常见问题"), back: { dismiss() })
-            ScrollView {
-                VStack(spacing: 0) {
-                    ForEach(qa.indices, id: \.self) { i in
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(Tr(qa[i].0))
-                                .font(pf(16, .medium))
-                                .foregroundColor(C.label)
-                            Text(Tr(qa[i].1))
-                                .font(pf(14))
-                                .foregroundColor(C.subLabel)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 18)
-                        .padding(.vertical, 16)
-                        .background(C.cardBg)
-                        if i < qa.count - 1 { HairLine(inset: 18) }
+        List {
+            Section {
+                ForEach(qa.indices, id: \.self) { index in
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(Tr(qa[index].0))
+                            .font(pf(16, .semibold))
+                            .foregroundStyle(.primary)
+                        Text(Tr(qa[index].1))
+                            .font(pf(14))
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    Spacer().frame(height: 30)
+                    .padding(.vertical, 5)
                 }
-                .padding(.top, 8)
+            } footer: {
+                Text(Tr("发现陌生设备时，请移除设备并立即修改登录密码。"))
             }
-            .background(C.pageBg)
         }
-        .background(C.pageBg.ignoresSafeArea())
-        .toolbar(.hidden, for: .navigationBar)
-        .swipeBack { dismiss() }
+        .listStyle(.insetGrouped)
+        .navigationTitle(Tr("常见问题"))
+        .navigationBarTitleDisplayMode(.inline)
         .hidesTabBar()
     }
 }

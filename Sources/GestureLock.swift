@@ -331,104 +331,121 @@ struct GestureSetupView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            NavBar(title: Tr("安全锁"), back: { dismiss() })
-
+        Group {
             if on && step == 0 && !verifyOld && !finished {
-                ScrollView {
-                    VStack(spacing: 0) {
-                        statusCard
-                        GroupCard {
-                            row(Tr("修改手势密码")) { verifyOld = true; first = ""; step = 0; tip = "先画一遍现在的手势" }
-                            HairLine(inset: 16)
-                            row(Tr("关闭手势密码")) {
-                                verifyOld = true; first = ""; step = 0
-                                tip = "先画一遍现在的手势（验证后关闭）"
-                                closing = true
-                            }
-                        }
-                        .padding(.top, 10)
-                        Spacer().frame(height: 30)
-                    }
-                    .padding(.top, 10)
-                }
-                .background(C.pageBg)
+                enabledBody
             } else if finished {
-                VStack(spacing: 16) {
-                    Spacer(minLength: 40)
-                    ZStack {
-                        Circle().fill(C.green.opacity(0.14)).frame(width: 92, height: 92)
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 38, weight: .semibold))
-                            .foregroundColor(C.green)
-                    }
-                    Text(Tr("手势密码已设置")).font(pf(18, .medium)).foregroundColor(C.label)
-                    Text(Tr("进「钱包 / 零钱」要先画一遍这个手势")).font(pf(13)).foregroundColor(C.subLabel)
-                    Spacer(minLength: 0)
-                }
-                .frame(maxWidth: .infinity)
-                .background(C.pageBg)
+                finishedBody
             } else {
-                VStack(spacing: 12) {
-                    stepsBar
-                    Spacer(minLength: 4)
-                    Text(tip)
-                        .font(pf(18, .medium))
-                        .foregroundColor(C.label)
-                    if !error.isEmpty {
-                        Text(error).font(pf(13)).foregroundColor(C.red)
-                    } else {
-                        Text(Tr("至少连 4 个点，手势只存在这台手机上"))
-                            .font(pf(12.5)).foregroundColor(C.subLabel)
-                    }
-                    Spacer(minLength: 6)
-                    PatternPad(picked: $picked, box: 268) { done() }
-                    Button {
-                        if GestureStore.enabled {
-                            dismiss()
-                        } else {
-                            GestureStore.clear()
-                            on = false
-                            app.show(Tr("手势密码已关闭"))
-                            dismiss()
-                        }
-                    } label: {
-                        Text(Tr(GestureStore.enabled ? "取消" : "先不设置"))
-                            .font(pf(14))
-                            .foregroundColor(C.subLabel)
-                            .padding(.top, 14)
-                    }
-                    .buttonStyle(.plain)
-                    Spacer(minLength: 0)
-                }
-                .padding(.top, 18)
+                setupBody
             }
         }
-        .background(C.pageBg.ignoresSafeArea())
-        .toolbar(.hidden, for: .navigationBar)
-        .swipeBack { dismiss() }
+        .navigationTitle(Tr("安全锁"))
+        .navigationBarTitleDisplayMode(.inline)
         .hidesTabBar()
     }
 
-    private var statusCard: some View {
-        VStack(spacing: 10) {
-            ZStack {
-                Circle()
-                    .fill(LinearGradient(colors: [Color.dyn(0xEAF7F1, 0x1E2A26), Color.dyn(0xDCEFE6, 0x18201E)],
-                                         startPoint: .top, endPoint: .bottom))
-                    .frame(width: 54, height: 54)
-                Image(systemName: "lock.shield.fill")
-                    .font(.system(size: 22, weight: .semibold))
-                    .foregroundColor(C.green)
+    private var enabledBody: some View {
+        List {
+            Section {
+                Label {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(Tr("手势密码已开启"))
+                            .font(pf(16, .medium))
+                        Text(Tr("进入钱包和零钱时需要验证。"))
+                            .font(pf(12.5))
+                            .foregroundStyle(.secondary)
+                    }
+                } icon: {
+                    Image(systemName: "lock.shield.fill")
+                        .font(.system(size: 30))
+                        .foregroundStyle(C.green)
+                }
+                .padding(.vertical, 4)
             }
-            Text(Tr("手势密码已开启")).font(pf(16, .medium)).foregroundColor(C.label)
-            Text(Tr("进「钱包 / 零钱」要先画一遍；也可以按面容解锁")).font(pf(12.5)).foregroundColor(C.subLabel)
+
+            Section {
+                Button(Tr("修改手势密码")) {
+                    verifyOld = true
+                    first = ""
+                    step = 0
+                    tip = Tr("先画一遍现在的手势")
+                }
+                Button(Tr("关闭手势密码"), role: .destructive) {
+                    verifyOld = true
+                    first = ""
+                    step = 0
+                    tip = Tr("先画一遍现在的手势（验证后关闭）")
+                    closing = true
+                }
+            }
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 22)
-        .background(C.cardBg)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .padding(.horizontal, 12)
+        .listStyle(.insetGrouped)
+    }
+
+    private var finishedBody: some View {
+        List {
+            Section {
+                VStack(spacing: 14) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 58))
+                        .foregroundStyle(C.green)
+                    Text(Tr("手势密码已设置"))
+                        .font(pf(20, .semibold))
+                    Text(Tr("进入钱包和零钱时需要画这个手势。"))
+                        .font(pf(13))
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 28)
+            }
+        }
+        .listStyle(.insetGrouped)
+    }
+
+    private var setupBody: some View {
+        List {
+            Section {
+                stepsBar
+                    .frame(maxWidth: .infinity)
+                Text(tip)
+                    .font(pf(18, .semibold))
+                    .frame(maxWidth: .infinity)
+                if !error.isEmpty {
+                    Text(error)
+                        .font(pf(13))
+                        .foregroundColor(C.red)
+                        .frame(maxWidth: .infinity)
+                } else {
+                    Text(Tr("至少连接 4 个点，手势只保存在这台手机上。"))
+                        .font(pf(12.5))
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+
+            Section {
+                PatternPad(picked: $picked, box: 268) { done() }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+            }
+
+            Section {
+                Button(Tr(GestureStore.enabled ? "取消" : "先不设置")) {
+                    if GestureStore.enabled {
+                        dismiss()
+                    } else {
+                        GestureStore.clear()
+                        on = false
+                        app.show(Tr("手势密码已关闭"))
+                        dismiss()
+                    }
+                }
+            }
+        }
+        .listStyle(.insetGrouped)
     }
 
     private var stepsBar: some View {

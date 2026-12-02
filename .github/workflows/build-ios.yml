@@ -103,6 +103,8 @@ jobs:
           python3 tools/verify-payment-gold-card.py
           python3 tools/verify-wallet-layout.py
           python3 tools/verify-account-security-system.py
+          python3 tools/verify-security-locks-native.py
+          python3 tools/verify-login-devices-native.py
           python3 tools/verify-visual-settings-toasts.py
           python3 tools/verify-notification-settings.py
           python3 tools/verify-native-chat-swipe.py

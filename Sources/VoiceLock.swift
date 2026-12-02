@@ -442,104 +442,111 @@ struct VoiceLockSetupView: View {
     @State private var verifyFirst = false
 
     var body: some View {
-        VStack(spacing: 0) {
-            NavBar(title: Tr("声音锁"), back: { dismiss() })
+        Group {
             if on && step == 0 {
                 enabledBody
             } else {
                 setupBody
             }
         }
-        .background(C.pageBg.ignoresSafeArea())
-        .toolbar(.hidden, for: .navigationBar)
-        .swipeBack { dismiss() }
+        .navigationTitle(Tr("声音锁"))
+        .navigationBarTitleDisplayMode(.inline)
         .hidesTabBar()
         .onDisappear { if reader.listening { reader.stop() } }
     }
 
     private var enabledBody: some View {
-        ScrollView {
-            VStack(spacing: 0) {
-                Text(Tr("声音锁已开启"))
-                    .font(pf(15))
-                    .foregroundColor(C.subLabel)
-                    .padding(.top, 18)
-                    .padding(.bottom, 18)
-                row(Tr("重新设置声音锁")) { begin(closing: false) }
-                row(Tr("关闭声音锁")) { begin(closing: true) }
+        List {
+            Section {
+                Label {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(Tr("声音锁已开启"))
+                            .font(pf(16, .medium))
+                        Text(Tr("仅在这台手机上使用，声纹不会上传。"))
+                            .font(pf(12.5))
+                            .foregroundStyle(.secondary)
+                    }
+                } icon: {
+                    Image(systemName: "waveform.circle.fill")
+                        .font(.system(size: 30))
+                        .foregroundStyle(C.green)
+                }
+                .padding(.vertical, 4)
             }
-            .background(C.cardBg)
+
+            Section {
+                Button(Tr("重新设置声音锁")) {
+                    begin(closing: false)
+                }
+                Button(Tr("关闭声音锁"), role: .destructive) {
+                    begin(closing: true)
+                }
+            }
         }
-        .background(C.pageBg)
+        .listStyle(.insetGrouped)
     }
 
     private var setupBody: some View {
-        VStack(spacing: 16) {
+        List {
             if step == 0 {
-                Spacer(minLength: 30)
-                Image(systemName: "waveform.circle.fill")
-                    .font(.system(size: 62))
-                    .foregroundColor(C.green)
-                Text(Tr("声音锁是用来登录的：设置时需要读出屏幕上的数字，并按提示再读一遍。"))
-                    .font(pf(14))
-                    .foregroundColor(C.subLabel)
-                    .multilineTextAlignment(.center)
-                    .lineSpacing(5)
-                    .padding(.horizontal, 34)
-                Button { begin(closing: false) } label: {
-                    Text(Tr("开始设置"))
-                        .font(pf(17, .medium))
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity, minHeight: 48)
-                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(C.green))
+                Section {
+                    VStack(spacing: 14) {
+                        Image(systemName: "waveform.circle.fill")
+                            .font(.system(size: 64))
+                            .foregroundStyle(C.green)
+                        Text(Tr("声音锁可用于快速登录"))
+                            .font(pf(20, .semibold))
+                        Text(Tr("设置时需要读出屏幕上的数字，并按提示再读一遍。声纹只保存在这台手机上。"))
+                            .font(pf(13.5))
+                            .foregroundColor(C.subLabel)
+                            .multilineTextAlignment(.center)
+                            .lineSpacing(4)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 26)
                 }
-                .buttonStyle(.plain)
-                .padding(.horizontal, 30)
-                .padding(.top, 6)
-                Spacer(minLength: 0)
-            } else {
-                Spacer(minLength: 20)
-                Text(verifyFirst ? Tr("先读一遍，确认是你本人") : tip)
-                    .font(pf(17, .medium))
-                    .foregroundColor(C.label)
-                VoiceDigitsRow(digits: digits)
-                    .padding(.top, 2)
-                if !error.isEmpty {
-                    Text(error)
-                        .font(pf(13))
-                        .foregroundColor(Color(hexString: "#FA5151"))
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 30)
-                } else {
-                    Color.clear.frame(height: 16)
-                }
-                VoiceLevelBars(level: reader.level, active: reader.listening)
-                VoiceReadButton(listening: reader.listening,
-                                onStart: { reader.start { feats, said in handle(feats, said) } },
-                                onEnd: { reader.stop() })
-                Text(Tr("声音锁只在这台手机上有效，声纹不会上传"))
-                    .font(pf(12))
-                    .foregroundColor(C.subLabel)
-                    .padding(.top, 4)
-                Spacer(minLength: 0)
-            }
-        }
-        .frame(maxWidth: .infinity)
-    }
 
-    private func row(_ title: String, _ tap: @escaping () -> Void) -> some View {
-        Button(action: tap) {
-            HStack {
-                Text(title).font(pf(16)).foregroundColor(C.label)
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.system(size: 13)).foregroundColor(C.subLabel)
+                Section {
+                    Button(Tr("开始设置")) { begin(closing: false) }
+                        .font(pf(16, .medium))
+                        .foregroundStyle(C.green)
+                }
+            } else {
+                Section {
+                    VStack(spacing: 13) {
+                        Text(verifyFirst ? Tr("先读一遍，确认是你本人") : tip)
+                            .font(pf(17, .semibold))
+                        VoiceDigitsRow(digits: digits)
+                            .padding(.top, 2)
+                        VoiceLevelBars(level: reader.level,
+                                       active: reader.listening)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 18)
+                }
+
+                Section {
+                    VoiceReadButton(
+                        listening: reader.listening,
+                        onStart: {
+                            reader.start { feats, said in
+                                handle(feats, said)
+                            }
+                        },
+                        onEnd: { reader.stop() }
+                    )
+                    .padding(.horizontal, -16)
+                } footer: {
+                    if !error.isEmpty {
+                        Text(error)
+                            .foregroundColor(.red)
+                    } else {
+                        Text(Tr("请保持手机靠近，环境尽量安静。"))
+                    }
+                }
             }
-            .padding(.horizontal, 16)
-            .frame(height: 50)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .overlay(alignment: .bottom) { HairLine(inset: 16) }
+        .listStyle(.insetGrouped)
     }
 
     private func begin(closing: Bool) {
