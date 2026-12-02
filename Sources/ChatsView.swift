@@ -1210,7 +1210,7 @@ struct ChatsView: View {
     }
     private var chatsSearchFill: Color {
         chatsIsDark
-            ? C.searchBg
+            ? Color(hex: 0x0B0B0D)
             : Color(uiColor: .systemGray5)
     }
     private var chatsSearchBorder: Color {
