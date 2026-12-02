@@ -26,7 +26,9 @@ require(
 )
 require(
     "private var stressMode: Bool { NearbyStressFixture.isActive }" in PAGE
-    and "if stressMode {\n            people = NearbyStressFixture.people" in PAGE
+    and "if stressMode {\n            _ = NearbyStressFixture.all" in PAGE
+    and "virtualCount = NearbyStressFixture.visibleCount(" in PAGE
+    and "people = NearbyStressFixture.people(gender: filter, maxKm: maxKm)" in PAGE
     and "if !stressMode && loc.denied" in PAGE
     and "if stressMode {\n            exposureOff = false\n            await reload(force: true)" in PAGE
     and "guard !stressMode else { return }" in PAGE,
