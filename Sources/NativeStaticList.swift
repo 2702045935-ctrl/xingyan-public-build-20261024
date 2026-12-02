@@ -80,6 +80,9 @@ where Item.ID: Hashable {
     let initiallyPinnedToBottom: Bool
     let signature: (Item) -> String
     let prependDetector: (([Item], [Item]) -> Bool)?
+    let nativeCellRegistration: ((UICollectionView) -> Void)?
+    let nativeCell: ((UICollectionView, IndexPath, Item) -> UICollectionViewCell?)?
+    let nativeSize: ((Item, CGFloat) -> CGSize?)?
     @ViewBuilder let row: (Item) -> Row
 
     init(items: [Item],
@@ -95,6 +98,9 @@ where Item.ID: Hashable {
          initiallyPinnedToBottom: Bool = false,
          signature: @escaping (Item) -> String,
          prependDetector: (([Item], [Item]) -> Bool)? = nil,
+         nativeCellRegistration: ((UICollectionView) -> Void)? = nil,
+         nativeCell: ((UICollectionView, IndexPath, Item) -> UICollectionViewCell?)? = nil,
+         nativeSize: ((Item, CGFloat) -> CGSize?)? = nil,
          @ViewBuilder row: @escaping (Item) -> Row) {
         self.items = items
         self.controller = controller
@@ -109,6 +115,9 @@ where Item.ID: Hashable {
         self.initiallyPinnedToBottom = initiallyPinnedToBottom
         self.signature = signature
         self.prependDetector = prependDetector
+        self.nativeCellRegistration = nativeCellRegistration
+        self.nativeCell = nativeCell
+        self.nativeSize = nativeSize
         self.row = row
     }
 
@@ -123,6 +132,9 @@ where Item.ID: Hashable {
                     initiallyPinnedToBottom: initiallyPinnedToBottom,
                     signature: signature,
                     prependDetector: prependDetector,
+                    nativeCellRegistration: nativeCellRegistration,
+                    nativeCell: nativeCell,
+                    nativeSize: nativeSize,
                     row: row)
     }
 
@@ -155,6 +167,7 @@ where Item.ID: Hashable {
         collection.alpha = initiallyPinnedToBottom ? 0 : 1
         collection.delegate = context.coordinator
         collection.prefetchDataSource = context.coordinator
+        nativeCellRegistration?(collection)
 
         let registration = UICollectionView.CellRegistration<NativeStaticHostCell, Item.ID> {
             [weak coordinator = context.coordinator] cell, _, id in
@@ -171,6 +184,11 @@ where Item.ID: Hashable {
         let dataSource = UICollectionViewDiffableDataSource<Int, Item.ID>(
             collectionView: collection
         ) { collectionView, indexPath, id in
+            if let item = context.coordinator.lookup[id],
+               let nativeCell = context.coordinator.nativeCell,
+               let cell = nativeCell(collectionView, indexPath, item) {
+                return cell
+            }
             collectionView.dequeueConfiguredReusableCell(
                 using: registration,
                 for: indexPath,
@@ -202,6 +220,8 @@ where Item.ID: Hashable {
         context.coordinator.onApproachingEnd = onApproachingEnd
         context.coordinator.onSizeChange = onSizeChange
         context.coordinator.prependDetector = prependDetector
+        context.coordinator.nativeCell = nativeCell
+        context.coordinator.nativeSize = nativeSize
         context.coordinator.attachController()
         if let collection = controller.collectionView {
             collection.contentInset.top = reservedTopInset
@@ -216,6 +236,8 @@ where Item.ID: Hashable {
         var lookup: [Item.ID: Item] = [:]
         var row: (Item) -> Row
         var signature: (Item) -> String
+        var nativeCell: ((UICollectionView, IndexPath, Item) -> UICollectionViewCell?)?
+        var nativeSize: ((Item, CGFloat) -> CGSize?)?
         weak var collection: UICollectionView?
         var dataSource: UICollectionViewDiffableDataSource<Int, Item.ID>?
         let controller: NativeStaticListController?
@@ -259,6 +281,9 @@ where Item.ID: Hashable {
              initiallyPinnedToBottom: Bool,
              signature: @escaping (Item) -> String,
              prependDetector: (([Item], [Item]) -> Bool)?,
+             nativeCellRegistration: ((UICollectionView) -> Void)?,
+             nativeCell: ((UICollectionView, IndexPath, Item) -> UICollectionViewCell?)?,
+             nativeSize: ((Item, CGFloat) -> CGSize?)?,
              row: @escaping (Item) -> Row) {
             self.controller = controller
             self.onScrollViewReady = onScrollViewReady
@@ -271,6 +296,8 @@ where Item.ID: Hashable {
             self.waitsForInitialBottom = initiallyPinnedToBottom
             self.signature = signature
             self.prependDetector = prependDetector
+            self.nativeCell = nativeCell
+            self.nativeSize = nativeSize
             self.row = row
             super.init()
         }
@@ -671,6 +698,10 @@ where Item.ID: Hashable {
             let fallback = indexPath.item < order.count ? order[indexPath.item] : nil
             guard let id = resolved ?? fallback, let item = lookup[id] else { return .zero }
             let width = max(1, collectionView.bounds.width)
+            if let nativeSize, let size = nativeSize(item, width) {
+                heights[id] = size.height
+                return size
+            }
             let height = heights[id] ?? measuredHeight(item, width: width)
             heights[id] = height
             return CGSize(width: width, height: height)

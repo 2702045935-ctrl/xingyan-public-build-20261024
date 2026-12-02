@@ -745,7 +745,7 @@ private final class PaddingLabel: UILabel {
     }
 }
 
-private final class NativeChatAvatarView: UIView {
+final class NativeChatAvatarView: UIView {
     private let tileContainer = UIView()
     private let tileViews = (0..<4).map { _ in UIImageView() }
     private var tilePaths = Array(repeating: "", count: 4)

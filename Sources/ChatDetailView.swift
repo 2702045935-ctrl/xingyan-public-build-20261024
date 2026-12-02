@@ -107,6 +107,278 @@ private enum ChatFeedMetrics {
     static let textVerticalPadding: CGFloat = 8
 }
 
+private struct NativeChatTextPresentation {
+    let messageId: String
+    let senderId: String
+    let text: String
+    let mine: Bool
+    let senderName: String
+    let senderNameUsesLightInk: Bool
+    let avatarPath: String
+    let online: Bool
+    let maxBubbleWidth: CGFloat
+    let bottomGap: CGFloat
+}
+
+private final class NativeChatTextCell: UICollectionViewCell {
+    static let reuseIdentifier = "NativeChatTextCell"
+
+    private let avatarView = NativeChatAvatarView()
+    private let nameLabel = UILabel()
+    private let bubbleView = UIView()
+    private let bubbleLayer = CAShapeLayer()
+    private let textLabel = UILabel()
+    private var presentation: NativeChatTextPresentation?
+    private var onLongPress: ((String) -> Void)?
+    private var onAvatarTap: ((String) -> Void)?
+    private var onAvatarDoubleTap: ((String) -> Void)?
+    private var onCareSpeak: ((String) -> Void)?
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .clear
+        contentView.backgroundColor = .clear
+        clipsToBounds = false
+        contentView.clipsToBounds = false
+
+        bubbleView.backgroundColor = .clear
+        bubbleView.layer.addSublayer(bubbleLayer)
+        contentView.addSubview(bubbleView)
+
+        textLabel.numberOfLines = 0
+        textLabel.lineBreakMode = .byWordWrapping
+        bubbleView.addSubview(textLabel)
+
+        nameLabel.font = pfUIFont(12, .medium)
+        nameLabel.numberOfLines = 1
+        nameLabel.lineBreakMode = .byTruncatingTail
+        contentView.addSubview(nameLabel)
+        contentView.addSubview(avatarView)
+
+        let longPress = UILongPressGestureRecognizer(
+            target: self,
+            action: #selector(handleLongPress(_:))
+        )
+        longPress.minimumPressDuration = 0.42
+        bubbleView.addGestureRecognizer(longPress)
+
+        let avatarTap = UITapGestureRecognizer(
+            target: self,
+            action: #selector(handleAvatarTap(_:))
+        )
+        avatarView.addGestureRecognizer(avatarTap)
+
+        let avatarDoubleTap = UITapGestureRecognizer(
+            target: self,
+            action: #selector(handleAvatarDoubleTap(_:))
+        )
+        avatarDoubleTap.numberOfTapsRequired = 2
+        avatarView.addGestureRecognizer(avatarDoubleTap)
+        avatarTap.require(toFail: avatarDoubleTap)
+
+        let bubbleTap = UITapGestureRecognizer(
+            target: self,
+            action: #selector(handleBubbleTap(_:))
+        )
+        bubbleView.addGestureRecognizer(bubbleTap)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        presentation = nil
+        onLongPress = nil
+        onAvatarTap = nil
+        onAvatarDoubleTap = nil
+        onCareSpeak = nil
+        avatarView.invalidate()
+        textLabel.attributedText = nil
+        nameLabel.text = nil
+    }
+
+    func configure(
+        _ presentation: NativeChatTextPresentation,
+        dark: Bool,
+        onLongPress: @escaping (String) -> Void,
+        onAvatarTap: @escaping (String) -> Void,
+        onAvatarDoubleTap: @escaping (String) -> Void,
+        onCareSpeak: @escaping (String) -> Void
+    ) {
+        self.presentation = presentation
+        self.onLongPress = onLongPress
+        self.onAvatarTap = onAvatarTap
+        self.onAvatarDoubleTap = onAvatarDoubleTap
+        self.onCareSpeak = onCareSpeak
+        overrideUserInterfaceStyle = dark ? .dark : .light
+        contentView.overrideUserInterfaceStyle = dark ? .dark : .light
+        bubbleView.overrideUserInterfaceStyle = dark ? .dark : .light
+
+        nameLabel.text = presentation.senderName
+        nameLabel.isHidden = presentation.senderName.isEmpty
+        nameLabel.textColor = UIColor(
+            presentation.senderNameUsesLightInk
+                ? ChatTheme.groupSenderNameOnDark
+                : ChatTheme.groupSenderNameOnLight
+        )
+
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.lineBreakMode = .byWordWrapping
+        paragraph.lineSpacing = max(2.2, min(3.2, L.msgLineSpacing))
+        textLabel.attributedText = NSAttributedString(
+            string: presentation.text,
+            attributes: [
+                .font: pfUIFont(L.chatFontSize),
+                .foregroundColor: UIColor(
+                    presentation.mine
+                        ? Color.white.opacity(0.98)
+                        : ChatTheme.ink
+                ),
+                .paragraphStyle: paragraph
+            ]
+        )
+        bubbleLayer.fillColor = UIColor(
+            presentation.mine ? ChatTheme.bubbleMine : ChatTheme.bubbleOther
+        ).cgColor
+        avatarView.configure(
+            paths: [presentation.avatarPath],
+            chatId: "",
+            memberIds: [],
+            group: false,
+            online: presentation.online,
+            listening: false,
+            mood: ""
+        )
+        accessibilityLabel = presentation.text
+        setNeedsLayout()
+    }
+
+    static func size(for presentation: NativeChatTextPresentation,
+                     width: CGFloat) -> CGSize {
+        let layout = layout(presentation, width: width)
+        return CGSize(width: width, height: layout.totalHeight)
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard let presentation else { return }
+        let layout = Self.layout(presentation, width: bounds.width)
+        avatarView.frame = layout.avatarFrame
+        nameLabel.frame = layout.nameFrame
+        bubbleView.frame = layout.bubbleFrame
+        textLabel.frame = CGRect(
+            x: ChatFeedMetrics.textHorizontalPadding,
+            y: ChatFeedMetrics.textVerticalPadding,
+            width: max(1, layout.bubbleFrame.width
+                - ChatFeedMetrics.textHorizontalPadding * 2),
+            height: max(1, layout.bubbleFrame.height
+                - ChatFeedMetrics.textVerticalPadding * 2)
+        )
+        bubbleLayer.frame = bubbleView.bounds
+        bubbleLayer.path = BubbleShape(mine: presentation.mine, tail: true)
+            .path(in: bubbleView.bounds)
+            .cgPath
+    }
+
+    private struct Layout {
+        let totalHeight: CGFloat
+        let avatarFrame: CGRect
+        let nameFrame: CGRect
+        let bubbleFrame: CGRect
+    }
+
+    private static func layout(_ presentation: NativeChatTextPresentation,
+                               width: CGFloat) -> Layout {
+        let outer: CGFloat = L.msgPad
+        let avatarSize = ChatFeedMetrics.avatarSize
+        let gap = ChatFeedMetrics.avatarGap
+        let maxBubble = min(
+            presentation.maxBubbleWidth,
+            max(1, width - outer * 2 - avatarSize - gap)
+        )
+        let textWidth = max(1, maxBubble
+            - ChatFeedMetrics.textHorizontalPadding * 2)
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.lineBreakMode = .byWordWrapping
+        paragraph.lineSpacing = max(2.2, min(3.2, L.msgLineSpacing))
+        let textRect = (presentation.text as NSString).boundingRect(
+            with: CGSize(width: textWidth, height: .greatestFiniteMagnitude),
+            options: [.usesLineFragmentOrigin, .usesFontLeading],
+            attributes: [
+                .font: pfUIFont(L.chatFontSize),
+                .paragraphStyle: paragraph
+            ],
+            context: nil
+        )
+        let bubbleWidth = min(
+            maxBubble,
+            max(34, ceil(textRect.width)
+                + ChatFeedMetrics.textHorizontalPadding * 2)
+        )
+        let bubbleHeight = max(
+            34,
+            ceil(textRect.height) + ChatFeedMetrics.textVerticalPadding * 2
+        )
+        let nameHeight: CGFloat = presentation.senderName.isEmpty
+            ? 0
+            : ceil(pfUIFont(12, .medium).lineHeight) + ChatFeedMetrics.metadataGap
+        let contentHeight = nameHeight + bubbleHeight
+        let totalHeight = max(avatarSize, contentHeight) + presentation.bottomGap
+        let avatarX = presentation.mine
+            ? width - outer - avatarSize
+            : outer
+        let bubbleX = presentation.mine
+            ? avatarX - gap - bubbleWidth
+            : avatarX + avatarSize + gap
+        let bubbleY = nameHeight
+        return Layout(
+            totalHeight: ceil(totalHeight),
+            avatarFrame: CGRect(
+                x: avatarX,
+                y: 0,
+                width: avatarSize,
+                height: avatarSize
+            ),
+            nameFrame: CGRect(
+                x: bubbleX + 3,
+                y: 0,
+                width: max(1, min(maxBubble, bubbleWidth + 90)),
+                height: max(0, nameHeight - ChatFeedMetrics.metadataGap)
+            ),
+            bubbleFrame: CGRect(
+                x: bubbleX,
+                y: bubbleY,
+                width: bubbleWidth,
+                height: bubbleHeight
+            )
+        )
+    }
+
+    @objc private func handleLongPress(_ gesture: UILongPressGestureRecognizer) {
+        guard gesture.state == .began, let id = presentation?.messageId else { return }
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        onLongPress?(id)
+    }
+
+    @objc private func handleAvatarTap(_ gesture: UITapGestureRecognizer) {
+        guard let id = presentation?.senderId else { return }
+        onAvatarTap?(id)
+    }
+
+    @objc private func handleAvatarDoubleTap(_ gesture: UITapGestureRecognizer) {
+        guard let id = presentation?.senderId else { return }
+        onAvatarDoubleTap?(id)
+    }
+
+    @objc private func handleBubbleTap(_ gesture: UITapGestureRecognizer) {
+        guard CareMode.on, CareMode.speakText,
+              let text = presentation?.text, !text.isEmpty else { return }
+        onCareSpeak?(text)
+    }
+}
+
 enum AlbumFold {
     private static let key = "chris.albumOpen"
 
@@ -3044,6 +3316,21 @@ struct ChatDetailView: View {
                     guard case .message(let message) = $0.kind else { return false }
                     return !oldMessageIDs.contains(message.id)
                 }
+            },
+            nativeCellRegistration: { collection in
+                collection.register(
+                    NativeChatTextCell.self,
+                    forCellWithReuseIdentifier: NativeChatTextCell.reuseIdentifier
+                )
+            },
+            nativeCell: { [self] collection, indexPath, item in
+                self.nativeChatCell(collection, indexPath: indexPath, item: item)
+            },
+            nativeSize: { [self] item, width in
+                guard let presentation = self.nativeTextPresentation(for: item) else {
+                    return nil
+                }
+                return NativeChatTextCell.size(for: presentation, width: width)
             }
         ) { item in
             nativeGroupRow(item)
@@ -3263,6 +3550,76 @@ struct ChatDetailView: View {
         case .spacer:
             Color.clear.frame(height: 8 + L.msgPad)
         }
+    }
+
+    private func nativeTextPresentation(
+        for item: NativeGroupItem
+    ) -> NativeChatTextPresentation? {
+        guard !selectMode,
+              case .message(let message) = item.kind,
+              message.kindName == "text",
+              !message.isRecalled,
+              message.burn != true,
+              message.quote == nil,
+              !showTime(for: message) else {
+            return nil
+        }
+        let raw = message.body.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !raw.isEmpty,
+              !raw.hasPrefix("{"),
+              !raw.lowercased().hasPrefix("http://"),
+              !raw.lowercased().hasPrefix("https://"),
+              !raw.lowercased().hasPrefix("www.") else {
+            return nil
+        }
+        let mine = mineFor(message)
+        let senderName = (isGroup && !mine)
+            ? senderNameFor(message)
+            : ""
+        return NativeChatTextPresentation(
+            messageId: message.id,
+            senderId: message.senderId ?? "",
+            text: ClassicEmojiSet.expand(raw),
+            mine: mine,
+            senderName: senderName,
+            senderNameUsesLightInk: senderNameUsesLightInk,
+            avatarPath: senderAvatarFor(message),
+            online: senderIsOnline(message),
+            maxBubbleWidth: isGroup ? groupBubbleMaxWidth : L.bubbleMaxW,
+            bottomGap: gapAfter(message)
+        )
+    }
+
+    private func nativeChatCell(
+        _ collectionView: UICollectionView,
+        indexPath: IndexPath,
+        item: NativeGroupItem
+    ) -> UICollectionViewCell? {
+        guard let presentation = nativeTextPresentation(for: item),
+              let cell = collectionView.dequeueReusableCell(
+                withReuseIdentifier: NativeChatTextCell.reuseIdentifier,
+                for: indexPath
+              ) as? NativeChatTextCell else {
+            return nil
+        }
+        cell.configure(
+            presentation,
+            dark: scheme == .dark,
+            onLongPress: { [self] id in
+                guard let message = messages.first(where: { $0.id == id }) else { return }
+                openActions(message)
+            },
+            onAvatarTap: { [self] id in
+                openAvatar(id)
+            },
+            onAvatarDoubleTap: { [self] id in
+                pat(id)
+            },
+            onCareSpeak: { text in
+                Speaker.shared.speak(text)
+            }
+        )
+        return cell
     }
 
     private var securityNotice: some View {

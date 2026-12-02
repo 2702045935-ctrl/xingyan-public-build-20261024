@@ -39,6 +39,17 @@ require(
     "group history must use UICollectionView prefetch as the only page trigger",
 )
 require(
+    "private final class NativeChatTextCell: UICollectionViewCell" in CHAT
+    and "nativeCellRegistration: { collection in" in CHAT
+    and "nativeCell: { [self] collection, indexPath, item in" in CHAT
+    and "nativeSize: { [self] item, width in" in CHAT
+    and "collection.register(" in CHAT
+    and "forCellWithReuseIdentifier: NativeChatTextCell.reuseIdentifier" in CHAT
+    and "let nativeCell: ((UICollectionView, IndexPath, Item) -> UICollectionViewCell?)?" in LIST
+    and "let nativeSize: ((Item, CGFloat) -> CGSize?)?" in LIST,
+    "plain text chat rows must render through a native virtual collection cell",
+)
+require(
     "private let chatHistoryPageSize = 20" in CHAT
     and "private let initialMessageWindow = 120" in CHAT
     and "limit: chatHistoryPageSize" in CHAT
