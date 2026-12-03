@@ -136,15 +136,32 @@ require(
 )
 require(
     "@State private var gameMode = false" in BROWSER
-    and "if gameMode {\n                    gameModeControls" in BROWSER
-    and "if !gameMode {\n                    VStack {\n                        Spacer()\n                        bottomToolbar" in BROWSER
+    and "@State private var chromeVisible = true" in BROWSER
+    and "if gameMode && chromeVisible {\n                    gameModeControls" in BROWSER
+    and "if !gameMode && chromeVisible {\n                    VStack {\n                        Spacer()\n                        bottomToolbar" in BROWSER
     and 'Button(gameMode ? Tr("退出游戏模式") : Tr("进入游戏模式"))' in BROWSER
     and "web.scrollView.isScrollEnabled = !gameMode" in BROWSER
     and "web.isMultipleTouchEnabled = gameMode" in BROWSER
     and "web.scrollView.pinchGestureRecognizer?.isEnabled = !gameMode" in BROWSER
     and "GameRuntimeJavaScript.performance" in BROWSER
     and "config.preferences.isElementFullscreenEnabled = true" in BROWSER,
-    "game mode must hide browser chrome and use full-screen low-latency touch",
+    "game mode must use full-screen low-latency touch and removable chrome",
+)
+require(
+    "BrowserPlaybackJavaScript.bridge" in BROWSER
+    and "forMainFrameOnly: false" in BROWSER
+    and "document.addEventListener('play', reportPlayback, true)" in BROWSER
+    and "document.addEventListener('pause', reportLater, true)" in BROWSER
+    and "document.querySelectorAll('video,audio')" in BROWSER
+    and "BrowserBridgeMessage.interaction" in BROWSER
+    and "node.closest('canvas')" in BROWSER
+    and "WKScriptMessageHandler" in BROWSER
+    and "removeScriptMessageHandler" in BROWSER
+    and "mediaPlaybackActive = active" in BROWSER
+    and "scheduleChromeHide(after: 1.2)" in BROWSER
+    and "Task.sleep(" in BROWSER
+    and "chromeVisible = false" in BROWSER,
+    "video playback and canvas game activity must fade browser chrome without polling",
 )
 require(
     BROWSER.count('TextField(Tr("搜索或输入网站"), text: $address)') == 1

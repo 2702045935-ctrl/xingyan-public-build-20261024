@@ -444,6 +444,10 @@ struct InAppBrowserView: View {
     @State private var loadError = ""
     @State private var browserNotice = ""
     @State private var browserNoticeTask: Task<Void, Never>?
+    @State private var chromeVisible = true
+    @State private var mediaPlaybackActive = false
+    @State private var canvasActivityActive = false
+    @State private var chromeHideTask: Task<Void, Never>?
     @FocusState private var editingAddress: Bool
     @State private var addressEditing = false
 
@@ -499,7 +503,9 @@ struct InAppBrowserView: View {
                     },
                     onWebProcessTerminated: {
                         showBrowserNotice(Tr("网页进程已恢复"))
-                    }
+                    },
+                    onPlaybackActive: handlePlaybackState,
+                    onPageInteraction: handlePageInteraction
                 )
                 .id("\(activeTabID.uuidString)-\(gameMode)")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -525,12 +531,14 @@ struct InAppBrowserView: View {
                     .padding(.bottom, geo.safeAreaInsets.bottom + 76)
                 }
 
-                if gameMode {
+                if gameMode && chromeVisible {
                     gameModeControls(top: geo.safeAreaInsets.top)
                         .padding(.horizontal, 10)
-                } else {
+                        .transition(.opacity.combined(with: .scale(scale: 0.97)))
+                } else if !gameMode && chromeVisible {
                     floatingControls(top: geo.safeAreaInsets.top)
                         .padding(.trailing, 10)
+                        .transition(.opacity.combined(with: .scale(scale: 0.97)))
                 }
 
                 if showFind && !gameMode {
@@ -538,11 +546,12 @@ struct InAppBrowserView: View {
                         .padding(.horizontal, 12)
                 }
 
-                if !gameMode {
+                if !gameMode && chromeVisible {
                     VStack {
                         Spacer()
                         bottomToolbar(bottom: geo.safeAreaInsets.bottom)
                     }
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
                 }
 
                 if !loadError.isEmpty {
@@ -675,14 +684,26 @@ struct InAppBrowserView: View {
             }
         }
         .onChange(of: currentURL) { url in
+            mediaPlaybackActive = false
+            canvasActivityActive = false
+            showBrowserChrome()
             updateActiveTab { tab in
                 tab.url = url
                 if let host = url?.host { tab.title = host }
             }
         }
+        .onChange(of: gameMode) { active in
+            if active {
+                scheduleChromeHide(after: 1.6)
+            } else {
+                showBrowserChrome()
+            }
+        }
         .onDisappear {
             browserNoticeTask?.cancel()
             browserNoticeTask = nil
+            chromeHideTask?.cancel()
+            chromeHideTask = nil
         }
     }
 
@@ -690,9 +711,75 @@ struct InAppBrowserView: View {
         currentURL == nil && !loading && loadError.isEmpty
     }
 
+    private func handlePlaybackState(_ active: Bool) {
+        mediaPlaybackActive = active
+        if active {
+            scheduleChromeHide(after: 1.2)
+        } else {
+            canvasActivityActive = false
+            showBrowserChrome()
+        }
+    }
+
+    private func handlePageInteraction(canvas: Bool) {
+        if canvas {
+            canvasActivityActive = true
+        }
+        if !chromeVisible {
+            showBrowserChrome()
+            if gameMode || mediaPlaybackActive || canvasActivityActive {
+                scheduleChromeHide(after: 2.4)
+            }
+        } else if canvas {
+            scheduleChromeHide(after: 2.4)
+        }
+    }
+
+    private func showBrowserChrome() {
+        chromeHideTask?.cancel()
+        chromeHideTask = nil
+        withAnimation(.easeOut(duration: 0.24)) {
+            chromeVisible = true
+        }
+    }
+
+    private func scheduleChromeHide(after delay: TimeInterval = 2.4) {
+        chromeHideTask?.cancel()
+        guard gameMode || mediaPlaybackActive || canvasActivityActive else {
+            return
+        }
+        chromeHideTask = Task { @MainActor in
+            try? await Task.sleep(
+                nanoseconds: UInt64(max(0.1, delay) * 1_000_000_000)
+            )
+            guard !Task.isCancelled else { return }
+            guard gameMode || mediaPlaybackActive || canvasActivityActive else {
+                return
+            }
+            guard !showFind,
+                  !showMenu,
+                  !showShare,
+                  !showTabs,
+                  !showHistory,
+                  !showBookmarks,
+                  !showDownloads,
+                  !showReader,
+                  !editingAddress,
+                  !addressEditing else {
+                return
+            }
+            withAnimation(.easeInOut(duration: 0.34)) {
+                chromeVisible = false
+            }
+        }
+    }
+
     private func floatingControls(top: CGFloat) -> some View {
         GameWindowCapsule(
-            onMenu: { showMenu = true },
+            onMenu: {
+                showBrowserChrome()
+                showMenu = true
+            },
             onClose: { dismiss() }
         )
         .padding(.top, max(6, top + 6))
@@ -709,6 +796,7 @@ struct InAppBrowserView: View {
                         .font(pf(12.5, .semibold))
                         .foregroundStyle(BrowserVisual.ink)
                     Button {
+                        showBrowserChrome()
                         gameMode = false
                     } label: {
                         Image(systemName: "xmark")
@@ -729,6 +817,7 @@ struct InAppBrowserView: View {
             Spacer(minLength: 8)
 
             Button {
+                showBrowserChrome()
                 showMenu = true
             } label: {
                 Image(systemName: "ellipsis")
@@ -1216,6 +1305,50 @@ final class BrowserCommands {
     }
 }
 
+private enum BrowserBridgeMessage {
+    static let playback = "xingyanBrowserPlayback"
+    static let interaction = "xingyanBrowserInteraction"
+}
+
+private enum BrowserPlaybackJavaScript {
+    static let bridge = """
+    (() => {
+      if (window.__xingyanBrowserBridgeV1) return;
+      window.__xingyanBrowserBridgeV1 = true;
+      const handlers = window.webkit && window.webkit.messageHandlers;
+      if (!handlers) return;
+      const post = (name, body) => {
+        try {
+          const handler = handlers[name];
+          if (handler) handler.postMessage(body || {});
+        } catch (_) {}
+      };
+      const playing = () => Array.from(
+        document.querySelectorAll('video,audio')
+      ).some(media => !media.paused && !media.ended && media.readyState >= 2);
+      const reportPlayback = () => {
+        post('\(BrowserBridgeMessage.playback)', { active: playing() });
+      };
+      const reportLater = () => setTimeout(reportPlayback, 80);
+      document.addEventListener('play', reportPlayback, true);
+      document.addEventListener('playing', reportPlayback, true);
+      document.addEventListener('pause', reportLater, true);
+      document.addEventListener('ended', reportLater, true);
+      document.addEventListener('emptied', reportLater, true);
+      document.addEventListener('webkitbeginfullscreen', reportPlayback, true);
+      document.addEventListener('webkitendfullscreen', reportLater, true);
+      document.addEventListener('visibilitychange', reportLater, true);
+      document.addEventListener('pointerdown', event => {
+        const node = event.target instanceof Element ? event.target : null;
+        post('\(BrowserBridgeMessage.interaction)', {
+          canvas: !!(node && node.closest('canvas'))
+        });
+      }, { capture: true, passive: true });
+      setTimeout(reportPlayback, 0);
+    })();
+    """
+}
+
 private struct BrowserWebView: UIViewRepresentable {
     let initialURL: URL?
     let reloadTick: Int
@@ -1234,6 +1367,8 @@ private struct BrowserWebView: UIViewRepresentable {
     let onVisit: (URL, String) -> Void
     let onNewWindow: (URL) -> Void
     let onWebProcessTerminated: () -> Void
+    let onPlaybackActive: (Bool) -> Void
+    let onPageInteraction: (Bool) -> Void
 
     func makeCoordinator() -> Coordinator {
         Coordinator(self)
@@ -1250,6 +1385,21 @@ private struct BrowserWebView: UIViewRepresentable {
         config.preferences.javaScriptCanOpenWindowsAutomatically = true
         config.suppressesIncrementalRendering = false
         config.websiteDataStore = privateMode ? .nonPersistent() : .default()
+        config.userContentController.add(
+            context.coordinator,
+            name: BrowserBridgeMessage.playback
+        )
+        config.userContentController.add(
+            context.coordinator,
+            name: BrowserBridgeMessage.interaction
+        )
+        config.userContentController.addUserScript(
+            WKUserScript(
+                source: BrowserPlaybackJavaScript.bridge,
+                injectionTime: .atDocumentStart,
+                forMainFrameOnly: false
+            )
+        )
         if gameMode {
             config.userContentController.addUserScript(
                 WKUserScript(
@@ -1320,12 +1470,19 @@ private struct BrowserWebView: UIViewRepresentable {
 
     static func dismantleUIView(_ uiView: WKWebView,
                                 coordinator: Coordinator) {
+        uiView.configuration.userContentController.removeScriptMessageHandler(
+            forName: BrowserBridgeMessage.playback
+        )
+        uiView.configuration.userContentController.removeScriptMessageHandler(
+            forName: BrowserBridgeMessage.interaction
+        )
         if BrowserCommands.shared.web === uiView {
             BrowserCommands.shared.web = nil
         }
     }
 
-    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
+    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate,
+                             WKScriptMessageHandler {
         var parent: BrowserWebView
         weak var web: WKWebView?
         var lastTick = 0
@@ -1334,6 +1491,26 @@ private struct BrowserWebView: UIViewRepresentable {
 
         init(_ parent: BrowserWebView) {
             self.parent = parent
+        }
+
+        func userContentController(
+            _ userContentController: WKUserContentController,
+            didReceive message: WKScriptMessage
+        ) {
+            guard let body = message.body as? [String: Any] else { return }
+            if message.name == BrowserBridgeMessage.playback {
+                let active = (body["active"] as? Bool)
+                    ?? ((body["active"] as? NSNumber)?.boolValue ?? false)
+                DispatchQueue.main.async { [weak self] in
+                    self?.parent.onPlaybackActive(active)
+                }
+            } else if message.name == BrowserBridgeMessage.interaction {
+                let canvas = (body["canvas"] as? Bool)
+                    ?? ((body["canvas"] as? NSNumber)?.boolValue ?? false)
+                DispatchQueue.main.async { [weak self] in
+                    self?.parent.onPageInteraction(canvas)
+                }
+            }
         }
 
         func observe(_ web: WKWebView) {
