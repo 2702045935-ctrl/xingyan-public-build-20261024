@@ -117,6 +117,10 @@ class LocalConnectionDirectory {
     return rows;
   }
 
+  gatewayIds() {
+    return Array.from(this.byGateway.keys());
+  }
+
   sweepExpired() {
     const now = this.now();
     let removed = 0;

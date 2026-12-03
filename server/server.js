@@ -72,8 +72,8 @@ const { RelationshipStateStore } = require('./lib/relationship-state');
 const { CallSessionDirectory } = require('./lib/call-session-directory');
 const { RuntimePressureGate } = require('./lib/runtime-pressure');
 const {
-  LocalConnectionDirectory
-} = require('./lib/connection-directory');
+  ShardedConnectionDirectory
+} = require('./lib/sharded-connection-directory');
 const {
   GroupMembershipDatabase
 } = require('./lib/group-membership-database');
@@ -1874,7 +1874,8 @@ const CONNECTION_GATEWAY_ID = String(
     || `gw-${process.env.SHARD_ID || 0}-${process.env.PORT || 5180}`
 ).slice(0, 120);
 const connectionDirectory = CONNECTION_DIRECTORY_SHADOW
-  ? new LocalConnectionDirectory({
+  ? new ShardedConnectionDirectory({
+      shardCount: Number(process.env.CONNECTION_DIRECTORY_SHARDS) || 128,
       ttlMs: Number(process.env.CONNECTION_DIRECTORY_TTL_MS) || 45_000,
       maxConnections: Number(process.env.CONNECTION_DIRECTORY_MAX)
         || 1_000_000
