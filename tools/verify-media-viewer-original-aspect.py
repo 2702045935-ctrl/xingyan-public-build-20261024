@@ -20,8 +20,10 @@ viewer = CORE[
 require(
     "Image(uiImage: originalImage)" in viewer
     and ".scaledToFit()" in viewer
+    and ".interpolation(.high)" in viewer
+    and ".antialiased(true)" in viewer
     and ".scaledToFill()" not in viewer,
-    "the full-screen image viewer must preserve the source aspect ratio",
+    "the full-screen image viewer must preserve source ratio and high-quality scaling",
 )
 require(
     "RemoteImage(path: path, mode: .fit, maxSide: 4096)" in viewer,
@@ -38,6 +40,27 @@ require(
     ".resizeAspectFit" in PIP
     and ".resizeAspectFill" not in PIP,
     "the full-screen video layer must preserve the encoded video aspect ratio",
+)
+require(
+    "private struct NativePhotoPager: UIViewControllerRepresentable" in CORE
+    and "transitionStyle: .scroll" in CORE
+    and "navigationOrientation: .horizontal" in CORE
+    and "$0.isPagingEnabled = true" in CORE
+    and "$0.bounces = true" in CORE,
+    "left and right photo paging must use native UIPageViewController physics",
+)
+require(
+    "preferredPeakBitRate = 0" in (
+        ROOT / "Sources" / "StreamPlayback.swift"
+    ).read_text(encoding="utf-8")
+    and "preferredMaximumResolution = CGSize(" in (
+        ROOT / "Sources" / "StreamPlayback.swift"
+    ).read_text(encoding="utf-8")
+    and "preferredForwardBufferDuration = 3" in (
+        ROOT / "Sources" / "StreamPlayback.swift"
+    ).read_text(encoding="utf-8")
+    and "playerLayer.contentsScale = UIScreen.main.scale" in PIP,
+    "video playback must request the highest source quality and native screen scale",
 )
 require(
     "PiPHostView(player: p, box: pip)\n                    .ignoresSafeArea()" in

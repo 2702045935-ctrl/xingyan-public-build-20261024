@@ -247,7 +247,12 @@ enum StreamPlay {
         p.actionAtItemEnd = .none
 
         p.automaticallyWaitsToMinimizeStalling = false
-        p.currentItem?.preferredForwardBufferDuration = 1.5
+        p.currentItem?.preferredPeakBitRate = 0
+        p.currentItem?.preferredMaximumResolution = CGSize(
+            width: 3840,
+            height: 2160
+        )
+        p.currentItem?.preferredForwardBufferDuration = 3
         return p
     }
 

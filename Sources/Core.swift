@@ -3061,6 +3061,8 @@ struct ZoomableRemoteImage: View {
                     Image(uiImage: originalImage)
                         .resizable()
                         .scaledToFit()
+                        .interpolation(.high)
+                        .antialiased(true)
                         .frame(width: geo.size.width, height: geo.size.height)
                 } else {
                     RemoteImage(path: path, mode: .fit, maxSide: 4096)
@@ -3096,6 +3098,145 @@ struct ZoomableRemoteImage: View {
             }.value
             guard !Task.isCancelled, let decoded else { return }
             originalImage = decoded
+        }
+    }
+}
+
+private struct NativePhotoPager: UIViewControllerRepresentable {
+    let paths: [String]
+    let startIndex: Int
+    @Binding var index: Int
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(parent: self)
+    }
+
+    func makeUIViewController(context: Context) -> UIPageViewController {
+        let controller = UIPageViewController(
+            transitionStyle: .scroll,
+            navigationOrientation: .horizontal,
+            options: nil
+        )
+        controller.view.backgroundColor = .black
+        controller.dataSource = context.coordinator
+        controller.delegate = context.coordinator
+        context.coordinator.reloadPages(paths)
+        let initial = min(max(0, startIndex), max(0, paths.count - 1))
+        context.coordinator.currentIndex = initial
+        if let first = context.coordinator.page(at: initial) {
+            controller.setViewControllers(
+                [first],
+                direction: .forward,
+                animated: false
+            )
+        }
+        DispatchQueue.main.async {
+            controller.view.subviews
+                .compactMap { $0 as? UIScrollView }
+                .forEach {
+                    $0.isPagingEnabled = true
+                    $0.bounces = true
+                    $0.alwaysBounceHorizontal = paths.count > 1
+                    $0.alwaysBounceVertical = false
+                    $0.showsHorizontalScrollIndicator = false
+                    $0.showsVerticalScrollIndicator = false
+                    $0.contentInsetAdjustmentBehavior = .never
+                }
+        }
+        return controller
+    }
+
+    func updateUIViewController(
+        _ controller: UIPageViewController,
+        context: Context
+    ) {
+        context.coordinator.parent = self
+        context.coordinator.reloadPages(paths)
+        let target = min(max(0, index), max(0, paths.count - 1))
+        guard target != context.coordinator.currentIndex,
+              let page = context.coordinator.page(at: target) else {
+            return
+        }
+        let direction: UIPageViewController.NavigationDirection =
+            target >= context.coordinator.currentIndex ? .forward : .reverse
+        context.coordinator.currentIndex = target
+        controller.setViewControllers(
+            [page],
+            direction: direction,
+            animated: true
+        )
+    }
+
+    final class Coordinator: NSObject, UIPageViewControllerDataSource,
+                             UIPageViewControllerDelegate {
+        var parent: NativePhotoPager
+        var currentIndex = 0
+        private var paths: [String] = []
+        private var pages: [Int: UIHostingController<AnyView>] = [:]
+        private var pageIndexes: [ObjectIdentifier: Int] = [:]
+
+        init(parent: NativePhotoPager) {
+            self.parent = parent
+        }
+
+        func reloadPages(_ next: [String]) {
+            guard next != paths else { return }
+            paths = next
+            pages.removeAll(keepingCapacity: true)
+            pageIndexes.removeAll(keepingCapacity: true)
+        }
+
+        func page(at index: Int) -> UIHostingController<AnyView>? {
+            guard paths.indices.contains(index) else { return nil }
+            if let page = pages[index] { return page }
+            let host = UIHostingController(
+                rootView: AnyView(
+                    ZStack {
+                        Color.black.ignoresSafeArea()
+                        ZoomableRemoteImage(path: paths[index])
+                    }
+                    .ignoresSafeArea()
+                )
+            )
+            host.view.backgroundColor = .black
+            pages[index] = host
+            pageIndexes[ObjectIdentifier(host)] = index
+            return host
+        }
+
+        private func pageIndex(_ controller: UIViewController) -> Int? {
+            pageIndexes[ObjectIdentifier(controller)]
+        }
+
+        func pageViewController(
+            _ pageViewController: UIPageViewController,
+            viewControllerBefore viewController: UIViewController
+        ) -> UIViewController? {
+            guard let index = pageIndex(viewController) else { return nil }
+            return page(at: index - 1)
+        }
+
+        func pageViewController(
+            _ pageViewController: UIPageViewController,
+            viewControllerAfter viewController: UIViewController
+        ) -> UIViewController? {
+            guard let index = pageIndex(viewController) else { return nil }
+            return page(at: index + 1)
+        }
+
+        func pageViewController(
+            _ pageViewController: UIPageViewController,
+            didFinishAnimating finished: Bool,
+            previousViewControllers: [UIViewController],
+            transitionCompleted completed: Bool
+        ) {
+            guard completed,
+                  let page = pageViewController.viewControllers?
+                    .compactMap({ pageIndex($0) }).first else {
+                return
+            }
+            currentIndex = page
+            parent.index = page
         }
     }
 }
@@ -3139,18 +3280,11 @@ struct PhotoPager: View {
 
             Color.black.ignoresSafeArea()
 
-            TabView(selection: $index) {
-                ForEach(paths.indices, id: \.self) { i in
-                    ZStack {
-                        Color.black
-                        if i == index {
-                            ZoomableRemoteImage(path: paths[i])
-                        }
-                    }
-                    .tag(i)
-                }
-            }
-            .tabViewStyle(.page(indexDisplayMode: .never))
+            NativePhotoPager(
+                paths: paths,
+                startIndex: startIndex,
+                index: $index
+            )
             .ignoresSafeArea()
             .onTapGesture {
                 if showActions {

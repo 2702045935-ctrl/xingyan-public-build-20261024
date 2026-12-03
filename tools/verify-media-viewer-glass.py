@@ -55,21 +55,23 @@ require(
 require(
     "@State private var chromeVisible = false" in CORE
     and "chromeVisible = false\n            onChromeVisibilityChange?(false)" in CORE
-    and ".tabViewStyle(.page(indexDisplayMode: .never))\n            .ignoresSafeArea()" in CORE
+    and "NativePhotoPager(\n                paths: paths," in CORE
+    and "UIPageViewController(\n            transitionStyle: .scroll" in CORE
+    and "$0.isPagingEnabled = true" in CORE
+    and "$0.bounces = true" in CORE
     and "if let originalImage {\n                    Image(uiImage: originalImage)" in CORE
     and ".scaledToFit()" in CORE
     and "RemoteImage(path: path, mode: .fit, maxSide: 4096)" in CORE
     and ".task(id: path)" in CORE
     and "LocalStore.read(path)" in CORE
     and "UIImage(data: data)" in CORE
-    and "if i == index {\n                            ZoomableRemoteImage(path: paths[i])" in CORE
-    and "ZoomableRemoteImage(path: paths[i], onDoubleTap:" not in CORE
+    and "ZoomableRemoteImage(path: paths[index])" in CORE
     and "private func toggleChrome()" in CORE
     and ".statusBarHidden(true)" in CORE
     and ".persistentSystemOverlays(.hidden)" in CORE
     and "guard let img = data.flatMap(UIImage.init(data:))" in CORE
     and "ImageStore.shared.getBestAvailable(path)" in CORE,
-    "the full-screen image viewer must preserve the original aspect ratio",
+    "the full-screen image viewer must preserve aspect ratio with native paging",
 )
 require(
     ".statusBarHidden(true)" in VIDEO

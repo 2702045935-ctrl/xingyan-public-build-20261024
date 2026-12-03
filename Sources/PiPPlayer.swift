@@ -86,6 +86,7 @@ struct PiPHostView: UIViewRepresentable {
         v.backgroundColor = .black
         v.playerLayer.player = player
         v.playerLayer.videoGravity = .resizeAspectFit
+        v.playerLayer.contentsScale = UIScreen.main.scale
         box.attach(v.playerLayer)
         return v
     }
