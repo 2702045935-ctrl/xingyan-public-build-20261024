@@ -43,8 +43,8 @@
     },
     {
       "path": "Sources/StreamPlayback.swift",
-      "size": 12403,
-      "sha256": "b4e5cd8a1365255afccd4994b3e6d1dac456a9f484ed6089e49624e63220efb7"
+      "size": 12569,
+      "sha256": "30930c54c51f0fb4d24c8ca324c1a90e402a26a7087666f4b69a06259017c257"
     },
     {
       "path": "Sources/Keychain.swift",
@@ -78,8 +78,8 @@
     },
     {
       "path": "Sources/InAppBrowser.swift",
-      "size": 83329,
-      "sha256": "db651f813b8f4a2fae0fbe0ad858e221b27bd7a4ccc49e37c3a60ff3389220c5"
+      "size": 90099,
+      "sha256": "503b068905a27594c18be738f5d68c643a7770fd21271e95913102b78db82177"
     },
     {
       "path": "Sources/MallWebPage.swift",
