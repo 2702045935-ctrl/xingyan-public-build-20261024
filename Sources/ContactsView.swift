@@ -203,6 +203,8 @@ struct ContactsView: View {
     @State private var starIds: [String] = []
     @State private var directory = ContactDirectorySnapshot()
     @State private var directoryBuildTask: Task<Void, Never>?
+    @State private var stressContactController =
+        NativeStressContactListController()
 
     init(initialContacts: [User]) {
         _ = initialContacts
@@ -308,17 +310,48 @@ private var funcs: [(String, String, Color, String)] {
         directory.sections
     }
 
-    /// The stress directory uses fixed-height virtual sections. Resolve an
-    /// alphabet index directly against the native scroll view instead of
-    /// asking SwiftUI to walk millions of row identities on every drag.
-    private var stressIndexContentTop: CGFloat {
+    private var stressContactUtilityHeight: CGFloat {
         let utilityRows = CGFloat(ctFuncs.count)
         let utilityDividers = CGFloat(max(0, ctFuncs.count - 1)) * 0.5
-        return contactsHeaderHeight
-            + 6 + searchHeight + 10
+        return 6 + searchHeight + 10
             + utilityRows * utilityRowHeight
             + utilityDividers
             + 4 + 8
+    }
+
+    private var stressContactDirectory: some View {
+        NativeStressContactList(
+            sections: sections,
+            controller: stressContactController,
+            topInset: contactsHeaderHeight,
+            bottomInset: L.tabH + L.safeBottom + 12,
+            rowHeight: contactRowHeight,
+            headerHeight: sectionHeaderHeight,
+            utilityHeight: stressContactUtilityHeight,
+            onScroll: { y in
+                let next: CGFloat = y > 8 ? 1 : 0
+                if navScrolled != next { navScrolled = next }
+            },
+            onOpen: { user in
+                path.append(user)
+            },
+            utility: {
+                AnyView(
+                    VStack(spacing: 0) {
+                        contactsSearchBar
+                            .padding(.horizontal, 16)
+                            .padding(.top, 6)
+                            .padding(.bottom, 10)
+                        funcStrip
+                        Color.clear.frame(height: 8)
+                    }
+                )
+            },
+            row: { user in
+                AnyView(contactRow(user))
+            }
+        )
+        .background(contactsCanvas)
     }
 
     private func jumpToContactSection(_ letter: String,
@@ -327,29 +360,8 @@ private var funcs: [(String, String, Color, String)] {
             $0.letter == letter
         }) else { return }
 
-        if ContactStressFixture.isActive,
-           let scroll = NativeTopScrollRegistry.shared.contacts {
-            var contentY = stressIndexContentTop
-            if targetIndex > 0 {
-                for section in sections[..<targetIndex] {
-                    contentY += sectionHeaderHeight
-                        + CGFloat(section.count) * contactRowHeight
-                }
-            }
-
-            scroll.layoutIfNeeded()
-            let topInset = scroll.adjustedContentInset.top
-            let bottomInset = scroll.adjustedContentInset.bottom
-            let minimumY = -topInset
-            let maximumY = max(
-                minimumY,
-                scroll.contentSize.height + bottomInset - scroll.bounds.height
-            )
-            let targetY = min(maximumY, max(minimumY, contentY - topInset))
-            scroll.setContentOffset(
-                CGPoint(x: scroll.contentOffset.x, y: targetY),
-                animated: false
-            )
+        if ContactStressFixture.isActive {
+            stressContactController.scroll(to: targetIndex)
             return
         }
 
@@ -475,7 +487,10 @@ private var funcs: [(String, String, Color, String)] {
 
                 ScrollViewReader { proxy in
                     ZStack(alignment: .trailing) {
-                        ScrollView {
+                        if ContactStressFixture.isActive {
+                            stressContactDirectory
+                        } else {
+                            ScrollView {
 
                             LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
                                 Color.clear
@@ -557,17 +572,18 @@ private var funcs: [(String, String, Color, String)] {
                                 Color.clear
                                     .frame(height: L.tabH + L.safeBottom + 12)
                             }
-                        }
-                        .background(contactsCanvas)
-                        .background {
-                            NativeTopScrollObserver { y in
-                                let next: CGFloat = y > 8 ? 1 : 0
-                                if navScrolled != next { navScrolled = next }
-                            } onScrollViewReady: { scroll in
-                                NativeTopScrollRegistry.shared.contacts = scroll
                             }
+                            .background(contactsCanvas)
+                            .background {
+                                NativeTopScrollObserver { y in
+                                    let next: CGFloat = y > 8 ? 1 : 0
+                                    if navScrolled != next { navScrolled = next }
+                                } onScrollViewReady: { scroll in
+                                    NativeTopScrollRegistry.shared.contacts = scroll
+                                }
+                            }
+                            .refreshable { await app.loadContacts() }
                         }
-                        .refreshable { await app.loadContacts() }
 
                         if keyword.isEmpty && !sections.isEmpty {
                             ContactIndexBar(

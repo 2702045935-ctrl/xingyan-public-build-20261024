@@ -9,6 +9,9 @@ SEARCH_VIEW = VIEW[
     VIEW.index("private var funcStrip")
 ]
 INDEX = (ROOT / "Sources" / "ContactIndex.swift").read_text(encoding="utf-8")
+NATIVE = (ROOT / "Sources" / "NativeStressContactList.swift").read_text(
+    encoding="utf-8"
+)
 MENU = (ROOT / "Sources" / "MainTab.swift").read_text(encoding="utf-8")
 PHONE = (ROOT / "Sources" / "PhoneContactsView.swift").read_text(encoding="utf-8")
 PROFILE = (ROOT / "Sources" / "Profile.swift").read_text(encoding="utf-8")
@@ -166,12 +169,13 @@ require(
 require(
     "withSystemAnimation(.easeOut(duration: 0.12))" not in VIEW
     and "jumpToContactSection(L, proxy: proxy)" in VIEW
-    and "NativeTopScrollRegistry.shared.contacts" in VIEW
-    and "scroll.setContentOffset(" in VIEW
-    and "animated: false" in VIEW
+    and "stressContactController.scroll(to: targetIndex)" in VIEW
+    and "NativeStressContactList(" in VIEW
+    and "collection.setContentOffset(" in NATIVE
+    and "animated: animated" in NATIVE
     and "Int(section.count) * contactRowHeight" not in VIEW
-    and "CGFloat(section.count) * contactRowHeight" in VIEW,
-    "virtual alphabet index jumps must use one native content-offset calculation",
+    and "CGFloat(section.count) * contactRowHeight" not in VIEW,
+    "virtual alphabet index jumps must use the native collection's fixed section metrics",
 )
 require(
     "case .accessibility1: return 1.10" in VIEW

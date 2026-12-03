@@ -5,6 +5,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 VIEW = (ROOT / "Sources" / "ContactsView.swift").read_text(encoding="utf-8")
 INDEX = (ROOT / "Sources" / "ContactIndex.swift").read_text(encoding="utf-8")
+NATIVE = (ROOT / "Sources" / "NativeStressContactList.swift").read_text(
+    encoding="utf-8"
+)
 
 
 def require(condition: bool, message: str) -> None:
@@ -18,17 +21,25 @@ JUMP = VIEW[JUMP_START:JUMP_END]
 
 
 require(
-    "NativeTopScrollRegistry.shared.contacts" in JUMP
-    and "scroll.setContentOffset(" in JUMP
-    and "animated: false" in JUMP
-    and "CGFloat(section.count) * contactRowHeight" in JUMP,
-    "virtual sections must resolve a native content offset from fixed heights",
+    "stressContactController.scroll(to: targetIndex)" in JUMP
+    and "NativeStressContactList(" in VIEW
+    and "if ContactStressFixture.isActive {\n                            stressContactDirectory\n                        } else {\n                            ScrollView {" in VIEW,
+    "stress contacts must bypass the large SwiftUI list entirely",
 )
 require(
-    "for section in sections[..<targetIndex]" in JUMP
+    "CGFloat(sectionCounts[index]) * rowHeight" in NATIVE
+    and "collection.setContentOffset(" in NATIVE
     and "for i in 0..<section.count" not in JUMP
     and "ContactStressFixture.contact(at:" not in JUMP,
-    "an index jump must not enumerate or instantiate contact rows",
+    "native index jumps must use fixed section metrics without materialising rows",
+)
+require(
+    "final class NativeStressContactListController" in NATIVE
+    and "numberOfItemsInSection" in NATIVE
+    and "cellForItemAt" in NATIVE
+    and "UIHostingConfiguration" in NATIVE
+    and "UICollectionViewFlowLayout" in NATIVE,
+    "the stress directory must use a virtual native collection view",
 )
 require(
     "@State private var idxLetter" not in VIEW
