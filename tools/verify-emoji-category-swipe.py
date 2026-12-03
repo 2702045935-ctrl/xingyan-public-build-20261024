@@ -23,12 +23,15 @@ require("StickerThumb(url: pack.icon, fillsFrame: true)" in PANELS
         and "contentMode: fillsFrame ? .scaleAspectFill : .scaleAspectFit" in PANELS,
         "category thumbnails and GIFs must fill one identical square slot")
 require("final class VisibilityAwareAnimatedImageView: UIImageView" in PANELS
-        and "UIScrollView.didScrollNotification" in PANELS
+        and "scroll.observe(\\.contentOffset" in PANELS
+        and "scroll.observe(\\.isDragging" in PANELS
+        and "scroll.observe(\\.isDecelerating" in PANELS
+        and "observedScrollView?.isDragging == true" in PANELS
         and "stopAnimating()" in PANELS
         and "startAnimating()" in PANELS,
-        "GIFs must pause as soon as they leave the visible category viewport")
+        "GIFs must pause offscreen and throughout dragging or deceleration")
 require("private final class StickerAnimationBudget" in PANELS
-        and "private let limit = 6" in PANELS
+        and "private let limit = 4" in PANELS
         and "guard active.count < limit else { return false }" in PANELS,
         "the visible GIF panel must cap concurrent animated decoders")
 require("max(52, (L.width - 48) / 5)" in PANELS

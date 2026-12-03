@@ -248,6 +248,7 @@ final class StickerDiskCache {
 final class VisibilityAwareAnimatedImageView: UIImageView {
     private weak var observedScrollView: UIScrollView?
     private var scrollObservation: NSKeyValueObservation?
+    private var scrollStateObservations: [NSKeyValueObservation] = []
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
@@ -263,6 +264,12 @@ final class VisibilityAwareAnimatedImageView: UIImageView {
     }
 
     func refreshPlayback() {
+        if observedScrollView?.isDragging == true
+            || observedScrollView?.isDecelerating == true {
+            StickerAnimationBudget.shared.release(self)
+            stopAnimating()
+            return
+        }
         guard let window, !bounds.isEmpty,
               let frames = animationImages, frames.count > 1 else {
             StickerAnimationBudget.shared.release(self)
@@ -297,6 +304,14 @@ final class VisibilityAwareAnimatedImageView: UIImageView {
                                                    options: [.new]) { [weak self] _, _ in
                     self?.refreshPlayback()
                 }
+                scrollStateObservations = [
+                    scroll.observe(\.isDragging, options: [.new]) { [weak self] _, _ in
+                        self?.refreshPlayback()
+                    },
+                    scroll.observe(\.isDecelerating, options: [.new]) { [weak self] _, _ in
+                        self?.refreshPlayback()
+                    }
+                ]
                 refreshPlayback()
                 return
             }
@@ -309,6 +324,8 @@ final class VisibilityAwareAnimatedImageView: UIImageView {
     private func detachScrollObserver() {
         scrollObservation?.invalidate()
         scrollObservation = nil
+        scrollStateObservations.forEach { $0.invalidate() }
+        scrollStateObservations.removeAll()
         observedScrollView = nil
     }
 
@@ -320,7 +337,7 @@ final class VisibilityAwareAnimatedImageView: UIImageView {
 @MainActor
 private final class StickerAnimationBudget {
     static let shared = StickerAnimationBudget()
-    private let limit = 6
+    private let limit = 4
     private var active: Set<ObjectIdentifier> = []
 
     func contains(_ owner: AnyObject) -> Bool {
