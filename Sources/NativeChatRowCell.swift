@@ -15,6 +15,8 @@ enum NativeChatRowMetrics {
     private static var cachedDynamicScale: CGFloat?
     private static var cachedCombinedScale: CGFloat?
 
+    static let timeRailWidth: CGFloat = 52
+
     static var dynamicScale: CGFloat {
         if let cachedDynamicScale { return cachedDynamicScale }
         let base: CGFloat = 17
@@ -33,6 +35,14 @@ enum NativeChatRowMetrics {
 
     static var rowHeight: CGFloat {
         max(72, (72 + (combinedScale - 1) * 34).rounded())
+    }
+
+    static var titleBaseline: CGFloat {
+        (26 + (combinedScale - 1) * 17).rounded()
+    }
+
+    static var previewBaseline: CGFloat {
+        (49 + (combinedScale - 1) * 22).rounded()
     }
 
     static func invalidateScaleCache() {
@@ -244,8 +254,7 @@ final class NativeChatRowCell: UITableViewCell {
         timeLabel.font = NativeChatRowMetrics.font(12,
                                                   weight: .regular,
                                                   textStyle: .footnote)
-        let timeScale = min(1.35, timeLabel.font.pointSize / 13)
-        timeMinWidthConstraint?.constant = 34 * timeScale
+        timeMinWidthConstraint?.constant = NativeChatRowMetrics.timeRailWidth
         previewLabel.attributedText = styledPreview(configuration)
         timeLabel.text = configuration.time
         timeLabel.textColor = configuration.timeColor
@@ -304,11 +313,19 @@ final class NativeChatRowCell: UITableViewCell {
         unreadWidthConstraint?.constant = unread > 0 ? unreadWidth : 0
         previewTrailingConstraint?.constant = rowTrailing
 
+        /* One row gets one dominant state. Numeric unread/mention stays on the
+           avatar and preview; low-priority growth/member marks return when the
+           row is read instead of competing on every unread conversation. */
+        let showsSecondaryBadges = configuration.unread == 0
+            || configuration.unreadMuted
+            || configuration.isManuallyUnread
         levelLabel.isHidden = configuration.levelText.isEmpty
+            || !showsSecondaryBadges
         levelLabel.font = NativeChatRowMetrics.font(8.5, weight: .semibold,
                                                     textStyle: .caption2)
         levelLabel.text = configuration.levelText
         memberLabel.isHidden = configuration.memberText.isEmpty
+            || !showsSecondaryBadges
         memberLabel.font = NativeChatRowMetrics.font(8.5, weight: .semibold,
                                                      textStyle: .caption2)
         memberLabel.text = configuration.memberText
@@ -454,9 +471,6 @@ final class NativeChatRowCell: UITableViewCell {
         foreground.isOpaque = true
         contentView.isUserInteractionEnabled = false
         contentView.addSubview(foreground)
-        let textGuide = UILayoutGuide()
-        foreground.addLayoutGuide(textGuide)
-
         titleRow.axis = .horizontal
         titleRow.alignment = .center
         titleRow.spacing = 5
@@ -493,7 +507,9 @@ final class NativeChatRowCell: UITableViewCell {
             pressOverlay
         ].forEach { $0.translatesAutoresizingMaskIntoConstraints = false }
 
-        let timeMinWidth = timeLabel.widthAnchor.constraint(greaterThanOrEqualToConstant: 34)
+        let timeMinWidth = timeLabel.widthAnchor.constraint(
+            equalToConstant: NativeChatRowMetrics.timeRailWidth
+        )
         timeMinWidthConstraint = timeMinWidth
         let unreadWidth = unreadLabel.widthAnchor.constraint(equalToConstant: 18)
         unreadWidthConstraint = unreadWidth
@@ -526,22 +542,25 @@ final class NativeChatRowCell: UITableViewCell {
                                               constant: avatarGap),
             titleRow.trailingAnchor.constraint(equalTo: timeLabel.leadingAnchor,
                                                constant: -8),
-            titleRow.topAnchor.constraint(equalTo: textGuide.topAnchor),
+            titleLabel.firstBaselineAnchor.constraint(
+                equalTo: foreground.topAnchor,
+                constant: NativeChatRowMetrics.titleBaseline
+            ),
             titleRow.heightAnchor.constraint(greaterThanOrEqualToConstant: 22),
 
             previewLabel.leadingAnchor.constraint(equalTo: titleRow.leadingAnchor),
-            previewLabel.topAnchor.constraint(equalTo: titleRow.bottomAnchor,
-                                              constant: 3),
+            previewLabel.firstBaselineAnchor.constraint(
+                equalTo: foreground.topAnchor,
+                constant: NativeChatRowMetrics.previewBaseline
+            ),
             previewLabel.heightAnchor.constraint(greaterThanOrEqualToConstant: 19),
             previewTrailing,
 
-            textGuide.bottomAnchor.constraint(equalTo: previewLabel.bottomAnchor),
-            textGuide.centerYAnchor.constraint(equalTo: foreground.centerYAnchor,
-                                               constant: -2.0 / 3.0),
-
             timeLabel.trailingAnchor.constraint(equalTo: foreground.trailingAnchor,
                                                 constant: -rowTrailing),
-            timeLabel.topAnchor.constraint(equalTo: titleRow.topAnchor),
+            timeLabel.firstBaselineAnchor.constraint(
+                equalTo: titleLabel.firstBaselineAnchor
+            ),
             timeLabel.heightAnchor.constraint(greaterThanOrEqualToConstant: 18),
             timeMinWidth,
 
@@ -588,6 +607,8 @@ final class NativeChatRowCell: UITableViewCell {
         timeLabel.font = .systemFont(ofSize: 13, weight: .regular)
         timeLabel.textAlignment = .right
         timeLabel.lineBreakMode = .byClipping
+        timeLabel.adjustsFontSizeToFitWidth = true
+        timeLabel.minimumScaleFactor = 0.86
         timeLabel.setContentHuggingPriority(.required, for: .horizontal)
         timeLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
         unreadLabel.textAlignment = .center

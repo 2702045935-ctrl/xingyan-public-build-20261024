@@ -26,7 +26,9 @@ require(
     and "previewTrailingConstraint" in NATIVE
     and "unreadWidthConstraint" in NATIVE
     and "timeMinWidthConstraint" in NATIVE
-    and "timeLabel.topAnchor.constraint(equalTo: titleRow.topAnchor)" in NATIVE
+    and "static let timeRailWidth: CGFloat = 52" in NATIVE
+    and "timeLabel.widthAnchor.constraint(\n            equalToConstant: NativeChatRowMetrics.timeRailWidth\n        )" in NATIVE
+    and "timeLabel.firstBaselineAnchor.constraint(\n                equalTo: titleLabel.firstBaselineAnchor\n            )" in NATIVE
     and "previewTrailingConstraint?.constant = rowTrailing\n" in NATIVE
     and "unreadLabel.trailingAnchor.constraint(equalTo: avatarView.trailingAnchor" in NATIVE
     and "unreadLabel.centerYAnchor.constraint(equalTo: avatarView.topAnchor" in NATIVE
@@ -43,10 +45,16 @@ require(
 require(
     "NativeChatRowMetrics.font(16.5, weight: .medium, textStyle: .headline)" in NATIVE
     and "max(72, (72 + (combinedScale - 1) * 34).rounded())" in NATIVE
-    and "previewLabel.topAnchor.constraint(equalTo: titleRow.bottomAnchor" in NATIVE
+    and "titleLabel.firstBaselineAnchor.constraint(" in NATIVE
+    and "previewLabel.firstBaselineAnchor.constraint(" in NATIVE
+    and "constant: NativeChatRowMetrics.titleBaseline" in NATIVE
+    and "constant: NativeChatRowMetrics.previewBaseline" in NATIVE
+    and "timeLabel.adjustsFontSizeToFitWidth = true" in NATIVE
+    and "timeLabel.minimumScaleFactor = 0.86" in NATIVE
+    and "let showsSecondaryBadges = configuration.unread == 0" in NATIVE
     and "private let avatarGap: CGFloat = 12" in NATIVE
-    and "textGuide.centerYAnchor.constraint(equalTo: foreground.centerYAnchor" in NATIVE,
-    "conversation rows must match WeChat's 72pt rhythm, medium title and top-aligned time",
+    and "UILayoutGuide()" not in NATIVE,
+    "conversation rows must match WeChat's 72pt rhythm with fixed text baselines",
 )
 require(
     "private func chatListMetaSlot" in CHATS
