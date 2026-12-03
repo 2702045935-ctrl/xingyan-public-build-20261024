@@ -1,12 +1,12 @@
 import SwiftUI
 
 struct WeChatMessageCard<Content: View>: View {
-    var width: CGFloat = 268
-    var padding: CGFloat = 13
+    var width: CGFloat = ChatMessageSurface.cardWidth
+    var padding: CGFloat = ChatMessageSurface.cardPadding
     let content: Content
 
-    init(width: CGFloat = 268,
-         padding: CGFloat = 13,
+    init(width: CGFloat = ChatMessageSurface.cardWidth,
+         padding: CGFloat = ChatMessageSurface.cardPadding,
          @ViewBuilder content: () -> Content) {
         self.width = width
         self.padding = padding
@@ -18,36 +18,21 @@ struct WeChatMessageCard<Content: View>: View {
             .padding(padding)
             .frame(width: width, alignment: .leading)
             .background {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(C.floatingSurface)
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(Color.dyn(0xFFFFFF, 0x242426).opacity(0.72))
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [Color.white.opacity(0.13), .clear],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                }
+                RoundedRectangle(cornerRadius: ChatMessageSurface.cardRadius,
+                                 style: .continuous)
+                    .fill(ChatMessageSurface.cardFill)
             }
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: ChatMessageSurface.cardRadius,
+                                        style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .stroke(
-                        LinearGradient(
-                            colors: [Color.white.opacity(0.28),
-                                     Color.black.opacity(0.07)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 0.7
-                    )
+                RoundedRectangle(cornerRadius: ChatMessageSurface.cardRadius,
+                                 style: .continuous)
+                    .stroke(ChatMessageSurface.cardBorder.opacity(0.82),
+                            lineWidth: 0.6)
             }
-            .shadow(color: Color.black.opacity(0.08), radius: 12, y: 5)
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .shadow(color: Color.black.opacity(0.055), radius: 8, y: 3)
+            .contentShape(RoundedRectangle(cornerRadius: ChatMessageSurface.cardRadius,
+                                           style: .continuous))
     }
 }
 
@@ -61,11 +46,12 @@ struct WeChatMessageCardFooter: View {
             Image(systemName: symbol)
                 .font(.system(size: 10.5, weight: .semibold))
                 .foregroundStyle(C.green)
-                .frame(width: 20, height: 20)
+                .frame(width: 24, height: 24)
                 .background(C.green.opacity(0.10),
-                            in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                            in: RoundedRectangle(cornerRadius: 7,
+                                                 style: .continuous))
             Text(title)
-                .font(pfStyled(size: 11, weight: .semibold))
+                .font(pfStyled(size: 11.5, weight: .semibold))
                 .lineLimit(1)
             Spacer(minLength: 5)
             if !trailing.isEmpty {

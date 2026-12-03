@@ -8387,7 +8387,7 @@ struct CallRecordBubble: View {
                          size: 18,
                          color: mine ? .white : accent)
             }
-            .frame(width: 38, height: 38)
+            .frame(width: 36, height: 36)
             .overlay {
                 RoundedRectangle(cornerRadius: 11, style: .continuous)
                     .stroke(mine ? Color.white.opacity(0.18) : accent.opacity(0.16),
@@ -8420,20 +8420,20 @@ struct CallRecordBubble: View {
                     Circle().fill(mine ? Color.white.opacity(0.12) : C.controlSurface)
                 )
         }
-        .padding(.leading, 10)
-        .padding(.trailing, 11)
-        .padding(.vertical, 10)
+        .padding(.horizontal, ChatMessageSurface.cardPadding)
+        .padding(.vertical, 12)
         .background {
-            BubbleFill(mine: mine, tail: true)
+            RoundedRectangle(cornerRadius: ChatMessageSurface.cardRadius,
+                             style: .continuous)
+                .fill(C.cardBg)
                 .overlay {
-                    BubbleShape(mine: mine, tail: true)
-                        .stroke(
-                            mine ? Color.white.opacity(0.12) : Color.black.opacity(0.05),
-                            lineWidth: 0.6
-                        )
+                    RoundedRectangle(cornerRadius: ChatMessageSurface.cardRadius,
+                                     style: .continuous)
+                        .stroke(ChatMessageSurface.cardBorder.opacity(0.82),
+                                lineWidth: 0.6)
                 }
         }
-        .frame(minWidth: 208, maxWidth: min(L.bubbleMaxW, 274),
+        .frame(width: min(L.bubbleMaxW, ChatMessageSurface.cardWidth),
                alignment: mine ? .trailing : .leading)
         .accessibilityElement(children: .combine)
         .accessibilityHint(Tr("点按回拨"))
@@ -8920,10 +8920,6 @@ struct MessageRow: View {
             : Color.dyn(0xE8EBED, 0x34383E).opacity(0.96)
     }
 
-    private var quoteBaseSurface: Color {
-        mine ? ChatTheme.bubbleMine : C.floatingSurface
-    }
-
     private var quoteBorder: Color {
         mine
             ? Color.white.opacity(0.18)
@@ -9260,21 +9256,20 @@ struct MessageRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .padding(.horizontal, 7)
-            .padding(.vertical, 6)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
             .background {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 4, style: .continuous)
-                        .fill(quoteBaseSurface)
-                    RoundedRectangle(cornerRadius: 4, style: .continuous)
-                        .fill(quoteSurface)
-                }
+                RoundedRectangle(cornerRadius: ChatMessageSurface.innerRadius,
+                                 style: .continuous)
+                    .fill(quoteSurface)
             }
             .overlay {
-                RoundedRectangle(cornerRadius: 4, style: .continuous)
-                    .stroke(quoteBorder, lineWidth: 0.5)
+                RoundedRectangle(cornerRadius: ChatMessageSurface.innerRadius,
+                                 style: .continuous)
+                    .stroke(quoteBorder, lineWidth: 0.6)
             }
-            .frame(maxWidth: 250, alignment: mine ? .trailing : .leading)
+            .frame(maxWidth: min(maxBubbleWidth, ChatMessageSurface.cardWidth),
+                   alignment: mine ? .trailing : .leading)
         }
     }
 
@@ -9291,9 +9286,11 @@ struct MessageRow: View {
                     .offset(x: 1)
             }
         }
-        .frame(width: 58, height: 58)
-        .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous)
+        .frame(width: 56, height: 56)
+        .clipShape(RoundedRectangle(cornerRadius: ChatMessageSurface.mediaRadius,
+                                    style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: ChatMessageSurface.mediaRadius,
+                                  style: .continuous)
             .stroke(Color.black.opacity(0.10), lineWidth: 0.5))
         .accessibilityHidden(true)
     }
@@ -9455,7 +9452,11 @@ struct MessageRow: View {
         let isLive = !liveSessionId.isEmpty
         return VStack(spacing: 0) {
             ZStack(alignment: .topLeading) {
-                MapSnapshotView(point: pt, width: 238, height: 144)
+                MapSnapshotView(
+                    point: pt,
+                    width: ChatMessageSurface.cardWidth,
+                    height: 150
+                )
                 Label(isLive ? Tr("实时") : Tr("地图"),
                       systemImage: isLive
                           ? "location.circle.fill" : "map.fill")
@@ -9471,12 +9472,14 @@ struct MessageRow: View {
                 Image(systemName: "mappin.and.ellipse")
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(mine ? Color.white : C.green)
-                    .frame(width: 30, height: 30)
+                    .frame(width: ChatMessageSurface.iconSide,
+                           height: ChatMessageSurface.iconSide)
                     .background(
                         mine
                             ? Color.white.opacity(0.14)
                             : C.green.opacity(0.10),
-                        in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        in: RoundedRectangle(cornerRadius: 10,
+                                             style: .continuous)
                     )
 
                 VStack(alignment: .leading, spacing: 2) {
@@ -9498,20 +9501,18 @@ struct MessageRow: View {
                     .font(.system(size: 11.5, weight: .semibold))
                     .foregroundColor(bubbleSecondaryInk.opacity(0.82))
             }
-            .padding(.horizontal, 12)
-            .frame(height: 58)
+            .padding(.horizontal, ChatMessageSurface.cardPadding)
+            .frame(height: 62)
             .background(bubbleFill)
         }
-        .frame(width: 238)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .frame(width: ChatMessageSurface.cardWidth)
+        .clipShape(RoundedRectangle(cornerRadius: ChatMessageSurface.cardRadius,
+                                    style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(
-                    mine
-                        ? Color.white.opacity(0.15)
-                        : Color.black.opacity(0.055),
-                    lineWidth: 0.6
-                )
+            RoundedRectangle(cornerRadius: ChatMessageSurface.cardRadius,
+                             style: .continuous)
+                .stroke(ChatMessageSurface.cardBorder.opacity(0.82),
+                        lineWidth: 0.6)
         }
     }
 
@@ -9556,9 +9557,9 @@ struct MessageRow: View {
                 }
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 11)
-            .padding(.top, 11)
-            .padding(.bottom, 10)
+            .padding(.horizontal, ChatMessageSurface.cardPadding)
+            .padding(.top, ChatMessageSurface.cardPadding)
+            .padding(.bottom, 12)
 
             Rectangle()
                 .fill(Color.white.opacity(0.22))
@@ -9577,14 +9578,15 @@ struct MessageRow: View {
                     .foregroundColor(.white)
                     .lineLimit(1)
             }
-            .padding(.horizontal, 11)
-            .frame(height: 28)
+            .padding(.horizontal, ChatMessageSurface.cardPadding)
+            .frame(height: 32)
         }
 
-        .frame(width: min(maxBubbleWidth, UIConfig.num("transferCardW", 240)),
+        .frame(width: min(maxBubbleWidth, ChatMessageSurface.cardWidth),
                alignment: .leading)
         .background(card)
-        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: ChatMessageSurface.cardRadius,
+                                    style: .continuous))
     }
 
     @ViewBuilder
@@ -10070,11 +10072,21 @@ struct MessageRow: View {
                     Text("¥\(String(format: "%.0f", price))").font(pfMoney(12)).foregroundColor(C.red)
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 11)
-        .background(
-            BubbleFill(mine: mine, tail: showTail)
-        )
+        .padding(.horizontal, ChatMessageSurface.cardPadding)
+        .padding(.vertical, 12)
+        .frame(width: min(maxBubbleWidth, ChatMessageSurface.cardWidth),
+               alignment: .leading)
+        .background {
+            RoundedRectangle(cornerRadius: ChatMessageSurface.cardRadius,
+                             style: .continuous)
+                .fill(C.cardBg)
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: ChatMessageSurface.cardRadius,
+                             style: .continuous)
+                .stroke(ChatMessageSurface.cardBorder.opacity(0.82),
+                        lineWidth: 0.6)
+        }
     }
 
     private var fileBubble: some View {
@@ -10104,14 +10116,18 @@ struct MessageRow: View {
                 .font(.system(size: 10, weight: .semibold))
                 .foregroundColor(ChatTheme.secondary.opacity(0.7))
         }
-        .padding(.horizontal, 13)
-        .frame(width: min(224, maxBubbleWidth), height: 72, alignment: .leading)
+        .padding(.horizontal, ChatMessageSurface.cardPadding)
+        .frame(
+            width: min(ChatMessageSurface.cardWidth, maxBubbleWidth),
+            height: ChatMessageSurface.compactHeight,
+            alignment: .leading
+        )
         .background {
-            RoundedRectangle(cornerRadius: ChatMediaCardMetrics.radius,
+            RoundedRectangle(cornerRadius: ChatMessageSurface.cardRadius,
                              style: .continuous)
                 .fill(C.cardBg)
                 .overlay {
-                    RoundedRectangle(cornerRadius: ChatMediaCardMetrics.radius,
+                    RoundedRectangle(cornerRadius: ChatMessageSurface.cardRadius,
                                      style: .continuous)
                         .stroke(ChatMediaCardMetrics.border, lineWidth: 0.6)
                 }
@@ -10119,7 +10135,7 @@ struct MessageRow: View {
                         radius: ChatMediaCardMetrics.shadowRadius,
                         y: ChatMediaCardMetrics.shadowY)
         }
-        .contentShape(RoundedRectangle(cornerRadius: ChatMediaCardMetrics.radius,
+        .contentShape(RoundedRectangle(cornerRadius: ChatMessageSurface.cardRadius,
                                        style: .continuous))
         .onTapGesture { onOpenFile?(message.body) }
     }
@@ -10435,12 +10451,24 @@ private struct ChatWebLinkCard: View {
                         .foregroundStyle(linkInk.opacity(mine ? 0.84 : 0.94))
                 }
             }
-            .padding(.horizontal, 13)
-            .padding(.vertical, 12)
+            .padding(.horizontal, ChatMessageSurface.cardPadding)
+            .padding(.vertical, ChatMessageSurface.cardPadding)
         }
-        .frame(maxWidth: min(304, maxWidth), alignment: .leading)
-        .background(BubbleFill(mine: mine, tail: showTail, glass: false))
-        .contentShape(Rectangle())
+        .frame(maxWidth: min(ChatMessageSurface.cardWidth, maxWidth),
+               alignment: .leading)
+        .background {
+            RoundedRectangle(cornerRadius: ChatMessageSurface.cardRadius,
+                             style: .continuous)
+                .fill(C.cardBg)
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: ChatMessageSurface.cardRadius,
+                             style: .continuous)
+                .stroke(ChatMessageSurface.cardBorder.opacity(0.82),
+                        lineWidth: 0.6)
+        }
+        .contentShape(RoundedRectangle(cornerRadius: ChatMessageSurface.cardRadius,
+                                       style: .continuous))
         .task(id: url.absoluteString) {
             preview = await ChatWebLinkPreviewStore.shared.preview(for: url)
         }
@@ -10452,7 +10480,8 @@ private struct ChatWebLinkCard: View {
             .scaledToFill()
         .frame(maxWidth: .infinity)
         .clipped()
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: ChatMessageSurface.mediaRadius,
+                                    style: .continuous))
     }
 
     private var siteMark: some View {

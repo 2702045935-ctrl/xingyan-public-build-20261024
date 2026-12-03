@@ -1,10 +1,14 @@
 import SwiftUI
 
 enum ChatMessageSurface {
-    static let cardRadius: CGFloat = 8
-    static let innerRadius: CGFloat = 6
-    static let mediaRadius: CGFloat = 8
-    static let gridRadius: CGFloat = 5
+    static let cardWidth: CGFloat = 268
+    static let cardPadding: CGFloat = 14
+    static let cardRadius: CGFloat = 18
+    static let innerRadius: CGFloat = 12
+    static let mediaRadius: CGFloat = 12
+    static let gridRadius: CGFloat = 10
+    static let iconSide: CGFloat = 34
+    static let compactHeight: CGFloat = 74
 
     static var cardFill: Color {
         C.cardBg
@@ -20,8 +24,8 @@ enum ChatMessageSurface {
 }
 
 extension WeChatMessageCard {
-    init(width: CGFloat = 268,
-         padding: CGFloat = 13,
+    init(width: CGFloat = ChatMessageSurface.cardWidth,
+         padding: CGFloat = ChatMessageSurface.cardPadding,
          mine: Bool,
          showTail: Bool,
          @ViewBuilder content: () -> Content) {

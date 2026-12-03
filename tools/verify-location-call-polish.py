@@ -37,8 +37,9 @@ require(
 )
 require(
     "struct CallRecordBubble" in CHAT
-    and "BubbleFill(mine: mine, tail: true)" in CHAT
-    and "RoundedRectangle(cornerRadius: 11" in CHAT
+    and "RoundedRectangle(cornerRadius: ChatMessageSurface.cardRadius" in CHAT
+    and ".fill(C.cardBg)" in CHAT
+    and "ChatMessageSurface.cardBorder" in CHAT
     and "OrbitTheme.jade" in CHAT,
     "call records must use the unified premium call card",
 )
@@ -83,10 +84,12 @@ require(
     "location choices and secondary location sheets must rise from the bottom like WeChat, with the voice composer using the same motion",
 )
 require(
-    "MapSnapshotView(point: pt, width: 238, height: 144)" in CHAT
+    "width: ChatMessageSurface.cardWidth" in CHAT
+    and "height: 150" in CHAT
     and "mappin.and.ellipse" in CHAT
     and ".background(bubbleFill)" in CHAT
-    and "RoundedRectangle(cornerRadius: 14, style: .continuous)" in CHAT
+    and ".frame(width: ChatMessageSurface.cardWidth)" in CHAT
+    and "RoundedRectangle(cornerRadius: ChatMessageSurface.cardRadius" in CHAT
     and "MapSnapshotView(point: pt, width: 216, height: 136)" not in CHAT
     and "BubbleFill(mine: false, tail: showTail)" not in CHAT,
     "sent map cards must use the unified premium map media card",

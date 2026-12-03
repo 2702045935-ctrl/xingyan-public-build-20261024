@@ -125,6 +125,7 @@ jobs:
           python3 tools/verify-chat-local-media.py
           python3 tools/verify-chat-native-time.py
           python3 tools/verify-chat-link-card.py
+          python3 tools/verify-chat-card-system.py
           python3 tools/verify-chat-feed-skeleton.py
           python3 tools/verify-chats-dark-surface.py
           python3 tools/verify-chat-chrome-contrast.py
@@ -224,6 +225,8 @@ jobs:
           python3 tools/verify-chat-theme-page.py
           python3 tools/verify-wallpaper-switch.py
           python3 tools/verify-no-glass.py
+          python3 tools/verify-brand-switch-color.py
+          python3 tools/verify-settings-copy.py
           python3 tools/verify-daylight-jade.py
           python3 tools/verify-dark-neutral-palette.py
           python3 tools/verify-scale-foundation.py

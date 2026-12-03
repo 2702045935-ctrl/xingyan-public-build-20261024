@@ -151,9 +151,9 @@ struct RedPacketCard: View {
                 }
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 12)
-            .padding(.top, 12)
-            .padding(.bottom, 10)
+            .padding(.horizontal, ChatMessageSurface.cardPadding)
+            .padding(.top, ChatMessageSurface.cardPadding)
+            .padding(.bottom, 12)
 
             Rectangle()
                 .fill(Color.white.opacity(0.22))
@@ -170,10 +170,10 @@ struct RedPacketCard: View {
                     .foregroundColor(pale ? Color.white.opacity(0.9) : .white)
                     .lineLimit(1)
             }
-            .padding(.horizontal, 12)
-            .frame(height: 30)
+            .padding(.horizontal, ChatMessageSurface.cardPadding)
+            .frame(height: 32)
         }
-        .frame(width: 236, alignment: .leading)
+        .frame(width: ChatMessageSurface.cardWidth, alignment: .leading)
         .background(
             Group {
                 if !info.cover.isEmpty {
@@ -192,7 +192,8 @@ struct RedPacketCard: View {
             }
             .opacity(pale ? 0.86 : 1)
         )
-        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: ChatMessageSurface.cardRadius,
+                                    style: .continuous))
     }
 }
 
