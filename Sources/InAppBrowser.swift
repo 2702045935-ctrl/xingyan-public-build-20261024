@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 import WebKit
 
-private enum BrowserVisual {
+enum BrowserVisual {
     static var canvasTop: Color { Color.dyn(0xF7F9F6, 0x080B0A) }
     static var canvasBottom: Color { Color.dyn(0xE9EEEA, 0x111615) }
     static var ink: Color { Color.dyn(0x131816, 0xF2F5F3) }
@@ -28,7 +28,7 @@ private enum BrowserVisual {
     }
 }
 
-private struct BrowserCanvas: View {
+struct BrowserCanvas: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -171,7 +171,7 @@ struct ScannedWebBrowserView: UIViewControllerRepresentable {
     }
 }
 
-private struct BrowserTab: Identifiable, Equatable {
+private struct BrowserTab: Identifiable, Equatable, Codable {
     let id: UUID
     var url: URL?
     var title: String
@@ -183,6 +183,44 @@ private struct BrowserTab: Identifiable, Equatable {
         self.url = url
         self.title = title
         self.isPrivate = isPrivate
+    }
+}
+
+private struct BrowserSessionSnapshot: Codable {
+    var tabs: [BrowserTab]
+    var activeTabID: UUID
+}
+
+private enum BrowserSessionStore {
+    private static let key = "xingyan.browser.session.v1"
+
+    static func load() -> BrowserSessionSnapshot? {
+        guard let data = UserDefaults.standard.data(forKey: key),
+              let snapshot = try? JSONDecoder().decode(
+                BrowserSessionSnapshot.self,
+                from: data
+              ) else { return nil }
+        let tabs = snapshot.tabs.filter { !$0.isPrivate }
+        guard !tabs.isEmpty else { return nil }
+        let active = tabs.contains(where: {
+            $0.id == snapshot.activeTabID
+        }) ? snapshot.activeTabID : tabs[0].id
+        return BrowserSessionSnapshot(tabs: tabs, activeTabID: active)
+    }
+
+    static func save(tabs: [BrowserTab], activeTabID: UUID) {
+        let normal = tabs.filter { !$0.isPrivate }
+        guard !normal.isEmpty else {
+            UserDefaults.standard.removeObject(forKey: key)
+            return
+        }
+        let active = normal.contains(where: {
+            $0.id == activeTabID
+        }) ? activeTabID : normal[0].id
+        guard let data = try? JSONEncoder().encode(
+            BrowserSessionSnapshot(tabs: normal, activeTabID: active)
+        ) else { return }
+        UserDefaults.standard.set(data, forKey: key)
     }
 }
 
@@ -204,6 +242,7 @@ private struct BrowserBookmark: Codable, Identifiable, Hashable {
     var link: URL? { URL(string: url) }
 }
 
+@MainActor
 private final class BrowserDataStore: ObservableObject {
     static let shared = BrowserDataStore()
 
@@ -212,6 +251,8 @@ private final class BrowserDataStore: ObservableObject {
 
     private let historyKey = "xingyan.browser.history.v1"
     private let bookmarkKey = "xingyan.browser.bookmarks.v1"
+    private var syncTask: Task<Void, Never>?
+    private var syncing = false
 
     init() {
         if let data = UserDefaults.standard.data(forKey: historyKey),
@@ -228,6 +269,7 @@ private final class BrowserDataStore: ObservableObject {
            ) {
             bookmarks = values
         }
+        scheduleCloudSync(immediate: true)
     }
 
     func record(url: URL, title: String) {
@@ -248,6 +290,7 @@ private final class BrowserDataStore: ObservableObject {
         )
         history = Array(history.prefix(200))
         save(history, key: historyKey)
+        scheduleCloudSync()
     }
 
     func toggleBookmark(url: URL, title: String) {
@@ -269,6 +312,7 @@ private final class BrowserDataStore: ObservableObject {
             )
         }
         save(bookmarks, key: bookmarkKey)
+        scheduleCloudSync()
     }
 
     func isBookmarked(_ url: URL?) -> Bool {
@@ -286,6 +330,83 @@ private final class BrowserDataStore: ObservableObject {
         UserDefaults.standard.set(data, forKey: key)
         UserDefaults.standard.synchronize()
     }
+
+    private func scheduleCloudSync(immediate: Bool = false) {
+        syncTask?.cancel()
+        syncTask = Task { [weak self] in
+            if !immediate {
+                try? await Task.sleep(nanoseconds: 850_000_000)
+            }
+            guard !Task.isCancelled else { return }
+            await self?.syncCloud()
+        }
+    }
+
+    private func syncCloud() async {
+        guard !syncing, !API.shared.token.isEmpty else { return }
+        syncing = true
+        defer { syncing = false }
+        let outboundHistory = history.map {
+            BrowserCloudEntry(
+                title: $0.title,
+                url: $0.url,
+                at: $0.visitedAt.timeIntervalSince1970
+            )
+        }
+        let outboundBookmarks = bookmarks.map {
+            BrowserCloudEntry(
+                title: $0.title,
+                url: $0.url,
+                at: $0.createdAt.timeIntervalSince1970
+            )
+        }
+        guard let cloud = try? await API.shared.syncBrowser(
+            history: outboundHistory,
+            bookmarks: outboundBookmarks
+        ) else { return }
+
+        var visitByURL = Dictionary(
+            uniqueKeysWithValues: history.map { ($0.url, $0) }
+        )
+        for row in cloud.history {
+            let value = BrowserVisit(
+                id: visitByURL[row.url]?.id ?? UUID(),
+                title: row.title,
+                url: row.url,
+                visitedAt: Date(timeIntervalSince1970: row.at)
+            )
+            if let old = visitByURL[row.url],
+               old.visitedAt > value.visitedAt { continue }
+            visitByURL[row.url] = value
+        }
+        history = Array(
+            visitByURL.values
+                .sorted { $0.visitedAt > $1.visitedAt }
+                .prefix(200)
+        )
+
+        var bookmarkByURL = Dictionary(
+            uniqueKeysWithValues: bookmarks.map { ($0.url, $0) }
+        )
+        for row in cloud.bookmarks {
+            let value = BrowserBookmark(
+                id: bookmarkByURL[row.url]?.id ?? UUID(),
+                title: row.title,
+                url: row.url,
+                createdAt: Date(timeIntervalSince1970: row.at)
+            )
+            if let old = bookmarkByURL[row.url],
+               old.createdAt > value.createdAt { continue }
+            bookmarkByURL[row.url] = value
+        }
+        bookmarks = Array(
+            bookmarkByURL.values
+                .sorted { $0.createdAt > $1.createdAt }
+                .prefix(500)
+        )
+        save(history, key: historyKey)
+        save(bookmarks, key: bookmarkKey)
+    }
 }
 
 struct InAppBrowserView: View {
@@ -295,6 +416,7 @@ struct InAppBrowserView: View {
     let initialURL: String
 
     @StateObject private var dataStore = BrowserDataStore.shared
+    @StateObject private var downloads = BrowserDownloadStore.shared
     @State private var tabs: [BrowserTab]
     @State private var activeTabID: UUID
     @State private var address: String
@@ -311,6 +433,7 @@ struct InAppBrowserView: View {
     @State private var showFind = false
     @State private var showHistory = false
     @State private var showBookmarks = false
+    @State private var showDownloads = false
     @State private var showReader = false
     @State private var gameMode = false
     @State private var readerTitle = ""
@@ -319,17 +442,33 @@ struct InAppBrowserView: View {
     @State private var findText = ""
     @State private var desktopMode = false
     @State private var loadError = ""
+    @State private var browserNotice = ""
+    @State private var browserNoticeTask: Task<Void, Never>?
     @FocusState private var editingAddress: Bool
     @State private var addressEditing = false
 
     init(initialURL: String = "https://m.baidu.com/") {
         self.initialURL = initialURL
         let url = Self.normalizedURL(initialURL)
-        let tab = BrowserTab(url: url, title: Tr("浏览器"))
-        _tabs = State(initialValue: [tab])
-        _activeTabID = State(initialValue: tab.id)
-        _address = State(initialValue: url?.absoluteString ?? "")
-        _currentURL = State(initialValue: url)
+        let restored = initialURL == "https://m.baidu.com/"
+            ? BrowserSessionStore.load()
+            : nil
+        if let restored {
+            let active = restored.tabs.first(where: {
+                $0.id == restored.activeTabID
+            }) ?? restored.tabs[0]
+            _tabs = State(initialValue: restored.tabs)
+            _activeTabID = State(initialValue: active.id)
+            _address = State(initialValue: active.url?.absoluteString ?? "")
+            _currentURL = State(initialValue: active.url)
+            _title = State(initialValue: active.title)
+        } else {
+            let tab = BrowserTab(url: url, title: Tr("浏览器"))
+            _tabs = State(initialValue: [tab])
+            _activeTabID = State(initialValue: tab.id)
+            _address = State(initialValue: url?.absoluteString ?? "")
+            _currentURL = State(initialValue: url)
+        }
     }
 
     private var activeTab: BrowserTab {
@@ -357,6 +496,9 @@ struct InAppBrowserView: View {
                     onVisit: recordVisit,
                     onNewWindow: { url in
                         openTab(url: url, privateMode: activeTab.isPrivate)
+                    },
+                    onWebProcessTerminated: {
+                        showBrowserNotice(Tr("网页进程已恢复"))
                     }
                 )
                 .id("\(activeTabID.uuidString)-\(gameMode)")
@@ -405,6 +547,22 @@ struct InAppBrowserView: View {
 
                 if !loadError.isEmpty {
                     browserError
+                }
+
+                if !browserNotice.isEmpty {
+                    Text(browserNotice)
+                        .font(pf(12.5, .medium))
+                        .foregroundStyle(BrowserVisual.ink)
+                        .padding(.horizontal, 14)
+                        .frame(height: 36)
+                        .background {
+                            BrowserFloatingGlassField(height: 36) {
+                                Color.clear
+                            }
+                        }
+                        .padding(.top, geo.safeAreaInsets.top + 56)
+                        .transition(.opacity.combined(with: .move(edge: .top)))
+                        .allowsHitTesting(false)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -463,6 +621,7 @@ struct InAppBrowserView: View {
             }
             Button(Tr("历史记录")) { showHistory = true }
             Button(Tr("书签")) { showBookmarks = true }
+            Button(Tr("下载")) { showDownloads = true }
             Button(Tr("关闭浏览器"), role: .destructive) { dismiss() }
             Button(Tr("取消"), role: .cancel) { }
         }
@@ -487,12 +646,24 @@ struct InAppBrowserView: View {
         .sheet(isPresented: $showBookmarks) {
             BrowserBookmarksSheet(store: dataStore, onOpen: openURL)
         }
+        .sheet(isPresented: $showDownloads) {
+            BrowserDownloadsSheet(store: downloads)
+        }
         .sheet(isPresented: $showReader) {
             BrowserReaderSheet(
                 title: readerTitle,
                 html: readerHTML,
                 text: readerText
             )
+        }
+        .onChange(of: tabs) { values in
+            BrowserSessionStore.save(
+                tabs: values,
+                activeTabID: activeTabID
+            )
+        }
+        .onChange(of: activeTabID) { id in
+            BrowserSessionStore.save(tabs: tabs, activeTabID: id)
         }
         .onChange(of: editingAddress) { focused in
             addressEditing = focused
@@ -508,6 +679,10 @@ struct InAppBrowserView: View {
                 tab.url = url
                 if let host = url?.host { tab.title = host }
             }
+        }
+        .onDisappear {
+            browserNoticeTask?.cancel()
+            browserNoticeTask = nil
         }
     }
 
@@ -852,6 +1027,20 @@ struct InAppBrowserView: View {
         }
     }
 
+    private func showBrowserNotice(_ text: String) {
+        browserNoticeTask?.cancel()
+        withAnimation(.easeOut(duration: 0.18)) {
+            browserNotice = text
+        }
+        browserNoticeTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 1_800_000_000)
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.20)) {
+                browserNotice = ""
+            }
+        }
+    }
+
     static func normalizedURL(_ raw: String) -> URL? {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return nil }
@@ -1044,6 +1233,7 @@ private struct BrowserWebView: UIViewRepresentable {
     @Binding var loadError: String
     let onVisit: (URL, String) -> Void
     let onNewWindow: (URL) -> Void
+    let onWebProcessTerminated: () -> Void
 
     func makeCoordinator() -> Coordinator {
         Coordinator(self)
@@ -1139,6 +1329,7 @@ private struct BrowserWebView: UIViewRepresentable {
         private var parent: BrowserWebView
         weak var web: WKWebView?
         var lastTick = 0
+        private var recoveredWebProcess = false
         private var observations: [NSKeyValueObservation] = []
 
         init(_ parent: BrowserWebView) {
@@ -1210,7 +1401,44 @@ private struct BrowserWebView: UIViewRepresentable {
                 decisionHandler(.cancel)
                 return
             }
+            if navigationAction.shouldPerformDownload {
+                decisionHandler(.download)
+                return
+            }
             decisionHandler(.allow)
+        }
+
+        func webView(
+            _ webView: WKWebView,
+            decidePolicyFor navigationResponse: WKNavigationResponse,
+            decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void
+        ) {
+            decisionHandler(
+                BrowserDownloadStore.shared.isDownloadable(navigationResponse)
+                    ? .download : .allow
+            )
+        }
+
+        func webView(
+            _ webView: WKWebView,
+            navigationAction: WKNavigationAction,
+            didBecome download: WKDownload
+        ) {
+            BrowserDownloadStore.shared.track(
+                download,
+                url: navigationAction.request.url
+            )
+        }
+
+        func webView(
+            _ webView: WKWebView,
+            navigationResponse: WKNavigationResponse,
+            didBecome download: WKDownload
+        ) {
+            BrowserDownloadStore.shared.track(
+                download,
+                url: navigationResponse.response.url
+            )
         }
 
         func webView(
@@ -1228,6 +1456,7 @@ private struct BrowserWebView: UIViewRepresentable {
         ) {
             parent.loading = false
             parent.progress = 1
+            recoveredWebProcess = false
             parent.canBack = webView.canGoBack
             parent.canForward = webView.canGoForward
             if !parent.privateMode, let url = webView.url {
@@ -1274,6 +1503,23 @@ private struct BrowserWebView: UIViewRepresentable {
             ) -> Void
         ) {
             completionHandler(.performDefaultHandling, nil)
+        }
+
+        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+            guard !recoveredWebProcess else {
+                parent.loadError = "网页进程已退出，请重试"
+                return
+            }
+            recoveredWebProcess = true
+            parent.onWebProcessTerminated()
+            let target = webView.url
+                ?? parent.initialURL
+                ?? parent.currentURL
+            if let target {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                    webView.load(URLRequest(url: target))
+                }
+            }
         }
 
         func webView(
@@ -1488,58 +1734,84 @@ private struct BrowserStartPage: View {
 
 private struct BrowserBrandMark: View {
     let size: CGFloat
+    @Environment(\.colorScheme) private var scheme
+
+    private static let lightOrbit: UIImage? = {
+        guard let path = Bundle.main.path(
+            forResource: "app-icon-starorbit-glass-1024",
+            ofType: "png"
+        ) else { return nil }
+        return UIImage(contentsOfFile: path)
+    }()
+
+    private static let darkOrbit: UIImage? = {
+        guard let path = Bundle.main.path(
+            forResource: "app-icon-starorbit-glass-dark-1024",
+            ofType: "png"
+        ) else { return nil }
+        return UIImage(contentsOfFile: path)
+    }()
+
+    private var orbitIcon: UIImage? {
+        scheme == .dark ? (Self.darkOrbit ?? Self.lightOrbit)
+                        : Self.lightOrbit
+    }
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: size * 0.28,
                                      style: .continuous)
-        ZStack {
-            shape
-                .fill(
+        Group {
+            if let icon = orbitIcon {
+                Image(uiImage: icon)
+                    .resizable()
+                    .interpolation(.high)
+                    .aspectRatio(contentMode: .fill)
+                    .frame(width: size, height: size)
+                    .clipShape(shape)
+            } else {
+                ZStack {
+                    shape
+                        .fill(
+                            LinearGradient(
+                                colors: [Color(hex: 0x25423A),
+                                         Color(hex: 0x10201D),
+                                         Color(hex: 0x090C0D)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                    Circle()
+                        .stroke(Color.white.opacity(0.20), lineWidth: 0.7)
+                        .padding(size * 0.17)
+                    Circle()
+                        .stroke(
+                            LinearGradient(
+                                colors: [Color(hex: 0x8CF2CF).opacity(0.92),
+                                         Color(hex: 0x4C8BFF).opacity(0.74)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: max(0.8, size * 0.040)
+                        )
+                        .padding(size * 0.11)
+                    Image(systemName: "location.north.fill")
+                        .font(.system(size: size * 0.36, weight: .bold))
+                        .foregroundStyle(
+                            LinearGradient(
+                                colors: [Color.white, Color(hex: 0x8CF2CF)],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
+                        .rotationEffect(.degrees(-28))
                     LinearGradient(
-                        colors: [Color(hex: 0x25423A),
-                                 Color(hex: 0x10201D),
-                                 Color(hex: 0x090C0D)],
+                        colors: [Color.white.opacity(0.22), Color.clear],
                         startPoint: .topLeading,
-                        endPoint: .bottomTrailing
+                        endPoint: .center
                     )
-                )
-            Circle()
-                .stroke(Color.white.opacity(0.20), lineWidth: 0.7)
-                .padding(size * 0.17)
-            Circle()
-                .stroke(
-                    LinearGradient(
-                        colors: [Color(hex: 0x8CF2CF).opacity(0.92),
-                                 Color(hex: 0x4C8BFF).opacity(0.74)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: max(0.8, size * 0.040)
-                )
-                .padding(size * 0.11)
-            Image(systemName: "sparkle")
-                .font(.system(size: size * 0.14, weight: .bold))
-                .foregroundStyle(Color.white.opacity(0.72))
-                .offset(y: -size * 0.28)
-            Image(systemName: "location.north.fill")
-                .font(.system(size: size * 0.36, weight: .bold))
-                .foregroundStyle(
-                    LinearGradient(
-                        colors: [Color.white, Color(hex: 0x8CF2CF)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
-                .rotationEffect(.degrees(-28))
-            Circle()
-                .fill(Color.white.opacity(0.92))
-                .frame(width: size * 0.075, height: size * 0.075)
-            LinearGradient(
-                colors: [Color.white.opacity(0.22), Color.clear],
-                startPoint: .topLeading,
-                endPoint: .center
-            )
-            .clipShape(shape)
+                    .clipShape(shape)
+                }
+            }
         }
         .frame(width: size, height: size)
         .overlay {
@@ -1547,7 +1819,7 @@ private struct BrowserBrandMark: View {
         }
         .shadow(color: Color.black.opacity(0.20), radius: size * 0.12,
                 y: size * 0.06)
-        .accessibilityHidden(true)
+        .accessibilityLabel(Tr("星言浏览器"))
     }
 }
 

@@ -1311,6 +1311,8 @@ struct ChatsView: View {
     @State private var filterHidden = false
     @State private var refreshingChats = false
     @State private var chatsJustUpdated = false
+    @State private var headerFlashState: ChatHeaderState? = nil
+    @State private var headerFlashTask: Task<Void, Never>?
 
     @State private var pullDown: CGFloat = 0
     @State private var floorDragActive = false
@@ -1714,6 +1716,20 @@ struct ChatsView: View {
         return unreadTotal > 0 ? "\(chatListBrandTitle)(\(unreadTotal))" : chatListBrandTitle
     }
 
+    private var displayedChatHeaderTitle: String {
+        if let headerFlashState {
+            return headerFlashState.title
+        }
+        switch chatHeaderState {
+        case .connecting: return Tr("正在连接")
+        case .collecting: return Tr("收取中")
+        case .refreshing: return Tr("正在刷新")
+        case .updating: return Tr("正在同步")
+        case .offline: return Tr("未连接")
+        case .live, .updated: return navTitle
+        }
+    }
+
     private var unreadTotal: Int { app.unreadForIcon }
 
     private var chatHeaderState: ChatHeaderState {
@@ -1784,6 +1800,27 @@ struct ChatsView: View {
         .accessibilityHint(Tr("轻点刷新"))
     }
 
+    private func updateHeaderFlash(_ state: ChatHeaderState) {
+        headerFlashTask?.cancel()
+        headerFlashState = state
+        switch state {
+        case .offline, .connecting, .collecting, .refreshing, .updating:
+            headerFlashTask = nil
+        case .live, .updated:
+            headerFlashTask = Task { @MainActor in
+                try? await Task.sleep(
+                    nanoseconds: state == .live
+                        ? 1_250_000_000
+                        : 1_050_000_000
+                )
+                guard !Task.isCancelled,
+                      chatHeaderState == state else { return }
+                headerFlashState = nil
+                headerFlashTask = nil
+            }
+        }
+    }
+
     private var chatTopTitle: String {
         if Lang.isEnglish { return "Chats" }
         if Lang.isRussian { return "Чаты" }
@@ -1792,15 +1829,38 @@ struct ChatsView: View {
 
     private var chatTopHeader: some View {
         ZStack {
-            VStack(spacing: 1) {
-                Text(navTitle)
-                    .font(pf(17, .semibold))
-                    .foregroundStyle(C.label)
-                    .accessibilityLabel(navTitle)
-                chatHeaderStatus
+            Button {
+                guard !chatHeaderState.isWorking else { return }
+                Task { await refreshChats() }
+            } label: {
+                HStack(spacing: 6) {
+                    if chatHeaderState.isWorking {
+                        ProgressView()
+                            .controlSize(.mini)
+                            .tint(chatHeaderTint)
+                            .transition(.opacity.combined(
+                                with: .scale(scale: 0.82)
+                            ))
+                    }
+                    Text(displayedChatHeaderTitle)
+                        .font(pf(17, .semibold))
+                        .foregroundStyle(C.label)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.76)
+                        .contentTransition(.opacity)
+                }
+                .padding(.horizontal, 66)
+                .frame(maxWidth: .infinity)
+                .contentShape(Rectangle())
             }
-            .padding(.horizontal, 66)
-            .frame(maxWidth: .infinity)
+            .buttonStyle(.plain)
+            .animation(.easeInOut(duration: 0.18),
+                       value: displayedChatHeaderTitle)
+            .accessibilityLabel(displayedChatHeaderTitle)
+            .accessibilityValue(
+                headerFlashState?.detail ?? chatHeaderState.detail
+            )
+            .accessibilityHint(Tr("轻点刷新"))
 
             HStack(spacing: 8) {
                 Button {
@@ -3287,6 +3347,7 @@ struct ChatsView: View {
             }
 
             .onAppear {
+                updateHeaderFlash(chatHeaderState)
                 if !hasInitializedChatCache {
                     let first = chatSnapshot()
                     cachedSnapshot = first
@@ -3303,6 +3364,13 @@ struct ChatsView: View {
                 localOfficialRowAvatar = UserDefaults.standard.string(forKey: "chris.accountIcon.officialRowAvatar") ?? ""
                 localPayOfficialAvatar = UserDefaults.standard.string(forKey: "chris.accountIcon.payOfficialRowAvatar") ?? ""
                 localWeatherRowAvatar = UserDefaults.standard.string(forKey: "chris.accountIcon.weatherRowAvatar") ?? ""
+            }
+            .onChange(of: chatHeaderState) { state in
+                updateHeaderFlash(state)
+            }
+            .onDisappear {
+                headerFlashTask?.cancel()
+                headerFlashTask = nil
             }
             .onChange(of: realtime.event) { event in
                 guard event.type == "transfer" || event.type == "balance" else { return }

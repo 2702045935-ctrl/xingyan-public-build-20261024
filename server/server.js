@@ -14313,6 +14313,37 @@ function saveMusicNow(j) {
   writeJson(path.join(DATA_DIR, 'music-now.json'), { users: users });
 }
 
+const BROWSER_SYNC_FILE = 'browser-sync.json';
+function readBrowserSync() {
+  const raw = readJson(path.join(DATA_DIR, BROWSER_SYNC_FILE), { users: {} });
+  if (!raw || typeof raw !== 'object') return { users: {} };
+  if (!raw.users || typeof raw.users !== 'object') raw.users = {};
+  return raw;
+}
+function saveBrowserSync(data) {
+  writeJson(path.join(DATA_DIR, BROWSER_SYNC_FILE), data);
+}
+function browserSyncRows(value, max) {
+  return (Array.isArray(value) ? value : []).slice(0, max).map((row) => ({
+    title: str(row && row.title, 180),
+    url: str(row && row.url, 2048),
+    at: Math.max(0, Number(row && row.at) || 0)
+  })).filter((row) => /^https?:\/\//i.test(row.url));
+}
+function mergeBrowserSyncRows(saved, incoming, max) {
+  const byURL = new Map();
+  browserSyncRows(saved, max).concat(browserSyncRows(incoming, max))
+    .forEach((row) => {
+      const old = byURL.get(row.url);
+      if (!old || row.at >= old.at || (row.at === old.at && row.title)) {
+        byURL.set(row.url, row);
+      }
+    });
+  return Array.from(byURL.values())
+    .sort((a, b) => (b.at - a.at) || a.url.localeCompare(b.url))
+    .slice(0, max);
+}
+
 function readGameScores() {
   const j = readJson(path.join(DATA_DIR, 'game-scores.json'), { scores: {} });
   if (!j || typeof j !== 'object') return { scores: {} };
@@ -18440,6 +18471,41 @@ async function handleApi(req, res, pathname, query) {
     f.posts = (f.posts || []).filter((x) => !(x.id === str(parts[1], 40) && x.authorId === user.id));
     writeJson(file, f);
     ok(res, { removed: before - f.posts.length });
+    return;
+  }
+
+  /* 浏览器历史与书签跨设备同步。按账号保存，按 URL + 时间戳合并。 */
+  if (parts[0] === 'browser' && parts[1] === 'sync'
+      && (method === 'GET' || method === 'POST')) {
+    const syncedUser = currentUser(req);
+    if (!syncedUser) return fail(res, 401, '请先登录');
+    const data = readBrowserSync();
+    const before = data.users[syncedUser.id] || { history: [], bookmarks: [] };
+    let history = browserSyncRows(before.history, 200);
+    let bookmarks = browserSyncRows(before.bookmarks, 500);
+    if (method === 'POST') {
+      const body = await readBody(req);
+      history = mergeBrowserSyncRows(history, body.history, 200);
+      bookmarks = mergeBrowserSyncRows(bookmarks, body.bookmarks, 500);
+      data.users[syncedUser.id] = {
+        history,
+        bookmarks,
+        updatedAt: Date.now()
+      };
+      const ids = Object.keys(data.users);
+      if (ids.length > 10000) {
+        ids.sort((a, b) =>
+          (Number(data.users[b].updatedAt) || 0)
+          - (Number(data.users[a].updatedAt) || 0)
+        ).slice(10000).forEach((id) => { delete data.users[id]; });
+      }
+      saveBrowserSync(data);
+    }
+    ok(res, {
+      history,
+      bookmarks,
+      updatedAt: Number(data.users[syncedUser.id]?.updatedAt) || 0
+    });
     return;
   }
 

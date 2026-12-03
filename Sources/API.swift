@@ -2598,6 +2598,28 @@ final class API {
         return p.list ?? []
     }
 
+    func syncBrowser(history: [BrowserCloudEntry],
+                     bookmarks: [BrowserCloudEntry])
+        async throws -> BrowserCloudSnapshot {
+        func rows(_ values: [BrowserCloudEntry]) -> [[String: Any]] {
+            values.map {
+                [
+                    "title": $0.title,
+                    "url": $0.url,
+                    "at": $0.at
+                ]
+            }
+        }
+        return try await post(
+            "/api/browser/sync",
+            [
+                "history": rows(history),
+                "bookmarks": rows(bookmarks)
+            ],
+            as: BrowserCloudSnapshot.self
+        )
+    }
+
     func statusLike(_ userId: String) async -> (liked: Bool, count: Int)? {
         struct R: Decodable { var liked: Bool?; var count: Int? }
         guard let r: R = try? await post("/api/status/like", ["id": userId], as: R.self) else { return nil }

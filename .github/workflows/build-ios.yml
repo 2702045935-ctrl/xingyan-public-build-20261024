@@ -119,6 +119,7 @@ jobs:
           python3 tools/verify-duplicate-message-id-safety.py
           python3 tools/verify-stress-eager-100k.py
           python3 tools/verify-message-turbulence.py
+          python3 tools/verify-chat-header-status.py
           python3 tools/verify-interaction-kernel.py
           python3 tools/verify-chat-first-frame-stability.py
           python3 tools/verify-first-frame-appearance.py
@@ -258,6 +259,7 @@ jobs:
           RESOURCE_BREAKER_ENABLED: "0"
         run: |
           node server/test/security-vault.test.js
+          node server/test/browser-sync-contract.test.js
           node server/test/chat-actions.test.js
           node server/test/media-object-routing.test.js
           node server/test/messages-since.test.js
@@ -368,6 +370,8 @@ jobs:
           cp Info.plist "$APP/Info.plist"
           cp AppIcon60x60@2x.png "$APP/"
           cp AppIcon60x60@3x.png "$APP/"
+          cp app-icon-starorbit-glass-1024.png "$APP/"
+          cp app-icon-starorbit-glass-dark-1024.png "$APP/"
           cp moments-cover.jpg "$APP/"
           cp PrivacyInfo.xcprivacy "$APP/PrivacyInfo.xcprivacy"
           cp levelicons/*.png "$APP/"

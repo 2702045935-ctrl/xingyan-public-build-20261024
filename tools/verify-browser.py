@@ -6,6 +6,14 @@ ROOT = Path(__file__).resolve().parents[1]
 BROWSER = (ROOT / "Sources" / "InAppBrowser.swift").read_text(
     encoding="utf-8"
 )
+DOWNLOADS = (ROOT / "Sources" / "BrowserDownloads.swift").read_text(
+    encoding="utf-8"
+)
+CLOUD = (ROOT / "Sources" / "BrowserCloudSync.swift").read_text(
+    encoding="utf-8"
+)
+API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
+SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -55,6 +63,48 @@ require(
     "history must record user submission, document commit and final title",
 )
 require(
+    "struct BrowserCloudEntry: Codable" in CLOUD
+    and "func syncBrowser(history: [BrowserCloudEntry]" in API
+    and '"/api/browser/sync"' in API
+    and "scheduleCloudSync()" in BROWSER
+    and "syncTask?.cancel()" in BROWSER
+    and "visitByURL[row.url]" in BROWSER
+    and "bookmarkByURL[row.url]" in BROWSER
+    and "parts[0] === 'browser' && parts[1] === 'sync'" in SERVER
+    and "mergeBrowserSyncRows(history, body.history, 200)" in SERVER
+    and "mergeBrowserSyncRows(bookmarks, body.bookmarks, 500)" in SERVER,
+    "history and bookmarks must sync through the account with URL+timestamp merge",
+)
+require(
+    "private struct BrowserSessionSnapshot: Codable" in BROWSER
+    and "private enum BrowserSessionStore" in BROWSER
+    and "BrowserSessionStore.load()" in BROWSER
+    and "BrowserSessionStore.save(" in BROWSER
+    and 'forResource: "app-icon-starorbit-glass-1024"' in BROWSER
+    and 'forResource: "app-icon-starorbit-glass-dark-1024"' in BROWSER
+    and "private static let lightOrbit: UIImage?" in BROWSER
+    and 'cp app-icon-starorbit-glass-1024.png "$APP/"' in WORKFLOW
+    and 'cp app-icon-starorbit-glass-dark-1024.png "$APP/"' in WORKFLOW,
+    "browser tabs and the geometric star-orbit brand must recover correctly",
+)
+require(
+    "final class BrowserDownloadStore" in DOWNLOADS
+    and "WKDownloadDelegate" in DOWNLOADS
+    and "decideDestinationUsing" in DOWNLOADS
+    and "didReceiveTotalBytes" in DOWNLOADS
+    and "didFinishWithError" in DOWNLOADS
+    and "struct BrowserDownloadsSheet" in DOWNLOADS
+    and "BrowserDownloadStore.shared.isDownloadable" in BROWSER
+    and "navigationAction: WKNavigationAction,\n            didBecome download" in BROWSER,
+    "browser downloads must retain progress, destination and shareable files",
+)
+require(
+    "webViewWebContentProcessDidTerminate" in BROWSER
+    and "recoveredWebProcess" in BROWSER
+    and 'showBrowserNotice(Tr("网页进程已恢复"))' in BROWSER,
+    "terminated web processes must be restored without losing the tab",
+)
+require(
     "WKFindConfiguration" in BROWSER
     and "func reader(" in BROWSER
     and "BrowserReaderSheet" in BROWSER
@@ -73,8 +123,8 @@ require(
     "every readable page must use sanitized rich HTML in the native reader",
 )
 require(
-    "private enum BrowserVisual" in BROWSER
-    and "private struct BrowserCanvas" in BROWSER
+    "enum BrowserVisual" in BROWSER
+    and "struct BrowserCanvas" in BROWSER
     and "private struct BrowserFloatingGlassField" in BROWSER
     and "NativeMediaGlassSurface(" in BROWSER
     and "BrowserVisual.webBackground" in BROWSER

@@ -3,8 +3,8 @@
   "files": [
     {
       "path": "Sources/API.swift",
-      "size": 242571,
-      "sha256": "ac22a2ac2d94a556e589dc8f20e6ff70b32b66c7f9e2d7d484f4de3fd29eff92"
+      "size": 243222,
+      "sha256": "f51fdfec303d59ceb2ed5cb429961f7bafc25e296d6a148cda529743218bb9fc"
     },
     {
       "path": "Sources/App.swift",
@@ -78,8 +78,8 @@
     },
     {
       "path": "Sources/InAppBrowser.swift",
-      "size": 73486,
-      "sha256": "d828793fa06c23d39bd653782bfd8c12c398aa5226cd76bd7c63e1f92beb8403"
+      "size": 83337,
+      "sha256": "dbacacc5bedc2a626820b423ca8655ac4376f090b65704f95f520416377e7d7c"
     },
     {
       "path": "Sources/MallWebPage.swift",

@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
+WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
+    encoding="utf-8"
+)
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise SystemExit("chat header status verification failed: " + message)
+
+
+for state in (
+    "case connecting",
+    "case collecting",
+    "case refreshing",
+    "case updating",
+    "case offline",
+    "case live",
+    "case updated",
+):
+    require(state in CHATS, "missing header state: " + state)
+
+header_start = CHATS.index("private var chatTopHeader: some View")
+header_end = CHATS.index("private var nativeUnreadTotalBadge", header_start)
+HEADER = CHATS[header_start:header_end]
+
+require(
+    "displayedChatHeaderTitle" in HEADER
+    and ".font(pf(17, .semibold))" in HEADER
+    and "chatHeaderStatus" not in HEADER
+    and "accessibilityValue(\n                headerFlashState?.detail ?? chatHeaderState.detail\n            )"
+    in HEADER
+    and "ProgressView()" in HEADER,
+    "all connection states must replace the large title instead of adding a second line",
+)
+require(
+    "private func updateHeaderFlash(_ state: ChatHeaderState)" in CHATS
+    and "case .live, .updated:" in CHATS
+    and "headerFlashState = nil" in CHATS
+    and ".onChange(of: chatHeaderState)" in CHATS
+    and "updateHeaderFlash(chatHeaderState)" in CHATS,
+    "terminal connected/updated states must flash once and restore the brand title",
+)
+require(
+    "python3 tools/verify-chat-header-status.py" in WORKFLOW,
+    "chat header status behavior must stay in the iOS build gate",
+)
+
+print("chat-header-status: passed")
