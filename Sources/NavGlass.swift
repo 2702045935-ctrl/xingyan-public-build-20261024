@@ -217,6 +217,7 @@ struct NativeMediaGlassCircleBackground: View {
 struct NativeTopGlassMask: View {
     var active: Bool
     var base: Color = C.pageBg
+    var messagesStyle = false
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -224,33 +225,46 @@ struct NativeTopGlassMask: View {
 
     var body: some View {
         Group {
-            if !active {
-                Color.clear
+            if messagesStyle {
+                if active {
+                    NativeComposerFrostedMaterial()
+                        .overlay(alignment: .bottom) {
+                            Rectangle()
+                                .fill(C.hairline.opacity(0.72))
+                                .frame(height: 0.5)
+                        }
+                } else {
+                    Color.clear
+                }
             } else {
-                ZStack {
-                    if !reduceTransparency {
-                        NativeFrostedHeaderMaterial()
-                    }
-                    if reduceTransparency {
-                        base
-                    } else {
-                        LinearGradient(
-                            stops: scheme == .dark
-                                ? [
-                                    .init(color: base.opacity(0.64), location: 0),
-                                    .init(color: base.opacity(0.52), location: 0.50),
-                                    .init(color: base.opacity(0.24), location: 0.80),
-                                    .init(color: .clear, location: 1)
-                                ]
-                                : [
-                                    .init(color: base.opacity(0.56), location: 0),
-                                    .init(color: base.opacity(0.46), location: 0.50),
-                                    .init(color: base.opacity(0.20), location: 0.80),
-                                    .init(color: .clear, location: 1)
-                                ],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
+                if !active {
+                    Color.clear
+                } else {
+                    ZStack {
+                        if !reduceTransparency {
+                            NativeFrostedHeaderMaterial()
+                        }
+                        if reduceTransparency {
+                            base
+                        } else {
+                            LinearGradient(
+                                stops: scheme == .dark
+                                    ? [
+                                        .init(color: base.opacity(0.64), location: 0),
+                                        .init(color: base.opacity(0.52), location: 0.50),
+                                        .init(color: base.opacity(0.24), location: 0.80),
+                                        .init(color: .clear, location: 1)
+                                    ]
+                                    : [
+                                        .init(color: base.opacity(0.56), location: 0),
+                                        .init(color: base.opacity(0.46), location: 0.50),
+                                        .init(color: base.opacity(0.20), location: 0.80),
+                                        .init(color: .clear, location: 1)
+                                    ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        }
                     }
                 }
             }

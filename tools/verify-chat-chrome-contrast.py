@@ -20,26 +20,28 @@ require(
     and "private struct ChatFrostedEdgeMask" not in CHAT
     and "NativeTopGlassMask(active: true" in CHAT
     and "base: chatTopMaskBase" in CHAT
+    and "messagesStyle: true" in CHAT
     and "ChatFrostedEdgeMask(edge: .bottom" not in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" in CHAT
     and "private struct ChatHeaderGlassGroup" in CHAT
-    and ".saturation(0.68)" in CHAT
-    and "Color(hex: 0x1B1E20).opacity(0.44)" in CHAT
-    and "if lightInk {" in CHAT
+    and "Color(uiColor: .tertiarySystemFill)" in CHAT
+    and "capsule.stroke(C.hairline.opacity(0.72)" in CHAT
     and "ChatTopGlassBackdrop" not in CHAT
     and "ChatImmersiveEdgeMask" not in CHAT
     and "ChatMaterialGrainOverlay()" not in CHAT,
-    "chat must keep the original frosted header with visible text transmission",
+    "chat must use the Messages-style native header material",
 )
 require(
     "NativeComposerFrostedMaterial()" in CHAT
+    and "Color(uiColor: .tertiarySystemFill)" in CHAT
+    and "C.hairline.opacity(0.72)" in CHAT
     and "composerUsesLightInk ? .dark : .light" in CHAT
     and "struct NativeComposerFrostedMaterial" in (
         ROOT / "Sources" / "NavGlass.swift"
     ).read_text(encoding="utf-8")
     and "if panel != .none && !(panel == .emoji && emojiPanelExpanded)"
     not in CHAT,
-    "composer controls must share one floating wallpaper-aware native frosted surface",
+    "composer controls must share one wallpaper-aware native material bar",
 )
 require(
     "NativeTopGlassMask(active: true" in CHAT
@@ -48,11 +50,10 @@ require(
     ).read_text(encoding="utf-8")
     and "private var chatTopNavigation: AnyView" in CHAT
     and "return AnyView(whatsAppChatHeader)" in CHAT
-    and "AnyShape(capsule)" in CHAT
     and ".environment(\\.colorScheme, lightInk ? .dark : .light)" in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" in CHAT
     and "ChatFrostedEdgeMask(edge: .bottom" not in CHAT,
-    "the original chat header must use its adaptive capsules and frosted top rail",
+    "the chat header must use native control fills and the Messages-style top rail",
 )
 require(
     CHAT.count("if !path.isEmpty { return true }") >= 2,
@@ -74,7 +75,7 @@ require(
     and "composerUsesLightInk ? .dark : .light" in CHAT
     and "NativeComposerFrostedMaterial()" in CHAT
     and "composerUtilityInk.opacity(0.82)" in CHAT,
-    "composer controls must use contrast-selected ink in one matching frosted bar",
+    "composer controls must use contrast-selected ink in one matching native material bar",
 )
 require(
     "python3 tools/verify-chat-chrome-contrast.py" in WORKFLOW,

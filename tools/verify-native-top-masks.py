@@ -19,8 +19,10 @@ def require(condition: bool, message: str) -> None:
 require("struct NativeTopGlassMask" in NAV
         and "struct NativeFrostedHeaderMaterial" in NAV
         and "UIBlurEffect(style: scheme == .dark" in NAV
-        and "if !active {\n                Color.clear" in NAV
-        and "if !reduceTransparency {\n                        NativeFrostedHeaderMaterial()" in NAV
+        and "messagesStyle" in NAV
+        and "NativeComposerFrostedMaterial()" in NAV
+        and "if !active {\n                    Color.clear" in NAV
+        and "if !reduceTransparency {\n                            NativeFrostedHeaderMaterial()" in NAV
         and "UIScrollEdgeElementContainerInteraction" in NAV
         and "table.topEdgeEffect.style = .hard" in NATIVE_LIST
         and "NativeFrostedHeaderMaterial()" in NAV

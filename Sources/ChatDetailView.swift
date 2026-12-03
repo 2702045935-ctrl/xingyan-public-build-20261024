@@ -737,50 +737,12 @@ private struct ChatHeaderGlassGroup<Content: View>: View {
         let capsule = Capsule(style: .continuous)
         content
             .background {
-                ZStack {
-                    NativeMediaGlassSurface(
-                        shape: AnyShape(capsule),
-                        interactive: false,
-                        showsEdge: false
-                    )
-                    .saturation(0.68)
-                    .opacity(0.62)
-                    if lightInk {
-                        LinearGradient(
-                            colors: [
-                                Color.white.opacity(0.025),
-                                Color(hex: 0x1B1E20).opacity(0.44),
-                                Color.black.opacity(0.20)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                        .clipShape(capsule)
-                        .allowsHitTesting(false)
-                    }
-                }
-                .environment(\.colorScheme, lightInk ? .dark : .light)
+                capsule.fill(Color(uiColor: .tertiarySystemFill))
             }
             .overlay {
-                capsule.stroke(
-                    LinearGradient(
-                        colors: lightInk
-                            ? [
-                                Color.white.opacity(0.30),
-                                Color.white.opacity(0.06),
-                                Color.black.opacity(0.08)
-                            ]
-                            : [
-                                Color.white.opacity(0.62),
-                                Color.white.opacity(0.12),
-                                Color.black.opacity(0.045)
-                            ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 0.65
-                )
+                capsule.stroke(C.hairline.opacity(0.72), lineWidth: 0.5)
             }
+            .environment(\.colorScheme, lightInk ? .dark : .light)
     }
 }
 
@@ -808,23 +770,25 @@ private struct ComposerIconButtonStyle: ButtonStyle {
             .background {
                 Circle()
                     .fill(
-                        (active || configuration.isPressed)
-                            ? ink.opacity(configuration.isPressed ? 0.16 : 0.10)
-                            : Color.clear
+                        configuration.isPressed
+                            ? ink.opacity(0.09)
+                            : (active ? ink.opacity(0.11) : Color.clear)
                     )
             }
-            .scaleEffect(configuration.isPressed ? 0.90 : 1)
-            .opacity(configuration.isPressed ? 0.70 : 1)
-            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+            .opacity(configuration.isPressed ? 0.68 : 1)
+            .animation(.easeOut(duration: 0.14),
+                       value: configuration.isPressed)
+            .animation(.easeOut(duration: 0.14),
+                       value: active)
     }
 }
 
 private struct ComposerSendButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.90 : 1)
-            .brightness(configuration.isPressed ? -0.06 : 0)
-            .animation(.spring(response: 0.18, dampingFraction: 0.76),
+            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .opacity(configuration.isPressed ? 0.64 : 1)
+            .animation(.easeOut(duration: 0.12),
                        value: configuration.isPressed)
     }
 }
@@ -2538,7 +2502,12 @@ struct ChatDetailView: View {
                         newsMaskColor
                     } else {
                         NativeTopGlassMask(active: true,
-                                           base: chatTopMaskBase)
+                                           base: chatTopMaskBase,
+                                           messagesStyle: true)
+                        .environment(
+                            \.colorScheme,
+                            topBarUsesLightInk ? .dark : .light
+                        )
                     }
                 }
                 .ignoresSafeArea(edges: .top)
@@ -4816,10 +4785,12 @@ struct ChatDetailView: View {
         Group {
             if !cfg.image.isEmpty {
                 RemoteImage(path: cfg.image, mode: .fit, maxSide: 200)
-                    .frame(width: max(20, side - 2), height: max(20, side - 2))
+                    .frame(width: min(20, max(17, side - 2)),
+                           height: min(20, max(17, side - 2)))
             } else {
                 Image(systemName: "plus")
-                    .font(.system(size: max(20, side - 1), weight: .bold))
+                    .font(.system(size: min(20, max(17, side)),
+                                  weight: .medium))
                     .foregroundStyle(panel == .plus ? C.green : adaptivePlusInk)
             }
         }
@@ -5208,14 +5179,14 @@ struct ChatDetailView: View {
 
     private var composerBarShape: RoundedRectangle {
         RoundedRectangle(
-            cornerRadius: min(26, composerInputHeight / 2 + 4),
+            cornerRadius: min(23, composerInputHeight / 2 + 2),
             style: .continuous
         )
     }
 
     private var draftImagesBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 7) {
+            HStack(spacing: 6) {
                 ForEach(draftImages.indices, id: \.self) { index in
                     ZStack(alignment: .topLeading) {
                         Image(uiImage: draftImages[index])
@@ -5349,15 +5320,15 @@ struct ChatDetailView: View {
                                 .foregroundStyle(recorder.willCancel ? C.red : OrbitTheme.jadeDeep)
                         } else if voiceMode {
                             Image(systemName: "keyboard")
-                                .font(.system(size: 20, weight: .semibold))
+                                .font(.system(size: 18.5, weight: .semibold))
                                 .foregroundStyle(composerUtilityInk)
                         } else {
                             Image(systemName: "mic.fill")
-                                .font(.system(size: 21, weight: .semibold))
+                                .font(.system(size: 19, weight: .semibold))
                                 .foregroundStyle(composerUtilityInk)
                         }
                     }
-                    .frame(width: 38, height: 42)
+                    .frame(width: 40, height: 40)
                     .contentShape(Circle())
                 }
                 .buttonStyle(ComposerIconButtonStyle(
@@ -5622,13 +5593,13 @@ struct ChatDetailView: View {
                 .padding(.trailing, composerCanExpand ? 28 : 0)
                 .frame(height: composerInputHeight)
                 .background {
-                    if recorder.recording {
-                        composerBarShape.fill(
-                            recorder.willCancel
-                                ? Color.red.opacity(0.12)
-                                : Color.white.opacity(0.055)
-                        )
-                    }
+                    composerBarShape.fill(
+                        recorder.recording
+                            ? (recorder.willCancel
+                               ? Color.red.opacity(0.12)
+                               : Color(uiColor: .tertiarySystemFill))
+                            : Color(uiColor: .tertiarySystemFill)
+                    )
                 }
                 .overlay(alignment: .trailing) {
                     if composerCanExpand {
@@ -5658,10 +5629,10 @@ struct ChatDetailView: View {
                             panel = (panel == .emoji) ? .none : .emoji
                         } label: {
                             Image(systemName: "face.smiling")
-                                .font(.system(size: 24, weight: .semibold))
+                                .font(.system(size: 20, weight: .semibold))
                                 .symbolRenderingMode(.monochrome)
                                 .foregroundStyle(panel == .emoji ? C.green : adaptiveEmojiInk)
-                                .frame(width: 38, height: 42)
+                                .frame(width: 40, height: 40)
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(ComposerIconButtonStyle(
@@ -5682,7 +5653,7 @@ struct ChatDetailView: View {
                             }
                         } label: {
                             plusIcon
-                                .frame(width: 38, height: 42)
+                                .frame(width: 40, height: 40)
                         }
                         .buttonStyle(ComposerIconButtonStyle(
                             ink: panel == .plus ? C.green : composerUtilityInk,
@@ -5691,7 +5662,7 @@ struct ChatDetailView: View {
                         .accessibilityLabel(Tr("更多功能"))
                     }
                     .padding(.horizontal, 2)
-                    .frame(height: L.composerIconBox + 8)
+                    .frame(height: 44)
                 } else {
                     HStack(spacing: 2) {
                         if !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -5701,10 +5672,10 @@ struct ChatDetailView: View {
                                 panel = (panel == .emoji) ? .none : .emoji
                             } label: {
                                 Image(systemName: "face.smiling")
-                                    .font(.system(size: 24, weight: .semibold))
+                                    .font(.system(size: 20, weight: .semibold))
                                     .symbolRenderingMode(.monochrome)
                                     .foregroundStyle(panel == .emoji ? C.green : adaptiveEmojiInk)
-                                    .frame(width: 38, height: 42)
+                                    .frame(width: 40, height: 40)
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(ComposerIconButtonStyle(
@@ -5723,22 +5694,12 @@ struct ChatDetailView: View {
                         } label: {
                             ZStack {
                                 Circle()
-                                    .fill(LinearGradient(
-                                        colors: [Color(hex: 0x4EDC7C), C.green],
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    ))
-                                Image(systemName: "paperplane.fill")
-                                    .font(.system(size: 15.5, weight: .semibold))
+                                    .fill(C.green)
+                                Image(systemName: "arrow.up")
+                                    .font(.system(size: 15, weight: .bold))
                                     .foregroundStyle(.white)
-                                    .offset(x: -0.5, y: 0.5)
                             }
-                                .frame(width: 40, height: 40)
-                                .overlay {
-                                    Circle()
-                                        .stroke(Color.white.opacity(0.16), lineWidth: 0.7)
-                                }
-                                .shadow(color: C.green.opacity(0.22), radius: 7, y: 3)
+                                .frame(width: 36, height: 36)
                         }
                         .buttonStyle(ComposerSendButtonStyle())
                         .accessibilityLabel(Tr("发送"))
@@ -5747,8 +5708,8 @@ struct ChatDetailView: View {
                 }
             }
             .padding(.top, quote == nil ? 0 : 44)
-            .padding(.horizontal, 7)
-            .padding(.vertical, 3)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 4)
             .overlay(alignment: .top) {
                 if let q = quote {
                     inlineQuotePreview(q)
@@ -5758,66 +5719,19 @@ struct ChatDetailView: View {
                 }
             }
             .background {
-                ZStack {
-                    NativeComposerFrostedMaterial()
-                        .saturation(0.72)
-                    if composerUsesLightInk || scheme == .dark {
-                        LinearGradient(
-                            colors: [
-                                Color.white.opacity(0.02),
-                                Color(hex: 0x1B1E20).opacity(0.42),
-                                Color.black.opacity(0.18)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                        .clipShape(composerBarShape)
-                        .allowsHitTesting(false)
+                NativeComposerFrostedMaterial()
+                    .overlay(alignment: .top) {
+                        Rectangle()
+                            .fill(C.hairline.opacity(0.72))
+                            .frame(height: 0.5)
                     }
-                    NativeMediaGlassSurface(
-                        shape: AnyShape(composerBarShape),
-                        interactive: false,
-                        showsEdge: false
-                    )
-                    .saturation(0.72)
-                    .opacity(composerUsesLightInk ? 0.38 : 0.54)
-                }
                 .environment(
                     \.colorScheme,
                     composerUsesLightInk ? .dark : .light
                 )
-                .clipShape(composerBarShape)
-                .shadow(
-                    color: Color.black.opacity(
-                        composerUsesLightInk ? 0.24 : 0.13
-                    ),
-                    radius: 12,
-                    x: 0,
-                    y: 5
-                )
+                .ignoresSafeArea(edges: .bottom)
             }
-            .overlay {
-                composerBarShape
-                    .stroke(
-                        LinearGradient(
-                            colors: composerUsesLightInk
-                                ? [
-                                    Color.white.opacity(0.34),
-                                    Color.white.opacity(0.07),
-                                    Color.black.opacity(0.08)
-                                ]
-                                : [
-                                    Color.white.opacity(0.62),
-                                    Color.white.opacity(0.16),
-                                    Color.black.opacity(0.055)
-                                ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 0.7
-                    )
-            }
-            .animation(.spring(response: 0.24, dampingFraction: 0.82),
+            .animation(.easeOut(duration: 0.16),
                        value: input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && draftImages.isEmpty)
 
             panelView

@@ -65,17 +65,18 @@ require(
 require(
     "NativeGlassHeaderMaterial(forcedDark: lightInk)" not in CHAT
     and "private struct ChatHeaderGlassGroup" in CHAT
-    and "AnyShape(capsule)" in CHAT
-    and "interactive: false" in CHAT
+    and "capsule.fill(Color(uiColor: .tertiarySystemFill))" in CHAT
+    and "capsule.stroke(C.hairline.opacity(0.72)" in CHAT
     and "NativeTopGlassMask(active: true" in CHAT
     and "base: chatTopMaskBase" in CHAT
+    and "messagesStyle: true" in CHAT
+    and "NativeComposerFrostedMaterial()" in NAV
     and "ChatFrostedEdgeMask" not in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" in CHAT
     and "ChatFrostedEdgeMask(edge: .bottom, base: chatBottomMaskBase)" not in CHAT
-    and "NativeMediaGlassSurface(" in CHAT
     and "Color.white.opacity(effectiveDark ? 0.055 : 0.13)" not in CHAT
     and "Color.black.opacity(effectiveDark ? 0.10 : 0.018)" not in CHAT,
-    "restored chat chrome must keep adaptive native refractive capsules",
+    "restored chat chrome must use Messages-style native material",
 )
 require(
     "Color.dyn(0x757D78, 0x8E8E93)" in TAB
