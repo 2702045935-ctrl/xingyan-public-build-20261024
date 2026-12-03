@@ -966,6 +966,7 @@ struct ChatDetailView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorScheme) private var scheme
     @State private var chatTypographyRevision = 0
 
     @State private var messages: [Message] = []
@@ -10966,6 +10967,10 @@ struct FilePreviewSheet: View {
         return date.formatted(date: .abbreviated, time: .shortened)
     }
 
+    private var filePreviewInk: Color {
+        scheme == .dark ? .white : .black
+    }
+
     private var fileAccent: Color {
         switch local.pathExtension.lowercased() {
         case "pdf": return Color(hex: 0xF04444)
@@ -10996,71 +11001,85 @@ struct FilePreviewSheet: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                C.pageBg.ignoresSafeArea()
-                VStack(spacing: 10) {
-                    if let kind = officeKind {
-                        OfficeDocumentHeader(kind: kind, name: displayName, local: local)
-                    } else {
-                        fileHero
-                    }
+                QuickLookView(url: local, title: displayName)
+                    .environment(\.colorScheme, scheme)
+                    .ignoresSafeArea(edges: .bottom)
 
-                    if let transfer {
+                if let transfer {
+                    VStack {
                         FileTransferProgressCard(transfer: transfer)
-                            .padding(.horizontal, 12)
+                            .padding(.horizontal, 14)
+                            .padding(.top, 8)
+                        Spacer()
                     }
-
-                    QuickLookView(url: local, title: displayName)
-                        .background(C.cardBg)
-                        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                                .stroke(C.hairline, lineWidth: 0.7)
-                        }
-                        .shadow(color: Color.black.opacity(0.12), radius: 18, y: 7)
-                        .padding(.horizontal, 12)
-                        .padding(.bottom, 8)
+                    .allowsHitTesting(false)
                 }
             }
-            .navigationTitle(Tr("文件预览"))
+            .background(C.pageBg.ignoresSafeArea())
+            .navigationTitle(displayName)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button { dismiss() } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(Color.primary.opacity(0.72))
-                            .frame(width: 30, height: 30)
-                            .background(Circle().fill(Color.primary.opacity(0.065)))
+                        Text(Tr("完成"))
+                            .font(pf(15, .semibold))
+                            .foregroundStyle(filePreviewInk)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(Tr("关闭"))
                 }
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    if officeKind != nil {
-                        Button { showOfficeInfo = true } label: {
-                            Image(systemName: "info.circle")
-                        }
-                        .accessibilityLabel(Tr("文件信息"))
-                    } else {
-                        Button { showShare = true } label: {
-                            Image(systemName: "square.and.arrow.up")
+
+                ToolbarItemGroup(placement: .navigationBarTrailing) {
+                    Button {
+                        favorite()
+                    } label: {
+                        if favoriting {
+                            ProgressView()
+                                .controlSize(.small)
+                                .tint(filePreviewInk)
+                        } else {
+                            Image(systemName: "star")
+                                .foregroundStyle(filePreviewInk)
                         }
                     }
-                }
-            }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                if let kind = officeKind {
-                    OfficeDocumentActionBar(
-                        kind: kind,
-                        favoriting: favoriting,
-                        onFavorite: favorite,
-                        onPrint: { printDocument() },
-                        onShare: { showShare = true },
-                        onDrop: { showDrop = true },
-                        onInfo: { showOfficeInfo = true }
-                    )
-                } else {
-                    defaultActionBar
+                    .disabled(favoriting)
+                    .accessibilityLabel(Tr("收藏"))
+
+                    Button {
+                        showShare = true
+                    } label: {
+                        Image(systemName: "square.and.arrow.up")
+                            .foregroundStyle(filePreviewInk)
+                    }
+                    .accessibilityLabel(Tr("分享"))
+
+                    Menu {
+                        Button {
+                            showDrop = true
+                        } label: {
+                            Label(Tr("快速传送到附近设备"),
+                                  systemImage: "dot.radiowaves.left.and.right")
+                        }
+                        if UIPrintInteractionController.canPrint(local) {
+                            Button {
+                                printDocument()
+                            } label: {
+                                Label(Tr("打印"), systemImage: "printer")
+                            }
+                        }
+                        if officeKind != nil {
+                            Button {
+                                showOfficeInfo = true
+                            } label: {
+                                Label(Tr("文件信息"), systemImage: "info.circle")
+                            }
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                            .foregroundStyle(filePreviewInk)
+                    }
+                    .accessibilityLabel(Tr("更多"))
                 }
             }
             .sheet(isPresented: $showShare) { ShareSheet(items: [local]) }
@@ -11075,6 +11094,7 @@ struct FilePreviewSheet: View {
                                     mode: .host, initialFiles: [local])
                     .environmentObject(app)
             }
+            .tint(filePreviewInk)
         }
     }
 
@@ -11349,14 +11369,21 @@ final class NamedPreviewItem: NSObject, QLPreviewItem {
 struct QuickLookView: UIViewControllerRepresentable {
     let url: URL
     let title: String
+    @Environment(\.colorScheme) private var scheme
 
     func makeUIViewController(context: Context) -> QLPreviewController {
         let vc = QLPreviewController()
         vc.dataSource = context.coordinator
+        vc.view.tintColor = scheme == .dark ? .white : .black
         return vc
     }
 
-    func updateUIViewController(_ vc: QLPreviewController, context: Context) { }
+    func updateUIViewController(_ vc: QLPreviewController,
+                                context: Context) {
+        let tint: UIColor = scheme == .dark ? .white : .black
+        vc.view.tintColor = tint
+        vc.navigationController?.navigationBar.tintColor = tint
+    }
 
     func makeCoordinator() -> Coordinator { Coordinator(url: url, title: title) }
 

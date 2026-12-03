@@ -121,6 +121,7 @@ jobs:
           python3 tools/verify-message-turbulence.py
           python3 tools/verify-chat-header-status.py
           python3 tools/verify-identity-card-system.py
+          python3 tools/verify-file-preview-apple.py
           python3 tools/verify-interaction-kernel.py
           python3 tools/verify-chat-first-frame-stability.py
           python3 tools/verify-first-frame-appearance.py

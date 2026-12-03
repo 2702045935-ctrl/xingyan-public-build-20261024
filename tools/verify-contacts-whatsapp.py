@@ -32,6 +32,12 @@ require(
     "contact rows must use the adaptive 40pt avatar and compact 56pt rhythm",
 )
 require(
+    "private func contactAvatar(_ user: User)" in VIEW
+    and "String(user.name.prefix(1)).uppercased()" in VIEW
+    and "Text(initial.isEmpty ? \"?\" : initial)" in VIEW,
+    "contacts without artwork must use an Apple-style name monogram",
+)
+require(
     "private var plusButton" in VIEW
     and "Text(C.tabText1)" in VIEW
     and "systemTextFont(17, .semibold, relativeTo: .headline)" in VIEW,
@@ -60,8 +66,9 @@ require(
 )
 require(
     ".background(contactsCanvas)" in VIEW
-    and ".frame(height: sectionHeaderHeight)" in VIEW,
-    "alphabet headers must stay close to the surrounding canvas without a heavy band",
+    and ".frame(height: sectionHeaderHeight)" in VIEW
+    and ".overlay(alignment: .bottom) {\n                                            Rectangle()\n                                                .fill(contactsRule)" not in VIEW,
+    "alphabet headers must stay close to the canvas without a heavy divider",
 )
 require(
     "private var usesDarkContacts: Bool" in VIEW

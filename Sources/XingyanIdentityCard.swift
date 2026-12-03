@@ -3,9 +3,13 @@ import SwiftUI
 enum XingyanIdentityVisual {
     static var accent: Color { Color.dyn(0x0F8B65, 0x55DDB5) }
     static var accentSoft: Color { Color.dyn(0xE2F3EA, 0x17352C) }
-    static var primaryInk: Color { Color.dyn(0x171B19, 0xF3F6F4) }
-    static var secondaryInk: Color { Color.dyn(0x66716B, 0xA5AEA9) }
-    static var tertiaryInk: Color { Color.dyn(0x909A94, 0x747E79) }
+    static var primaryInk: Color { Color.dyn(0x171B19, 0xFFFFFF) }
+    static var secondaryInk: Color {
+        Color.dyn(0x59635D, 0xFFFFFF).opacity(0.96)
+    }
+    static var tertiaryInk: Color {
+        Color.dyn(0x7D8781, 0xFFFFFF).opacity(0.66)
+    }
     static var hairline: Color { Color.dyn(0xE1E7E3, 0x2B312E) }
     static var chipFill: Color { Color.dyn(0xF2F5F3, 0x202623) }
     static var top: Color { Color.dyn(0xFFFFFF, 0x171C19) }
@@ -95,7 +99,9 @@ struct XingyanIdentityCompactCard: View {
                         Text("XINGYAN · ORBIT ID")
                             .font(pfStyled(size: 8.8, weight: .semibold))
                             .tracking(1.05)
-                            .foregroundStyle(XingyanIdentityVisual.accent)
+                            .foregroundStyle(
+                                XingyanIdentityVisual.secondaryInk
+                            )
                             .lineLimit(1)
                     }
                     Text(name.isEmpty ? Tr("星言用户") : name)

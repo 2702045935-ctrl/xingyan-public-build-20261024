@@ -191,7 +191,7 @@ struct ContactCardWechat: View {
                 .minimumScaleFactor(0.72)
         }
         .font(pf(10.5, .medium))
-        .foregroundColor(gray)
+        .foregroundColor(XingyanIdentityVisual.secondaryInk)
         .padding(.horizontal, 7)
         .frame(height: 23)
         .background(Capsule().fill(XingyanIdentityVisual.chipFill))
@@ -227,7 +227,7 @@ struct ContactCardWechat: View {
                         .font(pf(10, .semibold))
                         .tracking(1.3)
                 }
-                .foregroundColor(gray)
+                .foregroundColor(XingyanIdentityVisual.secondaryInk)
                 Text(name)
                     .font(pf(max(22, nameSize + 1), .semibold))
                     .foregroundColor(ink)
@@ -236,11 +236,15 @@ struct ContactCardWechat: View {
                 HStack(spacing: 6) {
                     Text(Tr("星言号"))
                         .font(pf(11.5, .medium))
-                        .foregroundColor(gray)
+                        .foregroundColor(
+                            XingyanIdentityVisual.secondaryInk
+                        )
                     Text(wxId)
                         .font(pfStyled(size: 11.5, weight: .medium, design: .monospaced))
                         .tracking(0.42)
-                        .foregroundColor(gray)
+                        .foregroundColor(
+                            XingyanIdentityVisual.secondaryInk
+                        )
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
                         .copyOnLongPress(wxId) { msg in

@@ -31,6 +31,8 @@ require(
     and "static let width: CGFloat = ChatMessageSurface.cardWidth" in VISUAL
     and "static let radius: CGFloat = 22" in VISUAL
     and "static let avatarSide: CGFloat = 52" in VISUAL
+    and "static var primaryInk: Color { Color.dyn(0x171B19, 0xFFFFFF) }" in VISUAL
+    and "static var secondaryInk: Color" in VISUAL
     and "struct XingyanIdentityGlyph" in VISUAL
     and "struct XingyanIdentityCompactCard" in VISUAL,
     "identity cards must share one measured visual component",

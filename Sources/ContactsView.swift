@@ -244,9 +244,7 @@ struct ContactsView: View {
         usesDarkContacts ? C.searchBg : Color(uiColor: .systemGray5)
     }
     private var contactsSearchBorder: Color {
-        usesDarkContacts
-            ? Color.white.opacity(0.055)
-            : Color.clear
+        Color.clear
     }
     private var contactsAccessibilityScale: CGFloat {
         switch dynamicTypeSize {
@@ -537,11 +535,6 @@ private var funcs: [(String, String, Color, String)] {
                                         .padding(.leading, 16)
                                         .frame(height: sectionHeaderHeight)
                                         .background(contactsCanvas)
-                                        .overlay(alignment: .bottom) {
-                                            Rectangle()
-                                                .fill(contactsRule)
-                                                .frame(height: 0.5)
-                                        }
                                         .id("letter-\(section.letter)")
                                     }
                                 }
@@ -729,13 +722,12 @@ private var funcs: [(String, String, Color, String)] {
         Button {
             showSearch = true
         } label: {
-            HStack(spacing: 6) {
-                Spacer(minLength: 0)
+            HStack(spacing: 7) {
                 Image(systemName: "magnifyingglass")
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.system(size: 15, weight: .medium))
                     .foregroundColor(contactsSecondary)
                 Text(Tr("搜索联系人"))
-                    .font(contactsFont(15))
+                    .font(contactsFont(16))
                     .foregroundColor(contactsSecondary)
                 Spacer(minLength: 0)
             }
@@ -1009,15 +1001,11 @@ private var funcs: [(String, String, Color, String)] {
 
     private func contactRow(_ user: User) -> some View {
         HStack(spacing: 12) {
-
-            Avatar(path: user.avatarPath,
-                   size: contactAvatarSize,
-                   radius: contactAvatarSize / 2, circle: true,
-                   level: (user.qqLevel ?? 0) > 1 ? (user.qqLevel ?? 0) : 0)
+            contactAvatar(user)
             HStack(spacing: 5) {
                 Text(user.name)
                     .nicknameStyle(.contact)
-                    .foregroundColor(contactsLabel)
+                    .foregroundStyle(contactsLabel)
                     .lineLimit(1)
                     .layoutPriority(1)
 
@@ -1052,6 +1040,52 @@ private var funcs: [(String, String, Color, String)] {
                 .padding(.leading, 68)
         }
         .contentShape(Rectangle())
+    }
+
+    @ViewBuilder
+    private func contactAvatar(_ user: User) -> some View {
+        let path = user.avatarPath.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        if path.isEmpty {
+            let initial = String(user.name.prefix(1)).uppercased()
+            Circle()
+                .fill(
+                    LinearGradient(
+                        colors: usesDarkContacts
+                            ? [Color(hex: 0x313834), Color(hex: 0x202522)]
+                            : [Color(hex: 0xE5EAE6), Color(hex: 0xD5DDD7)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .frame(width: contactAvatarSize,
+                       height: contactAvatarSize)
+                .overlay {
+                    Text(initial.isEmpty ? "?" : initial)
+                        .font(contactsFont(contactAvatarSize * 0.38, .medium))
+                        .foregroundStyle(
+                            usesDarkContacts ? C.label : C.subLabel
+                        )
+                }
+                .overlay {
+                    Circle()
+                        .stroke(
+                            usesDarkContacts
+                                ? Color.white.opacity(0.08)
+                                : Color.black.opacity(0.06),
+                            lineWidth: 0.5
+                        )
+                }
+        } else {
+            Avatar(
+                path: path,
+                size: contactAvatarSize,
+                radius: contactAvatarSize / 2,
+                circle: true,
+                level: (user.qqLevel ?? 0) > 1 ? (user.qqLevel ?? 0) : 0
+            )
+        }
     }
 
 }
