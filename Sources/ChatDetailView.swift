@@ -5,6 +5,7 @@ import UIKit
 import QuickLook
 import QuickLookThumbnailing
 import CoreImage
+import ImageIO
 
 private struct ChatTypingDots: View {
     let color: Color
@@ -10146,7 +10147,7 @@ enum ImageSizeCache {
 private struct ChatWebLinkPreview {
     var title: String
     var description: String
-    var imageURL: URL?
+    var image: UIImage?
 }
 
 @MainActor
@@ -10163,21 +10164,23 @@ private final class ChatWebLinkPreviewStore {
         if let task = inFlight[key] {
             return await task.value
         }
-        let task = Task { await Self.fetch(url) }
+        let task = Task.detached(priority: .utility) {
+            await Self.fetch(url)
+        }
         inFlight[key] = task
         let preview = await task.value
         inFlight[key] = nil
         cache[key] = preview
         order.append(key)
-        if order.count > 300 {
-            let dropped = order.prefix(100)
+        if order.count > 60 {
+            let dropped = order.prefix(20)
             order.removeFirst(dropped.count)
             for item in dropped { cache.removeValue(forKey: item) }
         }
         return preview
     }
 
-    private static func fetch(_ url: URL) async -> ChatWebLinkPreview {
+    private nonisolated static func fetch(_ url: URL) async -> ChatWebLinkPreview {
         var request = URLRequest(url: url)
         request.timeoutInterval = 8
         request.setValue(
@@ -10189,7 +10192,7 @@ private final class ChatWebLinkPreviewStore {
               let http = response as? HTTPURLResponse,
               (200...399).contains(http.statusCode),
               !data.isEmpty else {
-            return ChatWebLinkPreview(title: "", description: "", imageURL: nil)
+            return ChatWebLinkPreview(title: "", description: "", image: nil)
         }
         let html = String(decoding: data.prefix(1_500_000), as: UTF8.self)
         let title = meta(html, keys: ["og:title", "twitter:title"])
@@ -10209,14 +10212,27 @@ private final class ChatWebLinkPreviewStore {
                   !RichText.looksBadLink(resolved) else { return nil }
             return resolved
         }
+        var previewImage: UIImage?
+        if let imageURL {
+            var imageRequest = URLRequest(url: imageURL)
+            imageRequest.timeoutInterval = 8
+            imageRequest.setValue(
+                "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15",
+                forHTTPHeaderField: "User-Agent"
+            )
+            if let (imageData, _) = try? await URLSession.shared.data(for: imageRequest),
+               !imageData.isEmpty {
+                previewImage = thumbnail(imageData, maxPixel: 560)
+            }
+        }
         return ChatWebLinkPreview(
             title: clean(title, limit: 100),
             description: clean(description, limit: 220),
-            imageURL: imageURL
+            image: previewImage
         )
     }
 
-    private static func meta(_ html: String, keys: [String]) -> String? {
+    private nonisolated static func meta(_ html: String, keys: [String]) -> String? {
         for key in keys {
             let escaped = NSRegularExpression.escapedPattern(for: key)
             let patterns = [
@@ -10233,9 +10249,11 @@ private final class ChatWebLinkPreviewStore {
         return nil
     }
 
-    private static func firstGroup(_ text: String,
-                                   pattern: String,
-                                   options: NSRegularExpression.Options)
+    private nonisolated static func firstGroup(
+        _ text: String,
+        pattern: String,
+        options: NSRegularExpression.Options
+    )
         -> String? {
         guard let regex = try? NSRegularExpression(pattern: pattern, options: options) else {
             return nil
@@ -10249,7 +10267,7 @@ private final class ChatWebLinkPreviewStore {
         return decodeHTMLEntities(String(text[valueRange]))
     }
 
-    private static func decodeHTMLEntities(_ value: String) -> String {
+    private nonisolated static func decodeHTMLEntities(_ value: String) -> String {
         value
             .replacingOccurrences(of: "&amp;", with: "&")
             .replacingOccurrences(of: "&quot;", with: "\"")
@@ -10259,12 +10277,31 @@ private final class ChatWebLinkPreviewStore {
             .replacingOccurrences(of: "&gt;", with: ">")
     }
 
-    private static func clean(_ value: String, limit: Int) -> String {
+    private nonisolated static func clean(_ value: String, limit: Int) -> String {
         let text = decodeHTMLEntities(value)
             .replacingOccurrences(of: "\\s+", with: " ",
                                   options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         return text.count > limit ? String(text.prefix(limit)) + "…" : text
+    }
+
+    private nonisolated static func thumbnail(_ data: Data,
+                                              maxPixel: Int) -> UIImage? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else {
+            return nil
+        }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixel,
+            kCGImageSourceShouldCacheImmediately: true
+        ]
+        guard let image = CGImageSourceCreateThumbnailAtIndex(
+            source,
+            0,
+            options as CFDictionary
+        ) else { return nil }
+        return UIImage(cgImage: image)
     }
 }
 
@@ -10278,7 +10315,7 @@ private struct ChatWebLinkCard: View {
     let linkInk: Color
 
     @State private var preview = ChatWebLinkPreview(
-        title: "", description: "", imageURL: nil
+        title: "", description: "", image: nil
     )
 
     private var host: String {
@@ -10305,15 +10342,15 @@ private struct ChatWebLinkCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let imageURL = preview.imageURL {
-                linkPreviewImage(imageURL)
+            if let image = preview.image {
+                linkPreviewImage(image)
                     .frame(height: 146)
                     .padding(6)
             }
 
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .center, spacing: 10) {
-                    if preview.imageURL == nil {
+                    if preview.image == nil {
                         siteMark
                     }
                     VStack(alignment: .leading, spacing: 3) {
@@ -10343,7 +10380,7 @@ private struct ChatWebLinkCard: View {
                     Text(detail)
                         .font(pf(12))
                         .foregroundStyle(secondaryInk)
-                        .lineLimit(preview.imageURL == nil ? 2 : 3)
+                        .lineLimit(preview.image == nil ? 2 : 3)
                         .multilineTextAlignment(.leading)
                 }
 
@@ -10375,39 +10412,13 @@ private struct ChatWebLinkCard: View {
         }
     }
 
-    private func linkPreviewImage(_ imageURL: URL) -> some View {
-        AsyncImage(url: imageURL,
-                   transaction: Transaction(animation: .easeOut(duration: 0.18))) { phase in
-            switch phase {
-            case .success(let image):
-                image.resizable().scaledToFill()
-            case .failure:
-                imageFallback
-            default:
-                imageFallback.overlay {
-                    ProgressView().controlSize(.small).tint(.white)
-                }
-            }
-        }
+    private func linkPreviewImage(_ image: UIImage) -> some View {
+        Image(uiImage: image)
+            .resizable()
+            .scaledToFill()
         .frame(maxWidth: .infinity)
         .clipped()
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-    }
-
-    private var imageFallback: some View {
-        LinearGradient(
-            colors: [
-                Color(hex: 0x2C8CFF).opacity(0.88),
-                Color(hex: 0x4F5DFF).opacity(0.92)
-            ],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
-        .overlay {
-            Image(systemName: "safari.fill")
-                .font(.system(size: 28, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.88))
-        }
     }
 
     private var siteMark: some View {

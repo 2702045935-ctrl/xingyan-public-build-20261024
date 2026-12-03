@@ -47,9 +47,10 @@ require(
     and "og:description" in CHAT
     and "og:image" in CHAT
     and "twitter:image" in CHAT
-    and "AsyncImage(url: imageURL" in CHAT
+    and "CGImageSourceCreateThumbnailAtIndex" in CHAT
+    and "Image(uiImage: image)" in CHAT
     and "URLSession.shared.data(for: request)" in CHAT,
-    "link cards must fetch and render the destination site's real preview metadata",
+    "link cards must fetch, downsample and render the destination site's real preview",
 )
 require(
     "python3 tools/verify-chat-link-card.py" in WORKFLOW,
