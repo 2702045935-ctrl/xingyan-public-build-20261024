@@ -612,6 +612,7 @@ struct GameWebPage: View {
 
     @State private var localIndex: URL?
     @State private var localDir: URL?
+    @State private var remoteGameURL: URL?
     @State private var loading = true
     @State private var errorText = ""
 
@@ -707,6 +708,16 @@ struct GameWebPage: View {
                                 onRank: { g, done in Task { done(await API.shared.gameRankJSONWithAvatars(g)) } },
                                 roomJs: roomJs,
                                 onMove: { mv in Task { await API.shared.gameTableMove(myRoom, mv) } })
+                } else if let remoteGameURL {
+                    GameWebView(index: nil, dir: nil, remoteURL: remoteGameURL,
+                                rankJs: chrisRankJs(game: game.id, token: API.shared.token, base: API.shared.base),
+                                box: box,
+                                onScore: { g, s in Task { await API.shared.gameScore(g, s) } },
+                                onRank: { g, done in Task { done(await API.shared.gameRankJSONWithAvatars(g)) } },
+                                onFailure: { message in
+                                    errorText = message
+                                    loading = false
+                                })
                 } else if loading {
                     VStack(spacing: 10) {
                         ProgressView().tint(.white)
@@ -978,6 +989,16 @@ struct GameWebPage: View {
     private func prepare(force: Bool = false) async {
         errorText = ""
         let path = game.url
+        if let direct = URL(string: path),
+           let scheme = direct.scheme?.lowercased(),
+           scheme == "https" || scheme == "http" {
+            localIndex = nil
+            localDir = nil
+            remoteGameURL = direct
+            loading = false
+            return
+        }
+        remoteGameURL = nil
         guard !path.isEmpty, let remoteIndex = API.shared.assetURL(path) else {
             loading = false
             errorText = Tr("这款游戏还没配地址（后台「游戏」里填 url）")
@@ -1116,9 +1137,11 @@ struct GamesPageAdminSheet: View {
 }
 
 struct GameWebView: UIViewRepresentable {
-    let index: URL
+    let index: URL?
 
     let dir: URL?
+
+    var remoteURL: URL? = nil
 
     var rankJs: String = ""
     var box: WebBox? = nil
@@ -1126,6 +1149,10 @@ struct GameWebView: UIViewRepresentable {
     var onScore: ((String, Int) -> Void)? = nil
 
     var onRank: ((String, @escaping (String) -> Void) -> Void)? = nil
+
+    var onFailure: ((String) -> Void)? = nil
+
+    var onFinish: (() -> Void)? = nil
 
     var roomJs: String = ""
 
@@ -1157,7 +1184,16 @@ struct GameWebView: UIViewRepresentable {
         }
         let v = WKWebView(frame: .zero, configuration: cfg)
         GameRuntimeConfiguration.configure(v)
-        v.loadFileURL(index, allowingReadAccessTo: dir ?? index.deletingLastPathComponent())
+        v.navigationDelegate = context.coordinator
+        v.uiDelegate = context.coordinator
+        context.coordinator.onFailure = onFailure
+        context.coordinator.onFinish = onFinish
+        if let remoteURL {
+            v.load(URLRequest(url: remoteURL))
+        } else if let index {
+            v.loadFileURL(index,
+                          allowingReadAccessTo: dir ?? index.deletingLastPathComponent())
+        }
         box?.web = v
         context.coordinator.web = v
         return v

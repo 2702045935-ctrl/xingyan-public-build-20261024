@@ -57,6 +57,7 @@ enum GameRuntimeConfiguration {
         configuration.allowsPictureInPictureMediaPlayback = false
         configuration.suppressesIncrementalRendering = false
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
+        configuration.preferences.isElementFullscreenEnabled = true
         configuration.defaultWebpagePreferences.preferredContentMode = .mobile
         configuration.userContentController.addUserScript(
             WKUserScript(

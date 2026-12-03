@@ -23,11 +23,16 @@ final class WebBox: ObservableObject {
     }
 }
 
-final class RankBridge: NSObject, WKScriptMessageHandler {
+final class RankBridge: NSObject, WKScriptMessageHandler,
+                        WKNavigationDelegate, WKUIDelegate {
 
     var onScore: ((String, Int) -> Void)?
 
     var onRank: ((String, @escaping (String) -> Void) -> Void)?
+
+    var onFailure: ((String) -> Void)?
+
+    var onFinish: (() -> Void)?
 
     let room = RoomBridge()
     weak var web: WKWebView?
@@ -36,6 +41,8 @@ final class RankBridge: NSObject, WKScriptMessageHandler {
     func shutdown() {
         onScore = nil
         onRank = nil
+        onFailure = nil
+        onFinish = nil
         room.onMove = nil
         userContentController?.removeAllScriptMessageHandlers()
         userContentController?.removeAllUserScripts()
@@ -58,6 +65,159 @@ final class RankBridge: NSObject, WKScriptMessageHandler {
                 }
             }
         }
+    }
+
+    func webView(_ webView: WKWebView,
+                 didFinish navigation: WKNavigation!) {
+        onFinish?()
+    }
+
+    func webView(_ webView: WKWebView,
+                 didFail navigation: WKNavigation!,
+                 withError error: Error) {
+        guard (error as NSError).code != NSURLErrorCancelled else { return }
+        onFailure?(error.localizedDescription)
+    }
+
+    func webView(_ webView: WKWebView,
+                 didFailProvisionalNavigation navigation: WKNavigation!,
+                 withError error: Error) {
+        guard (error as NSError).code != NSURLErrorCancelled else { return }
+        onFailure?(error.localizedDescription)
+    }
+
+    func webView(_ webView: WKWebView,
+                 decidePolicyFor navigationAction: WKNavigationAction,
+                 decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        guard let url = navigationAction.request.url else {
+            decisionHandler(.allow)
+            return
+        }
+        let scheme = url.scheme?.lowercased() ?? ""
+        if scheme == "http" || scheme == "https" ||
+            scheme == "file" || scheme == "data" ||
+            scheme == "blob" || scheme == "about" {
+            if navigationAction.targetFrame == nil {
+                webView.load(URLRequest(url: url))
+                decisionHandler(.cancel)
+            } else {
+                decisionHandler(.allow)
+            }
+            return
+        }
+        UIApplication.shared.open(url)
+        decisionHandler(.cancel)
+    }
+
+    func webView(_ webView: WKWebView,
+                 createWebViewWith configuration: WKWebViewConfiguration,
+                 for navigationAction: WKNavigationAction,
+                 windowFeatures: WKWindowFeatures) -> WKWebView? {
+        if let url = navigationAction.request.url {
+            webView.load(URLRequest(url: url))
+        }
+        return nil
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        requestMediaCapturePermissionFor origin: WKSecurityOrigin,
+        initiatedByFrame frame: WKFrameInfo,
+        type: WKMediaCaptureType,
+        decisionHandler: @escaping (WKPermissionDecision) -> Void
+    ) {
+        decisionHandler(.prompt)
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        guard webView.url != nil else {
+            onFailure?("网页游戏进程已退出，请重新进入")
+            return
+        }
+        webView.reload()
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        runJavaScriptAlertPanelWithMessage message: String,
+        initiatedByFrame frame: WKFrameInfo,
+        completionHandler: @escaping () -> Void
+    ) {
+        present(title: webView.url?.host, message: message, style: .alert) {
+            completionHandler()
+        }
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        runJavaScriptConfirmPanelWithMessage message: String,
+        initiatedByFrame frame: WKFrameInfo,
+        completionHandler: @escaping (Bool) -> Void
+    ) {
+        let alert = UIAlertController(title: webView.url?.host,
+                                      message: message,
+                                      preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: Tr("取消"), style: .cancel) { _ in
+            completionHandler(false)
+        })
+        alert.addAction(UIAlertAction(title: Tr("确定"), style: .default) { _ in
+            completionHandler(true)
+        })
+        guard let top = topController() else {
+            completionHandler(false)
+            return
+        }
+        top.present(alert, animated: true)
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        runJavaScriptTextInputPanelWithPrompt prompt: String,
+        defaultText: String?,
+        initiatedByFrame frame: WKFrameInfo,
+        completionHandler: @escaping (String?) -> Void
+    ) {
+        let alert = UIAlertController(title: webView.url?.host,
+                                      message: prompt,
+                                      preferredStyle: .alert)
+        alert.addTextField { field in field.text = defaultText }
+        alert.addAction(UIAlertAction(title: Tr("取消"), style: .cancel) { _ in
+            completionHandler(nil)
+        })
+        alert.addAction(UIAlertAction(title: Tr("确定"), style: .default) { _ in
+            completionHandler(alert.textFields?.first?.text)
+        })
+        guard let top = topController() else {
+            completionHandler(nil)
+            return
+        }
+        top.present(alert, animated: true)
+    }
+
+    private func present(title: String?,
+                         message: String,
+                         style: UIAlertController.Style,
+                         completion: @escaping () -> Void) {
+        let alert = UIAlertController(title: title, message: message, preferredStyle: style)
+        alert.addAction(UIAlertAction(title: Tr("知道了"), style: .default) { _ in
+            completion()
+        })
+        if let top = topController() {
+            top.present(alert, animated: true)
+        } else {
+            completion()
+        }
+    }
+
+    private func topController() -> UIViewController? {
+        let scene = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .first { $0.activationState == .foregroundActive }
+        var controller = scene?.windows.first { $0.isKeyWindow }?.rootViewController
+        while let presented = controller?.presentedViewController {
+            controller = presented
+        }
+        return controller
     }
 }
 

@@ -32,8 +32,23 @@ require(
     and "GameRuntimeConfiguration.configure(v)" in GAMES
     and "GameRuntimeWarmup.warm()" in GAMES
     and "GameRuntimeAssets.download(" in GAMES
+    and 'scheme == "https" || scheme == "http"' in GAMES
+    and "v.load(URLRequest(url: remoteURL))" in GAMES
     and "gamePerformanceJS" not in GAMES,
     "game pages must use the shared runtime and bounded asset loader",
+)
+require(
+    "isElementFullscreenEnabled = true" in RUNTIME
+    and "final class RankBridge: NSObject, WKScriptMessageHandler,\n                        WKNavigationDelegate, WKUIDelegate" in (
+        ROOT / "Sources" / "FriendRank.swift"
+    ).read_text(encoding="utf-8")
+    and "requestMediaCapturePermissionFor" in (
+        ROOT / "Sources" / "FriendRank.swift"
+    ).read_text(encoding="utf-8")
+    and "createWebViewWith" in (
+        ROOT / "Sources" / "FriendRank.swift"
+    ).read_text(encoding="utf-8"),
+    "direct web games must support fullscreen, popups and media permissions",
 )
 require(
     "GameRuntimeConfiguration.make()" in MINIAPPS
