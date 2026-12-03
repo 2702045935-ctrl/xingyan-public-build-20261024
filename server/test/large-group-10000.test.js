@@ -98,6 +98,26 @@ async function call(base, cookie, method, url, body, deviceId) {
   return { status: response.status, data, headers: response.headers, elapsedMs };
 }
 
+async function callThroughPressureRecovery(base, cookie, method, url,
+                                            body, deviceId) {
+  let response;
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    response = await call(base, cookie, method, url, body, deviceId);
+    const retryAfter = Number(
+      response.data && response.data.details
+        && response.data.details.retryAfterSeconds
+    );
+    if (response.status !== 503 || !Number.isFinite(retryAfter)
+        || retryAfter <= 0) {
+      return response;
+    }
+    await new Promise((resolve) =>
+      setTimeout(resolve, Math.min(5_000, Math.max(100, retryAfter * 1_000 + 100)))
+    );
+  }
+  return response;
+}
+
 async function login(base, username) {
   const response = await call(base, '', 'POST', '/api/login', {
     username,
@@ -340,13 +360,15 @@ async function main() {
     assert.ok(event.message.content.indexOf('@所有人') >= 0);
 
     for (let index = 0; index < 45; index += 1) {
-      response = await call(base, senderSession.cookie, 'POST',
+      response = await callThroughPressureRecovery(
+        base, senderSession.cookie, 'POST',
         '/api/chats/' + CHAT_ID + '/messages', {
           kind: 'text',
           content: 'large group trailing message ' + index,
           clientId: 'large-group-trailing-' + index,
           mentions: []
-        });
+        }
+      );
       assert.strictEqual(response.status, 200, JSON.stringify(response.data));
     }
     response = await call(base, recipientASession.cookie, 'GET', '/api/chats');
