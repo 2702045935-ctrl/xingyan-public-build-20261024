@@ -786,9 +786,9 @@ private struct ComposerIconButtonStyle: ButtonStyle {
 private struct ComposerSendButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.96 : 1)
-            .opacity(configuration.isPressed ? 0.64 : 1)
-            .animation(.easeOut(duration: 0.12),
+            .scaleEffect(configuration.isPressed ? 0.90 : 1)
+            .brightness(configuration.isPressed ? -0.06 : 0)
+            .animation(.spring(response: 0.18, dampingFraction: 0.76),
                        value: configuration.isPressed)
     }
 }
@@ -5694,12 +5694,22 @@ struct ChatDetailView: View {
                         } label: {
                             ZStack {
                                 Circle()
-                                    .fill(C.green)
-                                Image(systemName: "arrow.up")
-                                    .font(.system(size: 15, weight: .bold))
+                                    .fill(LinearGradient(
+                                        colors: [Color(hex: 0x4EDC7C), C.green],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    ))
+                                Image(systemName: "paperplane.fill")
+                                    .font(.system(size: 15.5, weight: .semibold))
                                     .foregroundStyle(.white)
+                                    .offset(x: -0.5, y: 0.5)
                             }
-                                .frame(width: 36, height: 36)
+                                .frame(width: 40, height: 40)
+                                .overlay {
+                                    Circle()
+                                        .stroke(Color.white.opacity(0.16), lineWidth: 0.7)
+                                }
+                                .shadow(color: C.green.opacity(0.22), radius: 7, y: 3)
                         }
                         .buttonStyle(ComposerSendButtonStyle())
                         .accessibilityLabel(Tr("发送"))

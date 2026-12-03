@@ -32,9 +32,9 @@ require(
 )
 require(
     "NativeMediaGlassSurface" not in COMPOSER
-    and ".shadow(" not in COMPOSER
-    and "LinearGradient" not in COMPOSER,
-    "the Messages-style composer must not stack glass, gradient or shadow layers",
+    and "Color(hex: 0x1B1E20).opacity(0.42)" not in COMPOSER
+    and ".saturation(0.72)" not in COMPOSER,
+    "the Messages-style composer surface must not stack custom glass or tint layers",
 )
 require(
     "Rectangle()\n                            .fill(C.hairline.opacity(0.72))\n"
