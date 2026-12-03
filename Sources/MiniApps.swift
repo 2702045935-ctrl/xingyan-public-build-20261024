@@ -588,13 +588,14 @@ struct MiniAppRuntimeView: View {
 
         ZStack(alignment: .topTrailing) {
             if let localIndex {
-                MiniAppWebView(index: localIndex, dir: localDir,
+                MiniAppWebView(index: localIndex, dir: localDir, gameID: app.id,
                                injectBridge: !app.isGame,
-                               rankJs: chrisRankJs(game: app.id, token: API.shared.token, base: API.shared.base),
+                               rankJs: chrisRankJs(game: app.id),
                                box: box,
                                onMessage: handle,
                                onScore: { g, s in Task { await API.shared.gameScore(g, s) } },
-                               onRank: { g, done in Task { done(await API.shared.gameRankJSONWithAvatars(g)) } })
+                               onRank: { g, done in Task { done(await API.shared.gameRankJSONWithAvatars(g)) } },
+                               onCloud: { g, done in Task { done(await API.shared.gameRankJSONWithAvatars(g)) } })
             } else if loading {
                 VStack(spacing: 10) {
                     ProgressView().tint(.white)
@@ -725,6 +726,7 @@ struct MiniAppRuntimeView: View {
 struct MiniAppWebView: UIViewRepresentable {
     let index: URL
     let dir: URL?
+    let gameID: String
     let injectBridge: Bool
 
     let rankJs: String
@@ -733,6 +735,7 @@ struct MiniAppWebView: UIViewRepresentable {
 
     var onScore: ((String, Int) -> Void)? = nil
     var onRank: ((String, @escaping (String) -> Void) -> Void)? = nil
+    var onCloud: ((String, @escaping (String) -> Void) -> Void)? = nil
 
     func makeUIView(context: Context) -> WKWebView {
         let cfg = GameRuntimeConfiguration.make()
@@ -742,6 +745,8 @@ struct MiniAppWebView: UIViewRepresentable {
 
             context.coordinator.rank.onScore = onScore
             context.coordinator.rank.onRank = onRank
+            context.coordinator.rank.onCloud = onCloud
+            context.coordinator.rank.gameID = gameID
             cfg.userContentController.add(context.coordinator.rank, name: "chrisRank")
         }
         if injectBridge {

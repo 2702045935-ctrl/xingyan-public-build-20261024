@@ -126,6 +126,37 @@ enum GameRuntimeWarmup {
     }
 }
 
+enum GameRuntimeSecurity {
+    private static let identifier = "xingyan-remote-game-https-only-v1"
+    private static let rules = """
+    [
+      {
+        "trigger": { "url-filter": "^http://" },
+        "action": { "type": "block" }
+      },
+      {
+        "trigger": { "url-filter": "^file://" },
+        "action": { "type": "block" }
+      }
+    ]
+    """
+
+    static func install(on controller: WKUserContentController,
+                        completion: @escaping () -> Void) {
+        WKContentRuleListStore.default().compileContentRuleList(
+            forIdentifier: identifier,
+            encodedContentRuleList: rules
+        ) { list, _ in
+            DispatchQueue.main.async {
+                if let list {
+                    controller.add(list)
+                }
+                completion()
+            }
+        }
+    }
+}
+
 enum GameRuntimeJavaScript {
     static let performance = """
     (() => {

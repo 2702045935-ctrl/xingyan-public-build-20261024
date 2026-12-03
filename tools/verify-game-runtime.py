@@ -32,13 +32,17 @@ require(
     and "GameRuntimeConfiguration.configure(v)" in GAMES
     and "GameRuntimeWarmup.warm()" in GAMES
     and "GameRuntimeAssets.download(" in GAMES
-    and 'scheme == "https" || scheme == "http"' in GAMES
+    and 'scheme == "https"' in GAMES
+    and 'Tr("网页游戏必须使用 HTTPS")' in GAMES
     and "v.load(URLRequest(url: remoteURL))" in GAMES
     and "gamePerformanceJS" not in GAMES,
     "game pages must use the shared runtime and bounded asset loader",
 )
 require(
     "isElementFullscreenEnabled = true" in RUNTIME
+    and "WKContentRuleListStore" in RUNTIME
+    and '"url-filter": "^http://"' in RUNTIME
+    and "GameRuntimeSecurity.install(on:" in GAMES
     and "final class RankBridge: NSObject, WKScriptMessageHandler,\n                        WKNavigationDelegate, WKUIDelegate" in (
         ROOT / "Sources" / "FriendRank.swift"
     ).read_text(encoding="utf-8")
@@ -47,8 +51,31 @@ require(
     ).read_text(encoding="utf-8")
     and "createWebViewWith" in (
         ROOT / "Sources" / "FriendRank.swift"
+    ).read_text(encoding="utf-8")
+    and "allowsLocalContent" in (
+        ROOT / "Sources" / "FriendRank.swift"
+    ).read_text(encoding="utf-8")
+    and "confirmLeaveGame" in (
+        ROOT / "Sources" / "FriendRank.swift"
+    ).read_text(encoding="utf-8")
+    and "var gameID = \"\"" in (
+        ROOT / "Sources" / "FriendRank.swift"
+    ).read_text(encoding="utf-8")
+    and "let game = gameID" in (
+        ROOT / "Sources" / "FriendRank.swift"
     ).read_text(encoding="utf-8"),
     "direct web games must support fullscreen, popups and media permissions",
+)
+rank_source = (ROOT / "Sources" / "FriendRank.swift").read_text(encoding="utf-8")
+require(
+    "func chrisRankJs(game: String)" in rank_source
+    and "TOKEN" not in rank_source
+    and "Authorization': 'Bearer" not in rank_source
+    and "b.gameID = gameID" in GAMES
+    and "context.coordinator.rank.gameID = gameID" in MINIAPPS
+    and "chrisRankJs(game: game.id, token:" not in GAMES
+    and "chrisRankJs(game: app.id, token:" not in MINIAPPS,
+    "remote games must never receive account credentials or direct API fallbacks",
 )
 require(
     "GameRuntimeConfiguration.make()" in MINIAPPS

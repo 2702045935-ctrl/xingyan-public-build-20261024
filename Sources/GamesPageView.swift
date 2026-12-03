@@ -701,19 +701,22 @@ struct GameWebPage: View {
                 if isRoomGame && !roomStarted {
                     lobby
                 } else if let localIndex {
-                    GameWebView(index: localIndex, dir: localDir,
-                                rankJs: chrisRankJs(game: game.id, token: API.shared.token, base: API.shared.base),
+                    GameWebView(index: localIndex, dir: localDir, gameID: game.id,
+                                rankJs: chrisRankJs(game: game.id),
                                 box: box,
                                 onScore: { g, s in Task { await API.shared.gameScore(g, s) } },
                                 onRank: { g, done in Task { done(await API.shared.gameRankJSONWithAvatars(g)) } },
+                                onCloud: { g, done in Task { done(await API.shared.gameRankJSONWithAvatars(g)) } },
                                 roomJs: roomJs,
                                 onMove: { mv in Task { await API.shared.gameTableMove(myRoom, mv) } })
                 } else if let remoteGameURL {
-                    GameWebView(index: nil, dir: nil, remoteURL: remoteGameURL,
-                                rankJs: chrisRankJs(game: game.id, token: API.shared.token, base: API.shared.base),
+                    GameWebView(index: nil, dir: nil, gameID: game.id,
+                                remoteURL: remoteGameURL,
+                                rankJs: chrisRankJs(game: game.id),
                                 box: box,
                                 onScore: { g, s in Task { await API.shared.gameScore(g, s) } },
                                 onRank: { g, done in Task { done(await API.shared.gameRankJSONWithAvatars(g)) } },
+                                onCloud: { g, done in Task { done(await API.shared.gameRankJSONWithAvatars(g)) } },
                                 onFailure: { message in
                                     errorText = message
                                     loading = false
@@ -991,11 +994,17 @@ struct GameWebPage: View {
         let path = game.url
         if let direct = URL(string: path),
            let scheme = direct.scheme?.lowercased(),
-           scheme == "https" || scheme == "http" {
+           scheme == "https" {
             localIndex = nil
             localDir = nil
             remoteGameURL = direct
             loading = false
+            return
+        }
+        if let direct = URL(string: path),
+           direct.scheme?.lowercased() == "http" {
+            loading = false
+            errorText = Tr("网页游戏必须使用 HTTPS")
             return
         }
         remoteGameURL = nil
@@ -1141,6 +1150,8 @@ struct GameWebView: UIViewRepresentable {
 
     let dir: URL?
 
+    let gameID: String
+
     var remoteURL: URL? = nil
 
     var rankJs: String = ""
@@ -1149,6 +1160,8 @@ struct GameWebView: UIViewRepresentable {
     var onScore: ((String, Int) -> Void)? = nil
 
     var onRank: ((String, @escaping (String) -> Void) -> Void)? = nil
+
+    var onCloud: ((String, @escaping (String) -> Void) -> Void)? = nil
 
     var onFailure: ((String) -> Void)? = nil
 
@@ -1171,8 +1184,10 @@ struct GameWebView: UIViewRepresentable {
                 WKUserScript(source: rankJs, injectionTime: .atDocumentStart, forMainFrameOnly: true))
 
             let b = context.coordinator
+            b.gameID = gameID
             b.onScore = onScore
             b.onRank = onRank
+            b.onCloud = onCloud
             cfg.userContentController.add(b, name: "chrisRank")
         }
 
@@ -1184,12 +1199,17 @@ struct GameWebView: UIViewRepresentable {
         }
         let v = WKWebView(frame: .zero, configuration: cfg)
         GameRuntimeConfiguration.configure(v)
+        context.coordinator.allowsLocalContent = remoteURL == nil
+        context.coordinator.initialHost = remoteURL?.host?.lowercased()
         v.navigationDelegate = context.coordinator
         v.uiDelegate = context.coordinator
         context.coordinator.onFailure = onFailure
         context.coordinator.onFinish = onFinish
-        if let remoteURL {
-            v.load(URLRequest(url: remoteURL))
+        if remoteURL != nil {
+            GameRuntimeSecurity.install(on: cfg.userContentController) { [weak v] in
+                guard let v, let remoteURL else { return }
+                v.load(URLRequest(url: remoteURL))
+            }
         } else if let index {
             v.loadFileURL(index,
                           allowingReadAccessTo: dir ?? index.deletingLastPathComponent())

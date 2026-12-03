@@ -30,6 +30,8 @@ final class RankBridge: NSObject, WKScriptMessageHandler,
 
     var onRank: ((String, @escaping (String) -> Void) -> Void)?
 
+    var onCloud: ((String, @escaping (String) -> Void) -> Void)?
+
     var onFailure: ((String) -> Void)?
 
     var onFinish: (() -> Void)?
@@ -37,10 +39,16 @@ final class RankBridge: NSObject, WKScriptMessageHandler,
     let room = RoomBridge()
     weak var web: WKWebView?
     weak var userContentController: WKUserContentController?
+    var allowsLocalContent = true
+    var initialHost: String?
+    var gameID = ""
+    private var lastScoreAt = Date.distantPast
+    private var lastRankAt = Date.distantPast
 
     func shutdown() {
         onScore = nil
         onRank = nil
+        onCloud = nil
         onFailure = nil
         onFinish = nil
         room.onMove = nil
@@ -53,15 +61,32 @@ final class RankBridge: NSObject, WKScriptMessageHandler,
     func userContentController(_ uc: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let body = message.body as? [String: Any] else { return }
         let action = (body["action"] as? String) ?? ""
-        let game = (body["game"] as? String) ?? ""
+        let game = gameID
         if action == "score" {
             let n = (body["score"] as? NSNumber)?.intValue ?? 0
+            let now = Date()
+            guard !game.isEmpty, n > 0,
+                  now.timeIntervalSince(lastScoreAt) >= 1.5 else { return }
+            lastScoreAt = now
             onScore?(game, n)
         } else if action == "rank" {
+            let now = Date()
+            guard !game.isEmpty,
+                  now.timeIntervalSince(lastRankAt) >= 1 else { return }
+            lastRankAt = now
             onRank?(game) { [weak self] json in
                 guard !json.isEmpty else { return }
                 DispatchQueue.main.async {
                     self?.web?.evaluateJavaScript("window.chrisRank && window.chrisRank.render(\(json));")
+                }
+            }
+        } else if action == "cloud" {
+            let requestID = (body["id"] as? NSNumber)?.intValue ?? 0
+            onCloud?(game) { [weak self] json in
+                DispatchQueue.main.async {
+                    self?.web?.evaluateJavaScript(
+                        "window.__chrisCloudResolve && window.__chrisCloudResolve(\(requestID), \(json.isEmpty ? "{}" : json));"
+                    )
                 }
             }
         }
@@ -93,20 +118,42 @@ final class RankBridge: NSObject, WKScriptMessageHandler,
             decisionHandler(.allow)
             return
         }
-        let scheme = url.scheme?.lowercased() ?? ""
-        if scheme == "http" || scheme == "https" ||
-            scheme == "file" || scheme == "data" ||
-            scheme == "blob" || scheme == "about" {
-            if navigationAction.targetFrame == nil {
-                webView.load(URLRequest(url: url))
-                decisionHandler(.cancel)
-            } else {
-                decisionHandler(.allow)
-            }
+        if navigationAction.shouldPerformDownload {
+            decisionHandler(.cancel)
             return
         }
-        UIApplication.shared.open(url)
-        decisionHandler(.cancel)
+        let scheme = url.scheme?.lowercased() ?? ""
+        if scheme == "https" || scheme == "http" {
+            if !allowsLocalContent && scheme == "http" {
+                decisionHandler(.cancel)
+                return
+            }
+            let mainFrame = navigationAction.targetFrame?.isMainFrame ?? true
+            if mainFrame,
+               let initialHost,
+               let nextHost = url.host?.lowercased(),
+               !sameSite(nextHost, initialHost) {
+                confirmLeaveGame(webView: webView,
+                                 target: url,
+                                 decisionHandler: decisionHandler)
+                return
+            }
+            continueNavigation(webView, url: url,
+                               targetFrame: navigationAction.targetFrame,
+                               decisionHandler: decisionHandler)
+            return
+        }
+        if allowsLocalContent,
+           scheme == "file" || scheme == "data" ||
+            scheme == "blob" || scheme == "about" {
+            decisionHandler(.allow)
+            return
+        }
+        guard navigationAction.navigationType == .linkActivated else {
+            decisionHandler(.cancel)
+            return
+        }
+        confirmOpenExternal(url, decisionHandler: decisionHandler)
     }
 
     func webView(_ webView: WKWebView,
@@ -126,7 +173,22 @@ final class RankBridge: NSObject, WKScriptMessageHandler,
         type: WKMediaCaptureType,
         decisionHandler: @escaping (WKPermissionDecision) -> Void
     ) {
-        decisionHandler(.prompt)
+        let alert = UIAlertController(
+            title: Tr("网页请求权限"),
+            message: "\(origin.host) 请求使用相机或麦克风。只在你信任这个游戏时允许。",
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: Tr("拒绝"), style: .cancel) { _ in
+            decisionHandler(.deny)
+        })
+        alert.addAction(UIAlertAction(title: Tr("继续"), style: .default) { _ in
+            decisionHandler(.prompt)
+        })
+        guard let top = topController() else {
+            decisionHandler(.deny)
+            return
+        }
+        top.present(alert, animated: true)
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
@@ -219,6 +281,70 @@ final class RankBridge: NSObject, WKScriptMessageHandler,
         }
         return controller
     }
+
+    private func sameSite(_ lhs: String, _ rhs: String) -> Bool {
+        lhs == rhs || lhs.hasSuffix("." + rhs)
+    }
+
+    private func continueNavigation(
+        _ webView: WKWebView,
+        url: URL,
+        targetFrame: WKFrameInfo?,
+        decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+    ) {
+        if targetFrame == nil {
+            webView.load(URLRequest(url: url))
+            decisionHandler(.cancel)
+        } else {
+            decisionHandler(.allow)
+        }
+    }
+
+    private func confirmLeaveGame(
+        webView: WKWebView,
+        target: URL,
+        decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+    ) {
+        let alert = UIAlertController(
+            title: Tr("离开当前游戏？"),
+            message: target.host ?? target.absoluteString,
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: Tr("取消"), style: .cancel) { _ in
+            decisionHandler(.cancel)
+        })
+        alert.addAction(UIAlertAction(title: Tr("继续"), style: .default) { _ in
+            decisionHandler(.allow)
+        })
+        guard let top = topController() else {
+            decisionHandler(.cancel)
+            return
+        }
+        top.present(alert, animated: true)
+    }
+
+    private func confirmOpenExternal(
+        _ url: URL,
+        decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+    ) {
+        let alert = UIAlertController(
+            title: Tr("打开外部应用？"),
+            message: url.absoluteString,
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: Tr("取消"), style: .cancel) { _ in
+            decisionHandler(.cancel)
+        })
+        alert.addAction(UIAlertAction(title: Tr("打开"), style: .default) { _ in
+            UIApplication.shared.open(url)
+            decisionHandler(.cancel)
+        })
+        guard let top = topController() else {
+            decisionHandler(.cancel)
+            return
+        }
+        top.present(alert, animated: true)
+    }
 }
 
 final class RoomBridge: NSObject, WKScriptMessageHandler {
@@ -231,25 +357,16 @@ final class RoomBridge: NSObject, WKScriptMessageHandler {
     }
 }
 
-func chrisRankJs(game: String, token: String, base: String) -> String {
+func chrisRankJs(game: String) -> String {
     let g = game.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
-    let t = token.replacingOccurrences(of: "\"", with: "\\\"")
-    let b = base.replacingOccurrences(of: "\"", with: "\\\"")
     return """
     (function () {
       if (window.chrisRank) return;
-      var GAME = "\(g)", TOKEN = "\(t)", BASE = "\(b)";
-      function abs(u) { return /^https?:/i.test(u || '') ? u : (BASE + ((u || '').charAt(0) === '/' ? u : '/' + (u || ''))); }
+      var GAME = "\(g)", CLOUD_SEQ = 0, CLOUD_WAIT = {};
       function report(n) {
         n = Math.floor(Number(n) || 0);
         if (!(n > 0)) return;
-        /* 先走原生桥（网页是本地文件，自己发请求发不出去 —— 见上面那段说明） */
-        if (bridge({ action: 'score', game: GAME, score: n })) return;
-        fetch(abs('/api/games/score'), {
-          method: 'POST',
-          headers: { 'Authorization': 'Bearer ' + TOKEN, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ game: GAME, score: n })
-        }).catch(function () { });
+        bridge({ action: 'score', game: GAME, score: n });
       }
       function hide() {
         var el = document.getElementById('__chris_rank');
@@ -269,10 +386,6 @@ func chrisRankJs(game: String, token: String, base: String) -> String {
       function show() {
         hide();
         if (bridge({ action: 'rank', game: GAME })) return;
-        fetch(abs('/api/games/rank?game=' + encodeURIComponent(GAME)), { headers: { 'Authorization': 'Bearer ' + TOKEN } })
-          .then(function (r) { return r.json(); })
-          .then(function (j) { paint(j); })
-          .catch(function () { });
       }
       /* 画榜单（原生桥拿回来的那段 JSON 也走这里） */
       function paint(j) {
@@ -284,7 +397,7 @@ func chrisRankJs(game: String, token: String, base: String) -> String {
               var medal = x.rank === 1 ? '🥇' : (x.rank === 2 ? '🥈' : (x.rank === 3 ? '🥉' : (x.rank + '')));
               return '<div class="__cr_row' + (x.me ? ' me' : '') + '">'
                 + '<span class="__cr_rk">' + medal + '</span>'
-                + '<img src="' + abs(x.avatar || '') + '" onerror="this.style.visibility=\\'hidden\\'">'
+                + '<img src="' + (x.avatar || '') + '" onerror="this.style.visibility=\\'hidden\\'">'
                 + '<span class="__cr_nm">' + (x.name || '') + '</span>'
                 + '<span class="__cr_sc">' + (x.score || 0) + '</span></div>';
             }).join('');
@@ -314,10 +427,6 @@ func chrisRankJs(game: String, token: String, base: String) -> String {
             window.__crTimer = setInterval(function () {
               if (!document.getElementById('__chris_rank')) { hide(); return; }
               if (bridge({ action: 'rank', game: GAME })) return;
-              fetch(abs('/api/games/rank?game=' + encodeURIComponent(GAME)), { headers: { 'Authorization': 'Bearer ' + TOKEN } })
-                .then(function (r) { return r.json(); })
-                .then(function (j2) { paint(j2); })
-                .catch(function () { });
             }, 5000);
       }
       /* 自动报分：页面自己往 localStorage 存的最高分（*_best）一存就报上去 */
@@ -368,20 +477,12 @@ func chrisRankJs(game: String, token: String, base: String) -> String {
         };
         wxo.getFriendCloudStorage = function (o) {
           o = o || {};
-          fetch(abs('/api/games/rank?game=' + encodeURIComponent(GAME)), { headers: { 'Authorization': 'Bearer ' + TOKEN } })
-            .then(function (r) { return r.json(); })
-            .then(function (j) {
-              var d = (j && j.data) ? j.data : (j || {});
-              var list = (d.list || []).map(function (x) {
-                return {
-                  avatarUrl: abs(x.avatar || ''),
-                  nickname: x.name || '',
-                  openid: x.id || '',
-                  KVDataList: [{ key: 'score', value: String(x.score || 0) }]
-                };
-              });
-              if (o.success) o.success({ data: list });
-            }).catch(function () { if (o.fail) o.fail({}); });
+          var id = ++CLOUD_SEQ;
+          CLOUD_WAIT[id] = o;
+          if (!bridge({ action: 'cloud', game: GAME, id: id })) {
+            delete CLOUD_WAIT[id];
+            if (o.fail) o.fail({ errMsg: 'cloud unavailable' });
+          }
         };
         /* 开放数据域常用的那几个，给个空壳免得游戏报错 */
         if (!wxo.onMessage) wxo.onMessage = function () {};
@@ -394,6 +495,21 @@ func chrisRankJs(game: String, token: String, base: String) -> String {
           };
         }
       } catch (e) { }
+      window.__chrisCloudResolve = function (id, j) {
+        var o = CLOUD_WAIT[id];
+        if (!o) return;
+        delete CLOUD_WAIT[id];
+        var d = (j && j.data) ? j.data : (j || {});
+        var list = (d.list || []).map(function (x) {
+          return {
+            avatarUrl: x.avatar || '',
+            nickname: x.name || '',
+            openid: x.id || '',
+            KVDataList: [{ key: 'score', value: String(x.score || 0) }]
+          };
+        });
+        if (o.success) o.success({ data: list });
+      };
       window.chrisRank = { report: report, show: show, hide: hide, render: paint, game: GAME };
     })();
     """
