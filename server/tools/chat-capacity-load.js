@@ -176,6 +176,19 @@ function processMemoryMb(pid) {
   return Number.isFinite(value) && value > 0 ? Math.round(value / 1024) : null;
 }
 
+async function connectionDirectoryHealth(base) {
+  try {
+    const response = await fetch(base + '/api/health');
+    if (!response.ok) return null;
+    const payload = await response.json();
+    return payload && payload.data && payload.data.connectionDirectory
+      ? payload.data.connectionDirectory
+      : null;
+  } catch (_) {
+    return null;
+  }
+}
+
 async function waitForHealth(base, child, logs) {
   for (let attempt = 0; attempt < 3600; attempt += 1) {
     if (child.exitCode !== null) {
@@ -483,10 +496,11 @@ async function openConnections(bases, users, target, existing, batchSize, hosts,
         const sourceIndex = globalIndex % sources.length;
         const sourceSlot = Math.floor(globalIndex / sources.length);
         const uniqueSource = sources.length === 1 && sources[0] === 'unique';
+        const ephemeralSource = process.env.CAPACITY_LOAD_EPHEMERAL_SOURCES === '1';
         const sourceHost = uniqueSource
           ? uniqueLoopbackSource(globalIndex)
           : sources[sourceIndex];
-        const sourcePort = uniqueSource || attempt >= 8
+        const sourcePort = uniqueSource || ephemeralSource || attempt >= 8
           ? 0
           : 20000 + ((sourceSlot + attempt * 7919) % 42000);
         const connection = openSocket(
@@ -1040,7 +1054,7 @@ async function probeMomentWorkers(workers, pending) {
   };
 }
 
-async function runDistributed(base, users, child, workerCount, rounds,
+async function runDistributed(base, bases, users, child, workerCount, rounds,
                               holdMs = 0, holdSampleMs = 60000,
                               holdBroadcastMs = 0, p99BudgetMs = 5000,
                               soakMomentBurst = 0,
@@ -1061,6 +1075,7 @@ async function runDistributed(base, users, child, workerCount, rounds,
           CAPACITY_LOAD_WORKER: '1',
           CAPACITY_LOAD_SECRET: secret,
           CAPACITY_LOAD_BASE: base,
+          CAPACITY_LOAD_BASES: bases.join(','),
           CAPACITY_LOAD_START: String(start),
           CAPACITY_LOAD_COUNT: String(count),
           CAPACITY_LOAD_BATCH: String(
@@ -1070,7 +1085,12 @@ async function runDistributed(base, users, child, workerCount, rounds,
             Math.max(0, Number(arg('connect-interval-ms', '0')))
           ),
           CAPACITY_LOAD_TARGETS: String(arg('targets', '127.0.0.1')),
-          CAPACITY_LOAD_SOURCES: String(arg('sources', '127.0.0.1'))
+          CAPACITY_LOAD_EPHEMERAL_SOURCES: String(arg('sources', '127.0.0.1'))
+            .toLowerCase() === 'unique' ? '1' : '0',
+          CAPACITY_LOAD_SOURCES: String(arg('sources', '127.0.0.1')).toLowerCase()
+            === 'unique'
+            ? `127.0.0.${index + 2}`
+            : String(arg('sources', '127.0.0.1'))
         }),
         stdio: ['ignore', 'inherit', 'inherit', 'ipc']
       });
@@ -1286,6 +1306,7 @@ async function runDistributed(base, users, child, workerCount, rounds,
       warmup,
       momentBurst,
       soak,
+      connectionDirectory: await connectionDirectoryHealth(base),
       serverMemoryBeforeMb: memoryBefore,
       serverMemoryAfterMb: processMemoryMb(child.pid),
       pass: results.every((row) => row.pass)
@@ -1525,6 +1546,10 @@ async function main() {
           MESSAGE_RELIABILITY_ENABLED: '1',
           GROUP_MEMBERSHIP_ENABLED: membershipDirectoryEnabled ? '1' : '0',
           GROUP_MEMBERSHIP_DATABASE: membershipDatabaseFile,
+          CONNECTION_DIRECTORY_SHADOW: '1',
+          CONNECTION_GATEWAY_ID: `capacity-gw-${serverId}`,
+          CONNECTION_DIRECTORY_MAX: String(maxConnections + 1000),
+          CONNECTION_DIRECTORY_TTL_MS: '45000',
           SHARD_COUNT: String(serverCount),
           SHARD_BASE_PORT: String(serverBasePort),
           SHARD_RUNTIME_BASE_PORT: String(serverBasePort),
@@ -1612,6 +1637,7 @@ async function main() {
     if (workerCount > 1) {
       await runDistributed(
         base,
+        bases,
         users,
         child,
         workerCount,

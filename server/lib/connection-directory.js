@@ -18,6 +18,7 @@ class LocalConnectionDirectory {
     this.byUser = new Map();
     this.byGateway = new Map();
     this.epoch = 0;
+    this.nextSweepAt = 0;
   }
 
   register(record) {
@@ -26,7 +27,7 @@ class LocalConnectionDirectory {
     const gatewayId = String(opts.gatewayId || '').trim();
     if (!userId) throw new Error('connection userId is required');
     if (!gatewayId) throw new Error('connection gatewayId is required');
-    this.sweepExpired();
+    this.maybeSweepExpired();
     if (!this.records.has(String(opts.connectionId || ''))
         && this.records.size >= this.maxConnections) {
       throw new Error('connection directory capacity exceeded');
@@ -54,10 +55,14 @@ class LocalConnectionDirectory {
     return Object.assign({}, next);
   }
 
-  heartbeat(id) {
+  heartbeat(id, expectedEpoch) {
     const current = this.records.get(String(id || ''));
     if (!current || current.expiresAt <= this.now()) {
       if (current) this.unlink(current);
+      return null;
+    }
+    if (expectedEpoch != null
+        && Number(expectedEpoch) !== Number(current.epoch)) {
       return null;
     }
     current.expiresAt = this.now() + this.ttlMs;
@@ -65,9 +70,13 @@ class LocalConnectionDirectory {
     return Object.assign({}, current);
   }
 
-  unregister(id) {
+  unregister(id, expectedEpoch) {
     const current = this.records.get(String(id || ''));
     if (!current) return false;
+    if (expectedEpoch != null
+        && Number(expectedEpoch) !== Number(current.epoch)) {
+      return false;
+    }
     this.unlink(current);
     return true;
   }
@@ -120,13 +129,27 @@ class LocalConnectionDirectory {
     return removed;
   }
 
+  maybeSweepExpired() {
+    const now = this.now();
+    if (now < this.nextSweepAt) return 0;
+    this.nextSweepAt = now + Math.min(5000, Math.max(250, this.ttlMs / 4));
+    return this.sweepExpired();
+  }
+
   stats() {
+    this.maybeSweepExpired();
     return {
       connections: this.records.size,
       users: this.byUser.size,
       gateways: this.byGateway.size,
-      ttlMs: this.ttlMs
+      ttlMs: this.ttlMs,
+      maxConnections: this.maxConnections
     };
+  }
+
+  isCurrent(id, expectedEpoch) {
+    const current = this.get(id);
+    return !!current && Number(expectedEpoch) === Number(current.epoch);
   }
 
   unlink(record) {

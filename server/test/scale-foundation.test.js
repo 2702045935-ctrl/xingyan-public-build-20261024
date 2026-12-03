@@ -70,10 +70,10 @@ function connectionTests() {
   let clock = 1_700_000_000_000;
   const directory = new LocalConnectionDirectory({
     ttlMs: 10_000,
-    maxConnections: 25_000,
+    maxConnections: 120_000,
     now: () => clock
   });
-  for (let user = 0; user < 10_000; user += 1) {
+  for (let user = 0; user < 50_000; user += 1) {
     const userId = 'u_' + user;
     directory.register({
       userId,
@@ -87,20 +87,30 @@ function connectionTests() {
     });
   }
   assert.deepStrictEqual(directory.stats(), {
-    connections: 20000,
-    users: 10000,
+    connections: 100000,
+    users: 50000,
     gateways: 200,
-    ttlMs: 10000
+    ttlMs: 10000,
+    maxConnections: 120000
   });
   const first = directory.byUserId('u_42');
   assert.strictEqual(first.length, 2);
   assert.strictEqual(directory.gatewaysForUser('u_42').length, 2);
-  assert.strictEqual(directory.unregister(first[0].connectionId), true);
+  const heartbeat = directory.heartbeat(first[0].connectionId, first[0].epoch);
+  assert.ok(heartbeat);
+  assert.strictEqual(
+    directory.unregister(first[0].connectionId, first[0].epoch),
+    false
+  );
+  assert.strictEqual(
+    directory.unregister(first[0].connectionId, heartbeat.epoch),
+    true
+  );
   assert.strictEqual(directory.byUserId('u_42').length, 1);
 
   clock += 10_001;
   assert.strictEqual(directory.byUserId('u_42').length, 0);
-  assert.strictEqual(directory.sweepExpired(), 19998);
+  assert.strictEqual(directory.sweepExpired(), 99998);
   assert.strictEqual(directory.stats().connections, 0);
 }
 

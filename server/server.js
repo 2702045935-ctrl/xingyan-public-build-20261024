@@ -72,6 +72,9 @@ const { RelationshipStateStore } = require('./lib/relationship-state');
 const { CallSessionDirectory } = require('./lib/call-session-directory');
 const { RuntimePressureGate } = require('./lib/runtime-pressure');
 const {
+  LocalConnectionDirectory
+} = require('./lib/connection-directory');
+const {
   GroupMembershipDatabase
 } = require('./lib/group-membership-database');
 const {
@@ -1862,6 +1865,74 @@ function groupIdsForUser(userId) {
   } catch (_) {
     return null;
   }
+}
+const CONNECTION_DIRECTORY_SHADOW = ['1', 'true', 'yes', 'on'].includes(
+  String(process.env.CONNECTION_DIRECTORY_SHADOW || '0').toLowerCase()
+);
+const CONNECTION_GATEWAY_ID = String(
+  process.env.CONNECTION_GATEWAY_ID
+    || `gw-${process.env.SHARD_ID || 0}-${process.env.PORT || 5180}`
+).slice(0, 120);
+const connectionDirectory = CONNECTION_DIRECTORY_SHADOW
+  ? new LocalConnectionDirectory({
+      ttlMs: Number(process.env.CONNECTION_DIRECTORY_TTL_MS) || 45_000,
+      maxConnections: Number(process.env.CONNECTION_DIRECTORY_MAX)
+        || 1_000_000
+    })
+  : null;
+
+function registerSocketDirectory(user, socket) {
+  if (!connectionDirectory || !user || !socket) return null;
+  try {
+    const record = connectionDirectory.register({
+      userId: user.id,
+      gatewayId: CONNECTION_GATEWAY_ID,
+      region: process.env.CONNECTION_REGION || '',
+      shard: Number(process.env.SHARD_ID) || -1,
+      deviceId: socket.__deviceId || ''
+    });
+    socket.__connectionDirectoryId = record.connectionId;
+    socket.__connectionDirectoryEpoch = record.epoch;
+    return record;
+  } catch (error) {
+    console.log('[连接目录] 注册失败：' + String(error && error.message || error));
+    return null;
+  }
+}
+
+function heartbeatSocketDirectory(socket) {
+  if (!connectionDirectory || !socket) return null;
+  const id = socket.__connectionDirectoryId;
+  if (!id) return registerSocketDirectory(socket.__user || null, socket);
+  const record = connectionDirectory.heartbeat(
+    id,
+    socket.__connectionDirectoryEpoch
+  );
+  if (record) socket.__connectionDirectoryEpoch = record.epoch;
+  return record;
+}
+
+function unregisterSocketDirectory(socket) {
+  if (!connectionDirectory || !socket || !socket.__connectionDirectoryId) {
+    return false;
+  }
+  return connectionDirectory.unregister(
+    socket.__connectionDirectoryId,
+    socket.__connectionDirectoryEpoch
+  );
+}
+
+function connectionDirectorySnapshot() {
+  if (!connectionDirectory) {
+    return {
+      enabled: false,
+      gatewayId: CONNECTION_GATEWAY_ID
+    };
+  }
+  return Object.assign({
+    enabled: true,
+    gatewayId: CONNECTION_GATEWAY_ID
+  }, connectionDirectory.stats());
 }
 let adminAuth = null;
 let adminJustCreated = false;
@@ -11280,6 +11351,9 @@ function handleClientMessage(user, socket, raw) {
 
   if (msg.type === 'ping') {
     syncCallSession(user.id, socket, 'heartbeat');
+    if (!heartbeatSocketDirectory(socket)) {
+      registerSocketDirectory(user, socket);
+    }
     ws.sendText(socket, JSON.stringify({ type: 'pong', t: Date.now() }));
     return;
   }
@@ -11980,10 +12054,12 @@ function trtcRoomId(seed) {
 }
 
 async function handleSocket(user, socket) {
+  socket.__user = user;
   if (!connections.has(user.id)) connections.set(user.id, new Set());
   const set = connections.get(user.id);
   const first = set.size === 0;
   set.add(socket);
+  registerSocketDirectory(user, socket);
   if (connections.size >= 2500 && connections.size % 2500 === 0) {
     setImmediate(compactLargeChatMemory);
   }
@@ -12026,6 +12102,7 @@ async function handleSocket(user, socket) {
   ws.attach(socket, {
     onMessage: (text) => handleClientMessage(user, socket, text),
     onClose: () => {
+      unregisterSocketDirectory(socket);
       syncCallSession(user.id, socket, 'unregister');
       const s = connections.get(user.id);
       if (!s) return;
@@ -17474,6 +17551,7 @@ async function handleApi(req, res, pathname, query) {
       activeCalls,
       ringingCalls,
       directoryCalls: shardCallDirectory.size,
+      connectionDirectory: connectionDirectorySnapshot(),
       resourceCircuit: runtimePressure.snapshot(),
       paymentQueue: paymentPeakQueue.snapshot(),
       push: {
