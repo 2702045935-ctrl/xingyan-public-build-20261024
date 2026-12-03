@@ -9258,9 +9258,9 @@ struct MessageRow: View {
             mine: mine,
             showTail: showTail,
             maxWidth: maxBubbleWidth,
-            primaryInk: bubblePrimaryInk,
-            secondaryInk: bubbleSecondaryInk,
-            linkInk: bubbleLinkInk
+            primaryInk: ChatTheme.ink,
+            secondaryInk: ChatTheme.secondary,
+            linkInk: ChatTheme.link
         )
     }
 

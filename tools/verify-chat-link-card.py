@@ -45,6 +45,15 @@ require(
     "link cards must preserve message chrome while inline text links remain inline",
 )
 require(
+    "primaryInk: ChatTheme.ink" in CHAT
+    and "secondaryInk: ChatTheme.secondary" in CHAT
+    and "linkInk: ChatTheme.link" in CHAT
+    and "primaryInk: bubblePrimaryInk" not in CHAT
+    and "secondaryInk: bubbleSecondaryInk" not in CHAT
+    and "linkInk: bubbleLinkInk" not in CHAT,
+    "link cards must use their own card-surface contrast on both message sides",
+)
+require(
     "ExternalLinkRouter.openWithFallback(url)" in CHAT
     and "static func openWithFallback(" in SHOP
     and "UIApplication.shared.open(url, options: [:]) { opened in" in SHOP
