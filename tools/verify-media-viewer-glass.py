@@ -47,10 +47,10 @@ require(
     "video viewer scrubber, speed and message controls must use native system glass",
 )
 require(
-    "NativeGlassControlMaterial()" in CHAT
-    and CHAT.count("NativeMediaGlassSurface(") >= 3
-    and "showsEdge: false" in CHAT,
-    "chat must keep native glass on global controls without duplicate button glass",
+    "NativeComposerFrostedMaterial()" in CHAT
+    and "NativeTopGlassMask(active: true" in CHAT
+    and "messagesStyle: true" in CHAT,
+    "chat chrome must use native material without duplicate glass controls",
 )
 require(
     "@State private var chromeVisible = false" in CORE
