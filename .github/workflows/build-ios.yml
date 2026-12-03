@@ -30,7 +30,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15-intel
+    runs-on: macos-15
 
     steps:
       - uses: actions/checkout@v4
@@ -475,7 +475,11 @@ jobs:
             -lz -lsqlite3 -lc++ \
             -Xlinker -rpath -Xlinker @executable_path/Frameworks 2>&1 | tee /tmp/build.log
           if grep -q "error:" /tmp/build.log; then
-            grep -E "error:" /tmp/build.log | head -40 > build-error.txt
+            {
+              grep -E -B 2 -A 24 "error:" /tmp/build.log | head -240
+              echo "===== build log tail ====="
+              tail -n 240 /tmp/build.log
+            } > build-error.txt
             echo "==== 编译错误（已存成 artifact）===="
             cat build-error.txt
             exit 1
