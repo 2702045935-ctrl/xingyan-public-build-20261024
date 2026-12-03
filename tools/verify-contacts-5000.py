@@ -22,7 +22,9 @@ require(
     'value("XINGYAN_CONTACT_STRESS")' in STRESS
     and 'profileValue("contacts-")' in STRESS
     and "static let count = StressTestConfiguration.contactCount" in FIXTURE
-    and "(0..<count).map" in FIXTURE,
+    and "static let retainedLimit = min(count, 5_000)" in FIXTURE
+    and "(0..<retainedLimit).map" in FIXTURE
+    and "(0..<count).map" not in FIXTURE,
     "the app must expose a local 5000-contact stress fixture",
 )
 require(
