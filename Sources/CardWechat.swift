@@ -151,16 +151,22 @@ struct ContactCardWechat: View {
             RoundedRectangle(cornerRadius: cardRadius, style: .continuous)
                 .fill(
                     LinearGradient(
-                        colors: scheme == .dark
-                            ? [Color(hex: 0x13231A), Color(hex: 0x09100C)]
-                            : [Color(hex: 0xFCFEFC), Color(hex: 0xEFF7F1)],
+                        colors: [
+                            XingyanIdentityVisual.top,
+                            XingyanIdentityVisual.bottom
+                        ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
                 )
             RoundedRectangle(cornerRadius: cardRadius, style: .continuous)
                 .fill(
-                    RadialGradient(colors: [green.opacity(scheme == .dark ? 0.13 : 0.09), .clear],
+                    RadialGradient(colors: [
+                        XingyanIdentityVisual.accent.opacity(
+                            scheme == .dark ? 0.13 : 0.09
+                        ),
+                        .clear
+                    ],
                                    center: .topTrailing, startRadius: 0, endRadius: 250)
                 )
         }
@@ -188,8 +194,13 @@ struct ContactCardWechat: View {
         .foregroundColor(gray)
         .padding(.horizontal, 7)
         .frame(height: 23)
-        .background(Capsule().fill(cardBg.opacity(0.78)))
-        .overlay(Capsule().stroke(hair, lineWidth: 0.6))
+        .background(Capsule().fill(XingyanIdentityVisual.chipFill))
+        .overlay(
+            Capsule().stroke(
+                XingyanIdentityVisual.hairline,
+                lineWidth: 0.6
+            )
+        )
     }
 
     private var nav: some View {
@@ -211,8 +222,7 @@ struct ContactCardWechat: View {
         HStack(alignment: .center, spacing: 15) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 7) {
-                    ContactIdentityMark(accent: green)
-                        .frame(width: 23, height: 23)
+                    XingyanIdentityGlyph(size: 23)
                     Text(isBot ? Tr("星言助手") : "XINGYAN · ORBIT ID")
                         .font(pf(10, .semibold))
                         .tracking(1.3)

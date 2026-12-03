@@ -111,42 +111,54 @@ struct MyQRView: View {
 
     private var ink: QRInk { QRInk(rawValue: inkID) ?? .green }
     private var cardInk: Color {
-        scheme == .dark ? Color(hex: 0xF1F8F4) : Color(hex: 0x122019)
+        XingyanIdentityVisual.primaryInk
     }
     private var cardSubInk: Color {
-        scheme == .dark ? Color(hex: 0x8FA69A) : Color(hex: 0x63736A)
+        XingyanIdentityVisual.secondaryInk
     }
     private var cardHairline: Color {
-        scheme == .dark ? Color.white.opacity(0.10) : Color.black.opacity(0.075)
+        XingyanIdentityVisual.hairline
     }
     private var cardChipFill: Color {
-        scheme == .dark ? Color.white.opacity(0.07) : Color.white.opacity(0.72)
+        XingyanIdentityVisual.chipFill
     }
     private var cardAvatarFill: Color {
-        scheme == .dark ? Color(hex: 0x17241D) : Color(hex: 0xE8F5ED)
+        XingyanIdentityVisual.accentSoft
     }
     private var cardFooterFill: Color {
-        scheme == .dark ? Color(hex: 0x0B130F) : Color(hex: 0xEEF5F0)
+        scheme == .dark ? Color(hex: 0x0B100D) : Color(hex: 0xF1F5F2)
     }
     private var levelText: String {
         Tr("星轨") + " Lv." + "\(growth.shownLevel)"
     }
     private var identityCardFill: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 30, style: .continuous)
+            RoundedRectangle(
+                cornerRadius: XingyanIdentityVisual.radius + 6,
+                style: .continuous
+            )
                 .fill(
                     LinearGradient(
-                        colors: scheme == .dark
-                            ? [Color(hex: 0x13231A), Color(hex: 0x09100C)]
-                            : [Color(hex: 0xFCFEFC), Color(hex: 0xEFF7F1)],
+                        colors: [
+                            XingyanIdentityVisual.top,
+                            XingyanIdentityVisual.bottom
+                        ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
                 )
-            RoundedRectangle(cornerRadius: 30, style: .continuous)
+            RoundedRectangle(
+                cornerRadius: XingyanIdentityVisual.radius + 6,
+                style: .continuous
+            )
                 .fill(
                     RadialGradient(
-                        colors: [OrbitTheme.jade.opacity(scheme == .dark ? 0.13 : 0.10), .clear],
+                        colors: [
+                            XingyanIdentityVisual.accent.opacity(
+                                scheme == .dark ? 0.13 : 0.09
+                            ),
+                            .clear
+                        ],
                         center: .topTrailing,
                         startRadius: 0,
                         endRadius: 260
@@ -272,9 +284,15 @@ struct MyQRView: View {
             .frame(height: 38)
             .background(cardFooterFill)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
+        .clipShape(RoundedRectangle(
+            cornerRadius: XingyanIdentityVisual.radius + 6,
+            style: .continuous
+        ))
         .overlay {
-            RoundedRectangle(cornerRadius: 30, style: .continuous)
+            RoundedRectangle(
+                cornerRadius: XingyanIdentityVisual.radius + 6,
+                style: .continuous
+            )
                 .stroke(cardHairline, lineWidth: 0.8)
         }
         .shadow(color: Color.black.opacity(scheme == .dark ? 0.34 : 0.10),
@@ -285,8 +303,7 @@ struct MyQRView: View {
         VStack(alignment: .leading, spacing: 15) {
             HStack {
                 HStack(spacing: 7) {
-                    XingyanMark(accent: OrbitTheme.jade)
-                        .frame(width: 24, height: 24)
+                    XingyanIdentityGlyph(size: 24)
                     Text(Tr("星言身份卡"))
                         .font(pf(10.5, .semibold))
                         .tracking(1.5)

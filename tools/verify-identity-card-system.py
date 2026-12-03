@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+VISUAL = (ROOT / "Sources" / "XingyanIdentityCard.swift").read_text(
+    encoding="utf-8"
+)
+CHAT = (ROOT / "Sources" / "ChatMediaBubbles.swift").read_text(
+    encoding="utf-8"
+)
+SHARE = (ROOT / "Sources" / "CardShareView.swift").read_text(
+    encoding="utf-8"
+)
+PROFILE = (ROOT / "Sources" / "CardWechat.swift").read_text(
+    encoding="utf-8"
+)
+QR = (ROOT / "Sources" / "MyQRNew.swift").read_text(encoding="utf-8")
+WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
+    encoding="utf-8"
+)
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise SystemExit("identity card system verification failed: " + message)
+
+
+require(
+    "enum XingyanIdentityVisual" in VISUAL
+    and "static let width: CGFloat = ChatMessageSurface.cardWidth" in VISUAL
+    and "static let radius: CGFloat = 22" in VISUAL
+    and "static let avatarSide: CGFloat = 52" in VISUAL
+    and "struct XingyanIdentityGlyph" in VISUAL
+    and "struct XingyanIdentityCompactCard" in VISUAL,
+    "identity cards must share one measured visual component",
+)
+require(
+    "XingyanIdentityCompactCard(" in CHAT
+    and "XingyanIdentityCompactCard(" in SHARE
+    and "XingyanIdentityVisual.top" in PROFILE
+    and "XingyanIdentityVisual.top" in QR
+    and "XingyanIdentityGlyph(size: 24)" in QR
+    and "XingyanIdentityGlyph(size: 23)" in PROFILE,
+    "chat, sharing, profile and QR identity surfaces must use the same system",
+)
+require(
+    "PremiumGlassCard(radius: 18" not in CHAT
+    and "PremiumGlassCard(radius: 20" not in SHARE
+    and "XingyanIdentityVisual.chipFill" in PROFILE,
+    "identity cards must not fall back to unrelated card geometry",
+)
+require(
+    "python3 tools/verify-identity-card-system.py" in WORKFLOW,
+    "identity card system must stay in the iOS build gate",
+)
+
+print("identity-card-system: passed")

@@ -176,60 +176,11 @@ struct CardShareView: View {
     }
 
     private var cardPreview: some View {
-        PremiumGlassCard(radius: 20) {
-            VStack(spacing: 0) {
-                HStack(spacing: 12) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 15, style: .continuous)
-                            .fill(C.green.opacity(0.10))
-                        Avatar(path: user.avatarPath, size: 48, radius: 13)
-                    }
-                    .frame(width: 56, height: 56)
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(Tr("星言身份卡"))
-                            .font(pf(9.5, .semibold))
-                            .tracking(1.1)
-                            .foregroundColor(C.green)
-                        Text(decode(user.name))
-                            .font(pf(16.5, .semibold))
-                            .foregroundColor(C.label)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                        HStack(spacing: 5) {
-                            Text(Tr("星言号"))
-                                .font(pf(10.5))
-                                .foregroundColor(C.subLabel)
-                            Text(decode(user.username ?? "—"))
-                                .font(pfStyled(size: 10.5, weight: .medium, design: .monospaced))
-                                .tracking(0.42)
-                                .foregroundColor(C.subLabel.opacity(0.82))
-                                .lineLimit(1)
-                        }
-                    }
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, 13)
-                .padding(.vertical, 12)
-
-                Rectangle()
-                    .fill(C.hairline)
-                    .frame(height: 0.5)
-                    .padding(.horizontal, 13)
-
-                HStack(spacing: 5) {
-                    Image(systemName: "person.text.rectangle")
-                        .font(.system(size: 11, weight: .semibold))
-                    Text(Tr("星言身份卡"))
-                        .font(pf(11.5, .medium))
-                    Spacer(minLength: 0)
-                }
-                .foregroundColor(C.subLabel)
-                .padding(.horizontal, 13)
-                .frame(height: 31)
-            }
-        }
-        .frame(width: 250)
+        XingyanIdentityCompactCard(
+            name: decode(user.name),
+            username: decode(user.username ?? ""),
+            avatar: user.avatarPath
+        )
     }
 
     private var bottomBar: some View {
