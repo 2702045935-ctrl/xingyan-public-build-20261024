@@ -4,9 +4,11 @@ import AVKit
 import Photos
 
 enum ChatMediaCardMetrics {
-    static let radius: CGFloat = 16
-    static let spacing: CGFloat = 2.5
-    static let albumWidth: CGFloat = 208
+    static let radius: CGFloat = 8
+    static let spacing: CGFloat = 3
+    static var albumWidth: CGFloat {
+        min(232, max(188, ChatMessageSurface.cardWidth - 12))
+    }
     static let border = Color.white.opacity(0.12)
     static let photoSurface = Color.dyn(0xFFFFFF, 0x101010)
     static let shadow = Color.black.opacity(0.10)

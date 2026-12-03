@@ -120,6 +120,34 @@ private enum ChatFeedMetrics {
     static let timeGapBottom: CGFloat = 20
     static let textHorizontalPadding: CGFloat = 13
     static let textVerticalPadding: CGFloat = 11
+    static let paragraphLineSpacing: CGFloat = 3
+    static let paragraphSpacing: CGFloat = 4
+}
+
+private func normalizedChatParagraphs(_ raw: String) -> String {
+    let normalized = raw
+        .replacingOccurrences(of: "\r\n", with: "\n")
+        .replacingOccurrences(of: "\r", with: "\n")
+    let lines = normalized.split(
+        separator: "\n",
+        omittingEmptySubsequences: false
+    )
+    var output: [String] = []
+    var previousBlank = false
+    for line in lines {
+        let value = String(line)
+            .replacingOccurrences(of: #"[ \t]+$"#,
+                                  with: "",
+                                  options: .regularExpression)
+        let blank = value.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        ).isEmpty
+        if blank && previousBlank { continue }
+        output.append(blank ? "" : value)
+        previousBlank = blank
+    }
+    while output.last == "" { output.removeLast() }
+    return output.joined(separator: "\n")
 }
 
 private struct NativeChatTextPresentation {
@@ -241,7 +269,11 @@ private final class NativeChatTextCell: UICollectionViewCell {
 
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineBreakMode = .byWordWrapping
-        paragraph.lineSpacing = max(2.2, min(3.2, L.msgLineSpacing))
+        paragraph.lineSpacing = ChatFeedMetrics.paragraphLineSpacing
+        paragraph.paragraphSpacing = ChatFeedMetrics.paragraphSpacing
+        paragraph.paragraphSpacingBefore = 0
+        paragraph.hyphenationFactor = 0
+        paragraph.alignment = .natural
         textLabel.attributedText = NSAttributedString(
             string: presentation.text,
             attributes: [
@@ -318,7 +350,11 @@ private final class NativeChatTextCell: UICollectionViewCell {
             - ChatFeedMetrics.textHorizontalPadding * 2)
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineBreakMode = .byWordWrapping
-        paragraph.lineSpacing = max(2.2, min(3.2, L.msgLineSpacing))
+        paragraph.lineSpacing = ChatFeedMetrics.paragraphLineSpacing
+        paragraph.paragraphSpacing = ChatFeedMetrics.paragraphSpacing
+        paragraph.paragraphSpacingBefore = 0
+        paragraph.hyphenationFactor = 0
+        paragraph.alignment = .natural
         let textRect = (presentation.text as NSString).boundingRect(
             with: CGSize(width: textWidth, height: .greatestFiniteMagnitude),
             options: [.usesLineFragmentOrigin, .usesFontLeading],
@@ -3524,7 +3560,7 @@ struct ChatDetailView: View {
         return NativeChatTextPresentation(
             messageId: message.id,
             senderId: message.senderId ?? "",
-            text: ClassicEmojiSet.expand(raw),
+            text: normalizedChatParagraphs(ClassicEmojiSet.expand(raw)),
             mine: mine,
             senderName: senderName,
             senderNameUsesLightInk: senderNameUsesLightInk,
@@ -3890,17 +3926,14 @@ struct ChatDetailView: View {
     }
 
     private func pendingTextLineSpacing(_ raw: String) -> CGFloat {
-        let lineCount = raw.reduce(1) { count, character in
-            count + (character == "\n" ? 1 : 0)
-        }
-        let preferred: CGFloat = raw.count >= 120 || lineCount >= 5 ? 3.2 : 2.4
-        let configured = max(2.2, min(3.2, L.msgLineSpacing))
-        return min(preferred, configured)
+        ChatFeedMetrics.paragraphLineSpacing
     }
 
     private func pendingDisplayText(_ raw: String) -> String {
-        ClassicEmojiSet.expand(raw)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        normalizedChatParagraphs(
+            ClassicEmojiSet.expand(raw)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+        )
     }
 
     private func pendingBubble(_ p: PendingMsg) -> some View {
@@ -9369,13 +9402,7 @@ struct MessageRow: View {
     }
 
     private func textLineSpacing(_ raw: String) -> CGFloat {
-        let lineCount = raw.reduce(1) { count, character in
-            count + (character == "\n" ? 1 : 0)
-        }
-        let isLong = raw.count >= 120 || lineCount >= 5
-        let preferred: CGFloat = isLong ? 3.2 : 2.4
-        let configured = max(2.2, min(3.2, L.msgLineSpacing))
-        return min(preferred, configured)
+        ChatFeedMetrics.paragraphLineSpacing
     }
 
     private func richBody(_ raw: String) -> AttributedString {
@@ -9394,7 +9421,10 @@ struct MessageRow: View {
         ].joined(separator: "|")
         if let hit = RichBodyCache.get(cacheKey) { return hit }
 
-        let s = ClassicEmojiSet.expand(raw).trimmingCharacters(in: .whitespacesAndNewlines)
+        let s = normalizedChatParagraphs(
+            ClassicEmojiSet.expand(raw)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+        )
         let atMe = message.mentionsUser(myId)
         let mineNames = atMe ? myMentionNames : []
 
@@ -9991,7 +10021,7 @@ struct MessageRow: View {
                     onOpenImage?(paths[0])
                 } label: {
                     RemoteImage(path: paths[0], maxSide: 700)
-                        .frame(width: width, height: 171)
+                        .frame(width: width, height: floor(width * 0.82))
                         .clipped()
                         .contentShape(Rectangle())
                 }
@@ -10008,7 +10038,7 @@ struct MessageRow: View {
                             onOpenImage?(path)
                         } label: {
                             RemoteImage(path: path, maxSide: 520)
-                                .frame(width: tileWidth, height: 156)
+                                .frame(width: tileWidth, height: tileWidth)
                                 .clipped()
                                 .contentShape(Rectangle())
                         }
@@ -10018,52 +10048,55 @@ struct MessageRow: View {
                 }
             }
         } else {
-            let strip = Array(paths.dropFirst().prefix(3))
-            let tileWidth = (width - CGFloat(strip.count - 1) * gap) / CGFloat(max(1, strip.count))
+            let columns = total == 4 ? 2 : 3
+            let visible = min(total, columns * 3)
+            let tileWidth = floor(
+                (width - CGFloat(columns - 1) * gap) / CGFloat(columns)
+            )
+            let rows = Int(ceil(Double(visible) / Double(columns)))
+            let height = CGFloat(rows) * tileWidth
+                + CGFloat(max(0, rows - 1)) * gap
 
             albumContainer {
-                VStack(spacing: gap) {
-                    Button {
-                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                        onOpenImage?(paths[0])
-                    } label: {
-                        RemoteImage(path: paths[0], maxSide: 700)
-                            .frame(width: width, height: 142)
-                            .clipped()
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Tr("预览图片") + " 1")
+                LazyVGrid(
+                    columns: Array(
+                        repeating: GridItem(.fixed(tileWidth), spacing: gap),
+                        count: columns
+                    ),
+                    alignment: .leading,
+                    spacing: gap
+                ) {
+                    ForEach(0..<visible, id: \.self) { index in
+                        Button {
+                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            onOpenImage?(paths[index])
+                        } label: {
+                            ZStack(alignment: .bottomTrailing) {
+                                RemoteImage(path: paths[index], maxSide: 520)
+                                    .frame(width: tileWidth, height: tileWidth)
+                                    .clipped()
 
-                    HStack(spacing: gap) {
-                        ForEach(Array(strip.enumerated()), id: \.offset) { offset, path in
-                            Button {
-                                UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                                onOpenImage?(path)
-                            } label: {
-                                ZStack(alignment: .bottomTrailing) {
-                                    RemoteImage(path: path, maxSide: 420)
-                                        .frame(width: tileWidth, height: 69)
-                                        .clipped()
-
-                                    if offset == strip.count - 1 && total > strip.count + 1 {
-                                        Text("+\(total - strip.count - 1)")
-                                            .font(.system(size: 12.5, weight: .semibold, design: .rounded))
-                                            .foregroundColor(.white)
-                                            .padding(.horizontal, 8)
-                                            .frame(height: 25)
-                                            .background(.black.opacity(0.48), in: Capsule())
-                                            .padding(6)
-                                    }
+                                if index == visible - 1 && total > visible {
+                                    Text("+\(total - visible)")
+                                        .font(.system(size: 12.5,
+                                                      weight: .semibold,
+                                                      design: .rounded))
+                                        .foregroundColor(.white)
+                                        .padding(.horizontal, 8)
+                                        .frame(height: 25)
+                                        .background(.black.opacity(0.48),
+                                                    in: Capsule())
+                                        .padding(5)
                                 }
-                                .frame(width: tileWidth, height: 69)
-                                .contentShape(Rectangle())
                             }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(Tr("预览图片") + " \(offset + 2)")
+                            .frame(width: tileWidth, height: tileWidth)
+                            .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Tr("预览图片") + " \(index + 1)")
                     }
                 }
+                .frame(width: width, height: height, alignment: .topLeading)
             }
         }
     }
