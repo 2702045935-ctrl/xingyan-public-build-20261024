@@ -48,8 +48,8 @@
     },
     {
       "path": "Sources/ChatsView.swift",
-      "size": 160645,
-      "sha256": "228c83285b4357456bc7513da778461b2387d1da247278febe1533f45d19052f"
+      "size": 161913,
+      "sha256": "76d30e7cbef94bf37be876a8bda9c5362f5e4dd112c0a6cc459a4ab7a766bd38"
     },
     {
       "path": "Sources/NativeChatList.swift",
@@ -88,8 +88,8 @@
     },
     {
       "path": "Sources/MessageStressFixture.swift",
-      "size": 11857,
-      "sha256": "cbd1be93d5c182638ad24911d668e46265c8a326fe52d443e7d8595faba36c9a"
+      "size": 12182,
+      "sha256": "1402cd5aa4ce7ea3b157517fac3e8c2116a3fc1d9da7d143160c1f5d8b3a3625"
     },
     {
       "path": "Sources/MusicPresenceStore.swift",

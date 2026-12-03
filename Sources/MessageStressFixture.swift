@@ -31,38 +31,48 @@ enum MessageStressFixture {
         )
     }
 
-    static let chats: [Chat] = {
-        guard isActive else { return [] }
-        let memberIDs = members.map(\.id)
-        return (0..<groupCount).map { group in
-            let id = chatID(group)
-            return Chat(
-                id: id,
-                type: "group",
-                title: "消息压力 \(group + 1) · \(count) 条",
-                avatar: StressAvatarFixture.path(500_000 + group),
-                unread: group == 0 ? 0 : group % 97,
-                pinned: group == 0,
-                botRank: 9,
-                memberCount: memberIDs.count,
-                memberIds: memberIDs,
-                onlineMemberIds: Array(memberIDs.prefix(12)),
-                lastMessage: LastMessage(
-                    id: "\(id)-last",
-                    senderId: "stress-peer",
-                    senderName: "压力测试用户",
-                    kind: "text",
-                    preview: "第 \(group + 1) 组消息压力测试",
-                    createdAt: stamp,
-                    mentionMe: false
-                ),
-                updatedAt: stamp,
-                muted: false
-            )
-        }
-    }()
+    private static let memberIDs: [String] = members.map(\.id)
 
-    static var firstChat: Chat? { chats.first }
+    static let initialWindow = min(groupCount, 160)
+    static let pageSize = 120
+    static let maxActiveWindow = 2_400
+
+    static func chats(range: Range<Int>) -> [Chat] {
+        guard isActive, !range.isEmpty else { return [] }
+        let lower = max(0, min(groupCount, range.lowerBound))
+        let upper = max(lower, min(groupCount, range.upperBound))
+        return (lower..<upper).compactMap(chat(at:))
+    }
+
+    static func chat(at group: Int) -> Chat? {
+        guard group >= 0, group < groupCount else { return nil }
+        let id = chatID(group)
+        return Chat(
+            id: id,
+            type: "group",
+            title: "消息压力 \(group + 1) · \(count) 条",
+            avatar: StressAvatarFixture.path(500_000 + group),
+            unread: group == 0 ? 0 : group % 97,
+            pinned: group == 0,
+            botRank: 9,
+            memberCount: memberIDs.count,
+            memberIds: memberIDs,
+            onlineMemberIds: Array(memberIDs.prefix(12)),
+            lastMessage: LastMessage(
+                id: "\(id)-last",
+                senderId: "stress-peer",
+                senderName: "压力测试用户",
+                kind: "text",
+                preview: "第 \(group + 1) 组消息压力测试",
+                createdAt: stamp,
+                mentionMe: false
+            ),
+            updatedAt: stamp,
+            muted: false
+        )
+    }
+
+    static var firstChat: Chat? { chat(at: 0) }
 
     static func isStressChat(_ id: String) -> Bool {
         id.hasPrefix(prefix)

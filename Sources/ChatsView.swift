@@ -1096,6 +1096,49 @@ private struct ChatSearchPressStyle: ButtonStyle {
     }
 }
 
+private enum StressChatWindow {
+    static let isActive = MessageStressFixture.isActive || ChatStressFixture.isActive
+
+    static var count: Int {
+        (MessageStressFixture.isActive ? MessageStressFixture.groupCount : 0)
+            + (ChatStressFixture.isActive ? ChatStressFixture.count : 0)
+    }
+
+    static let initialWindow = min(count, 160)
+    static let pageSize = ChatStressFixture.pageSize
+    static let maxActiveWindow = ChatStressFixture.maxActiveWindow
+
+    static func chats(range: Range<Int>) -> [Chat] {
+        guard isActive, !range.isEmpty else { return [] }
+        let lower = max(0, min(count, range.lowerBound))
+        let upper = max(lower, min(count, range.upperBound))
+        guard lower < upper else { return [] }
+
+        var rows: [Chat] = []
+        rows.reserveCapacity(upper - lower)
+        let messageGroups = MessageStressFixture.isActive
+            ? MessageStressFixture.groupCount
+            : 0
+
+        if lower < messageGroups {
+            rows.append(contentsOf: MessageStressFixture.chats(
+                range: lower..<min(upper, messageGroups)
+            ))
+        }
+
+        if upper > messageGroups, ChatStressFixture.isActive {
+            let chatLower = max(0, lower - messageGroups)
+            let chatUpper = upper - messageGroups
+            if chatLower < chatUpper {
+                rows.append(contentsOf: ChatStressFixture.chats(
+                    range: chatLower..<chatUpper
+                ))
+            }
+        }
+        return rows
+    }
+}
+
 private struct NativeChatEntry: Identifiable, Equatable {
     enum Kind: Equatable {
         case top
@@ -1299,8 +1342,8 @@ struct ChatsView: View {
     @State private var path = NavigationPath()
     @State private var stressAutoOpened = false
     @State private var stressWindowStart = 0
-    @State private var stressLoadedCount = ChatStressFixture.initialWindow
-    @State private var stressCountedEnd = ChatStressFixture.initialWindow
+    @State private var stressLoadedCount = StressChatWindow.initialWindow
+    @State private var stressCountedEnd = StressChatWindow.initialWindow
     @State private var stressChatEntries: [NativeChatEntry] = []
     @State private var hasInitializedChatCache = false
     @State private var cachedChatEntries: [NativeChatEntry] = []
@@ -1339,33 +1382,29 @@ struct ChatsView: View {
     }
 
     private var activeChatSource: [Chat] {
-        if ChatStressFixture.isActive {
-            let conversations = ChatStressFixture.chats(
+        if StressChatWindow.isActive {
+            return StressChatWindow.chats(
                 range: stressWindowStart..<stressLoadedCount
             )
-            return MessageStressFixture.isActive
-                ? MessageStressFixture.chats + conversations
-                : conversations
         }
-        if MessageStressFixture.isActive { return MessageStressFixture.chats }
         return app.chats
     }
 
     private func loadMoreStressChatsIfNeeded() {
-        guard ChatStressFixture.isActive else { return }
+        guard StressChatWindow.isActive else { return }
         let previousEnd = stressLoadedCount
-        let nextEnd = min(ChatStressFixture.count,
-                          previousEnd + ChatStressFixture.pageSize)
+        let nextEnd = min(StressChatWindow.count,
+                          previousEnd + StressChatWindow.pageSize)
         guard nextEnd > previousEnd else { return }
         let nextStart = min(
             nextEnd,
             max(
                 stressWindowStart,
-                nextEnd - ChatStressFixture.maxActiveWindow
+                nextEnd - StressChatWindow.maxActiveWindow
             )
         )
         let removedCount = nextStart - stressWindowStart
-        let added = ChatStressFixture.chats(range: previousEnd..<nextEnd)
+        let added = StressChatWindow.chats(range: previousEnd..<nextEnd)
         stressWindowStart = nextStart
         stressLoadedCount = nextEnd
         guard chatFilter == .all, keyword.isEmpty else {
@@ -1408,9 +1447,9 @@ struct ChatsView: View {
     }
 
     private func loadPreviousStressChatsIfNeeded() {
-        guard ChatStressFixture.isActive, stressWindowStart > 0 else { return }
-        let newStart = max(0, stressWindowStart - ChatStressFixture.pageSize)
-        let inserted = ChatStressFixture.chats(range: newStart..<stressWindowStart)
+        guard StressChatWindow.isActive, stressWindowStart > 0 else { return }
+        let newStart = max(0, stressWindowStart - StressChatWindow.pageSize)
+        let inserted = StressChatWindow.chats(range: newStart..<stressWindowStart)
         guard !inserted.isEmpty else { return }
         stressWindowStart = newStart
 
@@ -1421,8 +1460,8 @@ struct ChatsView: View {
         let removedTail = max(
             0,
             stressLoadedCount - min(
-                ChatStressFixture.count,
-                newStart + ChatStressFixture.maxActiveWindow
+                StressChatWindow.count,
+                newStart + StressChatWindow.maxActiveWindow
             )
         )
         if removedTail > 0 {
@@ -2780,7 +2819,7 @@ struct ChatsView: View {
                 signature: "\(appearance)-\(chatListEmptyTitle)-\(chatListEmptyDetail)-\(app.loadError != nil)"
             ))
         } else {
-            entries.append(contentsOf: ChatStressFixture.isActive
+            entries.append(contentsOf: StressChatWindow.isActive
                 ? stressChatEntries
                 : snapshot.list.map(nativeChatEntry(for:)))
         }
@@ -2807,7 +2846,7 @@ struct ChatsView: View {
     }
 
     private func rebuildStressChatEntries(_ snapshot: ChatFilterSnapshot) {
-        guard ChatStressFixture.isActive else { return }
+        guard StressChatWindow.isActive else { return }
         stressChatEntries = snapshot.list.map(nativeChatEntry(for:))
     }
 
@@ -3270,7 +3309,7 @@ struct ChatsView: View {
                 Task { await refreshPayOfficialPreview() }
             }
             .onChange(of: app.chats) { _ in
-                guard !ChatStressFixture.isActive else { return }
+                guard !StressChatWindow.isActive else { return }
                 let next = chatSnapshot()
                 refreshChatListCache(next)
             }
@@ -3283,7 +3322,7 @@ struct ChatsView: View {
                 refreshChatListCache(next)
             }
             .onChange(of: stressLoadedCount) { _ in
-                if !ChatStressFixture.isActive {
+                if !StressChatWindow.isActive {
                     refreshChatListCache(chatSnapshot())
                 }
             }
@@ -3430,7 +3469,7 @@ struct ChatsView: View {
             /* The local stress fixture is a deterministic list kernel test.
                Real conversation polling must not mutate the backing state in
                the middle of a frame measurement. */
-            if !ChatStressFixture.isActive {
+            if !StressChatWindow.isActive {
                 if app.chats.isEmpty {
                     await app.loadChats()
                 }
@@ -3448,7 +3487,7 @@ struct ChatsView: View {
         }
         .task {
             try? await Task.sleep(nanoseconds: 900_000_000)
-            guard !Task.isCancelled, !ChatStressFixture.isActive else { return }
+            guard !Task.isCancelled, !StressChatWindow.isActive else { return }
 
             let got = await API.shared.miniApps()
             guard !Task.isCancelled else { return }
@@ -3469,7 +3508,7 @@ struct ChatsView: View {
     }
 
     private func refreshPayOfficialPreview() async {
-        guard !ChatStressFixture.isActive else { return }
+        guard !StressChatWindow.isActive else { return }
         guard let payload = try? await API.shared.ledgerBills(limit: 1),
               let latest = payload.entries.first else { return }
         if let current = payOfficialPreviewEntry, current == latest { return }
