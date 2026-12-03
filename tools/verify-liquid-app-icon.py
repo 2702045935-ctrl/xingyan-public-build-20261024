@@ -34,8 +34,9 @@ require(
 )
 require(
     "tools/build-liquid-icon-package.py" in PREPARER
+    and "tools/build-liquid-icon-assets.py" in PREPARER
     and "AppIcon.icon" in PREPARER,
-    "the build must produce a layered Icon Composer package",
+    "the build must produce liquid-glass raster variants and an Icon Composer package",
 )
 for name in (
     "app-icon-liquid-orbit-1024.png",
@@ -48,6 +49,23 @@ for name in (
     width, height = struct.unpack(">II", data[16:24])
     require((width, height) == (1024, 1024), f"{name} must be 1024x1024")
     require(data[25] in (4, 6), f"{name} must contain alpha")
+
+for name, expected in (
+    ("app-icon-liquid-glass-1024.png", (1024, 1024)),
+    ("app-icon-liquid-glass-dark-1024.png", (1024, 1024)),
+    ("AppIcon60x60@2x.png", (120, 120)),
+    ("AppIcon60x60@3x.png", (180, 180)),
+):
+    data = (ROOT / name).read_bytes()
+    require(data.startswith(b"\x89PNG\r\n\x1a\n"), f"{name} must be PNG")
+    width, height = struct.unpack(">II", data[16:24])
+    require((width, height) == expected, f"{name} has the wrong dimensions")
+    require(data[25] == 2, f"{name} must be opaque RGB")
+
+require(
+    (ROOT / "app-icon-liquid-glass-preview-20261203.png").is_file(),
+    "liquid light, dark and tinted previews must be generated",
+)
 
 with tempfile.TemporaryDirectory() as temp:
     subprocess.run(
@@ -69,6 +87,11 @@ with tempfile.TemporaryDirectory() as temp:
         and group.get("specular") is True
         and group.get("shadow", {}).get("kind") == "layer-color",
         "system specular lighting and depth shadow must stay enabled",
+    )
+    require(
+        group.get("blur-material") == 0.30
+        and group.get("translucency", {}).get("value") == 0.82,
+        "the shared icon material must stay liquid, refractive and translucent",
     )
     require(
         len(group.get("layers", [])) == 4

@@ -6,6 +6,7 @@ PACKAGE_ROOT="${1:-$ROOT}"
 ICON_SET="$PACKAGE_ROOT/AppIcon.icon"
 
 rm -rf "$ICON_SET"
+python3 "$ROOT/tools/build-liquid-icon-assets.py"
 python3 "$ROOT/tools/build-liquid-icon-package.py" \
   --output "$PACKAGE_ROOT"
 
