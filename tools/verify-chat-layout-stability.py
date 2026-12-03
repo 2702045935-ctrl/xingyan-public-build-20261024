@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+NATIVE = (ROOT / "Sources" / "NativeChatTimeline.swift").read_text(encoding="utf-8")
+SURFACE = (ROOT / "Sources" / "WeChatMessageCardCompatibility.swift").read_text(
+    encoding="utf-8"
+)
+WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
+    encoding="utf-8"
+)
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise SystemExit("chat layout stability verification failed: " + message)
+
+
+require(
+    "static let runGap: CGFloat = 7" in CHAT
+    and "static let senderChangeGap: CGFloat = 14" in CHAT
+    and "static let systemGap: CGFloat = 16" in CHAT
+    and "static let metadataGap: CGFloat = 4" in CHAT
+    and "static var avatarGap: CGFloat { max(10, L.chatGapMsg) }" in CHAT,
+    "adjacent messages, sender changes and system rows need one stable rhythm",
+)
+require(
+    "static let cardWidth: CGFloat = 244" in SURFACE
+    and "static let cardPadding: CGFloat = 12" in SURFACE
+    and "static let cardRadius: CGFloat = 14" in SURFACE
+    and "height: 128" in CHAT
+    and ".frame(height: 118)" in CHAT,
+    "chat cards must use compact QQ/WeChat-scale geometry",
+)
+require(
+    "fileprivate var invalidateSizeHandler: ((String) -> Void)?" in NATIVE
+    and "func invalidateSize(for id: String)" in NATIVE
+    and "heights[id] = nil" in NATIVE
+    and "nativeMessageController.invalidateSize(" in CHAT
+    and "for: nativeMessageItemID(message)" in CHAT,
+    "async image and card growth must invalidate native row height to prevent overlap",
+)
+require(
+    "var onLayoutChanged: (() -> Void)? = nil" in CHAT
+    and "preview = await ChatWebLinkPreviewStore.shared.preview(for: url)" in CHAT
+    and "onLayoutChanged?()" in CHAT
+    and "private let nativeChatTimelineBleed: CGFloat = 0" in NATIVE,
+    "link cards and generic rows must remeasure without adding hidden bleed gaps",
+)
+require(
+    "clipsToBounds = false" in NATIVE
+    and "contentView.clipsToBounds = false" in NATIVE,
+    "row clipping must not cut bubble tails while overlap is prevented by measurement",
+)
+require(
+    "python3 tools/verify-chat-layout-stability.py" in WORKFLOW,
+    "chat layout stability regression must remain in the iOS gate",
+)
+
+print("chat-layout-stability: passed")

@@ -49,6 +49,16 @@ require(
     "upload progress must remain visible while previewing an outgoing file",
 )
 require(
+    "fileIdentityBadge" in BODY
+    and "private var fileIdentityBadge: some View" in PREVIEW
+    and "Image(systemName: fileSymbol)" in PREVIEW
+    and "Text(fileExtension)" in PREVIEW
+    and "Text(fileSizeText)" in PREVIEW
+    and "NativeMediaGlassSurface(" in PREVIEW
+    and ".allowsHitTesting(false)" in BODY,
+    "the Quick Look preview must show a non-blocking native file-type badge",
+)
+require(
     "python3 tools/verify-file-preview-apple.py" in WORKFLOW,
     "Apple Quick Look file preview must stay in the iOS build gate",
 )

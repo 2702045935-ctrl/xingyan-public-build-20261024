@@ -95,17 +95,17 @@ private enum ChatTheme {
 
 private enum ChatFeedMetrics {
     static var avatarSize: CGFloat { L.chatAvatar }
-    static var avatarGap: CGFloat { L.chatGapMsg }
+    static var avatarGap: CGFloat { max(10, L.chatGapMsg) }
     static var maxBubbleWidth: CGFloat { L.bubbleMaxW }
-    static let runGap: CGFloat = 4
-    static let senderChangeGap: CGFloat = 10
-    static let systemGap: CGFloat = 12
-    static let metadataGap: CGFloat = 2
-    static let statusGap: CGFloat = 2
-    static let timeGapTop: CGFloat = 16
-    static let timeGapBottom: CGFloat = 10
+    static let runGap: CGFloat = 7
+    static let senderChangeGap: CGFloat = 14
+    static let systemGap: CGFloat = 16
+    static let metadataGap: CGFloat = 4
+    static let statusGap: CGFloat = 3
+    static let timeGapTop: CGFloat = 18
+    static let timeGapBottom: CGFloat = 8
     static let textHorizontalPadding: CGFloat = 12
-    static let textVerticalPadding: CGFloat = 7
+    static let textVerticalPadding: CGFloat = 8
 }
 
 private struct NativeChatTextPresentation {
@@ -3517,7 +3517,8 @@ struct ChatDetailView: View {
               !message.isRecalled,
               message.burn != true,
               message.quote == nil,
-              !showTime(for: message) else {
+              !showTime(for: message),
+              linkMessageURL == nil else {
             return nil
         }
         let raw = message.body.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -4438,7 +4439,12 @@ struct ChatDetailView: View {
                    asrBusy: asrBusy.contains(message.id),
                    onOpenFile: { body in openFile(body) },
                    onOpenArticle: { id in oaArticleId = id; showOaArticle = true },
-                   onLayoutChanged: { scheduleSettledBottom() },
+                   onLayoutChanged: {
+                       nativeMessageController.invalidateSize(
+                           for: nativeMessageItemID(message)
+                       )
+                       scheduleSettledBottom()
+                   },
 
                    onOpenQuote: { ref in quoteInspect = QuoteInspectItem(quote: ref) },
                    onShowToast: { text in app.show(text) }))
@@ -9074,8 +9080,8 @@ struct MessageRow: View {
 
         default:
 
-            if let link = standaloneWebURL {
-                tappableLinkCard(link)
+            if let link = linkMessageURL {
+                sharedLinkBubble(link)
             } else if message.body.hasPrefix("{") {
                 Text(unknownCardText(message.body))
                     .font(pf(L.chatFontSize))
@@ -9115,6 +9121,65 @@ struct MessageRow: View {
             Text(Tr("网页链接"))
                 + Text("，")
                 + Text(link.host ?? link.absoluteString)
+        )
+    }
+
+    @ViewBuilder
+    private func sharedLinkBubble(_ link: URL) -> some View {
+        let summary = linkShareSummary(link)
+        if summary.isEmpty {
+            tappableLinkCard(link)
+        } else {
+            VStack(alignment: mine ? .trailing : .leading, spacing: 7) {
+                Text(richBody(summary))
+                    .font(pf(L.chatFontSize))
+                    .foregroundColor(bubblePrimaryInk)
+                    .lineSpacing(textLineSpacing(summary))
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, ChatFeedMetrics.textHorizontalPadding)
+                    .padding(.vertical, ChatFeedMetrics.textVerticalPadding)
+                    .background(BubbleFill(mine: mine,
+                                           tail: showTail,
+                                           glass: false))
+
+                tappableLinkCard(link)
+            }
+            .frame(maxWidth: maxBubbleWidth,
+                   alignment: mine ? .trailing : .leading)
+        }
+    }
+
+    private func linkShareSummary(_ link: URL) -> String {
+        let raw = message.body.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !raw.isEmpty, !raw.hasPrefix("{") else { return "" }
+        var value = raw
+        if let range = value.range(of: link.absoluteString,
+                                   options: .caseInsensitive) {
+            value.removeSubrange(range)
+        } else if let detector = try? NSDataDetector(
+            types: NSTextCheckingResult.CheckingType.link.rawValue
+        ) {
+            let source = value as NSString
+            let matches = detector.matches(
+                in: value,
+                options: [],
+                range: NSRange(location: 0, length: source.length)
+            )
+            if let match = matches.first(where: { result in
+                guard let url = result.url else { return false }
+                return ["http", "https"].contains(
+                    url.scheme?.lowercased() ?? ""
+                )
+            }) {
+                let mutable = NSMutableString(string: value)
+                mutable.replaceCharacters(in: match.range, with: "")
+                value = mutable as String
+            }
+        }
+        return value.trimmingCharacters(
+            in: CharacterSet.whitespacesAndNewlines
+                .union(CharacterSet(charactersIn: "，。；：、!?,;:"))
         )
     }
 
@@ -9184,7 +9249,10 @@ struct MessageRow: View {
             maxWidth: maxBubbleWidth,
             primaryInk: ChatTheme.ink,
             secondaryInk: ChatTheme.secondary,
-            linkInk: ChatTheme.link
+            linkInk: ChatTheme.link,
+            onLayoutChanged: {
+                onLayoutChanged?()
+            }
         )
     }
 
@@ -9430,7 +9498,7 @@ struct MessageRow: View {
                 MapSnapshotView(
                     point: pt,
                     width: ChatMessageSurface.cardWidth,
-                    height: 150
+                    height: 128
                 )
                 Label(isLive ? Tr("实时") : Tr("地图"),
                       systemImage: isLive
@@ -9477,7 +9545,7 @@ struct MessageRow: View {
                     .foregroundColor(bubbleSecondaryInk.opacity(0.82))
             }
             .padding(.horizontal, ChatMessageSurface.cardPadding)
-            .frame(height: 62)
+            .frame(height: 56)
             .background(bubbleFill)
         }
         .frame(width: ChatMessageSurface.cardWidth)
@@ -10338,6 +10406,7 @@ private struct ChatWebLinkCard: View {
     let primaryInk: Color
     let secondaryInk: Color
     let linkInk: Color
+    var onLayoutChanged: (() -> Void)? = nil
 
     @State private var preview = ChatWebLinkPreview(
         title: "", description: "", image: nil
@@ -10369,7 +10438,7 @@ private struct ChatWebLinkCard: View {
         VStack(alignment: .leading, spacing: 0) {
             if let image = preview.image {
                 linkPreviewImage(image)
-                    .frame(height: 146)
+                    .frame(height: 118)
                     .padding(6)
             }
 
@@ -10446,6 +10515,9 @@ private struct ChatWebLinkCard: View {
                                        style: .continuous))
         .task(id: url.absoluteString) {
             preview = await ChatWebLinkPreviewStore.shared.preview(for: url)
+            DispatchQueue.main.async {
+                onLayoutChanged?()
+            }
         }
     }
 
@@ -10938,6 +11010,14 @@ struct FilePreviewSheet: View {
                     }
                     .allowsHitTesting(false)
                 }
+
+                fileIdentityBadge
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 14)
+                    .frame(maxWidth: .infinity,
+                           maxHeight: .infinity,
+                           alignment: .bottomLeading)
+                    .allowsHitTesting(false)
             }
             .background(C.pageBg.ignoresSafeArea())
             .navigationTitle(displayName)
@@ -11020,6 +11100,52 @@ struct FilePreviewSheet: View {
             }
             .tint(filePreviewInk)
         }
+    }
+
+    private var fileIdentityBadge: some View {
+        HStack(spacing: 8) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [fileAccent, fileAccent.opacity(0.76)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                Image(systemName: fileSymbol)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(.white)
+            }
+            .frame(width: 30, height: 30)
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text(fileExtension)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(filePreviewInk)
+                Text(fileSizeText)
+                    .font(.system(size: 9.5, weight: .medium))
+                    .foregroundStyle(filePreviewInk.opacity(0.62))
+            }
+        }
+        .padding(.horizontal, 9)
+        .padding(.vertical, 7)
+        .background {
+            NativeMediaGlassSurface(
+                shape: AnyShape(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                ),
+                interactive: false,
+                showsEdge: false
+            )
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(.white.opacity(scheme == .dark ? 0.14 : 0.42),
+                        lineWidth: 0.6)
+        }
+        .shadow(color: .black.opacity(0.18), radius: 10, y: 4)
+        .accessibilityHidden(true)
     }
 
     private var fileHero: some View {

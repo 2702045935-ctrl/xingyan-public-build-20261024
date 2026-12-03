@@ -24,10 +24,11 @@ require(
     "only a safe standalone web URL may become a chat link card",
 )
 require(
-    "if let link = standaloneWebURL" in CHAT
+    "if let link = linkMessageURL" in CHAT
+    and "sharedLinkBubble(link)" in CHAT
     and "messageLinkCard(link)" in CHAT
     and "onOpenWeb?(link)" in CHAT,
-    "standalone links must render as a tappable message card",
+    "standalone and shared links must render as tappable message cards",
 )
 require(
     "private var linkMessageURL: URL?" in CHAT
@@ -36,6 +37,15 @@ require(
     and "} else if let url = linkMessageURL {\n                tappableLinkCard(url)"
     in CHAT,
     "shared link messages and URL payloads must never fall back to inert text",
+)
+require(
+    "linkMessageURL == nil else" in CHAT
+    and "cell.configure(" in CHAT
+    and "private func sharedLinkBubble(_ link: URL)" in CHAT
+    and "private func linkShareSummary(_ link: URL) -> String" in CHAT
+    and "NSMutableString(string: value)" in CHAT
+    and "tappableLinkCard(link)" in CHAT,
+    "linked share copy must leave the native UILabel fast path and stay clickable",
 )
 require(
     "private func messageLinkCard(_ url: URL)" in CHAT

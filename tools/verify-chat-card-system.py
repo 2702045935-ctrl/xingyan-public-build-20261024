@@ -21,12 +21,12 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "static let cardWidth: CGFloat = 268" in SURFACE
-    and "static let cardPadding: CGFloat = 14" in SURFACE
-    and "static let cardRadius: CGFloat = 18" in SURFACE
-    and "static let innerRadius: CGFloat = 12" in SURFACE
-    and "static let mediaRadius: CGFloat = 12" in SURFACE
-    and "static let compactHeight: CGFloat = 74" in SURFACE,
+    "static let cardWidth: CGFloat = 244" in SURFACE
+    and "static let cardPadding: CGFloat = 12" in SURFACE
+    and "static let cardRadius: CGFloat = 14" in SURFACE
+    and "static let innerRadius: CGFloat = 10" in SURFACE
+    and "static let mediaRadius: CGFloat = 10" in SURFACE
+    and "static let compactHeight: CGFloat = 68" in SURFACE,
     "all native chat cards must share one measured size system",
 )
 require(

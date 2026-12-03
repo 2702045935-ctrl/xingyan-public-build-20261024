@@ -1,14 +1,14 @@
 import SwiftUI
 
 enum ChatMessageSurface {
-    static let cardWidth: CGFloat = 268
-    static let cardPadding: CGFloat = 14
-    static let cardRadius: CGFloat = 18
-    static let innerRadius: CGFloat = 12
-    static let mediaRadius: CGFloat = 12
-    static let gridRadius: CGFloat = 10
-    static let iconSide: CGFloat = 34
-    static let compactHeight: CGFloat = 74
+    static let cardWidth: CGFloat = 244
+    static let cardPadding: CGFloat = 12
+    static let cardRadius: CGFloat = 14
+    static let innerRadius: CGFloat = 10
+    static let mediaRadius: CGFloat = 10
+    static let gridRadius: CGFloat = 9
+    static let iconSide: CGFloat = 30
+    static let compactHeight: CGFloat = 68
 
     static var cardFill: Color {
         C.cardBg

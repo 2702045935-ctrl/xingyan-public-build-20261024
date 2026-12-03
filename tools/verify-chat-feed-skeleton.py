@@ -17,14 +17,14 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "private enum ChatFeedMetrics" in CHAT
-    and "static let runGap: CGFloat = 4" in CHAT
-    and "static let senderChangeGap: CGFloat = 10" in CHAT
-    and "static let systemGap: CGFloat = 12" in CHAT
-    and "static let metadataGap: CGFloat = 2" in CHAT
-    and "static let statusGap: CGFloat = 2" in CHAT
+    and "static let runGap: CGFloat = 7" in CHAT
+    and "static let senderChangeGap: CGFloat = 14" in CHAT
+    and "static let systemGap: CGFloat = 16" in CHAT
+    and "static let metadataGap: CGFloat = 4" in CHAT
+    and "static let statusGap: CGFloat = 3" in CHAT
     and "static let textHorizontalPadding: CGFloat = 12" in CHAT
-    and "static let textVerticalPadding: CGFloat = 7" in CHAT,
-    "chat feed must expose one tightened Messages-style spacing scale",
+    and "static let textVerticalPadding: CGFloat = 8" in CHAT,
+    "chat feed must expose one consistent WeChat-style spacing scale",
 )
 require(
     "showsAvatar: true" in CHAT

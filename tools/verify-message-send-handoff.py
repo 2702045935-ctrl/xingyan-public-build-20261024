@@ -53,7 +53,7 @@ require(
     and "y0 + h / 2" not in CHAT_SHAPE
     and "clipsToBounds = false" in NATIVE
     and "contentView.clipsToBounds = false" in NATIVE
-    and "private let nativeChatTimelineBleed: CGFloat = 0.75" in NATIVE
+    and "private let nativeChatTimelineBleed: CGFloat = 0" in NATIVE
     and "row(item)\n                    .frame(width: width)\n                    .padding(.vertical, nativeStaticRowDrawingBleed)"
     not in NATIVE
     and "row(item)\n                    .frame(maxWidth: .infinity, alignment: .top)\n                    .padding(.vertical, nativeStaticRowDrawingBleed)"

@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-private let nativeChatTimelineBleed: CGFloat = 0.75
+private let nativeChatTimelineBleed: CGFloat = 0
 
 final class NativeChatTimelineController {
     fileprivate var scrollToIDHandler: ((String,
@@ -11,6 +11,7 @@ final class NativeChatTimelineController {
     fileprivate var outgoingTailHandler: ((String) -> Void)?
     fileprivate var olderFinishedHandler: ((Int) -> Void)?
     fileprivate var newerFinishedHandler: ((Int) -> Void)?
+    fileprivate var invalidateSizeHandler: ((String) -> Void)?
 
     @discardableResult
     func scrollToID(_ id: String,
@@ -36,19 +37,25 @@ final class NativeChatTimelineController {
         newerFinishedHandler?(consumed)
     }
 
+    func invalidateSize(for id: String) {
+        invalidateSizeHandler?(id)
+    }
+
     fileprivate func bind(
         scrollToID: @escaping (String, UICollectionView.ScrollPosition,
                                Bool) -> Bool,
         scrollToBottom: @escaping (Bool) -> Bool,
         outgoingTail: @escaping (String) -> Void,
         olderFinished: @escaping (Int) -> Void,
-        newerFinished: @escaping (Int) -> Void
+        newerFinished: @escaping (Int) -> Void,
+        invalidateSize: @escaping (String) -> Void
     ) {
         scrollToIDHandler = scrollToID
         scrollToBottomHandler = scrollToBottom
         outgoingTailHandler = outgoingTail
         olderFinishedHandler = olderFinished
         newerFinishedHandler = newerFinished
+        invalidateSizeHandler = invalidateSize
     }
 }
 
@@ -257,6 +264,9 @@ struct NativeChatTimeline<Item: Identifiable & Equatable, Row: View>:
                 },
                 newerFinished: { [weak self] count in
                     self?.finishNewerPage(consumed: count)
+                },
+                invalidateSize: { [weak self] id in
+                    self?.invalidateSize(for: id)
                 }
             )
         }
@@ -352,6 +362,22 @@ struct NativeChatTimeline<Item: Identifiable & Equatable, Row: View>:
             newerInFlight = false
             if consumed > 0 {
                 collection?.collectionViewLayout.invalidateLayout()
+            }
+        }
+
+        func invalidateSize(for externalID: String) {
+            guard let collection,
+                  let id = order.first(where: {
+                      String(describing: $0) == externalID
+                  }) else {
+                return
+            }
+            heights[id] = nil
+            DispatchQueue.main.async { [weak self, weak collection] in
+                guard let self, let collection, self.order.contains(id) else {
+                    return
+                }
+                collection.collectionViewLayout.invalidateLayout()
             }
         }
 
