@@ -4,7 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
-NATIVE = (ROOT / "Sources" / "NativeStaticList.swift").read_text(encoding="utf-8")
+NATIVE = (ROOT / "Sources" / "NativeChatTimeline.swift").read_text(encoding="utf-8")
 
 
 def require(condition: bool, message: str) -> None:
@@ -24,9 +24,10 @@ require(
     and "withTransaction(transaction) {\n            outbox.append(pending)" in CHAT
     and "prepareForOutgoingTailAppend(\n            following: nativePendingItemID(pending.id)\n        )" in CHAT
     and "app.previewOutgoingMessage(" in CHAT
-    and "pendingOutgoingTailID = tailID" in NATIVE
-    and "completeOutgoingTailFollowIfNeeded(collection)" in NATIVE
-    and "order.contains(where: { String(describing: $0) == tailID })" in NATIVE
+    and "pendingTailID = id" in NATIVE
+    and "if let tail = self.pendingTailID," in NATIVE
+    and "self.order.contains(where: {" in NATIVE
+    and "String(describing: $0) == tail" in NATIVE
     and "if Date() < followOwnSendUntil { return }" in CHAT
     and "pinToBottomImmediately(force: true)\n        pinToBottomSoon(force: true)" not in CHAT
     and "ChatScrollHandle.shared.allowAutomaticPinning()\n                nativeMessageController.scrollToBottom(animated: false)"
@@ -35,10 +36,12 @@ require(
 )
 require(
     "func prepareForOutgoingTailAppend(following id: String)" in NATIVE
-    and "prepareForOutgoingTailAppendHandler" in NATIVE
+    and "outgoingTailHandler?(id)" in NATIVE
+    and "outgoingTail: { [weak self] id in" in NATIVE
+    and "self?.prepareOutgoingTail(id)" in NATIVE
     and "collection.isDecelerating" in NATIVE
-    and "collection.setContentOffset(collection.contentOffset, animated: false)"
-    in NATIVE,
+    and "collection.setContentOffset(collection.contentOffset," in NATIVE
+    and "animated: false)" in NATIVE,
     "outgoing sends must stop inertia through a send-only hook without changing scroll policy",
 )
 CHAT_SHAPE = CHAT[CHAT.index("struct BubbleShape: Shape"):CHAT.index("private struct BubbleUsesLightInkKey")]
@@ -50,18 +53,25 @@ require(
     and "y0 + h / 2" not in CHAT_SHAPE
     and "clipsToBounds = false" in NATIVE
     and "contentView.clipsToBounds = false" in NATIVE
-    and "private let nativeStaticRowDrawingBleed: CGFloat = 0.75" in NATIVE
+    and "private let nativeChatTimelineBleed: CGFloat = 0.75" in NATIVE
     and "row(item)\n                    .frame(width: width)\n                    .padding(.vertical, nativeStaticRowDrawingBleed)"
-    in NATIVE
+    not in NATIVE
     and "row(item)\n                    .frame(maxWidth: .infinity, alignment: .top)\n                    .padding(.vertical, nativeStaticRowDrawingBleed)"
+    not in NATIVE
+    and "row(item)\n                    .frame(maxWidth: .infinity, alignment: .top)\n                    .padding(.vertical, nativeChatTimelineBleed)"
+    in NATIVE
+    and "row(item)\n                    .frame(width: width)\n                    .padding(.vertical, nativeChatTimelineBleed)"
     in NATIVE
     and ".fixedSize(horizontal: false, vertical: true)" in CHAT,
     "bubble tails, text and avatars must keep a measured drawing bleed inside every message cell",
 )
 require(
     "let prependDetector: (([Item], [Item]) -> Bool)?" in NATIVE
-    and "isPrepending = prependDetector(" in NATIVE
+    and "let isPrepend = !isAppend && {" in NATIVE
+    and "return detector(order.compactMap { lookup[$0] }, unique)" in NATIVE
     and "premeasure(widthChanged\n                ? nextOrder\n                : Array(Set(changed).union(addedIDs)))"
+    not in NATIVE
+    and "premeasure(widthChanged ? nextOrder\n                       : Array(Set(changed).union(added)))"
     in NATIVE
     and "prependDetector: { oldItems, nextItems in" in CHAT
     and "return nextItems.prefix(while: { $0.id != firstKept.id }).contains" in CHAT,
@@ -91,11 +101,11 @@ require(
 require(
     "private var quotePrimaryInk: Color" in CHAT
     and "private var quoteSecondaryInk: Color" in CHAT
-    and "private var quoteBaseSurface: Color" in CHAT
-    and "mine ? ChatTheme.bubbleMine : C.floatingSurface" in CHAT
+    and "private var quoteSurface: Color" in CHAT
     and ".foregroundColor(quotePrimaryInk)" in CHAT
     and ".foregroundColor(quoteSecondaryInk)" in CHAT
-    and ".fill(quoteBaseSurface)" in CHAT
+    and ".fill(quoteSurface)" in CHAT
+    and "RoundedRectangle(cornerRadius: ChatMessageSurface.innerRadius" in CHAT
     and "Color.dyn(0xE8EBED, 0x34383E).opacity(0.96)" in CHAT
     and "Color.dyn(0x343A37, 0xD7DADD)" in CHAT
     and "Color.dyn(0x525A56, 0xBDC1C5)" in CHAT,
