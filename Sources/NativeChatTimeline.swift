@@ -36,23 +36,19 @@ final class NativeChatTimelineController {
         newerFinishedHandler?(consumed)
     }
 
-    fileprivate func bind(_ coordinator: Coordinator) {
-        scrollToIDHandler = { [weak coordinator] id, position, animated in
-            coordinator?.scrollToID(id, position: position,
-                                    animated: animated) ?? false
-        }
-        scrollToBottomHandler = { [weak coordinator] animated in
-            coordinator?.scrollToBottom(animated: animated) ?? false
-        }
-        outgoingTailHandler = { [weak coordinator] id in
-            coordinator?.prepareOutgoingTail(id)
-        }
-        olderFinishedHandler = { [weak coordinator] count in
-            coordinator?.finishOlderPage(consumed: count)
-        }
-        newerFinishedHandler = { [weak coordinator] count in
-            coordinator?.finishNewerPage(consumed: count)
-        }
+    fileprivate func bind(
+        scrollToID: @escaping (String, UICollectionView.ScrollPosition,
+                               Bool) -> Bool,
+        scrollToBottom: @escaping (Bool) -> Bool,
+        outgoingTail: @escaping (String) -> Void,
+        olderFinished: @escaping (Int) -> Void,
+        newerFinished: @escaping (Int) -> Void
+    ) {
+        scrollToIDHandler = scrollToID
+        scrollToBottomHandler = scrollToBottom
+        outgoingTailHandler = outgoingTail
+        olderFinishedHandler = olderFinished
+        newerFinishedHandler = newerFinished
     }
 }
 
@@ -245,7 +241,24 @@ struct NativeChatTimeline<Item: Identifiable & Equatable, Row: View>:
         }
 
         func attachController() {
-            parent.controller?.bind(self)
+            parent.controller?.bind(
+                scrollToID: { [weak self] id, position, animated in
+                    self?.scrollToID(id, position: position,
+                                     animated: animated) ?? false
+                },
+                scrollToBottom: { [weak self] animated in
+                    self?.scrollToBottom(animated: animated) ?? false
+                },
+                outgoingTail: { [weak self] id in
+                    self?.prepareOutgoingTail(id)
+                },
+                olderFinished: { [weak self] count in
+                    self?.finishOlderPage(consumed: count)
+                },
+                newerFinished: { [weak self] count in
+                    self?.finishNewerPage(consumed: count)
+                }
+            )
         }
 
         func attachScroll(_ scroll: UIScrollView) {
