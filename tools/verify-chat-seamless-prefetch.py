@@ -22,6 +22,15 @@ require(
     "the chat layer must not maintain a second custom prefetch runway",
 )
 require(
+    "case older" not in CHAT[
+        CHAT.index("private enum NativeGroupItemKind"):
+        CHAT.index("private struct NativeGroupItem")
+    ]
+    and "native-older" not in CHAT
+    and 'Tr("正在加载更早消息…")' not in CHAT,
+    "history prefetch must never insert a loading row into the message stream",
+)
+require(
     "onApproachingStart: { autoLoadOlder() }" in CHAT
     and "onApproachingEnd: { autoLoadNewer() }" in CHAT
     and "NativeChatTimeline(" in CHAT

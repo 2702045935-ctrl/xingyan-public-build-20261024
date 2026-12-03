@@ -21,13 +21,16 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "static let cardWidth: CGFloat = 244" in SURFACE
+    "static var cardWidth: CGFloat {" in SURFACE
+    and "UIFontMetrics(forTextStyle: .body)" in SURFACE
+    and "let available = max(" in SURFACE
+    and "floor(min(available, base * requestedScale))" in SURFACE
     and "static let cardPadding: CGFloat = 12" in SURFACE
     and "static let cardRadius: CGFloat = 14" in SURFACE
     and "static let innerRadius: CGFloat = 10" in SURFACE
     and "static let mediaRadius: CGFloat = 10" in SURFACE
     and "static let compactHeight: CGFloat = 68" in SURFACE,
-    "all native chat cards must share one measured size system",
+    "all native chat cards must share one responsive measured size system",
 )
 require(
     "width: CGFloat = ChatMessageSurface.cardWidth" in CARD

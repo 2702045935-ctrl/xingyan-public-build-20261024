@@ -1,7 +1,22 @@
 import SwiftUI
+import UIKit
 
 enum ChatMessageSurface {
-    static let cardWidth: CGFloat = 244
+    static var cardWidth: CGFloat {
+        let typeScale = UIFontMetrics(forTextStyle: .body)
+            .scaledValue(for: 17) / 17
+        let requestedScale = min(
+            1.28,
+            max(1, max(typeScale, max(AppFontPrefs.scale, CareMode.scale)))
+        )
+        let base = min(252, max(228, L.width * 0.64))
+        let available = max(
+            220,
+            L.width - L.msgPad * 2 - L.chatAvatar
+                - max(10, L.chatGapMsg) - 8
+        )
+        return floor(min(available, base * requestedScale))
+    }
     static let cardPadding: CGFloat = 12
     static let cardRadius: CGFloat = 14
     static let innerRadius: CGFloat = 10

@@ -96,7 +96,19 @@ private enum ChatTheme {
 private enum ChatFeedMetrics {
     static var avatarSize: CGFloat { L.chatAvatar }
     static var avatarGap: CGFloat { max(10, L.chatGapMsg) }
-    static var maxBubbleWidth: CGFloat { L.bubbleMaxW }
+    static var maxBubbleWidth: CGFloat {
+        let typeScale = UIFontMetrics(forTextStyle: .body)
+            .scaledValue(for: 17) / 17
+        let requestedScale = min(
+            1.18,
+            max(1, max(typeScale, max(AppFontPrefs.scale, CareMode.scale)))
+        )
+        let available = max(
+            220,
+            L.width - L.msgPad * 2 - avatarSize - avatarGap - 8
+        )
+        return min(available, max(220, L.bubbleMaxW * requestedScale))
+    }
     static let runGap: CGFloat = 7
     static let senderChangeGap: CGFloat = 14
     static let systemGap: CGFloat = 16
@@ -603,8 +615,6 @@ private struct DeliveryFailureCopy {
 }
 
 private enum NativeGroupItemKind: Equatable {
-    case securityNotice
-    case older
     case message(Message)
     case outbox(PendingMsg)
     case sendingVideo
@@ -3360,12 +3370,7 @@ struct ChatDetailView: View {
     }
 
     private var nativeGroupItems: [NativeGroupItem] {
-        var items: [NativeGroupItem] = [
-            NativeGroupItem(id: "native-security-notice", kind: .securityNotice)
-        ]
-        if hasOlder {
-            items.append(NativeGroupItem(id: "native-older", kind: .older))
-        }
+        var items: [NativeGroupItem] = []
         for message in messages {
             items.append(NativeGroupItem(id: nativeMessageItemID(message),
                                          kind: .message(message)))
@@ -3400,16 +3405,8 @@ struct ChatDetailView: View {
         return clientId.isEmpty ? message.id : nativePendingItemID(clientId)
     }
 
-    private var olderPageLoadingVisible: Bool {
-        loadingOlder
-    }
-
     private func nativeGroupSignature(_ item: NativeGroupItem) -> String {
         switch item.kind {
-        case .securityNotice:
-            return "security-notice"
-        case .older:
-            return "older:\(hasOlder):\(olderPageLoadingVisible)"
         case .message(let message):
             return [
                 "message",
@@ -3453,16 +3450,6 @@ struct ChatDetailView: View {
     @ViewBuilder
     private func nativeGroupRow(_ item: NativeGroupItem) -> some View {
         switch item.kind {
-        case .securityNotice:
-            securityNotice
-
-        case .older:
-            PrefetchWaitingIndicator(
-                waiting: olderPageLoadingVisible,
-                label: Tr("正在加载更早消息…")
-            )
-                .frame(height: 44)
-
         case .message(let message):
             messageBlock(message)
                 .padding(.horizontal, L.msgPad)
@@ -3577,48 +3564,6 @@ struct ChatDetailView: View {
             }
         )
         return cell
-    }
-
-    private var securityNotice: some View {
-        HStack(alignment: .top, spacing: 9) {
-            Image(systemName: "lock.shield.fill")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(C.green)
-                .frame(width: 24, height: 24)
-                .background(C.green.opacity(scheme == .dark ? 0.16 : 0.11),
-                            in: Circle())
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text(Tr("消息已加密保护"))
-                    .font(pf(12.5, .semibold))
-                    .foregroundStyle(Color.primary)
-                Text(Tr("消息通过加密连接传输，媒体文件加密存储于星言自有服务器。"))
-                    .font(pf(11.5, .regular))
-                    .foregroundStyle(Color.primary.opacity(0.72))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 0)
-        }
-        .frame(maxWidth: 520, alignment: .leading)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 9)
-        .background(
-            ZStack {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(C.floatingSurface)
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(Color(uiColor: .secondarySystemBackground)
-                        .opacity(scheme == .dark ? 0.48 : 0.76))
-            }
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .stroke(Color.primary.opacity(0.09), lineWidth: 0.6)
-        )
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 18)
-        .padding(.vertical, 9)
-        .accessibilityElement(children: .combine)
     }
 
     private func settleInitialNativeScroll() {
@@ -3911,8 +3856,10 @@ struct ChatDetailView: View {
     }
 
     private func pendingGapAfter(_ p: PendingMsg) -> CGFloat {
-        guard let index = outbox.firstIndex(where: { $0.id == p.id }) else { return 4 }
-        return index + 1 < outbox.count ? ChatFeedMetrics.runGap : 4
+        guard outbox.contains(where: { $0.id == p.id }) else {
+            return ChatFeedMetrics.runGap
+        }
+        return ChatFeedMetrics.runGap
     }
 
     private func pendingTextLineSpacing(_ raw: String) -> CGFloat {
@@ -4131,7 +4078,9 @@ struct ChatDetailView: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 9)
-        .frame(maxWidth: min(L.bubbleMaxW, L.width * 0.82), alignment: .leading)
+        .frame(maxWidth: min(ChatMessageSurface.cardWidth,
+                             ChatFeedMetrics.maxBubbleWidth),
+               alignment: .leading)
         .background {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .fill(C.cardBg.opacity(0.96))
@@ -4255,7 +4204,7 @@ struct ChatDetailView: View {
                     wechatGroup: isGroup
                 )
                     .frame(maxWidth: .infinity)
-                    .padding(.horizontal, 40)
+                    .padding(.horizontal, ChatFeedMetrics.timeGapTop)
                     .padding(.bottom, gapAfter(message))
             } else if message.kindName == "system" {
 
@@ -4375,7 +4324,7 @@ struct ChatDetailView: View {
                 .foregroundColor(adaptiveSystemSecondaryInk.opacity(0.92))
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
-                .padding(.horizontal, 40)
+                .padding(.horizontal, ChatFeedMetrics.timeGapTop)
         } else {
             Text(recallText(message))
                 .font(pf(13))
@@ -4392,7 +4341,7 @@ struct ChatDetailView: View {
                     }
                 )
                 .frame(maxWidth: .infinity)
-                .padding(.horizontal, 40)
+                .padding(.horizontal, ChatFeedMetrics.timeGapTop)
         }
     }
 
@@ -4528,7 +4477,7 @@ struct ChatDetailView: View {
             if mine { Spacer(minLength: 0) }
             if !mine {
                 Avatar(path: callerAvatar, size: L.chatAvatar, radius: L.chatAvatar / 2)
-                Spacer().frame(width: L.chatGapMsg)
+                Spacer().frame(width: ChatFeedMetrics.avatarGap)
             }
             Button {
                 redialAsk = message
@@ -4537,7 +4486,7 @@ struct ChatDetailView: View {
             }
             .buttonStyle(.plain)
             if mine {
-                Spacer().frame(width: L.chatGapMsg)
+                Spacer().frame(width: ChatFeedMetrics.avatarGap)
                 Avatar(path: callerAvatar, size: L.chatAvatar, radius: L.chatAvatar / 2)
             }
             if !mine { Spacer(minLength: 0) }
@@ -8148,9 +8097,11 @@ struct SystemLine: View {
 
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 11)
+        .padding(.horizontal, ChatMessageSurface.cardPadding)
         .padding(.vertical, 8)
-        .frame(maxWidth: min(344, L.width * 0.84), alignment: .leading)
+        .frame(maxWidth: min(ChatMessageSurface.cardWidth,
+                             L.width * 0.76),
+               alignment: .leading)
         .background {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .fill(
@@ -8165,7 +8116,7 @@ struct SystemLine: View {
                 .stroke(promptTint.opacity(0.12), lineWidth: 0.6)
         }
         .frame(maxWidth: .infinity)
-        .padding(.horizontal, 26)
+        .padding(.horizontal, ChatFeedMetrics.senderChangeGap)
         .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
     }
@@ -8190,7 +8141,7 @@ struct SystemLine: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, plain ? 8 : 11)
+        .padding(.horizontal, plain ? 8 : ChatMessageSurface.cardPadding)
         .padding(.vertical, plain ? 7 : 9)
         .background(
             Group {
@@ -8212,9 +8163,11 @@ struct SystemLine: View {
                     .stroke(promptTint.opacity(0.14), lineWidth: 0.6)
             }
         }
-        .frame(maxWidth: min(360, L.width * 0.84), alignment: .leading)
+        .frame(maxWidth: min(ChatMessageSurface.cardWidth,
+                             L.width * 0.76),
+               alignment: .leading)
         .frame(maxWidth: .infinity)
-        .padding(.horizontal, 28)
+        .padding(.horizontal, ChatFeedMetrics.senderChangeGap)
     }
 
     private var promptTitle: String {

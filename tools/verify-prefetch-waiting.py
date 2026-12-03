@@ -23,18 +23,11 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "private var olderPageLoadingVisible: Bool" in CHAT
-    and "private var olderPageLoadingVisible: Bool {\n        loadingOlder\n    }" in CHAT
-    and '"older:\\(hasOlder):\\(olderPageLoadingVisible)"' in CHAT,
-    "chat prefetch must show waiting only while the system-requested page is loading",
-)
-require(
-    "PrefetchWaitingIndicator(\n"
-    "                waiting: olderPageLoadingVisible,\n"
-    "                label: Tr(\"正在加载更早消息…\")\n"
-    "            )" in CHAT
-    and ".frame(height: 44)" in CHAT,
-    "chat prefetch waiting must use the native circular activity indicator",
+    "olderPageLoadingVisible" not in CHAT
+    and "native-older" not in CHAT
+    and 'Tr("正在加载更早消息…")' not in CHAT
+    and "onApproachingStart: { autoLoadOlder() }" in CHAT,
+    "chat history must prefetch silently without inserting a loading row",
 )
 require(
     "footerWaiting: loadingMore" in MOMENTS

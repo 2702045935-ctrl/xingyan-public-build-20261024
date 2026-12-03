@@ -27,12 +27,17 @@ require(
     "adjacent messages, sender changes and system rows need one stable rhythm",
 )
 require(
-    "static let cardWidth: CGFloat = 244" in SURFACE
+    "static var cardWidth: CGFloat {" in SURFACE
+    and "let typeScale = UIFontMetrics(forTextStyle: .body)" in SURFACE
+    and "floor(min(available, base * requestedScale))" in SURFACE
+    and "static var maxBubbleWidth: CGFloat" in CHAT
+    and "UIFontMetrics(forTextStyle: .body)" in CHAT
+    and "return min(available, max(220, L.bubbleMaxW * requestedScale))" in CHAT
     and "static let cardPadding: CGFloat = 12" in SURFACE
     and "static let cardRadius: CGFloat = 14" in SURFACE
     and "height: 128" in CHAT
     and ".frame(height: 118)" in CHAT,
-    "chat cards must use compact QQ/WeChat-scale geometry",
+    "chat cards and text bubbles must adapt to available width and text size",
 )
 require(
     "fileprivate var invalidateSizeHandler: ((String) -> Void)?" in NATIVE
