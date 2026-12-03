@@ -76,6 +76,18 @@ enum StressTestConfiguration {
             ?? (profile == "full-100000" ? 1_000 : 0)
     }()
 
+    static let gameCount: Int = {
+        value("XINGYAN_GAME_STRESS")
+            ?? profileValue("games-")
+            ?? 0
+    }()
+
+    static let musicTrackCount: Int = {
+        value("XINGYAN_MUSIC_STRESS")
+            ?? profileValue("music-")
+            ?? 0
+    }()
+
     static let messageGroupCount: Int = {
         let raw = environment["XINGYAN_STRESS_GROUPS"].flatMap(Int.init) ?? 1
         return messageCount > 0 ? max(1, min(maxStressGroups, raw)) : 0

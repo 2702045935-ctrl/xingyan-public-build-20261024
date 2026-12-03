@@ -1307,7 +1307,9 @@ struct ListenView: View {
         ZStack(alignment: .topLeading) {
             Color.black.ignoresSafeArea()
 
-            if loading && tracks.isEmpty && player.current == nil {
+            if MusicStressFixture.isActive {
+                musicList
+            } else if loading && tracks.isEmpty && player.current == nil {
                 VStack(spacing: 12) {
                     ProgressView()
                         .tint(.white)
@@ -1508,6 +1510,13 @@ struct ListenView: View {
 
     @MainActor
     private func refreshTracks(force: Bool = false) async {
+        if MusicStressFixture.isActive {
+            tracks = MusicStressFixture.preview
+            loading = false
+            lastTracksRefresh = Date()
+            if !sendMode { tab = 1 }
+            return
+        }
         if !force, Date().timeIntervalSince(lastTracksRefresh) < 15 { return }
         var fresh = await API.shared.musicTracks()
         if fresh.isEmpty {
@@ -1600,7 +1609,10 @@ struct ListenView: View {
     @ViewBuilder
     private var musicList: some View {
         Group {
-            if loading {
+            if MusicStressFixture.isActive {
+                MusicStressSongList(count: MusicStressFixture.count,
+                                    trackAt: MusicStressFixture.track)
+            } else if loading {
                 VStack(spacing: 12) {
                     ProgressView()
                     Text(Tr("正在加载…"))

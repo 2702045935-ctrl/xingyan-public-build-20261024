@@ -239,6 +239,36 @@ struct MusicSongList: View {
     }
 }
 
+struct MusicStressSongList: View {
+    let count: Int
+    let trackAt: (Int) -> MusicTrack
+
+    var body: some View {
+        ScrollView(showsIndicators: false) {
+            LazyVStack(spacing: 0) {
+                HStack {
+                    Text("曲库压力")
+                        .font(pf(13, .semibold))
+                        .foregroundColor(C.subLabel)
+                    Spacer(minLength: 8)
+                    Text("\(count) " + Tr("首"))
+                        .font(pf(12))
+                        .foregroundColor(C.subLabel)
+                }
+                .padding(.horizontal, 14)
+                .frame(height: 42)
+
+                ForEach(0..<count, id: \.self) { index in
+                    if index > 0 { HairLine(inset: 78) }
+                    let track = trackAt(index)
+                    MusicSongRow(track: track, queue: [track])
+                }
+                Color.clear.frame(height: 26)
+            }
+        }
+    }
+}
+
 struct MusicMineBar: View {
     var onOpen: (MusicMineKind) -> Void
 

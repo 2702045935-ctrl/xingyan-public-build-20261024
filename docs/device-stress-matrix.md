@@ -32,6 +32,8 @@ normal chat cache.
 | `XINGYAN_MOMENT_STRESS` | Alias for a Moments count |
 | `XINGYAN_MOMENT_STRESS_PRELOAD` | Load a fixed number of synthetic Moments before the first frame |
 | `XINGYAN_CONTACT_STRESS` | Load an independent local contact count; can be combined with message stress |
+| `XINGYAN_GAME_STRESS` | Virtual game-center catalog count |
+| `XINGYAN_MUSIC_STRESS` | Virtual music-library track count |
 | `XINGYAN_STRESS_GROUPS` | Message stress group count, default 1, maximum 20,000 |
 | `XINGYAN_STRESS_MEMBERS` | Members in each synthetic group, default 8, maximum 10,000 |
 | `XINGYAN_STRESS_AUTO_OPEN` | `1` opens the first message-stress group automatically |

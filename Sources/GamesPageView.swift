@@ -90,7 +90,9 @@ struct GamesPageView: View {
                         Text(Tr("游戏中心"))
                             .font(pf(24, .bold))
                             .foregroundColor(ink)
-                        Text(list.isEmpty ? Tr("正在同步游戏内容") : "\(list.count) " + Tr("款游戏 · 好友排行"))
+                        Text(list.isEmpty
+                             ? Tr("正在同步游戏内容")
+                             : "\(displayedGameCount) " + Tr("款游戏 · 好友排行"))
                             .font(pf(11.5))
                             .foregroundColor(subInk)
                     }
@@ -121,22 +123,26 @@ struct GamesPageView: View {
 
                     if !list.isEmpty { rankEntry }
 
-                    ForEach(groups, id: \.0) { g in
-                        HStack(spacing: 6) {
-                            Text(g.0).font(pf(15, .medium)).foregroundColor(ink)
-                            Spacer(minLength: 0)
-                            Text(Lang.isEnglish ? "\(g.1.count)" : "\(g.1.count) 款")
-                                .font(pf(11)).foregroundColor(subInk)
-                        }
-                        .padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 9)
+                    if stressMode {
+                        stressPosterGrid
+                    } else {
+                        ForEach(groups, id: \.0) { g in
+                            HStack(spacing: 6) {
+                                Text(g.0).font(pf(15, .medium)).foregroundColor(ink)
+                                Spacer(minLength: 0)
+                                Text(Lang.isEnglish ? "\(g.1.count)" : "\(g.1.count) 款")
+                                    .font(pf(11)).foregroundColor(subInk)
+                            }
+                            .padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 9)
 
-                        LazyVGrid(columns: [
-                            GridItem(.flexible(), spacing: 10),
-                            GridItem(.flexible(), spacing: 10)
-                        ], alignment: .leading, spacing: 10) {
-                            ForEach(g.1) { g2 in posterCard(g2) }
+                            LazyVGrid(columns: [
+                                GridItem(.flexible(), spacing: 10),
+                                GridItem(.flexible(), spacing: 10)
+                            ], alignment: .leading, spacing: 10) {
+                                ForEach(g.1) { g2 in posterCard(g2) }
+                            }
+                            .padding(.horizontal, 16)
                         }
-                        .padding(.horizontal, 16)
                     }
 
                     if loading && list.isEmpty {
@@ -238,6 +244,11 @@ struct GamesPageView: View {
 
     @MainActor
     private func loadGames() async {
+        if GameStressFixture.isActive {
+            games = GameStressFixture.preview
+            loading = false
+            return
+        }
         loading = true
         var fresh = await API.shared.miniApps(kind: "game")
         if fresh.isEmpty {
@@ -249,6 +260,12 @@ struct GamesPageView: View {
     }
 
     private var list: [MiniApp] { games }
+
+    private var stressMode: Bool { GameStressFixture.isActive }
+
+    private var displayedGameCount: Int {
+        stressMode ? GameStressFixture.count : list.count
+    }
 
     private var bannerGames: [MiniApp] {
 
@@ -440,6 +457,21 @@ struct GamesPageView: View {
             map[k]?.append(g)
         }
         return order.map { ($0, map[$0] ?? []) }
+    }
+
+    private var stressPosterGrid: some View {
+        LazyVGrid(columns: [
+            GridItem(.flexible(), spacing: 10),
+            GridItem(.flexible(), spacing: 10)
+        ], alignment: .leading, spacing: 10) {
+            ForEach(0..<GameStressFixture.count, id: \.self) { index in
+                if let game = GameStressFixture.game(at: index) {
+                    posterCard(game)
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 16)
     }
 
     private func gameCircle(_ g: MiniApp, size: CGFloat) -> some View {

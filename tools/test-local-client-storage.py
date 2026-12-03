@@ -34,8 +34,10 @@ def main() -> None:
     for key in (
         "XINGYAN_STRESS_PROFILE",
         "XINGYAN_CHAT_STRESS",
+        "XINGYAN_GAME_STRESS",
         "XINGYAN_MESSAGE_STRESS",
         "XINGYAN_MOMENT_STRESS",
+        "XINGYAN_MUSIC_STRESS",
         "XINGYAN_STRESS_GROUPS",
         "XINGYAN_STRESS_MEMBERS",
     ):
