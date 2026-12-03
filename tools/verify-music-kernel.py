@@ -137,38 +137,44 @@ require(
     "FullPlayerAmbient(track: player.current ?? t)" in queue
     and ".scrollContentBackground(.hidden)" in queue
     and "chromeButtonFill" in queue
-    and "MusicTransportGlyph(" in PLAYER
-    and "MusicPrimaryTransportStyle()" in PLAYER,
+    and "Slider(" in PLAYER
+    and 'Image(systemName: player.playing\n                              ? "pause.fill" : "play.fill")' in PLAYER
+    and 'Image(systemName: "backward.end.fill")' in PLAYER
+    and 'Image(systemName: "forward.end.fill")' in PLAYER,
     "the playlist and transport controls must share the full-player atmosphere",
 )
 ambient_start = PLAYER.index("private struct FullPlayerAmbient")
 ambient_end = PLAYER.index("private struct MusicPrimaryTransportStyle", ambient_start)
 ambient = PLAYER[ambient_start:ambient_end]
 require(
-    ".brightness(0.025)" in ambient
+    "@StateObject private var palettes = MusicArtworkPaletteStore.shared" in ambient
+    and "palette.primary.opacity" in ambient
+    and "palette.secondary.opacity" in ambient
+    and "palette.highlight.opacity" in ambient
+    and "primePalette()" in ambient
+    and ".brightness(0.025)" in ambient
     and ambient.count(".drawingGroup()") >= 2
     and ".opacity(0.70)" in ambient
-    and ".opacity(0.34)" in ambient
     and "player.level" not in ambient
     and ".opacity(scheme == .dark ? 0 : 0.06)" in ambient
     and ".opacity(scheme == .dark ? 0.76 : 0.72), location: 1" in ambient,
-    "full-player ambience must rasterize blur once and avoid audio-level redraws",
+    "full-player ambience must derive restrained colour from the artwork",
 )
 require(
     "private var playerChromeBase: Color { Color(uiColor: .systemBackground) }" in PLAYER
     and "playerChromeBase.opacity(scheme == .dark ? 0.54 : 0.22)" in PLAYER
     and "playerChromeBase.opacity(scheme == .dark ? 0.16 : 0.05)" in PLAYER
-    and "MusicTriangleFacet()\n                        .fill(chromeInk)"
-        "\n                        .frame(width: dragging ? 10 : 8" in PLAYER,
-    "dark chrome masks must use the page base color and the progress marker must share the triangle language",
+    and "Slider(" in PLAYER
+    and ".tint(chromeInk.opacity(0.82))" in PLAYER
+    and ".accessibilityLabel(Tr(\"播放进度\"))" in PLAYER,
+    "dark chrome masks and progress must use the native system slider",
 )
 require(
     "private struct MusicTransportOrbit: View" in PLAYER
     and "TimelineView(.animation(minimumInterval: 1.0 / 24.0" in PLAYER
-    and "MusicTriangleFacet()\n                        .stroke(" in PLAYER
     and "private struct MusicPlayBubbleField: View" not in PLAYER
     and ".opacity(playing ? 1 : 0.72)" in PLAYER,
-    "the primary transport must use one low-cost triangular orbit that rests when paused",
+    "the background orbit may remain decorative but controls stay native",
 )
 actions_start = PLAYER.index("private func playerAction(")
 actions_end = PLAYER.index("private func controlDock", actions_start)
@@ -177,12 +183,13 @@ dock_start = PLAYER.index("private func controlDock", actions_start)
 dock_end = PLAYER.index("private func portraitPlayer", dock_start)
 dock = PLAYER[dock_start:dock_end]
 require(
-    "MusicTriangleFacet()" in actions
-    and "HStack(alignment: .top, spacing: compact ? 5 : 10)" in actions
+    "HStack(alignment: .top, spacing: compact ? 5 : 10)" in actions
     and ".offset(y: compact ? 3 : 5)" in actions
+    and "Circle()\n                        .fill(chromeButtonFill)" in actions
+    and "Image(systemName: icon)" in actions
     and "playerActions(compact: landscape)" in PLAYER
     and "playerActions(" not in dock,
-    "the like, forward, queue and share controls must use the top triangular rail",
+    "the like, forward, queue and share controls must be native SF Symbol buttons",
 )
 require(
     "python3 tools/verify-music-kernel.py" in WORKFLOW,

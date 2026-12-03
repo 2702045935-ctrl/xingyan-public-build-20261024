@@ -1,6 +1,7 @@
 import SwiftUI
 import Foundation
 import AVFoundation
+import CoreImage
 import UniformTypeIdentifiers
 import UIKit
 import XingyanMusicLyricsCore
@@ -4088,13 +4089,153 @@ private struct MusicTransportOrbit: View {
     }
 }
 
+private struct MusicArtworkPalette {
+    let key: String
+    let primary: Color
+    let secondary: Color
+    let tertiary: Color
+    let highlight: Color
+
+    static func fallback(_ key: String) -> Self {
+        let presets: [(UInt32, UInt32, UInt32)] = [
+            (0x2D6A5A, 0x1B3444, 0x9CCFBC),
+            (0x6A4A2D, 0x2E263B, 0xE0C49C),
+            (0x264A73, 0x172634, 0xA8D3FF),
+            (0x6B355D, 0x2E1C36, 0xE7B6D7),
+            (0x5C5A2D, 0x29291B, 0xE7E0A4)
+        ]
+        let value = key.unicodeScalars.reduce(UInt32(0)) {
+            $0 &+ UInt32($1.value)
+        }
+        let preset = presets[Int(value % UInt32(presets.count))]
+        return Self(
+            key: key,
+            primary: Color(hex: preset.0),
+            secondary: Color(hex: preset.1),
+            tertiary: Color(hex: preset.2),
+            highlight: Color(hex: 0xF1F7F3)
+        )
+    }
+
+    static func extracted(_ key: String, samples: [UInt32]) -> Self {
+        guard samples.count >= 3 else { return fallback(key) }
+        func color(_ packed: UInt32, lift: Double) -> Color {
+            let r = Double((packed >> 24) & 0xFF) / 255
+            let g = Double((packed >> 16) & 0xFF) / 255
+            let b = Double((packed >> 8) & 0xFF) / 255
+            let gray = (r + g + b) / 3
+            func tuned(_ value: Double) -> Double {
+                min(1, max(0, (value - gray) * 1.16 + gray * 0.84 + lift))
+            }
+            return Color(red: tuned(r), green: tuned(g), blue: tuned(b))
+        }
+        return Self(
+            key: key,
+            primary: color(samples[0], lift: 0.03),
+            secondary: color(samples[1], lift: 0.01),
+            tertiary: color(samples[2], lift: 0.08),
+            highlight: color(samples.count > 3 ? samples[3] : samples[0],
+                             lift: 0.22)
+        )
+    }
+
+    static func sample(_ image: UIImage) -> [UInt32] {
+        guard let cgImage = image.cgImage else { return [] }
+        let source = CIImage(cgImage: cgImage)
+        let extent = source.extent
+        let context = CIContext(options: [
+            .cacheIntermediates: false,
+            .useSoftwareRenderer: false
+        ])
+        let regions = [
+            extent,
+            CGRect(x: extent.minX,
+                   y: extent.midY,
+                   width: extent.width * 0.54,
+                   height: extent.height * 0.50),
+            CGRect(x: extent.midX,
+                   y: extent.minY,
+                   width: extent.width * 0.50,
+                   height: extent.height * 0.54),
+            CGRect(x: extent.minX + extent.width * 0.22,
+                   y: extent.minY + extent.height * 0.18,
+                   width: extent.width * 0.56,
+                   height: extent.height * 0.56)
+        ]
+        return regions.compactMap { region in
+            guard let filter = CIFilter(name: "CIAreaAverage") else {
+                return nil
+            }
+            filter.setValue(source, forKey: kCIInputImageKey)
+            filter.setValue(CIVector(cgRect: region),
+                            forKey: kCIInputExtentKey)
+            guard let output = filter.outputImage else { return nil }
+            var pixel = [UInt8](repeating: 0, count: 4)
+            context.render(
+                output,
+                toBitmap: &pixel,
+                rowBytes: 4,
+                bounds: CGRect(x: 0, y: 0, width: 1, height: 1),
+                format: .RGBA8,
+                colorSpace: CGColorSpaceCreateDeviceRGB()
+            )
+            return UInt32(pixel[0]) << 24
+                | UInt32(pixel[1]) << 16
+                | UInt32(pixel[2]) << 8
+                | UInt32(pixel[3])
+        }
+    }
+}
+
+@MainActor
+private final class MusicArtworkPaletteStore: ObservableObject {
+    static let shared = MusicArtworkPaletteStore()
+
+    @Published private var values: [String: MusicArtworkPalette] = [:]
+    private var inFlight = Set<String>()
+
+    func palette(for key: String) -> MusicArtworkPalette {
+        guard !key.isEmpty else { return .fallback("music") }
+        return values[key] ?? .fallback(key)
+    }
+
+    func analyze(key: String, image: UIImage) {
+        guard !key.isEmpty,
+              values[key] == nil,
+              !inFlight.contains(key) else { return }
+        inFlight.insert(key)
+        Task { [weak self] in
+            let samples = await Task.detached(priority: .utility) {
+                MusicArtworkPalette.sample(image)
+            }.value
+            guard let self else { return }
+            self.inFlight.remove(key)
+            guard !samples.isEmpty else { return }
+            self.values[key] = .extracted(key, samples: samples)
+        }
+    }
+}
+
 private struct FullPlayerAmbient: View {
     let track: MusicTrack?
     @Environment(\.colorScheme) private var scheme
+    @StateObject private var palettes = MusicArtworkPaletteStore.shared
     @State private var drifting = false
 
     private var ambientCover: String {
         return track?.cover ?? ""
+    }
+
+    private var palette: MusicArtworkPalette {
+        palettes.palette(for: ambientCover)
+    }
+
+    private func primePalette() {
+        guard !ambientCover.isEmpty,
+              let image = ImageStore.shared.getBestAvailable(
+                ImageCacheKey.stablePath(ambientCover)
+              ) else { return }
+        palettes.analyze(key: ambientCover, image: image)
     }
 
     var body: some View {
@@ -4103,7 +4244,14 @@ private struct FullPlayerAmbient: View {
                 Color(uiColor: .systemBackground)
 
                 if !ambientCover.isEmpty {
-                    RemoteImage(path: ambientCover, mode: .fill, maxSide: 1400)
+                    RemoteImage(
+                        path: ambientCover,
+                        mode: .fill,
+                        maxSide: 1400,
+                        onLoaded: { image in
+                            palettes.analyze(key: ambientCover, image: image)
+                        }
+                    )
                         .frame(width: max(640, geo.size.width * 1.52),
                                height: max(760, geo.size.height * 1.52))
                         .blur(radius: 76, opaque: false)
@@ -4135,23 +4283,34 @@ private struct FullPlayerAmbient: View {
 
                 RadialGradient(
                     colors: [
-                        OrbitTheme.jade.opacity(scheme == .dark ? 0.22 : 0.22),
+                        palette.primary.opacity(scheme == .dark ? 0.42 : 0.34),
                         Color.clear
                     ],
-                    center: .topTrailing,
+                    center: drifting ? .topTrailing : .topLeading,
                     startRadius: 10,
                     endRadius: max(geo.size.width, geo.size.height) * 0.82
                 )
 
                 RadialGradient(
                     colors: [
-                        Color.white.opacity(scheme == .dark ? 0.04 : 0.16),
-                        Color.white.opacity(scheme == .dark ? 0.01 : 0.04),
+                        palette.secondary.opacity(scheme == .dark ? 0.36 : 0.24),
+                        palette.tertiary.opacity(scheme == .dark ? 0.16 : 0.18),
                         Color.clear
                     ],
-                    center: .bottomLeading,
+                    center: drifting ? .bottomLeading : .bottomTrailing,
+                    startRadius: 16,
+                    endRadius: max(geo.size.width, geo.size.height) * 0.76
+                )
+
+                RadialGradient(
+                    colors: [
+                        palette.highlight.opacity(scheme == .dark ? 0.14 : 0.28),
+                        palette.highlight.opacity(scheme == .dark ? 0.025 : 0.08),
+                        Color.clear
+                    ],
+                    center: .center,
                     startRadius: 8,
-                    endRadius: max(geo.size.width, geo.size.height) * 0.72
+                    endRadius: max(geo.size.width, geo.size.height) * 0.52
                 )
 
                 LinearGradient(
@@ -4181,10 +4340,17 @@ private struct FullPlayerAmbient: View {
         }
         .ignoresSafeArea()
         .allowsHitTesting(false)
-        .onAppear { drifting = true }
+        .onAppear {
+            primePalette()
+            drifting = true
+        }
+        .onChange(of: ambientCover) { _ in
+            primePalette()
+        }
         .animation(.easeInOut(duration: 14).repeatForever(autoreverses: true),
                    value: drifting)
         .animation(.easeInOut(duration: 0.8), value: ambientCover)
+        .animation(.easeInOut(duration: 0.9), value: palette.key)
     }
 }
 
@@ -4268,6 +4434,7 @@ struct MusicPlayingView: View {
     @ObservedObject private var player = MusicPlayer.shared
     @ObservedObject private var sheet = MusicSheet.shared
     @ObservedObject private var copyVoice = CopyVoiceStore.shared
+    @StateObject private var palettes = MusicArtworkPaletteStore.shared
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
     var onExit: (() -> Void)? = nil
@@ -4296,6 +4463,9 @@ struct MusicPlayingView: View {
     @State private var isLandscape = false
 
     private var t: MusicTrack? { player.current ?? sheet.track }
+    private var palette: MusicArtworkPalette {
+        palettes.palette(for: t?.cover ?? "")
+    }
     private var lyricLines: [MusicLyricLine] {
         MusicLyricsCache.shared.lines(
             id: t?.id ?? "",
@@ -4342,27 +4512,26 @@ struct MusicPlayingView: View {
         Button { tap() } label: {
             VStack(spacing: compact ? 3 : 5) {
                 ZStack(alignment: .topTrailing) {
-                    MusicTriangleFacet()
+                    Circle()
                         .fill(chromeButtonFill)
-                        .frame(width: compact ? 42 : 46,
-                               height: compact ? 37 : 40)
+                        .frame(width: compact ? 38 : 42,
+                               height: compact ? 38 : 42)
                         .overlay {
-                            MusicTriangleFacet()
-                                .stroke(chromeInk.opacity(0.13),
-                                        style: StrokeStyle(lineWidth: 0.7,
-                                                           lineJoin: .round))
+                            Circle()
+                                .strokeBorder(chromeInk.opacity(0.10),
+                                              lineWidth: 0.7)
                         }
 
                     ZStack {
                         if burst { HeartBurst(intensity: 1.35) }
                         Image(systemName: icon)
-                            .font(.system(size: compact ? 15.5 : 17.5,
+                            .font(.system(size: compact ? 16 : 17.5,
                                           weight: .semibold))
-                            .foregroundColor(tint)
+                            .symbolRenderingMode(.hierarchical)
+                            .foregroundStyle(tint)
                     }
-                    .frame(width: compact ? 42 : 46,
-                           height: compact ? 37 : 40)
-                    .offset(y: 2)
+                    .frame(width: compact ? 38 : 42,
+                           height: compact ? 38 : 42)
 
                     if let c = count, c > 0 {
                         Text("\(c)")
@@ -4390,7 +4559,7 @@ struct MusicPlayingView: View {
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
         }
-        .buttonStyle(MusicControlPressStyle(pressedScale: 0.90))
+        .buttonStyle(.plain)
     }
 
     private func likeIt() {
@@ -5126,71 +5295,34 @@ struct MusicPlayingView: View {
     }
 
     private func progressBlock(compact: Bool) -> some View {
-        VStack(spacing: compact ? 1 : 3) {
-            GeometryReader { geo in
-                let value = min(max(dragging ? dragValue : player.progress, 0), 1)
-                let width = max(geo.size.width, 1)
-                ZStack(alignment: .leading) {
-                    Capsule()
-                        .fill(chromeInk.opacity(0.20))
-                        .frame(height: 2)
-
-                    Capsule()
-                        .fill(
-                            LinearGradient(
-                                colors: [chromeInk.opacity(0.70), chromeInk],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                        )
-                        .frame(width: max(0, width * value),
-                               height: 2)
-                        .shadow(color: chromeInk.opacity(0.30),
-                                radius: dragging ? 7 : 3)
-
-                    MusicTriangleFacet()
-                        .fill(chromeInk)
-                        .frame(width: dragging ? 10 : 8,
-                               height: dragging ? 10 : 8)
-                        .rotationEffect(.degrees(90))
-                        .shadow(color: chromeInk.opacity(0.42),
-                                radius: dragging ? 6 : 3)
-                        .offset(x: min(max(width * value - (dragging ? 5 : 4), 0),
-                                      max(0, width - (dragging ? 10 : 8))))
-                }
-                .frame(maxHeight: .infinity)
-                .contentShape(Rectangle())
-                .gesture(
-                    DragGesture(minimumDistance: 0)
-                        .onChanged { gesture in
-                            if !dragging {
-                                dragging = true
-                                UISelectionFeedbackGenerator().selectionChanged()
-                            }
-                            dragValue = min(max(gesture.location.x / width, 0), 1)
-                        }
-                        .onEnded { gesture in
-                            dragValue = min(max(gesture.location.x / width, 0), 1)
-                            MusicPlayer.shared.seek(dragValue)
-                            dragging = false
-                        }
-                )
-                .accessibilityElement()
-                .accessibilityLabel(Tr("播放进度"))
-                .accessibilityValue("\(Int(value * 100))%")
-                .accessibilityAdjustableAction { direction in
-                    let step = 0.05
-                    switch direction {
-                    case .increment:
-                        MusicPlayer.shared.seek(min(1, player.progress + step))
-                    case .decrement:
-                        MusicPlayer.shared.seek(max(0, player.progress - step))
-                    @unknown default:
-                        break
+        VStack(spacing: compact ? 0 : 2) {
+            Slider(
+                value: Binding(
+                    get: {
+                        min(max(dragging ? dragValue : player.progress, 0), 1)
+                    },
+                    set: {
+                        dragValue = min(max($0, 0), 1)
+                    }
+                ),
+                in: 0...1,
+                onEditingChanged: { editing in
+                    if editing {
+                        dragValue = player.progress
+                        dragging = true
+                        UISelectionFeedbackGenerator().selectionChanged()
+                    } else {
+                        MusicPlayer.shared.seek(dragValue)
+                        dragging = false
                     }
                 }
-            }
-            .frame(height: 44)
+            )
+            .tint(chromeInk.opacity(0.82))
+            .controlSize(.regular)
+            .accessibilityLabel(Tr("播放进度"))
+            .accessibilityValue(
+                "\(Int((dragging ? dragValue : player.progress) * 100))%"
+            )
 
             HStack {
                 Text(musicTime(dragging ? dragValue * player.total : player.seconds))
@@ -5202,31 +5334,29 @@ struct MusicPlayingView: View {
             .font(pfStyled(size: compact ? 13 : 14,
                           weight: .medium,
                           design: .monospaced))
-            .padding(.horizontal, 3)
+            .padding(.horizontal, 1)
         }
         .animation(.linear(duration: 0.24), value: player.progress)
     }
 
     private func transportControls(playSize: CGFloat) -> some View {
-        HStack {
-            Spacer(minLength: 0)
+        HStack(spacing: max(28, playSize * 0.48)) {
+            Button {
+                MusicPlayer.shared.prev()
+            } label: {
+                Image(systemName: "backward.end.fill")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(chromeInk.opacity(0.88))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Tr("上一首"))
+
             Button {
                 if let t { MusicPlayer.shared.toggle(t) }
             } label: {
                 ZStack {
-                    Circle()
-                        .fill(chromeButtonFill)
-                        .frame(width: playSize + 12, height: playSize + 12)
-                        .overlay {
-                            Circle()
-                                .strokeBorder(
-                                    Color.white.opacity(scheme == .dark ? 0.24 : 0.52),
-                                    lineWidth: 0.7
-                                )
-                        }
-                        .shadow(color: .black.opacity(0.12),
-                                radius: 12, y: 5)
-
                     Circle()
                         .fill(
                             LinearGradient(
@@ -5238,43 +5368,50 @@ struct MusicPlayingView: View {
                             )
                         )
                         .frame(width: playSize, height: playSize)
-                        .overlay {
-                            Circle()
-                                .strokeBorder(
-                                    Color.white.opacity(scheme == .dark ? 0.72 : 0.13),
-                                    lineWidth: 0.8
-                                )
-                        }
-                        .shadow(color: .black.opacity(0.22),
-                                radius: 11, y: 5)
 
                     if player.loadingId == (t?.id ?? "") {
                         ProgressView()
                             .tint(scheme == .dark ? .black : .white)
                     } else {
-                        MusicTransportGlyph(
-                            playing: player.playing,
-                            size: playSize,
-                            tint: scheme == .dark
-                                ? Color.black.opacity(0.84)
-                                : Color.white.opacity(0.94)
-                        )
+                        Image(systemName: player.playing
+                              ? "pause.fill" : "play.fill")
+                            .font(.system(size: playSize * 0.33,
+                                          weight: .bold))
+                            .foregroundStyle(
+                                scheme == .dark
+                                    ? Color.black.opacity(0.84)
+                                    : Color.white.opacity(0.94)
+                            )
+                            .offset(x: player.playing ? 0 : 1.5)
                     }
                 }
-                .background {
-                    MusicTransportOrbit(
-                        playing: player.playing && player.loadingId != (t?.id ?? ""),
-                        tint: OrbitTheme.jade,
-                        size: playSize
-                    )
-                    .offset(y: -2)
-                }
             }
-            .buttonStyle(MusicPrimaryTransportStyle())
+            .background {
+                MusicTransportOrbit(
+                    playing: player.playing
+                        && player.loadingId != (t?.id ?? ""),
+                    tint: palette.highlight,
+                    size: playSize
+                )
+                .offset(y: -2)
+                .opacity(0.76)
+            }
+            .buttonStyle(.plain)
             .accessibilityLabel(player.playing ? Tr("暂停") : Tr("播放"))
-            .accessibilityHint(Tr("在封面或歌词上上下滑动切歌，从屏幕左缘右滑返回"))
-            Spacer(minLength: 0)
+
+            Button {
+                MusicPlayer.shared.next()
+            } label: {
+                Image(systemName: "forward.end.fill")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(chromeInk.opacity(0.88))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Tr("下一首"))
         }
+        .frame(maxWidth: .infinity)
     }
 
     private func playerActions(compact: Bool) -> some View {
@@ -5414,6 +5551,20 @@ struct MusicPlayingView: View {
                 endPoint: .bottom
             )
 
+            RadialGradient(
+                colors: [
+                    palette.primary.opacity(scheme == .dark ? 0.44 : 0.30),
+                    palette.secondary.opacity(scheme == .dark ? 0.26 : 0.20),
+                    palette.highlight.opacity(scheme == .dark ? 0.10 : 0.18),
+                    .clear
+                ],
+                center: .center,
+                startRadius: width * 0.10,
+                endRadius: width * 0.66
+            )
+            .blendMode(scheme == .dark ? .screen : .softLight)
+            .allowsHitTesting(false)
+
             MusicCover(
                 path: t?.cover ?? "",
                 size: min(width * 0.68, height * 0.62),
@@ -5503,11 +5654,24 @@ struct MusicPlayingView: View {
                     .init(color: Color.white.opacity(0.18), location: 0),
                     .init(color: .clear, location: 0.34),
                     .init(color: .clear, location: 0.68),
-                    .init(color: OrbitTheme.jade.opacity(0.08), location: 1)
+                    .init(color: palette.tertiary.opacity(0.16), location: 1)
                 ],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
+
+            RadialGradient(
+                colors: [
+                    palette.primary.opacity(scheme == .dark ? 0.24 : 0.18),
+                    palette.secondary.opacity(scheme == .dark ? 0.12 : 0.10),
+                    .clear
+                ],
+                center: .topLeading,
+                startRadius: 8,
+                endRadius: max(width, height) * 0.72
+            )
+            .blendMode(scheme == .dark ? .screen : .softLight)
+            .allowsHitTesting(false)
 
             RadialGradient(
                 colors: [
@@ -5540,7 +5704,7 @@ struct MusicPlayingView: View {
                         colors: [
                             Color.white.opacity(scheme == .dark ? 0.34 : 0.68),
                             Color.white.opacity(0.10),
-                            OrbitTheme.jade.opacity(0.26)
+                            palette.highlight.opacity(0.28)
                         ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
