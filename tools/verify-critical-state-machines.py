@@ -83,7 +83,12 @@ require(
     and "codePhase = .sending" in MORE
     and "codePhase = .verifying" in MORE
     and "passwordChangeStatus(requestId:" in API
-    and "changeRequestId" in SECURITY
+    and "changeRequestId" in PHONE
+    and "showPhoneChange = true" in SECURITY
+    and "PhoneChangeSheet()" in SECURITY
+    and "completedPhone" in PHONE
+    and ".listStyle(.insetGrouped)" in PHONE
+    and ".textContentType(.oneTimeCode)" in PHONE
     and "lastPasswordChangeRequestId" in SERVER
     and "lastPasswordResetRequestId" in SERVER
     and "lastPhoneChangeRequestId" in SERVER,

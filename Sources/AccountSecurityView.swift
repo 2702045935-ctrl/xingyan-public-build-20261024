@@ -11,6 +11,7 @@ struct AccountSecurityView: View {
     @State private var gestureOn = GestureStore.enabled
     @State private var voiceOn = VoiceLockStore.enabled
     @State private var showChangePwd = false
+    @State private var showPhoneChange = false
     @State private var confirmLogoutOthers = false
 
     @State private var showSafety = false
@@ -46,11 +47,11 @@ struct AccountSecurityView: View {
 
                     securitySection(
                         title: Tr("账号与登录"),
-                        footer: Tr("账号信息用于登录、找回密码和身份核验。")
+                        footer: ""
                     ) {
                         accountInfoRow(
                             title: Tr("账号"),
-                            detail: Tr("用于登录与找回账号"),
+                            detail: "",
                             value: usernameText,
                             symbol: "person.text.rectangle.fill",
                             tint: Color(hex: 0x3478F6)
@@ -60,12 +61,12 @@ struct AccountSecurityView: View {
                         rowDivider
                         accountInfoRow(
                             title: Tr("手机号"),
-                            detail: Tr("用于安全验证与找回密码"),
+                            detail: "",
                             value: phoneText,
                             symbol: "iphone.gen3",
                             tint: Color(hex: 0x34C759)
                         ) {
-                            app.show(Tr("手机号在注册或找回密码时绑定，需要换号联系客服"))
+                            showPhoneChange = true
                         }
                         rowDivider
                         NavigationLink {
@@ -73,7 +74,7 @@ struct AccountSecurityView: View {
                         } label: {
                             securityRow(
                                 title: Tr("修改登录密码"),
-                                detail: Tr("定期更新可以降低账号风险"),
+                                detail: "",
                                 symbol: "key.fill",
                                 tint: Color(hex: 0xFF9F0A)
                             )
@@ -83,14 +84,14 @@ struct AccountSecurityView: View {
 
                     securitySection(
                         title: Tr("身份与支付"),
-                        footer: Tr("实名信息和支付密码只用于安全核验，不会展示给其他用户。")
+                        footer: ""
                     ) {
                         NavigationLink {
                             RealNameView()
                         } label: {
                             securityRow(
                                 title: Tr("实名认证"),
-                                detail: Tr("用于找回账号和资金安全验证"),
+                                detail: "",
                                 value: realNameText,
                                 symbol: "person.crop.rectangle.badge.checkmark",
                                 tint: Color(hex: 0x34C759)
@@ -103,7 +104,7 @@ struct AccountSecurityView: View {
                         } label: {
                             securityRow(
                                 title: Tr("支付密码"),
-                                detail: Tr("转账和消费前验证"),
+                                detail: "",
                                 value: hasPay ? Tr("已设置") : Tr("未设置"),
                                 symbol: "creditcard.fill",
                                 tint: Color(hex: 0x3478F6)
@@ -113,7 +114,7 @@ struct AccountSecurityView: View {
                         rowDivider
                         accountInfoRow(
                             title: Tr("安全中心"),
-                            detail: Tr("冻结 / 解冻 / 自助解封"),
+                            detail: "",
                             value: "",
                             symbol: "shield.lefthalf.filled",
                             tint: Color(hex: 0x5E5CE6)
@@ -124,14 +125,14 @@ struct AccountSecurityView: View {
 
                     securitySection(
                         title: Tr("应用保护"),
-                        footer: Tr("安全锁只保存在本机，用于防止他人直接打开 Luchat。")
+                        footer: ""
                     ) {
                         NavigationLink {
                             GestureSetupView()
                         } label: {
                             securityRow(
                                 title: Tr("安全锁（手势密码）"),
-                                detail: Tr("打开应用时要求验证"),
+                                detail: "",
                                 value: gestureOn ? Tr("已开启") : Tr("未开启"),
                                 symbol: "hand.draw.fill",
                                 tint: Color(hex: 0xAF52DE)
@@ -144,7 +145,7 @@ struct AccountSecurityView: View {
                         } label: {
                             securityRow(
                                 title: Tr("声音锁"),
-                                detail: Tr("使用本人声音验证"),
+                                detail: "",
                                 value: voiceOn ? Tr("已开启") : Tr("未开启"),
                                 symbol: "waveform.circle.fill",
                                 tint: Color(hex: 0xFF375F)
@@ -157,7 +158,7 @@ struct AccountSecurityView: View {
                         } label: {
                             securityRow(
                                 title: Tr("安全分"),
-                                detail: Tr("查看账号安全建议"),
+                                detail: "",
                                 value: "\(enabledProtectionCount)/4",
                                 symbol: "chart.bar.fill",
                                 tint: Color(hex: 0x30B0C7)
@@ -168,14 +169,14 @@ struct AccountSecurityView: View {
 
                     securitySection(
                         title: Tr("登录设备"),
-                        footer: Tr("退出其他设备以后，别的手机上登录的这个账号会被踢下线，需要重新登录。")
+                        footer: ""
                     ) {
                         NavigationLink {
                             LoginDevicesView()
                         } label: {
                             securityRow(
                                 title: Tr("登录设备管理"),
-                                detail: Tr("查看并管理已登录设备"),
+                                detail: "",
                                 symbol: "laptopcomputer.and.iphone",
                                 tint: Color(hex: 0x3478F6)
                             )
@@ -199,14 +200,14 @@ struct AccountSecurityView: View {
 
                     securitySection(
                         title: Tr("安全学习"),
-                        footer: Tr("学习验证码、假客服、投资诈骗、屏幕共享和隐私权限等安全知识。")
+                        footer: ""
                     ) {
                         NavigationLink {
                             SecurityAcademyView()
                         } label: {
                             securityRow(
                                 title: Tr("安全学院"),
-                                detail: Tr("反诈 / 账号 / 隐私"),
+                                detail: "",
                                 symbol: "graduationcap.fill",
                                 tint: Color(hex: 0xFF9F0A)
                             )
@@ -229,6 +230,10 @@ struct AccountSecurityView: View {
             AccountSafetyCenterView().environmentObject(app)
                 .presentationDetents([.fraction(0.88), .large])
                 .presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $showPhoneChange) {
+            PhoneChangeSheet()
+                .environmentObject(app)
         }
         .onAppear {
             refreshLocalStatus()
@@ -307,10 +312,6 @@ struct AccountSecurityView: View {
             ProgressView(value: protectionProgress)
                 .tint(enabledProtectionCount == 4 ? C.green : C.link)
 
-            Text(Tr("建议开启实名认证、支付密码和应用安全锁，降低账号与资金风险。"))
-                .font(pf(11.5))
-                .foregroundColor(C.subLabel)
-                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(18)
         .background(C.cardBg,
@@ -452,8 +453,6 @@ struct ChangePasswordSheet: View {
                 if !errorText.isEmpty {
                     Text(errorText)
                         .foregroundStyle(.red)
-                } else {
-                    Text(Tr("改完密码以后，其他手机上登录的这个账号会被踢下线。"))
                 }
             }
         }

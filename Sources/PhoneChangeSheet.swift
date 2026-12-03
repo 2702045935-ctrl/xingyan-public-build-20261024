@@ -9,6 +9,12 @@ struct PhoneChangeSheet: View {
         case failed
     }
 
+    private enum Field: Hashable {
+        case phone
+        case code
+        case password
+    }
+
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
 
@@ -20,76 +26,225 @@ struct PhoneChangeSheet: View {
     @State private var note = ""
     @State private var devCode = ""
     @State private var phase: CodePhase = .idle
+    @State private var completedPhone = ""
     @State private var changeRequestId = UUID().uuidString
+    @FocusState private var focus: Field?
 
     private var phoneOK: Bool {
-        phone.range(of: "^1[3-9]\\d{9}$", options: .regularExpression) != nil
+        phone.range(of: "^1[3-9]\\d{9}$",
+                   options: .regularExpression) != nil
+    }
+
+    private var canSubmit: Bool {
+        phoneOK && code.count >= 4 && !busy
+    }
+
+    private var currentPhone: String {
+        let value = (app.me?.phone ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return value.isEmpty ? Tr("未绑定") : maskPhone(value)
     }
 
     var body: some View {
-
         VStack(spacing: 0) {
             NavBar(title: Tr("更换手机号"), back: { dismiss() })
-            VStack(alignment: .leading, spacing: 14) {
-                Text(Tr("新手机号要能收短信验证码；手机号一年只能换一次。"))
-                    .font(pfStyled(size: 13)).foregroundColor(C.subLabel)
-
-                HStack(spacing: 10) {
-                    TextField(Tr("新手机号"), text: $phone).keyboardType(.numberPad)
-                    Button(phase == .sending ? Tr("发送中…") : Tr("获取验证码")) { sendCode() }
-                        .font(pfStyled(size: 14)).foregroundColor(C.loginGreen)
-                        .disabled(!phoneOK || busy || phase == .sending)
-                }
-                .padding(.horizontal, 14).frame(height: 52)
-                .background(C.cardBg)
-
-                TextField(Tr("验证码"), text: $code).keyboardType(.numberPad)
-                    .padding(.horizontal, 14).frame(height: 52)
-                    .background(C.cardBg)
-
-                if !devCode.isEmpty {
-                    Text(Tr("本机直接显示验证码：") + devCode)
-                        .font(pfStyled(size: 13)).foregroundColor(C.loginGreen)
-                }
-
-                SecureField(Tr("当前登录密码（没配短信通道时用）"), text: $password)
-                    .padding(.horizontal, 14).frame(height: 52)
-                    .background(C.cardBg)
-
-                if !note.isEmpty { Text(note).font(pfStyled(size: 13)).foregroundColor(C.subLabel) }
-                if !error.isEmpty { Text(error).font(pfStyled(size: 13)).foregroundColor(C.red) }
-
-                Button { submit() } label: {
-                    Text(phase == .verifying ? Tr("正在确认…") : Tr("确认更换"))
-                        .font(pfStyled(size: 17, weight: .medium)).foregroundColor(.white)
-                        .frame(maxWidth: .infinity).frame(height: 48)
-                        .background(phoneOK && !busy ? C.loginGreen : C.subLabel)
-                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                }
-                .disabled(busy || !phoneOK)
-
-                Spacer(minLength: 0)
+            if completedPhone.isEmpty {
+                form
+            } else {
+                successState
             }
-            .padding(20)
         }
         .background(C.pageBg.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .swipeBack { dismiss() }
         .hidesTabBar()
+        .onChange(of: phone) { _ in
+            if phase != .sending {
+                phase = .idle
+                note = ""
+                devCode = ""
+            }
+            changeRequestId = UUID().uuidString
+        }
+    }
+
+    private var form: some View {
+        Form {
+            Section {
+                HStack(spacing: 12) {
+                    Image(systemName: "iphone.gen3")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(OrbitTheme.jade)
+                        .frame(width: 32, height: 32)
+                        .background(OrbitTheme.jadeSoft,
+                                    in: RoundedRectangle(cornerRadius: 9,
+                                                         style: .continuous))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(Tr("当前手机号"))
+                            .font(.system(size: 15))
+                        Text(currentPhone)
+                            .font(.system(size: 12))
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 8)
+                    Image(systemName: "checkmark.shield.fill")
+                        .foregroundStyle(OrbitTheme.jade)
+                }
+                .padding(.vertical, 3)
+            }
+
+            Section {
+                HStack(spacing: 10) {
+                    TextField(Tr("新手机号"), text: $phone)
+                        .keyboardType(.numberPad)
+                        .textContentType(.telephoneNumber)
+                        .focused($focus, equals: .phone)
+                        .submitLabel(.next)
+                    if phoneOK {
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundStyle(OrbitTheme.jade)
+                            .transition(.opacity.combined(with: .scale))
+                    }
+                }
+
+                HStack(spacing: 10) {
+                    TextField(Tr("短信验证码"), text: $code)
+                        .keyboardType(.numberPad)
+                        .textContentType(.oneTimeCode)
+                        .focused($focus, equals: .code)
+                        .submitLabel(.next)
+                    Button {
+                        sendCode()
+                    } label: {
+                        if phase == .sending {
+                            ProgressView()
+                                .controlSize(.small)
+                                .frame(width: 92)
+                        } else {
+                            Text(phase == .sent
+                                 ? Tr("重新获取") : Tr("获取验证码"))
+                                .font(.system(size: 13, weight: .medium))
+                                .frame(minWidth: 76)
+                        }
+                    }
+                    .buttonStyle(.borderless)
+                    .disabled(!phoneOK || busy)
+                }
+
+                if !devCode.isEmpty {
+                    Label(devCode, systemImage: "number.square.fill")
+                        .font(.system(size: 13, weight: .medium,
+                                      design: .monospaced))
+                        .foregroundStyle(OrbitTheme.jade)
+                } else if !note.isEmpty {
+                    Label(note, systemImage: "checkmark.circle.fill")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                }
+            } header: {
+                Text(Tr("新手机号"))
+            }
+
+            Section {
+                SecureField(Tr("当前登录密码"), text: $password)
+                    .textContentType(.password)
+                    .focused($focus, equals: .password)
+                    .submitLabel(.done)
+            } header: {
+                Text(Tr("账户验证"))
+            }
+
+            if !error.isEmpty {
+                Section {
+                    Label(error, systemImage: "exclamationmark.triangle.fill")
+                        .font(.system(size: 13))
+                        .foregroundStyle(.red)
+                }
+            }
+
+            Section {
+                Button {
+                    submit()
+                } label: {
+                    HStack {
+                        Spacer()
+                        if phase == .verifying {
+                            ProgressView()
+                                .tint(.white)
+                            Text(Tr("正在更换…"))
+                        } else {
+                            Text(Tr("更换手机号"))
+                        }
+                        Spacer()
+                    }
+                    .font(.system(size: 17, weight: .semibold))
+                    .frame(height: 44)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(OrbitTheme.jade)
+                .disabled(!canSubmit)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+            }
+        }
+        .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .background(C.pageBg)
+        .task {
+            await Task.yield()
+            focus = .phone
+        }
+    }
+
+    private var successState: some View {
+        VStack(spacing: 20) {
+            Spacer(minLength: 50)
+            Image(systemName: "checkmark.shield.fill")
+                .font(.system(size: 52, weight: .semibold))
+                .foregroundStyle(OrbitTheme.jade)
+                .symbolRenderingMode(.hierarchical)
+            VStack(spacing: 7) {
+                Text(Tr("手机号已更换"))
+                    .font(.system(size: 23, weight: .bold))
+                Text(completedPhone)
+                    .font(.system(size: 15, weight: .medium,
+                                  design: .monospaced))
+                    .foregroundStyle(.secondary)
+            }
+            Button {
+                dismiss()
+            } label: {
+                Text(Tr("完成"))
+                    .font(.system(size: 17, weight: .semibold))
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 48)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(OrbitTheme.jade)
+            .padding(.horizontal, 28)
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(C.pageBg)
     }
 
     private func sendCode() {
-        guard phase != .sending, !busy else { return }
-        busy = true; error = ""; note = ""; devCode = ""
+        guard phase != .sending, !busy, phoneOK else { return }
+        busy = true
+        error = ""
+        note = ""
+        devCode = ""
         phase = .sending
         Task {
             do {
                 let dev = try await API.shared.phoneChangeCode(phone: phone)
                 devCode = dev ?? ""
-                note = devCode.isEmpty ? Tr("验证码已发送，5 分钟内有效") : Tr("没配短信通道，验证码直接显示在这里")
+                note = devCode.isEmpty ? Tr("验证码已发送") : ""
                 phase = .sent
+                focus = .code
             } catch {
-                self.error = (error as? APIError)?.errorDescription ?? "发送失败"
+                self.error = (error as? APIError)?.errorDescription
+                    ?? Tr("发送失败")
                 phase = .failed
             }
             busy = false
@@ -97,9 +252,12 @@ struct PhoneChangeSheet: View {
     }
 
     private func submit() {
-        guard !busy else { return }
-        busy = true; error = ""; note = ""
+        guard canSubmit else { return }
+        busy = true
+        error = ""
+        note = ""
         phase = .verifying
+        focus = nil
         Task {
             do {
                 let masked = try await API.shared.changePhone(
@@ -108,10 +266,17 @@ struct PhoneChangeSheet: View {
                     password: password,
                     requestId: changeRequestId
                 )
-                app.show(Tr("手机号已更换为 ") + (masked.isEmpty ? phone : masked))
-                dismiss()
+                let shown = masked.isEmpty ? maskPhone(phone) : masked
+                if var me = app.me {
+                    me.phone = shown
+                    app.me = me
+                }
+                await app.refreshMyProfile()
+                completedPhone = shown
+                phase = .idle
             } catch {
-                self.error = (error as? APIError)?.errorDescription ?? "更换失败"
+                self.error = (error as? APIError)?.errorDescription
+                    ?? Tr("更换失败")
                 phase = .failed
             }
             busy = false
