@@ -554,7 +554,8 @@ struct SendLocationView: View {
 
 struct LiveLocationView: View {
     let chat: Chat
-    var onStop: (() -> Void)? = nil
+    var joiningSessionId: String? = nil
+    var onStarted: ((String, Double, Double) -> Void)? = nil
 
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
@@ -784,11 +785,28 @@ struct LiveLocationView: View {
         let lat = loc.coordinate.latitude
         let lng = loc.coordinate.longitude
         region.center = loc.coordinate
+
+        if let joiningSessionId, !joiningSessionId.isEmpty {
+            guard let existing = await API.shared.liveState(
+                sessionId: joiningSessionId
+            ), existing.chatId == nil || existing.chatId == chat.id else {
+                store.reset()
+                hint = Tr("共享已结束")
+                return
+            }
+            store.sessionId = existing.sessionId
+            store.chatId = chat.id
+            store.apply(sessionId: existing.sessionId,
+                        members: existing.members)
+        }
+
         if let r = await API.shared.liveStart(chatId: chat.id, lat: lat, lng: lng) {
             store.sessionId = r.sessionId
             store.chatId = chat.id
             store.active = true
-            if !r.joined { onStop?() }
+            if !r.joined {
+                onStarted?(r.sessionId, lat, lng)
+            }
         }
         await pushState()
 

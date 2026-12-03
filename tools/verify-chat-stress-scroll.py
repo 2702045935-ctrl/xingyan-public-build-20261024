@@ -3,7 +3,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-LIST = (ROOT / "Sources" / "NativeStaticList.swift").read_text(encoding="utf-8")
+LIST = (ROOT / "Sources" / "NativeChatTimeline.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 FIXTURE = (ROOT / "Sources" / "MessageStressFixture.swift").read_text(encoding="utf-8")
 CONFIG = (ROOT / "Sources" / "StressTestConfiguration.swift").read_text(encoding="utf-8")
@@ -15,26 +15,24 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "!isPrepending,\n"
-    "                   !isSlidingWindow,\n"
-    "                   (commonOrder != order || nextSignatures != signatures)"
-    in LIST
-    and "prependAnchor" in LIST,
+    "!isPrepend, !isSliding," in LIST
+    and "common != order || nextSignatures != signatures" in LIST
+    and "let oldAnchor = anchor()" in LIST,
     "history prepends and two-way window slides must apply with atomic anchoring",
 )
 require(
-    "if isPrepending, !order.isEmpty" in LIST
-    and "let recalcEnd" in LIST,
+    "if isPrepend, !order.isEmpty" in LIST
+    and "let recalc = Set(nextOrder[firstExisting..<end])" in LIST,
     "prepending must reuse unchanged row signatures and remeasure only the boundary",
 )
 require(
     "onApproachingStart: { autoLoadOlder() }" in CHAT
     and "prefetchItemsAt indexPaths" in LIST
-    and "olderPageAwaitingApply" in LIST
-    and "olderRunwayCheckPending" in LIST
+    and "olderAwaitingApply" in LIST
+    and "olderRunwayPending" in LIST
     and "if let first = indexPaths.map(\\.item).min()," in LIST
-    and "first <= olderPrefetchRows" in LIST
-    and "if active { requestOlderPageIfNearStart() }" in LIST
+    and "first <= parent.prefetchRows" in LIST
+    and "if active { requestOlderIfNearStart() }" in LIST
     and "top < max(2_400, scrollView.bounds.height * 4)" not in LIST,
     "group history must use UICollectionView prefetch as the only page trigger",
 )
@@ -50,22 +48,21 @@ require(
     "plain text chat rows must render through a native virtual collection cell",
 )
 require(
-    "private let chatHistoryPageSize = 20" in CHAT
-    and "private let chatRoamSegmentSize = 500" in CHAT
+    "private let chatHistoryPageSize = 120" in CHAT
+    and "chatRoamSegmentSize" not in CHAT
     and "private let initialMessageWindow = 120" in CHAT
     and "limit: chatHistoryPageSize" in CHAT
-    and "limit: chatRoamSegmentSize" in CHAT
     and "API.shared.roamMessages(" in CHAT
     and "LocalStore.cachedMessages(" in CHAT
     and "olderPrefetch" not in CHAT
     and "scheduleOlderPrefetch(" not in CHAT
     and "nativeMessageController.finishOlderPageRequest(" in CHAT,
-    "group history must consume one system-requested page and acknowledge it",
+    "group history must consume exactly one system-requested page and acknowledge it",
 )
 require(
     "ChatScrollHandle.shared.prepareForPrepend()" in CHAT
     and "_ = ChatScrollHandle.shared.compensatePendingPrepend()" in LIST
-    and "attributes.frame.minY - anchor.delta" in LIST,
+    and "attrs.frame.minY - anchor.1" in LIST,
     "history prepend must restore the B2611191645 anchor compensation path",
 )
 require(
@@ -110,7 +107,7 @@ require(
 )
 require(
     'return "第 \\(page) 页 · 窗口 \\(messages.count) · \\(first)–\\(last) / \\(MessageStressFixture.count)"' in CHAT
-    and "MessageStressFixture.isStressChat(chat.id) ? 1_200 : 120" in CHAT,
+    and "MessageStressFixture.isStressChat(chat.id) ? 1_200 : 600" in CHAT,
     "stress chat header must expose page, bounded window and exact sequence range",
 )
 

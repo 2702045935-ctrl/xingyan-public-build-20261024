@@ -3,7 +3,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-LIST = (ROOT / "Sources" / "NativeStaticList.swift").read_text(encoding="utf-8")
+LIST = (ROOT / "Sources" / "NativeChatTimeline.swift").read_text(encoding="utf-8")
 SCROLL = (ROOT / "Sources" / "ScrollProbe.swift").read_text(encoding="utf-8")
 WINDOW = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 
@@ -14,11 +14,11 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "attributes.frame.minY - collection.contentOffset.y" in LIST,
+    "attrs.frame.minY - collection.contentOffset.y" in LIST,
     "prepending must capture the visible row's exact viewport anchor",
 )
 require(
-    "attributes.frame.minY - anchor.delta" in LIST,
+    "attrs.frame.minY - anchor.1" in LIST,
     "prepending must restore the same row to the same pixel position",
 )
 require(
@@ -39,15 +39,14 @@ require(
     "the prepend and bounded message window must be committed atomically",
 )
 require(
-    "collection.isDragging || collection.isTracking || collection.isDecelerating" in LIST
-    and "!isPrepending,\n"
-        "                   !isSlidingWindow,\n"
-        "                   (commonOrder != order || nextSignatures != signatures)"
-        in LIST,
+    "collection.isDragging || collection.isTracking" in LIST
+    and "|| collection.isDecelerating" in LIST
+    and "!isPrepend, !isSliding," in LIST
+    and "common != order || nextSignatures != signatures" in LIST,
     "prepends must apply during touch motion through the native anchor compensation path",
 )
 require(
-    "snapshot.insertItems(added, beforeItem: anchor)" in LIST
+    "snapshot.insertItems(inserted, beforeItem: before)" in LIST
     and "snapshot.deleteItems(removed)" in LIST,
     "prepending must mutate only inserted, removed and changed identifiers",
 )

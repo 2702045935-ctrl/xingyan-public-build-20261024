@@ -32,7 +32,7 @@ require(
 )
 require(
     "private var activeInitialMessageWindow: Int" in CHAT
-    and "private let chatHistoryPageSize = 20" in CHAT
+    and "private let chatHistoryPageSize = 120" in CHAT
     and "private let initialMessageWindow = 120" in CHAT
     and "MessageStressFixture.count" not in CHAT[
         CHAT.index("private var activeInitialMessageWindow: Int"):

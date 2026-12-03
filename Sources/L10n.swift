@@ -1479,6 +1479,8 @@ enum L10n {
         "改完密码以后，其他手机上登录的这个账号会被踢下线。": "After changing, other phones will be signed out.",
         "位置": "Location",
         "共享实时位置": "Share live location",
+        "点击加入": "Tap to join",
+        "实时": "Live",
         "正在共享实时位置": "Sharing live location",
         "共享已结束": "Sharing ended",
         "个人在共享": "sharing",

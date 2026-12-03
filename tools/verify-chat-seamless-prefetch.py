@@ -4,7 +4,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
-NATIVE = (ROOT / "Sources" / "NativeStaticList.swift").read_text(encoding="utf-8")
+NATIVE = (ROOT / "Sources" / "NativeChatTimeline.swift").read_text(
+    encoding="utf-8"
+)
 
 
 def require(condition: bool, message: str) -> None:
@@ -22,14 +24,17 @@ require(
 require(
     "onApproachingStart: { autoLoadOlder() }" in CHAT
     and "onApproachingEnd: { autoLoadNewer() }" in CHAT
+    and "NativeChatTimeline(" in CHAT
+    and "NativeStaticList(" not in CHAT
     and "collection.prefetchDataSource = context.coordinator" in NATIVE
     and "prefetchItemsAt indexPaths" in NATIVE
-    and "olderPageAwaitingApply" in NATIVE
-    and "olderRunwayCheckPending" in NATIVE
-    and "private let olderPrefetchRows = 40" in NATIVE
+    and "olderAwaitingApply" in NATIVE
+    and "olderRunwayPending" in NATIVE
+    and "desiredPageSize: Int = 120" in NATIVE
+    and "prefetchRows: Int = 40" in NATIVE
     and "if let first = indexPaths.map(\\.item).min()," in NATIVE
-    and "first <= olderPrefetchRows" in NATIVE
-    and "if active { requestOlderPageIfNearStart() }" in NATIVE
+    and "first <= parent.prefetchRows" in NATIVE
+    and "if active { requestOlderIfNearStart() }" in NATIVE
     and "last >= max(0, order.count - 25)" in NATIVE
     and "top < max(2_400, scrollView.bounds.height * 4)" not in NATIVE
     and "if indexPath.item <= 24" not in NATIVE
@@ -38,13 +43,13 @@ require(
     "chat must use UICollectionView prefetch as the only page trigger",
 )
 require(
-    "olderPageRequestFinishedHandler" in NATIVE
-    and "newerPageRequestFinishedHandler" in NATIVE
+    "olderFinishedHandler" in NATIVE
+    and "newerFinishedHandler" in NATIVE
     and "func finishOlderPageRequest(consumed: Int = 0)" in NATIVE
     and "func finishNewerPageRequest(consumed: Int = 0)" in NATIVE
     and "nativeMessageController.finishOlderPageRequest(" in CHAT
     and "nativeMessageController.finishNewerPageRequest(" in CHAT
-    and "collection.collectionViewLayout.invalidateLayout()" in NATIVE,
+    and "collection?.collectionViewLayout.invalidateLayout()" in NATIVE,
     "each consumed page must acknowledge the system and release the prefetch latch",
 )
 require(
@@ -55,19 +60,18 @@ require(
     "history cursors must skip leading system rows that have no sequence",
 )
 require(
-    "private let chatHistoryPageSize = 20" in CHAT
-    and "private let chatRoamSegmentSize = 500" in CHAT
+    "private let chatHistoryPageSize = 120" in CHAT
+    and "chatRoamSegmentSize" not in CHAT
     and "private let initialMessageWindow = 120" in CHAT
-    and "MessageStressFixture.isStressChat(chat.id) ? 1_200 : 120" in CHAT
-    and "limit: chatHistoryPageSize" in CHAT
-    and "limit: chatRoamSegmentSize" in CHAT
+    and "MessageStressFixture.isStressChat(chat.id) ? 1_200 : 600" in CHAT
+    and CHAT.count("limit: chatHistoryPageSize") >= 3
     and "before: seq" in CHAT
     and "let maxPages" not in CHAT,
-    "initial cache remains small while roam pages use stable larger segments",
+    "initial cache and every history request must consume one identical page",
 )
 require(
-    "prependAnchor =" in NATIVE
-    and "attributes.frame.minY - anchor.delta" in NATIVE
+    "let oldAnchor = anchor()" in NATIVE
+    and "attrs.frame.minY - anchor.1" in NATIVE
     and "clearPendingPrepend()" in NATIVE,
     "native prepend must restore the visible row before the next frame",
 )

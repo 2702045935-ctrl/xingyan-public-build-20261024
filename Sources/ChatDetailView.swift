@@ -1503,7 +1503,7 @@ struct ChatDetailView: View {
 
     @State private var wasAtBottom = true
 
-    @State private var nativeMessageController = NativeStaticListController()
+    @State private var nativeMessageController = NativeChatTimelineController()
 
     @State private var lastOlderLoad = Date.distantPast
 
@@ -1573,13 +1573,12 @@ struct ChatDetailView: View {
     /// 群历史按需分页，不在进群时一次性合并最多 5000 条。
     private var shouldLoadCompleteGroupHistory: Bool { false }
 
-    private let chatHistoryPageSize = 20
-    private let chatRoamSegmentSize = 500
+    private let chatHistoryPageSize = 120
     private let initialMessageWindow = 120
-    /* 固定六页活动窗口，前后各只保留一页跑道。向下返回时按页补回，
-       不会为了所谓“完整窗口”继续堆到三千条。 */
+    /* 上翻和下翻每次只消费一页；普通会话保留五页，压力会话保留十页，
+       避免一次插页就把当前位置裁出窗口。 */
     private var maxMessageWindow: Int {
-        MessageStressFixture.isStressChat(chat.id) ? 1_200 : 120
+        MessageStressFixture.isStressChat(chat.id) ? 1_200 : 600
     }
 
     private var activeInitialMessageWindow: Int {
@@ -1623,7 +1622,7 @@ struct ChatDetailView: View {
            let first = messages.first?.seq, let last = messages.last?.seq {
             let page = max(
                 1,
-                ((MessageStressFixture.count - last) / chatRoamSegmentSize) + 1
+                ((MessageStressFixture.count - last) / chatHistoryPageSize) + 1
             )
             return "第 \(page) 页 · 窗口 \(messages.count) · \(first)–\(last) / \(MessageStressFixture.count)"
         }
@@ -2768,8 +2767,8 @@ struct ChatDetailView: View {
                 .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $showLiveLocation) {
-            LiveLocationView(chat: chat) {
-                send(kind: "text", content: "📍 我发起了共享实时位置，点＋→位置→共享实时位置就能加入")
+            LiveLocationView(chat: chat) { sessionId, lat, lng in
+                sendLiveLocationCard(sessionId: sessionId, lat: lat, lng: lng)
             }
             .environmentObject(app)
             .presentationDetents([.fraction(0.78), .large])
@@ -2862,18 +2861,27 @@ struct ChatDetailView: View {
 
         .environment(\.openURL, OpenURLAction { url in
             if url.scheme == "http" || url.scheme == "https" {
-                if ExternalLinkRouter.openIfNeeded(url) { return .handled }
-                web = WebURL(url: url)
+                ExternalLinkRouter.openWithFallback(url) { fallback in
+                    web = WebURL(url: fallback)
+                }
                 return .handled
             }
             return .systemAction
         })
 
         .sheet(item: $openLocation) { p in
-            LocationDetailView(point: p)
-                .environmentObject(app)
-                .presentationDetents([.fraction(0.86), .large])
-                .presentationDragIndicator(.visible)
+            Group {
+                if let sessionId = p.liveSessionId, !sessionId.isEmpty {
+                    LiveLocationView(chat: chat,
+                                     joiningSessionId: sessionId)
+                        .environmentObject(app)
+                } else {
+                    LocationDetailView(point: p)
+                        .environmentObject(app)
+                }
+            }
+            .presentationDetents([.fraction(0.86), .large])
+            .presentationDragIndicator(.visible)
         }
         .onChange(of: messages.count) { _ in autoOpenShopCard() }
 
@@ -3175,7 +3183,7 @@ struct ChatDetailView: View {
        pin it again. A light ScrollView keeps the same message rows without that
        feedback path. */
     private var nativeMessageList: some View {
-        NativeStaticList(
+        NativeChatTimeline(
             items: nativeGroupItems,
             controller: nativeMessageController,
             dark: scheme == .dark,
@@ -3229,6 +3237,8 @@ struct ChatDetailView: View {
                 )
             },
             initiallyPinnedToBottom: true,
+            desiredPageSize: chatHistoryPageSize,
+            prefetchRows: 40,
             signature: nativeGroupSignature,
             prependDetector: { oldItems, nextItems in
                 let oldMessageIDs = Set(oldItems.compactMap { item -> String? in
@@ -6320,6 +6330,21 @@ struct ChatDetailView: View {
         )
     }
 
+    private func sendLiveLocationCard(sessionId: String,
+                                      lat: Double,
+                                      lng: Double) {
+        let payload: [String: Any] = [
+            "lat": lat,
+            "lng": lng,
+            "name": Tr("共享实时位置"),
+            "addr": Tr("点击加入"),
+            "liveSessionId": sessionId
+        ]
+        guard let data = try? JSONSerialization.data(withJSONObject: payload),
+              let content = String(data: data, encoding: .utf8) else { return }
+        send(kind: "location", content: content)
+    }
+
     private func send(kind: String, content: String, mentions: [String] = [],
                       quote: [String: Any]? = nil) {
         guard !chatUnavailable else {
@@ -7875,18 +7900,18 @@ struct ChatDetailView: View {
                 LocalStore.cachedMessages(
                     chatId,
                     before: seq,
-                    limit: chatRoamSegmentSize
+                    limit: chatHistoryPageSize
                 )
             }.value
             let page: (chat: Chat?, messages: [Message], hasMore: Bool)
-            if cached.messages.count >= chatRoamSegmentSize {
+            if cached.messages.count >= chatHistoryPageSize {
                 page = (nil, cached.messages, cached.hasMore)
             } else {
                 let roam = try await API.shared.roamMessages(
                     chatId: chat.id,
                     anchorSeq: seq,
                     direction: "older",
-                    limit: chatRoamSegmentSize
+                    limit: chatHistoryPageSize
                 )
                 page = (
                     chat: roam.chat,
@@ -7957,7 +7982,7 @@ struct ChatDetailView: View {
                 chatId: chat.id,
                 anchorSeq: newestHistorySeq,
                 direction: "newer",
-                limit: chatRoamSegmentSize
+                limit: chatHistoryPageSize
             )
             let page = (
                 chat: roam.chat,
@@ -9423,11 +9448,17 @@ struct MessageRow: View {
         let lng = (o["lng"] as? Double) ?? 0
         let name = (o["name"] as? String) ?? "位置"
         let addr = (o["addr"] as? String) ?? ""
-        let pt = LocationPoint(lat: lat, lng: lng, name: name, addr: addr)
+        let liveSessionId = (o["liveSessionId"] as? String) ?? ""
+        let pt = LocationPoint(lat: lat, lng: lng, name: name, addr: addr,
+                               liveSessionId: liveSessionId.isEmpty
+                                   ? nil : liveSessionId)
+        let isLive = !liveSessionId.isEmpty
         return VStack(spacing: 0) {
             ZStack(alignment: .topLeading) {
                 MapSnapshotView(point: pt, width: 238, height: 144)
-                Label(Tr("地图"), systemImage: "map.fill")
+                Label(isLive ? Tr("实时") : Tr("地图"),
+                      systemImage: isLive
+                          ? "location.circle.fill" : "map.fill")
                     .font(pf(10.5, .semibold))
                     .foregroundStyle(Color.black.opacity(0.72))
                     .padding(.horizontal, 8)
@@ -9453,7 +9484,9 @@ struct MessageRow: View {
                         .font(pf(15, .semibold))
                         .foregroundColor(bubblePrimaryInk)
                         .lineLimit(1)
-                    Text(addr.isEmpty ? Tr("点击查看地图") : addr)
+                    Text(isLive
+                         ? Tr("点击加入")
+                         : (addr.isEmpty ? Tr("点击查看地图") : addr))
                         .font(pf(11.5))
                         .foregroundColor(bubbleSecondaryInk)
                         .lineLimit(1)

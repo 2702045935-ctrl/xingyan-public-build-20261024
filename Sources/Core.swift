@@ -2637,9 +2637,9 @@ enum RichText {
     }
 
     private static let linkRegex = try? NSRegularExpression(
-        pattern: "(?:https?://|www\\.)[^\\s，。、）)】」]+"
+        pattern: "(?:https?://|www\\.)[A-Za-z0-9._~:/?#@!$&'*+,;=%\\[\\]-]+"
             + "|(?:[A-Za-z0-9-]+\\.)+(?:com|cn|net|org|io|cc|me|tv|xyz|top|vip|shop|info|edu|gov|co|app|dev)"
-            + "(?:/[^\\s，。、）)】」]*)?",
+            + "(?:/[A-Za-z0-9._~:/?#@!$&'*+,;=%\\[\\]-]*)?",
         options: [.caseInsensitive]
     )
     private static let linkCache: NSCache<NSString, CachedLinkText> = {
@@ -2723,7 +2723,7 @@ enum RichText {
                 tail = String(last) + tail
                 token.removeLast()
             }
-            let full = token.lowercased().hasPrefix("http") ? token : "http://" + token
+            let full = token.lowercased().hasPrefix("http") ? token : "https://" + token
             var seg = AttributedString(token)
             if let u = URL(string: full) {
 

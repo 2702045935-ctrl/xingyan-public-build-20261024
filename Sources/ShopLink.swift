@@ -82,6 +82,21 @@ enum ExternalLinkRouter {
         UIApplication.shared.open(url)
         return true
     }
+
+    @MainActor
+    static func openWithFallback(
+        _ url: URL,
+        onFailure: @escaping @MainActor (URL) -> Void
+    ) {
+        guard prefersSystem(url) else {
+            onFailure(url)
+            return
+        }
+        UIApplication.shared.open(url, options: [:]) { opened in
+            guard !opened else { return }
+            Task { @MainActor in onFailure(url) }
+        }
+    }
 }
 
 @MainActor
@@ -92,7 +107,7 @@ enum ShopOpener {
             return
         }
         if let u = URL(string: link.url) {
-            if !ExternalLinkRouter.openIfNeeded(u) { inApp(u) }
+            ExternalLinkRouter.openWithFallback(u, onFailure: inApp)
         }
     }
 }

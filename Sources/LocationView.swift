@@ -7,8 +7,13 @@ struct LocationPoint: Identifiable, Equatable {
     var lng: Double
     var name: String
     var addr: String
+    var liveSessionId: String? = nil
 
-    var id: String { String(format: "%.6f,%.6f", lat, lng) }
+    var id: String {
+        let coordinate = String(format: "%.6f,%.6f", lat, lng)
+        guard let liveSessionId, !liveSessionId.isEmpty else { return coordinate }
+        return liveSessionId + ":" + coordinate
+    }
     var coord: CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: lat, longitude: lng) }
     var title: String { name.isEmpty ? "位置" : name }
 
@@ -20,7 +25,8 @@ struct LocationPoint: Identifiable, Equatable {
         guard lat != 0 || lng != 0 else { return nil }
         return LocationPoint(lat: lat, lng: lng,
                              name: (o["name"] as? String) ?? "",
-                             addr: (o["addr"] as? String) ?? "")
+                             addr: (o["addr"] as? String) ?? "",
+                             liveSessionId: o["liveSessionId"] as? String)
     }
 
     var navigateURL: URL? {

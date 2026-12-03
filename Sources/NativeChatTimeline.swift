@@ -1,0 +1,736 @@
+import SwiftUI
+import UIKit
+
+private let nativeChatTimelineBleed: CGFloat = 0.75
+
+final class NativeChatTimelineController {
+    fileprivate var scrollToIDHandler: ((String,
+                                        UICollectionView.ScrollPosition,
+                                        Bool) -> Bool)?
+    fileprivate var scrollToBottomHandler: ((Bool) -> Bool)?
+    fileprivate var outgoingTailHandler: ((String) -> Void)?
+    fileprivate var olderFinishedHandler: ((Int) -> Void)?
+    fileprivate var newerFinishedHandler: ((Int) -> Void)?
+
+    @discardableResult
+    func scrollToID(_ id: String,
+                    at position: UICollectionView.ScrollPosition = .centeredVertically,
+                    animated: Bool = true) -> Bool {
+        scrollToIDHandler?(id, position, animated) ?? false
+    }
+
+    @discardableResult
+    func scrollToBottom(animated: Bool = false) -> Bool {
+        scrollToBottomHandler?(animated) ?? false
+    }
+
+    func prepareForOutgoingTailAppend(following id: String) {
+        outgoingTailHandler?(id)
+    }
+
+    func finishOlderPageRequest(consumed: Int = 0) {
+        olderFinishedHandler?(consumed)
+    }
+
+    func finishNewerPageRequest(consumed: Int = 0) {
+        newerFinishedHandler?(consumed)
+    }
+
+    fileprivate func bind(_ coordinator: Coordinator) {
+        scrollToIDHandler = { [weak coordinator] id, position, animated in
+            coordinator?.scrollToID(id, position: position,
+                                    animated: animated) ?? false
+        }
+        scrollToBottomHandler = { [weak coordinator] animated in
+            coordinator?.scrollToBottom(animated: animated) ?? false
+        }
+        outgoingTailHandler = { [weak coordinator] id in
+            coordinator?.prepareOutgoingTail(id)
+        }
+        olderFinishedHandler = { [weak coordinator] count in
+            coordinator?.finishOlderPage(consumed: count)
+        }
+        newerFinishedHandler = { [weak coordinator] count in
+            coordinator?.finishNewerPage(consumed: count)
+        }
+    }
+}
+
+struct NativeChatTimeline<Item: Identifiable & Equatable, Row: View>:
+    UIViewControllerRepresentable where Item.ID: Hashable {
+    let items: [Item]
+    let controller: NativeChatTimelineController?
+    let dark: Bool?
+    let reservedTopInset: CGFloat
+    let onScrollViewReady: ((UIScrollView) -> Void)?
+    let onScrollStateChange: ((Bool) -> Void)?
+    let onScrollOffset: ((CGFloat) -> Void)?
+    let onApproachingStart: (() -> Void)?
+    let onApproachingEnd: (() -> Void)?
+    let onSizeChange: (() -> Void)?
+    let initiallyPinnedToBottom: Bool
+    let desiredPageSize: Int
+    let prefetchRows: Int
+    let signature: (Item) -> String
+    let prependDetector: (([Item], [Item]) -> Bool)?
+    let nativeCellRegistration: ((UICollectionView) -> Void)?
+    let nativeCell: ((UICollectionView, IndexPath, Item) -> UICollectionViewCell?)?
+    let nativeSize: ((Item, CGFloat) -> CGSize?)?
+    @ViewBuilder let row: (Item) -> Row
+
+    init(items: [Item],
+         controller: NativeChatTimelineController? = nil,
+         dark: Bool? = nil,
+         reservedTopInset: CGFloat = 0,
+         onScrollViewReady: ((UIScrollView) -> Void)? = nil,
+         onScrollStateChange: ((Bool) -> Void)? = nil,
+         onScrollOffset: ((CGFloat) -> Void)? = nil,
+         onApproachingStart: (() -> Void)? = nil,
+         onApproachingEnd: (() -> Void)? = nil,
+         onSizeChange: (() -> Void)? = nil,
+         initiallyPinnedToBottom: Bool = false,
+         desiredPageSize: Int = 120,
+         prefetchRows: Int = 40,
+         signature: @escaping (Item) -> String,
+         prependDetector: (([Item], [Item]) -> Bool)? = nil,
+         nativeCellRegistration: ((UICollectionView) -> Void)? = nil,
+         nativeCell: ((UICollectionView, IndexPath, Item) -> UICollectionViewCell?)? = nil,
+         nativeSize: ((Item, CGFloat) -> CGSize?)? = nil,
+         @ViewBuilder row: @escaping (Item) -> Row) {
+        self.items = items
+        self.controller = controller
+        self.dark = dark
+        self.reservedTopInset = reservedTopInset
+        self.onScrollViewReady = onScrollViewReady
+        self.onScrollStateChange = onScrollStateChange
+        self.onScrollOffset = onScrollOffset
+        self.onApproachingStart = onApproachingStart
+        self.onApproachingEnd = onApproachingEnd
+        self.onSizeChange = onSizeChange
+        self.initiallyPinnedToBottom = initiallyPinnedToBottom
+        self.desiredPageSize = max(1, desiredPageSize)
+        self.prefetchRows = max(1, prefetchRows)
+        self.signature = signature
+        self.prependDetector = prependDetector
+        self.nativeCellRegistration = nativeCellRegistration
+        self.nativeCell = nativeCell
+        self.nativeSize = nativeSize
+        self.row = row
+    }
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(parent: self)
+    }
+
+    func makeUIViewController(context: Context) -> UICollectionViewController {
+        let layout = UICollectionViewFlowLayout()
+        layout.scrollDirection = .vertical
+        layout.minimumLineSpacing = 0
+        layout.minimumInteritemSpacing = 0
+        layout.estimatedItemSize = .zero
+
+        let controller = UICollectionViewController(collectionViewLayout: layout)
+        controller.view.backgroundColor = .clear
+        let collection = controller.collectionView!
+        let style = dark.map { $0 ? UIUserInterfaceStyle.dark : .light }
+        controller.overrideUserInterfaceStyle = style ?? .unspecified
+        collection.overrideUserInterfaceStyle = style ?? .unspecified
+        collection.backgroundColor = .clear
+        collection.alwaysBounceVertical = false
+        collection.alwaysBounceHorizontal = false
+        collection.isDirectionalLockEnabled = true
+        collection.showsVerticalScrollIndicator = true
+        collection.contentInsetAdjustmentBehavior = .never
+        collection.contentInset.top = reservedTopInset
+        collection.verticalScrollIndicatorInsets.top = reservedTopInset
+        collection.keyboardDismissMode = .interactive
+        collection.delaysContentTouches = false
+        collection.canCancelContentTouches = true
+        collection.scrollsToTop = true
+        collection.isPrefetchingEnabled = true
+        collection.alpha = initiallyPinnedToBottom ? 0 : 1
+        collection.delegate = context.coordinator
+        collection.prefetchDataSource = context.coordinator
+        nativeCellRegistration?(collection)
+
+        let hosting = UICollectionView.CellRegistration<NativeChatTimelineHostCell,
+                                                        Item.ID> {
+            [weak coordinator = context.coordinator] cell, _, id in
+            guard let coordinator,
+                  let item = coordinator.lookup[id],
+                  let rootView = coordinator.rootView(for: item) else { return }
+            cell.setRootView(rootView)
+        }
+        let dataSource = UICollectionViewDiffableDataSource<Int, Item.ID>(
+            collectionView: collection
+        ) { collectionView, indexPath, id in
+            if let item = context.coordinator.lookup[id],
+               let cell = context.coordinator.nativeCell?(
+                   collectionView, indexPath, item
+               ) {
+                return cell
+            }
+            return collectionView.dequeueConfiguredReusableCell(
+                using: hosting,
+                for: indexPath,
+                item: id
+            )
+        }
+        context.coordinator.dataSource = dataSource
+        context.coordinator.collection = collection
+        context.coordinator.attachController()
+        context.coordinator.attachScroll(collection)
+        context.coordinator.apply(items, animated: false)
+        return controller
+    }
+
+    func updateUIViewController(_ controller: UICollectionViewController,
+                                context: Context) {
+        context.coordinator.parent = self
+        if let dark {
+            let style: UIUserInterfaceStyle = dark ? .dark : .light
+            controller.overrideUserInterfaceStyle = style
+            controller.collectionView?.overrideUserInterfaceStyle = style
+            context.coordinator.measurementHost
+                .overrideUserInterfaceStyle = style
+        }
+        if let collection = controller.collectionView {
+            collection.contentInset.top = reservedTopInset
+            collection.verticalScrollIndicatorInsets.top = reservedTopInset
+            context.coordinator.attachScroll(collection)
+        }
+        context.coordinator.attachController()
+        context.coordinator.apply(items, animated: false)
+    }
+
+    final class Coordinator: NSObject, UICollectionViewDelegateFlowLayout,
+                             UICollectionViewDataSourcePrefetching {
+        var parent: NativeChatTimeline
+        var lookup: [Item.ID: Item] = [:]
+        var order: [Item.ID] = []
+        var signatures: [Item.ID: String] = [:]
+        var heights: [Item.ID: CGFloat] = [:]
+        var dataSource: UICollectionViewDiffableDataSource<Int, Item.ID>?
+        weak var collection: UICollectionView?
+
+        private var pending: [Item]?
+        private var pendingTailID: String?
+        private var applyGeneration = 0
+        private var width: CGFloat = 0
+        private var sizeObservation: NSKeyValueObservation?
+        private var sizeChangeScheduled = false
+        private var waitsForInitialBottom = false
+        private var lastScrollState: Bool?
+        private var olderInFlight = false
+        private var newerInFlight = false
+        private var olderAwaitingApply = false
+        private var olderRunwayPending = false
+
+        fileprivate lazy var measurementHost: UIHostingController<AnyView> = {
+            let host = UIHostingController(
+                rootView: AnyView(Color.clear)
+            )
+            host.view.backgroundColor = .clear
+            return host
+        }()
+
+        init(parent: NativeChatTimeline) {
+            self.parent = parent
+            self.waitsForInitialBottom = parent.initiallyPinnedToBottom
+            super.init()
+        }
+
+        deinit {
+            sizeObservation?.invalidate()
+        }
+
+        func attachController() {
+            parent.controller?.bind(self)
+        }
+
+        func attachScroll(_ scroll: UIScrollView) {
+            parent.onScrollViewReady?(scroll)
+            if sizeObservation == nil {
+                sizeObservation = scroll.observe(
+                    \.contentSize,
+                    options: [.new]
+                ) { [weak self] _, _ in
+                    guard let self, !self.sizeChangeScheduled else { return }
+                    self.sizeChangeScheduled = true
+                    DispatchQueue.main.async { [weak self] in
+                        guard let self, let collection = self.collection else {
+                            return
+                        }
+                        self.sizeChangeScheduled = false
+                        if self.waitsForInitialBottom {
+                            self.completeInitialBottom(collection)
+                        }
+                        self.updateBouncePolicy(collection)
+                        self.parent.onSizeChange?()
+                    }
+                }
+            }
+            publishScrollState(
+                scroll.isDragging || scroll.isDecelerating || scroll.isTracking
+            )
+        }
+
+        func scrollToID(_ id: String,
+                        position: UICollectionView.ScrollPosition,
+                        animated: Bool) -> Bool {
+            guard let collection else { return false }
+            flush()
+            collection.layoutIfNeeded()
+            guard let index = order.firstIndex(where: {
+                String(describing: $0) == id
+            }) else { return false }
+            collection.scrollToItem(
+                at: IndexPath(item: index, section: 0),
+                at: position,
+                animated: animated
+            )
+            return true
+        }
+
+        func scrollToBottom(animated: Bool) -> Bool {
+            guard let collection else { return false }
+            flush()
+            collection.layoutIfNeeded()
+            setBottom(collection, animated: animated)
+            return true
+        }
+
+        func prepareOutgoingTail(_ id: String) {
+            guard let collection else { return }
+            if collection.isDecelerating {
+                collection.setContentOffset(collection.contentOffset,
+                                            animated: false)
+            }
+            pendingTailID = id
+            flush()
+            collection.layoutIfNeeded()
+        }
+
+        func finishOlderPage(consumed: Int) {
+            olderInFlight = false
+            guard consumed > 0 else {
+                olderAwaitingApply = false
+                olderRunwayPending = false
+                return
+            }
+            if olderAwaitingApply {
+                olderRunwayPending = true
+            } else {
+                DispatchQueue.main.async { [weak self] in
+                    self?.requestOlderIfNearStart()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                [weak self] in
+                guard let self, self.olderAwaitingApply else { return }
+                self.olderAwaitingApply = false
+                self.olderRunwayPending = false
+                self.requestOlderIfNearStart()
+            }
+            collection?.collectionViewLayout.invalidateLayout()
+        }
+
+        func finishNewerPage(consumed: Int) {
+            newerInFlight = false
+            if consumed > 0 {
+                collection?.collectionViewLayout.invalidateLayout()
+            }
+        }
+
+        func apply(_ next: [Item], animated: Bool) {
+            guard let collection, let dataSource else { return }
+            var seen = Set<Item.ID>()
+            let unique = next.filter { seen.insert($0.id).inserted }
+            let nextOrder = unique.map(\.id)
+            let isAppend = !order.isEmpty
+                && unique.count > order.count
+                && unique.prefix(order.count).enumerated().allSatisfy {
+                    $0.element.id == order[$0.offset]
+                }
+            let isPrepend = !isAppend && {
+                if let detector = parent.prependDetector {
+                    return detector(order.compactMap { lookup[$0] }, unique)
+                }
+                let positions = Dictionary(
+                    nextOrder.enumerated().map { ($1, $0) },
+                    uniquingKeysWith: { _, latest in latest }
+                )
+                return order.enumerated().contains { old, id in
+                    guard let new = positions[id] else { return false }
+                    return new > old
+                }
+            }()
+            let nextIDs = Set(nextOrder)
+            var nextSignatures = signatures.filter { nextIDs.contains($0.key) }
+            if isPrepend, !order.isEmpty {
+                let known = Set(order)
+                let firstExisting = nextOrder.firstIndex {
+                    known.contains($0)
+                } ?? nextOrder.startIndex
+                let end = nextOrder.index(
+                    firstExisting,
+                    offsetBy: min(8, nextOrder.count - firstExisting),
+                    limitedBy: nextOrder.endIndex
+                ) ?? nextOrder.endIndex
+                let recalc = Set(nextOrder[firstExisting..<end])
+                for item in unique where nextSignatures[item.id] == nil
+                    || recalc.contains(item.id) {
+                    nextSignatures[item.id] = parent.signature(item)
+                }
+            } else {
+                for item in unique {
+                    if let old = lookup[item.id], old == item,
+                       let hit = signatures[item.id] {
+                        nextSignatures[item.id] = hit
+                    } else {
+                        nextSignatures[item.id] = parent.signature(item)
+                    }
+                }
+            }
+            guard nextOrder != order || nextSignatures != signatures else {
+                pending = nil
+                return
+            }
+
+            let oldIDs = Set(order)
+            let isSliding = !isAppend && !isPrepend
+                && order.count == nextOrder.count
+                && order.first != nextOrder.first
+                && order.last.map(nextIDs.contains) == true
+            if !order.isEmpty,
+               collection.isDragging || collection.isTracking
+                || collection.isDecelerating {
+                let common = nextOrder.filter { oldIDs.contains($0) }
+                if !isPrepend, !isSliding,
+                   common != order || nextSignatures != signatures {
+                    pending = unique
+                    return
+                }
+            }
+
+            let changed = nextOrder.filter {
+                signatures[$0] != nextSignatures[$0]
+            }
+            for id in changed { heights[id] = nil }
+            let widthChanged = collection.bounds.width > 1
+                && abs(collection.bounds.width - width) > 0.5
+            if widthChanged {
+                width = collection.bounds.width
+                heights.removeAll(keepingCapacity: true)
+            }
+
+            let knownOld = order
+            let nextLookup = Dictionary(
+                unique.map { ($0.id, $0) },
+                uniquingKeysWith: { _, latest in latest }
+            )
+            lookup = nextLookup
+            signatures = nextSignatures
+            order = nextOrder
+            pending = nil
+            olderInFlight = false
+            newerInFlight = false
+            let added = nextOrder.filter { !knownOld.contains($0) }
+            premeasure(widthChanged ? nextOrder
+                       : Array(Set(changed).union(added)))
+
+            let previousOffset = collection.contentOffset
+            func anchor() -> (Item.ID, CGFloat)? {
+                guard let path = collection.indexPathsForVisibleItems.min(
+                    by: { $0.item < $1.item }
+                ), let id = dataSource.itemIdentifier(for: path),
+                   let attrs = collection.collectionViewLayout
+                    .layoutAttributesForItem(at: path) else { return nil }
+                return (id, attrs.frame.minY - collection.contentOffset.y)
+            }
+            let oldAnchor = anchor()
+            if isPrepend {
+                olderAwaitingApply = false
+                if olderRunwayPending {
+                    olderRunwayPending = false
+                    DispatchQueue.main.async { [weak self] in
+                        self?.requestOlderIfNearStart()
+                    }
+                }
+            }
+            applyGeneration += 1
+            let generation = applyGeneration
+
+            let snapshot: NSDiffableDataSourceSnapshot<Int, Item.ID>
+            if isPrepend {
+                snapshot = dataSource.snapshot()
+                let oldSet = Set(knownOld)
+                let newSet = Set(nextOrder)
+                let inserted = nextOrder.filter { !oldSet.contains($0) }
+                let removed = knownOld.filter { !newSet.contains($0) }
+                let reloaded = changed.filter {
+                    oldSet.contains($0) && newSet.contains($0)
+                }
+                if !inserted.isEmpty {
+                    if let before = nextOrder.first(where: {
+                        oldSet.contains($0)
+                    }) {
+                        snapshot.insertItems(inserted, beforeItem: before)
+                    } else {
+                        snapshot.appendItems(inserted)
+                    }
+                }
+                if !removed.isEmpty { snapshot.deleteItems(removed) }
+                if !reloaded.isEmpty { snapshot.reloadItems(reloaded) }
+            } else {
+                var full = NSDiffableDataSourceSnapshot<Int, Item.ID>()
+                full.appendSections([0])
+                full.appendItems(nextOrder)
+                if !changed.isEmpty { full.reloadItems(changed) }
+                snapshot = full
+            }
+            if widthChanged {
+                collection.collectionViewLayout.invalidateLayout()
+            }
+            dataSource.apply(snapshot, animatingDifferences: animated) {
+                [weak self] in
+                guard let self, generation == self.applyGeneration,
+                      self.collection === collection else { return }
+                collection.layoutIfNeeded()
+                if let tail = self.pendingTailID,
+                   self.order.contains(where: {
+                       String(describing: $0) == tail
+                   }) {
+                    self.pendingTailID = nil
+                    self.setBottom(collection, animated: false)
+                    return
+                }
+                if let anchor = oldAnchor,
+                   let path = dataSource.indexPath(for: anchor.0),
+                   let attrs = collection.collectionViewLayout
+                    .layoutAttributesForItem(at: path) {
+                    collection.setContentOffset(
+                        CGPoint(x: previousOffset.x,
+                                y: attrs.frame.minY - anchor.1),
+                        animated: false
+                    )
+                    ChatScrollHandle.shared.clearPendingPrepend()
+                    return
+                }
+                if isPrepend {
+                    _ = ChatScrollHandle.shared.compensatePendingPrepend()
+                    return
+                }
+                guard !collection.isTracking,
+                      !collection.isDragging,
+                      !collection.isDecelerating else { return }
+                if self.waitsForInitialBottom {
+                    self.completeInitialBottom(collection)
+                    return
+                }
+                let minY = -collection.adjustedContentInset.top
+                let maxY = max(
+                    minY,
+                    collection.contentSize.height - collection.bounds.height
+                        + collection.adjustedContentInset.bottom
+                )
+                collection.setContentOffset(
+                    CGPoint(x: previousOffset.x,
+                            y: min(max(previousOffset.y, minY), maxY)),
+                    animated: false
+                )
+            }
+        }
+
+        private func setBottom(_ collection: UICollectionView,
+                               animated: Bool) {
+            let minY = -collection.adjustedContentInset.top
+            let maxY = max(
+                minY,
+                collection.contentSize.height - collection.bounds.height
+                    + collection.adjustedContentInset.bottom
+            )
+            collection.setContentOffset(
+                CGPoint(x: collection.contentOffset.x, y: maxY),
+                animated: animated
+            )
+        }
+
+        private func completeInitialBottom(_ collection: UICollectionView) {
+            guard waitsForInitialBottom else { return }
+            collection.layoutIfNeeded()
+            setBottom(collection, animated: false)
+            waitsForInitialBottom = false
+            UIView.performWithoutAnimation {
+                collection.alpha = 1
+            }
+        }
+
+        func rootView(for item: Item) -> AnyView? {
+            AnyView(
+                parent.row(item)
+                    .frame(maxWidth: .infinity, alignment: .top)
+                    .padding(.vertical, nativeChatTimelineBleed)
+            )
+        }
+
+        func collectionView(_ collectionView: UICollectionView,
+                            layout collectionViewLayout: UICollectionViewLayout,
+                            sizeForItemAt indexPath: IndexPath) -> CGSize {
+            let resolved = dataSource?.itemIdentifier(for: indexPath)
+            let fallback = indexPath.item < order.count
+                ? order[indexPath.item] : nil
+            guard let id = resolved ?? fallback,
+                  let item = lookup[id] else { return .zero }
+            let width = max(1, collectionView.bounds.width)
+            if let nativeSize = parent.nativeSize,
+               let size = nativeSize(item, width) {
+                heights[id] = size.height
+                return size
+            }
+            let height = heights[id] ?? measure(item, width: width)
+            heights[id] = height
+            return CGSize(width: width, height: height)
+        }
+
+        func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
+            ChatScrollHandle.shared.noteUserMotion()
+            waitsForInitialBottom = false
+            scrollView.alpha = 1
+            publishScrollState(true)
+        }
+
+        func scrollViewDidEndDragging(_ scrollView: UIScrollView,
+                                      willDecelerate decelerate: Bool) {
+            publishScrollState(decelerate)
+            if !decelerate { flush() }
+        }
+
+        func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
+            publishScrollState(false)
+            flush()
+        }
+
+        func scrollViewDidScroll(_ scrollView: UIScrollView) {
+            updateBouncePolicy(scrollView)
+            let active = scrollView.isDragging
+                || scrollView.isTracking || scrollView.isDecelerating
+            if active { ChatScrollHandle.shared.noteUserMotion() }
+            parent.onScrollOffset?(scrollView.contentOffset.y)
+            publishScrollState(active)
+            if active { requestOlderIfNearStart() }
+        }
+
+        func collectionView(_ collectionView: UICollectionView,
+                            prefetchItemsAt indexPaths: [IndexPath]) {
+            if let first = indexPaths.map(\.item).min(),
+               first <= parent.prefetchRows {
+                requestOlder()
+            }
+            if let last = indexPaths.map(\.item).max(),
+               last >= max(0, order.count - 25) {
+                requestNewer()
+            }
+        }
+
+        func collectionView(_ collectionView: UICollectionView,
+                            cancelPrefetchingForItemsAt indexPaths: [IndexPath]) {}
+
+        private func requestOlderIfNearStart() {
+            guard let collection,
+                  collection.indexPathsForVisibleItems.map(\.item).min()
+                    .map({ $0 <= parent.prefetchRows }) == true else {
+                return
+            }
+            requestOlder()
+        }
+
+        private func requestOlder() {
+            guard !olderInFlight, !olderAwaitingApply,
+                  !olderRunwayPending else { return }
+            olderInFlight = true
+            olderAwaitingApply = true
+            DispatchQueue.main.async { [weak self] in
+                self?.parent.onApproachingStart?()
+            }
+        }
+
+        private func requestNewer() {
+            guard !newerInFlight else { return }
+            newerInFlight = true
+            DispatchQueue.main.async { [weak self] in
+                self?.parent.onApproachingEnd?()
+            }
+        }
+
+        private func publishScrollState(_ active: Bool) {
+            guard lastScrollState != active else { return }
+            lastScrollState = active
+            parent.onScrollStateChange?(active)
+        }
+
+        private func updateBouncePolicy(_ scroll: UIScrollView) {
+            let range = max(
+                0,
+                scroll.contentSize.height + scroll.adjustedContentInset.top
+                    + scroll.adjustedContentInset.bottom
+                    - scroll.bounds.height
+            )
+            let enabled = range >= scroll.bounds.height
+            scroll.alwaysBounceVertical = enabled
+            scroll.bounces = enabled
+        }
+
+        private func premeasure(_ ids: [Item.ID]) {
+            let measured = collection?.bounds.width ?? 0
+            let width = measured > 1 ? measured
+                : UIScreen.main.bounds.width
+            guard width > 1 else { return }
+            for id in ids where heights[id] == nil {
+                guard let item = lookup[id] else { continue }
+                heights[id] = measure(item, width: width)
+            }
+        }
+
+        private func measure(_ item: Item, width: CGFloat) -> CGFloat {
+            measurementHost.rootView = AnyView(
+                parent.row(item)
+                    .frame(width: width)
+                    .padding(.vertical, nativeChatTimelineBleed)
+            )
+            measurementHost.view.frame = CGRect(
+                x: 0, y: 0, width: width, height: 240
+            )
+            measurementHost.view.setNeedsLayout()
+            measurementHost.view.layoutIfNeeded()
+            let size = measurementHost.sizeThatFits(
+                in: CGSize(width: width,
+                           height: .greatestFiniteMagnitude)
+            )
+            return max(1, ceil(size.height.isFinite ? size.height : 240))
+        }
+
+        private func flush() {
+            guard let next = pending else { return }
+            pending = nil
+            apply(next, animated: false)
+        }
+    }
+}
+
+private final class NativeChatTimelineHostCell: UICollectionViewCell {
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        contentConfiguration = nil
+    }
+
+    func setRootView(_ root: AnyView) {
+        clipsToBounds = false
+        contentView.clipsToBounds = false
+        contentConfiguration = UIHostingConfiguration { root }
+            .margins(.all, 0)
+            .background(.clear)
+        backgroundConfiguration = .clear()
+        backgroundColor = .clear
+    }
+}

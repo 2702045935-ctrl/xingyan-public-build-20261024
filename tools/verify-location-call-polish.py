@@ -58,6 +58,19 @@ require(
     "live location must use an immersive map, avatar annotations and a floating control panel",
 )
 require(
+    "liveSessionId: String? = nil" in (
+        ROOT / "Sources" / "LocationView.swift"
+    ).read_text(encoding="utf-8")
+    and "sendLiveLocationCard(sessionId:" in CHAT
+    and '"liveSessionId": sessionId' in CHAT
+    and "joiningSessionId: sessionId" in CHAT
+    and "var joiningSessionId: String? = nil" in LOCATION
+    and "let existing = await API.shared.liveState(" in LOCATION
+    and "共享已结束" in LOCATION
+    and "if !r.joined {\n                onStarted?(r.sessionId, lat, lng)" in LOCATION,
+    "a live-location invite card must carry its session and join without creating a new room",
+)
+require(
     "struct BottomChoiceSheet: View" in BOTTOM
     and "struct BottomChoiceItem: Identifiable" in BOTTOM
     and "BottomChoiceSheet(" in CHAT

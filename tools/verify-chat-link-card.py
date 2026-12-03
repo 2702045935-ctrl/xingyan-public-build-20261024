@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
+import re
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
+SHOP = (ROOT / "Sources" / "ShopLink.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -40,6 +43,33 @@ require(
     and 'Image(systemName: "arrow.up.right")' in CHAT
     and "Text(richBody(message.body))" in CHAT,
     "link cards must preserve message chrome while inline text links remain inline",
+)
+require(
+    "ExternalLinkRouter.openWithFallback(url)" in CHAT
+    and "static func openWithFallback(" in SHOP
+    and "UIApplication.shared.open(url, options: [:]) { opened in" in SHOP
+    and "Task { @MainActor in onFailure(url) }" in SHOP
+    and "ExternalLinkRouter.openWithFallback(u, onFailure: inApp)" in SHOP,
+    "marketplace links must fall back to the in-app browser when the system app refuses",
+)
+require(
+    "(?:https?://|www\\\\.)[A-Za-z0-9._~:/?#@!$&'*+,;=%\\\\[\\\\]-]+" in CORE
+    and "(?:/[A-Za-z0-9._~:/?#@!$&'*+,;=%\\\\[\\\\]-]*)?" in CORE
+    and 'let full = token.lowercased().hasPrefix("http") ? token : "https://" + token' in CORE
+    and "[^\\\\s，。、）)】」]+" not in CORE,
+    "inline links must stop at Chinese share copy instead of styling the whole message",
+)
+sample = "7.89 复制打开抖音，看看【作品】 https://v.douyin.com/iRABC123/ 立即观看"
+match = re.search(
+    r"(?:https?://|www\.)[A-Za-z0-9._~:/?#@!$&'*+,;=%\[\]-]+",
+    sample,
+)
+require(
+    match is not None
+    and match.group(0) == "https://v.douyin.com/iRABC123/"
+    and match.start() > 0
+    and match.end() < len(sample),
+    "a Douyin share URL must remain inline while surrounding copy stays plain text",
 )
 require(
     "private final class ChatWebLinkPreviewStore" in CHAT
