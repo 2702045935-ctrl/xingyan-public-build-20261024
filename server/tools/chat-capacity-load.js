@@ -1296,6 +1296,9 @@ async function runDistributed(base, bases, users, child, workerCount, rounds,
         base, users, workers, pending, clientId, 35000, p99BudgetMs
       ));
     }
+    const connectionDirectories = await Promise.all(
+      bases.map((item) => connectionDirectoryHealth(item))
+    );
     const result = {
       isolated: true,
       mode: 'distributed-clients',
@@ -1306,7 +1309,8 @@ async function runDistributed(base, bases, users, child, workerCount, rounds,
       warmup,
       momentBurst,
       soak,
-      connectionDirectory: await connectionDirectoryHealth(base),
+      connectionDirectory: connectionDirectories[0] || null,
+      connectionDirectories: connectionDirectories.filter(Boolean),
       serverMemoryBeforeMb: memoryBefore,
       serverMemoryAfterMb: processMemoryMb(child.pid),
       pass: results.every((row) => row.pass)
