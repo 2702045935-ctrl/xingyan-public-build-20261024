@@ -39,6 +39,7 @@ require(
 )
 require(
     "import AVKit" in CAMERA
+    and "import ImageIO" in CAMERA
     and "VideoPlayer(player: reviewPlayer)" in CAMERA
     and "UIApplication.shared.isIdleTimerDisabled = true" in CAMERA
     and "UISelectionFeedbackGenerator().selectionChanged()" in CAMERA,
@@ -46,6 +47,11 @@ require(
 )
 require(
     "AVVideoCodecType.jpeg" in CAMERA
+    and "CGImageSourceCreateThumbnailAtIndex(" in CAMERA
+    and "kCGImageSourceThumbnailMaxPixelSize: maxPixel" in CAMERA
+    and "maxPixel: 2400" in CAMERA
+    and "photoCaptureInFlight" in CAMERA
+    and "maxPhotoQualityPrioritization" in CAMERA
     and "capturedPhotoData" in CAMERA
     and "onPick: (UIImage, Data)" in CAMERA
     and "sendNativeCameraPhoto" in CHAT

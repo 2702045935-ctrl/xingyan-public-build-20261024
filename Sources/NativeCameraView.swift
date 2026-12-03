@@ -1,5 +1,6 @@
 import AVFoundation
 import AVKit
+import ImageIO
 import SwiftUI
 import UIKit
 
@@ -36,6 +37,7 @@ final class NativeCameraController: NSObject, ObservableObject {
     private var audioInput: AVCaptureDeviceInput?
     private var configured = false
     private var recordingTimer: Timer?
+    private var photoCaptureInFlight = false
 
     func start() {
         switch AVCaptureDevice.authorizationStatus(for: .video) {
@@ -126,6 +128,12 @@ final class NativeCameraController: NSObject, ObservableObject {
         guard isReady, !isRecording else { return }
         sessionQueue.async { [weak self] in
             guard let self else { return }
+            guard !self.photoCaptureInFlight,
+                  self.session.isRunning,
+                  self.photoOutput.connection(with: .video) != nil else {
+                return
+            }
+            self.photoCaptureInFlight = true
             let settings: AVCapturePhotoSettings
             if self.photoOutput.availablePhotoCodecTypes.contains(.jpeg) {
                 settings = AVCapturePhotoSettings(format: [
@@ -138,7 +146,14 @@ final class NativeCameraController: NSObject, ObservableObject {
                self.photoOutput.supportedFlashModes.contains(self.flashMode) {
                 settings.flashMode = self.flashMode
             }
-            settings.photoQualityPrioritization = .quality
+            switch self.photoOutput.maxPhotoQualityPrioritization {
+            case .quality:
+                settings.photoQualityPrioritization = .quality
+            case .balanced:
+                settings.photoQualityPrioritization = .balanced
+            default:
+                settings.photoQualityPrioritization = .speed
+            }
             if #available(iOS 16.0, *) {
                 let maxDimensions = self.photoOutput.maxPhotoDimensions
                 if maxDimensions.width > 0, maxDimensions.height > 0 {
@@ -350,8 +365,12 @@ extension NativeCameraController: AVCapturePhotoCaptureDelegate {
     func photoOutput(_ output: AVCapturePhotoOutput,
                      didFinishProcessingPhoto photo: AVCapturePhoto,
                      error: Error?) {
-        guard let data = photo.fileDataRepresentation(),
-              let image = UIImage(data: data) else {
+        sessionQueue.async { [weak self] in
+            self?.photoCaptureInFlight = false
+        }
+        guard error == nil,
+              let data = photo.fileDataRepresentation(),
+              let image = Self.previewImage(from: data, maxPixel: 2400) else {
             Task { @MainActor in
                 self.errorText = Tr("照片保存失败")
             }
@@ -361,6 +380,26 @@ extension NativeCameraController: AVCapturePhotoCaptureDelegate {
             self.capturedPhotoData = data
             self.capturedPhoto = image
         }
+    }
+
+    private static func previewImage(from data: Data,
+                                     maxPixel: Int) -> UIImage? {
+        guard let source = CGImageSourceCreateWithData(
+            data as CFData,
+            [kCGImageSourceShouldCache: false] as CFDictionary
+        ) else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixel
+        ]
+        guard let image = CGImageSourceCreateThumbnailAtIndex(
+            source,
+            0,
+            options as CFDictionary
+        ) else { return nil }
+        return UIImage(cgImage: image)
     }
 }
 
