@@ -205,6 +205,8 @@ private struct BrowserBookmark: Codable, Identifiable, Hashable {
 }
 
 private final class BrowserDataStore: ObservableObject {
+    static let shared = BrowserDataStore()
+
     @Published private(set) var history: [BrowserVisit] = []
     @Published private(set) var bookmarks: [BrowserBookmark] = []
 
@@ -282,6 +284,7 @@ private final class BrowserDataStore: ObservableObject {
     private func save<T: Encodable>(_ value: T, key: String) {
         guard let data = try? JSONEncoder().encode(value) else { return }
         UserDefaults.standard.set(data, forKey: key)
+        UserDefaults.standard.synchronize()
     }
 }
 
@@ -291,7 +294,7 @@ struct InAppBrowserView: View {
 
     let initialURL: String
 
-    @StateObject private var dataStore = BrowserDataStore()
+    @StateObject private var dataStore = BrowserDataStore.shared
     @State private var tabs: [BrowserTab]
     @State private var activeTabID: UUID
     @State private var address: String
@@ -309,7 +312,9 @@ struct InAppBrowserView: View {
     @State private var showHistory = false
     @State private var showBookmarks = false
     @State private var showReader = false
+    @State private var gameMode = false
     @State private var readerTitle = ""
+    @State private var readerHTML = ""
     @State private var readerText = ""
     @State private var findText = ""
     @State private var desktopMode = false
@@ -339,6 +344,7 @@ struct InAppBrowserView: View {
                     reloadTick: reloadTick,
                     privateMode: activeTab.isPrivate,
                     dark: scheme == .dark,
+                    gameMode: gameMode,
                     title: $title,
                     progress: $progress,
                     loading: $loading,
@@ -353,7 +359,7 @@ struct InAppBrowserView: View {
                         openTab(url: url, privateMode: activeTab.isPrivate)
                     }
                 )
-                .id(activeTabID)
+                .id("\(activeTabID.uuidString)-\(gameMode)")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .ignoresSafeArea()
 
@@ -377,17 +383,24 @@ struct InAppBrowserView: View {
                     .padding(.bottom, geo.safeAreaInsets.bottom + 76)
                 }
 
-                floatingControls(top: geo.safeAreaInsets.top)
-                    .padding(.trailing, 10)
+                if gameMode {
+                    gameModeControls(top: geo.safeAreaInsets.top)
+                        .padding(.horizontal, 10)
+                } else {
+                    floatingControls(top: geo.safeAreaInsets.top)
+                        .padding(.trailing, 10)
+                }
 
-                if showFind {
+                if showFind && !gameMode {
                     findOverlay(top: geo.safeAreaInsets.top)
                         .padding(.horizontal, 12)
                 }
 
-                VStack {
-                    Spacer()
-                    bottomToolbar(bottom: geo.safeAreaInsets.bottom)
+                if !gameMode {
+                    VStack {
+                        Spacer()
+                        bottomToolbar(bottom: geo.safeAreaInsets.bottom)
+                    }
                 }
 
                 if !loadError.isEmpty {
@@ -410,7 +423,16 @@ struct InAppBrowserView: View {
         ) {
             Button(Tr("新建标签页")) { openTab() }
             Button(Tr("新建无痕标签页")) { openTab(privateMode: true) }
-            Button(Tr("输入网址")) { editingAddress = true }
+            Button(gameMode ? Tr("退出游戏模式") : Tr("进入游戏模式")) {
+                gameMode.toggle()
+                showFind = false
+            }
+            Button(Tr("输入网址")) {
+                gameMode = false
+                DispatchQueue.main.async {
+                    editingAddress = true
+                }
+            }
             Button(Tr("后退")) { BrowserCommands.shared.back() }
                 .disabled(!canBack)
             Button(Tr("前进")) { BrowserCommands.shared.forward() }
@@ -466,7 +488,11 @@ struct InAppBrowserView: View {
             BrowserBookmarksSheet(store: dataStore, onOpen: openURL)
         }
         .sheet(isPresented: $showReader) {
-            BrowserReaderSheet(title: readerTitle, text: readerText)
+            BrowserReaderSheet(
+                title: readerTitle,
+                html: readerHTML,
+                text: readerText
+            )
         }
         .onChange(of: editingAddress) { focused in
             addressEditing = focused
@@ -495,6 +521,64 @@ struct InAppBrowserView: View {
             onClose: { dismiss() }
         )
         .padding(.top, max(6, top + 6))
+    }
+
+    private func gameModeControls(top: CGFloat) -> some View {
+        HStack {
+            BrowserFloatingGlassField(height: 40) {
+                HStack(spacing: 8) {
+                    Image(systemName: "gamecontroller.fill")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(BrowserVisual.accent)
+                    Text(Tr("游戏模式"))
+                        .font(pf(12.5, .semibold))
+                        .foregroundStyle(BrowserVisual.ink)
+                    Button {
+                        gameMode = false
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 10.5, weight: .bold))
+                            .foregroundStyle(BrowserVisual.secondaryInk)
+                            .frame(width: 24, height: 24)
+                            .background(
+                                BrowserVisual.surfaceMuted.opacity(0.74),
+                                in: Circle()
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Tr("退出游戏模式"))
+                }
+            }
+            .frame(width: 178)
+
+            Spacer(minLength: 8)
+
+            Button {
+                showMenu = true
+            } label: {
+                Image(systemName: "ellipsis")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(BrowserVisual.ink)
+                    .frame(width: 40, height: 40)
+                    .background {
+                        ZStack {
+                            NativeMediaGlassSurface(
+                                shape: AnyShape(Circle()),
+                                interactive: true,
+                                showsEdge: false
+                            )
+                            Circle()
+                                .fill(BrowserVisual.surface.opacity(0.36))
+                            Circle()
+                                .stroke(BrowserVisual.hairline.opacity(0.82),
+                                        lineWidth: 0.6)
+                        }
+                    }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Tr("游戏菜单"))
+        }
+        .padding(.top, max(4, top + 2))
     }
 
     private var browserError: some View {
@@ -675,6 +759,12 @@ struct InAppBrowserView: View {
         updateActiveTab { tab in tab.url = url }
         currentURL = url
         address = url.absoluteString
+        if !activeTab.isPrivate {
+            dataStore.record(
+                url: url,
+                title: url.host ?? url.absoluteString
+            )
+        }
         reloadTick += 1
     }
 
@@ -682,6 +772,12 @@ struct InAppBrowserView: View {
         updateActiveTab { tab in tab.url = url }
         currentURL = url
         address = url.absoluteString
+        if !activeTab.isPrivate {
+            dataStore.record(
+                url: url,
+                title: url.host ?? url.absoluteString
+            )
+        }
         reloadTick += 1
     }
 
@@ -748,10 +844,11 @@ struct InAppBrowserView: View {
     }
 
     private func openReader() {
-        BrowserCommands.shared.reader { title, text in
+        BrowserCommands.shared.reader { title, html, text in
             readerTitle = title.isEmpty ? self.title : title
+            readerHTML = html
             readerText = text
-            showReader = !text.isEmpty
+            showReader = true
         }
     }
 
@@ -799,24 +896,116 @@ final class BrowserCommands {
         web?.reload()
     }
 
-    func reader(_ completion: @escaping (String, String) -> Void) {
+    func reader(_ completion: @escaping (String, String, String) -> Void) {
         let script = """
         (() => {
-          const nodes = [
-            document.querySelector('article'),
-            document.querySelector('main'),
-            document.querySelector('[role="main"]'),
-            document.body
-          ].filter(Boolean);
-          let node = nodes.find(n => (n.innerText || '').trim().length > 500)
-            || nodes[0];
-          if (!node) return '';
-          const text = (node.innerText || '')
-            .replace(/\\n{3,}/g, '\\n\\n')
-            .trim();
+          const selectors = [
+            '[itemprop="articleBody"]', 'article', 'main',
+            '[role="main"]', '.article-body', '.article-content',
+            '.post-content', '.entry-content', '.content'
+          ];
+          const unique = [];
+          const seen = new Set();
+          for (const selector of selectors) {
+            for (const node of document.querySelectorAll(selector)) {
+              if (!seen.has(node) && node instanceof HTMLElement) {
+                seen.add(node);
+                unique.push(node);
+              }
+            }
+          }
+          if (!unique.includes(document.body) && document.body) {
+            unique.push(document.body);
+          }
+          const textLength = node => (node.innerText || '').trim().length;
+          const linkLength = node => Array.from(node.querySelectorAll('a'))
+            .reduce((sum, a) => sum + (a.innerText || '').trim().length, 0);
+          const score = node => {
+            const text = textLength(node);
+            if (text < 120) return -1;
+            const paragraphs = node.querySelectorAll('p').length;
+            const headings = node.querySelectorAll('h1,h2,h3').length;
+            const links = linkLength(node);
+            return text + paragraphs * 140 + headings * 90
+              - Math.floor(links * 1.8);
+          };
+          let best = null;
+          let bestScore = -1;
+          for (const node of unique) {
+            const value = score(node);
+            if (value > bestScore) {
+              best = node;
+              bestScore = value;
+            }
+          }
+          const plain = ((best && best.innerText) || '').trim();
+          if (!best || plain.length < 120) {
+            return JSON.stringify({
+              title: document.title || '',
+              html: '',
+              text: '',
+              reason: 'no-readable-content'
+            });
+          }
+          const clone = best.cloneNode(true);
+          clone.querySelectorAll(
+            'script,style,noscript,template,nav,aside,footer,header,form,' +
+            'button,input,textarea,select,canvas,video,audio,iframe,dialog'
+          ).forEach(node => node.remove());
+          const allowed = new Set([
+            'article','section','div','main','p','h1','h2','h3','h4',
+            'blockquote','pre','code','ul','ol','li','figure','figcaption',
+            'img','a','strong','em','b','i','hr','br','table','thead',
+            'tbody','tr','th','td'
+          ]);
+          const all = Array.from(clone.querySelectorAll('*'));
+          for (const element of all) {
+            const tag = element.tagName.toLowerCase();
+            if (!allowed.has(tag)) {
+              element.replaceWith(...Array.from(element.childNodes));
+              continue;
+            }
+            const imageSource = tag === 'img'
+              ? (element.getAttribute('data-src')
+                 || element.getAttribute('data-original')
+                 || element.getAttribute('src'))
+              : '';
+            for (const attribute of Array.from(element.attributes)) {
+              const name = attribute.name.toLowerCase();
+              if (!['href','src','alt','title'].includes(name)) {
+                element.removeAttribute(attribute.name);
+              }
+            }
+            if (tag === 'a' && element.getAttribute('href')) {
+              try {
+                element.setAttribute(
+                  'href',
+                  new URL(element.getAttribute('href'), location.href).href
+                );
+                element.setAttribute('target', '_blank');
+                element.setAttribute('rel', 'noopener noreferrer');
+              } catch (_) {
+                element.removeAttribute('href');
+              }
+            }
+            if (tag === 'img') {
+              if (!imageSource) {
+                element.remove();
+                continue;
+              }
+              try {
+                element.setAttribute('src', new URL(imageSource, location.href).href);
+                element.setAttribute('loading', 'lazy');
+              } catch (_) {
+                element.remove();
+              }
+            }
+          }
           return JSON.stringify({
             title: document.title || '',
-            text: text.slice(0, 60000)
+            html: (clone.innerHTML || '').slice(0, 180000),
+            text: plain.slice(0, 60000),
+            reason: ''
           });
         })();
         """
@@ -830,8 +1019,9 @@ final class BrowserCommands {
             }
             let title = object["title"] as? String ?? ""
             let text = object["text"] as? String ?? ""
+            let html = object["html"] as? String ?? ""
             DispatchQueue.main.async {
-                completion(title, text)
+                completion(title, html, text)
             }
         }
     }
@@ -842,6 +1032,7 @@ private struct BrowserWebView: UIViewRepresentable {
     let reloadTick: Int
     let privateMode: Bool
     let dark: Bool
+    let gameMode: Bool
     @Binding var title: String
     @Binding var progress: Double
     @Binding var loading: Bool
@@ -869,12 +1060,22 @@ private struct BrowserWebView: UIViewRepresentable {
         config.preferences.javaScriptCanOpenWindowsAutomatically = true
         config.suppressesIncrementalRendering = false
         config.websiteDataStore = privateMode ? .nonPersistent() : .default()
+        if gameMode {
+            config.userContentController.addUserScript(
+                WKUserScript(
+                    source: GameRuntimeJavaScript.performance,
+                    injectionTime: .atDocumentStart,
+                    forMainFrameOnly: true
+                )
+            )
+        }
 
         let web = WKWebView(frame: .zero, configuration: config)
         web.navigationDelegate = context.coordinator
         web.uiDelegate = context.coordinator
-        web.allowsBackForwardNavigationGestures = true
-        web.allowsLinkPreview = true
+        web.allowsBackForwardNavigationGestures = !gameMode
+        web.allowsLinkPreview = !gameMode
+        web.isMultipleTouchEnabled = gameMode
         web.overrideUserInterfaceStyle = dark ? .dark : .light
         web.isOpaque = false
         web.backgroundColor = .clear
@@ -882,11 +1083,20 @@ private struct BrowserWebView: UIViewRepresentable {
         web.scrollView.isOpaque = false
         web.underPageBackgroundColor = BrowserVisual.webBackground
         web.scrollView.contentInsetAdjustmentBehavior = .never
-        web.scrollView.keyboardDismissMode = .interactive
+        web.scrollView.keyboardDismissMode = gameMode ? .none : .interactive
         web.scrollView.delaysContentTouches = false
-        web.scrollView.canCancelContentTouches = true
-        web.scrollView.contentInset.bottom = 82
-        web.scrollView.verticalScrollIndicatorInsets.bottom = 82
+        web.scrollView.canCancelContentTouches = !gameMode
+        web.scrollView.isScrollEnabled = !gameMode
+        web.scrollView.bounces = !gameMode
+        web.scrollView.alwaysBounceVertical = false
+        web.scrollView.alwaysBounceHorizontal = false
+        web.scrollView.pinchGestureRecognizer?.isEnabled = !gameMode
+        web.scrollView.maximumZoomScale = 1
+        web.scrollView.minimumZoomScale = 1
+        web.scrollView.contentInset.bottom = gameMode ? 0 : 82
+        web.scrollView.verticalScrollIndicatorInsets.bottom = gameMode ? 0 : 82
+        web.scrollView.showsVerticalScrollIndicator = !gameMode
+        web.scrollView.showsHorizontalScrollIndicator = false
         context.coordinator.web = web
         BrowserCommands.shared.web = web
         context.coordinator.observe(web)
@@ -897,9 +1107,17 @@ private struct BrowserWebView: UIViewRepresentable {
     }
 
     func updateUIView(_ web: WKWebView, context: Context) {
+        context.coordinator.parent = self
         web.overrideUserInterfaceStyle = dark ? .dark : .light
         web.scrollView.backgroundColor = BrowserVisual.webBackground
         web.underPageBackgroundColor = BrowserVisual.webBackground
+        web.isMultipleTouchEnabled = gameMode
+        web.scrollView.isScrollEnabled = !gameMode
+        web.scrollView.bounces = !gameMode
+        web.scrollView.canCancelContentTouches = !gameMode
+        web.scrollView.pinchGestureRecognizer?.isEnabled = !gameMode
+        web.scrollView.contentInset.bottom = gameMode ? 0 : 82
+        web.scrollView.verticalScrollIndicatorInsets.bottom = gameMode ? 0 : 82
         guard context.coordinator.lastTick != reloadTick else { return }
         context.coordinator.lastTick = reloadTick
         guard let url = InAppBrowserView.normalizedURL(address) else { return }
@@ -918,7 +1136,7 @@ private struct BrowserWebView: UIViewRepresentable {
     }
 
     final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
-        private let parent: BrowserWebView
+        private var parent: BrowserWebView
         weak var web: WKWebView?
         var lastTick = 0
         private var observations: [NSKeyValueObservation] = []
@@ -1015,6 +1233,14 @@ private struct BrowserWebView: UIViewRepresentable {
             if !parent.privateMode, let url = webView.url {
                 parent.onVisit(url, webView.title ?? "")
             }
+        }
+
+        func webView(
+            _ webView: WKWebView,
+            didCommit navigation: WKNavigation!
+        ) {
+            guard !parent.privateMode, let url = webView.url else { return }
+            parent.onVisit(url, webView.title ?? "")
         }
 
         func webView(
@@ -1573,23 +1799,48 @@ private struct BrowserBookmarksSheet: View {
 
 private struct BrowserReaderSheet: View {
     let title: String
+    let html: String
     let text: String
     @Environment(\.dismiss) private var dismiss
 
+    private var readableHTML: String {
+        if !html.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return html
+        }
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return ""
+        }
+        let escaped = text
+            .replacingOccurrences(of: "&", with: "&amp;")
+            .replacingOccurrences(of: "<", with: "&lt;")
+            .replacingOccurrences(of: ">", with: "&gt;")
+            .replacingOccurrences(of: "\n\n", with: "</p><p>")
+            .replacingOccurrences(of: "\n", with: "<br>")
+        return "<p>\(escaped)</p>"
+    }
+
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    Text(title)
-                        .font(pf(28, .bold))
-                        .foregroundStyle(BrowserVisual.ink)
-                    Text(text)
-                        .font(pf(18))
-                        .lineSpacing(8)
-                        .foregroundStyle(BrowserVisual.ink)
-                        .textSelection(.enabled)
+            Group {
+                if readableHTML.isEmpty {
+                    VStack(spacing: 12) {
+                        Image(systemName: "doc.text.magnifyingglass")
+                            .font(.system(size: 34, weight: .regular))
+                            .foregroundStyle(BrowserVisual.tertiaryInk)
+                        Text(Tr("此页面没有可阅读正文"))
+                            .font(pf(16, .semibold))
+                            .foregroundStyle(BrowserVisual.ink)
+                        Text(Tr("游戏、视频或纯应用页面保持原样展示"))
+                            .font(pf(13))
+                            .foregroundStyle(BrowserVisual.secondaryInk)
+                            .multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .padding(28)
+                } else {
+                    BrowserReaderHTMLView(html: readableHTML)
+                        .accessibilityLabel(Text(title))
                 }
-                .padding(22)
             }
             .background { BrowserCanvas() }
             .navigationTitle(Tr("阅读模式"))
@@ -1600,5 +1851,149 @@ private struct BrowserReaderSheet: View {
                 }
             }
         }
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
+    }
+}
+
+private struct BrowserReaderHTMLView: UIViewRepresentable {
+    let html: String
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+
+    func makeUIView(context: Context) -> WKWebView {
+        let config = WKWebViewConfiguration()
+        config.defaultWebpagePreferences.allowsContentJavaScript = false
+        config.websiteDataStore = .nonPersistent()
+        let web = WKWebView(frame: .zero, configuration: config)
+        web.isOpaque = false
+        web.backgroundColor = .clear
+        web.scrollView.backgroundColor = .clear
+        web.scrollView.contentInsetAdjustmentBehavior = .automatic
+        context.coordinator.lastHTML = html
+        web.loadHTMLString(document(html), baseURL: nil)
+        return web
+    }
+
+    func updateUIView(_ web: WKWebView, context: Context) {
+        guard context.coordinator.lastHTML != html else { return }
+        context.coordinator.lastHTML = html
+        web.loadHTMLString(document(html), baseURL: nil)
+    }
+
+    private func document(_ body: String) -> String {
+        """
+        <!doctype html>
+        <html>
+        <head>
+        <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+        <style>
+        :root {
+          color-scheme: light dark;
+          --canvas: #f7f9f6;
+          --ink: #131816;
+          --secondary: #68736d;
+          --accent: #14805f;
+          --rule: #dce3de;
+          --quote: #eef4f0;
+        }
+        @media (prefers-color-scheme: dark) {
+          :root {
+            --canvas: #080b0a;
+            --ink: #f2f5f3;
+            --secondary: #a2aca7;
+            --accent: #66dfb9;
+            --rule: #2b322e;
+            --quote: #151d1a;
+          }
+        }
+        * { box-sizing: border-box; }
+        html, body {
+          margin: 0;
+          background: var(--canvas);
+          color: var(--ink);
+          -webkit-text-size-adjust: 100%;
+        }
+        body {
+          padding: 20px 22px 64px;
+          font: 18px/1.82 -apple-system, BlinkMacSystemFont, "SF Pro Text",
+                "PingFang SC", "Hiragino Sans GB", sans-serif;
+          letter-spacing: -0.005em;
+          overflow-wrap: anywhere;
+        }
+        h1, h2, h3, h4 {
+          color: var(--ink);
+          letter-spacing: -0.025em;
+          line-height: 1.28;
+          margin: 1.45em 0 .62em;
+        }
+        h1 { font-size: 30px; }
+        h2 { font-size: 24px; }
+        h3 { font-size: 20px; }
+        p, li, blockquote { text-wrap: pretty; }
+        p { margin: 0 0 1.05em; }
+        a { color: var(--accent); text-decoration-thickness: .06em; }
+        img {
+          display: block;
+          max-width: 100%;
+          height: auto;
+          margin: 1.2em auto;
+          border-radius: 16px;
+          background: var(--quote);
+        }
+        figure { margin: 1.35em 0; }
+        figcaption {
+          color: var(--secondary);
+          font-size: 13px;
+          line-height: 1.5;
+          text-align: center;
+        }
+        blockquote {
+          margin: 1.2em 0;
+          padding: 12px 15px;
+          background: var(--quote);
+          border-left: 3px solid var(--accent);
+          border-radius: 4px 12px 12px 4px;
+          color: var(--secondary);
+        }
+        pre {
+          overflow-x: auto;
+          padding: 14px;
+          background: var(--quote);
+          border: 1px solid var(--rule);
+          border-radius: 14px;
+          font-size: 14px;
+          line-height: 1.55;
+        }
+        code {
+          font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+        }
+        hr {
+          border: 0;
+          border-top: 1px solid var(--rule);
+          margin: 2em 0;
+        }
+        table {
+          width: 100%;
+          border-collapse: collapse;
+          display: block;
+          overflow-x: auto;
+        }
+        th, td {
+          padding: 8px 10px;
+          border: 1px solid var(--rule);
+        }
+        ::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+        </style>
+        </head>
+        <body>\(body)</body>
+        </html>
+        """
+    }
+
+    final class Coordinator {
+        var lastHTML = ""
     }
 }

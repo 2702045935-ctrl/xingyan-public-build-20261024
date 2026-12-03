@@ -19,7 +19,7 @@ def require(condition: bool, message: str) -> None:
 require(
     "import WebKit" in BROWSER
     and "WKWebView(frame: .zero, configuration: config)" in BROWSER
-    and "allowsBackForwardNavigationGestures = true" in BROWSER
+    and "allowsBackForwardNavigationGestures = !gameMode" in BROWSER
     and "performDefaultHandling" in BROWSER
     and "ServerTrustPolicy.canAccept" not in BROWSER,
     "browser must use WebKit with normal system certificate handling",
@@ -47,11 +47,30 @@ require(
     "browser must persist history and bookmarks",
 )
 require(
+    "static let shared = BrowserDataStore()" in BROWSER
+    and "@StateObject private var dataStore = BrowserDataStore.shared" in BROWSER
+    and "UserDefaults.standard.synchronize()" in BROWSER
+    and "didCommit navigation: WKNavigation!" in BROWSER
+    and "dataStore.record(\n                url: url,\n                title: url.host" in BROWSER,
+    "history must record user submission, document commit and final title",
+)
+require(
     "WKFindConfiguration" in BROWSER
     and "func reader(" in BROWSER
     and "BrowserReaderSheet" in BROWSER
     and "customUserAgent" in BROWSER,
     "browser must provide find-in-page, reader mode and desktop mode",
+)
+require(
+    '[itemprop="articleBody"]' in BROWSER
+    and "clone.querySelectorAll(" in BROWSER
+    and "const allowed = new Set([" in BROWSER
+    and "element.getAttribute('data-src')" in BROWSER
+    and "html: (clone.innerHTML || '').slice(0, 180000)" in BROWSER
+    and "private struct BrowserReaderHTMLView" in BROWSER
+    and 'Tr("此页面没有可阅读正文")' in BROWSER
+    and "prefers-color-scheme: dark" in BROWSER,
+    "every readable page must use sanitized rich HTML in the native reader",
 )
 require(
     "private enum BrowserVisual" in BROWSER
@@ -65,11 +84,24 @@ require(
     "browser chrome must use adaptive light/dark surfaces and floating glass",
 )
 require(
+    "@State private var gameMode = false" in BROWSER
+    and "if gameMode {\n                    gameModeControls" in BROWSER
+    and "if !gameMode {\n                    VStack {\n                        Spacer()\n                        bottomToolbar" in BROWSER
+    and 'Button(gameMode ? Tr("退出游戏模式") : Tr("进入游戏模式"))' in BROWSER
+    and "web.scrollView.isScrollEnabled = !gameMode" in BROWSER
+    and "web.isMultipleTouchEnabled = gameMode" in BROWSER
+    and "web.scrollView.pinchGestureRecognizer?.isEnabled = !gameMode" in BROWSER
+    and "GameRuntimeJavaScript.performance" in BROWSER
+    and "config.preferences.isElementFullscreenEnabled = true" in BROWSER,
+    "game mode must hide browser chrome and use full-screen low-latency touch",
+)
+require(
     BROWSER.count('TextField(Tr("搜索或输入网站"), text: $address)') == 1
     and "addressOverlay" not in BROWSER
     and "showAddress" not in BROWSER
     and "let onAddress" not in BROWSER
-    and 'Button(Tr("输入网址")) { editingAddress = true }' in BROWSER,
+    and 'Button(Tr("输入网址")) {' in BROWSER
+    and "gameMode = false\n                DispatchQueue.main.async {\n                    editingAddress = true" in BROWSER,
     "the browser must expose exactly one persistent website input",
 )
 require(
