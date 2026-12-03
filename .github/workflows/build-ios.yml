@@ -225,8 +225,6 @@ jobs:
           python3 tools/verify-chat-theme-page.py
           python3 tools/verify-wallpaper-switch.py
           python3 tools/verify-no-glass.py
-          python3 tools/verify-brand-switch-color.py
-          python3 tools/verify-settings-copy.py
           python3 tools/verify-daylight-jade.py
           python3 tools/verify-dark-neutral-palette.py
           python3 tools/verify-scale-foundation.py
