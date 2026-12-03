@@ -624,6 +624,8 @@ struct GameWebPage: View {
 
     @State private var about = false
     @State private var closing = false
+    @State private var chromeVisible = true
+    @State private var chromeHideTask: Task<Void, Never>?
 
     private var isRoomGame: Bool { false }
     @State private var tables: [GameTable] = []
@@ -639,14 +641,17 @@ struct GameWebPage: View {
 
         stage
             .background(Color(hex: 0x0B0E17).ignoresSafeArea())
-            .statusBarHidden(false)
+            .statusBarHidden(!chromeVisible)
 
             .onAppear {
                 GameRuntimeWarmup.warm()
                 Self.setGameAudio(true)
                 StatusBarStyle.shared.set(light: true)
+                scheduleGameChromeHide(after: 1.8)
             }
             .onDisappear {
+                chromeHideTask?.cancel()
+                chromeHideTask = nil
                 Self.setGameAudio(false)
                 StatusBarStyle.shared.set(light: false)
                 box.shutdown()
@@ -654,6 +659,16 @@ struct GameWebPage: View {
             .task {
                 if isRoomGame { await loadTables() }
                 await prepare()
+            }
+            .onChange(of: loading) { value in
+                if value || !errorText.isEmpty {
+                    revealGameChrome()
+                } else {
+                    scheduleGameChromeHide(after: 1.4)
+                }
+            }
+            .onChange(of: capsuleMenu) { open in
+                if !open { scheduleGameChromeHide(after: 1.4) }
             }
             .confirmationDialog(game.name, isPresented: $capsuleMenu, titleVisibility: .visible) {
 
@@ -708,7 +723,8 @@ struct GameWebPage: View {
                                 onRank: { g, done in Task { done(await API.shared.gameRankJSONWithAvatars(g)) } },
                                 onCloud: { g, done in Task { done(await API.shared.gameRankJSONWithAvatars(g)) } },
                                 roomJs: roomJs,
-                                onMove: { mv in Task { await API.shared.gameTableMove(myRoom, mv) } })
+                                onMove: { mv in Task { await API.shared.gameTableMove(myRoom, mv) } },
+                                onInteraction: revealGameChrome)
                 } else if let remoteGameURL {
                     GameWebView(index: nil, dir: nil, gameID: game.id,
                                 remoteURL: remoteGameURL,
@@ -720,7 +736,8 @@ struct GameWebPage: View {
                                 onFailure: { message in
                                     errorText = message
                                     loading = false
-                                })
+                                },
+                                onInteraction: revealGameChrome)
                 } else if loading {
                     VStack(spacing: 10) {
                         ProgressView().tint(.white)
@@ -746,12 +763,14 @@ struct GameWebPage: View {
 
             .ignoresSafeArea()
 
-            miniCapsule
+            if chromeVisible {
+                miniCapsule
+                    .padding(.top, max(8, L.safeTop + 6))
+                    .padding(.trailing, 10)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+            }
 
-                .padding(.top, max(8, L.safeTop + 6))
-                .padding(.trailing, 10)
-
-            if localIndex != nil {
+            if localIndex != nil && chromeVisible {
                 VStack {
                     Spacer(minLength: 0)
                     HStack {
@@ -771,15 +790,53 @@ struct GameWebPage: View {
                         .padding(.bottom, max(18, L.safeBottom + 14))
                     }
                 }
+                .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
         }
+        .animation(.easeInOut(duration: 0.28), value: chromeVisible)
     }
 
     private var miniCapsule: some View {
         GameWindowCapsule(
-            onMenu: { capsuleMenu = true },
+            onMenu: {
+                revealGameChrome()
+                capsuleMenu = true
+            },
             onClose: { closeGame() }
         )
+    }
+
+    private func revealGameChrome() {
+        guard !chromeVisible else { return }
+        chromeHideTask?.cancel()
+        chromeHideTask = nil
+        withAnimation(.easeOut(duration: 0.20)) {
+            chromeVisible = true
+        }
+        scheduleGameChromeHide(after: 2.6)
+    }
+
+    private func scheduleGameChromeHide(after delay: TimeInterval) {
+        chromeHideTask?.cancel()
+        guard !loading, errorText.isEmpty, !capsuleMenu, !share, !about else {
+            return
+        }
+        chromeHideTask = Task { @MainActor in
+            try? await Task.sleep(
+                nanoseconds: UInt64(max(0.2, delay) * 1_000_000_000)
+            )
+            guard !Task.isCancelled,
+                  !loading,
+                  errorText.isEmpty,
+                  !capsuleMenu,
+                  !share,
+                  !about else {
+                return
+            }
+            withAnimation(.easeInOut(duration: 0.30)) {
+                chromeVisible = false
+            }
+        }
     }
 
     private func closeGame() {
@@ -1171,6 +1228,8 @@ struct GameWebView: UIViewRepresentable {
 
     var onMove: (([String: Any]) -> Void)? = nil
 
+    var onInteraction: (() -> Void)? = nil
+
     func makeCoordinator() -> RankBridge {
         let b = RankBridge()
         return b
@@ -1179,6 +1238,29 @@ struct GameWebView: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView {
         let cfg = GameRuntimeConfiguration.make()
         context.coordinator.userContentController = cfg.userContentController
+        context.coordinator.onInteraction = onInteraction
+        cfg.userContentController.add(
+            context.coordinator,
+            name: "chrisGameInteraction"
+        )
+        cfg.userContentController.addUserScript(
+            WKUserScript(
+                source: """
+                (() => {
+                  if (window.__chrisGameChromeBridgeV1) return;
+                  window.__chrisGameChromeBridgeV1 = true;
+                  document.addEventListener('pointerdown', () => {
+                    try {
+                      window.webkit.messageHandlers.chrisGameInteraction
+                        .postMessage({});
+                    } catch (_) {}
+                  }, { capture: true, passive: true });
+                })();
+                """,
+                injectionTime: .atDocumentStart,
+                forMainFrameOnly: false
+            )
+        )
         if !rankJs.isEmpty {
             cfg.userContentController.addUserScript(
                 WKUserScript(source: rankJs, injectionTime: .atDocumentStart, forMainFrameOnly: true))

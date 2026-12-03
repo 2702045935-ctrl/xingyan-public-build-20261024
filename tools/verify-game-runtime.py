@@ -39,6 +39,19 @@ require(
     "game pages must use the shared runtime and bounded asset loader",
 )
 require(
+    "@State private var chromeVisible = true" in GAMES
+    and "scheduleGameChromeHide(after:" in GAMES
+    and "Task.sleep(" in GAMES
+    and "if chromeVisible {\n                miniCapsule" in GAMES
+    and "if localIndex != nil && chromeVisible" in GAMES
+    and "chrisGameInteraction" in GAMES
+    and "onInteraction: revealGameChrome" in GAMES
+    and "onInteraction: (() -> Void)?" in (
+        ROOT / "Sources" / "FriendRank.swift"
+    ).read_text(encoding="utf-8"),
+    "game-center web games must fade native chrome and reveal it on page touch",
+)
+require(
     "isElementFullscreenEnabled = true" in RUNTIME
     and "WKContentRuleListStore" in RUNTIME
     and '"url-filter": "^http://"' in RUNTIME

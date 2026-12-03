@@ -36,6 +36,8 @@ final class RankBridge: NSObject, WKScriptMessageHandler,
 
     var onFinish: (() -> Void)?
 
+    var onInteraction: (() -> Void)?
+
     let room = RoomBridge()
     weak var web: WKWebView?
     weak var userContentController: WKUserContentController?
@@ -51,6 +53,7 @@ final class RankBridge: NSObject, WKScriptMessageHandler,
         onCloud = nil
         onFailure = nil
         onFinish = nil
+        onInteraction = nil
         room.onMove = nil
         userContentController?.removeAllScriptMessageHandlers()
         userContentController?.removeAllUserScripts()
@@ -59,6 +62,12 @@ final class RankBridge: NSObject, WKScriptMessageHandler,
     }
 
     func userContentController(_ uc: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.name == "chrisGameInteraction" {
+            DispatchQueue.main.async { [weak self] in
+                self?.onInteraction?()
+            }
+            return
+        }
         guard let body = message.body as? [String: Any] else { return }
         let action = (body["action"] as? String) ?? ""
         let game = gameID
