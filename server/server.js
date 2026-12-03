@@ -28897,7 +28897,16 @@ function handleWsUpgrade(req, socket) {
     socket.end('HTTP/1.1 429 Too Many Requests\r\n\r\n');
     return;
   }
-  socket.on('close', () => wsRelease(wsIp));
+  let wsSlotReleased = false;
+  const releaseWsSlot = () => {
+    if (wsSlotReleased) return;
+    wsSlotReleased = true;
+    wsRelease(wsIp);
+  };
+  socket.once('close', releaseWsSlot);
+  socket.once('end', releaseWsSlot);
+  socket.once('error', releaseWsSlot);
+  socket.setTimeout(15_000, () => socket.destroy());
   let user = currentUser(req);
   if (!user) {
     /* 打包进 App 的版本带不了 Cookie，WebSocket 允许用 ?token= 认证 */
@@ -28912,6 +28921,7 @@ function handleWsUpgrade(req, socket) {
     } catch (err) { /* 忽略 */ }
   }
   if (user && user.banned) {
+    releaseWsSlot();
     socket.end('HTTP/1.1 403 Forbidden\r\n\r\n');
     return;
   }
@@ -28919,9 +28929,11 @@ function handleWsUpgrade(req, socket) {
     /* 令牌过期时 App 会不停重连长连接：这种别记 strike（不然自己人把整个 IP 刷封），
        只有完全不带 token 参数的裸连接才算异常 */
     if (!/token=/.test(String(req.url || ''))) strikeIp(wsIp, '未授权连 WebSocket');
+    releaseWsSlot();
     socket.end('HTTP/1.1 401 Unauthorized\r\n\r\n');
     return;
   }
+  socket.setTimeout(90_000, () => socket.destroy());
   socket.write(
     'HTTP/1.1 101 Switching Protocols\r\n' +
     'Upgrade: websocket\r\n' +
