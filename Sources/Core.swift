@@ -1022,6 +1022,14 @@ final class ImageStore {
     private let memoryCap = 64 * 1024 * 1024
     private let lock = NSLock()
     private var memoryObserver: NSObjectProtocol?
+    private var prefetchInFlight = Set<String>()
+    private let prefetchQueue: OperationQueue = {
+        let queue = OperationQueue()
+        queue.name = "com.chris.chatnative.image-prefetch"
+        queue.qualityOfService = .utility
+        queue.maxConcurrentOperationCount = 2
+        return queue
+    }()
 
     private init() {
         let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
@@ -1179,13 +1187,25 @@ final class ImageStore {
         guard !stable.isEmpty else { return }
         let previewKey = stable + "#preview-720"
         if getBestAvailable(stable) != nil { return }
-        Task.detached(priority: .utility) { [stable, previewKey, maxSide] in
-            if ImageStore.shared.get(previewKey) != nil { return }
-            guard let data = ImageStore.shared.diskRead(stable)
+        lock.lock()
+        guard prefetchInFlight.insert(stable).inserted else {
+            lock.unlock()
+            return
+        }
+        lock.unlock()
+        prefetchQueue.addOperation { [weak self] in
+            guard let self else { return }
+            defer {
+                self.lock.lock()
+                self.prefetchInFlight.remove(stable)
+                self.lock.unlock()
+            }
+            if self.get(previewKey) != nil { return }
+            guard let data = self.diskRead(stable)
                     ?? LocalStore.read(stable),
                   let image = RemoteImage.downsampled(data, maxSide: maxSide)
             else { return }
-            ImageStore.shared.put(previewKey, image)
+            self.put(previewKey, image)
         }
     }
 

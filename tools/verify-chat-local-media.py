@@ -17,7 +17,7 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "ImageStore.shared.diskRead(stable)\n"
+    "self.diskRead(stable)\n"
     "                    ?? LocalStore.read(stable)" in CORE
     and "ImageStore.shared.diskRead(stableRequestedKey)\n"
     "                ?? LocalStore.read(stableRequestedKey)" in CORE,
@@ -27,10 +27,15 @@ require(
     "private func prefetchRecentChatMedia()" in CHAT
     and "prefetchRecentChatMedia()" in CHAT
     and "ImageStore.shared.prefetchImage(path, maxSide: 720)" in CHAT
+    and "private var prefetchInFlight = Set<String>()" in CORE
+    and "queue.maxConcurrentOperationCount = 2" in CORE
+    and "prefetchQueue.addOperation" in CORE
+    and "let recent = Array(messages.suffix(80))\n"
+        "        Task.detached(priority: .utility)" in CHAT
     and "maxSide: stickerLook ? 360 : 640" in CHAT
     and "RemoteImage(path: paths[0], maxSide: 700)" in CHAT
     and "RemoteImage(path: path, maxSide: 520)" in CHAT,
-    "recent chat thumbnails must be local-prewarmed and decoded at bubble size",
+    "recent chat thumbnails must be background-parsed and prefetched with bounded concurrency",
 )
 require(
     "if let local = LocalStore.localURL(path)" in MEDIA

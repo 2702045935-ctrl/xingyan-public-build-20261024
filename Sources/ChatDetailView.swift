@@ -7812,58 +7812,64 @@ struct ChatDetailView: View {
 
     private func prefetchRecentFiles() {
         prefetchRecentChatMedia()
-        var started = 0
-        for message in messages.suffix(80).reversed()
-        where message.kindName == "file" && started < 3 {
-            guard let data = message.body.data(using: .utf8),
-                  let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                  let path = object["url"] as? String, !path.isEmpty else { continue }
-            let name = (object["name"] as? String) ?? "文件"
-            let bytes = (object["bytes"] as? Int) ?? 0
-            guard bytes > 0, bytes <= 30 * 1024 * 1024 else { continue }
-            started += 1
-            Task {
-                await RemoteFileCache.shared.prefetch(path: path,
-                                                      preferredName: name,
-                                                      bytes: bytes)
+        let recent = Array(messages.suffix(80))
+        Task.detached(priority: .utility) {
+            var jobs: [(path: String, name: String, bytes: Int)] = []
+            for message in recent.reversed()
+            where message.kindName == "file" && jobs.count < 3 {
+                guard let data = message.body.data(using: .utf8),
+                      let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                      let path = object["url"] as? String, !path.isEmpty else { continue }
+                let name = (object["name"] as? String) ?? "文件"
+                let bytes = (object["bytes"] as? Int) ?? 0
+                guard bytes > 0, bytes <= 30 * 1024 * 1024 else { continue }
+                jobs.append((path, name, bytes))
+            }
+            for job in jobs {
+                await RemoteFileCache.shared.prefetch(path: job.path,
+                                                      preferredName: job.name,
+                                                      bytes: job.bytes)
             }
         }
     }
 
     private func prefetchRecentChatMedia() {
-        var paths: [String] = []
-        var seen = Set<String>()
+        let recent = Array(messages.suffix(80))
+        Task.detached(priority: .utility) {
+            var paths: [String] = []
+            var seen = Set<String>()
 
-        func add(_ raw: String) {
-            let path = ImageCacheKey.stablePath(raw)
-            guard !path.isEmpty, seen.insert(path).inserted else { return }
-            paths.append(path)
-        }
-
-        for message in messages.suffix(80).reversed() {
-            switch message.kindName {
-            case "image", "livephoto":
-                add(message.imagePath)
-            case "images":
-                if let data = message.body.data(using: .utf8),
-                   let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                   let list = object["paths"] as? [String] {
-                    for path in list.prefix(6) { add(path) }
-                }
-            case "video":
-                if let data = message.body.data(using: .utf8),
-                   let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                   let cover = object["cover"] as? String {
-                    add(cover)
-                }
-            default:
-                break
+            func add(_ raw: String) {
+                let path = ImageCacheKey.stablePath(raw)
+                guard !path.isEmpty, seen.insert(path).inserted else { return }
+                paths.append(path)
             }
-            if paths.count >= 24 { break }
-        }
 
-        for path in paths.prefix(24) {
-            ImageStore.shared.prefetchImage(path, maxSide: 720)
+            for message in recent.reversed() {
+                switch message.kindName {
+                case "image", "livephoto":
+                    add(message.imagePath)
+                case "images":
+                    if let data = message.body.data(using: .utf8),
+                       let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                       let list = object["paths"] as? [String] {
+                        for path in list.prefix(6) { add(path) }
+                    }
+                case "video":
+                    if let data = message.body.data(using: .utf8),
+                       let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                       let cover = object["cover"] as? String {
+                        add(cover)
+                    }
+                default:
+                    break
+                }
+                if paths.count >= 24 { break }
+            }
+
+            for path in paths.prefix(24) {
+                ImageStore.shared.prefetchImage(path, maxSide: 720)
+            }
         }
     }
 
