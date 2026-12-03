@@ -63,8 +63,8 @@
     },
     {
       "path": "Sources/WeChatMessageCards.swift",
-      "size": 3118,
-      "sha256": "298559a4352e06f9dfaf88bc801837d49140c39669d7a59c89e1828c8f6a7da5"
+      "size": 2667,
+      "sha256": "5f6f61e29d3c50381c9a5c56bd5d5349dc73ea3450fa58a3410d27ae4200f54a"
     },
     {
       "path": "Sources/DiscoverView.swift",
