@@ -161,7 +161,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable, Row: View>:
             collectionView: collection
         ) { collectionView, indexPath, id in
             if let item = context.coordinator.lookup[id],
-               let cell = context.coordinator.nativeCell?(
+               let cell = context.coordinator.parent.nativeCell?(
                    collectionView, indexPath, item
                ) {
                 return cell
