@@ -64,15 +64,13 @@ require(
     and "dark: scheme == .dark" in BROWSER,
     "browser chrome must use adaptive light/dark surfaces and floating glass",
 )
-BROWSER_FIELD = BROWSER[
-    BROWSER.index("private struct BrowserFloatingGlassField"):
-    BROWSER.index("struct ScannedWebBrowserView")
-]
 require(
-    BROWSER_FIELD.count("NativeMediaGlassSurface(") == 1
-    and ".fill(" not in BROWSER_FIELD
-    and "LinearGradient(" not in BROWSER_FIELD,
-    "the floating address field must keep exactly one native glass layer",
+    BROWSER.count('TextField(Tr("搜索或输入网站"), text: $address)') == 1
+    and "addressOverlay" not in BROWSER
+    and "showAddress" not in BROWSER
+    and "let onAddress" not in BROWSER
+    and 'Button(Tr("输入网址")) { editingAddress = true }' in BROWSER,
+    "the browser must expose exactly one persistent website input",
 )
 require(
     "config.allowsAirPlayForMediaPlayback = true" in BROWSER
