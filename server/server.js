@@ -3634,6 +3634,7 @@ function burnSweepAll() {
     }
     invalidateMentionIndex(chat.id);
     saveMessagesFile(chat.id, list);
+    if (messageReliability) messageReliability.deleteMessages(chat.id, gone);
     if (!list.some((m) => m && m.burn)) burnWatch.delete(chat.id);
     (chat.memberIds || []).forEach((id) => sendTo(id, { type: 'burn', chatId: chat.id, ids: gone }));
     try { callTrace('burn-timer ' + chat.id + ' 销毁=' + gone.length); } catch (e) { }
@@ -6377,6 +6378,13 @@ function saveMessagesFile(chatId, list) {
   }
   const body = list.map((m) => sealMessage(chatId, m)).join('\n');
   fs.writeFileSync(messagesFile(chatId), body ? body + '\n' : '', 'utf8');
+  if (messageReliability) {
+    try {
+      messageReliability.syncMessages(chatId, list);
+    } catch (error) {
+      console.log('[消息可靠性] 状态同步失败：' + String(error && error.message || error));
+    }
+  }
   captureShardSnapshots(['messageThreads'], {
     messages: { [chatId]: list }
   }, { replace: false });
@@ -8548,7 +8556,7 @@ function chatSummary(chat, forUserId, lastHint, summaryContext) {
      —— 这是压测里最热的一段（每发一条消息要读 2 次聊天文件）。 */
   let last = lastHint || null;
   let previewSrc = lastHint || null;
-  if (!lastHint) {
+  if (!lastHint && !(summaryContext && summaryContext.skipMessageLookup)) {
     const messages = loadMessages(chat.id);
     const clearedSeq = clearedSeqFor(forUserId, chat.id);
     const visible = clearedSeq
@@ -8681,7 +8689,9 @@ function chatSummary(chat, forUserId, lastHint, summaryContext) {
       /* 时间是最后一条消息的时间（不受转账预览被跳过的影响） */
       createdAt: last.createdAt
     } : null,
-    unread: unreadCount(forUserId, chat, summaryContext),
+    unread: summaryContext && Number.isFinite(summaryContext.unreadCountOverride)
+      ? Math.max(0, Number(summaryContext.unreadCountOverride))
+      : unreadCount(forUserId, chat, summaryContext),
     pinned: (chat.pinnedFor || []).includes(forUserId),
     /* 消息免打扰（群屏蔽）：列表里显示小铃铛划掉，红点不弹 */
     muted: (chat.mutedFor || []).includes(forUserId),
@@ -25115,6 +25125,11 @@ async function handleApi(req, res, pathname, query) {
     refreshChatAccessStateFromDisk(false);
     const chat = db.chats.find((c) => c.id === parts[1]);
     if (!chat || !chat.memberIds.includes(user.id)) return fail(res, 404, '会话不存在');
+    const pageTraceStart = process.hrtime.bigint();
+    const tracePageStep = process.env.MESSAGE_PAGE_TRACE === '1'
+      ? (label) => console.log('[消息分页] ' + label + ' '
+        + (Number(process.hrtime.bigint() - pageTraceStart) / 1e6).toFixed(2) + 'ms')
+      : null;
     const hasSince = query.has('since');
     const segmentMode = query.get('segment') === '1';
     const limit = Math.min(hasSince ? 500 : (segmentMode ? 1000 : 100),
@@ -25133,29 +25148,75 @@ async function handleApi(req, res, pathname, query) {
        ui.json 的 maxHistory 写 0 或不写 = 不截；写正数就是"一次最多给这么多条"。 */
     const uiCfgHist = readJson(path.join(DATA_DIR, 'ui.json'), {});
     const cap = Number(uiCfgHist.maxHistory) || 0;      // 0 = 不设上限
-    let allMsgs = loadMessages(chat.id);
-    const capFromSeq = (cap > 0 && allMsgs.length > cap) ? (allMsgs[allMsgs.length - cap].seq || 0) : 0;
     const since = Math.max(0, Number(query.get('since')) || 0);
-    if (messageReliability) {
-      const durable = hasSince
-        ? messageReliability.messagesAfter(chat.id, since, limit + 1)
+    const configuredMergeMax = Number(process.env.MESSAGE_HISTORY_FILE_MERGE_MAX_BYTES);
+    const fileMergeMax = Number.isFinite(configuredMergeMax) && configuredMergeMax >= 0
+      ? configuredMergeMax
+      : 64 * 1024 * 1024;
+    const forcePagedReliability = ['1', 'true', 'on'].includes(
+      String(process.env.MESSAGE_RELIABILITY_FORCE_PAGED_READ || '0').toLowerCase()
+    );
+    let messageFileBytes = 0;
+    try { messageFileBytes = fs.statSync(messagesFile(chat.id)).size; } catch (_) { }
+    const durableFirstSeq = messageReliability
+      ? messageReliability.firstSequence(chat.id)
+      : 0;
+    const durableLastSeq = messageReliability
+      ? messageReliability.lastSequence(chat.id)
+      : 0;
+    const durableComplete = !!messageReliability && (
+      !!messageReliability.metadata('legacy-backfill-v1')
+      || (durableFirstSeq === 1
+        && durableLastSeq >= Math.max(0, Number(chat.seq) || 0))
+    );
+    const pagedReliabilityRead = durableComplete
+      && cap <= 0
+      && (forcePagedReliability || messageFileBytes > fileMergeMax);
+    if (tracePageStep) tracePageStep('durable ' + JSON.stringify({
+      bytes: messageFileBytes,
+      bounds: { minSeq: durableFirstSeq, maxSeq: durableLastSeq },
+      paged: pagedReliabilityRead
+    }));
+    let eligible = [];
+    let pagedHasMore = false;
+    if (pagedReliabilityRead) {
+      eligible = hasSince
+        ? messageReliability.messagesAfter(chat.id, since, limit + 1, clearedSeq)
         : messageReliability.messagesBefore(
           chat.id,
           before === Number.MAX_SAFE_INTEGER ? 0 : before,
-          limit + 1
+          limit + 1,
+          clearedSeq
         );
-      if (durable.length) {
-        /* 兼容消息文件里可能有撤回、焚毁、名片补全等较新的状态，
-           可靠库负责补崩溃窗口内漏写的消息；同 id 时以文件状态为准。 */
-        const merged = new Map(durable.map((m) => [m.id, m]));
-        allMsgs.forEach((m) => merged.set(m.id, m));
-        allMsgs = Array.from(merged.values()).sort((a, b) =>
-          (Number(a.seq) || 0) - (Number(b.seq) || 0));
+      pagedHasMore = eligible.length > limit;
+    } else {
+      let allMsgs = loadMessages(chat.id);
+      const capFromSeq = (cap > 0 && allMsgs.length > cap)
+        ? (allMsgs[allMsgs.length - cap].seq || 0)
+        : 0;
+      if (messageReliability) {
+        const durable = hasSince
+          ? messageReliability.messagesAfter(chat.id, since, limit + 1, clearedSeq)
+          : messageReliability.messagesBefore(
+            chat.id,
+            before === Number.MAX_SAFE_INTEGER ? 0 : before,
+            limit + 1,
+            clearedSeq
+          );
+        if (durable.length) {
+          /* 兼容消息文件里可能有撤回、焚毁、名片补全等较新的状态，
+             可靠库负责补崩溃窗口内漏写的消息；同 id 时以文件状态为准。 */
+          const merged = new Map(durable.map((m) => [m.id, m]));
+          allMsgs.forEach((m) => merged.set(m.id, m));
+          allMsgs = Array.from(merged.values()).sort((a, b) =>
+            (Number(a.seq) || 0) - (Number(b.seq) || 0));
+        }
       }
+      eligible = allMsgs.filter((m) =>
+        m.seq > clearedSeq && m.seq >= capFromSeq
+        && (hasSince ? m.seq > since : m.seq < before));
     }
-    const eligible = allMsgs.filter((m) =>
-      m.seq > clearedSeq && m.seq >= capFromSeq
-      && (hasSince ? m.seq > since : m.seq < before));
+    if (tracePageStep) tracePageStep('eligible=' + eligible.length);
     const slice = hasSince ? eligible.slice(0, limit) : eligible.slice(-limit);
     /* 拉历史消息的人可能是老版本：名片这类卡片消息要降级成纯文本，否则他那边是乱码 */
     const reqBuild = Number((String(req.headers['x-app-build'] || '').match(/B(\d+)/) || [])[1] || 0);
@@ -25198,10 +25259,43 @@ async function handleApi(req, res, pathname, query) {
       }
       return one;
     });
+    if (tracePageStep) tracePageStep('mapped=' + messages.length);
+    const summaryRows = pagedReliabilityRead
+      ? messageReliability.messagesBefore(chat.id, 0, 500, clearedSeq)
+      : null;
+    if (tracePageStep) tracePageStep('summaryRows=' + (summaryRows ? summaryRows.length : 0));
+    const summaryHint = summaryRows && summaryRows.length
+      ? summaryRows[summaryRows.length - 1]
+      : null;
+    let summaryUnread = 0;
+    if (summaryRows) {
+      const readAt = Math.max(
+        lastReadSeq(user.id, chat.id),
+        clearedSeqFor(user.id, chat.id)
+      );
+      for (let index = summaryRows.length - 1; index >= 0; index -= 1) {
+        const message = summaryRows[index];
+        if (Number(message.seq || 0) <= readAt) break;
+        if (message.senderId !== user.id && !message.recalled) summaryUnread += 1;
+        if (summaryUnread >= 99) break;
+      }
+    }
+    if (tracePageStep) tracePageStep('summary');
     ok(res, {
-      chat: chatSummary(chat, user.id),
+      chat: chatSummary(
+        chat,
+        user.id,
+        summaryHint,
+        pagedReliabilityRead ? {
+          skipMessageLookup: true,
+          messageRows: summaryRows || [],
+          unreadCountOverride: summaryUnread
+        } : undefined
+      ),
       messages,
-      hasMore: hasSince ? eligible.length > slice.length : slice.length === limit,
+      hasMore: pagedReliabilityRead
+        ? pagedHasMore
+        : (hasSince ? eligible.length > slice.length : slice.length === limit),
       segment: segmentMode ? {
         id: [
           chat.id,
@@ -25661,6 +25755,7 @@ async function handleApi(req, res, pathname, query) {
       }
       invalidateMentionIndex(chat.id);
       saveMessagesFile(chat.id, list);
+      if (messageReliability) messageReliability.deleteMessages(chat.id, gone);
       chat.memberIds.forEach((id) => sendTo(id, { type: 'burn', chatId: chat.id, ids: gone }));
     } else if (changed) {
       saveMessagesFile(chat.id, list);      // CHRIS_BURN_V1
@@ -27541,6 +27636,15 @@ if (!shardAuthorityRuntime
       databaseFile: path.join(DATA_DIR, 'message-reliability.sqlite3'),
       now
     });
+    try {
+      const warmChat = (db.chats || []).slice().sort((left, right) =>
+        (Number(right.seq) || 0) - (Number(left.seq) || 0))[0];
+      if (warmChat && messageReliability.lastSequence(warmChat.id) > 0) {
+        messageReliability.messagesBefore(warmChat.id, 0, 500, 0);
+      }
+    } catch (error) {
+      console.log('[消息可靠性] 分页预热失败：' + String(error && error.message || error));
+    }
     console.log('[消息可靠性] 已启用原子序号、幂等消息和设备级游标');
     const backfillFlag = String(process.env.MESSAGE_RELIABILITY_BACKFILL || '0').toLowerCase();
     if (backfillFlag === '1' || backfillFlag === 'true' || backfillFlag === 'on') {
@@ -27557,15 +27661,18 @@ try {
   const shadowTopology = process.env.SHARD_TOPOLOGY_ID
     ? resolveTopology(path.join(ROOT, 'shard-topologies.json'), process.env.SHARD_TOPOLOGY_ID)
     : null;
+  const shadowEnabled = ['1', 'true', 'on'].includes(
+    String(process.env.SHARD_SHADOW_ENABLED || '0').toLowerCase()
+  );
   shardShadow = createShardShadowService({
-    enabled: process.env.SHARD_SHADOW_ENABLED || '0',
+    enabled: shadowEnabled,
     dataDir: DATA_DIR,
     shardCount: Number(process.env.SHARD_COUNT) || (shadowTopology && shadowTopology.shardCount) || 0,
     topologyId: process.env.SHARD_TOPOLOGY_ID || '',
     uid,
     now,
     snapshotStores: true,
-    legacy: shardShadowLegacySnapshot()
+    legacy: shadowEnabled ? shardShadowLegacySnapshot() : {}
   });
   if (shardShadow.enabled) {
     console.log('[分片影子] 已启用，仅记录和比对，不参与线上返回');

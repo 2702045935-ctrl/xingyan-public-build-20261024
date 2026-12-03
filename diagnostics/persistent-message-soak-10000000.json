@@ -1,0 +1,1960 @@
+{
+  "version": 1,
+  "mode": "real-persistent-records-and-http-pages",
+  "startedAt": "2026-12-03T12:36:53.098Z",
+  "requestedMessages": 10000000,
+  "dataDir": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\xingyan-persistent-message-soak-phBmiM",
+  "serverPid": 51340,
+  "seed": {
+    "count": 10000000,
+    "minSeq": 1,
+    "maxSeq": 10000000,
+    "databaseBytes": 6132203520,
+    "jsonlBytes": 2586666691,
+    "seededEarlier": true
+  },
+  "baselineRssMb": 62,
+  "peakRssMb": 163,
+  "scan": {
+    "pages": 20000,
+    "messagesRead": 10000000,
+    "retryCount": 20,
+    "restartCount": 1,
+    "coldStartRssMb": 64,
+    "steadyBaselineRssMb": 69,
+    "steadyPeakRssMb": 163,
+    "allTimePeakRssMb": 163,
+    "remainingBefore": 0,
+    "fullHistoryConsumed": true,
+    "latencyMs": {
+      "p50": 46.1079,
+      "p95": 56.7727,
+      "p99": 67.4042,
+      "max": 152.1813
+    },
+    "samples": [
+      {
+        "page": 1,
+        "firstSeq": 9999501,
+        "lastSeq": 10000000,
+        "count": 500,
+        "latencyMs": 51.56,
+        "retries": 0,
+        "serverRssMb": 64
+      },
+      {
+        "page": 2,
+        "firstSeq": 9999001,
+        "lastSeq": 9999500,
+        "count": 500,
+        "latencyMs": 44.36,
+        "retries": 0,
+        "serverRssMb": 67
+      },
+      {
+        "page": 3,
+        "firstSeq": 9998501,
+        "lastSeq": 9999000,
+        "count": 500,
+        "latencyMs": 45.76,
+        "retries": 0,
+        "serverRssMb": 68
+      },
+      {
+        "page": 4,
+        "firstSeq": 9998001,
+        "lastSeq": 9998500,
+        "count": 500,
+        "latencyMs": 32.71,
+        "retries": 0,
+        "serverRssMb": 70
+      },
+      {
+        "page": 5,
+        "firstSeq": 9997501,
+        "lastSeq": 9998000,
+        "count": 500,
+        "latencyMs": 32.43,
+        "retries": 0,
+        "serverRssMb": 71
+      },
+      {
+        "page": 6,
+        "firstSeq": 9997001,
+        "lastSeq": 9997500,
+        "count": 500,
+        "latencyMs": 40.87,
+        "retries": 0,
+        "serverRssMb": 62
+      },
+      {
+        "page": 7,
+        "firstSeq": 9996501,
+        "lastSeq": 9997000,
+        "count": 500,
+        "latencyMs": 38.61,
+        "retries": 0,
+        "serverRssMb": 63
+      },
+      {
+        "page": 8,
+        "firstSeq": 9996001,
+        "lastSeq": 9996500,
+        "count": 500,
+        "latencyMs": 36.61,
+        "retries": 0,
+        "serverRssMb": 67
+      },
+      {
+        "page": 9,
+        "firstSeq": 9995501,
+        "lastSeq": 9996000,
+        "count": 500,
+        "latencyMs": 42.68,
+        "retries": 0,
+        "serverRssMb": 68
+      },
+      {
+        "page": 10,
+        "firstSeq": 9995001,
+        "lastSeq": 9995500,
+        "count": 500,
+        "latencyMs": 52.55,
+        "retries": 0,
+        "serverRssMb": 69
+      },
+      {
+        "page": 100,
+        "firstSeq": 9950001,
+        "lastSeq": 9950500,
+        "count": 500,
+        "latencyMs": 41.97,
+        "retries": 0,
+        "serverRssMb": 98
+      },
+      {
+        "page": 200,
+        "firstSeq": 9900001,
+        "lastSeq": 9900500,
+        "count": 500,
+        "latencyMs": 46.43,
+        "retries": 0,
+        "serverRssMb": 130
+      },
+      {
+        "page": 300,
+        "firstSeq": 9850001,
+        "lastSeq": 9850500,
+        "count": 500,
+        "latencyMs": 58.91,
+        "retries": 0,
+        "serverRssMb": 151
+      },
+      {
+        "page": 400,
+        "firstSeq": 9800001,
+        "lastSeq": 9800500,
+        "count": 500,
+        "latencyMs": 31.01,
+        "retries": 0,
+        "serverRssMb": 159
+      },
+      {
+        "page": 500,
+        "firstSeq": 9750001,
+        "lastSeq": 9750500,
+        "count": 500,
+        "latencyMs": 33.27,
+        "retries": 0,
+        "serverRssMb": 156
+      },
+      {
+        "page": 600,
+        "firstSeq": 9700001,
+        "lastSeq": 9700500,
+        "count": 500,
+        "latencyMs": 47.56,
+        "retries": 0,
+        "serverRssMb": 155
+      },
+      {
+        "page": 700,
+        "firstSeq": 9650001,
+        "lastSeq": 9650500,
+        "count": 500,
+        "latencyMs": 49.46,
+        "retries": 0,
+        "serverRssMb": 153
+      },
+      {
+        "page": 800,
+        "firstSeq": 9600001,
+        "lastSeq": 9600500,
+        "count": 500,
+        "latencyMs": 46.13,
+        "retries": 0,
+        "serverRssMb": 159
+      },
+      {
+        "page": 900,
+        "firstSeq": 9550001,
+        "lastSeq": 9550500,
+        "count": 500,
+        "latencyMs": 41.96,
+        "retries": 0,
+        "serverRssMb": 158
+      },
+      {
+        "page": 1000,
+        "firstSeq": 9500001,
+        "lastSeq": 9500500,
+        "count": 500,
+        "latencyMs": 32.91,
+        "retries": 0,
+        "serverRssMb": 156
+      },
+      {
+        "page": 1100,
+        "firstSeq": 9450001,
+        "lastSeq": 9450500,
+        "count": 500,
+        "latencyMs": 46.99,
+        "retries": 0,
+        "serverRssMb": 154
+      },
+      {
+        "page": 1200,
+        "firstSeq": 9400001,
+        "lastSeq": 9400500,
+        "count": 500,
+        "latencyMs": 38.56,
+        "retries": 0,
+        "serverRssMb": 161
+      },
+      {
+        "page": 1300,
+        "firstSeq": 9350001,
+        "lastSeq": 9350500,
+        "count": 500,
+        "latencyMs": 31.52,
+        "retries": 0,
+        "serverRssMb": 159
+      },
+      {
+        "page": 1400,
+        "firstSeq": 9300001,
+        "lastSeq": 9300500,
+        "count": 500,
+        "latencyMs": 32.91,
+        "retries": 0,
+        "serverRssMb": 157
+      },
+      {
+        "page": 1500,
+        "firstSeq": 9250001,
+        "lastSeq": 9250500,
+        "count": 500,
+        "latencyMs": 31.95,
+        "retries": 0,
+        "serverRssMb": 155
+      },
+      {
+        "page": 1600,
+        "firstSeq": 9200001,
+        "lastSeq": 9200500,
+        "count": 500,
+        "latencyMs": 31.23,
+        "retries": 0,
+        "serverRssMb": 152
+      },
+      {
+        "page": 1700,
+        "firstSeq": 9150001,
+        "lastSeq": 9150500,
+        "count": 500,
+        "latencyMs": 37.06,
+        "retries": 0,
+        "serverRssMb": 160
+      },
+      {
+        "page": 1800,
+        "firstSeq": 9100001,
+        "lastSeq": 9100500,
+        "count": 500,
+        "latencyMs": 44.68,
+        "retries": 0,
+        "serverRssMb": 158
+      },
+      {
+        "page": 1900,
+        "firstSeq": 9050001,
+        "lastSeq": 9050500,
+        "count": 500,
+        "latencyMs": 42.87,
+        "retries": 0,
+        "serverRssMb": 159
+      },
+      {
+        "page": 2000,
+        "firstSeq": 9000001,
+        "lastSeq": 9000500,
+        "count": 500,
+        "latencyMs": 38.36,
+        "retries": 0,
+        "serverRssMb": 154
+      },
+      {
+        "page": 2100,
+        "firstSeq": 8950001,
+        "lastSeq": 8950500,
+        "count": 500,
+        "latencyMs": 45.81,
+        "retries": 0,
+        "serverRssMb": 161
+      },
+      {
+        "page": 2200,
+        "firstSeq": 8900001,
+        "lastSeq": 8900500,
+        "count": 500,
+        "latencyMs": 30.9,
+        "retries": 0,
+        "serverRssMb": 159
+      },
+      {
+        "page": 2300,
+        "firstSeq": 8850001,
+        "lastSeq": 8850500,
+        "count": 500,
+        "latencyMs": 31.25,
+        "retries": 0,
+        "serverRssMb": 157
+      },
+      {
+        "page": 2400,
+        "firstSeq": 8800001,
+        "lastSeq": 8800500,
+        "count": 500,
+        "latencyMs": 37.59,
+        "retries": 0,
+        "serverRssMb": 158
+      },
+      {
+        "page": 2500,
+        "firstSeq": 8750001,
+        "lastSeq": 8750500,
+        "count": 500,
+        "latencyMs": 30.08,
+        "retries": 0,
+        "serverRssMb": 162
+      },
+      {
+        "page": 2600,
+        "firstSeq": 8700001,
+        "lastSeq": 8700500,
+        "count": 500,
+        "latencyMs": 32.85,
+        "retries": 0,
+        "serverRssMb": 159
+      },
+      {
+        "page": 2700,
+        "firstSeq": 8650001,
+        "lastSeq": 8650500,
+        "count": 500,
+        "latencyMs": 31.45,
+        "retries": 0,
+        "serverRssMb": 160
+      },
+      {
+        "page": 2800,
+        "firstSeq": 8600001,
+        "lastSeq": 8600500,
+        "count": 500,
+        "latencyMs": 31.48,
+        "retries": 0,
+        "serverRssMb": 158
+      },
+      {
+        "page": 2900,
+        "firstSeq": 8550001,
+        "lastSeq": 8550500,
+        "count": 500,
+        "latencyMs": 45.07,
+        "retries": 0,
+        "serverRssMb": 163
+      },
+      {
+        "page": 3000,
+        "firstSeq": 8500001,
+        "lastSeq": 8500500,
+        "count": 500,
+        "latencyMs": 32.15,
+        "retries": 0,
+        "serverRssMb": 162
+      },
+      {
+        "page": 3100,
+        "firstSeq": 8450001,
+        "lastSeq": 8450500,
+        "count": 500,
+        "latencyMs": 31.07,
+        "retries": 0,
+        "serverRssMb": 160
+      },
+      {
+        "page": 3200,
+        "firstSeq": 8400001,
+        "lastSeq": 8400500,
+        "count": 500,
+        "latencyMs": 34.11,
+        "retries": 0,
+        "serverRssMb": 156
+      },
+      {
+        "page": 3300,
+        "firstSeq": 8350001,
+        "lastSeq": 8350500,
+        "count": 500,
+        "latencyMs": 32.63,
+        "retries": 0,
+        "serverRssMb": 154
+      },
+      {
+        "page": 3400,
+        "firstSeq": 8300001,
+        "lastSeq": 8300500,
+        "count": 500,
+        "latencyMs": 33.97,
+        "retries": 0,
+        "serverRssMb": 161
+      },
+      {
+        "page": 3500,
+        "firstSeq": 8250001,
+        "lastSeq": 8250500,
+        "count": 500,
+        "latencyMs": 39.35,
+        "retries": 0,
+        "serverRssMb": 159
+      },
+      {
+        "page": 3600,
+        "firstSeq": 8200001,
+        "lastSeq": 8200500,
+        "count": 500,
+        "latencyMs": 46.16,
+        "retries": 0,
+        "serverRssMb": 157
+      },
+      {
+        "page": 3700,
+        "firstSeq": 8150001,
+        "lastSeq": 8150500,
+        "count": 500,
+        "latencyMs": 47.74,
+        "retries": 0,
+        "serverRssMb": 158
+      },
+      {
+        "page": 3800,
+        "firstSeq": 8100001,
+        "lastSeq": 8100500,
+        "count": 500,
+        "latencyMs": 45.72,
+        "retries": 0,
+        "serverRssMb": 161
+      },
+      {
+        "page": 3900,
+        "firstSeq": 8050001,
+        "lastSeq": 8050500,
+        "count": 500,
+        "latencyMs": 48.24,
+        "retries": 0,
+        "serverRssMb": 160
+      },
+      {
+        "page": 4000,
+        "firstSeq": 8000001,
+        "lastSeq": 8000500,
+        "count": 500,
+        "latencyMs": 46.11,
+        "retries": 0,
+        "serverRssMb": 160
+      },
+      {
+        "page": 4100,
+        "firstSeq": 7950001,
+        "lastSeq": 7950500,
+        "count": 500,
+        "latencyMs": 46.17,
+        "retries": 0,
+        "serverRssMb": 155
+      },
+      {
+        "page": 4200,
+        "firstSeq": 7900001,
+        "lastSeq": 7900500,
+        "count": 500,
+        "latencyMs": 31.1,
+        "retries": 0,
+        "serverRssMb": 162
+      },
+      {
+        "page": 4300,
+        "firstSeq": 7850001,
+        "lastSeq": 7850500,
+        "count": 500,
+        "latencyMs": 42.35,
+        "retries": 0,
+        "serverRssMb": 161
+      },
+      {
+        "page": 4400,
+        "firstSeq": 7800001,
+        "lastSeq": 7800500,
+        "count": 500,
+        "latencyMs": 31.97,
+        "retries": 0,
+        "serverRssMb": 159
+      },
+      {
+        "page": 4500,
+        "firstSeq": 7750001,
+        "lastSeq": 7750500,
+        "count": 500,
+        "latencyMs": 48.06,
+        "retries": 0,
+        "serverRssMb": 159
+      },
+      {
+        "page": 4600,
+        "firstSeq": 7700001,
+        "lastSeq": 7700500,
+        "count": 500,
+        "latencyMs": 50.73,
+        "retries": 0,
+        "serverRssMb": 162
+      },
+      {
+        "page": 4700,
+        "firstSeq": 7650001,
+        "lastSeq": 7650500,
+        "count": 500,
+        "latencyMs": 38.88,
+        "retries": 0,
+        "serverRssMb": 161
+      },
+      {
+        "page": 4800,
+        "firstSeq": 7600001,
+        "lastSeq": 7600500,
+        "count": 500,
+        "latencyMs": 60.7,
+        "retries": 0,
+        "serverRssMb": 160
+      },
+      {
+        "page": 4900,
+        "firstSeq": 7550001,
+        "lastSeq": 7550500,
+        "count": 500,
+        "latencyMs": 42.31,
+        "retries": 0,
+        "serverRssMb": 156
+      },
+      {
+        "page": 5000,
+        "firstSeq": 7500001,
+        "lastSeq": 7500500,
+        "count": 500,
+        "latencyMs": 41.26,
+        "retries": 0,
+        "serverRssMb": 154
+      },
+      {
+        "page": 5100,
+        "firstSeq": 7450001,
+        "lastSeq": 7450500,
+        "count": 500,
+        "latencyMs": 49.22,
+        "retries": 0,
+        "serverRssMb": 161
+      },
+      {
+        "page": 5200,
+        "firstSeq": 7400001,
+        "lastSeq": 7400500,
+        "count": 500,
+        "latencyMs": 47.34,
+        "retries": 0,
+        "serverRssMb": 159
+      },
+      {
+        "page": 5300,
+        "firstSeq": 7350001,
+        "lastSeq": 7350500,
+        "count": 500,
+        "latencyMs": 46.84,
+        "retries": 0,
+        "serverRssMb": 160
+      },
+      {
+        "page": 5400,
+        "firstSeq": 7300001,
+        "lastSeq": 7300500,
+        "count": 500,
+        "latencyMs": 45.89,
+        "retries": 0,
+        "serverRssMb": 158
+      },
+      {
+        "page": 5500,
+        "firstSeq": 7250001,
+        "lastSeq": 7250500,
+        "count": 500,
+        "latencyMs": 47.37,
+        "retries": 0,
+        "serverRssMb": 162
+      },
+      {
+        "page": 5600,
+        "firstSeq": 7200001,
+        "lastSeq": 7200500,
+        "count": 500,
+        "latencyMs": 45.32,
+        "retries": 0,
+        "serverRssMb": 159
+      },
+      {
+        "page": 5700,
+        "firstSeq": 7150001,
+        "lastSeq": 7150500,
+        "count": 500,
+        "latencyMs": 43.69,
+        "retries": 0,
+        "serverRssMb": 159
+      },
+      {
+        "page": 5800,
+        "firstSeq": 7100001,
+        "lastSeq": 7100500,
+        "count": 500,
+        "latencyMs": 42.26,
+        "retries": 0,
+        "serverRssMb": 155
+      },
+      {
+        "page": 5900,
+        "firstSeq": 7050001,
+        "lastSeq": 7050500,
+        "count": 500,
+        "latencyMs": 49.83,
+        "retries": 0,
+        "serverRssMb": 162
+      },
+      {
+        "page": 6000,
+        "firstSeq": 7000001,
+        "lastSeq": 7000500,
+        "count": 500,
+        "latencyMs": 45.93,
+        "retries": 0,
+        "serverRssMb": 161
+      },
+      {
+        "page": 6100,
+        "firstSeq": 6950001,
+        "lastSeq": 6950500,
+        "count": 500,
+        "latencyMs": 45.36,
+        "retries": 0,
+        "serverRssMb": 161
+      },
+      {
+        "page": 6200,
+        "firstSeq": 6900001,
+        "lastSeq": 6900500,
+        "count": 500,
+        "latencyMs": 46.59,
+        "retries": 0,
+        "serverRssMb": 159
+      },
+      {
+        "page": 6300,
+        "firstSeq": 6850001,
+        "lastSeq": 6850500,
+        "count": 500,
+        "latencyMs": 41.36,
+        "retries": 0,
+        "serverRssMb": 153
+      },
+      {
+        "page": 6400,
+        "firstSeq": 6800001,
+        "lastSeq": 6800500,
+        "count": 500,
+        "latencyMs": 46.93,
+        "retries": 0,
+        "serverRssMb": 162
+      },
+      {
+        "page": 6500,
+        "firstSeq": 6750001,
+        "lastSeq": 6750500,
+        "count": 500,
+        "latencyMs": 51.69,
+        "retries": 0,
+        "serverRssMb": 160
+      },
+      {
+        "page": 6600,
+        "firstSeq": 6700001,
+        "lastSeq": 6700500,
+        "count": 500,
+        "latencyMs": 43.82,
+        "retries": 0,
+        "serverRssMb": 156
+      },
+      {
+        "page": 6700,
+        "firstSeq": 6650001,
+        "lastSeq": 6650500,
+        "count": 500,
+        "latencyMs": 40.59,
+        "retries": 0,
+        "serverRssMb": 154
+      },
+      {
+        "page": 6800,
+        "firstSeq": 6600001,
+        "lastSeq": 6600500,
+        "count": 500,
+        "latencyMs": 45.1,
+        "retries": 0,
+        "serverRssMb": 162
+      },
+      {
+        "page": 6900,
+        "firstSeq": 6550001,
+        "lastSeq": 6550500,
+        "count": 500,
+        "latencyMs": 47.95,
+        "retries": 0,
+        "serverRssMb": 161
+      },
+      {
+        "page": 7000,
+        "firstSeq": 6500001,
+        "lastSeq": 6500500,
+        "count": 500,
+        "latencyMs": 47.05,
+        "retries": 0,
+        "serverRssMb": 159
+      },
+      {
+        "page": 7100,
+        "firstSeq": 6450001,
+        "lastSeq": 6450500,
+        "count": 500,
+        "latencyMs": 44.04,
+        "retries": 0,
+        "serverRssMb": 159
+      },
+      {
+        "page": 7200,
+        "firstSeq": 6400001,
+        "lastSeq": 6400500,
+        "count": 500,
+        "latencyMs": 46.17,
+        "retries": 0,
+        "serverRssMb": 162
+      },
+      {
+        "page": 7300,
+        "firstSeq": 6350001,
+        "lastSeq": 6350500,
+        "count": 500,
+        "latencyMs": 47.89,
+        "retries": 0,
+        "serverRssMb": 161
+      },
+      {
+        "page": 7400,
+        "firstSeq": 6300001,
+        "lastSeq": 6300500,
+        "count": 500,
+        "latencyMs": 47.83,
+        "retries": 0,
+        "serverRssMb": 160
+      },
+      {
+        "page": 7500,
+        "firstSeq": 6250001,
+        "lastSeq": 6250500,
+        "count": 500,
+        "latencyMs": 50.57,
+        "retries": 0,
+        "serverRssMb": 158
+      },
+      {
+        "page": 7600,
+        "firstSeq": 6200001,
+        "lastSeq": 6200500,
+        "count": 500,
+        "latencyMs": 45.53,
+        "retries": 0,
+        "serverRssMb": 162
+      },
+      {
+        "page": 7700,
+        "firstSeq": 6150001,
+        "lastSeq": 6150500,
+        "count": 500,
+        "latencyMs": 41.36,
+        "retries": 0,
+        "serverRssMb": 161
+      },
+      {
+        "page": 7800,
+        "firstSeq": 6100001,
+        "lastSeq": 6100500,
+        "count": 500,
+        "latencyMs": 47.15,
+        "retries": 0,
+        "serverRssMb": 158
+      },
+      {
+        "page": 7900,
+        "firstSeq": 6050001,
+        "lastSeq": 6050500,
+        "count": 500,
+        "latencyMs": 46.52,
+        "retries": 0,
+        "serverRssMb": 156
+      },
+      {
+        "page": 8000,
+        "firstSeq": 6000001,
+        "lastSeq": 6000500,
+        "count": 500,
+        "latencyMs": 47.38,
+        "retries": 0,
+        "serverRssMb": 157
+      },
+      {
+        "page": 8100,
+        "firstSeq": 5950001,
+        "lastSeq": 5950500,
+        "count": 500,
+        "latencyMs": 46.83,
+        "retries": 0,
+        "serverRssMb": 162
+      },
+      {
+        "page": 8200,
+        "firstSeq": 5900001,
+        "lastSeq": 5900500,
+        "count": 500,
+        "latencyMs": 47.77,
+        "retries": 0,
+        "serverRssMb": 161
+      },
+      {
+        "page": 8300,
+        "firstSeq": 5850001,
+        "lastSeq": 5850500,
+        "count": 500,
+        "latencyMs": 52.99,
+        "retries": 0,
+        "serverRssMb": 157
+      },
+      {
+        "page": 8400,
+        "firstSeq": 5800001,
+        "lastSeq": 5800500,
+        "count": 500,
+        "latencyMs": 38.15,
+        "retries": 0,
+        "serverRssMb": 155
+      },
+      {
+        "page": 8500,
+        "firstSeq": 5750001,
+        "lastSeq": 5750500,
+        "count": 500,
+        "latencyMs": 37.28,
+        "retries": 0,
+        "serverRssMb": 162
+      },
+      {
+        "page": 8600,
+        "firstSeq": 5700001,
+        "lastSeq": 5700500,
+        "count": 500,
+        "latencyMs": 43.32,
+        "retries": 0,
+        "serverRssMb": 161
+      },
+      {
+        "page": 8700,
+        "firstSeq": 5650001,
+        "lastSeq": 5650500,
+        "count": 500,
+        "latencyMs": 52.34,
+        "retries": 0,
+        "serverRssMb": 157
+      },
+      {
+        "page": 8800,
+        "firstSeq": 5600001,
+        "lastSeq": 5600500,
+        "count": 500,
+        "latencyMs": 49.23,
+        "retries": 0,
+        "serverRssMb": 158
+      },
+      {
+        "page": 8900,
+        "firstSeq": 5550001,
+        "lastSeq": 5550500,
+        "count": 500,
+        "latencyMs": 47.27,
+        "retries": 0,
+        "serverRssMb": 163
+      },
+      {
+        "page": 9000,
+        "firstSeq": 5500001,
+        "lastSeq": 5500500,
+        "count": 500,
+        "latencyMs": 51.15,
+        "retries": 0,
+        "serverRssMb": 161
+      },
+      {
+        "page": 9100,
+        "firstSeq": 5450001,
+        "lastSeq": 5450500,
+        "count": 500,
+        "latencyMs": 63.85,
+        "retries": 0,
+        "serverRssMb": 158
+      },
+      {
+        "page": 9200,
+        "firstSeq": 5400001,
+        "lastSeq": 5400500,
+        "count": 500,
+        "latencyMs": 46.82,
+        "retries": 0,
+        "serverRssMb": 156
+      },
+      {
+        "page": 9300,
+        "firstSeq": 5350001,
+        "lastSeq": 5350500,
+        "count": 500,
+        "latencyMs": 46.16,
+        "retries": 0,
+        "serverRssMb": 153
+      },
+      {
+        "page": 9400,
+        "firstSeq": 5300001,
+        "lastSeq": 5300500,
+        "count": 500,
+        "latencyMs": 46.55,
+        "retries": 0,
+        "serverRssMb": 162
+      },
+      {
+        "page": 9500,
+        "firstSeq": 5250001,
+        "lastSeq": 5250500,
+        "count": 500,
+        "latencyMs": 52.17,
+        "retries": 0,
+        "serverRssMb": 161
+      },
+      {
+        "page": 9600,
+        "firstSeq": 5200001,
+        "lastSeq": 5200500,
+        "count": 500,
+        "latencyMs": 41.98,
+        "retries": 0,
+        "serverRssMb": 159
+      },
+      {
+        "page": 9700,
+        "firstSeq": 5150001,
+        "lastSeq": 5150500,
+        "count": 500,
+        "latencyMs": 49.07,
+        "retries": 0,
+        "serverRssMb": 158
+      },
+      {
+        "page": 9800,
+        "firstSeq": 5100001,
+        "lastSeq": 5100500,
+        "count": 500,
+        "latencyMs": 61.93,
+        "retries": 0,
+        "serverRssMb": 161
+      },
+      {
+        "page": 9900,
+        "firstSeq": 5050001,
+        "lastSeq": 5050500,
+        "count": 500,
+        "latencyMs": 34.64,
+        "retries": 0,
+        "serverRssMb": 159
+      },
+      {
+        "page": 10000,
+        "firstSeq": 5000001,
+        "lastSeq": 5000500,
+        "count": 500,
+        "latencyMs": 47.06,
+        "retries": 0,
+        "serverRssMb": 157
+      },
+      {
+        "page": 10100,
+        "firstSeq": 4950001,
+        "lastSeq": 4950500,
+        "count": 500,
+        "latencyMs": 38.43,
+        "retries": 0,
+        "serverRssMb": 105
+      },
+      {
+        "page": 10200,
+        "firstSeq": 4900001,
+        "lastSeq": 4900500,
+        "count": 500,
+        "latencyMs": 46.66,
+        "retries": 0,
+        "serverRssMb": 133
+      },
+      {
+        "page": 10300,
+        "firstSeq": 4850001,
+        "lastSeq": 4850500,
+        "count": 500,
+        "latencyMs": 42.91,
+        "retries": 0,
+        "serverRssMb": 154
+      },
+      {
+        "page": 10400,
+        "firstSeq": 4800001,
+        "lastSeq": 4800500,
+        "count": 500,
+        "latencyMs": 50.53,
+        "retries": 0,
+        "serverRssMb": 161
+      },
+      {
+        "page": 10500,
+        "firstSeq": 4750001,
+        "lastSeq": 4750500,
+        "count": 500,
+        "latencyMs": 35.27,
+        "retries": 0,
+        "serverRssMb": 159
+      },
+      {
+        "page": 10600,
+        "firstSeq": 4700001,
+        "lastSeq": 4700500,
+        "count": 500,
+        "latencyMs": 41.2,
+        "retries": 0,
+        "serverRssMb": 158
+      },
+      {
+        "page": 10700,
+        "firstSeq": 4650001,
+        "lastSeq": 4650500,
+        "count": 500,
+        "latencyMs": 41.89,
+        "retries": 0,
+        "serverRssMb": 150
+      },
+      {
+        "page": 10800,
+        "firstSeq": 4600001,
+        "lastSeq": 4600500,
+        "count": 500,
+        "latencyMs": 46.65,
+        "retries": 0,
+        "serverRssMb": 157
+      },
+      {
+        "page": 10900,
+        "firstSeq": 4550001,
+        "lastSeq": 4550500,
+        "count": 500,
+        "latencyMs": 45.74,
+        "retries": 0,
+        "serverRssMb": 155
+      },
+      {
+        "page": 11000,
+        "firstSeq": 4500001,
+        "lastSeq": 4500500,
+        "count": 500,
+        "latencyMs": 46.65,
+        "retries": 0,
+        "serverRssMb": 153
+      },
+      {
+        "page": 11100,
+        "firstSeq": 4450001,
+        "lastSeq": 4450500,
+        "count": 500,
+        "latencyMs": 44.72,
+        "retries": 0,
+        "serverRssMb": 151
+      },
+      {
+        "page": 11200,
+        "firstSeq": 4400001,
+        "lastSeq": 4400500,
+        "count": 500,
+        "latencyMs": 45.23,
+        "retries": 0,
+        "serverRssMb": 158
+      },
+      {
+        "page": 11300,
+        "firstSeq": 4350001,
+        "lastSeq": 4350500,
+        "count": 500,
+        "latencyMs": 44.96,
+        "retries": 0,
+        "serverRssMb": 156
+      },
+      {
+        "page": 11400,
+        "firstSeq": 4300001,
+        "lastSeq": 4300500,
+        "count": 500,
+        "latencyMs": 53.21,
+        "retries": 0,
+        "serverRssMb": 154
+      },
+      {
+        "page": 11500,
+        "firstSeq": 4250001,
+        "lastSeq": 4250500,
+        "count": 500,
+        "latencyMs": 59.63,
+        "retries": 0,
+        "serverRssMb": 152
+      },
+      {
+        "page": 11600,
+        "firstSeq": 4200001,
+        "lastSeq": 4200500,
+        "count": 500,
+        "latencyMs": 43.42,
+        "retries": 0,
+        "serverRssMb": 154
+      },
+      {
+        "page": 11700,
+        "firstSeq": 4150001,
+        "lastSeq": 4150500,
+        "count": 500,
+        "latencyMs": 45.76,
+        "retries": 0,
+        "serverRssMb": 159
+      },
+      {
+        "page": 11800,
+        "firstSeq": 4100001,
+        "lastSeq": 4100500,
+        "count": 500,
+        "latencyMs": 46.64,
+        "retries": 0,
+        "serverRssMb": 155
+      },
+      {
+        "page": 11900,
+        "firstSeq": 4050001,
+        "lastSeq": 4050500,
+        "count": 500,
+        "latencyMs": 46.08,
+        "retries": 0,
+        "serverRssMb": 153
+      },
+      {
+        "page": 12000,
+        "firstSeq": 4000001,
+        "lastSeq": 4000500,
+        "count": 500,
+        "latencyMs": 34.32,
+        "retries": 0,
+        "serverRssMb": 151
+      },
+      {
+        "page": 12100,
+        "firstSeq": 3950001,
+        "lastSeq": 3950500,
+        "count": 500,
+        "latencyMs": 42.69,
+        "retries": 0,
+        "serverRssMb": 158
+      },
+      {
+        "page": 12200,
+        "firstSeq": 3900001,
+        "lastSeq": 3900500,
+        "count": 500,
+        "latencyMs": 50.8,
+        "retries": 0,
+        "serverRssMb": 156
+      },
+      {
+        "page": 12300,
+        "firstSeq": 3850001,
+        "lastSeq": 3850500,
+        "count": 500,
+        "latencyMs": 56.85,
+        "retries": 0,
+        "serverRssMb": 154
+      },
+      {
+        "page": 12400,
+        "firstSeq": 3800001,
+        "lastSeq": 3800500,
+        "count": 500,
+        "latencyMs": 50.15,
+        "retries": 0,
+        "serverRssMb": 155
+      },
+      {
+        "page": 12500,
+        "firstSeq": 3750001,
+        "lastSeq": 3750500,
+        "count": 500,
+        "latencyMs": 44.15,
+        "retries": 0,
+        "serverRssMb": 158
+      },
+      {
+        "page": 12600,
+        "firstSeq": 3700001,
+        "lastSeq": 3700500,
+        "count": 500,
+        "latencyMs": 44.13,
+        "retries": 0,
+        "serverRssMb": 157
+      },
+      {
+        "page": 12700,
+        "firstSeq": 3650001,
+        "lastSeq": 3650500,
+        "count": 500,
+        "latencyMs": 47.28,
+        "retries": 0,
+        "serverRssMb": 154
+      },
+      {
+        "page": 12800,
+        "firstSeq": 3600001,
+        "lastSeq": 3600500,
+        "count": 500,
+        "latencyMs": 44.43,
+        "retries": 0,
+        "serverRssMb": 155
+      },
+      {
+        "page": 12900,
+        "firstSeq": 3550001,
+        "lastSeq": 3550500,
+        "count": 500,
+        "latencyMs": 55.62,
+        "retries": 0,
+        "serverRssMb": 159
+      },
+      {
+        "page": 13000,
+        "firstSeq": 3500001,
+        "lastSeq": 3500500,
+        "count": 500,
+        "latencyMs": 48.85,
+        "retries": 0,
+        "serverRssMb": 158
+      },
+      {
+        "page": 13100,
+        "firstSeq": 3450001,
+        "lastSeq": 3450500,
+        "count": 500,
+        "latencyMs": 47.6,
+        "retries": 0,
+        "serverRssMb": 155
+      },
+      {
+        "page": 13200,
+        "firstSeq": 3400001,
+        "lastSeq": 3400500,
+        "count": 500,
+        "latencyMs": 47.38,
+        "retries": 0,
+        "serverRssMb": 153
+      },
+      {
+        "page": 13300,
+        "firstSeq": 3350001,
+        "lastSeq": 3350500,
+        "count": 500,
+        "latencyMs": 39.13,
+        "retries": 0,
+        "serverRssMb": 151
+      },
+      {
+        "page": 13400,
+        "firstSeq": 3300001,
+        "lastSeq": 3300500,
+        "count": 500,
+        "latencyMs": 43.88,
+        "retries": 0,
+        "serverRssMb": 158
+      },
+      {
+        "page": 13500,
+        "firstSeq": 3250001,
+        "lastSeq": 3250500,
+        "count": 500,
+        "latencyMs": 60.99,
+        "retries": 0,
+        "serverRssMb": 156
+      },
+      {
+        "page": 13600,
+        "firstSeq": 3200001,
+        "lastSeq": 3200500,
+        "count": 500,
+        "latencyMs": 52.63,
+        "retries": 0,
+        "serverRssMb": 154
+      },
+      {
+        "page": 13700,
+        "firstSeq": 3150001,
+        "lastSeq": 3150500,
+        "count": 500,
+        "latencyMs": 59.78,
+        "retries": 0,
+        "serverRssMb": 152
+      },
+      {
+        "page": 13800,
+        "firstSeq": 3100001,
+        "lastSeq": 3100500,
+        "count": 500,
+        "latencyMs": 42.62,
+        "retries": 0,
+        "serverRssMb": 159
+      },
+      {
+        "page": 13900,
+        "firstSeq": 3050001,
+        "lastSeq": 3050500,
+        "count": 500,
+        "latencyMs": 44.47,
+        "retries": 0,
+        "serverRssMb": 156
+      },
+      {
+        "page": 14000,
+        "firstSeq": 3000001,
+        "lastSeq": 3000500,
+        "count": 500,
+        "latencyMs": 49.11,
+        "retries": 0,
+        "serverRssMb": 155
+      },
+      {
+        "page": 14100,
+        "firstSeq": 2950001,
+        "lastSeq": 2950500,
+        "count": 500,
+        "latencyMs": 51.45,
+        "retries": 0,
+        "serverRssMb": 152
+      },
+      {
+        "page": 14200,
+        "firstSeq": 2900001,
+        "lastSeq": 2900500,
+        "count": 500,
+        "latencyMs": 47.51,
+        "retries": 0,
+        "serverRssMb": 159
+      },
+      {
+        "page": 14300,
+        "firstSeq": 2850001,
+        "lastSeq": 2850500,
+        "count": 500,
+        "latencyMs": 46.2,
+        "retries": 0,
+        "serverRssMb": 159
+      },
+      {
+        "page": 14400,
+        "firstSeq": 2800001,
+        "lastSeq": 2800500,
+        "count": 500,
+        "latencyMs": 42.51,
+        "retries": 0,
+        "serverRssMb": 156
+      },
+      {
+        "page": 14500,
+        "firstSeq": 2750001,
+        "lastSeq": 2750500,
+        "count": 500,
+        "latencyMs": 39.87,
+        "retries": 0,
+        "serverRssMb": 156
+      },
+      {
+        "page": 14600,
+        "firstSeq": 2700001,
+        "lastSeq": 2700500,
+        "count": 500,
+        "latencyMs": 49.51,
+        "retries": 0,
+        "serverRssMb": 155
+      },
+      {
+        "page": 14700,
+        "firstSeq": 2650001,
+        "lastSeq": 2650500,
+        "count": 500,
+        "latencyMs": 46.56,
+        "retries": 0,
+        "serverRssMb": 158
+      },
+      {
+        "page": 14800,
+        "firstSeq": 2600001,
+        "lastSeq": 2600500,
+        "count": 500,
+        "latencyMs": 49.1,
+        "retries": 0,
+        "serverRssMb": 156
+      },
+      {
+        "page": 14900,
+        "firstSeq": 2550001,
+        "lastSeq": 2550500,
+        "count": 500,
+        "latencyMs": 45.94,
+        "retries": 0,
+        "serverRssMb": 157
+      },
+      {
+        "page": 15000,
+        "firstSeq": 2500001,
+        "lastSeq": 2500500,
+        "count": 500,
+        "latencyMs": 43.86,
+        "retries": 0,
+        "serverRssMb": 155
+      },
+      {
+        "page": 15100,
+        "firstSeq": 2450001,
+        "lastSeq": 2450500,
+        "count": 500,
+        "latencyMs": 38.32,
+        "retries": 0,
+        "serverRssMb": 159
+      },
+      {
+        "page": 15200,
+        "firstSeq": 2400001,
+        "lastSeq": 2400500,
+        "count": 500,
+        "latencyMs": 39.23,
+        "retries": 0,
+        "serverRssMb": 157
+      },
+      {
+        "page": 15300,
+        "firstSeq": 2350001,
+        "lastSeq": 2350500,
+        "count": 500,
+        "latencyMs": 47.9,
+        "retries": 0,
+        "serverRssMb": 157
+      },
+      {
+        "page": 15400,
+        "firstSeq": 2300001,
+        "lastSeq": 2300500,
+        "count": 500,
+        "latencyMs": 43.86,
+        "retries": 0,
+        "serverRssMb": 156
+      },
+      {
+        "page": 15500,
+        "firstSeq": 2250001,
+        "lastSeq": 2250500,
+        "count": 500,
+        "latencyMs": 45.96,
+        "retries": 0,
+        "serverRssMb": 160
+      },
+      {
+        "page": 15600,
+        "firstSeq": 2200001,
+        "lastSeq": 2200500,
+        "count": 500,
+        "latencyMs": 44.68,
+        "retries": 0,
+        "serverRssMb": 157
+      },
+      {
+        "page": 15700,
+        "firstSeq": 2150001,
+        "lastSeq": 2150500,
+        "count": 500,
+        "latencyMs": 40.99,
+        "retries": 0,
+        "serverRssMb": 155
+      },
+      {
+        "page": 15800,
+        "firstSeq": 2100001,
+        "lastSeq": 2100500,
+        "count": 500,
+        "latencyMs": 64.81,
+        "retries": 0,
+        "serverRssMb": 153
+      },
+      {
+        "page": 15900,
+        "firstSeq": 2050001,
+        "lastSeq": 2050500,
+        "count": 500,
+        "latencyMs": 51.62,
+        "retries": 0,
+        "serverRssMb": 160
+      },
+      {
+        "page": 16000,
+        "firstSeq": 2000001,
+        "lastSeq": 2000500,
+        "count": 500,
+        "latencyMs": 49.05,
+        "retries": 0,
+        "serverRssMb": 159
+      },
+      {
+        "page": 16100,
+        "firstSeq": 1950001,
+        "lastSeq": 1950500,
+        "count": 500,
+        "latencyMs": 49.68,
+        "retries": 0,
+        "serverRssMb": 158
+      },
+      {
+        "page": 16200,
+        "firstSeq": 1900001,
+        "lastSeq": 1900500,
+        "count": 500,
+        "latencyMs": 50.66,
+        "retries": 0,
+        "serverRssMb": 156
+      },
+      {
+        "page": 16300,
+        "firstSeq": 1850001,
+        "lastSeq": 1850500,
+        "count": 500,
+        "latencyMs": 43.51,
+        "retries": 0,
+        "serverRssMb": 151
+      },
+      {
+        "page": 16400,
+        "firstSeq": 1800001,
+        "lastSeq": 1800500,
+        "count": 500,
+        "latencyMs": 46.77,
+        "retries": 0,
+        "serverRssMb": 159
+      },
+      {
+        "page": 16500,
+        "firstSeq": 1750001,
+        "lastSeq": 1750500,
+        "count": 500,
+        "latencyMs": 43.96,
+        "retries": 0,
+        "serverRssMb": 158
+      },
+      {
+        "page": 16600,
+        "firstSeq": 1700001,
+        "lastSeq": 1700500,
+        "count": 500,
+        "latencyMs": 54.96,
+        "retries": 0,
+        "serverRssMb": 157
+      },
+      {
+        "page": 16700,
+        "firstSeq": 1650001,
+        "lastSeq": 1650500,
+        "count": 500,
+        "latencyMs": 49.59,
+        "retries": 0,
+        "serverRssMb": 155
+      },
+      {
+        "page": 16800,
+        "firstSeq": 1600001,
+        "lastSeq": 1600500,
+        "count": 500,
+        "latencyMs": 44.26,
+        "retries": 0,
+        "serverRssMb": 159
+      },
+      {
+        "page": 16900,
+        "firstSeq": 1550001,
+        "lastSeq": 1550500,
+        "count": 500,
+        "latencyMs": 43.87,
+        "retries": 0,
+        "serverRssMb": 157
+      },
+      {
+        "page": 17000,
+        "firstSeq": 1500001,
+        "lastSeq": 1500500,
+        "count": 500,
+        "latencyMs": 50.26,
+        "retries": 0,
+        "serverRssMb": 156
+      },
+      {
+        "page": 17100,
+        "firstSeq": 1450001,
+        "lastSeq": 1450500,
+        "count": 500,
+        "latencyMs": 59.63,
+        "retries": 0,
+        "serverRssMb": 155
+      },
+      {
+        "page": 17200,
+        "firstSeq": 1400001,
+        "lastSeq": 1400500,
+        "count": 500,
+        "latencyMs": 45.97,
+        "retries": 0,
+        "serverRssMb": 160
+      },
+      {
+        "page": 17300,
+        "firstSeq": 1350001,
+        "lastSeq": 1350500,
+        "count": 500,
+        "latencyMs": 47.62,
+        "retries": 0,
+        "serverRssMb": 158
+      },
+      {
+        "page": 17400,
+        "firstSeq": 1300001,
+        "lastSeq": 1300500,
+        "count": 500,
+        "latencyMs": 49.87,
+        "retries": 0,
+        "serverRssMb": 156
+      },
+      {
+        "page": 17500,
+        "firstSeq": 1250001,
+        "lastSeq": 1250500,
+        "count": 500,
+        "latencyMs": 67.47,
+        "retries": 0,
+        "serverRssMb": 153
+      },
+      {
+        "page": 17600,
+        "firstSeq": 1200001,
+        "lastSeq": 1200500,
+        "count": 500,
+        "latencyMs": 46.9,
+        "retries": 0,
+        "serverRssMb": 151
+      },
+      {
+        "page": 17700,
+        "firstSeq": 1150001,
+        "lastSeq": 1150500,
+        "count": 500,
+        "latencyMs": 45.19,
+        "retries": 0,
+        "serverRssMb": 159
+      },
+      {
+        "page": 17800,
+        "firstSeq": 1100001,
+        "lastSeq": 1100500,
+        "count": 500,
+        "latencyMs": 43.45,
+        "retries": 0,
+        "serverRssMb": 158
+      },
+      {
+        "page": 17900,
+        "firstSeq": 1050001,
+        "lastSeq": 1050500,
+        "count": 500,
+        "latencyMs": 48.58,
+        "retries": 0,
+        "serverRssMb": 157
+      },
+      {
+        "page": 18000,
+        "firstSeq": 1000001,
+        "lastSeq": 1000500,
+        "count": 500,
+        "latencyMs": 42.16,
+        "retries": 0,
+        "serverRssMb": 152
+      },
+      {
+        "page": 18100,
+        "firstSeq": 950001,
+        "lastSeq": 950500,
+        "count": 500,
+        "latencyMs": 54.93,
+        "retries": 0,
+        "serverRssMb": 160
+      },
+      {
+        "page": 18200,
+        "firstSeq": 900001,
+        "lastSeq": 900500,
+        "count": 500,
+        "latencyMs": 47.1,
+        "retries": 0,
+        "serverRssMb": 157
+      },
+      {
+        "page": 18300,
+        "firstSeq": 850001,
+        "lastSeq": 850500,
+        "count": 500,
+        "latencyMs": 49.66,
+        "retries": 0,
+        "serverRssMb": 155
+      },
+      {
+        "page": 18400,
+        "firstSeq": 800001,
+        "lastSeq": 800500,
+        "count": 500,
+        "latencyMs": 47.22,
+        "retries": 0,
+        "serverRssMb": 152
+      },
+      {
+        "page": 18500,
+        "firstSeq": 750001,
+        "lastSeq": 750500,
+        "count": 500,
+        "latencyMs": 51.6,
+        "retries": 0,
+        "serverRssMb": 160
+      },
+      {
+        "page": 18600,
+        "firstSeq": 700001,
+        "lastSeq": 700500,
+        "count": 500,
+        "latencyMs": 48.93,
+        "retries": 0,
+        "serverRssMb": 159
+      },
+      {
+        "page": 18700,
+        "firstSeq": 650001,
+        "lastSeq": 650500,
+        "count": 500,
+        "latencyMs": 42.41,
+        "retries": 0,
+        "serverRssMb": 158
+      },
+      {
+        "page": 18800,
+        "firstSeq": 600001,
+        "lastSeq": 600500,
+        "count": 500,
+        "latencyMs": 43.05,
+        "retries": 0,
+        "serverRssMb": 153
+      },
+      {
+        "page": 18900,
+        "firstSeq": 550001,
+        "lastSeq": 550500,
+        "count": 500,
+        "latencyMs": 48.6,
+        "retries": 0,
+        "serverRssMb": 161
+      },
+      {
+        "page": 19000,
+        "firstSeq": 500001,
+        "lastSeq": 500500,
+        "count": 500,
+        "latencyMs": 47.39,
+        "retries": 0,
+        "serverRssMb": 159
+      },
+      {
+        "page": 19100,
+        "firstSeq": 450001,
+        "lastSeq": 450500,
+        "count": 500,
+        "latencyMs": 54.57,
+        "retries": 0,
+        "serverRssMb": 158
+      },
+      {
+        "page": 19200,
+        "firstSeq": 400001,
+        "lastSeq": 400500,
+        "count": 500,
+        "latencyMs": 48.18,
+        "retries": 0,
+        "serverRssMb": 156
+      },
+      {
+        "page": 19300,
+        "firstSeq": 350001,
+        "lastSeq": 350500,
+        "count": 500,
+        "latencyMs": 47.77,
+        "retries": 0,
+        "serverRssMb": 155
+      },
+      {
+        "page": 19400,
+        "firstSeq": 300001,
+        "lastSeq": 300500,
+        "count": 500,
+        "latencyMs": 49.09,
+        "retries": 0,
+        "serverRssMb": 159
+      },
+      {
+        "page": 19500,
+        "firstSeq": 250001,
+        "lastSeq": 250500,
+        "count": 500,
+        "latencyMs": 50.3,
+        "retries": 0,
+        "serverRssMb": 158
+      },
+      {
+        "page": 19600,
+        "firstSeq": 200001,
+        "lastSeq": 200500,
+        "count": 500,
+        "latencyMs": 43.14,
+        "retries": 0,
+        "serverRssMb": 157
+      },
+      {
+        "page": 19700,
+        "firstSeq": 150001,
+        "lastSeq": 150500,
+        "count": 500,
+        "latencyMs": 46.22,
+        "retries": 0,
+        "serverRssMb": 155
+      },
+      {
+        "page": 19800,
+        "firstSeq": 100001,
+        "lastSeq": 100500,
+        "count": 500,
+        "latencyMs": 47.66,
+        "retries": 0,
+        "serverRssMb": 159
+      },
+      {
+        "page": 19900,
+        "firstSeq": 50001,
+        "lastSeq": 50500,
+        "count": 500,
+        "latencyMs": 45.4,
+        "retries": 0,
+        "serverRssMb": 159
+      },
+      {
+        "page": 20000,
+        "firstSeq": 1,
+        "lastSeq": 500,
+        "count": 500,
+        "latencyMs": 76.14,
+        "retries": 0,
+        "serverRssMb": 157
+      }
+    ]
+  },
+  "forwardPaging": [
+    {
+      "route": "/api/chats/c_persistent_message_soak/messages?since=0&limit=100",
+      "count": 100,
+      "firstSeq": 1,
+      "lastSeq": 100,
+      "hasMore": true
+    },
+    {
+      "route": "/api/chats/c_persistent_message_soak/messages?since=100&limit=100",
+      "count": 100,
+      "firstSeq": 101,
+      "lastSeq": 200,
+      "hasMore": true
+    }
+  ],
+  "checks": {
+    "persistentRowsStrictlyEqual": true,
+    "sequenceRangeComplete": true,
+    "networkPagesBounded": true,
+    "fullHistoryConsumed": true,
+    "forwardPagingContiguous": true,
+    "reconnectRecovered": true,
+    "serverAliveAtEnd": true,
+    "rssStable": true
+  },
+  "circuitRecoverySamples": [],
+  "steadyBaselineRssMb": 69,
+  "steadyPeakRssMb": 163,
+  "finalRssMb": 157,
+  "finishedAt": "2026-12-03T13:00:11.410Z",
+  "durationMs": 1398312
+}

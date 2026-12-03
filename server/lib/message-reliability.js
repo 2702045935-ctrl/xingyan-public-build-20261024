@@ -342,28 +342,97 @@ class MessageReliabilityStore {
         return { imported, existing, conflicts, total: rows.length };
     }
 
-    messagesAfter(chatId, afterSeq, limit) {
-        const cap = Math.min(500, Math.max(1, Number(limit) || 200));
+    messagesAfter(chatId, afterSeq, limit, minimumSeq) {
+        const cap = Math.min(1001, Math.max(1, Number(limit) || 200));
+        const floor = Math.max(
+            Math.max(0, Number(afterSeq) || 0),
+            Math.max(0, Number(minimumSeq) || 0)
+        );
         return this.db.prepare(`
             SELECT payload_json FROM reliable_messages
             WHERE chat_id = ? AND seq > ?
             ORDER BY seq ASC
             LIMIT ?
-        `).all(String(chatId || ''), Math.max(0, Number(afterSeq) || 0), cap)
+        `).all(String(chatId || ''), floor, cap)
             .map((row) => JSON.parse(row.payload_json));
     }
 
-    messagesBefore(chatId, beforeSeq, limit) {
-        const cap = Math.min(500, Math.max(1, Number(limit) || 200));
+    messagesBefore(chatId, beforeSeq, limit, minimumSeq) {
+        const cap = Math.min(1001, Math.max(1, Number(limit) || 200));
         const before = Number(beforeSeq) > 0 ? Number(beforeSeq) : Number.MAX_SAFE_INTEGER;
+        const floor = Math.max(0, Number(minimumSeq) || 0);
         return this.db.prepare(`
             SELECT payload_json FROM reliable_messages
-            WHERE chat_id = ? AND seq < ?
+            WHERE chat_id = ? AND seq < ? AND seq > ?
             ORDER BY seq DESC
             LIMIT ?
-        `).all(String(chatId || ''), before, cap)
+        `).all(String(chatId || ''), before, floor, cap)
             .reverse()
             .map((row) => JSON.parse(row.payload_json));
+    }
+
+    /*
+     * 历史页直接以可靠库为准时，撤回、红包/转账状态、阅后即焚标记也必须同步回来，
+     * 否则客户端翻到旧页会看到状态更新前的副本。
+     */
+    syncMessages(chatId, messages) {
+        const chat = String(chatId || '');
+        const rows = (Array.isArray(messages) ? messages : [])
+            .filter((message) => message && message.id && String(message.chatId || '') === chat);
+        if (!chat || !rows.length) return 0;
+        let updated = 0;
+        this.transaction(() => {
+            const statement = this.db.prepare(`
+                UPDATE reliable_messages
+                SET payload_json = ?, created_at = ?
+                WHERE message_id = ? AND chat_id = ?
+            `);
+            rows.forEach((message) => {
+                const result = statement.run(
+                    stableJson(message),
+                    String(message.createdAt || this.now()),
+                    String(message.id),
+                    chat
+                );
+                updated += Number(result.changes) || 0;
+            });
+        });
+        return updated;
+    }
+
+    deleteMessages(chatId, messageIds) {
+        const chat = String(chatId || '');
+        const ids = (Array.isArray(messageIds) ? messageIds : [])
+            .map((id) => String(id || ''))
+            .filter(Boolean);
+        if (!chat || !ids.length) return 0;
+        let deleted = 0;
+        this.transaction(() => {
+            const statement = this.db.prepare(
+                'DELETE FROM reliable_messages WHERE chat_id = ? AND message_id = ?'
+            );
+            ids.forEach((id) => {
+                deleted += Number(statement.run(chat, id).changes) || 0;
+            });
+        });
+        return deleted;
+    }
+
+    messageCount(chatId) {
+        const row = this.db.prepare(
+            'SELECT COUNT(*) AS count FROM reliable_messages WHERE chat_id = ?'
+        ).get(String(chatId || ''));
+        return row ? Number(row.count) || 0 : 0;
+    }
+
+    firstSequence(chatId) {
+        const row = this.db.prepare(`
+            SELECT seq FROM reliable_messages
+            WHERE chat_id = ?
+            ORDER BY seq ASC
+            LIMIT 1
+        `).get(String(chatId || ''));
+        return row ? Number(row.seq) || 0 : 0;
     }
 
     lastSequence(chatId) {
