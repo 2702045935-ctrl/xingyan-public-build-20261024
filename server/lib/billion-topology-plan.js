@@ -48,6 +48,10 @@ function pickCellsForShard(cells, shard, replicas) {
 function buildBillionTopologyPlan(input) {
   const source = input && typeof input === 'object' ? input : {};
   const targetDau = integer(source.targetDau, 100_000_000, 1);
+  const targetConcurrentConnections = Math.max(
+    0,
+    Number(source.targetConcurrentConnections) || 0
+  );
   const peakRatio = ratio(source.peakConcurrentRatio, 0.12);
   const onlinePerCell = integer(source.onlinePerCell, 20_000, 1_000);
   const connectionsPerGateway = integer(
@@ -89,7 +93,9 @@ function buildBillionTopologyPlan(input) {
     });
   }
 
-  const peakOnline = Math.ceil(targetDau * peakRatio);
+  const peakOnline = targetConcurrentConnections > 0
+    ? Math.ceil(targetConcurrentConnections)
+    : Math.ceil(targetDau * peakRatio);
   const requiredOnline = Math.ceil(peakOnline * headroom);
   const baseCellCount = Math.ceil(requiredOnline / onlinePerCell);
   const cellCount = Math.ceil(baseCellCount / regions.length) * regions.length;
@@ -166,6 +172,7 @@ function buildBillionTopologyPlan(input) {
   const plan = {
     version: 1,
     targetDau,
+    targetConcurrentConnections,
     assumptions: {
       peakConcurrentRatio: peakRatio,
       onlinePerCell,
@@ -222,6 +229,7 @@ function buildBillionTopologyPlan(input) {
   };
   plan.fingerprint = digest({
     targetDau: plan.targetDau,
+    targetConcurrentConnections: plan.targetConcurrentConnections,
     assumptions: plan.assumptions,
     capacity: plan.capacity,
     regions: plan.regions,

@@ -48,6 +48,38 @@ for (let shard = 0; shard < 128; shard += 1) {
   assert.strictEqual(new Set(holders.map((cell) => cell.region)).size, 3);
 }
 
+const hundredMillionConnections = buildBillionTopologyPlan({
+  targetConcurrentConnections: 100_000_000,
+  onlinePerCell: 250_000,
+  connectionsPerGateway: 100_000,
+  headroomRatio: 1.5,
+  shardCount: 128,
+  replicaCount: 3
+});
+assert.strictEqual(
+  hundredMillionConnections.ok,
+  true,
+  JSON.stringify(hundredMillionConnections.failures)
+);
+assert.strictEqual(
+  hundredMillionConnections.capacity.peakOnline,
+  100_000_000
+);
+assert.strictEqual(
+  hundredMillionConnections.capacity.requiredOnline,
+  150_000_000
+);
+assert.strictEqual(hundredMillionConnections.cells.length, 600);
+assert.strictEqual(hundredMillionConnections.gateways.length, 1500);
+assert.strictEqual(
+  hundredMillionConnections.capacity.oneRegionLossCapacity,
+  100_000_000
+);
+assert.strictEqual(
+  hundredMillionConnections.capacity.oneRegionLossGatewayCapacity,
+  100_000_000
+);
+
 const rejected = buildBillionTopologyPlan({
   targetDau: 100_000_000,
   regions: ['only'],

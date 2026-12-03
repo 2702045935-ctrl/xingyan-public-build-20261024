@@ -9,6 +9,10 @@ const crypto = require('crypto');
 
 const GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 const MAX_FRAME = 512 * 1024;             // 单帧上限 512KB（聊天文字上限才 4000 字，图/音都是走 HTTP 上传）
+const MAX_BUFFERED_BYTES = Math.max(
+  64 * 1024,
+  Number(process.env.WS_MAX_BUFFERED_BYTES) || 1024 * 1024
+);
 /* 累积缓冲上限：有人故意发一半（声明 20MB 只发一半）时，缓冲会一直涨，
    几百条连接一起这么干能把服务拖死。超过就直接断开。 */
 const MAX_BUFFER = 512 * 1024;            // 累积缓冲上限 512KB
@@ -85,6 +89,10 @@ function decodeFrames(buffer) {
 
 function sendFrame(socket, frame) {
   if (!socket || socket.destroyed) return false;
+  if (Number(socket.writableLength) > MAX_BUFFERED_BYTES) {
+    try { socket.destroy(); } catch (_) {}
+    return false;
+  }
   try {
     socket.write(frame);
     return true;
@@ -146,4 +154,12 @@ function attach(socket, { onMessage, onClose }) {
   socket.on('error', done);
 }
 
-module.exports = { acceptKey, encodeFrame, decodeFrames, sendFrame, sendText, attach };
+module.exports = {
+  acceptKey,
+  encodeFrame,
+  decodeFrames,
+  sendFrame,
+  sendText,
+  attach,
+  MAX_BUFFERED_BYTES
+};
