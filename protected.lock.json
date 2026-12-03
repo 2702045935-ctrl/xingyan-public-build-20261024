@@ -88,8 +88,8 @@
     },
     {
       "path": "Sources/MessageStressFixture.swift",
-      "size": 12182,
-      "sha256": "1402cd5aa4ce7ea3b157517fac3e8c2116a3fc1d9da7d143160c1f5d8b3a3625"
+      "size": 12380,
+      "sha256": "91d6ebe84647141d492f87468f914372dd1bbb396fe12b1c84c2ab3ef7e67f04"
     },
     {
       "path": "Sources/MusicPresenceStore.swift",

@@ -32,6 +32,7 @@ enum MessageStressFixture {
     }
 
     private static let memberIDs: [String] = members.map(\.id)
+    private static let memberPreviewIDs = Array(memberIDs.prefix(64))
 
     static let initialWindow = min(groupCount, 160)
     static let pageSize = 120
@@ -55,9 +56,10 @@ enum MessageStressFixture {
             unread: group == 0 ? 0 : group % 97,
             pinned: group == 0,
             botRank: 9,
-            memberCount: memberIDs.count,
-            memberIds: memberIDs,
-            onlineMemberIds: Array(memberIDs.prefix(12)),
+            memberCount: StressTestConfiguration.memberCount,
+            memberIds: memberPreviewIDs,
+            memberIdsTruncated: memberPreviewIDs.count < StressTestConfiguration.memberCount,
+            onlineMemberIds: Array(memberPreviewIDs.prefix(12)),
             lastMessage: LastMessage(
                 id: "\(id)-last",
                 senderId: "stress-peer",

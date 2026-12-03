@@ -30,7 +30,9 @@ require(
     "static let groupCount = StressTestConfiguration.messageGroupCount" in FIXTURE
     and "static func chats(range: Range<Int>) -> [Chat]" in FIXTURE
     and "static func chat(at group: Int) -> Chat?" in FIXTURE
-    and "memberCount: memberIDs.count" in FIXTURE,
+    and "memberCount: StressTestConfiguration.memberCount" in FIXTURE
+    and "memberIds: memberPreviewIDs" in FIXTURE
+    and "memberIdsTruncated: memberPreviewIDs.count < StressTestConfiguration.memberCount" in FIXTURE,
     "groups must be generated on demand while retaining the full logical member count",
 )
 require(
