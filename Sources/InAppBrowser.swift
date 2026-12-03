@@ -15,10 +15,7 @@ private enum BrowserVisual {
     static var accent: Color { Color.dyn(0x14805F, 0x66DFB9) }
     static var accentSoft: Color { Color.dyn(0xDFF2E8, 0x17352B) }
     static var subtleGlow: Color {
-        Color.dyn(
-            Color(red: 0.34, green: 0.70, blue: 0.57).opacity(0.16),
-            Color(red: 0.19, green: 0.74, blue: 0.57).opacity(0.13)
-        )
+        Color.dyn(0x57B391, 0x30BD91).opacity(0.15)
     }
     static var shadow: Color { Color.black.opacity(0.18) }
 
