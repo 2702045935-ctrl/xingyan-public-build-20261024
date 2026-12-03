@@ -65,8 +65,6 @@ private struct BrowserCanvas: View {
 }
 
 private struct BrowserFloatingGlassField<Content: View>: View {
-    @Environment(\.colorScheme) private var scheme
-
     let active: Bool
     let height: CGFloat
     let content: Content
@@ -84,45 +82,13 @@ private struct BrowserFloatingGlassField<Content: View>: View {
             .padding(.horizontal, 14)
             .frame(height: height)
             .background {
-                ZStack {
-                    NativeMediaGlassSurface(
-                        shape: AnyShape(Capsule(style: .continuous)),
-                        interactive: false,
-                        showsEdge: false
-                    )
-                    Capsule(style: .continuous)
-                        .fill(scheme == .dark
-                              ? Color.black.opacity(0.30)
-                              : Color.white.opacity(0.24))
-                    Capsule(style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [
-                                    Color.white.opacity(scheme == .dark ? 0.12 : 0.42),
-                                    .clear,
-                                    Color.black.opacity(scheme == .dark ? 0.18 : 0.035)
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                    Capsule(style: .continuous)
-                        .stroke(
-                            LinearGradient(
-                                colors: active
-                                    ? [BrowserVisual.accent.opacity(0.62),
-                                       Color.white.opacity(scheme == .dark ? 0.18 : 0.64)]
-                                    : [Color.white.opacity(scheme == .dark ? 0.16 : 0.62),
-                                       BrowserVisual.hairline.opacity(0.88)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            lineWidth: active ? 0.9 : 0.7
-                        )
-                }
-                .compositingGroup()
+                NativeMediaGlassSurface(
+                    shape: AnyShape(Capsule(style: .continuous)),
+                    interactive: active,
+                    showsEdge: true
+                )
                 .shadow(
-                    color: BrowserVisual.shadow.opacity(scheme == .dark ? 0.9 : 0.55),
+                    color: BrowserVisual.shadow.opacity(active ? 0.78 : 0.48),
                     radius: active ? 18 : 12,
                     y: active ? 8 : 5
                 )

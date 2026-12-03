@@ -64,6 +64,16 @@ require(
     and "dark: scheme == .dark" in BROWSER,
     "browser chrome must use adaptive light/dark surfaces and floating glass",
 )
+BROWSER_FIELD = BROWSER[
+    BROWSER.index("private struct BrowserFloatingGlassField"):
+    BROWSER.index("struct ScannedWebBrowserView")
+]
+require(
+    BROWSER_FIELD.count("NativeMediaGlassSurface(") == 1
+    and ".fill(" not in BROWSER_FIELD
+    and "LinearGradient(" not in BROWSER_FIELD,
+    "the floating address field must keep exactly one native glass layer",
+)
 require(
     "config.allowsAirPlayForMediaPlayback = true" in BROWSER
     and "config.allowsPictureInPictureMediaPlayback = true" in BROWSER
