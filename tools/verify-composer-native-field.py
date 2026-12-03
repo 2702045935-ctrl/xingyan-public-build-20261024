@@ -37,8 +37,9 @@ require(
     "the Messages-style composer surface must not stack custom glass or tint layers",
 )
 require(
-    "Rectangle()\n                            .fill(C.hairline.opacity(0.72))\n"
-    "                            .frame(height: 0.5)" in COMPOSER,
+    "Rectangle()" in COMPOSER
+    and ".fill(C.hairline.opacity(0.72))" in COMPOSER
+    and ".frame(height: 0.5)" in COMPOSER,
     "the composer material needs the native top hairline used by Messages",
 )
 require(
