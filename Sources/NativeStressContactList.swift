@@ -134,7 +134,7 @@ struct NativeStressContactList: UIViewRepresentable {
             let cell = collectionView.dequeueReusableCell(
                 withReuseIdentifier: NativeStressContactCell.reuseIdentifier,
                 for: indexPath
-            )
+            ) as! NativeStressContactCell
             if indexPath.section == 0 {
                 cell.setContent(parent.utility())
             } else if let user = parent.sections[indexPath.section - 1]
@@ -218,24 +218,29 @@ private final class NativeStressContactCell: UICollectionViewCell {
 private final class NativeStressContactHeader: UICollectionReusableView {
     static let reuseIdentifier = "NativeStressContactHeader"
 
+    private let label = UILabel()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = UIColor(C.pageBg)
+        label.translatesAutoresizingMaskIntoConstraints = false
+        label.font = pfUIFont(13, .semibold)
+        label.textColor = UIColor(C.subLabel)
+        addSubview(label)
+        NSLayoutConstraint.activate([
+            label.leadingAnchor.constraint(equalTo: leadingAnchor,
+                                           constant: 16),
+            label.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor,
+                                            constant: -12),
+            label.centerYAnchor.constraint(equalTo: centerYAnchor)
+        ])
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
     func setTitle(_ title: String) {
-        contentConfiguration = UIHostingConfiguration {
-            HStack(spacing: 0) {
-                Text(title)
-                    .font(pf(13, .semibold))
-                    .foregroundStyle(C.subLabel)
-                Spacer(minLength: 0)
-            }
-            .padding(.leading, 16)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(C.pageBg)
-            .overlay(alignment: .bottom) {
-                Rectangle()
-                    .fill(C.hairline)
-                    .frame(height: 0.5)
-            }
-        }
-        .margins(.all, 0)
-        .background(.clear)
+        label.text = title
     }
 }

@@ -14,7 +14,7 @@ enum BrowserDownloadState: String, Codable {
 struct BrowserDownloadItem: Identifiable, Codable {
     let id: UUID
     let sourceURL: String
-    let fileName: String
+    var fileName: String
     var receivedBytes: Int64
     var expectedBytes: Int64
     var progress: Double
@@ -152,11 +152,19 @@ final class BrowserDownloadStore: NSObject, ObservableObject,
         }
     }
 
+    func downloadDidFinish(_ download: WKDownload) {
+        finish(download, error: nil)
+    }
+
     func download(
         _ download: WKDownload,
-        didFinishWithError error: Error?,
+        didFailWithError error: Error,
         resumeData: Data?
     ) {
+        finish(download, error: error)
+    }
+
+    private func finish(_ download: WKDownload, error: Error?) {
         let objectID = ObjectIdentifier(download)
         guard let id = objectIDs.removeValue(forKey: objectID) else {
             return

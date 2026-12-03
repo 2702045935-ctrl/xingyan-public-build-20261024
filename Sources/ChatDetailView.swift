@@ -966,7 +966,6 @@ struct ChatDetailView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.colorScheme) private var scheme
     @State private var chatTypographyRevision = 0
 
     @State private var messages: [Message] = []
@@ -10925,6 +10924,7 @@ struct FilePreviewSheet: View {
 
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
     @State private var showShare = false
     @State private var favoriting = false
     @State private var showDrop = false

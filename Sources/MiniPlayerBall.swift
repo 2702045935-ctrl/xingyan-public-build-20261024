@@ -263,7 +263,7 @@ extension MusicPlayer {
             guard let self, self.queue.count > 1 else {
                 return .noSuchContent
             }
-            Task { @MainActor in self?.next() }
+            Task { @MainActor in self.next() }
             return .success
         }
         c.previousTrackCommand.removeTarget(nil)
@@ -271,7 +271,7 @@ extension MusicPlayer {
             guard let self, self.queue.count > 1 else {
                 return .noSuchContent
             }
-            Task { @MainActor in self?.prev() }
+            Task { @MainActor in self.prev() }
             return .success
         }
 

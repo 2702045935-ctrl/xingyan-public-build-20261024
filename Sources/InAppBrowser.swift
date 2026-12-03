@@ -1326,7 +1326,7 @@ private struct BrowserWebView: UIViewRepresentable {
     }
 
     final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
-        private var parent: BrowserWebView
+        var parent: BrowserWebView
         weak var web: WKWebView?
         var lastTick = 0
         private var recoveredWebProcess = false

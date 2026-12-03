@@ -78,8 +78,8 @@
     },
     {
       "path": "Sources/InAppBrowser.swift",
-      "size": 83337,
-      "sha256": "dbacacc5bedc2a626820b423ca8655ac4376f090b65704f95f520416377e7d7c"
+      "size": 83329,
+      "sha256": "db651f813b8f4a2fae0fbe0ad858e221b27bd7a4ccc49e37c3a60ff3389220c5"
     },
     {
       "path": "Sources/MallWebPage.swift",

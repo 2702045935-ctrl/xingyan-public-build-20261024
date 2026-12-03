@@ -92,7 +92,8 @@ require(
     and "WKDownloadDelegate" in DOWNLOADS
     and "decideDestinationUsing" in DOWNLOADS
     and "didReceiveTotalBytes" in DOWNLOADS
-    and "didFinishWithError" in DOWNLOADS
+    and "downloadDidFinish" in DOWNLOADS
+    and "didFailWithError" in DOWNLOADS
     and "struct BrowserDownloadsSheet" in DOWNLOADS
     and "BrowserDownloadStore.shared.isDownloadable" in BROWSER
     and "navigationAction: WKNavigationAction,\n            didBecome download" in BROWSER,
