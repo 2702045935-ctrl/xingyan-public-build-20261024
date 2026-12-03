@@ -14,15 +14,14 @@ actor RemoteFileCache {
 
     nonisolated static func localFile(path: String, preferredName: String) -> CachedRemoteFile? {
         let cleanPath = path.split(separator: "?", maxSplits: 1).first.map(String.init) ?? path
-        if let preview = cachedPreviewFile(path: cleanPath, preferredName: preferredName) {
-            return preview
+        if let local = LocalStore.localURL(cleanPath),
+           FileManager.default.fileExists(atPath: local.path),
+           let values = try? local.resourceValues(forKeys: [.fileSizeKey]),
+           (values.fileSize ?? 0) > 0 {
+            let localName = preferredName.isEmpty ? local.lastPathComponent : preferredName
+            return CachedRemoteFile(name: safeName(localName), local: local)
         }
-        guard let local = LocalStore.localURL(cleanPath),
-              FileManager.default.fileExists(atPath: local.path),
-              let values = try? local.resourceValues(forKeys: [.fileSizeKey]),
-              (values.fileSize ?? 0) > 0 else { return nil }
-        let localName = preferredName.isEmpty ? local.lastPathComponent : preferredName
-        return CachedRemoteFile(name: safeName(localName), local: local)
+        return cachedPreviewFile(path: cleanPath, preferredName: preferredName)
     }
 
     func rememberLocal(path: String,
@@ -148,7 +147,14 @@ actor RemoteFileCache {
     private nonisolated static func cachedPreviewFile(path: String,
                                                       preferredName: String) -> CachedRemoteFile? {
         guard let directory = try? cacheDirectoryURL() else { return nil }
-        return cachedFile(key: "local-" + key(path), in: directory)
+        let cacheKey = "local-" + key(path)
+        let name = safeName(preferredName)
+        let exact = directory.appendingPathComponent(cacheKey + "-" + name)
+        if let values = try? exact.resourceValues(forKeys: [.fileSizeKey]),
+           (values.fileSize ?? 0) > 0 {
+            return CachedRemoteFile(name: name, local: exact)
+        }
+        return cachedFile(key: cacheKey, in: directory)
     }
 
     private nonisolated static func cachedFile(key: String,

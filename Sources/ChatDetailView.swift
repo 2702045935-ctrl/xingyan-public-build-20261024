@@ -7403,17 +7403,6 @@ struct ChatDetailView: View {
                         }
                     }
                 })
-            if let preview = try? await RemoteFileCache.shared.rememberLocal(
-                path: uploadedURL,
-                preferredName: name,
-                from: uploadURL
-            ) {
-                QuickLookPreviewWarmer.warm(preview.local)
-            } else {
-                await Task.detached(priority: .utility) {
-                    LocalStore.keepOriginal(uploadedURL, from: uploadURL)
-                }.value
-            }
             let body: [String: Any] = [
                 "url": uploadedURL,
                 "name": name,
@@ -7455,12 +7444,18 @@ struct ChatDetailView: View {
             transfer?.sent()
             if transfer == nil {
                 sendingFileTransfer.sent()
+                uploading = false
                 sendingFileProgress = nil
                 sendingFileName = ""
                 sendingFileBytes = 0
                 sendingFileRetryURL = nil
                 sendingFileClientId = ""
             }
+            await cacheUploadedFileLocally(
+                remotePath: uploadedURL,
+                name: name,
+                source: uploadURL
+            )
         } catch {
             if transfer == nil {
                 sendingFileTransfer.waiting()
@@ -7472,6 +7467,22 @@ struct ChatDetailView: View {
             }
         }
         await app.loadChats()
+    }
+
+    private func cacheUploadedFileLocally(remotePath: String,
+                                          name: String,
+                                          source: URL) async {
+        if let preview = try? await RemoteFileCache.shared.rememberLocal(
+            path: remotePath,
+            preferredName: name,
+            from: source
+        ) {
+            QuickLookPreviewWarmer.warm(preview.local)
+        } else {
+            await Task.detached(priority: .utility) {
+                LocalStore.keepOriginal(remotePath, from: source)
+            }.value
+        }
     }
 
     private func openFile(_ body: String) {

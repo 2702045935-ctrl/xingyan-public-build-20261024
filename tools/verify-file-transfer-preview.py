@@ -9,8 +9,12 @@ MEDIA = (ROOT / "Sources" / "ChatMediaBubbles.swift").read_text(encoding="utf-8"
 NAV = (ROOT / "Sources" / "NavGlass.swift").read_text(encoding="utf-8")
 EXTERNAL = (ROOT / "Sources" / "ExternalFileInbox.swift").read_text(encoding="utf-8")
 RULES = (ROOT / "Sources" / "FileUploadRules.swift").read_text(encoding="utf-8")
+CACHE = (ROOT / "Sources" / "RemoteFileCache.swift").read_text(encoding="utf-8")
 AI_PAGE = (ROOT / "Sources" / "AIPage.swift").read_text(encoding="utf-8")
 AI_WORKSPACE = (ROOT / "Sources" / "AIWorkspaceView.swift").read_text(encoding="utf-8")
+UPLOAD_FILE = CHAT.split("private func uploadAndSendFile(", 1)[1].split(
+    "private func openFile(", 1
+)[0]
 SENDING_FILE = MEDIA.split("struct SendingFileBubble: View", 1)[1].split(
     "private func byteText", 1
 )[0]
@@ -46,6 +50,17 @@ require(
     and "sendingFileTransfer.failed(reason)\n"
         "                sendingFileName = \"\"" not in CHAT,
     "file confirmation must commit on the same direct nodes used by the upload",
+)
+require(
+    UPLOAD_FILE.index("API.shared.sendDirect(")
+    < UPLOAD_FILE.index("await cacheUploadedFileLocally(")
+    and UPLOAD_FILE.index("sendingFileTransfer.sent()")
+    < UPLOAD_FILE.index("await cacheUploadedFileLocally(")
+    and "sendingFileTransfer.sent()\n                uploading = false" in UPLOAD_FILE
+    and "private nonisolated static func cachedPreviewFile(path: String," in CACHE
+    and "let exact = directory.appendingPathComponent(cacheKey + \"-\" + name)"
+    in CACHE,
+    "upload confirmation must paint the sent card before local caching completes",
 )
 require(
     "await uploadAndSendFile(u)" in CHAT
