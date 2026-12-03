@@ -149,6 +149,7 @@ jobs:
           python3 tools/verify-group-preview.py
           python3 tools/verify-typing-indicator.py
           python3 tools/verify-contacts-whatsapp.py
+          python3 tools/verify-contact-index.py
           python3 tools/verify-contact-flow-layout.py
           python3 tools/verify-new-friends-page.py
           python3 tools/verify-contacts-derived-cache.py

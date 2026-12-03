@@ -165,8 +165,13 @@ require(
 )
 require(
     "withSystemAnimation(.easeOut(duration: 0.12))" not in VIEW
-    and 'proxy.scrollTo("letter-\\(L)", anchor: .top)' in VIEW,
-    "alphabet index jumps must stay immediate instead of animating across the list",
+    and "jumpToContactSection(L, proxy: proxy)" in VIEW
+    and "NativeTopScrollRegistry.shared.contacts" in VIEW
+    and "scroll.setContentOffset(" in VIEW
+    and "animated: false" in VIEW
+    and "Int(section.count) * contactRowHeight" not in VIEW
+    and "CGFloat(section.count) * contactRowHeight" in VIEW,
+    "virtual alphabet index jumps must use one native content-offset calculation",
 )
 require(
     "case .accessibility1: return 1.10" in VIEW

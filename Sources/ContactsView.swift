@@ -1,55 +1,6 @@
 import SwiftUI
 import UIKit
 
-struct IndexBarTouch: UIViewRepresentable {
-
-    var onMove: (CGFloat) -> Void
-    var onEnd: () -> Void
-
-    final class Coord: NSObject {
-        var onMove: (CGFloat) -> Void = { _ in }
-        var onEnd: () -> Void = { }
-
-        @objc func handlePan(_ g: UIPanGestureRecognizer) {
-            guard let v = g.view else { return }
-            switch g.state {
-            case .began, .changed:
-                onMove(g.location(in: v).y)
-            case .ended, .cancelled, .failed:
-                onEnd()
-            default:
-                break
-            }
-        }
-
-        @objc func handleTap(_ g: UITapGestureRecognizer) {
-            guard g.state == .ended, let v = g.view else { return }
-            onMove(g.location(in: v).y)
-            onEnd()
-        }
-    }
-
-    func makeCoordinator() -> Coord { Coord() }
-
-    func makeUIView(context: Context) -> UIView {
-        let v = UIView()
-        v.backgroundColor = .clear
-        v.isUserInteractionEnabled = true
-        let pan = UIPanGestureRecognizer(target: context.coordinator,
-                                         action: #selector(Coord.handlePan(_:)))
-        v.addGestureRecognizer(pan)
-        let tap = UITapGestureRecognizer(target: context.coordinator,
-                                         action: #selector(Coord.handleTap(_:)))
-        v.addGestureRecognizer(tap)
-        return v
-    }
-
-    func updateUIView(_ uiView: UIView, context: Context) {
-        context.coordinator.onMove = onMove
-        context.coordinator.onEnd = onEnd
-    }
-}
-
 struct ContactSection: Identifiable {
     var id: String { letter }
     let letter: String
@@ -249,10 +200,6 @@ struct ContactsView: View {
     @State private var navScrolled: CGFloat = 0
     @ObservedObject private var realtime = Realtime.shared
 
-    @State private var idxLetter = ""
-
-    private let idxHaptic = UIImpactFeedbackGenerator(style: .heavy)
-
     @State private var starIds: [String] = []
     @State private var directory = ContactDirectorySnapshot()
     @State private var directoryBuildTask: Task<Void, Never>?
@@ -359,6 +306,54 @@ private var funcs: [(String, String, Color, String)] {
 
     private var sections: [ContactSection] {
         directory.sections
+    }
+
+    /// The stress directory uses fixed-height virtual sections. Resolve an
+    /// alphabet index directly against the native scroll view instead of
+    /// asking SwiftUI to walk millions of row identities on every drag.
+    private var stressIndexContentTop: CGFloat {
+        let utilityRows = CGFloat(ctFuncs.count)
+        let utilityDividers = CGFloat(max(0, ctFuncs.count - 1)) * 0.5
+        return contactsHeaderHeight
+            + 6 + searchHeight + 10
+            + utilityRows * utilityRowHeight
+            + utilityDividers
+            + 4 + 8
+    }
+
+    private func jumpToContactSection(_ letter: String,
+                                     proxy: ScrollViewProxy) {
+        guard let targetIndex = sections.firstIndex(where: {
+            $0.letter == letter
+        }) else { return }
+
+        if ContactStressFixture.isActive,
+           let scroll = NativeTopScrollRegistry.shared.contacts {
+            var contentY = stressIndexContentTop
+            if targetIndex > 0 {
+                for section in sections[..<targetIndex] {
+                    contentY += sectionHeaderHeight
+                        + CGFloat(section.count) * contactRowHeight
+                }
+            }
+
+            scroll.layoutIfNeeded()
+            let topInset = scroll.adjustedContentInset.top
+            let bottomInset = scroll.adjustedContentInset.bottom
+            let minimumY = -topInset
+            let maximumY = max(
+                minimumY,
+                scroll.contentSize.height + bottomInset - scroll.bounds.height
+            )
+            let targetY = min(maximumY, max(minimumY, contentY - topInset))
+            scroll.setContentOffset(
+                CGPoint(x: scroll.contentOffset.x, y: targetY),
+                animated: false
+            )
+            return
+        }
+
+        proxy.scrollTo("letter-\(letter)", anchor: .top)
     }
 
     private func rebuildDirectory() {
@@ -520,9 +515,7 @@ private var funcs: [(String, String, Color, String)] {
                                         HStack(spacing: 0) {
                                             Text(section.letter)
                                                  .font(contactsFont(13, .semibold))
-                                                 .foregroundStyle(idxLetter == section.letter
-                                                                  ? contactsAccent
-                                                                  : contactsSecondary)
+                                                 .foregroundStyle(contactsSecondary)
                                                  .accessibilityAddTraits(.isHeader)
                                             Spacer(minLength: 0)
                                         }
@@ -580,16 +573,15 @@ private var funcs: [(String, String, Color, String)] {
                             ContactIndexBar(
                                 available: directory.letters,
                                 onPick: { L in
-                                    proxy.scrollTo("letter-\(L)", anchor: .top)
-                                    showBubble(L)
+                                    jumpToContactSection(L, proxy: proxy)
+                                    if !ContactStressFixture.isActive {
+                                        showBubble(L)
+                                    }
                                 },
                                  onSearch: {
                                      showSearch = true
                                  },
-                                 onHighlight: { letter in
-                                     let next = letter ?? ""
-                                     if idxLetter != next { idxLetter = next }
-                                 }
+                                 onHighlight: { _ in }
                              )
                             .frame(maxHeight: .infinity, alignment: .center)
                         }
@@ -1046,56 +1038,6 @@ private var funcs: [(String, String, Color, String)] {
         .contentShape(Rectangle())
     }
 
-    private func indexBar(_ proxy: ScrollViewProxy) -> some View {
-        let rowH = max(1, L.ctIdxItemH)
-        return VStack(spacing: 0) {
-            ForEach(sections) { section in
-                Button {
-                    withSystemAnimation(.easeOut(duration: 0.18)) {
-                        proxy.scrollTo("letter-\(section.letter)", anchor: .top)
-                    }
-                } label: {
-                    Text(section.letter)
-
-                        .font(pf(L.ctIdxSize, ctIdxWeight()))
-
-                        .foregroundColor(idxLetter == section.letter
-                                         ? .white
-                                         : contactsSecondary)
-                        .frame(width: 22, height: rowH)
-                        .background {
-                            if idxLetter == section.letter {
-                                Circle()
-                                    .fill(ContactVisual.indexFill)
-                                    .frame(width: max(18, rowH + 1.5))
-                            }
-                        }
-                }
-                .buttonStyle(.plain)
-            }
-        }
-
-        .overlay {
-            IndexBarTouch(onMove: { y in
-                guard !sections.isEmpty else { return }
-                let i = min(sections.count - 1, max(0, Int(y / rowH)))
-                let letter = sections[i].letter
-                guard letter != idxLetter else { return }
-                idxLetter = letter
-                idxHaptic.impactOccurred(intensity: 1.0)
-                proxy.scrollTo("letter-\(letter)", anchor: .top)
-            }, onEnd: {
-                idxLetter = ""
-            })
-        }
-        .padding(.trailing, 5.7)
-        .frame(maxHeight: .infinity, alignment: .center)
-
-        .padding(.vertical, 6)
-        .padding(.horizontal, 3)
-        .background(Color.clear)
-        .padding(.trailing, 4)
-    }
 }
 
 struct ContactCardView: View {
