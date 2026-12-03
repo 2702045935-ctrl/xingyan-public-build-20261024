@@ -78,8 +78,8 @@ require(
     "conversation scrolling must use cached native row heights and edge-only callbacks",
 )
 require(
-    "if !ChatStressFixture.isActive {" in CHATS
-    and "guard !Task.isCancelled, !ChatStressFixture.isActive else { return }"
+    "if !StressChatWindow.isActive {" in CHATS
+    and "guard !Task.isCancelled, !StressChatWindow.isActive else { return }"
     in CHATS,
     "local conversation stress measurements must be isolated from live polling",
 )
