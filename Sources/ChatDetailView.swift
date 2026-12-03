@@ -327,8 +327,8 @@ private final class NativeChatTextCell: UICollectionViewCell {
                 - ChatFeedMetrics.textVerticalPadding * 2)
         )
         bubbleLayer.frame = bubbleView.bounds
-        bubbleLayer.path = BubbleShape(mine: presentation.mine, tail: true,
-                                       radius: 8)
+        bubbleLayer.path = BubbleShape(mine: presentation.mine, radius: 8,
+                                       tail: true)
             .path(in: bubbleView.bounds)
             .cgPath
     }
