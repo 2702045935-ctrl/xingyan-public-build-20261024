@@ -647,7 +647,7 @@ struct DDShareSheet: View {
                         .font(.system(size: 13, weight: .bold))
                         .foregroundColor(ShareSheetTheme.secondaryInk(scheme))
                         .frame(width: 34, height: 34)
-                        .background(ShareSheetTheme.card(scheme), in: Circle())
+                        .background { NativeMediaGlassCircleBackground() }
                 }
                 .buttonStyle(.plain)
             }
@@ -722,7 +722,13 @@ struct DDShareSheet: View {
                     .foregroundColor(ShareSheetTheme.ink(scheme))
                     .frame(maxWidth: .infinity)
                     .frame(height: 52)
-                    .background(ShareSheetTheme.card(scheme))
+                    .background {
+                        NativeMediaGlassSurface(
+                            shape: AnyShape(Rectangle()),
+                            interactive: true,
+                            showsEdge: false
+                        )
+                    }
             }
             .buttonStyle(.plain)
             .padding(.top, 18)

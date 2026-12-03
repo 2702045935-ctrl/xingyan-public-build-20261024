@@ -336,7 +336,16 @@ struct ForwardPickerView: View {
         .padding(.horizontal, 13)
         .padding(.top, 10)
         .padding(.bottom, max(8, L.safeBottom * 0.32))
-        .background(C.floatingSurface)
+        .background {
+            ZStack {
+                NativeMediaGlassSurface(
+                    shape: AnyShape(Rectangle()),
+                    interactive: true,
+                    showsEdge: false
+                )
+                C.floatingSurface.opacity(0.54)
+            }
+        }
         .overlay(alignment: .top) {
             Rectangle()
                 .fill(OrbitTheme.divider.opacity(0.7))

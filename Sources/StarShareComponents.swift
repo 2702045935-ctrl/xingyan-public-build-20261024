@@ -165,7 +165,20 @@ struct StarForwardSearch: View {
         }
         .padding(.horizontal, 13)
         .frame(height: 43)
-        .background(OrbitTheme.raised)
+        .background {
+            ZStack {
+                NativeMediaGlassSurface(
+                    shape: AnyShape(
+                        RoundedRectangle(cornerRadius: 14,
+                                         style: .continuous)
+                    ),
+                    interactive: true,
+                    showsEdge: false
+                )
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(OrbitTheme.raised.opacity(0.48))
+            }
+        }
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -296,7 +309,24 @@ struct StarForwardTargetRow: View {
         }
         .padding(.horizontal, 12)
         .frame(height: 72)
-        .background(selected ? OrbitTheme.jadeSoft.opacity(0.72) : OrbitTheme.raised)
+        .background {
+            ZStack {
+                NativeMediaGlassSurface(
+                    shape: AnyShape(
+                        RoundedRectangle(cornerRadius: 18,
+                                         style: .continuous)
+                    ),
+                    interactive: true,
+                    showsEdge: false
+                )
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(
+                        selected
+                            ? OrbitTheme.jadeSoft.opacity(0.58)
+                            : OrbitTheme.raised.opacity(0.44)
+                    )
+            }
+        }
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 18, style: .continuous)

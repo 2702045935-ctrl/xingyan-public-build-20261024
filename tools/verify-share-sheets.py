@@ -6,6 +6,13 @@ ROOT = Path(__file__).resolve().parents[1]
 SHARE = (ROOT / "Sources" / "ShareSheet.swift").read_text(encoding="utf-8")
 VIDEO = (ROOT / "Sources" / "VideoShareSheet.swift").read_text(encoding="utf-8")
 MALL = (ROOT / "Sources" / "MallDeep.swift").read_text(encoding="utf-8")
+STAR = (ROOT / "Sources" / "StarShareComponents.swift").read_text(
+    encoding="utf-8"
+)
+ACTIONS = (ROOT / "Sources" / "MessageActions.swift").read_text(
+    encoding="utf-8"
+)
+CARD = (ROOT / "Sources" / "CardShareView.swift").read_text(encoding="utf-8")
 PLIST = (ROOT / "Info.plist").read_text(encoding="utf-8")
 
 
@@ -102,6 +109,17 @@ require(
     and "NativeMediaGlassSurface(" in VIDEO
     and "interactive: true" in VIDEO,
     "video sharing must expose native glass controls and actions",
+)
+require(
+    STAR.count("NativeMediaGlassSurface(") >= 2
+    and "NativeMediaGlassSurface(" in ACTIONS
+    and "interactive: true" in ACTIONS
+    and "NativeMediaGlassSurface(" in CARD
+    and "interactive: true" in CARD
+    and "NativeMediaGlassCircleBackground()" in MALL
+    and "NativeMediaGlassSurface(" in MALL
+    and "interactive: true" in MALL,
+    "forward pickers, contact sharing and mall sharing must all use native interactive glass",
 )
 require(
     "presentationDragIndicator(.visible)" in SHARE

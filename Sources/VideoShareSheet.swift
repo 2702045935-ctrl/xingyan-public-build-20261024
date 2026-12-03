@@ -272,7 +272,16 @@ struct VideoForwardPicker: View {
             }
             .padding(.horizontal, 15)
             .frame(height: 46)
-            .background(C.floatingSurface)
+            .background {
+                ZStack {
+                    NativeMediaGlassSurface(
+                        shape: AnyShape(Rectangle()),
+                        interactive: true,
+                        showsEdge: false
+                    )
+                    C.floatingSurface.opacity(0.48)
+                }
+            }
             .overlay(alignment: .top) {
                 Rectangle()
                     .fill(OrbitTheme.divider.opacity(0.7))

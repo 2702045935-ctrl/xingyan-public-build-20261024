@@ -113,7 +113,20 @@ struct CardShareView: View {
             }
         }
         .padding(.horizontal, 12).frame(height: 38)
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(C.searchBg))
+        .background {
+            ZStack {
+                NativeMediaGlassSurface(
+                    shape: AnyShape(
+                        RoundedRectangle(cornerRadius: 10,
+                                         style: .continuous)
+                    ),
+                    interactive: true,
+                    showsEdge: false
+                )
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(C.searchBg.opacity(0.48))
+            }
+        }
         .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(C.hairline, lineWidth: 0.6))
         .padding(.horizontal, 14).padding(.top, 10)
     }
@@ -211,7 +224,16 @@ struct CardShareView: View {
             }
         }
         .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, max(10, L.safeBottom))
-        .background(C.pageBg)
+        .background {
+            ZStack {
+                NativeMediaGlassSurface(
+                    shape: AnyShape(Rectangle()),
+                    interactive: true,
+                    showsEdge: false
+                )
+                C.pageBg.opacity(0.58)
+            }
+        }
         .overlay(alignment: .top) { HairLine(inset: 0) }
     }
 
