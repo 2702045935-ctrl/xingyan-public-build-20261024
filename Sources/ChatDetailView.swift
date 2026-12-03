@@ -5751,11 +5751,33 @@ struct ChatDetailView: View {
                 }
             }
             .background {
-                NativeComposerFrostedMaterial()
-                    .overlay(alignment: .top) {
-                        Rectangle()
-                            .fill(C.hairline.opacity(0.72))
-                            .frame(height: 0.5)
+                ZStack {
+                    NativeComposerFrostedMaterial()
+                        .opacity(0.86)
+                    LinearGradient(
+                        stops: [
+                            .init(color: .clear, location: 0),
+                            .init(
+                                color: chatBottomMaskBase.opacity(
+                                    scheme == .dark ? 0.05 : 0.035
+                                ),
+                                location: 0.55
+                            ),
+                            .init(
+                                color: chatBottomMaskBase.opacity(
+                                    scheme == .dark ? 0.10 : 0.07
+                                ),
+                                location: 1
+                            )
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                }
+                .overlay(alignment: .top) {
+                    Rectangle()
+                        .fill(C.hairline.opacity(0.72))
+                        .frame(height: 0.5)
                     }
                 .environment(
                     \.colorScheme,

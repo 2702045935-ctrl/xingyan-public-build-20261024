@@ -39,6 +39,20 @@ require(
     "the chat header must reuse the same native frosted fade as the main pages",
 )
 require(
+    "color: base.opacity(scheme == .dark" in (
+        ROOT / "Sources" / "NavGlass.swift"
+    ).read_text(encoding="utf-8")
+    and "NativeComposerFrostedMaterial()" in CHAT
+    and "chatBottomMaskBase.opacity(" in CHAT
+    and ".opacity(reduceTransparency ? 1 : 0.82)" in (
+        ROOT / "Sources" / "NavGlass.swift"
+    ).read_text(encoding="utf-8")
+    and ".opacity(0.86)" in CHAT
+    and "color: .clear, location: 0" in CHAT
+    and ".overlay(alignment: .top)" in CHAT,
+    "chat top and bottom masks must stay translucent and tint through the wallpaper",
+)
+require(
     CHAT.count("NativeTopGlassMask(active: true") == 1
     and "ChatFrostedEdgeMask(edge: .bottom" not in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" in CHAT

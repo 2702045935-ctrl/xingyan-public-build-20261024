@@ -227,12 +227,34 @@ struct NativeTopGlassMask: View {
         Group {
             if messagesStyle {
                 if active {
-                    NativeComposerFrostedMaterial()
-                        .overlay(alignment: .bottom) {
-                            Rectangle()
-                                .fill(C.hairline.opacity(0.72))
-                                .frame(height: 0.5)
+                    ZStack {
+                        NativeComposerFrostedMaterial()
+                            .opacity(reduceTransparency ? 1 : 0.82)
+                        if !reduceTransparency {
+                            LinearGradient(
+                                stops: [
+                                    .init(
+                                        color: base.opacity(scheme == .dark
+                                                           ? 0.16 : 0.11),
+                                        location: 0
+                                    ),
+                                    .init(
+                                        color: base.opacity(scheme == .dark
+                                                           ? 0.08 : 0.055),
+                                        location: 0.62
+                                    ),
+                                    .init(color: .clear, location: 1)
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
                         }
+                    }
+                    .overlay(alignment: .bottom) {
+                        Rectangle()
+                            .fill(C.hairline.opacity(0.72))
+                            .frame(height: 0.5)
+                    }
                 } else {
                     Color.clear
                 }
