@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
+PIP = (ROOT / "Sources" / "PiPPlayer.swift").read_text(encoding="utf-8")
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise SystemExit(message)
+
+
+viewer = CORE[
+    CORE.index("struct ZoomableRemoteImage"):
+    CORE.index("struct PhotoPager")
+]
+
+require(
+    "Image(uiImage: originalImage)" in viewer
+    and ".scaledToFit()" in viewer
+    and ".scaledToFill()" not in viewer,
+    "the full-screen image viewer must preserve the source aspect ratio",
+)
+require(
+    "RemoteImage(path: path, mode: .fit, maxSide: 4096)" in viewer,
+    "the image viewer fallback must also use aspect-fit",
+)
+require(
+    "Color.black.ignoresSafeArea()" in CORE[
+        CORE.index("struct PhotoPager"):
+        CORE.index("private var topBar", CORE.index("struct PhotoPager"))
+    ],
+    "aspect-fit media must sit on a full-screen black canvas",
+)
+require(
+    ".resizeAspectFit" in PIP
+    and ".resizeAspectFill" not in PIP,
+    "the full-screen video layer must preserve the encoded video aspect ratio",
+)
+require(
+    "PiPHostView(player: p, box: pip)\n                    .ignoresSafeArea()" in
+    (ROOT / "Sources" / "ChatMediaBubbles.swift").read_text(encoding="utf-8"),
+    "the aspect-fit video layer must remain full screen",
+)
+
+print("media-viewer-original-aspect: passed")

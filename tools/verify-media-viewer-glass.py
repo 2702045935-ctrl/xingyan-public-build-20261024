@@ -57,8 +57,8 @@ require(
     and "chromeVisible = false\n            onChromeVisibilityChange?(false)" in CORE
     and ".tabViewStyle(.page(indexDisplayMode: .never))\n            .ignoresSafeArea()" in CORE
     and "if let originalImage {\n                    Image(uiImage: originalImage)" in CORE
-    and ".scaledToFill()" in CORE
-    and "RemoteImage(path: path, mode: .fill, maxSide: 4096)" in CORE
+    and ".scaledToFit()" in CORE
+    and "RemoteImage(path: path, mode: .fit, maxSide: 4096)" in CORE
     and ".task(id: path)" in CORE
     and "LocalStore.read(path)" in CORE
     and "UIImage(data: data)" in CORE
@@ -69,14 +69,14 @@ require(
     and ".persistentSystemOverlays(.hidden)" in CORE
     and "guard let img = data.flatMap(UIImage.init(data:))" in CORE
     and "ImageStore.shared.getBestAvailable(path)" in CORE,
-    "the full-screen image viewer must fill the screen and replace the preview with original pixels",
+    "the full-screen image viewer must preserve the original aspect ratio",
 )
 require(
     ".statusBarHidden(true)" in VIDEO
     and ".persistentSystemOverlays(.hidden)" in VIDEO
-    and "v.playerLayer.videoGravity = .resizeAspectFill" in PIP
+    and "v.playerLayer.videoGravity = .resizeAspectFit" in PIP
     and "PlayerLayerView(player: player)" in MALL
-    and ".scaledToFit()" not in CORE[
+    and ".scaledToFit()" in CORE[
         CORE.index("struct ZoomableRemoteImage"):
         CORE.index("struct PhotoPager")
     ],
