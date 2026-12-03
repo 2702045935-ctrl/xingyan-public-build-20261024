@@ -474,7 +474,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable, Row: View>:
             applyGeneration += 1
             let generation = applyGeneration
 
-            let snapshot: NSDiffableDataSourceSnapshot<Int, Item.ID>
+            var snapshot: NSDiffableDataSourceSnapshot<Int, Item.ID>
             if isPrepend {
                 snapshot = dataSource.snapshot()
                 let oldSet = Set(knownOld)
