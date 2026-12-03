@@ -15,6 +15,7 @@ normal chat cache.
 | `messages-10000` | 10,000 messages across 20 groups |
 | `messages-100000` | 100,000 messages; first group owns 75%, 19 groups share the rest |
 | `messages-300000` | 300,000 messages in one default group for the extended history stress run |
+| `messages-turbulence` | 10,000-message group plus a live 1,440-row storm with out-of-order replay, duplicate client ids, every message card, mention/unread/flag red badges and missed-call/system states |
 | `group-300000-members-10000` | One group with 10,000 members and 300,000 messages |
 | `group-2000000-members-10000` | One group with 10,000 members and 2,000,000 messages |
 | `contacts-100000` | 100,000 local contacts with unique avatar cache keys |
@@ -34,6 +35,7 @@ normal chat cache.
 | `XINGYAN_STRESS_GROUPS` | Message stress group count, default 20, maximum 2,000 |
 | `XINGYAN_STRESS_MEMBERS` | Members in each synthetic group, default 8, maximum 10,000 |
 | `XINGYAN_STRESS_AUTO_OPEN` | `1` opens the first message-stress group automatically |
+| `XINGYAN_MESSAGE_TURBULENCE` | `1` enables the local message storm without changing the selected stress profile |
 
 Every message-stress group uses the same message mix: text, long text, mentions,
 quotes, recalled messages, files and transfers. The group-info API is also

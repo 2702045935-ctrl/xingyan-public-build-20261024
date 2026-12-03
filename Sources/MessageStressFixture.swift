@@ -48,12 +48,17 @@ enum MessageStressFixture {
     static func chat(at group: Int) -> Chat? {
         guard group >= 0, group < groupCount else { return nil }
         let id = chatID(group)
+        let turbulence = MessageTurbulenceFixture.isActive && group == 0
         return Chat(
             id: id,
             type: "group",
-            title: "消息压力 \(group + 1) · \(count) 条",
+            title: turbulence
+                ? "消息乱流 · \(count) 条 · 红点与高频到达"
+                : "消息压力 \(group + 1) · \(count) 条",
             avatar: StressAvatarFixture.path(500_000 + group),
-            unread: group == 0 ? 0 : group % 97,
+            unread: turbulence
+                ? MessageTurbulenceFixture.initialUnread
+                : (group == 0 ? 0 : group % 97),
             pinned: group == 0,
             botRank: 9,
             memberCount: StressTestConfiguration.memberCount,
@@ -65,12 +70,15 @@ enum MessageStressFixture {
                 senderId: "stress-peer",
                 senderName: "压力测试用户",
                 kind: "text",
-                preview: "第 \(group + 1) 组消息压力测试",
+                preview: turbulence
+                    ? "@我 99+ 未读、昵称、时间、红包和系统提示同时到达"
+                    : "第 \(group + 1) 组消息压力测试",
                 createdAt: stamp,
-                mentionMe: false
+                mentionMe: turbulence
             ),
             updatedAt: stamp,
-            muted: false
+            muted: false,
+            flagged: turbulence
         )
     }
 

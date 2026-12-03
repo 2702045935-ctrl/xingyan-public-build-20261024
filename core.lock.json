@@ -93,8 +93,8 @@
     },
     {
       "path": "Sources/StressTestConfiguration.swift",
-      "size": 3779,
-      "sha256": "e0eeee5bbe6932abd80eae16ab6f975a192e8db6dd54f1a4c665e67b4384052b"
+      "size": 4125,
+      "sha256": "b426d8d94017ad1f6df304ca9e28a666b0de04348baf799d43713b9e5a5e3914"
     },
     {
       "path": "Sources/VideoPlaybackKernel.swift",

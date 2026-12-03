@@ -118,6 +118,7 @@ jobs:
           python3 tools/verify-chat-history-management.py
           python3 tools/verify-duplicate-message-id-safety.py
           python3 tools/verify-stress-eager-100k.py
+          python3 tools/verify-message-turbulence.py
           python3 tools/verify-interaction-kernel.py
           python3 tools/verify-chat-first-frame-stability.py
           python3 tools/verify-first-frame-appearance.py

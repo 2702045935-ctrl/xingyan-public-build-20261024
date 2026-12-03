@@ -1260,6 +1260,48 @@ struct ChatDetailView: View {
         rebuildIndex()
     }
 
+    /// Local stress profile only. It writes directly into the bounded visible
+    /// window, never the backend or the normal local message cache.
+    private func runMessageTurbulenceIfNeeded() async {
+        guard MessageTurbulenceFixture.isActive,
+              chat.id == MessageTurbulenceFixture.chatID() else { return }
+
+        while loading && !Task.isCancelled {
+            try? await Task.sleep(nanoseconds: 80_000_000)
+        }
+        guard !Task.isCancelled else { return }
+
+        unreadHere = max(unreadHere, MessageTurbulenceFixture.initialUnread)
+        try? await Task.sleep(nanoseconds: 450_000_000)
+
+        for burst in 0..<MessageTurbulenceFixture.burstCount {
+            if Task.isCancelled { return }
+            let rows = MessageTurbulenceFixture.burst(
+                index: burst,
+                myId: myId
+            )
+            for row in rows {
+                if Task.isCancelled { return }
+                upsertVisibleMessage(row)
+                if row.senderId != myId, row.kindName != "system" {
+                    if !atBottomNow ||
+                        (burst % 4 == 0 && (row.seq ?? 0) % 17 == 0) {
+                        unreadHere = min(999, unreadHere + 1)
+                    }
+                }
+                let delay = 1_800_000
+                    + UInt64(abs((row.seq ?? 0) % 7)) * 900_000
+                try? await Task.sleep(nanoseconds: delay)
+            }
+            if atBottomNow {
+                pinToBottomSoon()
+            }
+            try? await Task.sleep(
+                nanoseconds: UInt64(40_000_000 + (burst % 5) * 12_000_000)
+            )
+        }
+    }
+
     private func transferLifecycleRank(_ info: TransferInfo) -> Int {
         switch info.lifecycle() {
         case .pending, .claiming: return 0
@@ -1617,6 +1659,12 @@ struct ChatDetailView: View {
         guard !selectMode else { return "" }
         if isPeerTyping {
             return isGroup ? typingIndicatorText : "对方正在输入…"
+        }
+        if MessageTurbulenceFixture.isActive,
+           chat.id == MessageTurbulenceFixture.chatID(),
+           let first = messages.first?.seq,
+           let last = messages.last?.seq {
+            return "消息乱流 · 乱序重放 · 红点与卡片 · \(first)–\(last)"
         }
         if MessageStressFixture.isStressChat(chat.id),
            let first = messages.first?.seq, let last = messages.last?.seq {
@@ -3076,6 +3124,9 @@ struct ChatDetailView: View {
         }
         .task(id: "plus-panel-\(chat.id)") {
             await refreshPlusPanelConfig()
+        }
+        .task(id: "message-turbulence-\(chat.id)") {
+            await runMessageTurbulenceIfNeeded()
         }
         .onDisappear {
             if pendingVoiceURL != nil { discardPendingVoice() }

@@ -6,6 +6,7 @@ enum StressTestConfiguration {
     private static let environment = ProcessInfo.processInfo.environment
     private static let profile = (environment["XINGYAN_STRESS_PROFILE"] ?? "").lowercased()
     private static let eagerMessages100K = profile == "messages-100000-eager"
+    private static let turbulenceProfile = profile == "messages-turbulence"
     private static let largeGroupPressure = profile == "group-300000-members-10000"
         || profile == "group-2000000-members-10000"
     private static let extremeGroupPressure = profile == "group-2000000-members-10000"
@@ -35,10 +36,17 @@ enum StressTestConfiguration {
         return ["1", "true", "yes", "on"].contains(raw.lowercased())
     }()
 
+    static let messageTurbulence: Bool = {
+        let raw = environment["XINGYAN_MESSAGE_TURBULENCE"] ?? ""
+        return turbulenceProfile
+            || ["1", "true", "yes", "on"].contains(raw.lowercased())
+    }()
+
     static let messageCount: Int = {
         value("XINGYAN_MESSAGE_STRESS")
             ?? profileValue("messages-")
             ?? profileValue("chat-")
+            ?? (turbulenceProfile ? 10_000 : nil)
             ?? (extremeGroupPressure ? 2_000_000
                 : largeGroupPressure ? 300_000
                 : (eagerMessages100K || profile == "full-100000" ? 100_000 : 0))
