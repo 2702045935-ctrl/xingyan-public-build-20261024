@@ -647,6 +647,19 @@ private struct NativeZoomCompass: View {
     }
 }
 
+private struct CameraControlPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.93 : 1)
+            .brightness(configuration.isPressed ? -0.035 : 0)
+            .opacity(configuration.isPressed ? 0.92 : 1)
+            .animation(
+                .spring(response: 0.20, dampingFraction: 0.76),
+                value: configuration.isPressed
+            )
+    }
+}
+
 struct NativeCameraView: View {
     let initialMode: NativeCameraMode
     let onPick: (UIImage, Data) -> Void
@@ -821,10 +834,13 @@ struct NativeCameraView: View {
         }
         .padding(.horizontal, 11)
         .frame(height: 28)
-        .background(
-            Capsule(style: .continuous)
-                .fill(cameraControlGradient)
-        )
+        .background {
+            NativeMediaGlassSurface(
+                shape: AnyShape(Capsule(style: .continuous)),
+                interactive: true,
+                showsEdge: true
+            )
+        }
         .overlay {
             Capsule(style: .continuous)
                 .stroke(Color.white.opacity(0.13), lineWidth: 0.7)
@@ -843,6 +859,7 @@ struct NativeCameraView: View {
 
             HStack {
                 Button {
+                    UISelectionFeedbackGenerator().selectionChanged()
                     AlbumPicker.present { image in
                         guard let data = image.jpegData(compressionQuality: 1) else {
                             UINotificationFeedbackGenerator()
@@ -855,10 +872,14 @@ struct NativeCameraView: View {
                     }
                 } label: {
                     ZStack {
-                        RoundedRectangle(cornerRadius: 13, style: .continuous)
-                            .fill(cameraControlGradient)
-                        RoundedRectangle(cornerRadius: 13, style: .continuous)
-                            .stroke(Color.white.opacity(0.18), lineWidth: 0.8)
+                        NativeMediaGlassSurface(
+                            shape: AnyShape(RoundedRectangle(
+                                cornerRadius: 13,
+                                style: .continuous
+                            )),
+                            interactive: true,
+                            showsEdge: true
+                        )
                         Image(systemName: "photo.stack")
                             .font(.system(size: 19, weight: .medium))
                             .foregroundStyle(.white.opacity(0.94))
@@ -866,7 +887,7 @@ struct NativeCameraView: View {
                     .frame(width: 50, height: 50)
                     .environment(\.colorScheme, .dark)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(CameraControlPressStyle())
                 .disabled(camera.isRecording)
                 .opacity(camera.isRecording ? 0 : 1)
                 .accessibilityLabel(Tr("从相册选择"))
@@ -900,27 +921,33 @@ struct NativeCameraView: View {
                         }
                     }
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(CameraControlPressStyle())
                 .accessibilityLabel(mode == .photo ? Tr("拍照") : Tr("录制视频"))
 
                 Spacer()
 
-                Button { camera.flip() } label: {
+                Button {
+                    UISelectionFeedbackGenerator().selectionChanged()
+                    camera.flip()
+                } label: {
                     Image(systemName: "arrow.triangle.2.circlepath.camera")
                         .font(.system(size: 20, weight: .semibold))
                         .foregroundStyle(.white)
                         .frame(width: 50, height: 50)
-                        .background(
-                            Circle()
-                                .fill(cameraControlGradient)
-                        )
+                        .background {
+                            NativeMediaGlassSurface(
+                                shape: AnyShape(Circle()),
+                                interactive: true,
+                                showsEdge: true
+                            )
+                        }
                         .overlay {
                             Circle()
                                 .stroke(Color.white.opacity(0.17), lineWidth: 0.8)
                         }
                         .environment(\.colorScheme, .dark)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(CameraControlPressStyle())
                 .disabled(camera.isRecording)
                 .opacity(camera.isRecording ? 0 : 1)
                 .accessibilityLabel(Tr("切换摄像头"))
@@ -953,7 +980,7 @@ struct NativeCameraView: View {
                     .frame(minWidth: 66, minHeight: 34)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(CameraControlPressStyle())
                 .accessibilityAddTraits(mode == item ? .isSelected : [])
             }
         }
@@ -1010,10 +1037,13 @@ struct NativeCameraView: View {
         .foregroundStyle(.white)
         .padding(.horizontal, 12)
         .frame(height: 30)
-        .background(
-            Capsule(style: .continuous)
-                .fill(cameraControlGradient)
-        )
+        .background {
+            NativeMediaGlassSurface(
+                shape: AnyShape(Capsule(style: .continuous)),
+                interactive: false,
+                showsEdge: true
+            )
+        }
         .overlay {
             Capsule(style: .continuous)
                 .stroke(Color.white.opacity(0.13), lineWidth: 0.7)
@@ -1124,10 +1154,13 @@ struct NativeCameraView: View {
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
                 .frame(height: 48)
-                .background(
-                    Capsule(style: .continuous)
-                        .fill(cameraControlGradient)
-                )
+                .background {
+                    NativeMediaGlassSurface(
+                        shape: AnyShape(Capsule(style: .continuous)),
+                        interactive: true,
+                        showsEdge: true
+                    )
+                }
                 .overlay {
                     Capsule(style: .continuous)
                         .stroke(Color.white.opacity(0.14), lineWidth: 0.7)
@@ -1139,7 +1172,7 @@ struct NativeCameraView: View {
                 .frame(height: 48)
                 .background(Capsule(style: .continuous).fill(C.green))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(CameraControlPressStyle())
         .padding(.horizontal, 18)
         .padding(.vertical, 18)
         .background {
@@ -1158,34 +1191,29 @@ struct NativeCameraView: View {
     private func cameraToolButton(_ symbol: String,
                                   accessibility: String,
                                   action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        Button {
+            UISelectionFeedbackGenerator().selectionChanged()
+            action()
+        } label: {
             Image(systemName: symbol)
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(width: 42, height: 42)
-                .background(
-                    Circle()
-                        .fill(cameraControlGradient)
-                )
+                .background {
+                    NativeMediaGlassSurface(
+                        shape: AnyShape(Circle()),
+                        interactive: true,
+                        showsEdge: true
+                    )
+                }
                 .overlay {
                     Circle()
                         .stroke(Color.white.opacity(0.16), lineWidth: 0.8)
                 }
                 .environment(\.colorScheme, .dark)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(CameraControlPressStyle())
         .accessibilityLabel(accessibility)
-    }
-
-    private var cameraControlGradient: LinearGradient {
-        LinearGradient(
-            colors: [
-                Color(hex: 0x2A2C30).opacity(0.90),
-                Color(hex: 0x0E0F11).opacity(0.94)
-            ],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
     }
 
     private func takePhoto() {
