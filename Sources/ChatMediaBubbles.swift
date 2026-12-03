@@ -693,7 +693,10 @@ struct SendingVideoBubble: View {
 
     private var size: CGSize {
         if images.count > 1 {
-            return MultiImageMosaic.containerSize(for: images.count, width: 208)
+            return MultiImageMosaic.containerSize(
+                for: images.count,
+                width: ChatMediaCardMetrics.albumWidth
+            )
         }
         guard let c = images.first, c.size.width > 0, c.size.height > 0 else {
             return videoBubbleSize(w: 0, h: 0)

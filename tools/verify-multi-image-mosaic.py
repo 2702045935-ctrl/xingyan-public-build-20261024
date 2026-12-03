@@ -16,17 +16,17 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "static let gap: CGFloat = 3" in MOSAIC
-    and "if total <= 4 { return max(0, total) }" in MOSAIC
-    and "return 3\n    }" in MOSAIC
-    and "if total == 2" in MOSAIC
-    and "let heroW = floor(innerW * 0.64)" in MOSAIC
-    and "let leftW = floor((bounds.width - gap) / 2)" in MOSAIC
-    and "let topH = floor((bounds.height - gap) / 2)" in MOSAIC,
-    "the shared mosaic must use two-up, hero, and 2x2 compositions",
+    and "min(9, max(0, total))" in MOSAIC
+    and "let columns = gridColumns(for: total)" in MOSAIC
+    and "if total == 3 { return 3 }" in MOSAIC
+    and "if total == 4 { return 2 }" in MOSAIC
+    and "return (0..<visible).map" in MOSAIC,
+    "the shared mosaic must use 2-up, 3-up and square grid compositions",
 )
 require(
-    "let strip = Array(paths.dropFirst().prefix(3))" in CHAT
-    and 'Text("+\\(total - strip.count - 1)")' in CHAT
+    "let columns = total == 4 ? 2 : 3" in CHAT
+    and "LazyVGrid(" in CHAT
+    and 'Text("+\\(total - visible)")' in CHAT
     and "RemoteImage(path: paths[0], maxSide: 700)" in CHAT
     and "private func albumContainer<Content: View>" in CHAT
     and CHAT.count("albumContainer {") == 3
@@ -36,7 +36,7 @@ require(
     "SwiftUI multi-image messages must use one clean Apple-style album surface",
 )
 require(
-    "MultiImageMosaic.containerSize(for: images.count, width: 208)" in MEDIA
+    "width: ChatMediaCardMetrics.albumWidth" in MEDIA
     and "MultiImageMosaic.frames(" in MEDIA
     and "SendingVideoBubble" in MEDIA
     and "enum ChatMediaCardMetrics" in MEDIA
