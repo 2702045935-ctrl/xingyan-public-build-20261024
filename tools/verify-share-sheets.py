@@ -85,13 +85,23 @@ require(
 )
 require(
     "static func pageBackdrop(_ scheme: ColorScheme) -> some View" in SHARE
-    and ".fill(C.floatingSurface)" in SHARE
+    and "NativeMediaGlassSurface(" in SHARE
+    and SHARE.count("interactive: true") >= 2
+    and "NativeMediaGlassCircleBackground()" in SHARE
+    and "struct ShareGlassPressStyle: ButtonStyle" in SHARE
+    and "ShareGlassPressStyle()" in SHARE
     and "shareSheetTranslucentBackground()" in SHARE
     and "presentationBackground(.clear)" in SHARE
     and "ShareSheetTheme.pageBackdrop(scheme)" in SHARE
     and "ShareSheetTheme.pageBackdrop(scheme)" in VIDEO
     and "ShareSheetTheme.pageBackdrop(scheme)" in MALL,
-    "every share sheet must use the shared opaque surface",
+    "every share sheet must use shared native interactive glass surfaces",
+)
+require(
+    "NativeMediaGlassCircleBackground()" in VIDEO
+    and "NativeMediaGlassSurface(" in VIDEO
+    and "interactive: true" in VIDEO,
+    "video sharing must expose native glass controls and actions",
 )
 require(
     "presentationDragIndicator(.visible)" in SHARE

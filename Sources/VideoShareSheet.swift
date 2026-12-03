@@ -32,7 +32,7 @@ struct VideoShareSheet: View {
                         .font(.system(size: 13, weight: .bold))
                         .foregroundColor(C.subLabel)
                         .frame(width: 34, height: 34)
-                        .background(C.cardBg, in: Circle())
+                        .background { NativeMediaGlassCircleBackground() }
                 }
                 .buttonStyle(.plain)
             }
@@ -146,7 +146,13 @@ struct VideoShareSheet: View {
                     .foregroundColor(C.label)
                     .frame(maxWidth: .infinity)
                     .frame(height: 52)
-                    .background(C.cardBg)
+                    .background {
+                        NativeMediaGlassSurface(
+                            shape: AnyShape(Rectangle()),
+                            interactive: true,
+                            showsEdge: false
+                        )
+                    }
             }
             .buttonStyle(.plain)
             .padding(.top, 8)

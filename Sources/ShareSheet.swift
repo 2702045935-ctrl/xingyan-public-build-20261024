@@ -171,8 +171,24 @@ struct ShareBrandRail: View {
             .padding(.horizontal, 6)
             .padding(.vertical, 12)
             .background {
+                ZStack {
+                    NativeMediaGlassSurface(
+                        shape: AnyShape(
+                            RoundedRectangle(cornerRadius: 18,
+                                             style: .continuous)
+                        ),
+                        interactive: true,
+                        showsEdge: false
+                    )
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .fill(C.floatingSurface.opacity(scheme == .dark
+                                                       ? 0.30 : 0.40))
+                }
+            }
+            .overlay {
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(C.floatingSurface)
+                    .stroke(Color.primary.opacity(scheme == .dark ? 0.12 : 0.07),
+                            lineWidth: 0.6)
             }
         }
     }
@@ -185,6 +201,7 @@ private struct ShareBrandPressStyle: ButtonStyle {
         configuration.label
             .scaleEffect(reduceMotion ? 1 : (configuration.isPressed ? 0.93 : 1))
             .opacity(configuration.isPressed ? 0.78 : 1)
+            .brightness(configuration.isPressed ? 0.035 : 0)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.10),
                        value: configuration.isPressed)
     }
@@ -209,10 +226,13 @@ enum ShareSheetTheme {
     @ViewBuilder
     static func pageBackdrop(_ scheme: ColorScheme) -> some View {
         ZStack {
+            NativeMediaGlassSurface(
+                shape: AnyShape(Rectangle()),
+                interactive: false,
+                showsEdge: false
+            )
             Rectangle()
-                .fill(C.floatingSurface)
-            Rectangle()
-                .fill(page(scheme).opacity(scheme == .dark ? 0.42 : 0.46))
+                .fill(page(scheme).opacity(scheme == .dark ? 0.68 : 0.74))
         }
     }
 
@@ -253,8 +273,19 @@ struct SharePreviewCard<Content: View>: View {
         content
             .padding(12)
             .background {
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .fill(C.floatingSurface)
+                ZStack {
+                    NativeMediaGlassSurface(
+                        shape: AnyShape(
+                            RoundedRectangle(cornerRadius: 20,
+                                             style: .continuous)
+                        ),
+                        interactive: false,
+                        showsEdge: false
+                    )
+                    RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .fill(C.floatingSurface.opacity(scheme == .dark
+                                                       ? 0.28 : 0.38))
+                }
             }
             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
             .overlay {
@@ -291,17 +322,25 @@ struct ShareActionTile: View {
         Button(action: action) {
             VStack(spacing: 8) {
                 ZStack {
+                    NativeMediaGlassSurface(
+                        shape: AnyShape(
+                            RoundedRectangle(cornerRadius: 15,
+                                             style: .continuous)
+                        ),
+                        interactive: true,
+                        showsEdge: false
+                    )
                     RoundedRectangle(cornerRadius: 15, style: .continuous)
-                        .fill(C.floatingSurface)
-                        .frame(width: 54, height: 54)
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 15, style: .continuous)
-                                .stroke(tint.opacity(scheme == .dark ? 0.24 : 0.14),
-                                        lineWidth: 0.8)
-                        }
+                        .fill(tint.opacity(scheme == .dark ? 0.09 : 0.07))
                     Image(systemName: symbol)
                         .font(.system(size: 21, weight: .semibold))
                         .foregroundStyle(tint)
+                }
+                .frame(width: 54, height: 54)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 15, style: .continuous)
+                        .stroke(tint.opacity(scheme == .dark ? 0.24 : 0.14),
+                                lineWidth: 0.8)
                 }
                 Text(Tr(title))
                     .font(pf(11, .medium))
@@ -312,7 +351,19 @@ struct ShareActionTile: View {
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ShareGlassPressStyle())
+    }
+}
+
+private struct ShareGlassPressStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(reduceMotion ? 1 : (configuration.isPressed ? 0.95 : 1))
+            .brightness(configuration.isPressed ? 0.025 : 0)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.11),
+                       value: configuration.isPressed)
     }
 }
 
@@ -451,7 +502,7 @@ struct ShareSheet: View {
                         .font(.system(size: 13, weight: .bold))
                         .foregroundStyle(ShareSheetTheme.secondaryInk(scheme))
                         .frame(width: 34, height: 34)
-                        .background(ShareSheetTheme.card(scheme), in: Circle())
+                        .background { NativeMediaGlassCircleBackground() }
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Tr("关闭"))
@@ -630,10 +681,28 @@ struct ShareSheet: View {
                 .foregroundStyle(ShareSheetTheme.ink(scheme))
                 .frame(maxWidth: .infinity)
                 .frame(height: 52)
-                .background(
-                    ShareSheetTheme.card(scheme),
-                    in: RoundedRectangle(cornerRadius: 16, style: .continuous)
-                )
+                .background {
+                    ZStack {
+                        NativeMediaGlassSurface(
+                            shape: AnyShape(
+                                RoundedRectangle(cornerRadius: 16,
+                                                 style: .continuous)
+                            ),
+                            interactive: true,
+                            showsEdge: false
+                        )
+                        RoundedRectangle(cornerRadius: 16,
+                                         style: .continuous)
+                            .fill(C.cardBg.opacity(scheme == .dark
+                                                  ? 0.28 : 0.36))
+                    }
+                }
+                .overlay {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .stroke(Color.primary.opacity(scheme == .dark
+                                                    ? 0.11 : 0.06),
+                                lineWidth: 0.6)
+                }
         }
         .buttonStyle(MenuPressStyle())
         .padding(.horizontal, 16)
