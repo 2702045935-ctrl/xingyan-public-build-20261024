@@ -35,8 +35,11 @@ require(
 require(
     "private func textLineSpacing(_ raw: String) -> CGFloat" in CHAT
     and "private func normalizedChatParagraphs(_ raw: String) -> String" in CHAT
-    and "static let paragraphLineSpacing: CGFloat = 3" in CHAT
-    and "static let paragraphSpacing: CGFloat = 4" in CHAT
+    and "static let paragraphLineHeight: CGFloat = 21" in CHAT
+    and "static let paragraphLineSpacing: CGFloat = 0" in CHAT
+    and "static let paragraphSpacing: CGFloat = 5" in CHAT
+    and "paragraph.minimumLineHeight = ChatFeedMetrics.paragraphLineHeight" in CHAT
+    and "paragraph.maximumLineHeight = ChatFeedMetrics.paragraphLineHeight" in CHAT
     and "text: normalizedChatParagraphs(ClassicEmojiSet.expand(raw))" in CHAT
     and "let s = normalizedChatParagraphs(" in CHAT
     and "padding(.horizontal, ChatFeedMetrics.textHorizontalPadding)" in CHAT

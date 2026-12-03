@@ -119,9 +119,10 @@ private enum ChatFeedMetrics {
     static let timeGapTop: CGFloat = 26
     static let timeGapBottom: CGFloat = 20
     static let textHorizontalPadding: CGFloat = 13
-    static let textVerticalPadding: CGFloat = 11
-    static let paragraphLineSpacing: CGFloat = 3
-    static let paragraphSpacing: CGFloat = 4
+    static let textVerticalPadding: CGFloat = 10
+    static let paragraphLineHeight: CGFloat = 21
+    static let paragraphLineSpacing: CGFloat = 0
+    static let paragraphSpacing: CGFloat = 5
 }
 
 private func normalizedChatParagraphs(_ raw: String) -> String {
@@ -269,6 +270,8 @@ private final class NativeChatTextCell: UICollectionViewCell {
 
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineBreakMode = .byWordWrapping
+        paragraph.minimumLineHeight = ChatFeedMetrics.paragraphLineHeight
+        paragraph.maximumLineHeight = ChatFeedMetrics.paragraphLineHeight
         paragraph.lineSpacing = ChatFeedMetrics.paragraphLineSpacing
         paragraph.paragraphSpacing = ChatFeedMetrics.paragraphSpacing
         paragraph.paragraphSpacingBefore = 0
@@ -350,6 +353,8 @@ private final class NativeChatTextCell: UICollectionViewCell {
             - ChatFeedMetrics.textHorizontalPadding * 2)
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineBreakMode = .byWordWrapping
+        paragraph.minimumLineHeight = ChatFeedMetrics.paragraphLineHeight
+        paragraph.maximumLineHeight = ChatFeedMetrics.paragraphLineHeight
         paragraph.lineSpacing = ChatFeedMetrics.paragraphLineSpacing
         paragraph.paragraphSpacing = ChatFeedMetrics.paragraphSpacing
         paragraph.paragraphSpacingBefore = 0

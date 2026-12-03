@@ -23,7 +23,7 @@ require(
     and "static let metadataGap: CGFloat = 4" in CHAT
     and "static let statusGap: CGFloat = 3" in CHAT
     and "static let textHorizontalPadding: CGFloat = 13" in CHAT
-    and "static let textVerticalPadding: CGFloat = 11" in CHAT,
+    and "static let textVerticalPadding: CGFloat = 10" in CHAT,
     "chat feed must expose one consistent WeChat-style spacing scale",
 )
 require(
