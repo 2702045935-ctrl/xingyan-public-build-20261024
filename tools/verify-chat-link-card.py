@@ -39,7 +39,8 @@ require(
     "shared link messages and URL payloads must never fall back to inert text",
 )
 require(
-    "linkMessageURL == nil else" in CHAT
+    "!messageContainsWebLink(message.body) else" in CHAT
+    and "private func messageContainsWebLink(_ raw: String) -> Bool" in CHAT
     and "cell.configure(" in CHAT
     and "private func sharedLinkBubble(_ link: URL)" in CHAT
     and "private func linkShareSummary(_ link: URL) -> String" in CHAT

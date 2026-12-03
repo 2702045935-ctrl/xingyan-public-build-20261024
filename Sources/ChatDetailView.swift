@@ -95,7 +95,8 @@ private enum ChatTheme {
 
 private enum ChatFeedMetrics {
     static var avatarSize: CGFloat { L.chatAvatar }
-    static var avatarGap: CGFloat { max(10, L.chatGapMsg) }
+    static let avatarGap: CGFloat = 9
+    static let outerInset: CGFloat = 16
     static var maxBubbleWidth: CGFloat {
         let typeScale = UIFontMetrics(forTextStyle: .body)
             .scaledValue(for: 17) / 17
@@ -107,17 +108,18 @@ private enum ChatFeedMetrics {
             220,
             L.width - L.msgPad * 2 - avatarSize - avatarGap - 8
         )
-        return min(available, max(220, L.bubbleMaxW * requestedScale))
+        let wechatBaseline = min(292, max(220, L.width * 0.68))
+        return min(available, max(220, wechatBaseline * requestedScale))
     }
-    static let runGap: CGFloat = 7
-    static let senderChangeGap: CGFloat = 14
-    static let systemGap: CGFloat = 16
+    static let runGap: CGFloat = 17
+    static let senderChangeGap: CGFloat = 18
+    static let systemGap: CGFloat = 20
     static let metadataGap: CGFloat = 4
     static let statusGap: CGFloat = 3
-    static let timeGapTop: CGFloat = 18
-    static let timeGapBottom: CGFloat = 8
-    static let textHorizontalPadding: CGFloat = 12
-    static let textVerticalPadding: CGFloat = 8
+    static let timeGapTop: CGFloat = 26
+    static let timeGapBottom: CGFloat = 20
+    static let textHorizontalPadding: CGFloat = 13
+    static let textVerticalPadding: CGFloat = 11
 }
 
 private struct NativeChatTextPresentation {
@@ -290,7 +292,8 @@ private final class NativeChatTextCell: UICollectionViewCell {
                 - ChatFeedMetrics.textVerticalPadding * 2)
         )
         bubbleLayer.frame = bubbleView.bounds
-        bubbleLayer.path = BubbleShape(mine: presentation.mine, tail: true)
+        bubbleLayer.path = BubbleShape(mine: presentation.mine, tail: true,
+                                       radius: 8)
             .path(in: bubbleView.bounds)
             .cgPath
     }
@@ -304,7 +307,7 @@ private final class NativeChatTextCell: UICollectionViewCell {
 
     private static func layout(_ presentation: NativeChatTextPresentation,
                                width: CGFloat) -> Layout {
-        let outer: CGFloat = L.msgPad
+        let outer = ChatFeedMetrics.outerInset
         let avatarSize = ChatFeedMetrics.avatarSize
         let gap = ChatFeedMetrics.avatarGap
         let maxBubble = min(
@@ -327,11 +330,11 @@ private final class NativeChatTextCell: UICollectionViewCell {
         )
         let bubbleWidth = min(
             maxBubble,
-            max(34, ceil(textRect.width)
+            max(44, ceil(textRect.width)
                 + ChatFeedMetrics.textHorizontalPadding * 2)
         )
         let bubbleHeight = max(
-            34,
+            41,
             ceil(textRect.height) + ChatFeedMetrics.textVerticalPadding * 2
         )
         let nameHeight: CGFloat = presentation.senderName.isEmpty
@@ -643,7 +646,7 @@ func bubbleSeed(_ id: String) -> Double {
 
 struct BubbleShape: Shape {
     let mine: Bool
-    var radius: CGFloat = 12
+    var radius: CGFloat = 8
     var tail: Bool = true
 
     var pill: Bool = false
@@ -1102,8 +1105,10 @@ struct ChatDetailView: View {
             // Keep the shared long-press behavior, but anchor group actions to
             // the bubble edge.
             let bubbleEdge = m.senderId == myId
-                ? contentRect.maxX - L.chatAvatar - L.chatGapMsg - 18
-                : contentRect.minX + L.chatAvatar + L.chatGapMsg + 18
+                ? contentRect.maxX - ChatFeedMetrics.avatarSize
+                    - ChatFeedMetrics.avatarGap - 18
+                : contentRect.minX + ChatFeedMetrics.avatarSize
+                    + ChatFeedMetrics.avatarGap + 18
             menuRect = CGRect(
                 x: bubbleEdge,
                 y: contentRect.minY,
@@ -1576,10 +1581,6 @@ struct ChatDetailView: View {
         if chat.type == "group" { return true }
         if (chat.memberIds ?? []).count >= 3 { return true }
         return false
-    }
-
-    private var groupBubbleMaxWidth: CGFloat {
-        max(190, min(L.bubbleMaxW, L.width - (L.msgPad * 2 + L.chatAvatar + L.chatGapMsg + 18)))
     }
 
     private var usesShortConversationSurface: Bool {
@@ -3443,7 +3444,7 @@ struct ChatDetailView: View {
         case .bottom:
             return "bottom"
         case .spacer:
-            return "spacer:\(L.msgPad)"
+            return "spacer:\(ChatFeedMetrics.outerInset)"
         }
     }
 
@@ -3452,14 +3453,14 @@ struct ChatDetailView: View {
         switch item.kind {
         case .message(let message):
             messageBlock(message)
-                .padding(.horizontal, L.msgPad)
+                .padding(.horizontal, ChatFeedMetrics.outerInset)
                 .onAppear {
                     if message.id == messages.last?.id { atBottom = true }
                 }
 
         case .outbox(let pending):
             pendingBubble(pending)
-                .padding(.horizontal, L.msgPad)
+                .padding(.horizontal, ChatFeedMetrics.outerInset)
 
         case .sendingVideo:
             HStack(spacing: 8) {
@@ -3472,7 +3473,7 @@ struct ChatDetailView: View {
                     videoPayload = ""
                 }
             }
-            .padding(.horizontal, L.msgPad)
+            .padding(.horizontal, ChatFeedMetrics.outerInset)
             .padding(.bottom, 12)
 
         case .sendingFile:
@@ -3484,14 +3485,14 @@ struct ChatDetailView: View {
                     Task { await uploadAndSendFile(url, clientId: clientId) }
                 }
             }
-            .padding(.horizontal, L.msgPad)
+            .padding(.horizontal, ChatFeedMetrics.outerInset)
             .padding(.bottom, 12)
 
         case .bottom:
             Color.clear.frame(height: 1)
 
         case .spacer:
-            Color.clear.frame(height: 8 + L.msgPad)
+            Color.clear.frame(height: 8 + ChatFeedMetrics.outerInset)
         }
     }
 
@@ -3505,7 +3506,7 @@ struct ChatDetailView: View {
               message.burn != true,
               message.quote == nil,
               !showTime(for: message),
-              linkMessageURL == nil else {
+              !messageContainsWebLink(message.body) else {
             return nil
         }
         let raw = message.body.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -3529,7 +3530,7 @@ struct ChatDetailView: View {
             senderNameUsesLightInk: senderNameUsesLightInk,
             avatarPath: senderAvatarFor(message),
             online: senderIsOnline(message),
-            maxBubbleWidth: isGroup ? groupBubbleMaxWidth : L.bubbleMaxW,
+            maxBubbleWidth: ChatFeedMetrics.maxBubbleWidth,
             bottomGap: gapAfter(message)
         )
     }
@@ -3564,6 +3565,32 @@ struct ChatDetailView: View {
             }
         )
         return cell
+    }
+
+    private func messageContainsWebLink(_ raw: String) -> Bool {
+        let value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty else { return false }
+        if value.range(of: "http://", options: .caseInsensitive) != nil
+            || value.range(of: "https://", options: .caseInsensitive) != nil
+            || value.range(of: "www.", options: .caseInsensitive) != nil {
+            return true
+        }
+        guard let detector = try? NSDataDetector(
+            types: NSTextCheckingResult.CheckingType.link.rawValue
+        ) else {
+            return false
+        }
+        let source = value as NSString
+        return detector.matches(
+            in: value,
+            options: [],
+            range: NSRange(location: 0, length: source.length)
+        ).contains { result in
+            guard let url = result.url else { return false }
+            return ["http", "https"].contains(
+                url.scheme?.lowercased() ?? ""
+            )
+        }
     }
 
     private func settleInitialNativeScroll() {
@@ -4289,12 +4316,14 @@ struct ChatDetailView: View {
             .padding(.horizontal, L.o("chatTimePadX", 9))
             .padding(.vertical, L.o("chatTimePadY", 4))
             .background {
-                ZStack {
-                    NativeGlassControlMaterial()
-                    Capsule(style: .continuous)
-                        .fill(adaptiveSystemSurface.opacity(
-                            scheme == .dark ? 0.08 : 0.12
-                        ))
+                if !usesPlainDefaultChatChrome {
+                    ZStack {
+                        NativeGlassControlMaterial()
+                        Capsule(style: .continuous)
+                            .fill(adaptiveSystemSurface.opacity(
+                                scheme == .dark ? 0.08 : 0.12
+                            ))
+                    }
                 }
             }
             .frame(maxWidth: .infinity)
@@ -4365,7 +4394,7 @@ struct ChatDetailView: View {
                    senderQQLevel: app.contact(for: message.senderId ?? "")?.qqLevel ?? 0,
                    senderOnline: senderIsOnline(message),
                    avatarSize: L.chatAvatar,
-                   maxBubbleWidth: isGroup ? groupBubbleMaxWidth : L.bubbleMaxW,
+                   maxBubbleWidth: ChatFeedMetrics.maxBubbleWidth,
                    showsAvatar: true,
                    reservesAvatarSpace: true,
                    currentNickname: app.me?.nickname ?? "",
@@ -8367,7 +8396,8 @@ struct CallRecordBubble: View {
                                 lineWidth: 0.6)
                 }
         }
-        .frame(width: min(L.bubbleMaxW, ChatMessageSurface.cardWidth),
+        .frame(width: min(ChatFeedMetrics.maxBubbleWidth,
+                          ChatMessageSurface.cardWidth),
                alignment: mine ? .trailing : .leading)
         .accessibilityElement(children: .combine)
         .accessibilityHint(Tr("点按回拨"))
@@ -8579,7 +8609,7 @@ struct MessageRow: View {
     var senderQQLevel: Int = 0
     var senderOnline: Bool = false
     var avatarSize: CGFloat = L.chatAvatar
-    var maxBubbleWidth: CGFloat = L.bubbleMaxW
+    var maxBubbleWidth: CGFloat = ChatFeedMetrics.maxBubbleWidth
     var showsAvatar: Bool = true
     var reservesAvatarSpace: Bool = true
     var currentNickname: String = ""
@@ -8648,7 +8678,7 @@ struct MessageRow: View {
                 } else if reservesAvatarSpace {
                     Color.clear.frame(width: avatarSize, height: avatarSize)
                 }
-                Spacer().frame(width: L.chatGapMsg)
+                Spacer().frame(width: ChatFeedMetrics.avatarGap)
             }
 
             bubbleColumn

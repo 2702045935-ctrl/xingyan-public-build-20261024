@@ -37,7 +37,7 @@ require(
     "aspect-fit media must sit on a full-screen black canvas",
 )
 require(
-    ".resizeAspectFit" in PIP
+    ".resizeAspect" in PIP
     and ".resizeAspectFill" not in PIP,
     "the full-screen video layer must preserve the encoded video aspect ratio",
 )

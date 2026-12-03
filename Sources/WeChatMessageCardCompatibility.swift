@@ -12,8 +12,7 @@ enum ChatMessageSurface {
         let base = min(252, max(228, L.width * 0.64))
         let available = max(
             220,
-            L.width - L.msgPad * 2 - L.chatAvatar
-                - max(10, L.chatGapMsg) - 8
+            L.width - 16 * 2 - L.chatAvatar - 9 - 8
         )
         return floor(min(available, base * requestedScale))
     }

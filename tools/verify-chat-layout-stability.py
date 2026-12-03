@@ -19,11 +19,14 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "static let runGap: CGFloat = 7" in CHAT
-    and "static let senderChangeGap: CGFloat = 14" in CHAT
-    and "static let systemGap: CGFloat = 16" in CHAT
+    "static let runGap: CGFloat = 17" in CHAT
+    and "static let senderChangeGap: CGFloat = 18" in CHAT
+    and "static let systemGap: CGFloat = 20" in CHAT
     and "static let metadataGap: CGFloat = 4" in CHAT
-    and "static var avatarGap: CGFloat { max(10, L.chatGapMsg) }" in CHAT,
+    and "static let timeGapTop: CGFloat = 26" in CHAT
+    and "static let timeGapBottom: CGFloat = 20" in CHAT
+    and "static let avatarGap: CGFloat = 9" in CHAT
+    and "static let outerInset: CGFloat = 16" in CHAT,
     "adjacent messages, sender changes and system rows need one stable rhythm",
 )
 require(
@@ -32,12 +35,17 @@ require(
     and "floor(min(available, base * requestedScale))" in SURFACE
     and "static var maxBubbleWidth: CGFloat" in CHAT
     and "UIFontMetrics(forTextStyle: .body)" in CHAT
-    and "return min(available, max(220, L.bubbleMaxW * requestedScale))" in CHAT
+    and "let wechatBaseline = min(292, max(220, L.width * 0.68))" in CHAT
+    and "return min(available, max(220, wechatBaseline * requestedScale))" in CHAT
     and "static let cardPadding: CGFloat = 12" in SURFACE
     and "static let cardRadius: CGFloat = 14" in SURFACE
     and "height: 128" in CHAT
     and ".frame(height: 118)" in CHAT,
     "chat cards and text bubbles must adapt to available width and text size",
+)
+require(
+    "if !usesPlainDefaultChatChrome {\n                    ZStack {\n                        NativeGlassControlMaterial()" in CHAT,
+    "default chat wallpaper must keep WeChat-style plain time labels without a frame",
 )
 require(
     "fileprivate var invalidateSizeHandler: ((String) -> Void)?" in NATIVE

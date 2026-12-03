@@ -363,7 +363,7 @@ enum L {
     static var composerIcon: CGFloat { o("composerIcon", 28) }
     static var inputH: CGFloat { o("inputH", 39) }
 
-    static var chatFontSize: CGFloat { o("chatFontSize", 16) }
+    static var chatFontSize: CGFloat { o("chatFontSize", 17) }
     static var msgTimeSize: CGFloat { o("msgTimeSize", 12.5) }
 
     static var coverH: CGFloat { o("coverH", 380) }
@@ -3059,10 +3059,10 @@ struct ZoomableRemoteImage: View {
             ZStack {
                 if let originalImage {
                     Image(uiImage: originalImage)
-                        .resizable()
-                        .scaledToFit()
                         .interpolation(.high)
                         .antialiased(true)
+                        .resizable()
+                        .scaledToFit()
                         .frame(width: geo.size.width, height: geo.size.height)
                 } else {
                     RemoteImage(path: path, mode: .fit, maxSide: 4096)

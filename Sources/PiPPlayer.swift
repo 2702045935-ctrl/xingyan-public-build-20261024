@@ -85,7 +85,7 @@ struct PiPHostView: UIViewRepresentable {
         let v = PiPLayerUIView()
         v.backgroundColor = .black
         v.playerLayer.player = player
-        v.playerLayer.videoGravity = .resizeAspectFit
+        v.playerLayer.videoGravity = .resizeAspect
         v.playerLayer.contentsScale = UIScreen.main.scale
         box.attach(v.playerLayer)
         return v

@@ -76,7 +76,7 @@ require(
 require(
     ".statusBarHidden(true)" in VIDEO
     and ".persistentSystemOverlays(.hidden)" in VIDEO
-    and "v.playerLayer.videoGravity = .resizeAspectFit" in PIP
+    and "v.playerLayer.videoGravity = .resizeAspect" in PIP
     and "PlayerLayerView(player: player)" in MALL
     and ".scaledToFit()" in CORE[
         CORE.index("struct ZoomableRemoteImage"):
