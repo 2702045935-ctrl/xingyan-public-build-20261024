@@ -34,9 +34,14 @@ require(
 )
 require(
     "tools/build-liquid-icon-package.py" in PREPARER
-    and "tools/build-liquid-icon-assets.py" in PREPARER
     and "AppIcon.icon" in PREPARER,
-    "the build must produce liquid-glass raster variants and an Icon Composer package",
+    "the build must consume committed liquid-glass rasters and produce an Icon Composer package",
+)
+require(
+    "tools/build-liquid-icon-package.py" in PREPARER
+    and "tools/build-liquid-icon-assets.py" not in PREPARER
+    and (ROOT / "tools" / "build-liquid-icon-assets.py").is_file(),
+    "raster generation stays reproducible without adding build-machine dependencies",
 )
 for name in (
     "app-icon-liquid-orbit-1024.png",
