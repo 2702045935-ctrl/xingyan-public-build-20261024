@@ -17,9 +17,9 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "private static let maxStressGroups = 10_000" in CONFIG
+    "private static let maxStressGroups = 20_000" in CONFIG
     and 'environment["XINGYAN_STRESS_GROUPS"]' in CONFIG,
-    "the stress fixture must retain the requested 10000 groups instead of silently capping",
+    "the stress fixture must retain the requested 20000 groups instead of silently capping",
 )
 require(
     'environment["XINGYAN_STRESS_MEMBERS"]' in CONFIG

@@ -11,7 +11,7 @@ enum StressTestConfiguration {
         || profile == "group-2000000-members-10000"
     private static let extremeGroupPressure = profile == "group-2000000-members-10000"
     private static let hardCap = 5_000_000
-    private static let maxStressGroups = 10_000
+    private static let maxStressGroups = 20_000
 
     private static func value(_ key: String) -> Int? {
         guard let raw = environment[key], let number = Int(raw) else { return nil }
