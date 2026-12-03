@@ -46,6 +46,14 @@ require(
     CHAT.count("initialOpenSettling = false") >= 2,
     "settling must end after restore, user interaction, or transition completion",
 )
+require(
+    "private static func cachedTailCoversConversation" in CHAT
+    and "rows.contains(where: { $0.id == expected.id })" in CHAT
+    and "return cachedAt >= expectedAt" in CHAT
+    and "seed = ChatDetailView.cachedTailCoversConversation(" in CHAT
+    and "if cachedTailCoversConversation(chat, messages: rows)" in CHAT,
+    "cached rows must not open a chat before they cover the conversation tail",
+)
 send_start = CHAT.index("private func send(kind: String")
 send_end = CHAT.index("private func flushOutbox()", send_start)
 send_block = CHAT[send_start:send_end]

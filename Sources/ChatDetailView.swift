@@ -946,7 +946,11 @@ struct ChatDetailView: View {
             if sa != sb { return sa < sb }
             return a.id < b.id
         }
-        let seed = Array(sorted.filter { !hidden.contains($0.id) }.suffix(200))
+        let cachedSeed = Array(sorted.filter { !hidden.contains($0.id) }.suffix(200))
+        let seed = ChatDetailView.cachedTailCoversConversation(
+            chat,
+            messages: cachedSeed
+        ) ? cachedSeed : []
         let draft = ChatDraftStore.shared.text(for: chat.id)
         _messages = State(initialValue: seed)
         _loading = State(initialValue: seed.isEmpty)
@@ -7630,9 +7634,11 @@ struct ChatDetailView: View {
     private func load(initial: Bool) async {
         if initial, messages.isEmpty, let cached = app.prefetched[chat.id], !cached.isEmpty {
             let rows = visibleMessages(cached)
-            messages = Array(rows.suffix(activeInitialMessageWindow))
-            hasOlder = rows.count > messages.count
-            prefetchRecentFiles()
+            if cachedTailCoversConversation(chat, messages: rows) {
+                messages = Array(rows.suffix(activeInitialMessageWindow))
+                hasOlder = rows.count > messages.count
+                prefetchRecentFiles()
+            }
         } else if initial, messages.isEmpty {
 
             let chatId = chat.id
@@ -7645,9 +7651,11 @@ struct ChatDetailView: View {
             }.value
             if !local.messages.isEmpty {
                 let rows = visibleMessages(local.messages)
-                messages = Array(rows.suffix(activeInitialMessageWindow))
-                hasOlder = local.hasMore || rows.count > messages.count
-                prefetchRecentFiles()
+                if cachedTailCoversConversation(chat, messages: rows) {
+                    messages = Array(rows.suffix(activeInitialMessageWindow))
+                    hasOlder = local.hasMore || rows.count > messages.count
+                    prefetchRecentFiles()
+                }
             }
         }
 
@@ -7733,6 +7741,27 @@ struct ChatDetailView: View {
                 if !gone.isEmpty { burnAway(gone) }
             }
         }
+    }
+
+    private func cachedTailCoversConversation(_ chat: Chat,
+                                              messages rows: [Message]) -> Bool {
+        Self.cachedTailCoversConversation(chat, messages: rows)
+    }
+
+    private static func cachedTailCoversConversation(_ chat: Chat,
+                                                     messages rows: [Message]) -> Bool {
+        guard !rows.isEmpty else { return true }
+        guard let expected = chat.lastMessage else { return true }
+        if !expected.id.isEmpty, rows.contains(where: { $0.id == expected.id }) {
+            return true
+        }
+        guard let expectedAt = TimeFmt.date(expected.createdAt),
+              let cachedAt = rows.compactMap({
+                  TimeFmt.date($0.createdAt)
+              }).max() else {
+            return false
+        }
+        return cachedAt >= expectedAt
     }
 
     private func prefetchRecentFiles() {
