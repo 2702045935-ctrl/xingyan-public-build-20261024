@@ -168,12 +168,15 @@ function connectOnce(base, cookie) {
 
 async function connect(base, cookie) {
   let lastError;
-  for (let attempt = 0; attempt < 5; attempt += 1) {
+  for (let attempt = 0; attempt < 20; attempt += 1) {
     try {
       return await connectOnce(base, cookie);
     } catch (error) {
       lastError = error;
-      await new Promise((resolve) => setTimeout(resolve, 150 * (attempt + 1)));
+      await new Promise((resolve) => setTimeout(
+        resolve,
+        Math.min(1000, 100 * (attempt + 1))
+      ));
     }
   }
   throw lastError;
@@ -348,8 +351,16 @@ async function main() {
     const bobUserShard = resolveRoute(routePlan, 'user', bob.id);
     const aliceLogin = await login(servers[aliceUserShard].base, alice.username);
     const bobLogin = await login(servers[bobUserShard].base, bob.username);
-    aliceSocket = await connect(servers[aliceUserShard].base, aliceLogin.cookie);
-    bobSocket = await connect(servers[bobUserShard].base, bobLogin.cookie);
+    try {
+      aliceSocket = await connect(servers[aliceUserShard].base, aliceLogin.cookie);
+      bobSocket = await connect(servers[bobUserShard].base, bobLogin.cookie);
+    } catch (error) {
+      throw new Error(
+        error.message
+        + '\nalice-shard:\n' + servers[aliceUserShard].logs.join('')
+        + '\nbob-shard:\n' + servers[bobUserShard].logs.join('')
+      );
+    }
     for (let index = 0; index < 20; index += 1) {
       aliceSocket.send(JSON.stringify({
         type: 'send', chatId, kind: 'text',
