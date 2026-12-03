@@ -3,6 +3,133 @@ import SwiftUI
 import UIKit
 import WebKit
 
+private enum BrowserVisual {
+    static var canvasTop: Color { Color.dyn(0xF7F9F6, 0x080B0A) }
+    static var canvasBottom: Color { Color.dyn(0xE9EEEA, 0x111615) }
+    static var ink: Color { Color.dyn(0x131816, 0xF2F5F3) }
+    static var secondaryInk: Color { Color.dyn(0x68736D, 0xA2ACA7) }
+    static var tertiaryInk: Color { Color.dyn(0x929C96, 0x737D78) }
+    static var surface: Color { Color.dyn(0xFFFFFF, 0x171C1A) }
+    static var surfaceMuted: Color { Color.dyn(0xF1F4F1, 0x202623) }
+    static var hairline: Color { Color.dyn(0xDCE3DE, 0x2B322E) }
+    static var accent: Color { Color.dyn(0x14805F, 0x66DFB9) }
+    static var accentSoft: Color { Color.dyn(0xDFF2E8, 0x17352B) }
+    static var subtleGlow: Color {
+        Color.dyn(
+            Color(red: 0.34, green: 0.70, blue: 0.57).opacity(0.16),
+            Color(red: 0.19, green: 0.74, blue: 0.57).opacity(0.13)
+        )
+    }
+    static var shadow: Color { Color.black.opacity(0.18) }
+
+    static var webBackground: UIColor {
+        UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(hex: 0x080B0A)
+                : UIColor(hex: 0xF7F9F6)
+        }
+    }
+}
+
+private struct BrowserCanvas: View {
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        ZStack {
+            LinearGradient(
+                colors: [BrowserVisual.canvasTop, BrowserVisual.canvasBottom],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            RadialGradient(
+                colors: [
+                    BrowserVisual.subtleGlow,
+                    BrowserVisual.subtleGlow.opacity(0.28),
+                    .clear
+                ],
+                center: scheme == .dark ? .topTrailing : .topLeading,
+                startRadius: 8,
+                endRadius: 440
+            )
+            LinearGradient(
+                colors: [Color.white.opacity(scheme == .dark ? 0.018 : 0.22),
+                         .clear,
+                         Color.black.opacity(scheme == .dark ? 0.20 : 0.025)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+    }
+}
+
+private struct BrowserFloatingGlassField<Content: View>: View {
+    @Environment(\.colorScheme) private var scheme
+
+    let active: Bool
+    let height: CGFloat
+    let content: Content
+
+    init(active: Bool = false,
+         height: CGFloat = 50,
+         @ViewBuilder content: () -> Content) {
+        self.active = active
+        self.height = height
+        self.content = content()
+    }
+
+    var body: some View {
+        content
+            .padding(.horizontal, 14)
+            .frame(height: height)
+            .background {
+                ZStack {
+                    NativeMediaGlassSurface(
+                        shape: AnyShape(Capsule(style: .continuous)),
+                        interactive: false,
+                        showsEdge: false
+                    )
+                    Capsule(style: .continuous)
+                        .fill(scheme == .dark
+                              ? Color.black.opacity(0.30)
+                              : Color.white.opacity(0.24))
+                    Capsule(style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    Color.white.opacity(scheme == .dark ? 0.12 : 0.42),
+                                    .clear,
+                                    Color.black.opacity(scheme == .dark ? 0.18 : 0.035)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                    Capsule(style: .continuous)
+                        .stroke(
+                            LinearGradient(
+                                colors: active
+                                    ? [BrowserVisual.accent.opacity(0.62),
+                                       Color.white.opacity(scheme == .dark ? 0.18 : 0.64)]
+                                    : [Color.white.opacity(scheme == .dark ? 0.16 : 0.62),
+                                       BrowserVisual.hairline.opacity(0.88)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: active ? 0.9 : 0.7
+                        )
+                }
+                .compositingGroup()
+                .shadow(
+                    color: BrowserVisual.shadow.opacity(scheme == .dark ? 0.9 : 0.55),
+                    radius: active ? 18 : 12,
+                    y: active ? 8 : 5
+                )
+            }
+    }
+}
+
 struct ScannedWebBrowserView: UIViewControllerRepresentable {
     let url: URL
     let onClose: () -> Void
@@ -215,6 +342,7 @@ struct InAppBrowserView: View {
                     initialURL: activeTab.url,
                     reloadTick: reloadTick,
                     privateMode: activeTab.isPrivate,
+                    dark: scheme == .dark,
                     title: $title,
                     progress: $progress,
                     loading: $loading,
@@ -235,7 +363,7 @@ struct InAppBrowserView: View {
 
                 if loading {
                     ProgressView(value: progress)
-                        .tint(C.green)
+                        .tint(BrowserVisual.accent)
                         .frame(height: 2)
                         .frame(maxWidth: .infinity)
                         .padding(.top, geo.safeAreaInsets.top)
@@ -281,9 +409,9 @@ struct InAppBrowserView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color.white)
+            .background { BrowserCanvas() }
         }
-        .background(Color.white.ignoresSafeArea())
+        .background { BrowserCanvas() }
         .toolbar(.hidden, for: .navigationBar)
         .statusBarHidden(true)
         .persistentSystemOverlays(.hidden)
@@ -393,13 +521,13 @@ struct InAppBrowserView: View {
         VStack(spacing: 12) {
             Image(systemName: "wifi.exclamationmark")
                 .font(.system(size: 30))
-                .foregroundColor(C.subLabel)
+                .foregroundColor(BrowserVisual.secondaryInk)
             Text(Tr("网页暂时没准备好"))
                 .font(pf(17, .semibold))
-                .foregroundColor(C.label)
+                .foregroundColor(BrowserVisual.ink)
             Text(loadError)
                 .font(pf(12.5))
-                .foregroundColor(C.subLabel)
+                .foregroundColor(BrowserVisual.secondaryInk)
                 .multilineTextAlignment(.center)
                 .lineLimit(3)
             HStack(spacing: 10) {
@@ -411,174 +539,238 @@ struct InAppBrowserView: View {
                 .foregroundColor(.white)
                 .frame(maxWidth: .infinity)
                 .frame(height: 42)
-                .background(Capsule().fill(C.green))
+                .background(Capsule().fill(BrowserVisual.accent))
 
                 if let currentURL {
                     Button(Tr("用 Safari 打开")) {
                         UIApplication.shared.open(currentURL)
                     }
                     .buttonStyle(.plain)
-                    .foregroundColor(C.label)
+                    .foregroundColor(BrowserVisual.ink)
                     .frame(maxWidth: .infinity)
                     .frame(height: 42)
-                    .background(Capsule().fill(C.cardBg))
+                    .background(Capsule().fill(BrowserVisual.surfaceMuted))
                 }
             }
         }
         .padding(18)
         .frame(maxWidth: 320)
-        .background { CardGlassBox(radius: 18) }
+        .background {
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .fill(BrowserVisual.surface)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .stroke(BrowserVisual.hairline.opacity(0.86),
+                                lineWidth: 0.7)
+                }
+                .shadow(color: BrowserVisual.shadow.opacity(0.72),
+                        radius: 22, y: 9)
+        }
         .padding(.horizontal, 24)
     }
 
     private func addressOverlay(top: CGFloat) -> some View {
-        HStack(spacing: 8) {
-            BrowserBrandMark(size: 24)
-            Rectangle()
-                .fill(C.hairline)
-                .frame(width: 0.5, height: 16)
-            Image(systemName: currentURL?.scheme == "https"
-                  ? "lock.fill" : "globe")
-                .font(.system(size: 12.5, weight: .semibold))
-                .foregroundColor(.secondary)
-            TextField(Tr("输入网址或搜索内容"), text: $address)
-                .font(pf(14.5))
-                .foregroundColor(.primary)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .keyboardType(.URL)
-                .submitLabel(.go)
-                .focused($editingAddress)
-                .onSubmit { submitAddress() }
-            if !address.isEmpty {
-                Button {
-                    address = ""
-                    editingAddress = true
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 15))
-                        .foregroundColor(.secondary)
+        BrowserFloatingGlassField(active: true, height: 52) {
+            HStack(spacing: 10) {
+                ZStack {
+                    Circle()
+                        .fill(BrowserVisual.accentSoft)
+                    Image(systemName: currentURL?.scheme == "https"
+                          ? "lock.fill" : "globe")
+                        .font(.system(size: 12.5, weight: .bold))
+                        .foregroundStyle(BrowserVisual.accent)
+                }
+                .frame(width: 32, height: 32)
+
+                TextField(Tr("输入网址或搜索内容"), text: $address)
+                    .font(pf(15.2, .medium))
+                    .foregroundStyle(BrowserVisual.ink)
+                    .tint(BrowserVisual.accent)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(.URL)
+                    .submitLabel(.go)
+                    .focused($editingAddress)
+                    .onSubmit { submitAddress() }
+
+                if !address.isEmpty {
+                    Button {
+                        address = ""
+                        editingAddress = true
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(BrowserVisual.tertiaryInk)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Tr("清空"))
+                }
+
+                Button(action: submitAddress) {
+                    Image(systemName: "arrow.up")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(Color.white)
+                        .frame(width: 34, height: 34)
+                        .background(
+                            BrowserVisual.accent,
+                            in: Circle()
+                        )
                 }
                 .buttonStyle(.plain)
-            }
-            Button(Tr("关闭")) { showAddress = false }
-                .font(pf(13.5, .medium))
-                .foregroundColor(.secondary)
+                .disabled(address.trimmingCharacters(
+                    in: .whitespacesAndNewlines
+                ).isEmpty)
+                .opacity(address.trimmingCharacters(
+                    in: .whitespacesAndNewlines
+                ).isEmpty ? 0.45 : 1)
+                .accessibilityLabel(Tr("打开"))
+
+                Button {
+                    showAddress = false
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 12.5, weight: .bold))
+                        .foregroundStyle(BrowserVisual.secondaryInk)
+                        .frame(width: 30, height: 30)
+                        .background(
+                            BrowserVisual.surfaceMuted.opacity(0.82),
+                            in: Circle()
+                        )
+                }
                 .buttonStyle(.plain)
+                .accessibilityLabel(Tr("关闭"))
+            }
         }
-        .padding(.horizontal, 13)
-        .frame(height: 42)
-        .background(C.floatingSurface, in: Capsule(style: .continuous))
-        .overlay(
-            Capsule(style: .continuous)
-                .stroke(Color.white.opacity(0.3), lineWidth: 0.6)
-        )
-        .shadow(color: .black.opacity(0.18), radius: 10, y: 4)
-        .padding(.top, max(6, top + 6))
+        .padding(.top, max(8, top + 8))
     }
 
     private func findOverlay(top: CGFloat) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass")
-                .foregroundColor(.secondary)
-            TextField(Tr("在页面中查找"), text: $findText)
-                .font(pf(14))
-                .submitLabel(.search)
-                .onSubmit {
+        BrowserFloatingGlassField(height: 46) {
+            HStack(spacing: 9) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(BrowserVisual.accent)
+                TextField(Tr("在页面中查找"), text: $findText)
+                    .font(pf(14))
+                    .foregroundStyle(BrowserVisual.ink)
+                    .tint(BrowserVisual.accent)
+                    .submitLabel(.search)
+                    .onSubmit {
+                        BrowserCommands.shared.find(findText)
+                    }
+                Button {
                     BrowserCommands.shared.find(findText)
+                } label: {
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(BrowserVisual.secondaryInk)
                 }
-            Button {
-                BrowserCommands.shared.find(findText)
-            } label: {
-                Image(systemName: "chevron.down")
+                .buttonStyle(.plain)
+                .disabled(findText.isEmpty)
+
+                Button {
+                    showFind = false
+                    findText = ""
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(BrowserVisual.secondaryInk)
+                        .frame(width: 28, height: 28)
+                        .background(
+                            BrowserVisual.surfaceMuted.opacity(0.8),
+                            in: Circle()
+                        )
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Tr("关闭"))
             }
-            .buttonStyle(.plain)
-            .disabled(findText.isEmpty)
-            Button(Tr("关闭")) {
-                showFind = false
-                findText = ""
-            }
-            .font(pf(13, .medium))
-            .buttonStyle(.plain)
         }
-        .padding(.horizontal, 13)
-        .frame(height: 42)
-        .background(C.floatingSurface, in: Capsule())
         .padding(.top, max(58, top + 56))
     }
 
     private func bottomToolbar(bottom: CGFloat) -> some View {
-        HStack(spacing: 14) {
-            BrowserBrandMark(size: 26)
-            Button {
-                BrowserCommands.shared.back()
-            } label: {
-                Image(systemName: "chevron.left")
-            }
-            .disabled(!canBack)
+        BrowserFloatingGlassField(height: 58) {
+            HStack(spacing: 10) {
+                BrowserBrandMark(size: 24)
 
-            Button {
-                BrowserCommands.shared.forward()
-            } label: {
-                Image(systemName: "chevron.right")
-            }
-            .disabled(!canForward)
+                Button {
+                    BrowserCommands.shared.back()
+                } label: {
+                    Image(systemName: "chevron.left")
+                        .frame(width: 30, height: 34)
+                }
+                .disabled(!canBack)
+                .opacity(canBack ? 1 : 0.34)
 
-            Spacer(minLength: 0)
+                Button {
+                    BrowserCommands.shared.forward()
+                } label: {
+                    Image(systemName: "chevron.right")
+                        .frame(width: 30, height: 34)
+                }
+                .disabled(!canForward)
+                .opacity(canForward ? 1 : 0.34)
 
-            Button {
-                showAddress = true
-            } label: {
-                HStack(spacing: 6) {
-                    if activeTab.isPrivate {
-                        Image(systemName: "eye.slash.fill")
+                Spacer(minLength: 0)
+
+                Button {
+                    showAddress = true
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: activeTab.isPrivate
+                              ? "eye.slash.fill"
+                              : (currentURL?.scheme == "https"
+                                 ? "lock.fill" : "globe"))
                             .font(.system(size: 10.5, weight: .semibold))
+                            .foregroundStyle(BrowserVisual.accent)
+                        Text(displayAddress)
+                            .lineLimit(1)
                     }
-                    Text(displayAddress)
-                        .lineLimit(1)
+                    .font(pf(12.7, .medium))
+                    .foregroundStyle(BrowserVisual.ink)
+                    .padding(.horizontal, 11)
+                    .frame(maxWidth: 205)
+                    .frame(height: 34)
+                    .background(
+                        BrowserVisual.surfaceMuted.opacity(0.74),
+                        in: Capsule(style: .continuous)
+                    )
+                    .overlay {
+                        Capsule(style: .continuous)
+                            .stroke(BrowserVisual.hairline.opacity(0.72),
+                                    lineWidth: 0.5)
+                    }
                 }
-                .font(pf(12.5, .medium))
-                .foregroundStyle(.primary)
-                .padding(.horizontal, 12)
-                .frame(maxWidth: 220)
-                .frame(height: 34)
-                .background(Color.primary.opacity(0.06), in: Capsule())
-            }
-            .buttonStyle(.plain)
+                .buttonStyle(.plain)
+                .accessibilityLabel(Tr("输入网站"))
 
-            Spacer(minLength: 0)
+                Spacer(minLength: 0)
 
-            Button {
-                showTabs = true
-            } label: {
-                ZStack {
-                    Image(systemName: "square.on.square")
-                    Text("\(tabs.count)")
-                        .font(.system(size: 8, weight: .bold))
-                        .offset(y: 1)
+                Button {
+                    showTabs = true
+                } label: {
+                    ZStack {
+                        Image(systemName: "square.on.square")
+                        Text("\(tabs.count)")
+                            .font(.system(size: 8, weight: .bold))
+                            .foregroundStyle(BrowserVisual.accent)
+                            .offset(y: 1)
+                    }
+                    .frame(width: 30, height: 34)
                 }
-            }
-            .accessibilityLabel(Tr("标签页"))
+                .accessibilityLabel(Tr("标签页"))
 
-            Button {
-                showMenu = true
-            } label: {
-                Image(systemName: "ellipsis")
+                Button {
+                    showMenu = true
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .frame(width: 28, height: 34)
+                }
+                .accessibilityLabel(Tr("浏览器菜单"))
             }
-            .accessibilityLabel(Tr("浏览器菜单"))
+            .font(.system(size: 16.5, weight: .semibold))
+            .foregroundStyle(BrowserVisual.ink)
         }
-        .font(.system(size: 17, weight: .semibold))
-        .foregroundStyle(.primary)
-        .padding(.horizontal, 18)
-        .frame(height: 56)
-        .background(C.floatingSurface, in: Capsule())
-        .overlay {
-            Capsule().stroke(
-                Color.white.opacity(scheme == .dark ? 0.13 : 0.45),
-                lineWidth: 0.6
-            )
-        }
-        .shadow(color: .black.opacity(0.18), radius: 16, y: 7)
         .padding(.horizontal, 12)
         .padding(.bottom, max(8, bottom + 4))
     }
@@ -764,6 +956,7 @@ private struct BrowserWebView: UIViewRepresentable {
     let initialURL: URL?
     let reloadTick: Int
     let privateMode: Bool
+    let dark: Bool
     @Binding var title: String
     @Binding var progress: Double
     @Binding var loading: Bool
@@ -783,21 +976,30 @@ private struct BrowserWebView: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
         config.allowsInlineMediaPlayback = true
+        config.allowsAirPlayForMediaPlayback = true
+        config.allowsPictureInPictureMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
         config.defaultWebpagePreferences.allowsContentJavaScript = true
+        config.preferences.isElementFullscreenEnabled = true
+        config.preferences.javaScriptCanOpenWindowsAutomatically = true
+        config.suppressesIncrementalRendering = false
         config.websiteDataStore = privateMode ? .nonPersistent() : .default()
 
         let web = WKWebView(frame: .zero, configuration: config)
         web.navigationDelegate = context.coordinator
         web.uiDelegate = context.coordinator
         web.allowsBackForwardNavigationGestures = true
-        web.isOpaque = true
-        web.backgroundColor = .white
-        web.scrollView.backgroundColor = .white
-        web.scrollView.isOpaque = true
-        web.underPageBackgroundColor = .white
+        web.allowsLinkPreview = true
+        web.overrideUserInterfaceStyle = dark ? .dark : .light
+        web.isOpaque = false
+        web.backgroundColor = .clear
+        web.scrollView.backgroundColor = BrowserVisual.webBackground
+        web.scrollView.isOpaque = false
+        web.underPageBackgroundColor = BrowserVisual.webBackground
         web.scrollView.contentInsetAdjustmentBehavior = .never
         web.scrollView.keyboardDismissMode = .interactive
+        web.scrollView.delaysContentTouches = false
+        web.scrollView.canCancelContentTouches = true
         web.scrollView.contentInset.bottom = 82
         web.scrollView.verticalScrollIndicatorInsets.bottom = 82
         context.coordinator.web = web
@@ -810,6 +1012,9 @@ private struct BrowserWebView: UIViewRepresentable {
     }
 
     func updateUIView(_ web: WKWebView, context: Context) {
+        web.overrideUserInterfaceStyle = dark ? .dark : .light
+        web.scrollView.backgroundColor = BrowserVisual.webBackground
+        web.underPageBackgroundColor = BrowserVisual.webBackground
         guard context.coordinator.lastTick != reloadTick else { return }
         context.coordinator.lastTick = reloadTick
         guard let url = InAppBrowserView.normalizedURL(address) else { return }
@@ -962,6 +1167,19 @@ private struct BrowserWebView: UIViewRepresentable {
 
         func webView(
             _ webView: WKWebView,
+            requestMediaCapturePermissionFor origin: WKSecurityOrigin,
+            initiatedByFrame frame: WKFrameInfo,
+            type: WKMediaCaptureType,
+            decisionHandler: @escaping (WKPermissionDecision) -> Void
+        ) {
+            // Let iOS present the normal camera/microphone consent prompt.
+            // This keeps video calls and WebRTC games inside the browser
+            // without silently granting access to any site.
+            decisionHandler(.prompt)
+        }
+
+        func webView(
+            _ webView: WKWebView,
             createWebViewWith configuration: WKWebViewConfiguration,
             for navigationAction: WKNavigationAction,
             windowFeatures: WKWindowFeatures
@@ -1066,85 +1284,118 @@ private struct BrowserStartPage: View {
     let onPrivate: () -> Void
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 9) {
-                        BrowserBrandMark(size: 32)
-                        Text(Tr("星言浏览器"))
-                            .font(pf(30, .bold))
-                    }
-                    Text(Tr("快速、安静，同时守住你的隐私"))
-                        .font(pf(14))
-                        .foregroundStyle(.secondary)
-                }
+        ZStack {
+            BrowserCanvas()
 
-                HStack(spacing: 11) {
-                    Button(action: onAddress) {
-                        HStack(spacing: 9) {
-                            Image(systemName: "magnifyingglass")
-                            Text(Tr("搜索或输入网站"))
-                            Spacer()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    VStack(alignment: .leading, spacing: 9) {
+                        Text("XINGYAN · WEB")
+                            .font(.system(size: 10.5, weight: .semibold,
+                                          design: .rounded))
+                            .tracking(1.45)
+                            .foregroundStyle(BrowserVisual.accent)
+                        HStack(spacing: 11) {
+                            BrowserBrandMark(size: 34)
+                            Text(Tr("星言浏览器"))
+                                .font(pf(31, .bold))
+                                .foregroundStyle(BrowserVisual.ink)
                         }
-                        .font(pf(15, .medium))
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 16)
-                        .frame(height: 48)
-                        .background(
-                            Color.primary.opacity(0.055),
-                            in: Capsule()
+                        Text(Tr("网页、视频、游戏，都留在同一片安静的界面里"))
+                            .font(pf(13.5))
+                            .foregroundStyle(BrowserVisual.secondaryInk)
+                    }
+
+                    HStack(spacing: 11) {
+                        Button(action: onAddress) {
+                            BrowserFloatingGlassField(height: 52) {
+                                HStack(spacing: 10) {
+                                    ZStack {
+                                        Circle()
+                                            .fill(BrowserVisual.accentSoft)
+                                        Image(systemName: "magnifyingglass")
+                                            .font(.system(size: 14,
+                                                          weight: .bold))
+                                            .foregroundStyle(BrowserVisual.accent)
+                                    }
+                                    .frame(width: 32, height: 32)
+                                    Text(Tr("搜索或输入网站"))
+                                        .font(pf(15, .medium))
+                                        .foregroundStyle(BrowserVisual.secondaryInk)
+                                    Spacer()
+                                    Image(systemName: "arrow.up.right")
+                                        .font(.system(size: 12, weight: .bold))
+                                        .foregroundStyle(BrowserVisual.tertiaryInk)
+                                }
+                            }
+                        }
+                        .buttonStyle(.plain)
+
+                        Button(action: onPrivate) {
+                            Image(systemName: "eye.slash.fill")
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundStyle(BrowserVisual.accent)
+                                .frame(width: 52, height: 52)
+                                .background {
+                                    ZStack {
+                                        NativeMediaGlassSurface(
+                                            shape: AnyShape(Circle()),
+                                            interactive: true,
+                                            showsEdge: false
+                                        )
+                                        Circle()
+                                            .fill(
+                                                BrowserVisual.surface.opacity(0.38)
+                                            )
+                                        Circle()
+                                            .stroke(
+                                                BrowserVisual.hairline.opacity(0.82),
+                                                lineWidth: 0.7
+                                            )
+                                    }
+                                }
+                                .shadow(color: BrowserVisual.shadow.opacity(0.62),
+                                        radius: 12, y: 5)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Tr("无痕浏览"))
+                    }
+
+                    if !bookmarks.isEmpty {
+                        BrowserStartSection(
+                            title: Tr("书签"),
+                            rows: bookmarks.prefix(4).map {
+                                BrowserStartRow(
+                                    title: $0.title,
+                                    subtitle: $0.link?.host ?? "",
+                                    icon: "bookmark.fill",
+                                    url: $0.link
+                                )
+                            },
+                            onOpen: onOpen
                         )
                     }
-                    .buttonStyle(.plain)
 
-                    Button(action: onPrivate) {
-                        Image(systemName: "eye.slash.fill")
-                            .font(.system(size: 16, weight: .semibold))
-                            .frame(width: 48, height: 48)
-                            .background(
-                                Color.primary.opacity(0.055),
-                                in: Circle()
-                            )
+                    if !history.isEmpty {
+                        BrowserStartSection(
+                            title: Tr("最近访问"),
+                            rows: history.prefix(8).map {
+                                BrowserStartRow(
+                                    title: $0.title,
+                                    subtitle: $0.link?.host ?? "",
+                                    icon: "clock",
+                                    url: $0.link
+                                )
+                            },
+                            onOpen: onOpen
+                        )
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Tr("无痕浏览"))
                 }
-
-                if !bookmarks.isEmpty {
-                    BrowserStartSection(
-                        title: Tr("书签"),
-                        rows: bookmarks.prefix(4).map {
-                            BrowserStartRow(
-                                title: $0.title,
-                                subtitle: $0.link?.host ?? "",
-                                icon: "bookmark.fill",
-                                url: $0.link
-                            )
-                        },
-                        onOpen: onOpen
-                    )
-                }
-
-                if !history.isEmpty {
-                    BrowserStartSection(
-                        title: Tr("最近访问"),
-                        rows: history.prefix(8).map {
-                            BrowserStartRow(
-                                title: $0.title,
-                                subtitle: $0.link?.host ?? "",
-                                icon: "clock",
-                                url: $0.link
-                            )
-                        },
-                        onOpen: onOpen
-                    )
-                }
+                .padding(.horizontal, 20)
+                .padding(.top, 74)
+                .padding(.bottom, 36)
             }
-            .padding(.horizontal, 22)
-            .padding(.top, 74)
-            .padding(.bottom, 36)
         }
-        .background(C.pageBg)
     }
 }
 
@@ -1229,7 +1480,8 @@ private struct BrowserStartSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
             Text(title)
-                .font(pf(14, .semibold))
+                .font(pf(13.5, .semibold))
+                .foregroundStyle(BrowserVisual.secondaryInk)
             VStack(spacing: 0) {
                 ForEach(Array(rows.enumerated()), id: \.element.id) {
                     index, row in
@@ -1239,20 +1491,20 @@ private struct BrowserStartSection: View {
                         HStack(spacing: 12) {
                             Image(systemName: row.icon)
                                 .font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(C.green)
+                                .foregroundStyle(BrowserVisual.accent)
                                 .frame(width: 32, height: 32)
                                 .background(
-                                    C.green.opacity(0.10),
+                                    BrowserVisual.accentSoft,
                                     in: Circle()
                                 )
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(row.title)
                                     .font(pf(14, .medium))
-                                    .foregroundStyle(C.label)
+                                    .foregroundStyle(BrowserVisual.ink)
                                     .lineLimit(1)
                                 Text(row.subtitle)
                                     .font(pf(11))
-                                    .foregroundStyle(C.subLabel)
+                                    .foregroundStyle(BrowserVisual.tertiaryInk)
                                     .lineLimit(1)
                             }
                             Spacer()
@@ -1262,15 +1514,25 @@ private struct BrowserStartSection: View {
                     }
                     .buttonStyle(.plain)
                     if index < rows.count - 1 {
-                        Divider().padding(.leading, 44)
+                        Rectangle()
+                            .fill(BrowserVisual.hairline.opacity(0.8))
+                            .frame(height: 0.5)
+                            .padding(.leading, 44)
                     }
                 }
             }
             .padding(.horizontal, 13)
-            .background(C.cardBg, in: RoundedRectangle(
-                cornerRadius: 18,
-                style: .continuous
-            ))
+            .background {
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(BrowserVisual.surface.opacity(0.80))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 20, style: .continuous)
+                            .stroke(BrowserVisual.hairline.opacity(0.86),
+                                    lineWidth: 0.6)
+                    }
+                    .shadow(color: BrowserVisual.shadow.opacity(0.32),
+                            radius: 14, y: 5)
+            }
         }
     }
 }
@@ -1296,21 +1558,22 @@ private struct BrowserTabsSheet: View {
                             Image(systemName: tab.isPrivate
                                   ? "eye.slash.fill" : "globe")
                                 .foregroundStyle(tab.id == active
-                                                 ? C.green : C.subLabel)
+                                                 ? BrowserVisual.accent
+                                                 : BrowserVisual.tertiaryInk)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(tab.title)
                                     .font(pf(15, .medium))
-                                    .foregroundStyle(C.label)
+                                    .foregroundStyle(BrowserVisual.ink)
                                     .lineLimit(1)
                                 Text(tab.url?.host ?? Tr("空白标签页"))
                                     .font(pf(11.5))
-                                    .foregroundStyle(C.subLabel)
+                                    .foregroundStyle(BrowserVisual.secondaryInk)
                                     .lineLimit(1)
                             }
                             Spacer()
                             if tab.id == active {
                                 Image(systemName: "checkmark.circle.fill")
-                                    .foregroundStyle(C.green)
+                                    .foregroundStyle(BrowserVisual.accent)
                             }
                         }
                     }
@@ -1324,6 +1587,8 @@ private struct BrowserTabsSheet: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background { BrowserCanvas() }
             .navigationTitle(Tr("标签页"))
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -1357,16 +1622,18 @@ private struct BrowserHistorySheet: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(item.title)
                             .font(pf(14.5, .medium))
-                            .foregroundStyle(C.label)
+                            .foregroundStyle(BrowserVisual.ink)
                             .lineLimit(1)
                         Text(item.link?.host ?? item.url)
                             .font(pf(11.5))
-                            .foregroundStyle(C.subLabel)
+                            .foregroundStyle(BrowserVisual.secondaryInk)
                             .lineLimit(1)
                     }
                 }
                 .buttonStyle(.plain)
             }
+            .scrollContentBackground(.hidden)
+            .background { BrowserCanvas() }
             .overlay {
                 if store.history.isEmpty {
                     BrowserEmptyState(
@@ -1394,10 +1661,10 @@ private struct BrowserEmptyState: View {
         VStack(spacing: 10) {
             Image(systemName: icon)
                 .font(.system(size: 27, weight: .regular))
-                .foregroundStyle(C.subLabel)
+                .foregroundStyle(BrowserVisual.tertiaryInk)
             Text(title)
                 .font(pf(14, .medium))
-                .foregroundStyle(C.subLabel)
+                .foregroundStyle(BrowserVisual.secondaryInk)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -1418,16 +1685,18 @@ private struct BrowserBookmarksSheet: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(item.title)
                             .font(pf(14.5, .medium))
-                            .foregroundStyle(C.label)
+                            .foregroundStyle(BrowserVisual.ink)
                             .lineLimit(1)
                         Text(item.link?.host ?? item.url)
                             .font(pf(11.5))
-                            .foregroundStyle(C.subLabel)
+                            .foregroundStyle(BrowserVisual.secondaryInk)
                             .lineLimit(1)
                     }
                 }
                 .buttonStyle(.plain)
             }
+            .scrollContentBackground(.hidden)
+            .background { BrowserCanvas() }
             .overlay {
                 if store.bookmarks.isEmpty {
                     BrowserEmptyState(
@@ -1452,14 +1721,16 @@ private struct BrowserReaderSheet: View {
                 VStack(alignment: .leading, spacing: 18) {
                     Text(title)
                         .font(pf(28, .bold))
+                        .foregroundStyle(BrowserVisual.ink)
                     Text(text)
                         .font(pf(18))
                         .lineSpacing(8)
+                        .foregroundStyle(BrowserVisual.ink)
                         .textSelection(.enabled)
                 }
                 .padding(22)
             }
-            .background(C.pageBg)
+            .background { BrowserCanvas() }
             .navigationTitle(Tr("阅读模式"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

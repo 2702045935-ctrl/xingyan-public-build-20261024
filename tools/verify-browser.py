@@ -54,6 +54,27 @@ require(
     "browser must provide find-in-page, reader mode and desktop mode",
 )
 require(
+    "private enum BrowserVisual" in BROWSER
+    and "private struct BrowserCanvas" in BROWSER
+    and "private struct BrowserFloatingGlassField" in BROWSER
+    and "NativeMediaGlassSurface(" in BROWSER
+    and "BrowserVisual.webBackground" in BROWSER
+    and ".background(Color.white)" not in BROWSER
+    and "web.backgroundColor = .white" not in BROWSER
+    and "dark: scheme == .dark" in BROWSER,
+    "browser chrome must use adaptive light/dark surfaces and floating glass",
+)
+require(
+    "config.allowsAirPlayForMediaPlayback = true" in BROWSER
+    and "config.allowsPictureInPictureMediaPlayback = true" in BROWSER
+    and "config.mediaTypesRequiringUserActionForPlayback = []" in BROWSER
+    and "config.preferences.isElementFullscreenEnabled = true" in BROWSER
+    and "config.preferences.javaScriptCanOpenWindowsAutomatically = true" in BROWSER
+    and "requestMediaCapturePermissionFor origin" in BROWSER
+    and "decisionHandler(.prompt)" in BROWSER,
+    "browser must support inline/fullscreen media, popups and consented WebRTC",
+)
+require(
     "python3 tools/verify-browser.py" in WORKFLOW,
     "browser regression must run in the iOS gate",
 )
