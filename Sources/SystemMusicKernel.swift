@@ -75,11 +75,17 @@ final class SystemMusicKernel: ObservableObject {
     func activateSession() -> Bool {
         let session = AVAudioSession.sharedInstance()
         do {
-            try session.setCategory(.playback, mode: .default, policy: .longFormAudio)
+            try session.setCategory(
+                .playback,
+                mode: .default,
+                policy: .longFormAudio,
+                options: [.allowAirPlay, .allowBluetoothA2DP]
+            )
             try session.setActive(true)
             return true
         } catch {
             CrashCatcher.note("音乐内核", "音频会话激活失败 \(error.localizedDescription)")
+            state = .unavailable
             return false
         }
     }

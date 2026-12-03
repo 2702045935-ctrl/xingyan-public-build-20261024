@@ -226,21 +226,31 @@ extension MusicPlayer {
 
     func setupRemoteControls() {
         let c = MPRemoteCommandCenter.shared()
+        UIApplication.shared.beginReceivingRemoteControlEvents()
 
         c.playCommand.removeTarget(nil)
         c.playCommand.addTarget { [weak self] _ in
+            guard self?.current != nil else {
+                return .noActionableNowPlayingItem
+            }
             Task { @MainActor in self?.remotePlay() }
             return .success
         }
 
         c.pauseCommand.removeTarget(nil)
         c.pauseCommand.addTarget { [weak self] _ in
+            guard self?.current != nil else {
+                return .noActionableNowPlayingItem
+            }
             Task { @MainActor in self?.remotePause() }
             return .success
         }
 
         c.togglePlayPauseCommand.removeTarget(nil)
         c.togglePlayPauseCommand.addTarget { [weak self] _ in
+            guard self?.current != nil else {
+                return .noActionableNowPlayingItem
+            }
             Task { @MainActor in
                 guard let t = self?.current else { return }
                 self?.toggle(t)
@@ -250,11 +260,17 @@ extension MusicPlayer {
 
         c.nextTrackCommand.removeTarget(nil)
         c.nextTrackCommand.addTarget { [weak self] _ in
+            guard let self, self.queue.count > 1 else {
+                return .noSuchContent
+            }
             Task { @MainActor in self?.next() }
             return .success
         }
         c.previousTrackCommand.removeTarget(nil)
         c.previousTrackCommand.addTarget { [weak self] _ in
+            guard let self, self.queue.count > 1 else {
+                return .noSuchContent
+            }
             Task { @MainActor in self?.prev() }
             return .success
         }
@@ -268,6 +284,67 @@ extension MusicPlayer {
                 self.seek(e.positionTime / self.total)
                 self.syncNowPlaying()
             }
+            return .success
+        }
+
+        c.changePlaybackRateCommand.removeTarget(nil)
+        c.changePlaybackRateCommand.supportedPlaybackRates = [
+            NSNumber(value: 0.75),
+            NSNumber(value: 1),
+            NSNumber(value: 1.25),
+            NSNumber(value: 1.5),
+            NSNumber(value: 2)
+        ]
+        c.changePlaybackRateCommand.addTarget { [weak self] event in
+            guard let event = event as? MPChangePlaybackRateCommandEvent,
+                  let self, self.current != nil else {
+                return .noActionableNowPlayingItem
+            }
+            Task { @MainActor in
+                self.setRate(event.playbackRate)
+                self.syncNowPlaying()
+            }
+            return .success
+        }
+
+        c.skipForwardCommand.removeTarget(nil)
+        c.skipForwardCommand.preferredIntervals = [
+            NSNumber(value: 15),
+            NSNumber(value: 30)
+        ]
+        c.skipForwardCommand.addTarget { [weak self] event in
+            guard let event = event as? MPSkipIntervalCommandEvent,
+                  let self, self.total > 0 else {
+                return .noActionableNowPlayingItem
+            }
+            Task { @MainActor in
+                self.seek(min(1, (self.seconds + event.interval) / self.total))
+            }
+            return .success
+        }
+
+        c.skipBackwardCommand.removeTarget(nil)
+        c.skipBackwardCommand.preferredIntervals = [
+            NSNumber(value: 15),
+            NSNumber(value: 30)
+        ]
+        c.skipBackwardCommand.addTarget { [weak self] event in
+            guard let event = event as? MPSkipIntervalCommandEvent,
+                  let self, self.total > 0 else {
+                return .noActionableNowPlayingItem
+            }
+            Task { @MainActor in
+                self.seek(max(0, (self.seconds - event.interval) / self.total))
+            }
+            return .success
+        }
+
+        c.stopCommand.removeTarget(nil)
+        c.stopCommand.addTarget { [weak self] _ in
+            guard self?.current != nil else {
+                return .noActionableNowPlayingItem
+            }
+            Task { @MainActor in self?.stop() }
             return .success
         }
     }
@@ -288,15 +365,49 @@ extension MusicPlayer {
         if c.previousTrackCommand.isEnabled != canSkip { c.previousTrackCommand.isEnabled = canSkip }
         guard let t = current else {
             MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+            c.playCommand.isEnabled = false
+            c.pauseCommand.isEnabled = false
+            c.togglePlayPauseCommand.isEnabled = false
+            c.changePlaybackPositionCommand.isEnabled = false
+            c.changePlaybackRateCommand.isEnabled = false
+            c.skipForwardCommand.isEnabled = false
+            c.skipBackwardCommand.isEnabled = false
+            c.stopCommand.isEnabled = false
             return
         }
+        c.playCommand.isEnabled = true
+        c.pauseCommand.isEnabled = true
+        c.togglePlayPauseCommand.isEnabled = true
+        c.changePlaybackPositionCommand.isEnabled = total > 0
+        c.changePlaybackRateCommand.isEnabled = true
+        c.skipForwardCommand.isEnabled = total > 0
+        c.skipBackwardCommand.isEnabled = total > 0
+        c.stopCommand.isEnabled = true
         var info: [String: Any] = [:]
         info[MPMediaItemPropertyTitle] = t.title
         info[MPMediaItemPropertyArtist] = t.artistText
-        info[MPMediaItemPropertyPlaybackDuration] = total
+        info[MPMediaItemPropertyAlbumTitle] = Tr("星言听一听")
+        info[MPMediaItemPropertyAlbumArtist] = t.artistText
+        if total > 0 {
+            info[MPMediaItemPropertyPlaybackDuration] = total
+        }
         info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = seconds
-        info[MPNowPlayingInfoPropertyPlaybackRate] = playing ? 1.0 : 0.0
-        info[MPNowPlayingInfoPropertyDefaultPlaybackRate] = 1.0
+        info[MPNowPlayingInfoPropertyPlaybackRate] =
+            playing ? Double(rate) : 0.0
+        info[MPNowPlayingInfoPropertyDefaultPlaybackRate] = Double(rate)
+        info[MPNowPlayingInfoPropertyIsLiveStream] = false
+        info[MPNowPlayingInfoPropertyMediaType] =
+            NSNumber(value: MPNowPlayingInfoMediaType.audio.rawValue)
+        info[MPNowPlayingInfoPropertyExternalContentIdentifier] = t.id
+        if let index = queue.firstIndex(where: { $0.id == t.id }) {
+            info[MPNowPlayingInfoPropertyPlaybackQueueIndex] =
+                NSNumber(value: index)
+            info[MPNowPlayingInfoPropertyPlaybackQueueCount] =
+                NSNumber(value: queue.count)
+        }
+        if let remote = API.shared.assetURL(t.url) {
+            info[MPNowPlayingInfoPropertyAssetURL] = remote.absoluteString
+        }
         if let art = MusicPlayer.cachedArtwork(t) {
             info[MPMediaItemPropertyArtwork] =
                 MPMediaItemArtwork(boundsSize: art.size) { _ in art }

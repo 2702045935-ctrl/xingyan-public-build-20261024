@@ -39,6 +39,19 @@ require(
     "music kernel must adapt buffering to network and publish a bounded heartbeat",
 )
 require(
+    ".allowAirPlay" in KERNEL
+    and ".allowBluetoothA2DP" in KERNEL
+    and "MPNowPlayingInfoPropertyPlaybackQueueIndex" in BALL
+    and "MPNowPlayingInfoPropertyPlaybackQueueCount" in BALL
+    and "MPNowPlayingInfoPropertyAssetURL" in BALL
+    and "MPNowPlayingInfoPropertyMediaType" in BALL
+    and "changePlaybackRateCommand" in BALL
+    and "skipForwardCommand" in BALL
+    and "skipBackwardCommand" in BALL
+    and "stopCommand" in BALL,
+    "system music must expose route, queue, rate and lock-screen seek metadata",
+)
+require(
     "CallCenter.shared.$phase" in KERNEL
     and "systemMusicDucking" in KERNEL
     and "systemMusicDucking" in PLAYER,
