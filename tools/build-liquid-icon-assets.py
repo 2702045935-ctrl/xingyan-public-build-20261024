@@ -4,46 +4,53 @@ from __future__ import annotations
 from pathlib import Path
 import shutil
 
-import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 
 ROOT = Path(__file__).resolve().parents[1]
 SIZE = 1024
 
 
-def rgb(value: str) -> np.ndarray:
+def rgb(value: str) -> tuple[int, int, int]:
     value = value.lstrip("#")
-    return np.array(
-        [int(value[index:index + 2], 16) for index in (0, 2, 4)],
-        dtype=np.float32,
+    return tuple(
+        int(value[index:index + 2], 16) for index in (0, 2, 4)
     )
 
 
 def background(top: str, bottom: str, glow: str) -> Image.Image:
-    y, x = np.mgrid[0:SIZE, 0:SIZE].astype(np.float32)
-    diagonal = np.clip((x * 0.28 + y * 0.72) / (SIZE - 1), 0, 1)
-    start = rgb(top)
-    end = rgb(bottom)
-    pixels = start[None, None, :] * (1 - diagonal[..., None]) \
-        + end[None, None, :] * diagonal[..., None]
+    mask = Image.linear_gradient("L").rotate(
+        32, resample=Image.Resampling.BICUBIC
+    ).resize((SIZE, SIZE), Image.Resampling.BICUBIC)
+    canvas = Image.composite(
+        Image.new("RGB", (SIZE, SIZE), rgb(bottom)),
+        Image.new("RGB", (SIZE, SIZE), rgb(top)),
+        mask,
+    )
 
-    dx = (x - SIZE * 0.70) / (SIZE * 0.74)
-    dy = (y - SIZE * 0.20) / (SIZE * 0.74)
-    radial = np.clip(1 - np.sqrt(dx * dx + dy * dy), 0, 1) ** 2.1
-    pixels += rgb(glow)[None, None, :] * radial[..., None] * 0.28
+    radial = Image.radial_gradient("L").resize(
+        (SIZE, SIZE), Image.Resampling.BICUBIC
+    )
+    radial = ImageChops.invert(radial)
+    radial = radial.point(lambda value: int(value * 0.24))
+    canvas = Image.composite(
+        Image.new("RGB", (SIZE, SIZE), rgb(glow)),
+        canvas,
+        radial,
+    )
 
-    edge = np.minimum(
-        np.minimum(x, SIZE - 1 - x),
-        np.minimum(y, SIZE - 1 - y),
-    ) / (SIZE * 0.52)
-    vignette = np.clip(edge, 0, 1)[..., None] ** 0.65
-    pixels *= 0.68 + 0.32 * vignette
+    vignette = Image.radial_gradient("L").resize(
+        (SIZE, SIZE), Image.Resampling.BICUBIC
+    ).point(lambda value: int(value * 0.30))
+    canvas = Image.composite(
+        Image.new("RGB", (SIZE, SIZE), (0, 0, 0)),
+        canvas,
+        vignette,
+    )
 
-    rng = np.random.default_rng(20261203)
-    grain = rng.normal(0, 1.05, (SIZE, SIZE, 1))
-    pixels = np.clip(pixels + grain, 0, 255).astype(np.uint8)
-    return Image.fromarray(pixels, "RGB").convert("RGBA")
+    grain = Image.effect_noise((SIZE, SIZE), 2.0).convert("RGB")
+    canvas = Image.blend(canvas, grain, 0.012)
+    return canvas.convert("RGBA")
 
 
 def glass_rim(image: Image.Image, alpha: int) -> Image.Image:
