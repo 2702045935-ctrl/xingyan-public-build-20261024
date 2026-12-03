@@ -7,6 +7,9 @@ const net = require('net');
 const os = require('os');
 const path = require('path');
 const { spawn, spawnSync } = require('child_process');
+const {
+  GroupMembershipDatabase
+} = require('../lib/group-membership-database');
 
 const SERVER_DIR = path.resolve(__dirname, '..');
 const CHAT_ID = 'c_capacity_load';
@@ -47,8 +50,10 @@ function portAvailable(port) {
 }
 
 async function freePortBlock(count) {
-  for (let attempt = 0; attempt < 100; attempt += 1) {
-    const base = await freePort();
+  for (let attempt = 0; attempt < 300; attempt += 1) {
+    const base = 12000 + (
+      Math.floor(Math.random() * 36000) + attempt * 997
+    ) % 36000;
     const ports = Array.from({ length: count }, (_, index) => base + index * 100);
     if (ports[ports.length - 1] > 65000) continue;
     const available = await Promise.all(ports.map(portAvailable));
@@ -1322,6 +1327,16 @@ async function main() {
   );
   const groupCount = Math.max(0, Number(arg('groups', '0')));
   const groupMembers = Math.max(0, Number(arg('group-members', '0')));
+  const uniqueGroupMembers = ['1', 'true', 'yes', 'on'].includes(
+    String(arg('unique-group-members', '0')).toLowerCase()
+  );
+  const membershipDirectoryEnabled = ['1', 'true', 'yes', 'on'].includes(
+    String(arg('membership-directory', '0')).toLowerCase()
+  ) || uniqueGroupMembers;
+  const directoryGroupMembers = Math.max(
+    0,
+    Math.min(10000, groupMembers || maxConnections)
+  );
   const momentStorm = Math.max(0, Number(arg('moments', '0')));
   const momentConcurrency = Math.max(1, Number(arg('moment-concurrency', '100')));
   const momentBulkSize = Math.max(0, Number(arg('moment-bulk-size', '0')));
@@ -1389,30 +1404,59 @@ async function main() {
       )
     }), 'utf8');
     const profileMemberIds = users.map((user) => user.id);
-    const profileGroups = Array.from({ length: groupCount }, (_, index) => ({
-      id: `c_capacity_profile_${index}`,
-      type: 'group',
-      name: `Capacity Group ${index}`,
-      avatar: realProfiles ? `/uploads/group-capacity-${index}.jpg` : '',
-      memberIds: profileMemberIds.slice(
-        0,
-        Math.min(maxConnections, groupMembers || maxConnections)
-      ),
-      ownerId: users[0].id,
-      seq: 0,
-      createdAt: '2026-01-01T00:00:00.000Z',
-      pinnedFor: [],
-      mutedFor: [],
-      muteMembers: [],
-      aliases: {}
-    }));
+    const uniqueMemberId = (group, member) =>
+      `u_group_${String(group).padStart(5, '0')}_${String(member).padStart(5, '0')}`;
+    const previewForGroup = (index) => {
+      if (!membershipDirectoryEnabled) {
+        return profileMemberIds.slice(
+          0,
+          Math.min(maxConnections, groupMembers || maxConnections)
+        );
+      }
+      return Array.from(
+        { length: Math.min(64, directoryGroupMembers) },
+        (_, member) => uniqueGroupMembers
+          ? uniqueMemberId(index, member)
+          : profileMemberIds[member]
+      ).filter(Boolean);
+    };
+    const profileGroups = Array.from({ length: groupCount }, (_, index) => {
+      const memberIds = previewForGroup(index);
+      return {
+        id: `c_capacity_profile_${index}`,
+        type: 'group',
+        name: `Capacity Group ${index}`,
+        avatar: realProfiles ? `/uploads/group-capacity-${index}.jpg` : '',
+        memberIds,
+        memberIdsTruncated: membershipDirectoryEnabled
+          && memberIds.length < directoryGroupMembers,
+        membershipDirectory: membershipDirectoryEnabled,
+        memberCount: membershipDirectoryEnabled
+          ? directoryGroupMembers
+          : memberIds.length,
+        ownerId: users[0].id,
+        seq: 0,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        pinnedFor: [],
+        mutedFor: [],
+        muteMembers: [],
+        aliases: {}
+      };
+    });
+    const capacityMemberIds = membershipDirectoryEnabled
+      ? profileMemberIds.slice(0, 64)
+      : users.map((user) => user.id);
     fs.writeFileSync(path.join(dataDir, 'chats.json'), JSON.stringify({
       chats: [{
         id: CHAT_ID,
         type: 'group',
         name: `${maxConnections} capacity load`,
         avatar: '',
-        memberIds: users.map((user) => user.id),
+        memberIds: capacityMemberIds,
+        memberIdsTruncated: membershipDirectoryEnabled
+          && capacityMemberIds.length < users.length,
+        membershipDirectory: membershipDirectoryEnabled,
+        memberCount: users.length,
         ownerId: users[0].id,
         seq: 0,
         createdAt: '2026-01-01T00:00:00.000Z',
@@ -1422,6 +1466,35 @@ async function main() {
         aliases: {}
       }].concat(profileGroups)
     }), 'utf8');
+    let membershipSetupMs = 0;
+    const membershipDatabaseFile = path.join(
+      dataDir,
+      'group-memberships.sqlite3'
+    );
+    if (membershipDirectoryEnabled) {
+      const setupStartedAt = Date.now();
+      const membershipDatabase = new GroupMembershipDatabase({
+        file: membershipDatabaseFile
+      });
+      try {
+        membershipDatabase.replaceGroup(CHAT_ID, profileMemberIds);
+        for (let index = 0; index < groupCount; index += 1) {
+          const members = Array.from(
+            { length: directoryGroupMembers },
+            (_, member) => uniqueGroupMembers
+              ? uniqueMemberId(index, member)
+              : profileMemberIds[member]
+          ).filter(Boolean);
+          membershipDatabase.replaceGroup(
+            `c_capacity_profile_${index}`,
+            members
+          );
+        }
+      } finally {
+        membershipDatabase.close();
+      }
+      membershipSetupMs = Date.now() - setupStartedAt;
+    }
     fs.writeFileSync(path.join(dataDir, 'security.json'), JSON.stringify({
       sliderLogin: 0
     }), 'utf8');
@@ -1450,6 +1523,8 @@ async function main() {
           AML_RUNTIME_ENABLED: '0',
           DISABLE_STARTUP_BOT_BACKFILL: '1',
           MESSAGE_RELIABILITY_ENABLED: '1',
+          GROUP_MEMBERSHIP_ENABLED: membershipDirectoryEnabled ? '1' : '0',
+          GROUP_MEMBERSHIP_DATABASE: membershipDatabaseFile,
           SHARD_COUNT: String(serverCount),
           SHARD_BASE_PORT: String(serverBasePort),
           SHARD_RUNTIME_BASE_PORT: String(serverBasePort),
@@ -1670,10 +1745,16 @@ async function main() {
         stored,
         realProfiles,
         groupCount,
-        groupMemberships: groupCount * Math.min(
-          maxConnections,
-          groupMembers || maxConnections
+        groupMemberships: groupCount * (
+          membershipDirectoryEnabled
+            ? directoryGroupMembers
+            : Math.min(maxConnections, groupMembers || maxConnections)
         ),
+        uniqueGroupMembers,
+        membershipDirectoryEnabled,
+        directoryGroupMembers,
+        membershipSetupMs,
+        membershipDatabaseFile,
         serverMemoryBeforeMb: memoryBefore,
         serverMemoryAfterMb: processMemoryMb(child.pid)
       };
@@ -1692,10 +1773,16 @@ async function main() {
       serverCount,
       realProfiles,
       groupCount,
-      groupMemberships: groupCount * Math.min(
-        maxConnections,
-        groupMembers || maxConnections
+      groupMemberships: groupCount * (
+        membershipDirectoryEnabled
+          ? directoryGroupMembers
+          : Math.min(maxConnections, groupMembers || maxConnections)
       ),
+      uniqueGroupMembers,
+      membershipDirectoryEnabled,
+      directoryGroupMembers,
+      membershipSetupMs,
+      membershipDatabaseFile,
       stages,
       passed,
       results

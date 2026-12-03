@@ -273,9 +273,9 @@ enum MessageStressFixture {
             hasMore = start > 1
         }
         guard start <= end else {
-            return (chats.first { $0.id == chatId }, [], false)
+            return (chat(at: group), [], false)
         }
         let rows = (start...end).map { message(group: group, seq: $0, myId: me) }
-        return (chats.first { $0.id == chatId }, rows, hasMore)
+        return (chat(at: group), rows, hasMore)
     }
 }

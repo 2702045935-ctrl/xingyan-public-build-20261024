@@ -72,6 +72,9 @@ const { RelationshipStateStore } = require('./lib/relationship-state');
 const { CallSessionDirectory } = require('./lib/call-session-directory');
 const { RuntimePressureGate } = require('./lib/runtime-pressure');
 const {
+  GroupMembershipDatabase
+} = require('./lib/group-membership-database');
+const {
   PaymentPeakQueue,
   paymentPriority,
   paymentQueueApplies
@@ -1186,7 +1189,7 @@ function avatarInputFile(avatar) {
 function buildGroupAvatar(chat) {
   if (!chat || chat.type !== 'group') return false;
   /* 顺序要跟「群聊信息页」的成员格子完全一致：群主排第一，其余按成员顺序 */
-  const ids = (chat.memberIds || []).slice();
+  const ids = fullGroupMemberIds(chat).slice();
   const ownerFirst = chat.ownerId && ids.includes(chat.ownerId)
     ? [chat.ownerId].concat(ids.filter((id) => id !== chat.ownerId))
     : ids;
@@ -1251,7 +1254,7 @@ function refreshGroupAvatar(chat) {
   if (chat.avatar && !chat.avatarAuto) return false;
   const ok = buildGroupAvatar(chat);
   if (!ok) return false;
-  (chat.memberIds || []).forEach((id) => {
+  fullGroupMemberIds(chat).forEach((id) => {
     sendTo(id, { type: 'chat', action: 'updated', chat: chatSummary(chat, id) });
   });
   return true;
@@ -1775,6 +1778,91 @@ const db = {
   transfers: [],
   security: { logins: [], events: [] }
 };
+const GROUP_MEMBERSHIP_ENABLED = ['1', 'true', 'yes', 'on'].includes(
+  String(process.env.GROUP_MEMBERSHIP_ENABLED || '0').toLowerCase()
+);
+const GROUP_MEMBERSHIP_DATABASE_FILE = path.resolve(
+  process.env.GROUP_MEMBERSHIP_DATABASE
+    || path.join(DATA_DIR, 'group-memberships.sqlite3')
+);
+const GROUP_MEMBER_CACHE_LIMIT = 8;
+let groupMembershipDatabase = null;
+const groupMemberIdCache = new Map();
+
+function groupMembershipStore() {
+  if (!GROUP_MEMBERSHIP_ENABLED) return null;
+  if (!groupMembershipDatabase) {
+    groupMembershipDatabase = new GroupMembershipDatabase({
+      file: GROUP_MEMBERSHIP_DATABASE_FILE
+    });
+  }
+  return groupMembershipDatabase;
+}
+
+function isDirectoryBackedGroup(chat) {
+  return !!(GROUP_MEMBERSHIP_ENABLED
+    && chat
+    && chat.type === 'group'
+    && (chat.memberIdsTruncated === true || chat.membershipDirectory === true));
+}
+
+function groupMemberCountValue(chat) {
+  if (!chat) return 0;
+  if (isDirectoryBackedGroup(chat)) {
+    const declared = Math.max(0, Number(chat.memberCount) || 0);
+    if (declared > 0) return declared;
+    try { return groupMembershipStore().count(chat.id); } catch (_) { return 0; }
+  }
+  return Array.isArray(chat.memberIds) ? chat.memberIds.length : 0;
+}
+
+function groupMemberPreviewIds(chat) {
+  if (!Array.isArray(chat && chat.memberIds)) return [];
+  return chat.type === 'group' ? chat.memberIds.slice(0, 64) : chat.memberIds;
+}
+
+function fullGroupMemberIds(chat) {
+  if (!isDirectoryBackedGroup(chat)) {
+    return Array.isArray(chat && chat.memberIds) ? chat.memberIds : [];
+  }
+  const store = groupMembershipStore();
+  if (!store || !store.hasGroup(chat.id)) return groupMemberPreviewIds(chat);
+  const row = store.groupRow(chat.id);
+  const cacheKey = String(chat.id) + ':' + String(row && row.generation || '');
+  const cached = groupMemberIdCache.get(cacheKey);
+  if (cached) {
+    groupMemberIdCache.delete(cacheKey);
+    groupMemberIdCache.set(cacheKey, cached);
+    return cached;
+  }
+  const members = store.all(chat.id);
+  groupMemberIdCache.set(cacheKey, members);
+  while (groupMemberIdCache.size > GROUP_MEMBER_CACHE_LIMIT) {
+    groupMemberIdCache.delete(groupMemberIdCache.keys().next().value);
+  }
+  return members;
+}
+
+function chatIncludesMember(chat, userId) {
+  if (!isDirectoryBackedGroup(chat)) {
+    return !!(Array.isArray(chat && chat.memberIds)
+      && chat.memberIds.includes(userId));
+  }
+  const store = groupMembershipStore();
+  if (!store || !store.hasGroup(chat.id)) {
+    return groupMemberPreviewIds(chat).includes(userId);
+  }
+  return store.contains(chat.id, userId);
+}
+
+function groupIdsForUser(userId) {
+  if (!GROUP_MEMBERSHIP_ENABLED || !userId) return null;
+  try {
+    return new Set(groupMembershipStore().groupsForUser(userId));
+  } catch (_) {
+    return null;
+  }
+}
 let adminAuth = null;
 let adminJustCreated = false;
 
@@ -8129,8 +8217,12 @@ async function openChatForFriendshipAnywhere(aId, bId, actor, target) {
 // 删掉会话只是「对我隐藏」，对方那边不受影响；来了新消息会自动回到列表
 const chatsOf = (userId) => {
   refreshChatAccessStateFromDisk(false);
+  const directoryGroups = groupIdsForUser(userId);
   return db.chats.filter((c) => {
-  if (!c.memberIds.includes(userId)) return false;
+  const hasMember = isDirectoryBackedGroup(c) && directoryGroups
+    ? directoryGroups.has(c.id)
+    : chatIncludesMember(c, userId);
+  if (!hasMember) return false;
   if ((c.hiddenFor || []).includes(userId)) return false;
   /* 「在线客服」不占会话列表：它有独立的客服页面（聊天记录还在，客服页照常收发） */
   if (c.type === 'direct') {
@@ -8476,7 +8568,8 @@ function chatSummary(chat, forUserId, lastHint, summaryContext) {
   }
   const memberPreviewIds = summaryContext && summaryContext.memberPreviewIds
     ? summaryContext.memberPreviewIds
-    : (chat.type === 'group' ? chat.memberIds.slice(0, 64) : chat.memberIds);
+    : groupMemberPreviewIds(chat);
+  const memberCount = groupMemberCountValue(chat);
   const online = chat.type === 'group'
     ? ((summaryContext && summaryContext.online) || onlinePresenceSet())
     : null;
@@ -8501,11 +8594,11 @@ function chatSummary(chat, forUserId, lastHint, summaryContext) {
        复制给每个收件人，完整目录走 chats/:id/members 分页接口。 */
     memberIds: memberPreviewIds,
     memberIdsTruncated: chat.type === 'group'
-      && chat.memberIds.length > memberPreviewIds.length,
+      && memberCount > memberPreviewIds.length,
     onlineMemberIds: online
       ? memberPreviewIds.filter((id) => id !== forUserId && online.has(id))
       : undefined,
-    memberCount: chat.memberIds.length,
+    memberCount,
     lastMessage: last ? {
       id: last.id,
       senderId: (previewSrc || last).senderId,
@@ -8587,9 +8680,9 @@ function fanoutGroupSummary(chat, userId, message, summaryContext,
     oaDigest: false,
     qqLevel: 0,
     memberIds: common.memberPreviewIds,
-    memberIdsTruncated: chat.memberIds.length > common.memberPreviewIds.length,
+    memberIdsTruncated: groupMemberCountValue(chat) > common.memberPreviewIds.length,
     onlineMemberIds: common.onlineMemberIds,
-    memberCount: chat.memberIds.length,
+    memberCount: groupMemberCountValue(chat),
     lastMessage: {
       id: message.id,
       senderId: message.senderId,
@@ -9373,7 +9466,7 @@ const LARGE_GROUP_BROADCAST_BATCH = Math.max(
 );
 
 function broadcastLargeGroupLocally(chat, payload) {
-  const ids = Array.isArray(chat.memberIds) ? chat.memberIds : [];
+  const ids = fullGroupMemberIds(chat);
   if (!ids.length) return 0;
   const text = applyMediaBase(signUploadsInText(JSON.stringify(payload)));
   const frame = ws.encodeFrame(0x1, Buffer.from(text, 'utf8'));
@@ -9487,7 +9580,7 @@ function onlineShardPorts(userId) {
 
 function onlineMembersOfChat(chat, online) {
   const presence = online || deliveryPresenceSet();
-  const memberIds = (chat && Array.isArray(chat.memberIds)) ? chat.memberIds : [];
+  const memberIds = fullGroupMemberIds(chat);
   if (memberIds.length <= presence.size) {
     return memberIds.filter((id) => presence.has(id));
   }
@@ -9604,12 +9697,10 @@ function sendToChat(chat, payload, exceptUserId) {
 function fanoutChatMessage(chat, message, sender, clientId) {
   const deliveryOnline = deliveryPresenceSet();
   const visibleOnline = onlinePresenceSet();
-  const memberPreviewIds = chat.type === 'group'
-    ? chat.memberIds.slice(0, 64)
-    : chat.memberIds;
+  const memberPreviewIds = groupMemberPreviewIds(chat);
   const recipients = onlineMembersOfChat(chat, deliveryOnline);
   const sharedOnlineMemberIds = memberPreviewIds.filter((id) => visibleOnline.has(id));
-  if (chat.type === 'group' && chat.memberIds.length > 512) {
+  if (chat.type === 'group' && groupMemberCountValue(chat) > 512) {
     const senderName = memberAlias(chat, sender.id)
       || sender.nickname
       || sender.username
@@ -10348,7 +10439,7 @@ function pushForMessage(sender, chat, message) {
   const tokens = push.tokens || {};
   /* 离线推送只遍历真的有设备 token 的成员。以前会先把万人群所有成员
      逐个查用户、查连接、写“未配置推送”日志，单条消息能卡到数秒。 */
-  chat.memberIds.forEach((id) => {
+  fullGroupMemberIds(chat).forEach((id) => {
     if (id === sender.id) return;
     if (!Array.isArray(tokens[id]) || !tokens[id].length) return;
     const who = findUser(id);
@@ -12038,10 +12129,11 @@ function deliverMessage(user, chatId, kind, content, clientId, mentionHint, medi
   refreshChatAccessStateFromDisk(false);
   const chat = db.chats.find((c) => c.id === chatId);
   if (!chat) return { error: '会话不存在' };
-  if (chat.dismissed || (chat.type === 'group' && !(chat.memberIds || []).length)) {
+  const chatMemberIds = chat.type === 'group' ? fullGroupMemberIds(chat) : null;
+  if (chat.dismissed || (chat.type === 'group' && !chatMemberIds.length)) {
     return { error: '群聊已解散' };
   }
-  if (!chat.memberIds.includes(user.id)) return { error: '你不在这个会话里' };
+  if (!chatIncludesMember(chat, user.id)) return { error: '你不在这个会话里' };
   /* 单聊：任何一边拉黑了，消息就不通（微信里对方看到「消息已发出，但被对方拒收了」） */
   if (chat.type === 'direct') {
     const peerId = chat.memberIds.find((id) => id !== user.id);
@@ -12159,13 +12251,13 @@ function deliverMessage(user, chatId, kind, content, clientId, mentionHint, medi
     const want = mentionHintProvided
       ? mentionHint.map((x) => String(x || '')).filter(Boolean).slice(0, 200)
       : [];
-    const memberSet = new Set(chat.memberIds);
+    const memberSet = new Set(chatMemberIds || []);
     mentionIds = Array.from(new Set(want))
       .filter((id) => id !== user.id && memberSet.has(id));
     /* 新客户端直接带上被 @ 的成员 ID。只有老客户端不带 hint 时才按正文
        逐个成员匹配名字，避免每条万人群消息都遍历 10,000 个成员。 */
     if (!mentionHintProvided) {
-      chat.memberIds.forEach((id) => {
+      (chatMemberIds || []).forEach((id) => {
         if (id === user.id) return;
         const other = findUser(id);
         if (!other) return;
@@ -25117,11 +25209,12 @@ async function handleApi(req, res, pathname, query) {
   if (parts[0] === 'chats' && parts[2] === 'members' && method === 'GET') {
     const chat = db.chats.find((c) => c.id === parts[1]);
     if (!chat) return fail(res, 404, '会话不存在');
-    if (!chat.memberIds.includes(user.id)) return fail(res, 403, '你不在这个会话里');
-    const ownerId = chat.ownerId && chat.memberIds.includes(chat.ownerId) ? chat.ownerId : '';
+    if (!chatIncludesMember(chat, user.id)) return fail(res, 403, '你不在这个会话里');
+    const members = fullGroupMemberIds(chat);
+    const ownerId = chat.ownerId && members.includes(chat.ownerId) ? chat.ownerId : '';
     const leadIds = Array.from(new Set([ownerId, user.id].filter(Boolean)));
     const ordered = leadIds.concat(
-      chat.memberIds.filter((id) => !leadIds.includes(id))
+      members.filter((id) => !leadIds.includes(id))
     );
     const rawLimit = query && query.get ? Number(query.get('limit') || 0) : 0;
     const rawCursor = query && query.get ? Number(query.get('cursor') || 0) : 0;
@@ -25136,7 +25229,7 @@ async function handleApi(req, res, pathname, query) {
       avatar: chat.avatar || '',
       ownerId: ownerId,
       createdAt: chat.createdAt || '',
-      memberCount: chat.memberIds.length,
+      memberCount: members.length,
       nextCursor,
       hasMore: nextCursor < ordered.length,
       /* alias = 群昵称（微信「设置群昵称」），没设就是空串 */

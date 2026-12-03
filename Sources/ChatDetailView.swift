@@ -7753,7 +7753,8 @@ struct ChatDetailView: View {
                                                      messages rows: [Message]) -> Bool {
         guard !rows.isEmpty else { return true }
         guard let expected = chat.lastMessage else { return true }
-        if !expected.id.isEmpty, rows.contains(where: { $0.id == expected.id }) {
+        if !(expected.id ?? "").isEmpty,
+           rows.contains(where: { $0.id == expected.id }) {
             return true
         }
         guard let expectedAt = TimeFmt.date(expected.createdAt),
