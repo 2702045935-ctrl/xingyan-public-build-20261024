@@ -14,7 +14,8 @@ def require(condition: bool, message: str) -> None:
         raise SystemExit("group membership send verification failed: " + message)
 
 
-require("if (chat.dismissed || (chat.type === 'group' && !(chat.memberIds || []).length))" in SERVER
+require("if (chat.dismissed || (chat.type === 'group' && !chatMemberIds.length))" in SERVER
+        and "const chatMemberIds = chat.type === 'group' ? fullGroupMemberIds(chat) : null;" in SERVER
         and "return { error: '群聊已解散' }" in SERVER,
         "the message API must reject dismissed groups before writing a message")
 require("refreshChatAccessStateFromDisk(true)" in SERVER,

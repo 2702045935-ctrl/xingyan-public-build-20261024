@@ -33,7 +33,7 @@ require(
 )
 require(
     "class LocalConnectionDirectory" in CONNECTIONS
-    and "heartbeat(id)" in CONNECTIONS
+    and "heartbeat(id, expectedEpoch)" in CONNECTIONS
     and "sweepExpired()" in CONNECTIONS
     and "gatewaysForUser(userId)" in CONNECTIONS
     and "connection directory capacity exceeded" in CONNECTIONS,
