@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-04T04:16:00Z",
+  "platformGate": true,
+  "scope": {
+    "applicationFaultInjection": "isolated temporary directories",
+    "physicalRouteProbe": "read-only production-host network probe",
+    "disruptiveNetworkChanges": false
+  },
+  "applicationFaultMatrix": {
+    "dualCellFailover": {
+      "ok": true,
+      "events": 24,
+      "checks": [
+        "criticalReplicatedBeforeCommit",
+        "wrongCellFenced",
+        "failoverEpochAdvanced",
+        "staleOwnerFenced",
+        "finalReplicasEqual",
+        "noMissingEvents",
+        "noDuplicateEvents"
+      ]
+    },
+    "shardFaultDrill": {
+      "ok": true,
+      "checks": [
+        "transientOutageReported",
+        "persistentOutageReported",
+        "duplicateRetryRepairedBus",
+        "reconciliationRepairedExactlyOnce",
+        "staleWriteAbsent",
+        "clusterVerifiedAfterRestart"
+      ]
+    }
+  },
+  "physicalRouteProbe": {
+    "hostA": "43.242.194.89",
+    "hostB": "192.140.179.176",
+    "hostAReachableDirectly": false,
+    "hostAReachableThroughPeer": true,
+    "hostBReachableDirectly": true,
+    "packetLossPercent": 0,
+    "rttAvgMs": 0.372,
+    "rttMaxMs": 0.454,
+    "activeShardPortsObserved": false
+  },
+  "notExecuted": [
+    "destructive cross-host packet blackhole",
+    "production gateway cell switch",
+    "maintenance-window cell process kill",
+    "real two-host critical payment partition test"
+  ],
+  "pass": false,
+  "reason": "Application fault matrices passed and the physical route is healthy, but active dual-cell shard ports were not observed, so end-to-end physical partition cannot be claimed as passed."
+}

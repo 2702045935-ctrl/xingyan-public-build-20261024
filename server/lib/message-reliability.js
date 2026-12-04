@@ -65,6 +65,37 @@ function decodeMessagePayload(row) {
     }, row.client_id == null ? {} : { clientId: String(row.client_id) });
 }
 
+function encodeMessageSegmentEntries(entries) {
+    const raw = Buffer.from(JSON.stringify(entries || []), 'utf8');
+    try {
+        return {
+            codec: 'zstd-segment-v1',
+            blob: zlib.zstdCompressSync(raw, {
+                params: {
+                    [zlib.constants.ZSTD_c_compressionLevel]: 6
+                }
+            }),
+            originalBytes: raw.length
+        };
+    } catch (_) {
+        return { codec: 'json-segment-v1', blob: raw, originalBytes: raw.length };
+    }
+}
+
+function encodeMessageSegment(rows) {
+    return encodeMessageSegmentEntries((rows || []).map((row) => ({
+        eventSeq: Number(row.event_seq) || 0,
+        message: decodeMessagePayload(row)
+    })));
+}
+
+function decodeMessageSegment(blob, codec) {
+    const raw = codec === 'zstd-segment-v1'
+        ? zlib.zstdDecompressSync(Buffer.from(blob))
+        : Buffer.from(blob);
+    return JSON.parse(raw.toString('utf8') || '[]');
+}
+
 class MessageReliabilityStore {
     constructor(options) {
         const opts = options || {};
@@ -177,6 +208,40 @@ class MessageReliabilityStore {
             CREATE TABLE IF NOT EXISTS event_clock (
                 singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
                 value INTEGER NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS archived_message_segments (
+                segment_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                chat_id TEXT NOT NULL,
+                first_seq INTEGER NOT NULL,
+                last_seq INTEGER NOT NULL,
+                message_count INTEGER NOT NULL,
+                first_event_seq INTEGER NOT NULL,
+                last_event_seq INTEGER NOT NULL,
+                codec TEXT NOT NULL,
+                original_bytes INTEGER NOT NULL,
+                blob BLOB NOT NULL,
+                created_at TEXT NOT NULL,
+                UNIQUE(chat_id, first_seq, last_seq)
+            );
+
+            CREATE INDEX IF NOT EXISTS archived_message_segments_chat
+                ON archived_message_segments(chat_id, first_seq, last_seq);
+            CREATE INDEX IF NOT EXISTS archived_message_segments_chat_last
+                ON archived_message_segments(chat_id, last_seq DESC);
+            CREATE INDEX IF NOT EXISTS archived_message_segments_events
+                ON archived_message_segments(first_event_seq, last_event_seq);
+
+            CREATE TABLE IF NOT EXISTS archived_message_overlays (
+                chat_id TEXT NOT NULL,
+                message_id TEXT NOT NULL,
+                deleted INTEGER NOT NULL DEFAULT 0,
+                payload_json TEXT NOT NULL DEFAULT '',
+                payload_blob BLOB,
+                payload_codec TEXT NOT NULL DEFAULT 'json-v1',
+                payload_bytes INTEGER NOT NULL DEFAULT 0,
+                updated_at TEXT NOT NULL,
+                PRIMARY KEY(chat_id, message_id)
             );
         `);
         this.db.exec('DROP INDEX IF EXISTS reliable_messages_sync');
@@ -445,26 +510,164 @@ class MessageReliabilityStore {
         return { imported, existing, conflicts, total: rows.length };
     }
 
+    archivedOverlays(chatId) {
+        const rows = this.db.prepare(`
+            SELECT * FROM archived_message_overlays WHERE chat_id = ?
+        `).all(String(chatId || ''));
+        return new Map(rows.map((row) => [String(row.message_id), row]));
+    }
+
+    applyArchivedOverlay(message, overlays) {
+        const row = overlays.get(String(message.id || ''));
+        if (!row) return message;
+        if (Number(row.deleted) === 1) return null;
+        if (row.payload_blob) {
+            return decodeMessagePayload({
+                message_id: row.message_id,
+                chat_id: row.chat_id,
+                sender_id: message.senderId,
+                client_id: message.clientId || null,
+                seq: message.seq,
+                payload_blob: row.payload_blob,
+                payload_codec: row.payload_codec,
+                created_at: message.createdAt
+            });
+        }
+        return message;
+    }
+
+    messagesFromSegments(chatId, direction, boundary, floor, cap) {
+        const before = direction === 'older';
+        const rows = before
+            ? this.db.prepare(`
+                SELECT * FROM archived_message_segments
+                WHERE chat_id = ? AND first_seq < ? AND last_seq > ?
+                ORDER BY last_seq DESC
+                LIMIT 64
+            `).all(String(chatId || ''), Number(boundary), floor)
+            : this.db.prepare(`
+                SELECT * FROM archived_message_segments
+                WHERE chat_id = ? AND last_seq > ? AND last_seq > ?
+                ORDER BY first_seq ASC
+                LIMIT 64
+            `).all(String(chatId || ''), Number(boundary), floor);
+        const overlays = this.archivedOverlays(chatId);
+        const out = [];
+        for (const segment of rows) {
+            let entries;
+            try {
+                entries = decodeMessageSegment(segment.blob, segment.codec);
+            } catch (_) {
+                continue;
+            }
+            for (const entry of entries) {
+                const message = this.applyArchivedOverlay(
+                    entry.message,
+                    overlays
+                );
+                if (!message) continue;
+                const seq = Number(message.seq) || 0;
+                if (seq <= floor) continue;
+                if (before && seq >= boundary) continue;
+                if (!before && seq <= boundary) continue;
+                out.push(message);
+            }
+        }
+        out.sort((left, right) => Number(left.seq) - Number(right.seq));
+        return before ? out.slice(-cap) : out.slice(0, cap);
+    }
+
+    compactHotMessages(options) {
+        const opts = options || {};
+        const keepPerChat = Math.max(256, Number(opts.keepPerChat) || 5000);
+        const chunkSize = Math.min(2048, Math.max(64, Number(opts.chunkSize) || 512));
+        const maxSegments = Math.max(1, Number(opts.maxSegments) || 8);
+        const chats = this.db.prepare(
+            'SELECT chat_id, last_seq FROM chat_sequence ORDER BY chat_id'
+        ).all();
+        let archivedSegments = 0;
+        let archivedMessages = 0;
+        for (const chat of chats) {
+            if (archivedSegments >= maxSegments) break;
+            const chatId = String(chat.chat_id || '');
+            const cutoff = Number(chat.last_seq) - keepPerChat;
+            if (!chatId || cutoff <= 0) continue;
+            const archived = this.db.prepare(`
+                SELECT COALESCE(MAX(last_seq), 0) AS last_seq
+                FROM archived_message_segments WHERE chat_id = ?
+            `).get(chatId);
+            const after = Number(archived.last_seq) || 0;
+            if (after >= cutoff) continue;
+            const rows = this.db.prepare(`
+                SELECT * FROM reliable_messages
+                WHERE chat_id = ? AND seq > ? AND seq <= ?
+                ORDER BY seq ASC
+                LIMIT ?
+            `).all(chatId, after, cutoff, chunkSize);
+            if (rows.length < Math.min(chunkSize, cutoff - after)) break;
+            const encoded = encodeMessageSegment(rows);
+            const firstEvent = Math.min(...rows.map((row) => Number(row.event_seq) || 0));
+            const lastEvent = Math.max(...rows.map((row) => Number(row.event_seq) || 0));
+            this.transaction(() => {
+                this.db.prepare(`
+                    INSERT INTO archived_message_segments
+                        (chat_id, first_seq, last_seq, message_count,
+                         first_event_seq, last_event_seq, codec, original_bytes,
+                         blob, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                `).run(
+                    chatId,
+                    Number(rows[0].seq),
+                    Number(rows[rows.length - 1].seq),
+                    rows.length,
+                    firstEvent,
+                    lastEvent,
+                    encoded.codec,
+                    encoded.originalBytes,
+                    encoded.blob,
+                    this.now()
+                );
+                const remove = this.db.prepare(
+                    'DELETE FROM reliable_messages WHERE chat_id = ? AND seq = ?'
+                );
+                rows.forEach((row) => remove.run(chatId, Number(row.seq)));
+            });
+            archivedSegments += 1;
+            archivedMessages += rows.length;
+        }
+        return { segments: archivedSegments, messages: archivedMessages };
+    }
+
     messagesAfter(chatId, afterSeq, limit, minimumSeq) {
         const cap = Math.min(1001, Math.max(1, Number(limit) || 200));
         const floor = Math.max(
             Math.max(0, Number(afterSeq) || 0),
             Math.max(0, Number(minimumSeq) || 0)
         );
-        return this.db.prepare(`
+        const hot = this.db.prepare(`
             SELECT * FROM reliable_messages
             WHERE chat_id = ? AND seq > ?
             ORDER BY seq ASC
             LIMIT ?
         `).all(String(chatId || ''), floor, cap)
             .map(decodeMessagePayload);
+        const archived = this.messagesFromSegments(
+            chatId, 'newer', floor, floor, cap
+        );
+        const merged = new Map();
+        archived.concat(hot).forEach((message) => {
+            merged.set(Number(message.seq), message);
+        });
+        return Array.from(merged.values())
+            .sort((left, right) => Number(left.seq) - Number(right.seq))
+            .slice(0, cap);
     }
 
     messagesBefore(chatId, beforeSeq, limit, minimumSeq) {
         const cap = Math.min(1001, Math.max(1, Number(limit) || 200));
         const before = Number(beforeSeq) > 0 ? Number(beforeSeq) : Number.MAX_SAFE_INTEGER;
         const floor = Math.max(0, Number(minimumSeq) || 0);
-        return this.db.prepare(`
+        const hot = this.db.prepare(`
             SELECT * FROM reliable_messages
             WHERE chat_id = ? AND seq < ? AND seq > ?
             ORDER BY seq DESC
@@ -472,6 +675,16 @@ class MessageReliabilityStore {
         `).all(String(chatId || ''), before, floor, cap)
             .reverse()
             .map(decodeMessagePayload);
+        const archived = this.messagesFromSegments(
+            chatId, 'older', before, floor, cap
+        );
+        const merged = new Map();
+        hot.concat(archived).forEach((message) => {
+            merged.set(Number(message.seq), message);
+        });
+        return Array.from(merged.values())
+            .sort((left, right) => Number(left.seq) - Number(right.seq))
+            .slice(-cap);
     }
 
     /*
@@ -491,6 +704,19 @@ class MessageReliabilityStore {
                     payload_bytes = ?, created_at = ?
                 WHERE message_id = ? AND chat_id = ?
             `);
+            const overlay = this.db.prepare(`
+                INSERT INTO archived_message_overlays
+                    (chat_id, message_id, deleted, payload_json, payload_blob,
+                     payload_codec, payload_bytes, updated_at)
+                VALUES (?, ?, 0, '', ?, ?, ?, ?)
+                ON CONFLICT(chat_id, message_id) DO UPDATE SET
+                    deleted = 0,
+                    payload_json = '',
+                    payload_blob = excluded.payload_blob,
+                    payload_codec = excluded.payload_codec,
+                    payload_bytes = excluded.payload_bytes,
+                    updated_at = excluded.updated_at
+            `);
             rows.forEach((message) => {
                 const encodedPayload = encodeMessagePayload(message);
                 const result = statement.run(
@@ -501,7 +727,18 @@ class MessageReliabilityStore {
                     String(message.id),
                     chat
                 );
-                updated += Number(result.changes) || 0;
+                const changes = Number(result.changes) || 0;
+                updated += changes;
+                if (!changes && Number(message.seq) > 0) {
+                    overlay.run(
+                        chat,
+                        String(message.id),
+                        encodedPayload.blob,
+                        encodedPayload.codec,
+                        encodedPayload.originalBytes,
+                        this.now()
+                    );
+                }
             });
         });
         return updated;
@@ -518,28 +755,60 @@ class MessageReliabilityStore {
             const statement = this.db.prepare(
                 'DELETE FROM reliable_messages WHERE chat_id = ? AND message_id = ?'
             );
+            const overlay = this.db.prepare(`
+                INSERT INTO archived_message_overlays
+                    (chat_id, message_id, deleted, payload_json, payload_blob,
+                     payload_codec, payload_bytes, updated_at)
+                VALUES (?, ?, 1, '', NULL, 'json-v1', 0, ?)
+                ON CONFLICT(chat_id, message_id) DO UPDATE SET
+                    deleted = 1, payload_json = '', payload_blob = NULL,
+                    payload_bytes = 0, updated_at = excluded.updated_at
+            `);
             ids.forEach((id) => {
-                deleted += Number(statement.run(chat, id).changes) || 0;
+                const changes = Number(statement.run(chat, id).changes) || 0;
+                deleted += changes;
+                if (!changes) {
+                    overlay.run(chat, id, this.now());
+                    deleted += 1;
+                }
             });
         });
         return deleted;
     }
 
     messageCount(chatId) {
-        const row = this.db.prepare(
+        const hot = this.db.prepare(
             'SELECT COUNT(*) AS count FROM reliable_messages WHERE chat_id = ?'
         ).get(String(chatId || ''));
-        return row ? Number(row.count) || 0 : 0;
+        const archived = this.db.prepare(`
+            SELECT COALESCE(SUM(message_count), 0) AS count
+            FROM archived_message_segments WHERE chat_id = ?
+        `).get(String(chatId || ''));
+        const deleted = this.db.prepare(`
+            SELECT COUNT(*) AS count FROM archived_message_overlays
+            WHERE chat_id = ? AND deleted = 1
+        `).get(String(chatId || ''));
+        return Math.max(0,
+            (Number(hot.count) || 0)
+            + (Number(archived.count) || 0)
+            - (Number(deleted.count) || 0)
+        );
     }
 
     firstSequence(chatId) {
-        const row = this.db.prepare(`
+        const hot = this.db.prepare(`
             SELECT seq FROM reliable_messages
             WHERE chat_id = ?
             ORDER BY seq ASC
             LIMIT 1
         `).get(String(chatId || ''));
-        return row ? Number(row.seq) || 0 : 0;
+        const archived = this.db.prepare(`
+            SELECT first_seq FROM archived_message_segments
+            WHERE chat_id = ? ORDER BY first_seq ASC LIMIT 1
+        `).get(String(chatId || ''));
+        const values = [Number(hot && hot.seq) || 0, Number(archived && archived.first_seq) || 0]
+            .filter((value) => value > 0);
+        return values.length ? Math.min(...values) : 0;
     }
 
     lastSequence(chatId) {
@@ -550,9 +819,31 @@ class MessageReliabilityStore {
     }
 
     deleteChatMessages(chatId) {
-        return this.db.prepare(
-            'DELETE FROM reliable_messages WHERE chat_id = ?'
-        ).run(String(chatId || '')).changes;
+        const chat = String(chatId || '');
+        return this.transaction(() => {
+            const archived = this.db.prepare(`
+                SELECT COALESCE(SUM(message_count), 0) AS count
+                FROM archived_message_segments WHERE chat_id = ?
+            `).get(chat);
+            const deletedArchived = this.db.prepare(`
+                SELECT COUNT(*) AS count FROM archived_message_overlays
+                WHERE chat_id = ? AND deleted = 1
+            `).get(chat);
+            const hot = Number(this.db.prepare(
+                'DELETE FROM reliable_messages WHERE chat_id = ?'
+            ).run(chat).changes) || 0;
+            this.db.prepare(
+                'DELETE FROM archived_message_segments WHERE chat_id = ?'
+            ).run(chat);
+            this.db.prepare(
+                'DELETE FROM archived_message_overlays WHERE chat_id = ?'
+            ).run(chat);
+            return Math.max(0,
+                hot
+                + (Number(archived && archived.count) || 0)
+                - (Number(deletedArchived && deletedArchived.count) || 0)
+            );
+        });
     }
 
     metadata(key) {
@@ -674,6 +965,39 @@ class MessageReliabilityStore {
                 createdAt: String(row.created_at)
             });
         }
+        const segmentRows = this.db.prepare(`
+            SELECT * FROM archived_message_segments
+            WHERE last_event_seq > ?
+            ORDER BY first_event_seq ASC
+            LIMIT 64
+        `).all(after);
+        for (const segment of segmentRows) {
+            let entries;
+            try {
+                entries = decodeMessageSegment(segment.blob, segment.codec);
+            } catch (_) {
+                continue;
+            }
+            const overlays = this.archivedOverlays(segment.chat_id);
+            for (const entry of entries) {
+                const eventSeq = Number(entry.eventSeq) || 0;
+                if (!eventSeq || eventSeq <= after) continue;
+                const message = this.applyArchivedOverlay(
+                    entry.message,
+                    overlays
+                );
+                if (!message) continue;
+                events.push({
+                    sequence: eventSeq,
+                    eventId: 'message-created-' + eventSeq,
+                    type: 'message.created',
+                    entityId: String(message.id),
+                    version: Number(message.seq),
+                    payload: message,
+                    createdAt: String(message.createdAt)
+                });
+            }
+        }
         events.sort((left, right) => left.sequence - right.sequence);
         return events.slice(0, cap);
     }
@@ -748,13 +1072,25 @@ class MessageReliabilityStore {
             SELECT COUNT(*) AS rows, COALESCE(SUM(LENGTH(payload_json)), 0) AS payloadBytes
             FROM message_events
         `).get();
+        const archived = this.db.prepare(`
+            SELECT
+                COUNT(*) AS segments,
+                COALESCE(SUM(message_count), 0) AS messages,
+                COALESCE(SUM(LENGTH(blob)), 0) AS bytes,
+                COALESCE(SUM(original_bytes), 0) AS originalBytes
+            FROM archived_message_segments
+        `).get();
         return {
             messages: Number(message.rows) || 0,
             legacyPayloadBytes: Number(message.legacyBytes) || 0,
             compactPayloadBytes: Number(message.compactBytes) || 0,
             originalPayloadBytes: Number(message.originalBytes) || 0,
             events: Number(events.rows) || 0,
-            eventPayloadBytes: Number(events.payloadBytes) || 0
+            eventPayloadBytes: Number(events.payloadBytes) || 0,
+            archivedSegments: Number(archived.segments) || 0,
+            archivedMessages: Number(archived.messages) || 0,
+            archivedBytes: Number(archived.bytes) || 0,
+            archivedOriginalBytes: Number(archived.originalBytes) || 0
         };
     }
 
@@ -768,5 +1104,6 @@ class MessageReliabilityStore {
 module.exports = {
     MessageReliabilityStore,
     encodeMessagePayload,
-    decodeMessagePayload
+    decodeMessagePayload,
+    encodeMessageSegmentEntries
 };

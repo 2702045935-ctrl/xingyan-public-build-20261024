@@ -437,15 +437,12 @@ class ShardAuthorityStore {
 
   allMessages(chatId, limit) {
     const cap = Math.min(100000, Math.max(1, Number(limit) || 100000));
-    return this.db.prepare(`
-      SELECT * FROM (
-        SELECT * FROM reliable_messages
-        WHERE chat_id = ?
-        ORDER BY seq DESC
-        LIMIT ?
-      )
-      ORDER BY seq ASC
-    `).all(String(chatId || ''), cap).map(decodeMessagePayload);
+    return this.messages.messagesBefore(
+      String(chatId || ''),
+      Number.MAX_SAFE_INTEGER,
+      cap,
+      0
+    );
   }
 
   replaceChatMessages(chatId, messages, chatState) {
@@ -476,6 +473,8 @@ class ShardAuthorityStore {
       ).get(chat);
       const previousState = previous ? JSON.parse(previous.payload_json) : {};
       this.db.prepare('DELETE FROM reliable_messages WHERE chat_id = ?').run(chat);
+      this.db.prepare('DELETE FROM archived_message_segments WHERE chat_id = ?').run(chat);
+      this.db.prepare('DELETE FROM archived_message_overlays WHERE chat_id = ?').run(chat);
       const insert = this.db.prepare(`
         INSERT INTO reliable_messages
           (message_id, chat_id, sender_id, client_id, seq, payload_json,

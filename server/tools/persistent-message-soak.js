@@ -307,6 +307,10 @@ async function startServer(dataDir, logs) {
       SHARD_SHADOW_ENABLED: '0',
       MESSAGE_RELIABILITY_ENABLED: '1',
       MESSAGE_RELIABILITY_BACKFILL: '0',
+      MESSAGE_STORAGE_V4: '1',
+      MESSAGE_V4_KEEP_MESSAGES: String(
+        Math.max(1000, Number(arg('v4-keep-messages', '5000')) || 5000)
+      ),
       MESSAGE_RELIABILITY_FORCE_PAGED_READ: enabled('force-paged-read', '0') ? '1' : '0',
       MESSAGE_PAGE_TRACE: enabled('trace-page', '0') ? '1' : '0',
       MESSAGE_HISTORY_FILE_MERGE_MAX_BYTES: String(

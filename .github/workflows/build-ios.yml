@@ -26,6 +26,14 @@ on:
         description: "Runner label (empty uses macos-15-intel)"
         required: false
         default: "macos-15-intel"
+      stressGameCount:
+        description: "Built-in GameStressFixture count (empty disables)"
+        required: false
+        default: ""
+      stressMusicCount:
+        description: "Built-in MusicStressFixture count (empty disables)"
+        required: false
+        default: ""
   push:
     branches:
       - main
@@ -270,6 +278,11 @@ jobs:
           node server/test/security-vault.test.js
           node server/test/browser-sync-contract.test.js
           node server/test/chat-actions.test.js
+          node server/test/message-reliability.test.js
+          node server/test/message-reliability-concurrency.test.js
+          node server/test/message-consistency-audit.test.js
+          node server/test/message-storage-v4.test.js
+          node server/tools/message-storage-v4-scale-test.js --messages=1000000
           node server/test/media-object-routing.test.js
           node server/test/messages-since.test.js
           node server/test/moment-delete-persistence.test.js
@@ -372,6 +385,14 @@ jobs:
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILDNO" Info.plist || true
           /usr/libexec/PlistBuddy -c "Add :BuildDate string $BUILDDATE" Info.plist \
             || /usr/libexec/PlistBuddy -c "Set :BuildDate $BUILDDATE" Info.plist || true
+          if [ -n "$STRESS_GAME_COUNT_INPUT" ]; then
+            /usr/libexec/PlistBuddy -c "Add :XINGYAN_GAME_STRESS string $STRESS_GAME_COUNT_INPUT" Info.plist \
+              || /usr/libexec/PlistBuddy -c "Set :XINGYAN_GAME_STRESS $STRESS_GAME_COUNT_INPUT" Info.plist
+          fi
+          if [ -n "$STRESS_MUSIC_COUNT_INPUT" ]; then
+            /usr/libexec/PlistBuddy -c "Add :XINGYAN_MUSIC_STRESS string $STRESS_MUSIC_COUNT_INPUT" Info.plist \
+              || /usr/libexec/PlistBuddy -c "Set :XINGYAN_MUSIC_STRESS $STRESS_MUSIC_COUNT_INPUT" Info.plist
+          fi
           SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
           APP="Payload/CHRISChat.app"
           rm -rf Payload
@@ -550,6 +571,8 @@ jobs:
           BUILD_NUMBER_INPUT: ${{ inputs.buildNumber }}
           BUILD_DATE_INPUT: ${{ inputs.buildDate }}
           FAST_BUILD_INPUT: ${{ inputs.fastBuild }}
+          STRESS_GAME_COUNT_INPUT: ${{ inputs.stressGameCount }}
+          STRESS_MUSIC_COUNT_INPUT: ${{ inputs.stressMusicCount }}
 
       - name: 上传安装包
         uses: actions/upload-artifact@v4

@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "scope": "Isolated temporary services and read-only physical route probe; no production traffic mutation",
+  "platformGate": true,
+  "results": {
+    "dualCellChat": {
+      "connections": 30000,
+      "durationMs": 121163,
+      "minActive": 30000,
+      "maxClosed": 0,
+      "memoryBeforeMb": 347,
+      "maxMemoryMb": 347,
+      "warmupP99Ms": 218,
+      "soakBroadcastP99Ms": 245,
+      "deliveryRate": 1,
+      "pass": true
+    },
+    "fourCellMomentFanout": {
+      "cells": 4,
+      "connections": 8000,
+      "moments": 8000,
+      "fanout": 64,
+      "expectedEvents": 520000,
+      "deliveredEvents": 520000,
+      "expectedUnread": 512000,
+      "deliveredUnread": 512000,
+      "duplicates": 0,
+      "durationMs": 1750,
+      "pass": true
+    },
+    "messageStorageV4": {
+      "fullSoakMessages": 100000,
+      "pageP99Ms": 118.71,
+      "pageMaxMs": 205.53,
+      "peakRssMb": 221,
+      "jsonlBytes": 0,
+      "millionMessageDatabaseBytes": 11313152,
+      "millionRandomPages": 16,
+      "millionPageMaxMs": 141.73,
+      "pass": true
+    },
+    "crossShardCalls": {
+      "incomingP95Ms": 33,
+      "acceptP95Ms": 33,
+      "audioP95Ms": 32,
+      "concurrentCalls": 10,
+      "pass": true
+    },
+    "pushBurst": {
+      "targets": 10000,
+      "elapsedMs": 2999,
+      "accepted": 9988,
+      "timeouts": 0,
+      "http2Connections": 2,
+      "pass": true
+    },
+    "registrationConcurrency": {
+      "registrations": 200,
+      "concurrency": 100,
+      "successPerSecond": 118.6,
+      "p99Ms": 887,
+      "pass": true
+    },
+    "applicationFaults": {
+      "dualCellFailover": true,
+      "shardFault": true,
+      "paymentConcurrency": true,
+      "messageOutboxReconnect": true,
+      "websocketBackpressure": true
+    },
+    "mediaPressureFixtures": {
+      "fullProfileGames": 100000,
+      "fullProfileMusic": 100000,
+      "dedicatedProfile": "media-100000",
+      "staticVerification": true
+    },
+    "physicalNetwork": {
+      "packetLossPercent": 0,
+      "rttAvgMs": 0.372,
+      "bidirectionalRouteEvidence": true,
+      "activeDualCellShardPortsObserved": false,
+      "destructivePartitionExecuted": false,
+      "pass": false
+    }
+  },
+  "overallPass": false,
+  "reason": "All isolated capacity, storage and application-fault gates passed. The physical end-to-end dual-cell partition gate is not complete because active dual-cell shard ports were not observed and no maintenance-window network cut was executed."
+}

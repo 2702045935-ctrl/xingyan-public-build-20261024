@@ -1,0 +1,28 @@
+{
+  "mode": "v4-prebuilt-segments",
+  "chatId": "c_v4_scale_400m",
+  "requestedMessages": 1000000,
+  "storedMessages": 1000000,
+  "firstSequence": 1,
+  "lastSequence": 1000000,
+  "segments": 1954,
+  "blockSize": 512,
+  "originalPayloadBytes": 331557538,
+  "compressedSegmentBytes": 10337187,
+  "databaseBytes": 11313152,
+  "seedDurationMs": 5429,
+  "randomPage": {
+    "boundary": 618000,
+    "beforeCount": 500,
+    "beforeFirstSeq": 617500,
+    "beforeLastSeq": 617999,
+    "beforeMs": 43.52280000000064,
+    "afterCount": 500,
+    "afterFirstSeq": 617501,
+    "afterLastSeq": 618000,
+    "afterMs": 53.3769999999995,
+    "eventCount": 500,
+    "eventMs": 53.535899999999856
+  },
+  "pass": true
+}

@@ -92,7 +92,9 @@ struct GamesPageView: View {
                             .foregroundColor(ink)
                         Text(list.isEmpty
                              ? Tr("正在同步游戏内容")
-                             : "\(displayedGameCount) " + Tr("款游戏 · 好友排行"))
+                             : (stressMode
+                                ? "\(Tr("压力夹")) · \(displayedGameCount) " + Tr("款游戏")
+                                : "\(displayedGameCount) " + Tr("款游戏 · 好友排行")))
                             .font(pf(11.5))
                             .foregroundColor(subInk)
                     }

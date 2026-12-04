@@ -19,6 +19,9 @@ def require(condition: bool, message: str) -> None:
 require(
     'value("XINGYAN_GAME_STRESS")' in CONFIG
     and 'value("XINGYAN_MUSIC_STRESS")' in CONFIG
+    and 'object(forInfoDictionaryKey: key)' in CONFIG
+    and 'profile == "media-100000"' in CONFIG
+    and 'profile == "full-100000" || mediaCatalogPressure ? 100_000 : 0' in CONFIG
     and "enum GameStressFixture" in FIXTURE
     and "enum MusicStressFixture" in FIXTURE
     and "StressAvatarFixture.path(2_000_000 + index)" in FIXTURE
@@ -34,7 +37,8 @@ require(
 require(
     "if GameStressFixture.isActive {\n            games = GameStressFixture.preview" in GAMES
     and "ForEach(0..<GameStressFixture.count, id: \\.self)" in GAMES
-    and "private var stressPosterGrid: some View" in GAMES,
+    and "private var stressPosterGrid: some View" in GAMES
+    and "Tr(\"压力夹\")" in GAMES,
     "the game center must consume its large catalog lazily",
 )
 require(

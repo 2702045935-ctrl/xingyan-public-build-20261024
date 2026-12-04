@@ -10,12 +10,22 @@ enum StressTestConfiguration {
     private static let largeGroupPressure = profile == "group-300000-members-10000"
         || profile == "group-2000000-members-10000"
     private static let extremeGroupPressure = profile == "group-2000000-members-10000"
+    private static let mediaCatalogPressure = profile == "media-100000"
     private static let hardCap = 5_000_000
     private static let maxStressGroups = 50_000
 
     private static func value(_ key: String) -> Int? {
-        guard let raw = environment[key], let number = Int(raw) else { return nil }
-        return max(0, min(hardCap, number))
+        if let raw = environment[key], let number = Int(raw) {
+            return max(0, min(hardCap, number))
+        }
+        if let number = Bundle.main.object(forInfoDictionaryKey: key) as? NSNumber {
+            return max(0, min(hardCap, number.intValue))
+        }
+        if let raw = Bundle.main.object(forInfoDictionaryKey: key) as? String,
+           let number = Int(raw) {
+            return max(0, min(hardCap, number))
+        }
+        return nil
     }
 
     private static func profileValue(_ prefix: String) -> Int? {
@@ -79,13 +89,13 @@ enum StressTestConfiguration {
     static let gameCount: Int = {
         value("XINGYAN_GAME_STRESS")
             ?? profileValue("games-")
-            ?? 0
+            ?? (profile == "full-100000" || mediaCatalogPressure ? 100_000 : 0)
     }()
 
     static let musicTrackCount: Int = {
         value("XINGYAN_MUSIC_STRESS")
             ?? profileValue("music-")
-            ?? 0
+            ?? (profile == "full-100000" || mediaCatalogPressure ? 100_000 : 0)
     }()
 
     static let messageGroupCount: Int = {

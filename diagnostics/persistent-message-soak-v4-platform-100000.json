@@ -1,0 +1,182 @@
+{
+  "version": 1,
+  "mode": "real-persistent-records-and-http-pages",
+  "startedAt": "2026-12-04T04:44:24.819Z",
+  "requestedMessages": 100000,
+  "dataDir": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\xingyan-persistent-message-soak-a82D5n",
+  "serverPid": 54676,
+  "seed": {
+    "count": 100000,
+    "minSeq": 1,
+    "maxSeq": 100000,
+    "databaseBytes": 38445056,
+    "jsonlBytes": 0,
+    "payloadBlobBytes": 7188895,
+    "payloadJsonBytes": 0,
+    "originalPayloadBytes": 7188895,
+    "eventPayloadBytes": 0,
+    "seedMs": 1645
+  },
+  "baselineRssMb": 65,
+  "peakRssMb": 221,
+  "scan": {
+    "pages": 201,
+    "messagesRead": 100000,
+    "retryCount": 0,
+    "restartCount": 1,
+    "coldStartRssMb": 76,
+    "steadyBaselineRssMb": 124,
+    "steadyPeakRssMb": 124,
+    "allTimePeakRssMb": 221,
+    "remainingBefore": 0,
+    "fullHistoryConsumed": true,
+    "latencyMs": {
+      "p50": 69.2766,
+      "p95": 95.9683,
+      "p99": 118.7063,
+      "max": 205.5328
+    },
+    "samples": [
+      {
+        "page": 1,
+        "firstSeq": 99501,
+        "lastSeq": 100000,
+        "count": 500,
+        "latencyMs": 45.32,
+        "retries": 0,
+        "serverRssMb": 76
+      },
+      {
+        "page": 2,
+        "firstSeq": 99001,
+        "lastSeq": 99500,
+        "count": 500,
+        "latencyMs": 205.53,
+        "retries": 0,
+        "serverRssMb": 111
+      },
+      {
+        "page": 3,
+        "firstSeq": 98501,
+        "lastSeq": 99000,
+        "count": 500,
+        "latencyMs": 195.91,
+        "retries": 0,
+        "serverRssMb": 130
+      },
+      {
+        "page": 4,
+        "firstSeq": 98001,
+        "lastSeq": 98500,
+        "count": 500,
+        "latencyMs": 87.17,
+        "retries": 0,
+        "serverRssMb": 127
+      },
+      {
+        "page": 5,
+        "firstSeq": 97501,
+        "lastSeq": 98000,
+        "count": 500,
+        "latencyMs": 67.22,
+        "retries": 0,
+        "serverRssMb": 126
+      },
+      {
+        "page": 6,
+        "firstSeq": 97001,
+        "lastSeq": 97500,
+        "count": 500,
+        "latencyMs": 118.71,
+        "retries": 0,
+        "serverRssMb": 111
+      },
+      {
+        "page": 7,
+        "firstSeq": 96501,
+        "lastSeq": 97000,
+        "count": 500,
+        "latencyMs": 68.52,
+        "retries": 0,
+        "serverRssMb": 152
+      },
+      {
+        "page": 8,
+        "firstSeq": 96001,
+        "lastSeq": 96500,
+        "count": 500,
+        "latencyMs": 72.76,
+        "retries": 0,
+        "serverRssMb": 124
+      },
+      {
+        "page": 9,
+        "firstSeq": 95501,
+        "lastSeq": 96000,
+        "count": 500,
+        "latencyMs": 69.03,
+        "retries": 0,
+        "serverRssMb": 124
+      },
+      {
+        "page": 10,
+        "firstSeq": 95001,
+        "lastSeq": 95500,
+        "count": 500,
+        "latencyMs": 68.37,
+        "retries": 0,
+        "serverRssMb": 124
+      },
+      {
+        "page": 100,
+        "firstSeq": 50001,
+        "lastSeq": 50500,
+        "count": 500,
+        "latencyMs": 70.13,
+        "retries": 0,
+        "serverRssMb": 204
+      },
+      {
+        "page": 200,
+        "firstSeq": 1,
+        "lastSeq": 500,
+        "count": 500,
+        "latencyMs": 46.01,
+        "retries": 0,
+        "serverRssMb": 221
+      }
+    ]
+  },
+  "forwardPaging": [
+    {
+      "route": "/api/chats/c_persistent_message_soak/messages?since=0&limit=100",
+      "count": 100,
+      "firstSeq": 1,
+      "lastSeq": 100,
+      "hasMore": true
+    },
+    {
+      "route": "/api/chats/c_persistent_message_soak/messages?since=100&limit=100",
+      "count": 100,
+      "firstSeq": 101,
+      "lastSeq": 200,
+      "hasMore": true
+    }
+  ],
+  "checks": {
+    "persistentRowsStrictlyEqual": true,
+    "sequenceRangeComplete": true,
+    "networkPagesBounded": true,
+    "fullHistoryConsumed": true,
+    "forwardPagingContiguous": true,
+    "reconnectRecovered": true,
+    "serverAliveAtEnd": true,
+    "rssStable": true
+  },
+  "circuitRecoverySamples": [],
+  "steadyBaselineRssMb": 124,
+  "steadyPeakRssMb": 203,
+  "finalRssMb": 203,
+  "finishedAt": "2026-12-04T04:45:00.144Z",
+  "durationMs": 35325
+}

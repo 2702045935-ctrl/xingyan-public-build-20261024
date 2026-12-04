@@ -370,6 +370,13 @@ const MAX_CACHE = 8000;          // 一个会话最多在内存里留多少条�
 const MESSAGE_STORAGE_V2 = !['0', 'false', 'off', 'no'].includes(
   String(process.env.MESSAGE_STORAGE_V2 || '1').toLowerCase()
 );
+const MESSAGE_STORAGE_V4 = !['0', 'false', 'off', 'no'].includes(
+  String(process.env.MESSAGE_STORAGE_V4 || '0').toLowerCase()
+);
+const MESSAGE_V4_KEEP_MESSAGES = Math.max(
+  1000,
+  Number(process.env.MESSAGE_V4_KEEP_MESSAGES) || 5000
+);
 const legacyMessageFilePresence = new Map();
 
 /* ---------------------------------------------------------------- 小工具 */
@@ -27886,6 +27893,8 @@ function compactMessageStorageV2() {
       || typeof store.compactLegacyMessages !== 'function') return;
   let messages = 0;
   let events = 0;
+  let archivedMessages = 0;
+  let archivedSegments = 0;
   const pump = () => {
     const startedAt = Date.now();
     try {
@@ -27899,16 +27908,30 @@ function compactMessageStorageV2() {
         events += changed;
         if (!changed) break;
       }
+      if (MESSAGE_STORAGE_V4 && typeof store.compactHotMessages === 'function') {
+        while (Date.now() - startedAt < 40) {
+          const archived = store.compactHotMessages({
+            keepPerChat: MESSAGE_V4_KEEP_MESSAGES,
+            chunkSize: 512,
+            maxSegments: 8
+          });
+          archivedMessages += Number(archived.messages) || 0;
+          archivedSegments += Number(archived.segments) || 0;
+          if (!archived.segments) break;
+        }
+      }
       if (Date.now() - startedAt >= 40) {
         setImmediate(pump);
         return;
       }
-      if (messages || events) {
+      if (messages || events || archivedMessages) {
         console.log('[消息存储 V2] 已压缩 ' + messages + ' 条旧消息、'
-          + events + ' 条事件正文');
+          + events + ' 条事件正文；V4 分段归档 ' + archivedMessages
+          + ' 条消息 / ' + archivedSegments + ' 段');
         const stats = store.storageStats();
         console.log('[消息存储 V2] 当前正文 ' + stats.compactPayloadBytes
-          + 'B，事件正文 ' + stats.eventPayloadBytes + 'B');
+          + 'B，事件正文 ' + stats.eventPayloadBytes
+          + 'B，V4 归档 ' + stats.archivedBytes + 'B');
       }
     } catch (error) {
       console.log('[消息存储 V2] 后台压缩失败：' + String(error && error.message || error));
@@ -27917,6 +27940,9 @@ function compactMessageStorageV2() {
   setImmediate(pump);
 }
 setTimeout(compactMessageStorageV2, 1500).unref();
+setInterval(() => {
+  if (MESSAGE_STORAGE_V4) compactMessageStorageV2();
+}, 60000).unref();
 try {
   const shadowTopology = process.env.SHARD_TOPOLOGY_ID
     ? resolveTopology(path.join(ROOT, 'shard-topologies.json'), process.env.SHARD_TOPOLOGY_ID)

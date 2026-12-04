@@ -1,0 +1,158 @@
+{
+  "mode": "v4-prebuilt-segments",
+  "chatId": "c_v4_scale_400m",
+  "requestedMessages": 1000000,
+  "storedMessages": 1000000,
+  "firstSequence": 1,
+  "lastSequence": 1000000,
+  "segments": 1954,
+  "blockSize": 512,
+  "originalPayloadBytes": 331557538,
+  "compressedSegmentBytes": 10337187,
+  "databaseBytes": 11313152,
+  "seedDurationMs": 6747,
+  "randomPage": {
+    "boundary": 618000,
+    "beforeCount": 500,
+    "beforeFirstSeq": 617500,
+    "beforeLastSeq": 617999,
+    "beforeMs": 52.63909999999942,
+    "afterCount": 500,
+    "afterFirstSeq": 617501,
+    "afterLastSeq": 618000,
+    "afterMs": 65.66030000000046,
+    "eventCount": 500,
+    "eventMs": 55.9961000000003,
+    "randomPages": [
+      {
+        "boundary": 110067,
+        "before": 500,
+        "beforeLast": 110066,
+        "after": 500,
+        "afterFirst": 109568,
+        "elapsedMs": 125.41529999999966
+      },
+      {
+        "boundary": 373784,
+        "before": 500,
+        "beforeLast": 373783,
+        "after": 500,
+        "afterFirst": 373285,
+        "elapsedMs": 106.03520000000026
+      },
+      {
+        "boundary": 184149,
+        "before": 500,
+        "beforeLast": 184148,
+        "after": 500,
+        "afterFirst": 183650,
+        "elapsedMs": 141.73229999999967
+      },
+      {
+        "boundary": 667498,
+        "before": 500,
+        "beforeLast": 667497,
+        "after": 500,
+        "afterFirst": 666999,
+        "elapsedMs": 81.93049999999948
+      },
+      {
+        "boundary": 266471,
+        "before": 500,
+        "beforeLast": 266470,
+        "after": 500,
+        "afterFirst": 265972,
+        "elapsedMs": 111.23959999999988
+      },
+      {
+        "boundary": 148808,
+        "before": 500,
+        "beforeLast": 148807,
+        "after": 500,
+        "afterFirst": 148309,
+        "elapsedMs": 113.67000000000007
+      },
+      {
+        "boundary": 556737,
+        "before": 500,
+        "beforeLast": 556736,
+        "after": 500,
+        "afterFirst": 556238,
+        "elapsedMs": 92.57870000000003
+      },
+      {
+        "boundary": 892854,
+        "before": 500,
+        "beforeLast": 892853,
+        "after": 500,
+        "afterFirst": 892355,
+        "elapsedMs": 75.76680000000033
+      },
+      {
+        "boundary": 377903,
+        "before": 500,
+        "beforeLast": 377902,
+        "after": 500,
+        "afterFirst": 377404,
+        "elapsedMs": 101.3171999999995
+      },
+      {
+        "boundary": 410368,
+        "before": 500,
+        "beforeLast": 410367,
+        "after": 500,
+        "afterFirst": 409869,
+        "elapsedMs": 109.16190000000006
+      },
+      {
+        "boundary": 929931,
+        "before": 500,
+        "beforeLast": 929930,
+        "after": 500,
+        "afterFirst": 929432,
+        "elapsedMs": 79.28489999999965
+      },
+      {
+        "boundary": 564018,
+        "before": 500,
+        "beforeLast": 564017,
+        "after": 500,
+        "afterFirst": 563519,
+        "elapsedMs": 86.43089999999938
+      },
+      {
+        "boundary": 754593,
+        "before": 500,
+        "beforeLast": 754592,
+        "after": 500,
+        "afterFirst": 754094,
+        "elapsedMs": 94.64360000000033
+      },
+      {
+        "boundary": 216840,
+        "before": 500,
+        "beforeLast": 216839,
+        "after": 500,
+        "afterFirst": 216341,
+        "elapsedMs": 100.55020000000059
+      },
+      {
+        "boundary": 557281,
+        "before": 500,
+        "beforeLast": 557280,
+        "after": 500,
+        "afterFirst": 556782,
+        "elapsedMs": 98.66219999999976
+      },
+      {
+        "boundary": 518618,
+        "before": 500,
+        "beforeLast": 518617,
+        "after": 500,
+        "afterFirst": 518119,
+        "elapsedMs": 94.1865000000007
+      }
+    ]
+  },
+  "pass": true
+}

@@ -45,6 +45,7 @@ export WARM_CHATS=0
 export DISABLE_STARTUP_BOT_BACKFILL=1
 export AML_RUNTIME_ENABLED=0
 export FFMPEG_PATH="${FFMPEG_PATH:-/usr/bin/ffmpeg}"
+export MESSAGE_STORAGE_V4="${MESSAGE_STORAGE_V4:-1}"
 
 cd "$APP"
 exec "$NODE_BIN" "$APP/server.js"
