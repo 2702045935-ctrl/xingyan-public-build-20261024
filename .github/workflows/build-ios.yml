@@ -384,6 +384,7 @@ jobs:
         run: python3 tools/verify_nova_emojis.py
 
       - name: 校验核心模块
+        if: ${{ inputs.skipStaticChecks != 'true' }}
         run: bash tools/verify-core.sh
 
       - name: 编译原生 App
