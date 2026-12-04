@@ -364,6 +364,15 @@ final class NativeChatRowCell: UITableViewCell {
                 .foregroundColor: configuration.previewColor
             ]
         )
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.alignment = .natural
+        paragraph.lineBreakMode = .byTruncatingTail
+        paragraph.lineBreakStrategy = []
+        result.addAttribute(
+            .paragraphStyle,
+            value: paragraph,
+            range: NSRange(location: 0, length: result.length)
+        )
         if prefixLength > 0 {
             result.addAttributes([
                 .font: NativeChatRowMetrics.font(14,
@@ -604,6 +613,7 @@ final class NativeChatRowCell: UITableViewCell {
         previewLabel.font = .systemFont(ofSize: 14, weight: .regular)
         previewLabel.lineBreakMode = .byTruncatingTail
         previewLabel.numberOfLines = 1
+        previewLabel.clipsToBounds = true
         timeLabel.font = .systemFont(ofSize: 13, weight: .regular)
         timeLabel.textAlignment = .right
         timeLabel.lineBreakMode = .byClipping

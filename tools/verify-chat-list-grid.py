@@ -52,6 +52,8 @@ require(
     and "timeLabel.adjustsFontSizeToFitWidth = true" in NATIVE
     and "timeLabel.minimumScaleFactor = 0.86" in NATIVE
     and "let showsSecondaryBadges = configuration.unread == 0" in NATIVE
+    and "paragraph.lineBreakMode = .byTruncatingTail" in NATIVE
+    and "previewLabel.clipsToBounds = true" in NATIVE
     and "private let avatarGap: CGFloat = 12" in NATIVE
     and "UILayoutGuide()" not in NATIVE,
     "conversation rows must match WeChat's 72pt rhythm with fixed text baselines",
