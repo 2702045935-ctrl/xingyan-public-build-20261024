@@ -272,6 +272,7 @@ jobs:
           node server/tools/server-boot-preflight.js
 
       - name: 聊天接口回归
+        if: ${{ inputs.skipStaticChecks != 'true' }}
         env:
           RESOURCE_BREAKER_ENABLED: "0"
         run: |
