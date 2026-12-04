@@ -75,6 +75,10 @@ const {
   ShardedConnectionDirectory
 } = require('./lib/sharded-connection-directory');
 const {
+  ClusterCellDirectory,
+  EtcdCellRegistry
+} = require('./lib/cluster-cell-registry');
+const {
   GroupMembershipDatabase
 } = require('./lib/group-membership-database');
 const {
@@ -341,6 +345,76 @@ if (process.env.SHARD_RUNTIME_MANIFEST) {
     + ' port=' + shardRuntimeIdentity.backendPort
     + ' topology=' + shardRuntimeIdentity.topologyId
     + ' manifest=' + shardRuntimeIdentity.manifestHash.slice(0, 12));
+}
+
+const CLUSTER_REGISTRY_MODE = String(
+  process.env.CLUSTER_CELL_REGISTRY || 'off'
+).trim().toLowerCase();
+if (!['off', 'etcd'].includes(CLUSTER_REGISTRY_MODE)) {
+  throw new Error('CLUSTER_CELL_REGISTRY must be off or etcd');
+}
+const clusterInstanceId = String(
+  process.env.CLUSTER_INSTANCE_ID || crypto.randomBytes(16).toString('hex')
+).trim();
+function clusterOwnedShards() {
+  const raw = String(
+    process.env.CLUSTER_OWNED_SHARDS
+    || process.env.DUAL_CELL_OWNED_SHARDS
+    || ''
+  ).trim();
+  if (!raw) return [];
+  return Array.from(new Set(raw.split(',').map(Number)))
+    .filter((shard) => Number.isInteger(shard) && shard >= 0)
+    .sort((left, right) => left - right);
+}
+let clusterCellDirectory = null;
+if (CLUSTER_REGISTRY_MODE === 'etcd') {
+  const etcdUrl = String(
+    process.env.CLUSTER_ETCD_URL || process.env.ETCD_URL || ''
+  ).trim();
+  if (!etcdUrl) {
+    throw new Error('CLUSTER_CELL_REGISTRY=etcd requires CLUSTER_ETCD_URL');
+  }
+  const cellId = String(
+    process.env.CLUSTER_CELL_ID || process.env.DUAL_CELL_ID || ''
+  ).trim();
+  if (!cellId) {
+    throw new Error('CLUSTER_CELL_REGISTRY=etcd requires CLUSTER_CELL_ID');
+  }
+  const shardId = Number(process.env.CLUSTER_SHARD_ID || process.env.SHARD_ID || 0);
+  const runtimeBasePort = Number(
+    process.env.CLUSTER_RUNTIME_BASE_PORT
+    || process.env.SHARD_RUNTIME_BASE_PORT
+    || process.env.SHARD_BASE_PORT
+    || PORT
+  );
+  const relayHost = String(
+    process.env.CLUSTER_RELAY_HOST || process.env.HOST || '127.0.0.1'
+  ).trim();
+  clusterCellDirectory = new ClusterCellDirectory({
+    provider: new EtcdCellRegistry({
+      baseUrl: etcdUrl,
+      prefix: process.env.CLUSTER_CELL_PREFIX || '/xingyan/cells/members'
+    }),
+    local: {
+      cellId,
+      shardId,
+      instanceId: clusterInstanceId,
+      host: relayHost,
+      relayPort: PORT,
+      runtimeBasePort,
+      role: 'relay',
+      ownedShards: clusterOwnedShards(),
+      capacity: Number(process.env.CLUSTER_CELL_CAPACITY) || 0
+    },
+    ttlMs: Number(process.env.CLUSTER_CELL_TTL_MS) || 15000,
+    heartbeatMs: Number(process.env.CLUSTER_CELL_HEARTBEAT_MS) || 5000,
+    refreshMs: Number(process.env.CLUSTER_CELL_REFRESH_MS) || 2000,
+    onMembership: () => reconcilePeerDirectory(),
+    onError: (error) => {
+      console.error('[集群目录] ' + String(error && error.message || error));
+    }
+  });
 }
 /* 内置 TURN（通话中转）的端口和账号：局域网内部用，保持简单 */
 const TURN_PORT_NUM = Number(process.env.TURN_PORT || 3478);
@@ -3970,8 +4044,9 @@ function flushMomentReplication() {
   if (momentReplicationPromise) return momentReplicationPromise;
   const outbox = momentReplicationMap();
   if (!outbox.size || !chatRoutePlan || !db.secret) return Promise.resolve();
-  const ports = Array.from(new Set(chatOwnerPorts)).filter((port) => port && port !== PORT);
-  if (!ports.length) {
+  const targets = shardOwnerTargets()
+    .filter((target) => target && !isLocalClusterTarget(target));
+  if (!targets.length) {
     outbox.clear();
     saveMomentReplicationOutbox();
     return Promise.resolve();
@@ -3980,8 +4055,8 @@ function flushMomentReplication() {
     while (outbox.size) {
       const records = Array.from(outbox.values());
       let allOk = true;
-      await Promise.all(ports.map(async (port) => {
-        const result = await postShardJson(port, '/__shard/moment-replicate', {
+      await Promise.all(targets.map(async (target) => {
+        const result = await postShardJson(target, '/__shard/moment-replicate', {
           planHash: chatRoutePlan.hash,
           fileSha256: chatRoutePlan.fileHash,
           records
@@ -7969,17 +8044,17 @@ async function lookupCredentialUserByUsername(username) {
     row && String(row.username || '').toLowerCase() === key);
   if (local) return local;
   if (!chatRoutePlan) return null;
-  const ports = Array.from(new Set(chatOwnerPorts))
-    .filter((port) => port && port !== PORT);
-  const users = await Promise.all(ports.map((port) => new Promise((resolve) => {
+  const targets = shardOwnerTargets()
+    .filter((target) => target && !isLocalClusterTarget(target));
+  const users = await Promise.all(targets.map((target) => new Promise((resolve) => {
     const text = JSON.stringify({
       planHash: chatRoutePlan.hash,
       fileSha256: chatRoutePlan.fileHash,
       username: key
     });
     const request = http.request({
-      host: '127.0.0.1',
-      port,
+      host: target.host || relayHostForPort(target.relayPort),
+      port: target.relayPort,
       path: '/__shard/user-lookup',
       method: 'POST',
       headers: {
@@ -8322,13 +8397,13 @@ async function openChatForFriendshipAnywhere(aId, bId, actor, target) {
   if (existing) return openChatForFriendship(aId, bId);
   const chatId = directChatIdForPair(aId, bId);
   for (let attempt = 0; attempt < 1; attempt += 1) {
-    const ownerPort = chatOwnerPort(chatId);
-    if (ownerPort === PORT) {
+    const ownerTarget = chatOwnerTarget(chatId);
+    if (!ownerTarget || isLocalClusterTarget(ownerTarget)) {
       rememberRemoteUser(actor);
       rememberRemoteUser(target);
       return openChatForFriendship(aId, bId);
     }
-    const result = await postShardJson(ownerPort, '/__shard/open-direct-chat', {
+    const result = await postShardJson(ownerTarget, '/__shard/open-direct-chat', {
       planHash: chatRoutePlan && chatRoutePlan.hash,
       fileSha256: chatRoutePlan && chatRoutePlan.fileHash,
       chatId,
@@ -9115,7 +9190,7 @@ const peerOnlineRevisionCache = new Map();
 const peerPresenceInstance = new Map();
 const peerPresenceSnapshotAt = new Map();
 let localPresenceRevision = 0;
-const localPresenceInstanceId = crypto.randomBytes(8).toString('hex');
+const localPresenceInstanceId = clusterInstanceId;
 /* 每个账号最近一次连上来的出口 IP：通话前用来判断「两端是不是同一个网络」，
    同一个网络就直连（快、不占服务器带宽），不同网络才强制走中继。 */
 const userIps = new Map();
@@ -9170,15 +9245,123 @@ function sendToLocal(userId, payload, textCache, textCacheKey) {
   return sent;
 }
 
-let shardPortsCache = null;
-function shardPorts() {
-  if (shardPortsCache) return shardPortsCache;
+let staticShardPortsCache = null;
+function staticShardPorts() {
+  if (staticShardPortsCache) return staticShardPortsCache;
   const count = Math.max(1, Number(process.env.SHARD_COUNT) || 1);
   const base = Number(process.env.SHARD_BASE_PORT) || 5299;
-  shardPortsCache = count <= 1
+  staticShardPortsCache = count <= 1
     ? []
     : Array.from({ length: count }, (_, index) => base + index * 100);
-  return shardPortsCache;
+  return staticShardPortsCache;
+}
+
+function staticClusterTargets() {
+  return staticShardPorts().map((port, shardId) => ({
+    cellId: 'static',
+    shardId,
+    instanceId: 'static:' + port,
+    host: '127.0.0.1',
+    relayPort: port,
+    runtimeBasePort: Number(process.env.SHARD_RUNTIME_BASE_PORT
+      || process.env.SHARD_BASE_PORT) || 5299,
+    role: 'relay',
+    capacity: 0,
+    ownedShards: [],
+    epoch: 0,
+    registeredAt: 0,
+    leaseExpiresAt: 0
+  }));
+}
+
+function clusterTargets() {
+  if (!clusterCellDirectory) return staticClusterTargets();
+  if (!clusterCellDirectory.active) return [];
+  return clusterCellDirectory.targets();
+}
+
+function shardPorts() {
+  if (!clusterCellDirectory) return staticShardPorts();
+  return Array.from(new Set(clusterTargets().map((row) => row.relayPort)))
+    .sort((left, right) => left - right);
+}
+
+function relayTargetForPort(port) {
+  const wanted = Number(port);
+  return clusterTargets().find((row) => row.relayPort === wanted) || null;
+}
+
+function relayHostForPort(port) {
+  const target = relayTargetForPort(port);
+  return target && target.host ? target.host : '127.0.0.1';
+}
+
+function relayTargetForPeer(port, instanceId, cellId, shardId) {
+  const wantedInstance = String(instanceId || '');
+  if (clusterCellDirectory) {
+    if (!wantedInstance) return null;
+    return clusterCellDirectory.targetForInstance(wantedInstance) || null;
+  }
+  const wantedCell = String(cellId || '');
+  if (wantedCell) {
+    const exact = clusterTargets().find((row) =>
+      row.cellId === wantedCell
+      && Number(row.shardId) === Number(shardId)
+      && Number(row.relayPort) === Number(port));
+    if (exact) return exact;
+  }
+  return relayTargetForPort(port) || {
+    cellId: wantedCell || 'unknown',
+    shardId: Number(shardId) || 0,
+    instanceId: wantedInstance || ('port:' + Number(port || 0)),
+    host: '127.0.0.1',
+    relayPort: Number(port) || 0,
+    runtimeBasePort: 0,
+    role: 'relay',
+    capacity: 0,
+    ownedShards: [],
+    epoch: 0,
+    registeredAt: 0,
+    leaseExpiresAt: 0
+  };
+}
+
+function peerDirectoryKey(target) {
+  if (!target) return '';
+  if (target.cellId && target.cellId !== 'unknown') {
+    return target.cellId + ':' + Number(target.shardId || 0);
+  }
+  return 'port:' + Number(target.relayPort || 0);
+}
+
+function isLocalClusterTarget(target) {
+  if (!target) return false;
+  if (clusterCellDirectory) {
+    return target.instanceId === clusterInstanceId;
+  }
+  return Number(target.relayPort) === PORT
+    && /^(127\.0\.0\.1|localhost|::1)$/i.test(String(target.host || ''));
+}
+
+function startClusterCellDirectory() {
+  if (!clusterCellDirectory) return;
+  clusterCellDirectory.start().then((status) => {
+    console.log('[集群目录] registered instance=' + status.instanceId
+      + ' cell=' + status.cellId
+      + ' shard=' + status.shardId
+      + ' epoch=' + status.epoch
+      + ' members=' + status.memberCount
+      + ' ports=' + status.ports.join(','));
+  }).catch((error) => {
+    console.error('[集群目录] 注册失败 ' + String(error && error.message || error));
+  });
+}
+
+function stopClusterCellDirectory() {
+  if (!clusterCellDirectory) return Promise.resolve();
+  return clusterCellDirectory.stop().catch((error) => {
+    console.error('[集群目录] 注销失败 ' + String(error && error.message || error));
+  });
 }
 
 const callSignalAgent = new http.Agent({ keepAlive: true, maxSockets: 256 });
@@ -9190,6 +9373,67 @@ const chatOwnerPorts = parseOwnerPorts(
   Number(process.env.SHARD_COUNT) || 1,
   Number(process.env.SHARD_RUNTIME_BASE_PORT || process.env.SHARD_BASE_PORT) || 5299
 );
+
+function shardOwnerTargets() {
+  const count = Math.max(1, Number(process.env.SHARD_COUNT) || 1);
+  if (!clusterCellDirectory || !clusterCellDirectory.active) {
+    return chatOwnerPorts.map((port, shardId) => {
+      const discovered = relayTargetForPort(port);
+      return {
+        cellId: discovered ? discovered.cellId : 'static',
+        shardId,
+        instanceId: discovered ? discovered.instanceId : ('static:' + port),
+        host: discovered ? discovered.host : '127.0.0.1',
+        relayPort: port,
+        runtimeBasePort: discovered ? discovered.runtimeBasePort : 0,
+        role: 'owner',
+        capacity: 0,
+        ownedShards: [shardId],
+        epoch: discovered ? discovered.epoch : 0,
+        registeredAt: discovered ? discovered.registeredAt : 0,
+        leaseExpiresAt: discovered ? discovered.leaseExpiresAt : 0
+      };
+    });
+  }
+  const dynamic = clusterTargets()
+    .filter((target) => Array.isArray(target.ownedShards))
+    .sort((left, right) => left.cellId.localeCompare(right.cellId)
+      || left.shardId - right.shardId);
+  if (!dynamic.length) {
+    return chatOwnerPorts.map((port, shardId) => ({
+      cellId: 'static',
+      shardId,
+      instanceId: 'static-owner:' + port,
+      host: '127.0.0.1',
+      relayPort: port,
+      runtimeBasePort: 0,
+      role: 'owner',
+      capacity: 0,
+      ownedShards: [shardId],
+      epoch: 0,
+      registeredAt: 0,
+      leaseExpiresAt: 0
+    }));
+  }
+  return Array.from({ length: count }, (_, shard) => {
+    const owner = dynamic.find((target) => target.ownedShards.includes(shard));
+    return owner || {
+      cellId: 'static',
+      shardId: shard,
+      instanceId: 'static-owner:' + chatOwnerPorts[shard],
+      host: '127.0.0.1',
+      relayPort: chatOwnerPorts[shard],
+      runtimeBasePort: 0,
+      role: 'owner',
+      capacity: 0,
+      ownedShards: [shard],
+      epoch: 0,
+      registeredAt: 0,
+      leaseExpiresAt: 0
+    };
+  });
+}
+
 let shardWriteFrozen = String(process.env.SHARD_WRITE_FROZEN || '') === '1';
 let shardFenceEpoch = 0;
 let shardWriteFreezeReason = '';
@@ -9239,27 +9483,46 @@ function forwardCallToSignalShard(actorId, msg) {
   }, actorId);
 }
 
-function chatOwnerPort(chatId) {
+function chatOwnerTarget(chatId) {
   const count = Math.max(1, Number(process.env.SHARD_COUNT) || 1);
-  if (count <= 1 || !chatRoutePlanEnforced) return PORT;
-  return chatOwnerPorts[chatOwnerShard(chatRoutePlan, chatId, count)];
+  if (count <= 1 || !chatRoutePlanEnforced) {
+    return shardOwnerTargets()[0] || {
+      host: '127.0.0.1',
+      relayPort: PORT,
+      instanceId: clusterInstanceId
+    };
+  }
+  return shardOwnerTargets()[chatOwnerShard(chatRoutePlan, chatId, count)];
 }
 
-function routeOwnerPort(kind, id) {
-  if (!chatRoutePlan) return PORT;
+function routeOwnerTarget(kind, id) {
+  if (!chatRoutePlan) return shardOwnerTargets()[0] || {
+    host: '127.0.0.1',
+    relayPort: PORT,
+    instanceId: clusterInstanceId
+  };
   const shard = resolveRoute(chatRoutePlan, kind, String(id || ''));
-  return chatOwnerPorts[shard] || PORT;
+  return shardOwnerTargets()[shard] || {
+    host: '127.0.0.1',
+    relayPort: PORT,
+    instanceId: clusterInstanceId
+  };
 }
 
-function friendshipOwnerPort(a, b) {
-  return routeOwnerPort('friendship', pairKey(a, b));
+function friendshipOwnerTarget(a, b) {
+  return routeOwnerTarget('friendship', pairKey(a, b));
 }
 
-function postShardJson(port, pathname, body, timeoutMs) {
+function postShardJson(endpoint, pathname, body, timeoutMs) {
   return new Promise((resolve) => {
     const text = JSON.stringify(body || {});
+    const target = endpoint && typeof endpoint === 'object'
+      ? endpoint
+      : null;
+    const port = target ? Number(target.relayPort) : Number(endpoint);
+    const host = target && target.host ? target.host : relayHostForPort(port);
     const request = http.request({
-      host: '127.0.0.1',
+      host,
       port,
       path: pathname,
       method: 'POST',
@@ -9299,9 +9562,9 @@ async function lookupRemoteUserById(userId) {
   if (!userId) return null;
   const local = db.users.find((row) => row && row.id === userId);
   if (local) return local;
-  const port = routeOwnerPort('user', userId);
-  if (!port || port === PORT) return null;
-  const result = await postShardJson(port, '/__shard/user-lookup', {
+  const target = routeOwnerTarget('user', userId);
+  if (!target || isLocalClusterTarget(target)) return null;
+  const result = await postShardJson(target, '/__shard/user-lookup', {
     planHash: chatRoutePlan && chatRoutePlan.hash,
     fileSha256: chatRoutePlan && chatRoutePlan.fileHash,
     userId
@@ -9316,9 +9579,9 @@ async function lookupRemoteUserByUsername(username) {
   const local = db.users.find((row) =>
     row && String(row.username || '').toLowerCase() === key);
   if (local) return local;
-  const results = await Promise.all(chatOwnerPorts.map(async (port) => {
-    if (!port || port === PORT) return null;
-    const result = await postShardJson(port, '/__shard/user-lookup', {
+  const results = await Promise.all(shardOwnerTargets().map(async (target) => {
+    if (!target || isLocalClusterTarget(target)) return null;
+    const result = await postShardJson(target, '/__shard/user-lookup', {
       planHash: chatRoutePlan && chatRoutePlan.hash,
       fileSha256: chatRoutePlan && chatRoutePlan.fileHash,
       username: String(username || '')
@@ -9335,10 +9598,11 @@ async function lookupRemoteUserByUsername(username) {
 async function syncFriendshipCacheFromOwners(userIds, timeoutMs = 1800) {
   const ids = Array.from(new Set((userIds || []).map(String).filter(Boolean)));
   if (!ids.length) return;
-  const remotePorts = chatOwnerPorts.filter((port) => port && port !== PORT);
-  if (!remotePorts.length) return;
-  const results = await Promise.all(remotePorts.map(async (port) => {
-    const result = await postShardJson(port, '/__shard/friend-list', {
+  const remoteTargets = shardOwnerTargets().filter((target) =>
+    target && !isLocalClusterTarget(target));
+  if (!remoteTargets.length) return;
+  const results = await Promise.all(remoteTargets.map(async (target) => {
+    const result = await postShardJson(target, '/__shard/friend-list', {
       planHash: chatRoutePlan && chatRoutePlan.hash,
       fileSha256: chatRoutePlan && chatRoutePlan.fileHash,
       userIds: ids
@@ -9378,9 +9642,9 @@ async function syncFriendshipCacheFromOwners(userIds, timeoutMs = 1800) {
 }
 
 async function syncUserCacheFromOwners() {
-  const results = await Promise.all(chatOwnerPorts.map(async (port) => {
-    if (!port || port === PORT) return db.users;
-    const result = await postShardJson(port, '/__shard/user-export', {
+  const results = await Promise.all(shardOwnerTargets().map(async (target) => {
+    if (!target || isLocalClusterTarget(target)) return db.users;
+    const result = await postShardJson(target, '/__shard/user-export', {
       planHash: chatRoutePlan && chatRoutePlan.hash,
       fileSha256: chatRoutePlan && chatRoutePlan.fileHash
     }, 2200);
@@ -9399,9 +9663,9 @@ async function broadcastFriendshipCache(friendship, deleted) {
     else remoteFriendships.set(key, friendship);
     saveRemoteFriendshipCache();
   }
-  await Promise.all(chatOwnerPorts.map((port) => {
-    if (!port || port === PORT) return Promise.resolve();
-    return postShardJson(port, '/__shard/friend-cache', {
+  await Promise.all(shardOwnerTargets().map((target) => {
+    if (!target || isLocalClusterTarget(target)) return Promise.resolve();
+    return postShardJson(target, '/__shard/friend-cache', {
       planHash: chatRoutePlan && chatRoutePlan.hash,
       fileSha256: chatRoutePlan && chatRoutePlan.fileHash,
       friendship,
@@ -9412,9 +9676,9 @@ async function broadcastFriendshipCache(friendship, deleted) {
 
 async function broadcastFriendRemovalToPeers(a, b, deleted) {
   if (!chatRoutePlan || !a || !b) return;
-  await Promise.all(chatOwnerPorts.map((port) => {
-    if (!port || port === PORT) return Promise.resolve();
-    return postShardJson(port, '/__shard/friend-removal', {
+  await Promise.all(shardOwnerTargets().map((target) => {
+    if (!target || isLocalClusterTarget(target)) return Promise.resolve();
+    return postShardJson(target, '/__shard/friend-removal', {
       planHash: chatRoutePlan.hash,
       fileSha256: chatRoutePlan.fileHash,
       a: String(a),
@@ -9426,9 +9690,10 @@ async function broadcastFriendRemovalToPeers(a, b, deleted) {
 
 async function persistFriendshipOnOwner(friendship, deleted) {
   if (!friendship || !friendship.fromId || !friendship.toId) return false;
-  const ownerPort = friendshipOwnerPort(friendship.fromId, friendship.toId);
+  const ownerTarget = friendshipOwnerTarget(friendship.fromId, friendship.toId);
+  const ownerPort = ownerTarget ? Number(ownerTarget.relayPort) : PORT;
   if (ownerPort !== PORT) {
-    const result = await postShardJson(ownerPort, '/__shard/friend-upsert', {
+    const result = await postShardJson(ownerTarget, '/__shard/friend-upsert', {
       planHash: chatRoutePlan && chatRoutePlan.hash,
       fileSha256: chatRoutePlan && chatRoutePlan.fileHash,
       friendship,
@@ -9453,7 +9718,8 @@ async function persistFriendshipOnOwner(friendship, deleted) {
 }
 
 function forwardChatActionToOwner(actorId, msg, socket) {
-  const ownerPort = chatOwnerPort(msg.chatId);
+  const ownerTarget = chatOwnerTarget(msg.chatId);
+  const ownerPort = ownerTarget ? Number(ownerTarget.relayPort) : PORT;
   if (!ownerPort || ownerPort === PORT) return false;
   chatOwnerForwardCount += 1;
   const body = JSON.stringify({
@@ -9465,7 +9731,9 @@ function forwardChatActionToOwner(actorId, msg, socket) {
     payload: msg
   });
   const request = http.request({
-    host: '127.0.0.1',
+    host: ownerTarget && ownerTarget.host
+      ? ownerTarget.host
+      : relayHostForPort(ownerPort),
     port: ownerPort,
     path: '/__shard/chat-action',
     method: 'POST',
@@ -9546,14 +9814,18 @@ async function authoritativeCallActiveFor(userId) {
     : local;
 }
 
-function relayToShardPorts(userId, payload, ports) {
+function relayToShardTargets(userId, payload, targets) {
   if (!userId || !payload) return;
   const body = JSON.stringify({ userId: String(userId), payload });
-  Array.from(new Set(ports || [])).forEach((port) => {
-    if (port === PORT) return;
+  const seen = new Set();
+  (targets || []).forEach((target) => {
+    if (!target || isLocalClusterTarget(target)) return;
+    const key = peerDirectoryKey(target);
+    if (seen.has(key)) return;
+    seen.add(key);
     const relay = http.request({
-      host: '127.0.0.1',
-      port,
+      host: target.host || '127.0.0.1',
+      port: target.relayPort,
       path: '/__shard/relay',
       method: 'POST',
       agent: chatOwnerAgent,
@@ -9569,24 +9841,38 @@ function relayToShardPorts(userId, payload, ports) {
   });
 }
 
+function relayToShardPorts(userId, payload, ports) {
+  relayToShardTargets(
+    userId,
+    payload,
+    Array.from(new Set(ports || []))
+      .map((port) => relayTargetForPort(port))
+      .filter(Boolean)
+  );
+}
+
 const FANOUT_RELAY_BATCH_SIZE = 512;
 
-function queueFanoutRelay(batch, userId, payload, ports) {
-  Array.from(new Set(ports || [])).forEach((port) => {
-    if (port === PORT) return;
-    if (!batch.has(port)) batch.set(port, []);
-    batch.get(port).push({ userId: String(userId), payload });
+function queueFanoutRelay(batch, userId, payload, targets) {
+  const seen = new Set();
+  (targets || []).forEach((target) => {
+    if (!target || isLocalClusterTarget(target)) return;
+    const key = peerDirectoryKey(target);
+    if (seen.has(key)) return;
+    seen.add(key);
+    if (!batch.has(key)) batch.set(key, { target, items: [] });
+    batch.get(key).items.push({ userId: String(userId), payload });
   });
 }
 
 function flushFanoutRelays(batch) {
-  batch.forEach((items, port) => {
+  batch.forEach(({ target, items }) => {
     for (let start = 0; start < items.length; start += FANOUT_RELAY_BATCH_SIZE) {
       const chunk = items.slice(start, start + FANOUT_RELAY_BATCH_SIZE);
       const body = JSON.stringify({ items: chunk });
       const relay = http.request({
-        host: '127.0.0.1',
-        port,
+        host: target.host || '127.0.0.1',
+        port: target.relayPort,
         path: '/__shard/relay-batch',
         method: 'POST',
         agent: chatOwnerAgent,
@@ -9604,7 +9890,7 @@ function flushFanoutRelays(batch) {
 }
 
 function relayToShardPeers(userId, payload) {
-  relayToShardPorts(userId, payload, shardPorts());
+  relayToShardTargets(userId, payload, clusterTargets());
 }
 
 const LARGE_GROUP_BROADCAST_BATCH = Math.max(
@@ -9637,11 +9923,11 @@ function broadcastLargeGroupLocally(chat, payload) {
 function broadcastCompactChatMessage(chat, payload) {
   const scheduled = broadcastLargeGroupLocally(chat, payload);
   const body = JSON.stringify({ chatId: chat.id, payload });
-  shardPorts().forEach((port) => {
-    if (port === PORT) return;
+  clusterTargets().forEach((target) => {
+    if (isLocalClusterTarget(target)) return;
     const relay = http.request({
-      host: '127.0.0.1',
-      port,
+      host: target.host || '127.0.0.1',
+      port: target.relayPort,
       path: '/__shard/chat-broadcast',
       method: 'POST',
       agent: chatOwnerAgent,
@@ -9668,65 +9954,93 @@ function sendTo(userId, payload, fanoutContext) {
   /* 普通聊天和朋友圈都按在线归属精确转发到目标 Cell。只有 presence
      目录尚未完成首轮同步时才把朋友圈事件兜底给全部远端，避免冷启动漏送；
      目录就绪后，横向增加 Cell 不会增加单个收件人的转发成本。 */
-  if (shardPorts().length) {
-    const ports = fanoutContext && fanoutContext.momentDelivery
-      ? momentFanoutShardPorts(userId)
-      : onlineShardPorts(userId);
+  const targets = clusterTargets();
+  if (targets.length) {
+    const deliveryTargets = fanoutContext && fanoutContext.momentDelivery
+      ? momentFanoutShardTargets(userId)
+      : onlineShardTargets(userId);
     if (fanoutContext && fanoutContext.relayBatch) {
-      queueFanoutRelay(fanoutContext.relayBatch, userId, payload, ports);
+      queueFanoutRelay(fanoutContext.relayBatch, userId, payload, deliveryTargets);
     } else {
-      relayToShardPorts(userId, payload, ports);
+      relayToShardTargets(userId, payload, deliveryTargets);
     }
   }
   return sent;
 }
 
-function peerOnlineSet(port) {
-  if (!peerOnlineCache.has(port)) peerOnlineCache.set(port, new Set());
-  return peerOnlineCache.get(port);
+const peerOnlineTargetCache = new Map();
+
+function peerOnlineSet(key) {
+  if (!peerOnlineCache.has(key)) peerOnlineCache.set(key, new Set());
+  return peerOnlineCache.get(key);
 }
 
-function peerOnlineRevisionSet(port) {
-  if (!peerOnlineRevisionCache.has(port)) {
-    peerOnlineRevisionCache.set(port, new Map());
+function peerOnlineRevisionSet(key) {
+  if (!peerOnlineRevisionCache.has(key)) {
+    peerOnlineRevisionCache.set(key, new Map());
   }
-  return peerOnlineRevisionCache.get(port);
+  return peerOnlineRevisionCache.get(key);
 }
 
-function resetPeerPresenceForInstance(port, instanceId) {
+function isCurrentPeerTarget(target) {
+  if (!target || !clusterCellDirectory) return true;
+  const current = clusterCellDirectory.targetForInstance(target.instanceId);
+  return !!current
+    && current.cellId === target.cellId
+    && Number(current.shardId) === Number(target.shardId)
+    && Number(current.epoch) === Number(target.epoch);
+}
+
+function resetPeerPresenceForInstance(key, instanceId, target) {
   const next = String(instanceId || '');
   if (!next) return false;
-  const current = peerPresenceInstance.get(port) || '';
-  if (current === next) return false;
-  peerPresenceInstance.set(port, next);
-  peerOnlineCache.set(port, new Set());
-  peerOnlineRevisionCache.set(port, new Map());
-  peerPresenceSnapshotAt.delete(port);
+  const current = peerPresenceInstance.get(key) || '';
+  if (current === next) {
+    if (target) peerOnlineTargetCache.set(key, target);
+    return false;
+  }
+  peerPresenceInstance.set(key, next);
+  peerOnlineTargetCache.set(key, target || null);
+  peerOnlineCache.set(key, new Set());
+  peerOnlineRevisionCache.set(key, new Map());
+  peerPresenceSnapshotAt.delete(key);
   return !!current;
 }
 
-function applyPeerPresenceEvent(port, instanceId, userId, online, revision) {
-  resetPeerPresenceForInstance(port, instanceId);
+function applyPeerPresenceEvent(target, instanceId, userId, online, revision) {
+  if (!target || !isCurrentPeerTarget(target)) return false;
+  if (clusterCellDirectory
+      && String(instanceId || '') !== String(target.instanceId || '')) {
+    return false;
+  }
+  const key = peerDirectoryKey(target);
+  resetPeerPresenceForInstance(key, instanceId, target);
   const id = String(userId || '');
   if (!id) return false;
   const rev = Math.max(0, Number(revision) || 0);
-  const revisions = peerOnlineRevisionSet(port);
+  const revisions = peerOnlineRevisionSet(key);
   if (rev && rev <= Number(revisions.get(id) || 0)) return false;
-  const set = peerOnlineSet(port);
+  const set = peerOnlineSet(key);
   if (online) set.add(id);
   else set.delete(id);
   if (rev) revisions.set(id, rev);
   return true;
 }
 
-function applyPeerPresenceSnapshot(port, instanceId, ids, revision) {
-  resetPeerPresenceForInstance(port, instanceId);
+function applyPeerPresenceSnapshot(target, instanceId, ids, revision) {
+  if (!target || !isCurrentPeerTarget(target)) return false;
+  if (clusterCellDirectory
+      && String(instanceId || '') !== String(target.instanceId || '')) {
+    return false;
+  }
+  const key = peerDirectoryKey(target);
+  resetPeerPresenceForInstance(key, instanceId, target);
   const rev = Math.max(0, Number(revision) || 0);
   const incoming = new Set(
     (Array.isArray(ids) ? ids : []).map(String).filter(Boolean)
   );
-  const online = peerOnlineSet(port);
-  const revisions = peerOnlineRevisionSet(port);
+  const online = peerOnlineSet(key);
+  const revisions = peerOnlineRevisionSet(key);
   Array.from(online).forEach((id) => {
     if (incoming.has(id)) return;
     if (Number(revisions.get(id) || 0) > rev) return;
@@ -9738,7 +10052,8 @@ function applyPeerPresenceSnapshot(port, instanceId, ids, revision) {
     online.add(id);
     revisions.set(id, rev);
   });
-  peerPresenceSnapshotAt.set(port, Date.now());
+  peerPresenceSnapshotAt.set(key, Date.now());
+  return true;
 }
 
 function localOnlineIds() {
@@ -9771,30 +10086,88 @@ function onlinePresenceSet() {
 }
 
 function onlineShardPorts(userId) {
-  const ports = [];
+  return Array.from(new Set(
+    onlineShardTargets(userId).map((target) => Number(target.relayPort))
+  ));
+}
+
+function onlineShardTargets(userId) {
+  const targets = [];
   const local = connections.get(userId);
   if (local && Array.from(local).some((socket) => socket && !socket.destroyed)) {
-    ports.push(PORT);
+    const localTarget = clusterCellDirectory
+      ? clusterCellDirectory.targetForInstance(clusterInstanceId)
+      : null;
+    targets.push(localTarget || {
+      cellId: 'local',
+      shardId: Number(process.env.CLUSTER_SHARD_ID
+        || process.env.SHARD_ID) || 0,
+      instanceId: clusterInstanceId,
+      host: '127.0.0.1',
+      relayPort: PORT,
+      runtimeBasePort: 0,
+      role: 'relay',
+      capacity: 0,
+      ownedShards: [],
+      epoch: 0,
+      registeredAt: 0,
+      leaseExpiresAt: 0
+    });
   }
-  peerOnlineCache.forEach((set, port) => {
-    if (set.has(userId)) ports.push(port);
+  peerOnlineCache.forEach((set, key) => {
+    if (!set.has(userId)) return;
+    const target = peerOnlineTargetCache.get(key);
+    if (target && target.relayPort) targets.push(target);
   });
-  return ports;
+  const unique = new Map();
+  targets.forEach((target) => unique.set(peerDirectoryKey(target), target));
+  return Array.from(unique.values());
 }
 
 function presenceDirectoryReady() {
-  return shardPorts().every((port) =>
-    port === PORT
-      || Date.now() - Number(peerPresenceSnapshotAt.get(port) || 0) < 10000
-  );
+  return clusterTargets().every((target) => {
+    if (isLocalClusterTarget(target)) return true;
+    const key = peerDirectoryKey(target);
+    return Date.now() - Number(peerPresenceSnapshotAt.get(key) || 0) < 10000;
+  });
 }
 
-function momentFanoutShardPorts(userId) {
+function momentFanoutShardTargets(userId) {
   /* 冷启动时快照还没回来：宁可多转发一轮，也不能把远端在线用户当成离线。 */
   if (!presenceDirectoryReady()) {
-    return shardPorts().filter((port) => port !== PORT);
+    return clusterTargets()
+      .filter((target) => !isLocalClusterTarget(target))
+      .map((target) => target);
   }
-  return onlineShardPorts(userId);
+  return onlineShardTargets(userId);
+}
+
+function reconcilePeerDirectory() {
+  if (!clusterCellDirectory) return;
+  const currentTargets = new Map(
+    clusterCellDirectory.targets().map((target) => [
+      peerDirectoryKey(target),
+      target
+    ])
+  );
+  const currentKeys = new Set(currentTargets.keys());
+  currentTargets.forEach((target, key) => {
+    if (!isLocalClusterTarget(target)) presenceRelayTargets.set(key, target);
+  });
+  for (const key of Array.from(peerOnlineCache.keys())) {
+    if (currentKeys.has(key)) continue;
+    peerOnlineCache.delete(key);
+    peerOnlineRevisionCache.delete(key);
+    peerPresenceInstance.delete(key);
+    peerPresenceSnapshotAt.delete(key);
+    peerOnlineTargetCache.delete(key);
+  }
+  for (const key of Array.from(presenceRelayQueue.keys())) {
+    if (!currentKeys.has(key)) presenceRelayQueue.delete(key);
+  }
+  for (const key of Array.from(presenceRelayTargets.keys())) {
+    if (!currentKeys.has(key)) presenceRelayTargets.delete(key);
+  }
 }
 
 function onlineMembersOfChat(chat, online) {
@@ -9814,6 +10187,7 @@ function onlineMembersOfChat(chat, online) {
 
 const PRESENCE_RELAY_BATCH_SIZE = 2048;
 const presenceRelayQueue = new Map();
+const presenceRelayTargets = new Map();
 const presenceRelayInFlight = new Set();
 let presenceRelayTimer = null;
 
@@ -9826,10 +10200,10 @@ function schedulePresenceRelayFlush(delayMs = 0) {
   if (presenceRelayTimer.unref) presenceRelayTimer.unref();
 }
 
-function requeuePresenceItems(port, items) {
+function requeuePresenceItems(key, items) {
   if (!items.length) return;
-  if (!presenceRelayQueue.has(port)) presenceRelayQueue.set(port, new Map());
-  const queue = presenceRelayQueue.get(port);
+  if (!presenceRelayQueue.has(key)) presenceRelayQueue.set(key, new Map());
+  const queue = presenceRelayQueue.get(key);
   items.forEach((item) => {
     const current = queue.get(item.userId);
     if (!current || Number(current.revision || 0) < Number(item.revision || 0)) {
@@ -9838,16 +10212,20 @@ function requeuePresenceItems(port, items) {
   });
 }
 
-function postPresenceBatch(port, items) {
+function postPresenceBatch(target, items) {
   return new Promise((resolve) => {
     const body = JSON.stringify({
       port: PORT,
       instanceId: localPresenceInstanceId,
+      cellId: clusterCellDirectory ? clusterCellDirectory.local.cellId : '',
+      shardId: Number(process.env.CLUSTER_SHARD_ID
+        || process.env.SHARD_ID) || 0,
+      epoch: clusterCellDirectory ? clusterCellDirectory.local.epoch : 0,
       items
     });
     const request = http.request({
-      host: '127.0.0.1',
-      port,
+      host: target.host || '127.0.0.1',
+      port: target.relayPort,
       path: '/__shard/presence-batch',
       method: 'POST',
       agent: chatOwnerAgent,
@@ -9866,42 +10244,50 @@ function postPresenceBatch(port, items) {
   });
 }
 
-async function flushPresencePort(port) {
-  if (presenceRelayInFlight.has(port)) return;
-  const queue = presenceRelayQueue.get(port);
+async function flushPresenceTarget(key) {
+  if (presenceRelayInFlight.has(key)) return;
+  const queue = presenceRelayQueue.get(key);
   if (!queue || !queue.size) return;
+  const target = presenceRelayTargets.get(key);
+  if (!target) {
+    presenceRelayQueue.delete(key);
+    return;
+  }
   const items = Array.from(queue.values());
   queue.clear();
-  presenceRelayInFlight.add(port);
+  presenceRelayInFlight.add(key);
   try {
     for (let start = 0; start < items.length; start += PRESENCE_RELAY_BATCH_SIZE) {
       const chunk = items.slice(start, start + PRESENCE_RELAY_BATCH_SIZE);
-      if (!(await postPresenceBatch(port, chunk))) {
-        requeuePresenceItems(port, items.slice(start));
+      if (!(await postPresenceBatch(target, chunk))) {
+        requeuePresenceItems(key, items.slice(start));
         schedulePresenceRelayFlush(120);
         return;
       }
     }
   } finally {
-    presenceRelayInFlight.delete(port);
-    const pending = presenceRelayQueue.get(port);
+    presenceRelayInFlight.delete(key);
+    const pending = presenceRelayQueue.get(key);
     if (pending && pending.size) schedulePresenceRelayFlush(0);
   }
 }
 
 function flushPresenceRelays() {
-  shardPorts().forEach((port) => {
-    if (port !== PORT) flushPresencePort(port).catch(() => {});
+  clusterTargets().forEach((target) => {
+    if (isLocalClusterTarget(target)) return;
+    flushPresenceTarget(peerDirectoryKey(target)).catch(() => {});
   });
 }
 
 function broadcastPresenceToPeers(userId, online) {
   if (!userId) return;
   const revision = ++localPresenceRevision;
-  shardPorts().forEach((port) => {
-    if (port === PORT) return;
-    if (!presenceRelayQueue.has(port)) presenceRelayQueue.set(port, new Map());
-    presenceRelayQueue.get(port).set(userId, {
+  clusterTargets().forEach((target) => {
+    if (isLocalClusterTarget(target)) return;
+    const key = peerDirectoryKey(target);
+    presenceRelayTargets.set(key, target);
+    if (!presenceRelayQueue.has(key)) presenceRelayQueue.set(key, new Map());
+    presenceRelayQueue.get(key).set(userId, {
       userId,
       online: !!online,
       revision
@@ -9910,11 +10296,11 @@ function broadcastPresenceToPeers(userId, online) {
   schedulePresenceRelayFlush(25);
 }
 
-function pullPresenceFromPeer(port) {
+function pullPresenceFromPeer(target) {
   return new Promise((resolve) => {
     const req = http.request({
-      host: '127.0.0.1',
-      port,
+      host: target.host || '127.0.0.1',
+      port: target.relayPort,
       path: '/__shard/presence-state',
       method: 'POST',
       headers: {
@@ -9950,12 +10336,12 @@ function pullPresenceFromPeer(port) {
 }
 
 async function syncPresenceFromPeers() {
-  await Promise.all(shardPorts().map(async (port) => {
-    if (port === PORT) return;
-    const snapshot = await pullPresenceFromPeer(port);
+  await Promise.all(clusterTargets().map(async (target) => {
+    if (isLocalClusterTarget(target)) return;
+    const snapshot = await pullPresenceFromPeer(target);
     if (!snapshot) return;
     applyPeerPresenceSnapshot(
-      port,
+      target,
       snapshot.instanceId,
       snapshot.online,
       snapshot.revision
@@ -10871,12 +11257,12 @@ function scheduleRelationshipReplication(delayMs) {
       const store = getRelationshipStateStore();
       const batch = store.outboxBatch(500);
       if (batch.length) {
-        const ports = Array.from(new Set(chatOwnerPorts))
-          .filter((port) => port && port !== PORT);
+        const targets = shardOwnerTargets()
+          .filter((target) => target && !isLocalClusterTarget(target));
         let delivered = true;
-        if (ports.length) {
-          const results = await Promise.all(ports.map((port) =>
-            postShardJson(port, '/__shard/relationship-replicate', {
+        if (targets.length) {
+          const results = await Promise.all(targets.map((target) =>
+            postShardJson(target, '/__shard/relationship-replicate', {
               planHash: chatRoutePlan && chatRoutePlan.hash,
               fileSha256: chatRoutePlan && chatRoutePlan.fileHash,
               records: batch
@@ -11419,9 +11805,9 @@ async function publishReadCursor(chat, user, seq) {
       readSeq: value
     });
   }
-  const userOwnerPort = routeOwnerPort('user', user.id);
-  if (userOwnerPort && userOwnerPort !== PORT) {
-    await postShardJson(userOwnerPort, '/__shard/read-cursor', {
+  const userOwnerTarget = routeOwnerTarget('user', user.id);
+  if (userOwnerTarget && !isLocalClusterTarget(userOwnerTarget)) {
+    await postShardJson(userOwnerTarget, '/__shard/read-cursor', {
       userId: user.id,
       chatId: chat.id,
       seq: value,
@@ -11582,7 +11968,8 @@ function handleClientMessage(user, socket, raw) {
   }
 
   const chatScopedType = ['ack', 'typing', 'pat', 'read', 'send', 'shake'].includes(msg.type);
-  if (chatScopedType && msg.chatId && PORT !== chatOwnerPort(msg.chatId)) {
+  if (chatScopedType && msg.chatId
+      && !isLocalClusterTarget(chatOwnerTarget(msg.chatId))) {
     forwardChatActionToOwner(user.id, msg, socket);
     return;
   }
@@ -16081,11 +16468,11 @@ function nearbyLocalSnapshot() {
 /** 当前物理机的 7 个分片一起汇总；跨物理机由网关/总线拓扑继续扩展。 */
 async function nearbySnapshotAcrossShards() {
   const local = nearbyLocalSnapshot();
-  const ports = Array.from(new Set(chatOwnerPorts))
-    .filter((port) => port && port !== PORT);
-  if (!ports.length) return local;
-  const results = await Promise.all(ports.map(async (port) => {
-    const result = await postShardJson(port, '/__shard/nearby-snapshot', {
+  const targets = shardOwnerTargets()
+    .filter((target) => target && !isLocalClusterTarget(target));
+  if (!targets.length) return local;
+  const results = await Promise.all(targets.map(async (target) => {
+    const result = await postShardJson(target, '/__shard/nearby-snapshot', {
       planHash: chatRoutePlan && chatRoutePlan.hash,
       fileSha256: chatRoutePlan && chatRoutePlan.fileHash
     }, 1600);
@@ -17821,6 +18208,9 @@ async function handleApi(req, res, pathname, query) {
       ringingCalls,
       directoryCalls: shardCallDirectory.size,
       connectionDirectory: connectionDirectorySnapshot(),
+      clusterDirectory: clusterCellDirectory
+        ? clusterCellDirectory.status()
+        : null,
       resourceCircuit: runtimePressure.snapshot(),
       paymentQueue: paymentPeakQueue.snapshot(),
       push: {
@@ -19329,10 +19719,11 @@ async function handleApi(req, res, pathname, query) {
     let chat = directChatBetween(user.id, target.id);
     if (!chat) chat = await openChatForFriendshipAnywhere(user.id, target.id, user, target);
     if (!chat) return fail(res, 503, '暂时建不了会话，请稍后再试');
-    const ownerPort = chatOwnerPort(chat.id);
+    const ownerTarget = chatOwnerTarget(chat.id);
+    const ownerPort = ownerTarget ? Number(ownerTarget.relayPort) : PORT;
     if (ownerPort && ownerPort !== PORT) {
       const clientId = 'nearby-' + crypto.randomBytes(8).toString('hex');
-      const result = await postShardJson(ownerPort, '/__shard/chat-action', {
+      const result = await postShardJson(ownerTarget, '/__shard/chat-action', {
         actorId: user.id,
         actor: user,
         deviceId: 'nearby-api:' + user.id,
@@ -25040,10 +25431,11 @@ async function handleApi(req, res, pathname, query) {
   // 置顶 / 取消置顶会话（只对自己生效，QQ 右键菜单里的「置顶会话」）
   if (parts[0] === 'chats' && parts[2] === 'pin' && method === 'POST') {
     const chatId = str(parts[1], 80);
-    const ownerPort = chatOwnerPort(chatId);
+    const ownerTarget = chatOwnerTarget(chatId);
+    const ownerPort = ownerTarget ? Number(ownerTarget.relayPort) : PORT;
     const body = await readBody(req);
     if (ownerPort !== PORT) {
-      const relayed = await postShardJson(ownerPort, '/__shard/chat-pin', {
+      const relayed = await postShardJson(ownerTarget, '/__shard/chat-pin', {
         chatId,
         userId: user.id,
         pinned: body.pinned !== false
@@ -26198,9 +26590,10 @@ async function handleApi(req, res, pathname, query) {
     saveReads();
     chat.flaggedUnread = Array.from(new Set((chat.flaggedUnread || []).concat([user.id])));
     saveChats();
-    const unreadUserOwnerPort = routeOwnerPort('user', user.id);
-    if (unreadUserOwnerPort && unreadUserOwnerPort !== PORT) {
-      await postShardJson(unreadUserOwnerPort, '/__shard/read-cursor', {
+    const unreadUserOwnerTarget = routeOwnerTarget('user', user.id);
+    if (unreadUserOwnerTarget
+        && !isLocalClusterTarget(unreadUserOwnerTarget)) {
+      await postShardJson(unreadUserOwnerTarget, '/__shard/read-cursor', {
         userId: user.id,
         chatId: chat.id,
         seq: Math.max(0, lastSeq - 1),
@@ -28344,7 +28737,7 @@ async function handleHttpRequest(req, res) {
       if (!aId || !bId || !chatId || aId === bId) {
         return fail(res, 422, '单聊创建参数不完整');
       }
-      if (chatOwnerPort(chatId) !== PORT) {
+      if (!isLocalClusterTarget(chatOwnerTarget(chatId))) {
         return fail(res, 409, '聊天不属于当前分片');
       }
       rememberRemoteUser(body.actor);
@@ -28446,7 +28839,8 @@ async function handleHttpRequest(req, res) {
       const body = await readBody(req);
       const chatId = str(body.chatId, 80);
       const userId = str(body.userId, 80);
-      if (!chatId || !userId || chatOwnerPort(chatId) !== PORT) {
+      if (!chatId || !userId
+          || !isLocalClusterTarget(chatOwnerTarget(chatId))) {
         return fail(res, 422, '置顶会话不属于当前分片');
       }
       refreshChatAccessStateFromDisk(false);
@@ -28715,12 +29109,18 @@ async function handleHttpRequest(req, res) {
       const body = await readBody(req);
       const port = Number(body.port) || 0;
       const instanceId = str(body.instanceId, 80);
+      const target = relayTargetForPeer(
+        port,
+        instanceId,
+        str(body.cellId, 80),
+        body.shardId
+      );
       const items = Array.isArray(body.items) ? body.items.slice(0, 4096) : [];
       if (!port || !items.length) return fail(res, 422, 'presence batch required');
       let updated = 0;
       for (const item of items) {
         if (applyPeerPresenceEvent(
-          port,
+          target,
           instanceId,
           item && item.userId,
           item && item.online === true,
@@ -28745,7 +29145,12 @@ async function handleHttpRequest(req, res) {
       const port = Number(body.port) || 0;
       if (uid && port) {
         applyPeerPresenceEvent(
-          port,
+          relayTargetForPeer(
+            port,
+            str(body.instanceId, 80),
+            str(body.cellId, 80),
+            body.shardId
+          ),
           str(body.instanceId, 80),
           uid,
           body.online === true,
@@ -28791,7 +29196,12 @@ async function handleHttpRequest(req, res) {
       return ok(res, {
         online: deliveryOnlineIds(),
         revision: localPresenceRevision,
-        instanceId: localPresenceInstanceId
+        instanceId: localPresenceInstanceId,
+        port: PORT,
+        cellId: clusterCellDirectory ? clusterCellDirectory.local.cellId : '',
+        shardId: Number(process.env.CLUSTER_SHARD_ID
+          || process.env.SHARD_ID) || 0,
+        epoch: clusterCellDirectory ? clusterCellDirectory.local.epoch : 0
       });
     }
     /* 被封的 IP：接口和上传文件一律 403；静态页面还让过，
@@ -29467,6 +29877,7 @@ server.on('error', (err) => {
 
 server.listen(PORT, BIND_HOST, LISTEN_BACKLOG, () => {
   console.log('CHRIS Chat 已启动');
+  startClusterCellDirectory();
   const compactTimer = setTimeout(compactLargeChatMemory, 10);
   if (compactTimer.unref) compactTimer.unref();
   /* 后台预热朋友圈图片尺寸（分批、不阻塞请求） */
@@ -29530,14 +29941,17 @@ server.listen(PORT, BIND_HOST, LISTEN_BACKLOG, () => {
 process.on('SIGINT', () => {
   console.log('\n正在退出…');
   server.close(() => {
-    closeVideoRecommendationKernel();
-    closeSearchRankingKernel();
-    closePaymentDatabase();
-    if (mallInventoryDatabase) mallInventoryDatabase.close();
-    process.exit(0);
+    stopClusterCellDirectory().finally(() => {
+      closeVideoRecommendationKernel();
+      closeSearchRankingKernel();
+      closePaymentDatabase();
+      if (mallInventoryDatabase) mallInventoryDatabase.close();
+      process.exit(0);
+    });
   });
 });
-process.on('SIGTERM', () => {
+process.on('SIGTERM', async () => {
+  await stopClusterCellDirectory();
   closeVideoRecommendationKernel();
   closeSearchRankingKernel();
   closePaymentDatabase();
