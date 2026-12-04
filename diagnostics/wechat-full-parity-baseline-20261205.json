@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-05T00:00:00Z",
+  "scope": "full product parity planning baseline",
+  "platformBaselineReady": true,
+  "readyForControlledProductionCanary": true,
+  "productionTrafficFailoverExecuted": false,
+  "wechatProductParity": false,
+  "deviceConnected": false,
+  "workstreams": [
+    { "id": "conversation-list", "structureRuntime": true, "deviceAB": false, "production": false },
+    { "id": "chat-detail", "structureRuntime": true, "deviceAB": false, "production": false },
+    { "id": "groups", "structureRuntime": true, "deviceAB": false, "production": false },
+    { "id": "contacts", "structureRuntime": true, "deviceAB": false, "production": false },
+    { "id": "moments", "structureRuntime": true, "deviceAB": false, "production": false },
+    { "id": "world-scan-search", "structureRuntime": true, "deviceAB": false, "production": false },
+    { "id": "me-settings-security", "structureRuntime": true, "deviceAB": false, "production": false },
+    { "id": "payments", "structureRuntime": true, "deviceAB": false, "production": false },
+    { "id": "calls", "structureRuntime": true, "deviceAB": false, "production": false },
+    { "id": "files-camera-media", "structureRuntime": true, "deviceAB": false, "production": false },
+    { "id": "browser-music-games-miniapps", "structureRuntime": true, "deviceAB": false, "production": false },
+    { "id": "notifications", "structureRuntime": true, "deviceAB": false, "production": false },
+    { "id": "accessibility-locale-device-matrix", "structureRuntime": false, "deviceAB": false, "production": false },
+    { "id": "production-failover", "structureRuntime": true, "deviceAB": false, "production": false }
+  ],
+  "remainingWorkstreams": 14,
+  "completeWorkstreams": 0
+}
