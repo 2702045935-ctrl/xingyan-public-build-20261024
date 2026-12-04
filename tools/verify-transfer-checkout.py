@@ -112,8 +112,8 @@ require(
     and "shouldKeepTransferState(old, incoming)" in CHAT
     and "transferInfoFromResponse(any)" in API
     and "tr.status === 'received'" in SERVER
-    and ": onlineShardPorts(userId);" in SERVER
-    and "if (port === PORT) return;" in SERVER
+    and ": onlineShardTargets(userId);" in SERVER
+    and "if (isLocalClusterTarget(target)) return;" in SERVER
     and "const recentTransferBroadcasts = new Map();" in SERVER
     and "if (previous && stateRank < previous.rank) return false;" in SERVER
     and "previous.rank === key" not in SERVER

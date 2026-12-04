@@ -12,12 +12,12 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "postShardJson(ownerPort, '/__shard/chat-pin'" in SERVER,
+    "postShardJson(ownerTarget, '/__shard/chat-pin'" in SERVER,
     "public chat pin requests must forward to the chat owner shard",
 )
 require(
     "parsed.pathname === '/__shard/chat-pin'" in SERVER
-    and "chatOwnerPort(chatId) !== PORT" in SERVER,
+    and "!isLocalClusterTarget(chatOwnerTarget(chatId))" in SERVER,
     "owner shard must validate and persist chat pin state",
 )
 require(

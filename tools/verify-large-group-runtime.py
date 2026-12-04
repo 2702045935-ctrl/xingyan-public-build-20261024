@@ -46,10 +46,10 @@ require(
     "large-group fanout must share unread and mention state without copying all members",
 )
 require(
-    "if (shardPorts().length) {" in SERVER
-    and ": onlineShardPorts(userId);" in SERVER
-    and "relayToShardPorts(userId, payload, ports);" in SERVER
-    and "queueFanoutRelay(fanoutContext.relayBatch, userId, payload, ports);" in SERVER
+    "if (targets.length) {" in SERVER
+    and ": onlineShardTargets(userId);" in SERVER
+    and "relayToShardTargets(userId, payload, deliveryTargets);" in SERVER
+    and "queueFanoutRelay(fanoutContext.relayBatch, userId, payload, deliveryTargets);" in SERVER
     and "let userById = new Map();" in SERVER
     and "return userById.get(String(id || ''))" in SERVER
     and "if (!p.onMessage || !pushReady()) return;" in SERVER

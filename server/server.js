@@ -25432,9 +25432,8 @@ async function handleApi(req, res, pathname, query) {
   if (parts[0] === 'chats' && parts[2] === 'pin' && method === 'POST') {
     const chatId = str(parts[1], 80);
     const ownerTarget = chatOwnerTarget(chatId);
-    const ownerPort = ownerTarget ? Number(ownerTarget.relayPort) : PORT;
     const body = await readBody(req);
-    if (ownerPort !== PORT) {
+    if (ownerTarget && !isLocalClusterTarget(ownerTarget)) {
       const relayed = await postShardJson(ownerTarget, '/__shard/chat-pin', {
         chatId,
         userId: user.id,
