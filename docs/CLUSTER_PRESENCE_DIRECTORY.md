@@ -40,6 +40,9 @@ The four-cell soak currently covers:
 - 100 instance replacement cycles
 - stale-instance event rejection on every cycle
 
+Real four-process WebSocket acceptance and its remaining physical-network gates
+are tracked in `docs/CLUSTER_WEBSOCKET_ACCEPTANCE.md`.
+
 Reference local result on 2026-12-04:
 
 ```json

@@ -1,6 +1,7 @@
 'use strict';
 
 const assert = require('assert');
+const crypto = require('crypto');
 const fs = require('fs');
 const http = require('http');
 const net = require('net');
@@ -105,6 +106,11 @@ function startCell(options) {
   const dataDir = path.join(options.root, options.cellId);
   fs.mkdirSync(dataDir, { recursive: true });
   fs.writeFileSync(path.join(dataDir, 'secret.key'), options.secret, 'utf8');
+  fs.writeFileSync(
+    path.join(dataDir, 'users.json'),
+    JSON.stringify({ users: options.users || [] }),
+    'utf8'
+  );
   const child = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
     cwd: path.join(__dirname, '..', '..'),
     env: Object.assign({}, process.env, {
@@ -137,6 +143,71 @@ function startCell(options) {
   return { child, output };
 }
 
+function testUser(id, username) {
+  return {
+    id,
+    username,
+    nickname: username,
+    avatar: '',
+    bio: '',
+    phone: '',
+    gender: 'secret',
+    balance: 0,
+    transferLimit: 20000,
+    salt: '',
+    passwordHash: '',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    tokenVersion: 0,
+    phoneSession: 0
+  };
+}
+
+function signToken(userId, secret) {
+  const payload = Buffer.from(JSON.stringify({
+    sub: userId,
+    v: 0,
+    exp: Date.now() + 3600000,
+    k: 'desktop'
+  })).toString('base64url');
+  const signature = crypto.createHmac('sha256', secret)
+    .update(payload).digest('base64url');
+  return payload + '.' + signature;
+}
+
+async function connectUser(port, userId, secret) {
+  const socket = new WebSocket(
+    'ws://127.0.0.1:' + port + '/?token='
+      + encodeURIComponent(signToken(userId, secret))
+  );
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('websocket open timeout')), 5000);
+    socket.addEventListener('open', () => {
+      clearTimeout(timer);
+      resolve();
+    }, { once: true });
+    socket.addEventListener('error', () => {
+      clearTimeout(timer);
+      reject(new Error('websocket open failed'));
+    }, { once: true });
+  });
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('websocket ready timeout')), 5000);
+    const onMessage = (event) => {
+      try {
+        const data = JSON.parse(String(event.data || '{}'));
+        if (data.type !== 'ready') return;
+        clearTimeout(timer);
+        socket.removeEventListener('message', onMessage);
+        resolve();
+      } catch (_) {
+        // Ignore unrelated frames until the ready frame arrives.
+      }
+    };
+    socket.addEventListener('message', onMessage);
+  });
+  return socket;
+}
+
 async function health(port) {
   try {
     const response = await fetch('http://127.0.0.1:' + port + '/api/health', {
@@ -164,7 +235,12 @@ async function main() {
   const etcd = await fakeEtcd();
   const ports = await Promise.all(Array.from({ length: 12 }, () => availablePort()));
   const secret = 'cluster-process-test-secret';
+  const users = [
+    testUser('u_process_a', 'process_a'),
+    testUser('u_process_b', 'process_b')
+  ];
   const cells = [];
+  const sockets = [];
   try {
     cells.push(startCell({
       root,
@@ -173,7 +249,8 @@ async function main() {
       httpsPort: ports[1],
       turnPort: ports[2],
       etcdUrl: etcd.url,
-      secret
+      secret,
+      users
     }));
     cells.push(startCell({
       root,
@@ -183,7 +260,8 @@ async function main() {
       turnPort: ports[5],
       etcdUrl: etcd.url,
       secret,
-      instanceId: 'cell-b-stable'
+      instanceId: 'cell-b-stable',
+      users
     }));
 
     const first = await waitFor(async () => {
@@ -212,6 +290,15 @@ async function main() {
     }, 10000, 'peer presence convergence');
     assert.strictEqual(presence.data.presenceDirectory.onlineUsers, 0);
 
+    sockets.push(await connectUser(ports[0], 'u_process_a', secret));
+    sockets.push(await connectUser(ports[3], 'u_process_b', secret));
+    await waitFor(async () => {
+      const payload = await health(ports[0]);
+      return payload && payload.data.presenceDirectory
+        && payload.data.presenceDirectory.onlineUsers === 1
+        ? payload : null;
+    }, 10000, 'cross-cell websocket presence');
+
     process.kill(cells[1].child.pid, 'SIGKILL');
     await new Promise((resolve) => cells[1].child.once('exit', resolve));
     const remaining = await waitFor(async () => {
@@ -233,7 +320,8 @@ async function main() {
       turnPort: ports[8],
       etcdUrl: etcd.url,
       secret,
-      instanceId: 'cell-b-stable'
+      instanceId: 'cell-b-stable',
+      users
     }));
     const replacement = await waitFor(async () => {
       const payload = await health(ports[6]);
@@ -264,8 +352,18 @@ async function main() {
       converged.data.presenceDirectory.instances[0].relayPort,
       ports[6]
     );
+    sockets.push(await connectUser(ports[6], 'u_process_b', secret));
+    await waitFor(async () => {
+      const payload = await health(ports[0]);
+      return payload && payload.data.presenceDirectory
+        && payload.data.presenceDirectory.onlineUsers === 1
+        ? payload : null;
+    }, 10000, 'replacement websocket presence');
     console.log('cluster-cell-etcd-process: passed');
   } finally {
+    sockets.forEach((socket) => {
+      try { socket.close(); } catch (_) { /* best effort */ }
+    });
     for (const cell of cells) {
       if (cell.child.exitCode == null) {
         cell.child.kill('SIGTERM');

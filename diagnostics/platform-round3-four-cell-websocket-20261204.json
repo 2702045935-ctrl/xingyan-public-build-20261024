@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "scope": "Isolated local four-cell WebSocket processes; no production traffic mutation",
+  "reconnectRun": {
+    "cells": 4,
+    "connections": 8000,
+    "rounds": 4,
+    "reconnectCount": 800,
+    "expectedDeliveries": 32000,
+    "delivered": 32000,
+    "deliveryRate": 1,
+    "p99Ms": 82,
+    "serverMemoryMb": 173,
+    "pass": true
+  },
+  "strictRun": {
+    "cells": 4,
+    "connections": 8000,
+    "rounds": 4,
+    "expectedDeliveries": 32000,
+    "delivered": 32000,
+    "deliveryRate": 1,
+    "p99Ms": 81,
+    "missing": 0,
+    "duplicates": 0,
+    "orderViolations": 0,
+    "inconsistentConnections": 0,
+    "storedHistoryFailures": 0,
+    "serverMemoryMb": 174,
+    "pass": true
+  },
+  "dynamicWebSocketMembership": {
+    "realWebSockets": true,
+    "crossCellPresenceConverged": true,
+    "cellForceKillRemovedTarget": true,
+    "sameInstanceRestartRejectedOldEpoch": true,
+    "replacementPortConverged": true,
+    "pass": true
+  },
+  "ciGate": {
+    "cells": 4,
+    "connections": 1000,
+    "reconnectCount": 100,
+    "expectedDeliveries": 3000,
+    "delivered": 3000,
+    "p99Ms": 18,
+    "pass": true
+  },
+  "physicalMultiHost": false,
+  "longSoak": false,
+  "hundredThousandConnections": false,
+  "platformReady": false
+}
