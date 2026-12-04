@@ -1454,6 +1454,7 @@ async function main() {
   );
   const connections = [];
   const children = [];
+  const childExits = [];
 
   try {
     fs.mkdirSync(path.join(dataDir, 'messages'), { recursive: true });
@@ -1628,6 +1629,8 @@ async function main() {
         logs.push(`[capacity server ${serverId} exited] code=${code} signal=${signal || ''}\n`);
       });
       children.push(child);
+      childExits.push(new Promise((resolve) =>
+        child.once('exit', resolve)));
     }
     await Promise.all(children.map((child, index) =>
       waitForHealth(bases[index], child, logs)
@@ -1882,8 +1885,16 @@ async function main() {
     children.forEach((child) => {
       if (child && child.exitCode === null) child.kill();
     });
-    await new Promise((resolve) => setTimeout(resolve, 250));
-    fs.rmSync(dataDir, { recursive: true, force: true });
+    await Promise.race([
+      Promise.all(childExits),
+      new Promise((resolve) => setTimeout(resolve, 5000))
+    ]);
+    fs.rmSync(dataDir, {
+      recursive: true,
+      force: true,
+      maxRetries: 10,
+      retryDelay: 100
+    });
   }
 }
 
