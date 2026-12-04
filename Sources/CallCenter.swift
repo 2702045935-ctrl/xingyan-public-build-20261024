@@ -1336,14 +1336,12 @@ final class CallCenter: NSObject, ObservableObject {
                             : self.voiceMediaConstraints
                     ) { answer, error in
                         Task { @MainActor in
-                            guard let self,
-                                  let answer,
+                            guard let answer,
                                   error == nil,
                                   self.pc === pc else { return }
                             pc.setLocalDescription(answer) { error in
                                 Task { @MainActor in
-                                    guard let self,
-                                          error == nil,
+                                    guard error == nil,
                                           let local = pc.localDescription,
                                           self.pc === pc else { return }
                                     self.sendCall([
