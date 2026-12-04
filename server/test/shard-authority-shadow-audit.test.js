@@ -7,6 +7,10 @@ const path = require('path');
 const { DatabaseSync } = require('node:sqlite');
 const { ShardAuthorityStore } = require('../lib/shard-authority-store');
 const {
+  encodeMessagePayload,
+  decodeMessagePayload
+} = require('../lib/message-reliability');
+const {
   loadShardSnapshot,
   importShardSnapshot
 } = require('../lib/shard-authority-migration');
@@ -51,13 +55,16 @@ try {
 
   const db = new DatabaseSync(databaseFile);
   const row = db.prepare(
-    'SELECT payload_json FROM reliable_messages WHERE message_id = ?'
+    'SELECT * FROM reliable_messages WHERE message_id = ?'
   ).get('m2');
-  const payload = JSON.parse(row.payload_json);
+  const payload = decodeMessagePayload(row);
   payload.content = 'tampered';
+  const encoded = encodeMessagePayload(payload);
   db.prepare(
-    'UPDATE reliable_messages SET payload_json = ? WHERE message_id = ?'
-  ).run(JSON.stringify(payload), 'm2');
+    `UPDATE reliable_messages
+     SET payload_json = '', payload_blob = ?, payload_codec = ?, payload_bytes = ?
+     WHERE message_id = ?`
+  ).run(encoded.blob, encoded.codec, encoded.originalBytes, 'm2');
   db.close();
 
   report = auditShardAuthority({ databaseFile, snapshot });

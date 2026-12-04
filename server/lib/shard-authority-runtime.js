@@ -25,9 +25,9 @@ class ShardAuthorityRuntime {
     return this.isDirectChat(String(chatId || '')) === true;
   }
 
-  readMessages(chatId) {
+  readMessages(chatId, limit) {
     if (!this.readEnabled || !this.appliesTo(chatId)) return null;
-    return this.store.allMessages(chatId);
+    return this.store.allMessages(chatId, limit);
   }
 
   appendMessage(chatId, message, chatState) {

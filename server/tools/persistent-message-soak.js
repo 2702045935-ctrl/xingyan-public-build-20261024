@@ -9,7 +9,10 @@ const path = require('path');
 const { spawn, spawnSync } = require('child_process');
 const { once } = require('events');
 const { DatabaseSync } = require('node:sqlite');
-const { MessageReliabilityStore } = require('../lib/message-reliability');
+const {
+  MessageReliabilityStore,
+  encodeMessagePayload
+} = require('../lib/message-reliability');
 
 const SERVER_DIR = path.resolve(__dirname, '..');
 const PROJECT_DIR = path.resolve(SERVER_DIR, '..');
@@ -174,17 +177,16 @@ async function seedPersistentHistory(dataDir, count, options) {
   `);
   const insert = database.prepare(`
     INSERT INTO reliable_messages
-      (message_id, chat_id, sender_id, client_id, seq, payload_json, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
+      (message_id, chat_id, sender_id, client_id, seq, payload_json,
+       payload_blob, payload_codec, payload_bytes, event_seq, created_at)
+    VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?)
   `);
-  const output = fs.createWriteStream(messagesFile, { flags: 'wx' });
   const baseTime = Date.parse(metadata.createdAt);
   const startedAt = Date.now();
 
   try {
     for (let offset = 1; offset <= total; offset += batchSize) {
       const end = Math.min(total, offset + batchSize - 1);
-      const lines = [];
       database.exec('BEGIN IMMEDIATE');
       try {
         for (let seq = offset; seq <= end; seq += 1) {
@@ -200,23 +202,25 @@ async function seedPersistentHistory(dataDir, count, options) {
             createdAt: new Date(baseTime + seq * 1000).toISOString(),
             recalled: false
           };
+          const encodedPayload = encodeMessagePayload(message);
           insert.run(
             message.id,
             CHAT_ID,
             senderId,
             message.clientId,
             seq,
-            JSON.stringify(message),
+            encodedPayload.blob,
+            encodedPayload.codec,
+            encodedPayload.originalBytes,
+            seq,
             message.createdAt
           );
-          lines.push(JSON.stringify(message));
         }
         database.exec('COMMIT');
       } catch (error) {
         try { database.exec('ROLLBACK'); } catch (_) { }
         throw error;
       }
-      if (!output.write(lines.join('\n') + '\n')) await once(output, 'drain');
       if (onProgress) onProgress(end, total, startedAt);
     }
 
@@ -253,8 +257,6 @@ async function seedPersistentHistory(dataDir, count, options) {
     }
     database.exec('PRAGMA wal_checkpoint(TRUNCATE);');
   } finally {
-    output.end();
-    await once(output, 'close');
     database.close();
   }
 
@@ -262,13 +264,28 @@ async function seedPersistentHistory(dataDir, count, options) {
   const row = verification.prepare(
     'SELECT COUNT(*) AS count, MIN(seq) AS minSeq, MAX(seq) AS maxSeq FROM reliable_messages WHERE chat_id = ?'
   ).get(CHAT_ID);
+  const storage = verification.prepare(`
+    SELECT
+      COALESCE(SUM(LENGTH(payload_blob)), 0) AS payloadBlobBytes,
+      COALESCE(SUM(LENGTH(payload_json)), 0) AS payloadJsonBytes,
+      COALESCE(SUM(payload_bytes), 0) AS originalPayloadBytes
+    FROM reliable_messages
+  `).get();
+  const eventStorage = verification.prepare(`
+    SELECT COALESCE(SUM(LENGTH(payload_json)), 0) AS eventPayloadBytes
+    FROM message_events
+  `).get();
   verification.close();
   return {
     count: Number(row.count) || 0,
     minSeq: Number(row.minSeq) || 0,
     maxSeq: Number(row.maxSeq) || 0,
     databaseBytes: fs.statSync(databaseFile).size,
-    jsonlBytes: fs.statSync(messagesFile).size,
+    jsonlBytes: 0,
+    payloadBlobBytes: Number(storage.payloadBlobBytes) || 0,
+    payloadJsonBytes: Number(storage.payloadJsonBytes) || 0,
+    originalPayloadBytes: Number(storage.originalPayloadBytes) || 0,
+    eventPayloadBytes: Number(eventStorage.eventPayloadBytes) || 0,
     seedMs: Date.now() - startedAt
   };
 }
@@ -675,7 +692,7 @@ async function main() {
         minSeq: Number(row.minSeq) || 0,
         maxSeq: Number(row.maxSeq) || 0,
         databaseBytes: fs.statSync(databaseFile).size,
-        jsonlBytes: fs.statSync(messagesFile).size,
+        jsonlBytes: fs.existsSync(messagesFile) ? fs.statSync(messagesFile).size : 0,
         seededEarlier: true
       };
       process.stdout.write(
@@ -700,6 +717,15 @@ async function main() {
         || report.seed.minSeq !== 1
         || report.seed.maxSeq !== requested) {
       throw new Error('persistent seed verification failed: ' + JSON.stringify(report.seed));
+    }
+    if (enabled('seed-only', '0')) {
+      console.log(JSON.stringify({
+        mode: 'seed-only',
+        dataDir,
+        requestedMessages: requested,
+        seed: report.seed
+      }, null, 2));
+      return;
     }
 
     let running = await startServer(dataDir, logs);

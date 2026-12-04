@@ -8,6 +8,7 @@ const os = require('os');
 const path = require('path');
 const { DatabaseSync } = require('node:sqlite');
 const { spawn } = require('child_process');
+const { decodeMessagePayload } = require('../lib/message-reliability');
 
 const SERVER_DIR = path.resolve(__dirname, '..');
 const SERVER_ENTRY = process.env.AUTHORITY_SERVER_ENTRY || 'server.js';
@@ -183,14 +184,14 @@ async function main() {
     const databaseFile = path.join(dataDir, 'shard-authority.sqlite3');
     const db = new DatabaseSync(databaseFile, { readOnly: true });
     const row = db.prepare(`
-      SELECT message_id, seq, payload_json
+      SELECT *
       FROM reliable_messages
       WHERE chat_id = ?
       ORDER BY seq DESC LIMIT 1
     `).get(chatId);
     db.close();
     assert.ok(row, 'message missing from authority database');
-    assert.strictEqual(JSON.parse(row.payload_json).content, 'authority-primary-message');
+    assert.strictEqual(decodeMessagePayload(row).content, 'authority-primary-message');
 
     // Remove the compatibility JSONL. A primary read must still return the
     // authority row, proving the cutover path is active rather than shadow-only.

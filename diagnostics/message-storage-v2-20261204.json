@@ -1,0 +1,38 @@
+{
+  "scope": "Isolated persistent-message tests; synthetic users and messages only",
+  "storageVersion": "message-storage-v2",
+  "changes": [
+    "message payload is canonical compact data with zstd when smaller",
+    "message.created payload is stored on the message row and is not duplicated in message_events",
+    "the redundant chat_id + seq secondary index is removed",
+    "JSONL is not written on the hot path while the reliability store is active",
+    "legacy payloads and legacy created-event copies are compacted in bounded background batches"
+  ],
+  "fullSoak": {
+    "messages": 100000,
+    "databaseBytes": 38408192,
+    "databaseBytesPerMessage": 384.08,
+    "jsonlBytes": 0,
+    "payloadBlobBytes": 7188895,
+    "eventPayloadBytes": 0,
+    "historyPageP99Ms": 50.64,
+    "steadyRssMb": 130,
+    "pass": true
+  },
+  "millionMessageSeed": {
+    "messages": 1000000,
+    "databaseBytes": 386461696,
+    "databaseBytesPerMessage": 386.46,
+    "jsonlBytes": 0,
+    "payloadBlobBytes": 72888896,
+    "eventPayloadBytes": 0
+  },
+  "projectedHundredMillionPerDay": {
+    "rawGiB": 36.0,
+    "rawGB": 38.65,
+    "previousArchitectureGB": 87.2,
+    "reductionPercent": 55.7,
+    "ninetyDayRawTB": 3.48,
+    "ninetyDayWithThirtyPercentReserveTB": 4.52
+  }
+}

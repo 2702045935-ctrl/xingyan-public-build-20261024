@@ -1,6 +1,10 @@
 'use strict';
 
-const { MessageReliabilityStore } = require('./message-reliability');
+const {
+  MessageReliabilityStore,
+  encodeMessagePayload,
+  decodeMessagePayload
+} = require('./message-reliability');
 
 function stableJson(value) {
   if (Array.isArray(value)) return '[' + value.map(stableJson).join(',') + ']';
@@ -121,13 +125,13 @@ class ShardAuthorityStore {
           WHERE chat_id = ? AND sender_id = ? AND client_id = ?
         `).get(chatId, senderId, clientId);
         if (duplicate) {
-          return {
-            status: 'duplicate',
-            duplicate: true,
-            message: JSON.parse(duplicate.payload_json),
-            seq: Number(duplicate.seq),
-            eventId: ''
-          };
+            return {
+              status: 'duplicate',
+              duplicate: true,
+              message: decodeMessagePayload(duplicate),
+              seq: Number(duplicate.seq),
+              eventId: ''
+            };
         }
       }
 
@@ -139,7 +143,7 @@ class ShardAuthorityStore {
         return {
           status: 'duplicate',
           duplicate: true,
-          message: JSON.parse(sameId.payload_json),
+          message: decodeMessagePayload(sameId),
           seq: Number(sameId.seq),
           eventId: ''
         };
@@ -167,12 +171,16 @@ class ShardAuthorityStore {
           last_seq = excluded.last_seq,
           updated_at = excluded.updated_at
       `).run(chatId, seq, createdAt);
+      const encodedPayload = encodeMessagePayload(persisted);
+      const eventSeq = this.messages.nextEventSequence();
       this.db.prepare(`
         INSERT INTO reliable_messages
-          (message_id, chat_id, sender_id, client_id, seq, payload_json, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
+          (message_id, chat_id, sender_id, client_id, seq, payload_json,
+           payload_blob, payload_codec, payload_bytes, event_seq, created_at)
+        VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?)
       `).run(messageId, chatId, senderId, clientId || null, seq,
-        stableJson(persisted), createdAt);
+        encodedPayload.blob, encodedPayload.codec,
+        encodedPayload.originalBytes, eventSeq, createdAt);
 
       const previous = this.db.prepare(
         'SELECT payload_json FROM chat_state WHERE chat_id = ?'
@@ -195,13 +203,7 @@ class ShardAuthorityStore {
           updated_at = excluded.updated_at
       `).run(chatId, seq, stableJson(state), createdAt);
 
-      const eventId = this.messages.appendEvent(
-        'message.created',
-        messageId,
-        seq,
-        { message: persisted, chatState: state },
-        createdAt
-      );
+      const eventId = 'message-created-' + eventSeq;
       this.assertLease(before.epoch);
       return {
         status: 'applied',
@@ -280,7 +282,7 @@ class ShardAuthorityStore {
     if (!before.ok) return Object.assign({ status: 'fenced' }, before);
     return this.messages.transaction(() => {
       const existing = this.db.prepare(
-        'SELECT message_id, seq, payload_json FROM reliable_messages WHERE chat_id = ? ORDER BY seq'
+        'SELECT * FROM reliable_messages WHERE chat_id = ? ORDER BY seq'
       ).all(chat);
       if (existing.length) {
         const same = existing.length === rows.length
@@ -288,7 +290,7 @@ class ShardAuthorityStore {
             const next = rows[index];
             return String(row.message_id) === String(next.id)
               && Number(row.seq) === Number(next.seq)
-              && row.payload_json === stableJson(next);
+              && stableJson(decodeMessagePayload(row)) === stableJson(next);
           });
         if (same) {
           return {
@@ -303,25 +305,24 @@ class ShardAuthorityStore {
 
       const insert = this.db.prepare(`
         INSERT INTO reliable_messages
-          (message_id, chat_id, sender_id, client_id, seq, payload_json, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
+          (message_id, chat_id, sender_id, client_id, seq, payload_json,
+           payload_blob, payload_codec, payload_bytes, event_seq, created_at)
+        VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?)
       `);
       for (const message of rows) {
         const clientId = String(message.clientId || '').slice(0, 80) || null;
+        const encodedPayload = encodeMessagePayload(message);
+        const eventSeq = this.messages.nextEventSequence();
         insert.run(
           String(message.id),
           chat,
           String(message.senderId || 'unknown'),
           clientId,
           Number(message.seq),
-          stableJson(message),
-          String(message.createdAt || this.messages.now())
-        );
-        this.messages.appendEvent(
-          'message.imported',
-          String(message.id),
-          Number(message.seq),
-          message,
+          encodedPayload.blob,
+          encodedPayload.codec,
+          encodedPayload.originalBytes,
+          eventSeq,
           String(message.createdAt || this.messages.now())
         );
       }
@@ -437,11 +438,14 @@ class ShardAuthorityStore {
   allMessages(chatId, limit) {
     const cap = Math.min(100000, Math.max(1, Number(limit) || 100000));
     return this.db.prepare(`
-      SELECT payload_json FROM reliable_messages
-      WHERE chat_id = ?
+      SELECT * FROM (
+        SELECT * FROM reliable_messages
+        WHERE chat_id = ?
+        ORDER BY seq DESC
+        LIMIT ?
+      )
       ORDER BY seq ASC
-      LIMIT ?
-    `).all(String(chatId || ''), cap).map((row) => JSON.parse(row.payload_json));
+    `).all(String(chatId || ''), cap).map(decodeMessagePayload);
   }
 
   replaceChatMessages(chatId, messages, chatState) {
@@ -474,18 +478,24 @@ class ShardAuthorityStore {
       this.db.prepare('DELETE FROM reliable_messages WHERE chat_id = ?').run(chat);
       const insert = this.db.prepare(`
         INSERT INTO reliable_messages
-          (message_id, chat_id, sender_id, client_id, seq, payload_json, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
+          (message_id, chat_id, sender_id, client_id, seq, payload_json,
+           payload_blob, payload_codec, payload_bytes, event_seq, created_at)
+        VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?)
       `);
       for (const message of rows) {
         const clientId = String(message.clientId || '').slice(0, 80) || null;
+        const encodedPayload = encodeMessagePayload(message);
+        const eventSeq = this.messages.nextEventSequence();
         insert.run(
           String(message.id),
           chat,
           String(message.senderId || 'unknown'),
           clientId,
           Number(message.seq),
-          stableJson(message),
+          encodedPayload.blob,
+          encodedPayload.codec,
+          encodedPayload.originalBytes,
+          eventSeq,
           String(message.createdAt || this.messages.now())
         );
       }

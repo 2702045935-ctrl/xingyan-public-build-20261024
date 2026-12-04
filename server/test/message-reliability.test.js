@@ -59,6 +59,16 @@ try {
     assert.strictEqual(systemTwo.seq, 4);
     assert.deepStrictEqual(store.messagesAfter('c1', 0, 10).map((m) => m.seq), [1, 2, 3, 4]);
     assert.deepStrictEqual(store.messagesBefore('c1', 4, 10).map((m) => m.seq), [1, 2, 3]);
+    const stored = store.db.prepare(
+      'SELECT payload_json, payload_blob, event_seq FROM reliable_messages WHERE message_id = ?'
+    ).get('m1');
+    assert.strictEqual(stored.payload_json, '');
+    assert.ok(Buffer.from(stored.payload_blob).length > 0);
+    assert.ok(Number(stored.event_seq) > 0);
+    const createdEventRows = store.db.prepare(
+      "SELECT COUNT(*) AS count FROM message_events WHERE type = 'message.created'"
+    ).get();
+    assert.strictEqual(Number(createdEventRows.count), 0);
 
     assert.strictEqual(store.ackDevice('u1', 'phone-a', 'c1', 2), true);
     assert.strictEqual(store.ackDevice('u1', 'phone-b', 'c1', 4), true);

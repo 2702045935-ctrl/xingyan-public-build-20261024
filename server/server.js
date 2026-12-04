@@ -366,7 +366,11 @@ function userSessionTtlMs() {
 const MAX_BODY = 28 * 1024 * 1024;
 const RECALL_WINDOW_MS = 2 * 60 * 1000;
 let writeSeq = 0;                 // writeJson 用的临时文件序号
-const MAX_CACHE = 8000;          // 一个会话最多在内存里留多少条（聊天记录本身在文件里一条不少）
+const MAX_CACHE = 8000;          // 一个会话最多在内存里留多少条，完整历史在消息存储里
+const MESSAGE_STORAGE_V2 = !['0', 'false', 'off', 'no'].includes(
+  String(process.env.MESSAGE_STORAGE_V2 || '1').toLowerCase()
+);
+const legacyMessageFilePresence = new Map();
 
 /* ---------------------------------------------------------------- 小工具 */
 
@@ -6065,6 +6069,22 @@ function creditScore(user) {
 }
 
 function messagesFile(chatId) { return path.join(MSG_DIR, chatId + '.jsonl'); }
+function hasLegacyMessageFile(chatId) {
+  const id = String(chatId || '');
+  if (!id) return false;
+  if (legacyMessageFilePresence.has(id)) {
+    return legacyMessageFilePresence.get(id);
+  }
+  const exists = fs.existsSync(messagesFile(id));
+  legacyMessageFilePresence.set(id, exists);
+  return exists;
+}
+function messageStorageV2Active(chatId) {
+  if (!MESSAGE_STORAGE_V2) return false;
+  if (messageReliability) return true;
+  return !!(shardAuthorityRuntime
+    && shardAuthorityRuntime.appliesTo(String(chatId || '')));
+}
 
 /* ============================================================
    上传文件（图片/语音/视频/文件）落盘加密
@@ -6376,8 +6396,10 @@ function saveMessagesFile(chatId, list) {
       throw new Error('authority writer is fenced');
     }
   }
-  const body = list.map((m) => sealMessage(chatId, m)).join('\n');
-  fs.writeFileSync(messagesFile(chatId), body ? body + '\n' : '', 'utf8');
+  if (!messageStorageV2Active(chatId) || hasLegacyMessageFile(chatId)) {
+    const body = list.map((m) => sealMessage(chatId, m)).join('\n');
+    fs.writeFileSync(messagesFile(chatId), body ? body + '\n' : '', 'utf8');
+  }
   if (messageReliability) {
     try {
       messageReliability.syncMessages(chatId, list);
@@ -6431,10 +6453,7 @@ function migrateMessagesToEncrypted() {
   return files;
 }
 
-function readMessageFile(chatId) {
-  if (shardAuthorityRuntime && shardAuthorityRuntime.appliesTo(chatId)) {
-    return shardAuthorityRuntime.readMessages(chatId) || [];
-  }
+function readLegacyMessageFile(chatId) {
   const file = messagesFile(chatId);
   const list = [];
   if (fs.existsSync(file)) {
@@ -6446,6 +6465,28 @@ function readMessageFile(chatId) {
     }
   }
   return list;
+}
+
+function readMessageFile(chatId) {
+  if (shardAuthorityRuntime && shardAuthorityRuntime.appliesTo(chatId)) {
+    return shardAuthorityRuntime.readMessages(chatId, MAX_CACHE) || [];
+  }
+  if (messageStorageV2Active(chatId) && messageReliability) {
+    const rows = messageReliability.messagesBefore(chatId, 0, MAX_CACHE, 0);
+    const legacy = readLegacyMessageFile(chatId);
+    if (!legacy.length) return rows;
+    const merged = new Map();
+    legacy.forEach((message) => {
+      merged.set(String(message.id || ''), message);
+    });
+    rows.forEach((message) => {
+      merged.set(String(message.id || ''), message);
+    });
+    return Array.from(merged.values())
+      .sort((left, right) => Number(left.seq || 0) - Number(right.seq || 0))
+      .slice(-MAX_CACHE);
+  }
+  return readLegacyMessageFile(chatId);
 }
 
 function loadMessages(chatId) {
@@ -6507,7 +6548,9 @@ function appendMessage(chatId, message) {
        这次要补写文件并继续广播，否则发送方重试成功，其他设备却收不到实时事件。 */
     duplicate = false;
   }
-  fs.appendFileSync(messagesFile(chatId), sealMessage(chatId, message) + '\n', 'utf8');
+  if (!messageStorageV2Active(chatId) || hasLegacyMessageFile(chatId)) {
+    fs.appendFileSync(messagesFile(chatId), sealMessage(chatId, message) + '\n', 'utf8');
+  }
   // loadMessages 会重新读文件（里面已经有这条了），所以这里只在缓存里没有时才补一次，
   // 否则同一条系统消息会在内存里出现两遍（发公告、面对面建群时都能看到）
   const list = loadMessages(chatId);
@@ -6551,7 +6594,7 @@ function backfillMessageReliability() {
   let conflicts = 0;
   let total = 0;
   ids.forEach((chatId) => {
-    const messages = readMessageFile(chatId);
+    const messages = readLegacyMessageFile(chatId);
     if (!messages.length) return;
     const result = messageReliability.importMessages(chatId, messages);
     chats += 1;
@@ -27834,6 +27877,46 @@ if (!shardAuthorityRuntime
       + String(error && error.message || error));
   }
 }
+
+function compactMessageStorageV2() {
+  const store = shardAuthorityRuntime && shardAuthorityRuntime.store
+    ? shardAuthorityRuntime.store.messages
+    : messageReliability;
+  if (!MESSAGE_STORAGE_V2 || !store
+      || typeof store.compactLegacyMessages !== 'function') return;
+  let messages = 0;
+  let events = 0;
+  const pump = () => {
+    const startedAt = Date.now();
+    try {
+      while (Date.now() - startedAt < 40) {
+        const changed = store.compactLegacyMessages(1000);
+        messages += changed;
+        if (!changed) break;
+      }
+      while (Date.now() - startedAt < 40) {
+        const changed = store.compactMessageCreatedEvents(2000);
+        events += changed;
+        if (!changed) break;
+      }
+      if (Date.now() - startedAt >= 40) {
+        setImmediate(pump);
+        return;
+      }
+      if (messages || events) {
+        console.log('[消息存储 V2] 已压缩 ' + messages + ' 条旧消息、'
+          + events + ' 条事件正文');
+        const stats = store.storageStats();
+        console.log('[消息存储 V2] 当前正文 ' + stats.compactPayloadBytes
+          + 'B，事件正文 ' + stats.eventPayloadBytes + 'B');
+      }
+    } catch (error) {
+      console.log('[消息存储 V2] 后台压缩失败：' + String(error && error.message || error));
+    }
+  };
+  setImmediate(pump);
+}
+setTimeout(compactMessageStorageV2, 1500).unref();
 try {
   const shadowTopology = process.env.SHARD_TOPOLOGY_ID
     ? resolveTopology(path.join(ROOT, 'shard-topologies.json'), process.env.SHARD_TOPOLOGY_ID)

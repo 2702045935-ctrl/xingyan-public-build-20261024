@@ -9,6 +9,7 @@ const { DatabaseSync } = require('node:sqlite');
 const { canonical, hash } = require('./shard-snapshot');
 const { openMessage } = require('./shard-data-inventory');
 const { SecurityVault } = require('./security-vault');
+const { decodeMessagePayload } = require('./message-reliability');
 
 const REQUIRED_TABLES = ['reliable_messages', 'chat_sequence', 'reliability_metadata'];
 
@@ -558,8 +559,7 @@ function readReliabilityDatabase(options) {
     if (!tableSet.has('reliable_messages')) return result;
 
     const statement = db.prepare(`
-      SELECT message_id, chat_id, sender_id, client_id, seq,
-             payload_json, created_at
+      SELECT *
       FROM reliable_messages
       ORDER BY chat_id, seq, message_id
     `);
@@ -572,7 +572,7 @@ function readReliabilityDatabase(options) {
       const seq = finiteInteger(row.seq);
       let payload = null;
       let payloadError = false;
-      try { payload = JSON.parse(String(row.payload_json || '')); }
+      try { payload = decodeMessagePayload(row); }
       catch (_) {
         payloadError = true;
         addIssue('reliability-payload-json', 'error', {

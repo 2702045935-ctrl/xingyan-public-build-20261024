@@ -3,6 +3,7 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const { DatabaseSync } = require('node:sqlite');
+const { decodeMessagePayload } = require('./message-reliability');
 
 function stableJson(value) {
   if (Array.isArray(value)) return '[' + value.map(stableJson).join(',') + ']';
@@ -39,7 +40,7 @@ function auditShardAuthority(options) {
       chat
     ]));
     const messageRows = db.prepare(`
-      SELECT message_id, chat_id, seq, payload_json
+      SELECT *
       FROM reliable_messages
       ORDER BY chat_id, seq
     `).all();
@@ -78,7 +79,8 @@ function auditShardAuthority(options) {
           });
           continue;
         }
-        if (sha256(stableJson(left)) !== sha256(String(right.payload_json))) {
+        if (sha256(stableJson(left))
+            !== sha256(stableJson(decodeMessagePayload(right)))) {
           issues.push({
             code: 'message-content',
             chatId,

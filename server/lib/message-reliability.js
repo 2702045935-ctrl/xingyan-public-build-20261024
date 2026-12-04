@@ -3,7 +3,11 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
+const zlib = require('node:zlib');
 const { DatabaseSync } = require('node:sqlite');
+
+const MESSAGE_PAYLOAD_CODEC = 'zstd-v1';
+const MESSAGE_CORE_FIELDS = ['id', 'chatId', 'senderId', 'clientId', 'seq', 'createdAt'];
 
 function stableJson(value) {
     if (Array.isArray(value)) return '[' + value.map(stableJson).join(',') + ']';
@@ -14,6 +18,51 @@ function stableJson(value) {
     }
     const encoded = JSON.stringify(value);
     return encoded === undefined ? 'null' : encoded;
+}
+
+function compactMessageJson(message) {
+    const payload = Object.assign({}, message || {});
+    MESSAGE_CORE_FIELDS.forEach((key) => { delete payload[key]; });
+    return stableJson(payload);
+}
+
+function encodeMessagePayload(message) {
+    const raw = Buffer.from(compactMessageJson(message), 'utf8');
+    let encoded = raw;
+    try {
+        const compressed = zlib.zstdCompressSync(raw, {
+            params: {
+                [zlib.constants.ZSTD_c_compressionLevel]: 3
+            }
+        });
+        if (compressed.length < raw.length) encoded = compressed;
+    } catch (_) { /* Node without zstd falls back to canonical JSON */ }
+    return {
+        codec: encoded === raw ? 'json-v2' : MESSAGE_PAYLOAD_CODEC,
+        blob: encoded,
+        originalBytes: raw.length
+    };
+}
+
+function decodeMessagePayload(row) {
+    if (!row) return null;
+    let payload = {};
+    if (row.payload_blob) {
+        const blob = Buffer.from(row.payload_blob);
+        const raw = row.payload_codec === MESSAGE_PAYLOAD_CODEC
+            ? zlib.zstdDecompressSync(blob)
+            : blob;
+        payload = JSON.parse(raw.toString('utf8') || '{}');
+    } else if (row.payload_json) {
+        payload = JSON.parse(row.payload_json);
+    }
+    return Object.assign({}, payload, {
+        id: String(row.message_id || payload.id || ''),
+        chatId: String(row.chat_id || payload.chatId || ''),
+        senderId: String(row.sender_id || payload.senderId || ''),
+        seq: Number(row.seq) || Number(payload.seq) || 0,
+        createdAt: String(row.created_at || payload.createdAt || '')
+    }, row.client_id == null ? {} : { clientId: String(row.client_id) });
 }
 
 class MessageReliabilityStore {
@@ -59,6 +108,7 @@ class MessageReliabilityStore {
                         client_id TEXT,
                         seq INTEGER NOT NULL,
                         payload_json TEXT NOT NULL,
+                        event_seq INTEGER,
                         created_at TEXT NOT NULL,
                         UNIQUE(chat_id, seq),
                         UNIQUE(chat_id, sender_id, client_id)
@@ -89,13 +139,11 @@ class MessageReliabilityStore {
                 client_id TEXT,
                 seq INTEGER NOT NULL,
                 payload_json TEXT NOT NULL,
+                event_seq INTEGER,
                 created_at TEXT NOT NULL,
                 UNIQUE(chat_id, seq),
                 UNIQUE(chat_id, sender_id, client_id)
             );
-
-            CREATE INDEX IF NOT EXISTS reliable_messages_sync
-                ON reliable_messages(chat_id, seq);
 
             CREATE TABLE IF NOT EXISTS device_cursors (
                 user_id TEXT NOT NULL,
@@ -125,7 +173,45 @@ class MessageReliabilityStore {
                 value TEXT NOT NULL,
                 updated_at TEXT NOT NULL
             );
+
+            CREATE TABLE IF NOT EXISTS event_clock (
+                singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
+                value INTEGER NOT NULL
+            );
         `);
+        this.db.exec('DROP INDEX IF EXISTS reliable_messages_sync');
+        const messageColumns = new Set(
+            this.db.prepare('PRAGMA table_info(reliable_messages)').all()
+                .map((row) => String(row.name || ''))
+        );
+        if (!messageColumns.has('payload_blob')) {
+            this.db.exec('ALTER TABLE reliable_messages ADD COLUMN payload_blob BLOB');
+        }
+        if (!messageColumns.has('payload_codec')) {
+            this.db.exec("ALTER TABLE reliable_messages ADD COLUMN payload_codec TEXT NOT NULL DEFAULT 'json-v1'");
+        }
+        if (!messageColumns.has('payload_bytes')) {
+            this.db.exec('ALTER TABLE reliable_messages ADD COLUMN payload_bytes INTEGER NOT NULL DEFAULT 0');
+        }
+        if (!messageColumns.has('event_seq')) {
+            this.db.exec('ALTER TABLE reliable_messages ADD COLUMN event_seq INTEGER');
+        }
+        this.db.exec(`
+            CREATE UNIQUE INDEX IF NOT EXISTS reliable_messages_event_seq
+                ON reliable_messages(event_seq);
+        `);
+        const eventMax = this.db.prepare(
+            'SELECT COALESCE(MAX(sequence), 0) AS value FROM message_events'
+        ).get();
+        const messageMax = this.db.prepare(
+            'SELECT COALESCE(MAX(event_seq), 0) AS value FROM reliable_messages'
+        ).get();
+        this.db.prepare(`
+            INSERT INTO event_clock(singleton, value)
+            VALUES (1, ?)
+            ON CONFLICT(singleton) DO UPDATE SET
+                value = MAX(event_clock.value, excluded.value)
+        `).run(Math.max(Number(eventMax.value) || 0, Number(messageMax.value) || 0));
     }
 
     execBusy(sql, attempts) {
@@ -154,15 +240,28 @@ class MessageReliabilityStore {
         }
     }
 
-    appendEvent(type, entityId, version, payload, createdAt) {
+    nextEventSequence() {
+        this.db.prepare(`
+            INSERT INTO event_clock(singleton, value)
+            VALUES (1, 1)
+            ON CONFLICT(singleton) DO UPDATE SET value = event_clock.value + 1
+        `).run();
+        return Number(this.db.prepare(
+            'SELECT value FROM event_clock WHERE singleton = 1'
+        ).get().value) || 0;
+    }
+
+    appendEvent(type, entityId, version, payload, createdAt, options) {
         const eventId = this.uid('evt');
         const at = String(createdAt || this.now());
+        const referenceOnly = !!(options && options.referenceOnly);
+        const sequence = this.nextEventSequence();
         this.db.prepare(`
             INSERT INTO message_events
-                (event_id, type, entity_id, version, payload_json, created_at)
-            VALUES (?, ?, ?, ?, ?, ?)
-        `).run(eventId, String(type || ''), String(entityId || ''),
-            Number(version) || 0, stableJson(payload || {}), at);
+                (sequence, event_id, type, entity_id, version, payload_json, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        `).run(sequence, eventId, String(type || ''), String(entityId || ''),
+            Number(version) || 0, referenceOnly ? 'null' : stableJson(payload || {}), at);
         return eventId;
     }
 
@@ -207,7 +306,7 @@ class MessageReliabilityStore {
                 if (duplicate) {
                     return {
                         duplicate: true,
-                        message: JSON.parse(duplicate.payload_json),
+                        message: decodeMessagePayload(duplicate),
                         seq: Number(duplicate.seq),
                         eventId: ''
                     };
@@ -220,7 +319,7 @@ class MessageReliabilityStore {
             if (sameId) {
                 return {
                     duplicate: true,
-                    message: JSON.parse(sameId.payload_json),
+                    message: decodeMessagePayload(sameId),
                     seq: Number(sameId.seq),
                     eventId: ''
                 };
@@ -247,19 +346,20 @@ class MessageReliabilityStore {
                     last_seq = excluded.last_seq,
                     updated_at = excluded.updated_at
             `).run(chatId, seq, createdAt);
+            const encodedPayload = encodeMessagePayload(persisted);
+            const eventSeq = this.nextEventSequence();
             this.db.prepare(`
                 INSERT INTO reliable_messages
-                    (message_id, chat_id, sender_id, client_id, seq, payload_json, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                    (message_id, chat_id, sender_id, client_id, seq, payload_json,
+                     payload_blob, payload_codec, payload_bytes, event_seq, created_at)
+                VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?)
             `).run(messageId, chatId, senderId, clientId || null, seq,
-                stableJson(persisted), createdAt);
-            const eventId = this.appendEvent(
-                'message.created',
-                messageId,
-                seq,
-                persisted,
-                createdAt
-            );
+                encodedPayload.blob,
+                encodedPayload.codec,
+                encodedPayload.originalBytes,
+                eventSeq,
+                createdAt);
+            const eventId = 'message-created-' + eventSeq;
             return { duplicate: false, message: persisted, seq, eventId };
         });
     }
@@ -286,8 +386,9 @@ class MessageReliabilityStore {
             `);
             const insert = this.db.prepare(`
                 INSERT INTO reliable_messages
-                    (message_id, chat_id, sender_id, client_id, seq, payload_json, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                    (message_id, chat_id, sender_id, client_id, seq, payload_json,
+                     payload_blob, payload_codec, payload_bytes, created_at)
+                VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?)
             `);
             rows.forEach((message) => {
                 const id = String(message.id);
@@ -317,8 +418,10 @@ class MessageReliabilityStore {
                     seq,
                     createdAt
                 });
+                const encodedPayload = encodeMessagePayload(persisted);
                 insert.run(id, chat, senderId, clientId, seq,
-                    stableJson(persisted), createdAt);
+                    encodedPayload.blob, encodedPayload.codec,
+                    encodedPayload.originalBytes, createdAt);
                 imported += 1;
             });
 
@@ -349,12 +452,12 @@ class MessageReliabilityStore {
             Math.max(0, Number(minimumSeq) || 0)
         );
         return this.db.prepare(`
-            SELECT payload_json FROM reliable_messages
+            SELECT * FROM reliable_messages
             WHERE chat_id = ? AND seq > ?
             ORDER BY seq ASC
             LIMIT ?
         `).all(String(chatId || ''), floor, cap)
-            .map((row) => JSON.parse(row.payload_json));
+            .map(decodeMessagePayload);
     }
 
     messagesBefore(chatId, beforeSeq, limit, minimumSeq) {
@@ -362,13 +465,13 @@ class MessageReliabilityStore {
         const before = Number(beforeSeq) > 0 ? Number(beforeSeq) : Number.MAX_SAFE_INTEGER;
         const floor = Math.max(0, Number(minimumSeq) || 0);
         return this.db.prepare(`
-            SELECT payload_json FROM reliable_messages
+            SELECT * FROM reliable_messages
             WHERE chat_id = ? AND seq < ? AND seq > ?
             ORDER BY seq DESC
             LIMIT ?
         `).all(String(chatId || ''), before, floor, cap)
             .reverse()
-            .map((row) => JSON.parse(row.payload_json));
+            .map(decodeMessagePayload);
     }
 
     /*
@@ -384,12 +487,16 @@ class MessageReliabilityStore {
         this.transaction(() => {
             const statement = this.db.prepare(`
                 UPDATE reliable_messages
-                SET payload_json = ?, created_at = ?
+                SET payload_json = '', payload_blob = ?, payload_codec = ?,
+                    payload_bytes = ?, created_at = ?
                 WHERE message_id = ? AND chat_id = ?
             `);
             rows.forEach((message) => {
+                const encodedPayload = encodeMessagePayload(message);
                 const result = statement.run(
-                    stableJson(message),
+                    encodedPayload.blob,
+                    encodedPayload.codec,
+                    encodedPayload.originalBytes,
                     String(message.createdAt || this.now()),
                     String(message.id),
                     chat
@@ -519,21 +626,136 @@ class MessageReliabilityStore {
 
     eventsAfter(sequence, limit) {
         const cap = Math.min(1000, Math.max(1, Number(limit) || 200));
-        return this.db.prepare(`
+        const after = Math.max(0, Number(sequence) || 0);
+        const eventRows = this.db.prepare(`
             SELECT sequence, event_id, type, entity_id, version, payload_json, created_at
             FROM message_events
             WHERE sequence > ?
             ORDER BY sequence ASC
             LIMIT ?
-        `).all(Math.max(0, Number(sequence) || 0), cap).map((row) => ({
-            sequence: Number(row.sequence),
-            eventId: String(row.event_id),
-            type: String(row.type),
-            entityId: String(row.entity_id),
-            version: Number(row.version),
-            payload: JSON.parse(row.payload_json),
-            createdAt: String(row.created_at)
-        }));
+        `).all(after, cap);
+        const messageRows = this.db.prepare(`
+            SELECT * FROM reliable_messages
+            WHERE event_seq > ?
+            ORDER BY event_seq ASC
+            LIMIT ?
+        `).all(after, cap);
+        const events = eventRows.map((row) => {
+            let payload = JSON.parse(row.payload_json || 'null');
+            if ((String(row.type) === 'message.created'
+                || String(row.type) === 'message.imported')
+                && (!payload || !payload.message)) {
+                const message = this.db.prepare(
+                    'SELECT * FROM reliable_messages WHERE message_id = ?'
+                ).get(String(row.entity_id || ''));
+                const decoded = decodeMessagePayload(message);
+                payload = payload && typeof payload === 'object'
+                    ? Object.assign({}, payload, { message: decoded })
+                    : decoded;
+            }
+            return {
+                sequence: Number(row.sequence),
+                eventId: String(row.event_id),
+                type: String(row.type),
+                entityId: String(row.entity_id),
+                version: Number(row.version),
+                payload,
+                createdAt: String(row.created_at)
+            };
+        });
+        for (const row of messageRows) {
+            events.push({
+                sequence: Number(row.event_seq),
+                eventId: 'message-created-' + Number(row.event_seq),
+                type: 'message.created',
+                entityId: String(row.message_id),
+                version: Number(row.seq),
+                payload: decodeMessagePayload(row),
+                createdAt: String(row.created_at)
+            });
+        }
+        events.sort((left, right) => left.sequence - right.sequence);
+        return events.slice(0, cap);
+    }
+
+    compactLegacyMessages(limit) {
+        const cap = Math.min(5000, Math.max(1, Number(limit) || 1000));
+        const rows = this.db.prepare(`
+            SELECT * FROM reliable_messages
+            WHERE payload_blob IS NULL AND payload_json IS NOT NULL AND payload_json != ''
+            LIMIT ?
+        `).all(cap);
+        if (!rows.length) return 0;
+        let updated = 0;
+        this.transaction(() => {
+            const statement = this.db.prepare(`
+                UPDATE reliable_messages
+                SET payload_json = '', payload_blob = ?, payload_codec = ?,
+                    payload_bytes = ?
+                WHERE message_id = ?
+            `);
+            rows.forEach((row) => {
+                const message = decodeMessagePayload(row);
+                const encodedPayload = encodeMessagePayload(message);
+                updated += Number(statement.run(
+                    encodedPayload.blob,
+                    encodedPayload.codec,
+                    encodedPayload.originalBytes,
+                    row.message_id
+                ).changes) || 0;
+            });
+        });
+        return updated;
+    }
+
+    compactMessageCreatedEvents(limit) {
+        const cap = Math.min(10000, Math.max(1, Number(limit) || 2000));
+        const rows = this.db.prepare(`
+            SELECT sequence, entity_id
+            FROM message_events
+            WHERE type = 'message.created' OR type = 'message.imported'
+            LIMIT ?
+        `).all(cap);
+        if (!rows.length) return 0;
+        let updated = 0;
+        this.transaction(() => {
+            const move = this.db.prepare(`
+                UPDATE reliable_messages
+                SET event_seq = ?
+                WHERE message_id = ? AND event_seq IS NULL
+            `);
+            const remove = this.db.prepare(
+                'DELETE FROM message_events WHERE sequence = ?'
+            );
+            rows.forEach((row) => {
+                move.run(Number(row.sequence), String(row.entity_id || ''));
+                updated += Number(remove.run(Number(row.sequence)).changes) || 0;
+            });
+        });
+        return updated;
+    }
+
+    storageStats() {
+        const message = this.db.prepare(`
+            SELECT
+                COUNT(*) AS rows,
+                COALESCE(SUM(LENGTH(payload_json)), 0) AS legacyBytes,
+                COALESCE(SUM(LENGTH(payload_blob)), 0) AS compactBytes,
+                COALESCE(SUM(payload_bytes), 0) AS originalBytes
+            FROM reliable_messages
+        `).get();
+        const events = this.db.prepare(`
+            SELECT COUNT(*) AS rows, COALESCE(SUM(LENGTH(payload_json)), 0) AS payloadBytes
+            FROM message_events
+        `).get();
+        return {
+            messages: Number(message.rows) || 0,
+            legacyPayloadBytes: Number(message.legacyBytes) || 0,
+            compactPayloadBytes: Number(message.compactBytes) || 0,
+            originalPayloadBytes: Number(message.originalBytes) || 0,
+            events: Number(events.rows) || 0,
+            eventPayloadBytes: Number(events.payloadBytes) || 0
+        };
     }
 
     close() {
@@ -543,4 +765,8 @@ class MessageReliabilityStore {
     }
 }
 
-module.exports = { MessageReliabilityStore };
+module.exports = {
+    MessageReliabilityStore,
+    encodeMessagePayload,
+    decodeMessagePayload
+};
