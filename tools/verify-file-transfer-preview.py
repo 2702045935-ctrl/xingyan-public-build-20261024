@@ -32,42 +32,39 @@ require(
     and "transfer: f.transfer" in CHAT
     and "private func uploadAndSendFile(_ url: URL," in CHAT
     and "clientId suppliedClientId: String = \"\"" in CHAT
-    and "transfer.upload(progress: value)" in CHAT,
-    "file upload progress must remain real and monotonic",
+    and "struct PendingFileBubble" in MEDIA
+    and "pendingMediaProgress[pending.id]" in CHAT
+    and "API.shared.uploadBinaryFile(" in CHAT,
+    "file upload progress must remain real and monotonic after local staging",
 )
 require(
-    "sendingFileTransfer.waiting()" in CHAT
-    and "sendingFileRetryURL = url" in CHAT
-    and "clientId: clientId" in CHAT
-    and "func sendDirect(chatId: String," in (
-        ROOT / "Sources" / "API.swift"
-    ).read_text(encoding="utf-8")
-    and 'path: "/api/chats/\\(chatId)/messages"' in (
-        ROOT / "Sources" / "API.swift"
-    ).read_text(encoding="utf-8")
-    and "API.shared.sendDirect(\n                        chatId: chat.id,\n                        kind: \"file\""
-    in CHAT
-    and "sendingFileTransfer.failed(reason)\n"
-        "                sendingFileName = \"\"" not in CHAT,
-    "file confirmation must commit on the same direct nodes used by the upload",
+    "private func startPendingMediaSend(" in CHAT
+    and "private func sendPendingMedia(" in CHAT
+    and 'if payload.kind == "file"' in CHAT
+    and "sendPendingMediaMessage(" in CHAT
+    and 'kind: "file"' in CHAT
+    and "clientId: pending.id" in CHAT
+    and "LocalStore.keepOriginal(remote, from: file)" in CHAT,
+    "file confirmation must upgrade the existing local outbox row",
 )
 require(
-    UPLOAD_FILE.index("API.shared.sendDirect(")
-    < UPLOAD_FILE.index("await cacheUploadedFileLocally(")
-    and UPLOAD_FILE.index("sendingFileTransfer.sent()")
-    < UPLOAD_FILE.index("await cacheUploadedFileLocally(")
-    and "sendingFileTransfer.sent()\n                uploading = false" in UPLOAD_FILE
+    UPLOAD_FILE.index("outbox.append(pending)")
+    < UPLOAD_FILE.index("await stageFileForSend(")
+    and UPLOAD_FILE.index("await stageFileForSend(")
+    < UPLOAD_FILE.index("commitOptimisticMedia(clientId, payload: ready)")
+    and "private func stageFileForSend(" in UPLOAD_FILE
+    and "NSFileCoordinator().coordinate(" in UPLOAD_FILE
     and "private nonisolated static func cachedPreviewFile(path: String," in CACHE
     and "let exact = directory.appendingPathComponent(cacheKey + \"-\" + name)"
     in CACHE,
-    "upload confirmation must paint the sent card before local caching completes",
+    "the local file card must exist before staging and background upload",
 )
 require(
     "await uploadAndSendFile(u)" in CHAT
-    and "sendingFileProgress != nil && !sendingFileName.isEmpty" in CHAT
-    and "case .sendingFile:" in CHAT
+    and "struct PendingFileBubble" in MEDIA
+    and "pendingMediaProgress[pending.id]" in CHAT
     and "NativeMediaGlassSurface(shape: AnyShape(Rectangle()))" in CHAT,
-    "files must first appear as a chat card with real upload progress",
+    "files must first appear as a local outbox card with real upload progress",
 )
 require(
     "private func discardFailedPending(_ pending: PendingMsg)" in CHAT

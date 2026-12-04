@@ -43,12 +43,16 @@ require(
     and "let coverTask = Task" in CHAT
     and "await coverTask.value" in CHAT
     and "clientId: pending.id" in CHAT
-    and "// 文件 URL 在安全作用域内直接流式上传，不在发送前复制整份文件。" in CHAT
-    and "var uploadURL = url" in CHAT
+    and "private func uploadAndSendFile(" in CHAT
+    and "kind: \"file\"" in CHAT
+    and "outbox.append(pending)" in CHAT
+    and "private func stageFileForSend(" in CHAT
+    and "NSFileCoordinator().coordinate(" in CHAT
+    and "commitOptimisticMedia(clientId, payload: ready)" in CHAT
     and "for u in urls" in CHAT
     and "await uploadAndSendFile(u)" in CHAT
     and "for (index, u) in stagedURLs.enumerated()" not in CHAT,
-    "images must enter the local outbox immediately while their staged files upload in the background",
+    "images and files must enter the local outbox before staged background upload",
 )
 require(
     "private func confirmedSentMessage(_ message: Message?, kind: String) throws -> Message" in CHAT
@@ -61,7 +65,7 @@ require(
 require(
     "private func pendingMediaBubble(" in CHAT
     and "PendingMediaPayload(json: p.content)" in CHAT
-    and "SendingVideoBubble(\n            cover: images.first" in CHAT
+    and "SendingVideoBubble(" in CHAT
     and "previews: images" in CHAT
     and "pendingMediaProgress[pending.id]" in CHAT
     and "MultiImageMosaic.frames(" in MEDIA,
@@ -99,14 +103,13 @@ require(
 )
 require(
     "DispatchQueue.main.asyncAfter(deadline: .now() + 0.24)" not in CHAT
-    and "sendingFileName = name" in CHAT
-    and "sendingFileProgress = 0" in CHAT
-    and "sendingFileRetryURL = url" in CHAT
-    and "sendingFileTransfer.waiting()" in CHAT
-    and "clientId: clientId" in CHAT
-    and "sendingFileTransfer.upload(progress: value)" in CHAT
+    and "struct PendingFileBubble" in MEDIA
+    and "pendingMediaProgress[clientId] = 0.02" in CHAT
+    and "pendingMediaProgress[pending.id]" in CHAT
+    and "API.shared.uploadBinaryFile(" in CHAT
+    and "kind: \"file\"" in CHAT
     and "NativeGroupItem(id: \"native-sending-file\"" in CHAT,
-    "selected files must enter the chat as a progress card before upload",
+    "selected files must enter the chat as a local progress card before upload",
 )
 require(
     "python3 tools/verify-local-first-media.py" in WORKFLOW,

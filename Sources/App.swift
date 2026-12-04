@@ -2824,7 +2824,7 @@ struct CHRISApp: App {
 
         CrashCatcher.note("启动", "1 App init")
 
-        URLCache.shared = URLCache(memoryCapacity: 64 * 1024 * 1024,
+        URLCache.shared = URLCache(memoryCapacity: 16 * 1024 * 1024,
                                    diskCapacity: 512 * 1024 * 1024,
                                    diskPath: "chris-media-cache")
     }

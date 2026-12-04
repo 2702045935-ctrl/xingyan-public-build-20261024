@@ -1153,6 +1153,8 @@ final class ImageStore {
             }
         }
         lock.unlock()
+        RichBodyCache.trimForMemoryPressure()
+        SVG.trimForMemoryPressure()
         URLCache.shared.removeAllCachedResponses()
     }
 

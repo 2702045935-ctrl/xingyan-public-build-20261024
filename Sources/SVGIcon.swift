@@ -62,12 +62,31 @@ struct SVGIcon: View {
 
 enum SVG {
     private static var cache: [String: IconSpec] = [:]
+    private static var order: [String] = []
+    private static let countLimit = 512
+    private static let pressureLimit = 128
 
     static func spec(_ markup: String) -> IconSpec {
         if let hit = cache[markup] { return hit }
         let made = parse(markup)
         cache[markup] = made
+        order.append(markup)
+        trim(to: countLimit)
         return made
+    }
+
+    static func trimForMemoryPressure() {
+        trim(to: pressureLimit)
+    }
+
+    private static func trim(to limit: Int) {
+        guard order.count > limit else { return }
+        let removeCount = order.count - limit
+        let dropped = order.prefix(removeCount)
+        order.removeFirst(removeCount)
+        for markup in dropped {
+            cache.removeValue(forKey: markup)
+        }
     }
 
     private static func parse(_ markup: String) -> IconSpec {

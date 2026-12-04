@@ -3091,7 +3091,7 @@ struct ChatsView: View {
             badgeRing: rowBg,
             chatId: chat.id,
             avatarPaths: avatarPaths,
-            groupMemberIds: chat.memberIds ?? [],
+            groupMemberIds: Array((chat.memberIds ?? []).prefix(4)),
             avatarIsGroup: mosaic,
             showOnline: !isGroup && peer?.online == true || groupHasOnline,
             musicListening: musicListening,

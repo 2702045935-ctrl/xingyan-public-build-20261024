@@ -338,6 +338,7 @@ jobs:
           node server/test/message-sequence-repair-apply.test.js
           node server/test/upload-reference-repair-plan.test.js
           node server/test/upload-reference-quarantine-apply.test.js
+          node server/test/media-object-store.test.js
           node server/test/shard-runtime-manifest.test.js
           node server/test/shard-authority-store.test.js
           node server/test/shard-authority-migration.test.js

@@ -494,14 +494,19 @@ struct PendingMediaPayload: Hashable {
     var seconds: Int
     var coverPath: String?
     var original: Bool
+    var fileName: String
+    var mime: String
+    var byteCount: Int
 
     static func placeholder(kind: String, original: Bool) -> PendingMediaPayload {
         PendingMediaPayload(kind: kind, paths: [], widths: [], heights: [],
-                            seconds: 0, coverPath: nil, original: original)
+                            seconds: 0, coverPath: nil, original: original,
+                            fileName: "", mime: "", byteCount: 0)
     }
 
     init(kind: String, paths: [String], widths: [Int], heights: [Int],
-         seconds: Int, coverPath: String?, original: Bool) {
+         seconds: Int, coverPath: String?, original: Bool,
+         fileName: String = "", mime: String = "", byteCount: Int = 0) {
         self.kind = kind
         self.paths = paths
         self.widths = widths
@@ -509,6 +514,9 @@ struct PendingMediaPayload: Hashable {
         self.seconds = seconds
         self.coverPath = coverPath
         self.original = original
+        self.fileName = fileName
+        self.mime = mime
+        self.byteCount = max(0, byteCount)
     }
 
     init?(json: String) {
@@ -528,6 +536,9 @@ struct PendingMediaPayload: Hashable {
         seconds = (object["seconds"] as? NSNumber)?.intValue ?? 0
         coverPath = object["coverPath"] as? String
         original = object["original"] as? Bool ?? false
+        fileName = object["fileName"] as? String ?? ""
+        mime = object["mime"] as? String ?? ""
+        byteCount = (object["byteCount"] as? NSNumber)?.intValue ?? 0
     }
 
     var json: String {
@@ -539,7 +550,10 @@ struct PendingMediaPayload: Hashable {
             "heights": heights,
             "seconds": seconds,
             "coverPath": coverPath ?? "",
-            "original": original
+            "original": original,
+            "fileName": fileName,
+            "mime": mime,
+            "byteCount": byteCount
         ]
         return (try? JSONSerialization.data(withJSONObject: object))
             .flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
@@ -4033,7 +4047,27 @@ struct ChatDetailView: View {
     }
 
     private func pendingMediaBubble(_ pending: PendingMsg,
-                                    media: PendingMediaPayload) -> some View {
+                                    media: PendingMediaPayload) -> AnyView {
+        if media.kind == "file" {
+            return AnyView(
+                PendingFileBubble(
+                    name: media.fileName.isEmpty ? "文件" : media.fileName,
+                    bytes: media.byteCount,
+                    progress: pendingMediaProgress[pending.id] ?? 0.02
+                )
+                .onTapGesture {
+                    guard let path = media.paths.first, !path.isEmpty else { return }
+                    let local = URL(fileURLWithPath: path)
+                    guard FileManager.default.fileExists(atPath: local.path) else { return }
+                    filePreview = FilePreviewData(
+                        name: media.fileName.isEmpty ? local.lastPathComponent : media.fileName,
+                        local: local,
+                        favoriteTitle: chat.name,
+                        favoriteFrom: "聊天文件"
+                    )
+                }
+            )
+        }
         let restoredImages: [UIImage]
         if media.kind == "video" {
             restoredImages = media.coverPath
@@ -4049,15 +4083,17 @@ struct ChatDetailView: View {
         let videoURL = media.kind == "video"
             ? media.paths.first.flatMap { URL(fileURLWithPath: $0) }
             : nil
-        return SendingVideoBubble(
-            cover: images.first,
-            previews: images,
-            progress: progress,
-            localURL: videoURL
-        ) { url in
-            videoToPlay = url
-            videoPayload = ""
-        }
+        return AnyView(
+            SendingVideoBubble(
+                cover: images.first,
+                previews: images,
+                progress: progress,
+                localURL: videoURL
+            ) { url in
+                videoToPlay = url
+                videoPayload = ""
+            }
+        )
     }
 
     private func pendingAudioBubble(_ pending: PendingMsg, tail: Bool) -> some View {
@@ -6685,6 +6721,49 @@ struct ChatDetailView: View {
             )
         }
 
+        if payload.kind == "file" {
+            guard let path = payload.paths.first,
+                  FileManager.default.fileExists(atPath: path) else {
+                throw APIError.message(Tr("本地文件还没有准备好"))
+            }
+            let file = URL(fileURLWithPath: path)
+            let mime = payload.mime.isEmpty
+                ? "application/octet-stream"
+                : payload.mime
+            let remote = try await API.shared.uploadBinaryFile(
+                file,
+                mime: mime,
+                skipTranscode: true,
+                onProgress: { value in
+                    DispatchQueue.main.async {
+                        let current = pendingMediaProgress[pending.id] ?? 0.02
+                        pendingMediaProgress[pending.id] =
+                            min(0.97, max(current, value * 0.97))
+                    }
+                }
+            )
+            LocalStore.keepOriginal(remote, from: file)
+            let body: [String: Any] = [
+                "url": remote,
+                "name": payload.fileName.isEmpty
+                    ? file.lastPathComponent
+                    : payload.fileName,
+                "bytes": max(
+                    payload.byteCount,
+                    (try? file.resourceValues(forKeys: [.fileSizeKey])
+                        .fileSize) ?? 0
+                ),
+                "mime": mime
+            ]
+            let json = (try? JSONSerialization.data(withJSONObject: body))
+                .flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+            return try await sendPendingMediaMessage(
+                kind: "file",
+                content: json,
+                pending: pending
+            )
+        }
+
         throw APIError.message(Tr("不支持的本地媒体类型"))
     }
 
@@ -7327,33 +7406,10 @@ struct ChatDetailView: View {
         let ok = url.startAccessingSecurityScopedResource()
         defer { if ok { url.stopAccessingSecurityScopedResource() } }
 
-        // 文件 URL 在安全作用域内直接流式上传，不在发送前复制整份文件。
-        var uploadURL = url
-        var temporaryCopy: URL?
-        let values = try? url.resourceValues(forKeys: [.fileSizeKey, .nameKey, .isRegularFileKey])
-        if (values?.fileSize ?? 0) <= 0 || values?.isRegularFile != true {
-            let copy = FileManager.default.temporaryDirectory
-                .appendingPathComponent("xingyan-upload-\(UUID().uuidString)-\(url.lastPathComponent)")
-            var coordinationError: NSError?
-            NSFileCoordinator().coordinate(readingItemAt: url,
-                                           options: .withoutChanges,
-                                           error: &coordinationError) { readableURL in
-                try? FileManager.default.copyItem(at: readableURL, to: copy)
-            }
-            if FileManager.default.fileExists(atPath: copy.path) {
-                uploadURL = copy
-                temporaryCopy = copy
-            }
-        }
-        defer {
-            if let temporaryCopy {
-                try? FileManager.default.removeItem(at: temporaryCopy)
-            }
-        }
-        let uploadedValues = try? uploadURL.resourceValues(
+        let values = try? url.resourceValues(
             forKeys: [.fileSizeKey, .nameKey, .isRegularFileKey]
         )
-        let sizeBytes = uploadedValues?.fileSize ?? values?.fileSize ?? 0
+        let sizeBytes = values?.fileSize ?? 0
         let name = values?.name ?? url.lastPathComponent
         if FileUploadUX.exceedsLimit(sizeBytes) {
             app.show(FileUploadUX.limitMessage)
@@ -7363,126 +7419,126 @@ struct ChatDetailView: View {
             app.show(Tr("读不到这个文件"))
             return
         }
-        uploading = true
-        if transfer == nil {
-            sendingFileName = name
-            sendingFileBytes = sizeBytes
-            sendingFileProgress = 0
-            sendingFileRetryURL = nil
-            sendingFileClientId = suppliedClientId.isEmpty
-                ? UUID().uuidString
-                : suppliedClientId
-            sendingFileTransfer.begin(index: 1)
-            sendingFileTransfer.prepare(name: name, bytes: sizeBytes)
-            scrollTick += 1
-        } else {
-            transfer?.prepare(name: name, bytes: sizeBytes)
-        }
-        defer {
-            uploading = false
-        }
-
         let sourceMime = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType
             ?? "application/octet-stream"
         let clientId = suppliedClientId.isEmpty
-            ? (sendingFileClientId.isEmpty ? UUID().uuidString : sendingFileClientId)
+            ? UUID().uuidString
             : suppliedClientId
-        if transfer == nil {
-            sendingFileClientId = clientId
-        }
-        do {
-            let uploadedURL = try await API.shared.uploadBinaryFile(
-                uploadURL, mime: "application/octet-stream", skipTranscode: true, onProgress: { p in
-                    let value = min(1, max(0.01, p))
-                    DispatchQueue.main.async {
-                        if let transfer {
-                            transfer.upload(progress: value)
-                        } else {
-                            guard sendingFileName == name else { return }
-                            sendingFileTransfer.upload(progress: value)
-                        }
-                    }
-                })
-            let body: [String: Any] = [
-                "url": uploadedURL,
-                "name": name,
-                "bytes": sizeBytes,
-                "mime": sourceMime
-            ]
-            transfer?.processing()
-            if transfer == nil {
-                sendingFileTransfer.processing()
-            }
-            let jsonData = try JSONSerialization.data(withJSONObject: body)
-            guard let content = String(data: jsonData, encoding: .utf8) else {
-                throw APIError.message("文件信息生成失败")
-            }
-            var sendAttempt = 0
-            var sent: Message?
-            while sent == nil {
-                do {
-                    sent = try await API.shared.sendDirect(
-                        chatId: chat.id,
-                        kind: "file",
-                        content: content,
-                        clientId: clientId
-                    )
-                } catch {
-                    sendAttempt += 1
-                    if transfer == nil {
-                        sendingFileTransfer.waiting()
-                    } else {
-                        transfer?.waiting()
-                    }
-                    if sendAttempt >= 3 { throw error }
-                    try? await Task.sleep(
-                        nanoseconds: UInt64(sendAttempt) * 700_000_000
-                    )
-                }
-            }
-            appendVisibleMessage(try confirmedSentMessage(sent, kind: Tr("文件")))
-            transfer?.sent()
-            if transfer == nil {
-                sendingFileTransfer.sent()
-                uploading = false
-                sendingFileProgress = nil
-                sendingFileName = ""
-                sendingFileBytes = 0
-                sendingFileRetryURL = nil
-                sendingFileClientId = ""
-            }
-            await cacheUploadedFileLocally(
-                remotePath: uploadedURL,
-                name: name,
-                source: uploadURL
+        let optimistic = PendingMediaPayload(
+            kind: "file",
+            paths: [],
+            widths: [],
+            heights: [],
+            seconds: 0,
+            coverPath: nil,
+            original: true,
+            fileName: name,
+            mime: sourceMime,
+            byteCount: sizeBytes
+        )
+        let pending = PendingMsg(
+            id: clientId,
+            kind: "file",
+            content: optimistic.json,
+            sending: true
+        )
+        nativeMessageController.prepareForOutgoingTailAppend(
+            following: nativePendingItemID(clientId)
+        )
+        var transaction = Transaction(animation: nil)
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            outbox.append(pending)
+            pendingMediaProgress[clientId] = 0.02
+            app.previewOutgoingMessage(
+                chat,
+                clientId: clientId,
+                kind: "file",
+                content: optimistic.json
             )
-        } catch {
-            if transfer == nil {
-                sendingFileTransfer.waiting()
-                sendingFileRetryURL = url
-                uploading = false
-                scrollTick += 1
-            } else {
-                transfer?.waiting()
-            }
         }
-        await app.loadChats()
+        followOwnSendUntil = Date().addingTimeInterval(5)
+        persistOutboxAfterFrame()
+        pinToBottomSoon(force: true)
+        UINotification.lightTap()
+
+        do {
+            guard let stagedPath = await stageFileForSend(
+                url,
+                clientId: clientId,
+                name: name
+            ) else {
+                throw APIError.message(Tr("文件保存失败"))
+            }
+            var ready = optimistic
+            ready.paths = [stagedPath]
+            ready.coverPath = stagedPath
+            commitOptimisticMedia(clientId, payload: ready)
+            transfer?.prepare(name: name, bytes: sizeBytes)
+            transfer?.upload(progress: 0.04)
+        } catch {
+            let reason = (error as? APIError)?.errorDescription
+                ?? Tr("文件保存失败")
+            if let index = outbox.firstIndex(where: { $0.id == clientId }) {
+                outbox[index].sending = false
+                outbox[index].failed = true
+                outbox[index].failureReason = reason
+            }
+            pendingMediaProgress[clientId] = 0.02
+            persistOutboxAfterFrame()
+            transfer?.failed(reason)
+            app.show(reason)
+        }
     }
 
-    private func cacheUploadedFileLocally(remotePath: String,
-                                          name: String,
-                                          source: URL) async {
-        if let preview = try? await RemoteFileCache.shared.rememberLocal(
-            path: remotePath,
-            preferredName: name,
-            from: source
-        ) {
-            QuickLookPreviewWarmer.warm(preview.local)
-        } else {
-            await Task.detached(priority: .utility) {
-                LocalStore.keepOriginal(remotePath, from: source)
-            }.value
-        }
+    private func stageFileForSend(_ source: URL,
+                                  clientId: String,
+                                  name: String) async -> String? {
+        await Task.detached(priority: .userInitiated) { () -> String? in
+            let fm = FileManager.default
+            let directory = LocalStore.root
+                .appendingPathComponent("Media/file", isDirectory: true)
+            try? fm.createDirectory(
+                at: directory,
+                withIntermediateDirectories: true
+            )
+            let safeBase = name
+                .replacingOccurrences(of: "/", with: "_")
+                .replacingOccurrences(of: "\\", with: "_")
+                .replacingOccurrences(of: ":", with: "_")
+            let fallback = safeBase.isEmpty ? "file" : String(safeBase.prefix(140))
+            let destination = directory.appendingPathComponent(
+                "outbox-\(clientId)-\(fallback)"
+            )
+            let temporary = directory.appendingPathComponent(
+                ".stage-\(clientId)-\(UUID().uuidString)"
+            )
+            var copied = false
+            var coordinationError: NSError?
+            NSFileCoordinator().coordinate(
+                readingItemAt: source,
+                options: .withoutChanges,
+                error: &coordinationError
+            ) { readable in
+                do {
+                    try? fm.removeItem(at: temporary)
+                    try fm.copyItem(at: readable, to: temporary)
+                    if fm.fileExists(atPath: destination.path) {
+                        try fm.removeItem(at: destination)
+                    }
+                    try fm.moveItem(at: temporary, to: destination)
+                    try? (destination as NSURL).setResourceValue(
+                        URLFileProtection.complete,
+                        forKey: .fileProtectionKey
+                    )
+                    copied = true
+                } catch {
+                    copied = false
+                }
+            }
+            try? fm.removeItem(at: temporary)
+            return copied ? destination.path : nil
+        }.value
     }
 
     private func openFile(_ body: String) {

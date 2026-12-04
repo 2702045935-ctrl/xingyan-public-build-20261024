@@ -332,7 +332,7 @@ final class NativeChatRowCell: UITableViewCell {
         memberLabel.backgroundColor = configuration.memberColor
         let nextAvatarSignature = [
             configuration.avatarPaths.joined(separator: "\u{1F}"),
-            configuration.groupMemberIds.joined(separator: "\u{1F}"),
+            configuration.groupMemberIds.prefix(4).joined(separator: "\u{1F}"),
             configuration.chatId,
             configuration.avatarIsGroup ? "1" : "0",
             configuration.showOnline ? "1" : "0",
