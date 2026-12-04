@@ -8943,8 +8943,9 @@ function momentUnread(userId) {
 }
 
 function broadcastMoment(authorId, payload) {
+  const relayBatch = new Map();
+  const textCache = new Map();
   momentAudience(authorId).forEach((id) => {
-    if (!connections.has(id)) return;          // 离线的人本来也收不到，别再花 CPU 算未读数
     if (payload.type === 'moment' && payload.action === 'new'
         && !momentVisibleTo(payload.moment, id)) return;
     if (payload.type === 'moment' && payload.action === 'new') {
@@ -8952,8 +8953,14 @@ function broadcastMoment(authorId, payload) {
       return;
     }
     const body = Object.assign({}, payload);
-    sendTo(id, body);
+    sendTo(id, body, {
+      relayBatch,
+      relayAllShards: true,
+      textCache,
+      textCacheKey: ''
+    });
   });
+  flushFanoutRelays(relayBatch);
 }
 
 const momentRedDotQueue = new Map();
@@ -8972,14 +8979,16 @@ function queueMomentRedDot(userId, delta) {
     momentRedDotTimer = null;
     const batch = Array.from(momentRedDotQueue.entries());
     momentRedDotQueue.clear();
+    const relayBatch = new Map();
     batch.forEach(([id, item]) => {
       sendTo(id, {
         type: 'moment',
         action: 'newBatch',
         count: item.count,
         momentUnreadDelta: item.delta
-      });
+      }, { relayBatch, relayAllShards: true });
     });
+    flushFanoutRelays(relayBatch);
   }, 40);
   if (momentRedDotTimer.unref) momentRedDotTimer.unref();
 }
@@ -9601,10 +9610,13 @@ function sendTo(userId, payload, fanoutContext) {
     fanoutContext && fanoutContext.textCache,
     fanoutContext && fanoutContext.textCacheKey
   );
-  /* 只把消息转发给「确实有这条用户连接」的分片。以前每个人都会向所有
-     分片各发一次请求，万人群广播时会平白产生几万次本地 HTTP 请求。 */
+  /* 普通聊天按 presence 精确转发。朋友圈发布对时效敏感，不能因为远端
+     presence 快照短暂滞后就静默丢掉一个 Cell；它改为按批发送到所有远端，
+     由接收 Cell 的 sendToLocal 过滤实际连接。 */
   if (shardPorts().length) {
-    const ports = onlineShardPorts(userId);
+    const ports = fanoutContext && fanoutContext.relayAllShards
+      ? shardPorts()
+      : onlineShardPorts(userId);
     if (fanoutContext && fanoutContext.relayBatch) {
       queueFanoutRelay(fanoutContext.relayBatch, userId, payload, ports);
     } else {

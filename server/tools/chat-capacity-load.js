@@ -642,7 +642,24 @@ async function auditStoredHistory(base, sender) {
   };
 }
 
+function momentLoadPayload(index) {
+  const imageCount = Math.max(0, Math.min(9, Number(arg('moment-image-count', '0')) || 0));
+  const targetBytes = Math.max(0, Number(arg('moment-text-bytes', '0')) || 0);
+  const images = Array.from(
+    { length: imageCount },
+    (_, offset) => `/uploads/capacity-moment-${index}-${offset}.jpg`
+  );
+  let content = `moment storm ${index} · 图片文字高并发`;
+  if (targetBytes > 0) {
+    const segment = '这是生活圈图片文字混排压测内容，需要验证长段落、九宫格图片和广播在高峰下仍能稳定完成。';
+    while (Buffer.byteLength(content, 'utf8') < targetBytes) content += segment;
+  }
+  return { content, images };
+}
+
 async function createMoment(base, author, index) {
+  const startedAt = performance.now();
+  const payloadBody = momentLoadPayload(index);
   const response = await fetch(`${base}/api/moments`, {
     method: 'POST',
     headers: {
@@ -651,10 +668,7 @@ async function createMoment(base, author, index) {
       'x-device-kind': 'desktop',
       'x-device-id': 'moment-storm'
     },
-    body: JSON.stringify({
-      content: `moment storm ${index}`,
-      images: []
-    })
+    body: JSON.stringify(payloadBody)
   });
   const raw = await response.text();
   let payload;
@@ -668,15 +682,20 @@ async function createMoment(base, author, index) {
   if (!response.ok) {
     throw new Error(`moment create failed HTTP ${response.status}: ${raw.slice(0, 500)}`);
   }
-  return String(payload?.data?.moment?.id || '');
+  return {
+    id: String(payload?.data?.moment?.id || ''),
+    latencyMs: performance.now() - startedAt
+  };
 }
 
 async function createMomentBulk(base, authors, start, count) {
   const rows = Array.from({ length: count }, (_, offset) => {
     const author = authors[(start + offset) % authors.length];
+    const payload = momentLoadPayload(start + offset);
     return {
       authorId: author.id,
-      content: `moment bulk ${start + offset}`,
+      content: payload.content,
+      images: payload.images,
       requestId: `capacity-moment-${start + offset}`
     };
   });
@@ -708,6 +727,7 @@ async function runMomentStorm(base, authors, viewers, count, concurrency, auditU
                               dataDir, bulkSize = 0) {
   const startedAt = Date.now();
   const createStartedAt = Date.now();
+  const createLatencies = [];
   const ids = [];
   if (bulkSize > 0) {
     const requests = Math.ceil(count / bulkSize);
@@ -717,12 +737,16 @@ async function runMomentStorm(base, authors, viewers, count, concurrency, auditU
         Array.from({ length: end - start }, (_, offset) => {
           const requestIndex = start + offset;
           const rowStart = requestIndex * bulkSize;
+          const requestStartedAt = performance.now();
           return createMomentBulk(
             base,
             authors,
             rowStart,
             Math.min(bulkSize, count - rowStart)
-          );
+          ).then((result) => {
+            createLatencies.push(performance.now() - requestStartedAt);
+            return result;
+          });
         })
       );
       batch.forEach((row) => ids.push(...row));
@@ -735,7 +759,10 @@ async function runMomentStorm(base, authors, viewers, count, concurrency, auditU
           createMoment(base, authors[(start + offset) % authors.length], start + offset)
         )
       );
-      ids.push(...batch.filter(Boolean));
+      batch.forEach((row) => {
+        createLatencies.push(row.latencyMs);
+        if (row.id) ids.push(row.id);
+      });
     }
   }
   const createDurationMs = Date.now() - createStartedAt;
@@ -805,6 +832,16 @@ async function runMomentStorm(base, authors, viewers, count, concurrency, auditU
     : [];
   const feedTotal = Number(feed?.data?.total || 0);
   const feedRecoveryMs = Date.now() - feedStartedAt;
+  const momentP99BudgetMs = Math.max(
+    50,
+    Number(arg('moment-p99-budget-ms', '300'))
+  );
+  const latencyMs = {
+    p50: percentile(createLatencies, 0.5),
+    p95: percentile(createLatencies, 0.95),
+    p99: percentile(createLatencies, 0.99),
+    max: createLatencies.length ? Math.max(...createLatencies) : null
+  };
   return {
     mode: 'moment-instant-peak',
     viewers: viewers.length,
@@ -823,12 +860,15 @@ async function runMomentStorm(base, authors, viewers, count, concurrency, auditU
     feedRecoveryMs,
     durationMs: Date.now() - startedAt,
     createDurationMs,
+    latencyMs,
+    p99BudgetMs: momentP99BudgetMs,
     deliveryDurationMs,
     auditDurationMs,
     pass: missing === 0 && duplicates === 0 && extra === 0
       && unreadMismatch === 0 && eventCountMismatch === 0 && storedMissing === 0
       && feedResponse.ok && feedMoments.length === Math.min(20, created.size)
       && feedTotal === created.size
+      && latencyMs.p99 <= momentP99BudgetMs
   };
 }
 

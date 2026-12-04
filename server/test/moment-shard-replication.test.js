@@ -85,6 +85,83 @@ async function login(base, username) {
   return cookieOf(response);
 }
 
+function socketToken(userId) {
+  const payload = Buffer.from(JSON.stringify({
+    sub: userId,
+    v: 0,
+    exp: Date.now() + 60 * 60 * 1000,
+    k: 'desktop'
+  })).toString('base64url');
+  const signature = crypto.createHmac('sha256', SECRET)
+    .update(payload)
+    .digest('base64url');
+  return payload + '.' + signature;
+}
+
+async function connectSocket(base, user) {
+  const socketUrl = base.replace(/^http/, 'ws')
+    + '/?token=' + encodeURIComponent(socketToken(user.id));
+  const socket = new WebSocket(socketUrl);
+  const events = [];
+  const waiters = [];
+
+  function settleWaiters(event) {
+    for (let index = waiters.length - 1; index >= 0; index -= 1) {
+      const waiter = waiters[index];
+      if (!waiter.predicate(event)) continue;
+      clearTimeout(waiter.timer);
+      waiters.splice(index, 1);
+      waiter.resolve(event);
+    }
+  }
+
+  socket.addEventListener('message', (message) => {
+    let event;
+    try {
+      event = JSON.parse(String(message.data));
+    } catch (_) {
+      return;
+    }
+    events.push(event);
+    settleWaiters(event);
+  });
+
+  let rejectReady = null;
+  const ready = new Promise((resolve, reject) => {
+    rejectReady = reject;
+    const timer = setTimeout(() => reject(new Error('websocket ready timeout')), 10000);
+    const waiter = (event) => event.type === 'ready';
+    waiters.push({
+      predicate: waiter,
+      resolve: (event) => {
+        clearTimeout(timer);
+        resolve(event);
+      },
+      timer
+    });
+  });
+  socket.addEventListener('error', () => {
+    if (rejectReady) rejectReady(new Error('websocket connection failed'));
+  });
+  await ready;
+
+  return {
+    socket,
+    waitFor(predicate, timeoutMs = 5000) {
+      const existing = events.find(predicate);
+      if (existing) return Promise.resolve(existing);
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          const index = waiters.findIndex((row) => row.timer === timer);
+          if (index >= 0) waiters.splice(index, 1);
+          reject(new Error('websocket event timeout'));
+        }, timeoutMs);
+        waiters.push({ predicate, resolve, reject, timer });
+      });
+    }
+  };
+}
+
 async function startShard(dir, port, basePort, shardId, routePlanFile, routePlanHash) {
   const base = 'http://127.0.0.1:' + port;
   const logs = [];
@@ -167,6 +244,9 @@ async function main() {
     servers.push(await startShard(dirs[1], basePort + 100, basePort, 1, routePlanFile, routePlanHash));
     const aliceCookie = await login(servers[0].base, alice.username);
     const bobCookie = await login(servers[1].base, bob.username);
+    const aliceSocket = await connectSocket(servers[0].base, alice);
+    const bobSocket = await connectSocket(servers[1].base, bob);
+    await new Promise((resolve) => setTimeout(resolve, 600));
 
     let response = await call(servers[0].base, 'POST', '/api/moments', {
       content: '跨分片新发布必须可见',
@@ -174,6 +254,18 @@ async function main() {
     }, aliceCookie);
     assert.strictEqual(response.status, 200, JSON.stringify(response.data));
     const momentId = response.data.moment.id;
+    const [aliceNewBatch, bobNewBatch] = await Promise.all([
+      aliceSocket.waitFor((event) => event.type === 'moment'
+        && event.action === 'newBatch'),
+      bobSocket.waitFor((event) => event.type === 'moment'
+        && event.action === 'newBatch')
+    ]);
+    assert.strictEqual(aliceNewBatch.count, 1,
+      'the author must receive the local moment signal');
+    assert.strictEqual(bobNewBatch.count, 1,
+      'a viewer connected to the other cell must receive the moment signal');
+    assert.strictEqual(bobNewBatch.momentUnreadDelta, 1,
+      'the cross-cell moment must increase the remote viewer unread count');
 
     response = await call(servers[1].base, 'GET', '/api/moments?limit=20', undefined, bobCookie);
     assert.strictEqual(response.status, 200, JSON.stringify(response.data));
@@ -183,6 +275,12 @@ async function main() {
     response = await call(servers[0].base, 'DELETE', '/api/moments/' + momentId,
       undefined, aliceCookie);
     assert.strictEqual(response.status, 200, JSON.stringify(response.data));
+    await Promise.all([
+      aliceSocket.waitFor((event) => event.type === 'moment'
+        && event.action === 'delete' && event.momentId === momentId),
+      bobSocket.waitFor((event) => event.type === 'moment'
+        && event.action === 'delete' && event.momentId === momentId)
+    ]);
     response = await call(servers[1].base, 'GET', '/api/moments?limit=20', undefined, bobCookie);
     assert.strictEqual(response.status, 200, JSON.stringify(response.data));
     assert.ok(!(response.data.moments || []).some((moment) => moment.id === momentId),
@@ -190,6 +288,8 @@ async function main() {
     const receiverLog = fs.readFileSync(path.join(dirs[1], 'moments-log.jsonl'), 'utf8');
     assert.ok(receiverLog.includes('"op":"delete"'),
       'the receiver must persist a deletion tombstone');
+    aliceSocket.socket.close();
+    bobSocket.socket.close();
   } finally {
     for (const server of servers) await stop(server.child);
     fs.rmSync(root, { recursive: true, force: true });
