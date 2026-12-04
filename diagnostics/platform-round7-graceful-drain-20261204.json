@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "scope": "Isolated single-cell and dynamic-cluster graceful drain",
+  "healthDrainingState": true,
+  "clientDrainNotice": true,
+  "newWebSocketRejectedDuringDrain": true,
+  "clusterUnregisterBeforeSocketClose": true,
+  "websocketCloseCode": 1012,
+  "singleCellDrainTest": true,
+  "dynamicCellDrainWithRealWebSocket": true,
+  "remainingCellPresencePurged": true,
+  "pass": true,
+  "physicalNetworkPartition": false,
+  "platformReady": false
+}

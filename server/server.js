@@ -291,6 +291,8 @@ const WS_PING_INTERVAL_MS = Math.max(
     Number(process.env.WS_PING_INTERVAL_MS) || 30_000
   )
 );
+let processDraining = false;
+let gracefulShutdownPromise = null;
 let chatRoutePlan = null;
 let chatRoutePlanEnforced = false;
 if (process.env.SHARD_ROUTE_PLAN_FILE) {
@@ -18198,6 +18200,7 @@ async function handleApi(req, res, pathname, query) {
     ok(res, {
       service: 'chris-chat',
       time: now(),
+      draining: processDraining,
       role: PORT === CALL_SIGNAL_PORT ? 'call-signal' : 'chat-shard',
       port: PORT,
       shardId: process.env.SHARD_ID || '',
@@ -28998,6 +29001,23 @@ async function handleHttpRequest(req, res) {
       }
       return ok(res, { userId, chatId, seq });
     }
+    if (parsed.pathname === '/__shard/drain') {
+      if (req.method !== 'POST') return fail(res, 405, 'Method Not Allowed');
+      const supplied = String(req.headers['x-shard-relay'] || '');
+      const expected = String(db.secret || '');
+      const a = Buffer.from(supplied);
+      const b = Buffer.from(expected);
+      if (!expected || a.length !== b.length
+          || !crypto.timingSafeEqual(a, b)) {
+        return fail(res, 403, '禁止访问');
+      }
+      if (processDraining) return ok(res, { draining: true, already: true });
+      ok(res, { draining: true, already: false });
+      setTimeout(() => {
+        gracefulShutdown('ops-drain').catch(() => {});
+      }, 10).unref();
+      return;
+    }
     if (parsed.pathname === '/__shard/relay') {
       if (req.method !== 'POST') return fail(res, 405, 'Method Not Allowed');
       const supplied = String(req.headers['x-shard-relay'] || '');
@@ -29796,6 +29816,16 @@ function handleWsUpgrade(req, socket) {
     socket.end('HTTP/1.1 403 Forbidden\r\n\r\n');
     return;
   }
+  if (processDraining) {
+    socket.end([
+      'HTTP/1.1 503 Service Unavailable',
+      'Connection: close',
+      'Retry-After: 1',
+      '',
+      ''
+    ].join('\r\n'));
+    return;
+  }
   const pressureDecision = runtimePressure.wsDecision();
   if (!pressureDecision.allow) {
     socket.end([
@@ -29955,26 +29985,96 @@ server.listen(PORT, BIND_HOST, LISTEN_BACKLOG, () => {
   }
 });
 
-process.on('SIGINT', () => {
-  console.log('\n正在退出…');
-  server.close(() => {
-    stopClusterCellDirectory().finally(() => {
-      closeVideoRecommendationKernel();
-      closeSearchRankingKernel();
-      closePaymentDatabase();
-      if (mallInventoryDatabase) mallInventoryDatabase.close();
-      process.exit(0);
-    });
+function drainGraceMs() {
+  const raw = process.env.CELL_DRAIN_GRACE_MS;
+  if (raw != null && String(raw).trim() !== '') {
+    return Math.max(0, Number(raw) || 0);
+  }
+  return clusterCellDirectory ? 5000 : 0;
+}
+
+function notifyClientsOfDrain(retryAfterMs) {
+  const text = JSON.stringify({
+    type: 'server-drain',
+    retryAfterMs: Math.max(250, Number(retryAfterMs) || 0),
+    at: Date.now()
   });
-});
-process.on('SIGTERM', async () => {
-  await stopClusterCellDirectory();
+  let sent = 0;
+  connections.forEach((set) => set.forEach((socket) => {
+    if (!socket || socket.destroyed) return;
+    if (ws.sendText(socket, text)) sent += 1;
+    socket.__serverDraining = true;
+  }));
+  return sent;
+}
+
+function closeWebSocketConnections() {
+  const reason = Buffer.from('service restart');
+  const payload = Buffer.alloc(2 + reason.length);
+  payload.writeUInt16BE(1012, 0);
+  reason.copy(payload, 2);
+  const frame = ws.encodeFrame(0x8, payload);
+  const sockets = [];
+  connections.forEach((set) => set.forEach((socket) => {
+    if (socket && !socket.destroyed) sockets.push(socket);
+  }));
+  sockets.forEach((socket) => {
+    ws.sendFrame(socket, frame);
+    try { socket.end(); } catch (_) { /* best effort */ }
+  });
+  if (sockets.length) {
+    const timer = setTimeout(() => {
+      sockets.forEach((socket) => {
+        try { socket.destroy(); } catch (_) { /* best effort */ }
+      });
+    }, 250);
+    if (timer.unref) timer.unref();
+  }
+  return sockets.length;
+}
+
+function closeRuntimeResources() {
   closeVideoRecommendationKernel();
   closeSearchRankingKernel();
   closePaymentDatabase();
   if (mallInventoryDatabase) mallInventoryDatabase.close();
-  process.exit(0);
-});
+}
+
+function gracefulShutdown(reason) {
+  if (gracefulShutdownPromise) return gracefulShutdownPromise;
+  processDraining = true;
+  const graceMs = drainGraceMs();
+  console.log('[排空] begin reason=' + String(reason || '')
+    + ' graceMs=' + graceMs);
+  gracefulShutdownPromise = (async () => {
+    const notified = notifyClientsOfDrain(graceMs);
+    console.log('[排空] notified=' + notified);
+    await stopClusterCellDirectory();
+    if (graceMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, graceMs));
+    }
+    const closed = closeWebSocketConnections();
+    console.log('[排空] sockets=' + closed);
+    await Promise.race([
+      new Promise((resolve) => server.close(resolve)),
+      new Promise((resolve) => {
+        const timer = setTimeout(resolve, 1500);
+        if (timer.unref) timer.unref();
+      })
+    ]);
+    closeRuntimeResources();
+    console.log('[排空] complete');
+    process.exit(0);
+  })().catch((error) => {
+    console.error('[排空] failed ' + String(error && error.stack || error));
+    closeRuntimeResources();
+    process.exit(1);
+  });
+  return gracefulShutdownPromise;
+}
+
+process.once('SIGINT', () => gracefulShutdown('SIGINT'));
+process.once('SIGTERM', () => gracefulShutdown('SIGTERM'));
 
 /* 兜底：任何一处没接住的异常都不能让整个服务退出（否则一条恶意请求就能把所有人踢下线）。
    记一条日志，继续服务。 */

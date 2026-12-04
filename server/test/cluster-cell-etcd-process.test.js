@@ -133,7 +133,8 @@ function startCell(options) {
       CLUSTER_OWNED_SHARDS: '0',
       CLUSTER_CELL_TTL_MS: '3000',
       CLUSTER_CELL_HEARTBEAT_MS: '750',
-      CLUSTER_CELL_REFRESH_MS: '500'
+      CLUSTER_CELL_REFRESH_MS: '500',
+      CELL_DRAIN_GRACE_MS: '100'
     }),
     stdio: ['ignore', 'pipe', 'pipe']
   });
@@ -370,6 +371,25 @@ async function main() {
         && payload.data.presenceDirectory.onlineUsers === 1
         ? payload : null;
     }, 10000, 'replacement websocket presence');
+
+    const drainResponse = await fetch(
+      'http://127.0.0.1:' + ports[6] + '/__shard/drain',
+      {
+        method: 'POST',
+        headers: { 'X-Shard-Relay': secret }
+      }
+    );
+    assert.strictEqual(drainResponse.status, 200);
+    await waitFor(async () => cells[2].child.exitCode != null, 5000,
+      'draining cell exit');
+    await waitFor(async () => {
+      const payload = await health(ports[0]);
+      return payload
+        && payload.data.clusterDirectory.memberCount === 1
+        && payload.data.presenceDirectory.targets === 0
+        && payload.data.presenceDirectory.onlineUsers === 0
+        ? payload : null;
+    }, 10000, 'draining cell removal');
     console.log('cluster-cell-etcd-process: passed');
   } finally {
     sockets.forEach((socket) => {
