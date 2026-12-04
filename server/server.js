@@ -9400,37 +9400,11 @@ function shardOwnerTargets() {
     .sort((left, right) => left.cellId.localeCompare(right.cellId)
       || left.shardId - right.shardId);
   if (!dynamic.length) {
-    return chatOwnerPorts.map((port, shardId) => ({
-      cellId: 'static',
-      shardId,
-      instanceId: 'static-owner:' + port,
-      host: '127.0.0.1',
-      relayPort: port,
-      runtimeBasePort: 0,
-      role: 'owner',
-      capacity: 0,
-      ownedShards: [shardId],
-      epoch: 0,
-      registeredAt: 0,
-      leaseExpiresAt: 0
-    }));
+    return Array.from({ length: count }, () => null);
   }
   return Array.from({ length: count }, (_, shard) => {
     const owner = dynamic.find((target) => target.ownedShards.includes(shard));
-    return owner || {
-      cellId: 'static',
-      shardId: shard,
-      instanceId: 'static-owner:' + chatOwnerPorts[shard],
-      host: '127.0.0.1',
-      relayPort: chatOwnerPorts[shard],
-      runtimeBasePort: 0,
-      role: 'owner',
-      capacity: 0,
-      ownedShards: [shard],
-      epoch: 0,
-      registeredAt: 0,
-      leaseExpiresAt: 0
-    };
+    return owner || null;
   });
 }
 
@@ -9486,27 +9460,15 @@ function forwardCallToSignalShard(actorId, msg) {
 function chatOwnerTarget(chatId) {
   const count = Math.max(1, Number(process.env.SHARD_COUNT) || 1);
   if (count <= 1 || !chatRoutePlanEnforced) {
-    return shardOwnerTargets()[0] || {
-      host: '127.0.0.1',
-      relayPort: PORT,
-      instanceId: clusterInstanceId
-    };
+    return shardOwnerTargets()[0] || null;
   }
-  return shardOwnerTargets()[chatOwnerShard(chatRoutePlan, chatId, count)];
+  return shardOwnerTargets()[chatOwnerShard(chatRoutePlan, chatId, count)] || null;
 }
 
 function routeOwnerTarget(kind, id) {
-  if (!chatRoutePlan) return shardOwnerTargets()[0] || {
-    host: '127.0.0.1',
-    relayPort: PORT,
-    instanceId: clusterInstanceId
-  };
+  if (!chatRoutePlan) return shardOwnerTargets()[0] || null;
   const shard = resolveRoute(chatRoutePlan, kind, String(id || ''));
-  return shardOwnerTargets()[shard] || {
-    host: '127.0.0.1',
-    relayPort: PORT,
-    instanceId: clusterInstanceId
-  };
+  return shardOwnerTargets()[shard] || null;
 }
 
 function friendshipOwnerTarget(a, b) {
@@ -25433,7 +25395,8 @@ async function handleApi(req, res, pathname, query) {
     const chatId = str(parts[1], 80);
     const ownerTarget = chatOwnerTarget(chatId);
     const body = await readBody(req);
-    if (ownerTarget && !isLocalClusterTarget(ownerTarget)) {
+    if (!ownerTarget) return fail(res, 503, '会话归属暂时不可用');
+    if (!isLocalClusterTarget(ownerTarget)) {
       const relayed = await postShardJson(ownerTarget, '/__shard/chat-pin', {
         chatId,
         userId: user.id,
