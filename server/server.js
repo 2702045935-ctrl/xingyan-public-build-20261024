@@ -8955,7 +8955,7 @@ function broadcastMoment(authorId, payload) {
     const body = Object.assign({}, payload);
     sendTo(id, body, {
       relayBatch,
-      relayAllShards: true,
+      momentDelivery: true,
       textCache,
       textCacheKey: ''
     });
@@ -8986,7 +8986,7 @@ function queueMomentRedDot(userId, delta) {
         action: 'newBatch',
         count: item.count,
         momentUnreadDelta: item.delta
-      }, { relayBatch, relayAllShards: true });
+      }, { relayBatch, momentDelivery: true });
     });
     flushFanoutRelays(relayBatch);
   }, 40);
@@ -9061,6 +9061,11 @@ function pushMomentNotice(toUserId, fromUserId, kind, momentId, text, extra) {
 
 const connections = new Map();
 const peerOnlineCache = new Map();
+const peerOnlineRevisionCache = new Map();
+const peerPresenceInstance = new Map();
+const peerPresenceSnapshotAt = new Map();
+let localPresenceRevision = 0;
+const localPresenceInstanceId = crypto.randomBytes(8).toString('hex');
 /* 每个账号最近一次连上来的出口 IP：通话前用来判断「两端是不是同一个网络」，
    同一个网络就直连（快、不占服务器带宽），不同网络才强制走中继。 */
 const userIps = new Map();
@@ -9610,12 +9615,12 @@ function sendTo(userId, payload, fanoutContext) {
     fanoutContext && fanoutContext.textCache,
     fanoutContext && fanoutContext.textCacheKey
   );
-  /* 普通聊天按 presence 精确转发。朋友圈发布对时效敏感，不能因为远端
-     presence 快照短暂滞后就静默丢掉一个 Cell；它改为按批发送到所有远端，
-     由接收 Cell 的 sendToLocal 过滤实际连接。 */
+  /* 普通聊天和朋友圈都按在线归属精确转发到目标 Cell。只有 presence
+     目录尚未完成首轮同步时才把朋友圈事件兜底给全部远端，避免冷启动漏送；
+     目录就绪后，横向增加 Cell 不会增加单个收件人的转发成本。 */
   if (shardPorts().length) {
-    const ports = fanoutContext && fanoutContext.relayAllShards
-      ? shardPorts()
+    const ports = fanoutContext && fanoutContext.momentDelivery
+      ? momentFanoutShardPorts(userId)
       : onlineShardPorts(userId);
     if (fanoutContext && fanoutContext.relayBatch) {
       queueFanoutRelay(fanoutContext.relayBatch, userId, payload, ports);
@@ -9629,6 +9634,61 @@ function sendTo(userId, payload, fanoutContext) {
 function peerOnlineSet(port) {
   if (!peerOnlineCache.has(port)) peerOnlineCache.set(port, new Set());
   return peerOnlineCache.get(port);
+}
+
+function peerOnlineRevisionSet(port) {
+  if (!peerOnlineRevisionCache.has(port)) {
+    peerOnlineRevisionCache.set(port, new Map());
+  }
+  return peerOnlineRevisionCache.get(port);
+}
+
+function resetPeerPresenceForInstance(port, instanceId) {
+  const next = String(instanceId || '');
+  if (!next) return false;
+  const current = peerPresenceInstance.get(port) || '';
+  if (current === next) return false;
+  peerPresenceInstance.set(port, next);
+  peerOnlineCache.set(port, new Set());
+  peerOnlineRevisionCache.set(port, new Map());
+  peerPresenceSnapshotAt.delete(port);
+  return !!current;
+}
+
+function applyPeerPresenceEvent(port, instanceId, userId, online, revision) {
+  resetPeerPresenceForInstance(port, instanceId);
+  const id = String(userId || '');
+  if (!id) return false;
+  const rev = Math.max(0, Number(revision) || 0);
+  const revisions = peerOnlineRevisionSet(port);
+  if (rev && rev <= Number(revisions.get(id) || 0)) return false;
+  const set = peerOnlineSet(port);
+  if (online) set.add(id);
+  else set.delete(id);
+  if (rev) revisions.set(id, rev);
+  return true;
+}
+
+function applyPeerPresenceSnapshot(port, instanceId, ids, revision) {
+  resetPeerPresenceForInstance(port, instanceId);
+  const rev = Math.max(0, Number(revision) || 0);
+  const incoming = new Set(
+    (Array.isArray(ids) ? ids : []).map(String).filter(Boolean)
+  );
+  const online = peerOnlineSet(port);
+  const revisions = peerOnlineRevisionSet(port);
+  Array.from(online).forEach((id) => {
+    if (incoming.has(id)) return;
+    if (Number(revisions.get(id) || 0) > rev) return;
+    online.delete(id);
+    revisions.set(id, rev);
+  });
+  incoming.forEach((id) => {
+    if (Number(revisions.get(id) || 0) > rev) return;
+    online.add(id);
+    revisions.set(id, rev);
+  });
+  peerPresenceSnapshotAt.set(port, Date.now());
 }
 
 function localOnlineIds() {
@@ -9672,6 +9732,21 @@ function onlineShardPorts(userId) {
   return ports;
 }
 
+function presenceDirectoryReady() {
+  return shardPorts().every((port) =>
+    port === PORT
+      || Date.now() - Number(peerPresenceSnapshotAt.get(port) || 0) < 10000
+  );
+}
+
+function momentFanoutShardPorts(userId) {
+  /* 冷启动时快照还没回来：宁可多转发一轮，也不能把远端在线用户当成离线。 */
+  if (!presenceDirectoryReady()) {
+    return shardPorts().filter((port) => port !== PORT);
+  }
+  return onlineShardPorts(userId);
+}
+
 function onlineMembersOfChat(chat, online) {
   const presence = online || deliveryPresenceSet();
   const memberIds = fullGroupMemberIds(chat);
@@ -9686,26 +9761,103 @@ function onlineMembersOfChat(chat, online) {
   return recipients;
 }
 
-function broadcastPresenceToPeers(userId, online) {
-  if (!userId) return;
-  const body = JSON.stringify({ userId, online: !!online, port: PORT });
-  shardPorts().forEach((port) => {
-    if (port === PORT) return;
-    const req = http.request({
+
+const PRESENCE_RELAY_BATCH_SIZE = 2048;
+const presenceRelayQueue = new Map();
+const presenceRelayInFlight = new Set();
+let presenceRelayTimer = null;
+
+function schedulePresenceRelayFlush(delayMs = 0) {
+  if (presenceRelayTimer) return;
+  presenceRelayTimer = setTimeout(() => {
+    presenceRelayTimer = null;
+    flushPresenceRelays();
+  }, Math.max(0, delayMs));
+  if (presenceRelayTimer.unref) presenceRelayTimer.unref();
+}
+
+function requeuePresenceItems(port, items) {
+  if (!items.length) return;
+  if (!presenceRelayQueue.has(port)) presenceRelayQueue.set(port, new Map());
+  const queue = presenceRelayQueue.get(port);
+  items.forEach((item) => {
+    const current = queue.get(item.userId);
+    if (!current || Number(current.revision || 0) < Number(item.revision || 0)) {
+      queue.set(item.userId, item);
+    }
+  });
+}
+
+function postPresenceBatch(port, items) {
+  return new Promise((resolve) => {
+    const body = JSON.stringify({
+      port: PORT,
+      instanceId: localPresenceInstanceId,
+      items
+    });
+    const request = http.request({
       host: '127.0.0.1',
       port,
-      path: '/__shard/presence-event',
+      path: '/__shard/presence-batch',
       method: 'POST',
+      agent: chatOwnerAgent,
       headers: {
         'Content-Type': 'application/json',
         'Content-Length': Buffer.byteLength(body),
         'X-Shard-Relay': db.secret || ''
       }
-    }, (res) => res.resume());
-    req.setTimeout(350, () => req.destroy());
-    req.on('error', () => {});
-    req.end(body);
+    }, (response) => {
+      response.resume();
+      response.on('end', () => resolve(response.statusCode >= 200 && response.statusCode < 300));
+    });
+    request.setTimeout(2500, () => request.destroy());
+    request.on('error', () => resolve(false));
+    request.end(body);
   });
+}
+
+async function flushPresencePort(port) {
+  if (presenceRelayInFlight.has(port)) return;
+  const queue = presenceRelayQueue.get(port);
+  if (!queue || !queue.size) return;
+  const items = Array.from(queue.values());
+  queue.clear();
+  presenceRelayInFlight.add(port);
+  try {
+    for (let start = 0; start < items.length; start += PRESENCE_RELAY_BATCH_SIZE) {
+      const chunk = items.slice(start, start + PRESENCE_RELAY_BATCH_SIZE);
+      if (!(await postPresenceBatch(port, chunk))) {
+        requeuePresenceItems(port, items.slice(start));
+        schedulePresenceRelayFlush(120);
+        return;
+      }
+    }
+  } finally {
+    presenceRelayInFlight.delete(port);
+    const pending = presenceRelayQueue.get(port);
+    if (pending && pending.size) schedulePresenceRelayFlush(0);
+  }
+}
+
+function flushPresenceRelays() {
+  shardPorts().forEach((port) => {
+    if (port !== PORT) flushPresencePort(port).catch(() => {});
+  });
+}
+
+function broadcastPresenceToPeers(userId, online) {
+  if (!userId) return;
+  const revision = ++localPresenceRevision;
+  shardPorts().forEach((port) => {
+    if (port === PORT) return;
+    if (!presenceRelayQueue.has(port)) presenceRelayQueue.set(port, new Map());
+    presenceRelayQueue.get(port).set(userId, {
+      userId,
+      online: !!online,
+      revision
+    });
+  });
+  schedulePresenceRelayFlush(25);
 }
 
 function pullPresenceFromPeer(port) {
@@ -9726,30 +9878,43 @@ function pullPresenceFromPeer(port) {
       res.on('end', () => {
         try {
           const payload = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
-          const ids = payload && payload.data && payload.data.online;
-          resolve(Array.isArray(ids) ? ids.map(String) : null);
+          const data = payload && payload.data;
+          if (!data || !Array.isArray(data.online)) {
+            resolve(null);
+            return;
+          }
+          resolve({
+            online: data.online.map(String),
+            revision: Number(data.revision) || 0,
+            instanceId: String(data.instanceId || '')
+          });
         } catch (_) {
           resolve(null);
         }
       });
     });
-    req.setTimeout(450, () => req.destroy());
+    req.setTimeout(2500, () => req.destroy());
     req.on('error', () => resolve(null));
     req.end();
   });
 }
 
-function syncPresenceFromPeers() {
-  shardPorts().forEach(async (port) => {
+async function syncPresenceFromPeers() {
+  await Promise.all(shardPorts().map(async (port) => {
     if (port === PORT) return;
-    const ids = await pullPresenceFromPeer(port);
-    if (ids) peerOnlineCache.set(port, new Set(ids));
-    else peerOnlineCache.delete(port);
-  });
+    const snapshot = await pullPresenceFromPeer(port);
+    if (!snapshot) return;
+    applyPeerPresenceSnapshot(
+      port,
+      snapshot.instanceId,
+      snapshot.online,
+      snapshot.revision
+    );
+  }));
 }
 
-setTimeout(syncPresenceFromPeers, 1200).unref();
-setInterval(syncPresenceFromPeers, 15000).unref();
+setTimeout(syncPresenceFromPeers, 300).unref();
+setInterval(syncPresenceFromPeers, 3000).unref();
 setTimeout(() => {
   syncFriendshipCacheFromOwners(db.users.map((row) => row && row.id)).catch(() => {});
 }, 1500).unref();
@@ -28429,6 +28594,34 @@ async function handleHttpRequest(req, res) {
       invalidateMentionIndex(chatId);
       return ok(res, { sent, scheduled: chat.memberIds.length });
     }
+    if (parsed.pathname === '/__shard/presence-batch') {
+      if (req.method !== 'POST') return fail(res, 405, 'Method Not Allowed');
+      const supplied = String(req.headers['x-shard-relay'] || '');
+      const expected = String(db.secret || '');
+      const a = Buffer.from(supplied);
+      const b = Buffer.from(expected);
+      if (!expected || a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+        return fail(res, 403, '禁止访问');
+      }
+      const body = await readBody(req);
+      const port = Number(body.port) || 0;
+      const instanceId = str(body.instanceId, 80);
+      const items = Array.isArray(body.items) ? body.items.slice(0, 4096) : [];
+      if (!port || !items.length) return fail(res, 422, 'presence batch required');
+      let updated = 0;
+      for (const item of items) {
+        if (applyPeerPresenceEvent(
+          port,
+          instanceId,
+          item && item.userId,
+          item && item.online === true,
+          item && item.revision
+        )) {
+          updated += 1;
+        }
+      }
+      return ok(res, { updated, items: items.length });
+    }
     if (parsed.pathname === '/__shard/presence-event') {
       if (req.method !== 'POST') return fail(res, 405, 'Method Not Allowed');
       const supplied = String(req.headers['x-shard-relay'] || '');
@@ -28442,9 +28635,13 @@ async function handleHttpRequest(req, res) {
       const uid = str(body.userId, 80);
       const port = Number(body.port) || 0;
       if (uid && port) {
-        const set = peerOnlineSet(port);
-        if (body.online) set.add(uid);
-        else set.delete(uid);
+        applyPeerPresenceEvent(
+          port,
+          str(body.instanceId, 80),
+          uid,
+          body.online === true,
+          body.revision
+        );
         if (PORT === CALL_SIGNAL_PORT && uid) {
           calls.forEach((call) => {
             if (call.from !== uid && call.to !== uid) return;
@@ -28482,7 +28679,11 @@ async function handleHttpRequest(req, res) {
       if (!expected || a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
         return fail(res, 403, '禁止访问');
       }
-      return ok(res, { online: deliveryOnlineIds() });
+      return ok(res, {
+        online: deliveryOnlineIds(),
+        revision: localPresenceRevision,
+        instanceId: localPresenceInstanceId
+      });
     }
     /* 被封的 IP：接口和上传文件一律 403；静态页面还让过，
        这样正常用户只是看到「操作失败」，不会整个 App 白屏。
