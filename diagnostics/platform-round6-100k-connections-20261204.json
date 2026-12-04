@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "scope": "Isolated four-process stepped WebSocket capacity gate",
+  "serverCount": 4,
+  "stages": [
+    {
+      "connections": 25000,
+      "connectDurationMs": 23398,
+      "expectedDeliveries": 50000,
+      "delivered": 50000,
+      "p99Ms": 269,
+      "missing": 0,
+      "duplicates": 0,
+      "orderViolations": 0,
+      "serverMemoryMb": 427,
+      "pass": true
+    },
+    {
+      "connections": 50000,
+      "connectDurationMs": 33557,
+      "expectedDeliveries": 100000,
+      "delivered": 100000,
+      "p99Ms": 543,
+      "missing": 0,
+      "duplicates": 0,
+      "orderViolations": 0,
+      "serverMemoryMb": 481,
+      "pass": true
+    },
+    {
+      "connections": 100000,
+      "connectDurationMs": 65988,
+      "expectedDeliveries": 200000,
+      "delivered": 200000,
+      "firstBroadcastP99Ms": 3393,
+      "secondBroadcastP99Ms": 982,
+      "missing": 0,
+      "duplicates": 0,
+      "orderViolations": 0,
+      "serverMemoryMb": 559,
+      "pass": true
+    }
+  ],
+  "totalDeliveries": 350000,
+  "totalDelivered": 350000,
+  "clientBindFailureBeforeRetry": {
+    "connections": 16000,
+    "code": "ENOBUFS",
+    "side": "load-client",
+    "serverFailure": false
+  },
+  "hundredThousandSoak": false,
+  "physicalPacketLoss": false,
+  "platformReady": false
+}

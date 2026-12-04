@@ -52,5 +52,8 @@ After the soak, 20% of connections were intentionally reconnected:
 ## Remaining Gates
 
 - physical packet loss and partition testing
-- 100,000 long connections
+- 100,000 long connections held for a production-length soak
 - production alerts, dashboards, rollback and operator drills
+
+The stepped 100,000-connection capacity gate is recorded in
+`docs/PLATFORM_HUNDRED_THOUSAND_CONNECTIONS.md`.
