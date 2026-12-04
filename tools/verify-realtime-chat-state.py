@@ -105,7 +105,7 @@ require(
     and "const visibleOnline = onlinePresenceSet();" in SERVER
     and "const recipients = onlineMembersOfChat(chat, deliveryOnline);" in SERVER
     and "online: visibleOnline," in SERVER
-    and "return ok(res, { online: deliveryOnlineIds() });" in SERVER,
+    and "online: deliveryOnlineIds()," in SERVER,
     "message delivery must be independent from visible online-status mode",
 )
 require(
