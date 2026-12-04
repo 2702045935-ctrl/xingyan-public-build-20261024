@@ -47,7 +47,7 @@ require(
 )
 require(
     "if (shardPorts().length) {" in SERVER
-    and "const ports = onlineShardPorts(userId);" in SERVER
+    and ": onlineShardPorts(userId);" in SERVER
     and "relayToShardPorts(userId, payload, ports);" in SERVER
     and "queueFanoutRelay(fanoutContext.relayBatch, userId, payload, ports);" in SERVER
     and "let userById = new Map();" in SERVER
