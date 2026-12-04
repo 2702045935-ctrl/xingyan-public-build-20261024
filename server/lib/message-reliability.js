@@ -249,18 +249,25 @@ class MessageReliabilityStore {
             this.db.prepare('PRAGMA table_info(reliable_messages)').all()
                 .map((row) => String(row.name || ''))
         );
-        if (!messageColumns.has('payload_blob')) {
-            this.db.exec('ALTER TABLE reliable_messages ADD COLUMN payload_blob BLOB');
-        }
-        if (!messageColumns.has('payload_codec')) {
-            this.db.exec("ALTER TABLE reliable_messages ADD COLUMN payload_codec TEXT NOT NULL DEFAULT 'json-v1'");
-        }
-        if (!messageColumns.has('payload_bytes')) {
-            this.db.exec('ALTER TABLE reliable_messages ADD COLUMN payload_bytes INTEGER NOT NULL DEFAULT 0');
-        }
-        if (!messageColumns.has('event_seq')) {
-            this.db.exec('ALTER TABLE reliable_messages ADD COLUMN event_seq INTEGER');
-        }
+        const ensureColumn = (name, sql) => {
+            if (messageColumns.has(name)) return;
+            try {
+                this.db.exec(sql);
+            } catch (error) {
+                if (!/duplicate column name/i.test(String(error && error.message || error))) {
+                    throw error;
+                }
+            }
+            messageColumns.add(name);
+        };
+        ensureColumn('payload_blob',
+            'ALTER TABLE reliable_messages ADD COLUMN payload_blob BLOB');
+        ensureColumn('payload_codec',
+            "ALTER TABLE reliable_messages ADD COLUMN payload_codec TEXT NOT NULL DEFAULT 'json-v1'");
+        ensureColumn('payload_bytes',
+            'ALTER TABLE reliable_messages ADD COLUMN payload_bytes INTEGER NOT NULL DEFAULT 0');
+        ensureColumn('event_seq',
+            'ALTER TABLE reliable_messages ADD COLUMN event_seq INTEGER');
         this.db.exec(`
             CREATE UNIQUE INDEX IF NOT EXISTS reliable_messages_event_seq
                 ON reliable_messages(event_seq);
