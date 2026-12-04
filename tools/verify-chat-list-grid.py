@@ -29,7 +29,7 @@ require(
     and "static let timeRailWidth: CGFloat = 52" in NATIVE
     and "timeLabel.widthAnchor.constraint(\n            equalToConstant: NativeChatRowMetrics.timeRailWidth\n        )" in NATIVE
     and "timeLabel.firstBaselineAnchor.constraint(\n                equalTo: titleLabel.firstBaselineAnchor\n            )" in NATIVE
-    and "previewTrailingConstraint?.constant = rowTrailing\n" in NATIVE
+    and "previewTrailingConstraint?.constant = -rowTrailing\n" in NATIVE
     and "unreadLabel.trailingAnchor.constraint(equalTo: avatarView.trailingAnchor" in NATIVE
     and "unreadLabel.centerYAnchor.constraint(equalTo: avatarView.topAnchor" in NATIVE
     and "private let unreadFill = UIView()" in NATIVE

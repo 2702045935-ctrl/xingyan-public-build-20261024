@@ -311,7 +311,7 @@ final class NativeChatRowCell: UITableViewCell {
                 ? 8
                 : (unread > 99 ? 28 : (unread > 9 ? 23 : 18)) * badgeScale)
         unreadWidthConstraint?.constant = unread > 0 ? unreadWidth : 0
-        previewTrailingConstraint?.constant = rowTrailing
+        previewTrailingConstraint?.constant = -rowTrailing
 
         /* One row gets one dominant state. Numeric unread/mention stays on the
            avatar and preview; low-priority growth/member marks return when the
