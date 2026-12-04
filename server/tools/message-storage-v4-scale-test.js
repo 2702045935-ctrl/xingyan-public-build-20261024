@@ -22,7 +22,8 @@ const chatId = String(arg('chat-id', 'c_v4_scale_400m'));
 const keepData = ['1', 'true', 'yes', 'on'].includes(
   String(arg('keep-data', '0')).toLowerCase()
 );
-const reportFile = path.resolve(arg('report', ''));
+const reportArg = String(arg('report', '') || '').trim();
+const reportFile = reportArg ? path.resolve(reportArg) : '';
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'xingyan-v4-scale-'));
 const databaseFile = path.join(root, 'message-reliability.sqlite3');
 const store = new MessageReliabilityStore({ databaseFile });
