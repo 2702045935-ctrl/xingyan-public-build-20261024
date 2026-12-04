@@ -1,0 +1,152 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-04T15:13:41Z",
+  "scope": "temporary high test port only; production ports untouched",
+  "execute": true,
+  "hostA": "43.242.194.89",
+  "hostB": "192.140.179.176",
+  "testPort": 50353,
+  "firewallChain": "XYR8FB7B927B",
+  "relayKeyName": "xingyan-cluster",
+  "preflight": {
+    "identityB": {
+      "command": "hostname; uname -sr",
+      "exitCode": 0,
+      "stdout": "ECS-CS6ZN\nLinux 5.15.0-30-generic",
+      "stderr": "",
+      "elapsedMs": 156.0
+    },
+    "identityA": {
+      "command": "ssh -i /root/.ssh/xingyan-cluster -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=8 root@43.242.194.89 'hostname; uname -sr'",
+      "exitCode": 0,
+      "stdout": "ECS-MVEZV\nLinux 5.15.0-198-generic",
+      "stderr": "",
+      "elapsedMs": 344.0
+    },
+    "portCheck": {
+      "command": "ssh -i /root/.ssh/xingyan-cluster -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=8 root@43.242.194.89 'if ss -ltn | awk '\"'\"'{print $4}'\"'\"' | grep -q '\"'\"':50353$'\"'\"'; then echo busy; else echo free; fi'",
+      "exitCode": 0,
+      "stdout": "free",
+      "stderr": "",
+      "elapsedMs": 344.0
+    },
+    "iptablesAvailable": {
+      "command": "command -v iptables >/dev/null && echo yes || echo no",
+      "exitCode": 0,
+      "stdout": "yes",
+      "stderr": "",
+      "elapsedMs": 218.0
+    }
+  },
+  "temporaryIngressRule": {
+    "command": "ssh -i /root/.ssh/xingyan-cluster -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=8 root@43.242.194.89 'iptables -w 5 -I INPUT 1 -s 192.140.179.176/32 -p tcp --dport 50353 -m comment --comment xingyan-r8-fb7b927b -j ACCEPT'",
+    "exitCode": 0,
+    "stdout": "",
+    "stderr": "",
+    "elapsedMs": 360.0
+  },
+  "temporaryServer": {
+    "command": "ssh -i /root/.ssh/xingyan-cluster -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=8 root@43.242.194.89 'nohup python3 -m http.server 50353 --bind 0.0.0.0 >/tmp/xingyan-r8-fb7b927b.log 2>&1 & echo $!'",
+    "exitCode": 0,
+    "stdout": "913403",
+    "stderr": "",
+    "elapsedMs": 390.0
+  },
+  "baseline": {
+    "ok": 8,
+    "fail": 0,
+    "attempts": 8,
+    "commandResult": {
+      "command": "ok=0; fail=0; for i in $(seq 1 8); do if timeout 1 bash -c '</dev/tcp/43.242.194.89/50353' >/dev/null 2>&1; then ok=$((ok+1)); else fail=$((fail+1)); fi; sleep 0.1; done; echo \"ok=$ok fail=$fail\"",
+      "exitCode": 0,
+      "stdout": "ok=8 fail=0",
+      "stderr": "",
+      "elapsedMs": 954.0
+    }
+  },
+  "firewallInstall": [
+    {
+      "command": "iptables -w 5 -N XYR8FB7B927B",
+      "exitCode": 0,
+      "stdout": "",
+      "stderr": "",
+      "elapsedMs": 187.0
+    },
+    {
+      "command": "iptables -w 5 -A XYR8FB7B927B -j DROP",
+      "exitCode": 0,
+      "stdout": "",
+      "stderr": "",
+      "elapsedMs": 109.0
+    },
+    {
+      "command": "iptables -w 5 -I OUTPUT 1 -d 43.242.194.89/32 -p tcp --dport 50353 -m comment --comment xingyan-r8-fb7b927b -j XYR8FB7B927B",
+      "exitCode": 0,
+      "stdout": "",
+      "stderr": "",
+      "elapsedMs": 188.0
+    }
+  ],
+  "blocked": {
+    "ok": 0,
+    "fail": 8,
+    "attempts": 8,
+    "commandResult": {
+      "command": "ok=0; fail=0; for i in $(seq 1 8); do if timeout 1 bash -c '</dev/tcp/43.242.194.89/50353' >/dev/null 2>&1; then ok=$((ok+1)); else fail=$((fail+1)); fi; sleep 0.1; done; echo \"ok=$ok fail=$fail\"",
+      "exitCode": 0,
+      "stdout": "ok=0 fail=8",
+      "stderr": "",
+      "elapsedMs": 8953.0
+    }
+  },
+  "firewallCleanup": [
+    {
+      "command": "iptables -w 5 -D OUTPUT -d 43.242.194.89/32 -p tcp --dport 50353 -m comment --comment xingyan-r8-fb7b927b -j XYR8FB7B927B 2>/dev/null || true",
+      "exitCode": 0,
+      "stdout": "",
+      "stderr": "",
+      "elapsedMs": 156.0
+    },
+    {
+      "command": "iptables -w 5 -F XYR8FB7B927B 2>/dev/null || true",
+      "exitCode": 0,
+      "stdout": "",
+      "stderr": "",
+      "elapsedMs": 110.0
+    },
+    {
+      "command": "iptables -w 5 -X XYR8FB7B927B 2>/dev/null || true",
+      "exitCode": 0,
+      "stdout": "",
+      "stderr": "",
+      "elapsedMs": 156.0
+    }
+  ],
+  "recovered": {
+    "ok": 8,
+    "fail": 0,
+    "attempts": 8,
+    "commandResult": {
+      "command": "ok=0; fail=0; for i in $(seq 1 8); do if timeout 1 bash -c '</dev/tcp/43.242.194.89/50353' >/dev/null 2>&1; then ok=$((ok+1)); else fail=$((fail+1)); fi; sleep 0.1; done; echo \"ok=$ok fail=$fail\"",
+      "exitCode": 0,
+      "stdout": "ok=8 fail=0",
+      "stderr": "",
+      "elapsedMs": 938.0
+    }
+  },
+  "pass": true,
+  "ingressCleanup": {
+    "command": "ssh -i /root/.ssh/xingyan-cluster -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=8 root@43.242.194.89 'iptables -w 5 -D INPUT -s 192.140.179.176/32 -p tcp --dport 50353 -m comment --comment xingyan-r8-fb7b927b -j ACCEPT'",
+    "exitCode": 0,
+    "stdout": "",
+    "stderr": "",
+    "elapsedMs": 422.0
+  },
+  "serverCleanup": {
+    "command": "ssh -i /root/.ssh/xingyan-cluster -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=8 root@43.242.194.89 'kill 913403 2>/dev/null || true'",
+    "exitCode": 0,
+    "stdout": "",
+    "stderr": "",
+    "elapsedMs": 328.0
+  }
+}

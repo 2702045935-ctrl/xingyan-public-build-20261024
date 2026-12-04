@@ -9,3 +9,7 @@ server/public/*.ipa.bak*
 server/public/*.bak*
 server/*.bak-*
 server/server.js.bak*
+
+# Python bytecode from local verification tools
+__pycache__/
+*.pyc
