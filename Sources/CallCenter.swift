@@ -263,6 +263,8 @@ final class CallCenter: NSObject, ObservableObject {
     private var sub: AnyCancellable?
 
     private var iceServers: [RTCIceServer] = []
+    private var lastIceRestartAt = Date.distantPast
+    private var iceRestartTask: Task<Void, Never>?
 
     private override init() {
         super.init()
@@ -1310,12 +1312,52 @@ final class CallCenter: NSObject, ObservableObject {
                 remoteOfferSDP = sdp
                 return
             }
-            let desc = RTCSessionDescription(type: .answer, sdp: sdp)
+            let isOffer = (ev.callSDPType ?? "").lowercased() == "offer"
+                || (ev.callSDPType ?? "").isEmpty && sdp.contains("a=setup:actpass")
+            let desc = RTCSessionDescription(type: isOffer ? .offer : .answer, sdp: sdp)
             pc.setRemoteDescription(desc) { [weak self] err in
                 Task { @MainActor in
                     guard let self = self else { return }
-                    if let err = err { self.errorText = "接通失败：\(err.localizedDescription)" }
+                    if let err = err {
+                        self.note("媒体重协商失败：" + err.localizedDescription)
+                        if !self.webRTCAudioActive && !self.isVideo {
+                            self.voicePipeRepair()
+                        }
+                        return
+                    }
                     self.flushIce()
+                    guard isOffer else { return }
+                    pc.answer(
+                        for: self.isVideo
+                            ? RTCMediaConstraints(
+                                mandatoryConstraints: nil,
+                                optionalConstraints: nil
+                            )
+                            : self.voiceMediaConstraints
+                    ) { answer, error in
+                        Task { @MainActor in
+                            guard let self,
+                                  let answer,
+                                  error == nil,
+                                  self.pc === pc else { return }
+                            pc.setLocalDescription(answer) { error in
+                                Task { @MainActor in
+                                    guard let self,
+                                          error == nil,
+                                          let local = pc.localDescription,
+                                          self.pc === pc else { return }
+                                    self.sendCall([
+                                        "action": "sdp",
+                                        "sdp": [
+                                            "type": local.type.rawValue,
+                                            "sdp": local.sdp
+                                        ]
+                                    ])
+                                    self.note("弱网重协商完成，发送 answer")
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
@@ -1422,6 +1464,9 @@ final class CallCenter: NSObject, ObservableObject {
                 self.note("网络切换（" + (path.status == .satisfied ? routeText : "断开") + "）→ 自动重连")
                 self.weakNet = true
                 if self.tip != "通话中" && self.tip != "视频通话中" { self.tip = "网络切换，正在重连…" }
+                if path.status == .satisfied {
+                    self.requestIceRestart("网络切换 " + routeText)
+                }
                 try? await Task.sleep(nanoseconds: 600_000_000)
                 guard self.phase == .active else { return }
                 if self.webRTCAudioActive {
@@ -1451,6 +1496,17 @@ final class CallCenter: NSObject, ObservableObject {
         return f
     }
 
+    /// Weak-network profile: keep gathering after the first ICE pair, allow
+    /// TCP candidates for restrictive networks, and probe the backup pair more
+    /// quickly when the active route stops receiving packets.
+    private func applyReliableICEConfig(_ cfg: RTCConfiguration) {
+        cfg.continualGatheringPolicy = .gatherContinually
+        cfg.tcpCandidatePolicy = .enabled
+        cfg.iceCandidatePoolSize = 2
+        cfg.iceConnectionReceivingTimeout = 4_000
+        cfg.iceBackupCandidatePairPingInterval = 1_000
+    }
+
     private var voiceMediaConstraints: RTCMediaConstraints {
         RTCMediaConstraints(
             mandatoryConstraints: [
@@ -1472,6 +1528,7 @@ final class CallCenter: NSObject, ObservableObject {
         cfg.iceServers = iceServers
         cfg.iceTransportPolicy = .all
         cfg.sdpSemantics = .unifiedPlan
+        applyReliableICEConfig(cfg)
         let peer = f.peerConnection(
             with: cfg,
             constraints: RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil),
@@ -1609,6 +1666,9 @@ final class CallCenter: NSObject, ObservableObject {
     private func resetVoiceTransportState() {
         voiceNegotiationTimer?.invalidate()
         voiceNegotiationTimer = nil
+        iceRestartTask?.cancel()
+        iceRestartTask = nil
+        lastIceRestartAt = .distantPast
         voiceInitialSignalSent = false
         voiceMicReady = false
         webRTCAudioActive = false
@@ -1692,6 +1752,7 @@ final class CallCenter: NSObject, ObservableObject {
         note("配置 iceServers=" + iceServers.map { ($0.urlStrings.first ?? "") }.joined(separator: ",")
              + " policy=all lan=" + (isLan ? "1" : "0"))
         cfg.sdpSemantics = .unifiedPlan
+        applyReliableICEConfig(cfg)
         let pc = f.peerConnection(with: cfg,
                                   constraints: RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil),
                                   delegate: self)
@@ -1993,6 +2054,73 @@ final class CallCenter: NSObject, ObservableObject {
             CallAudioPipe.shared.repairAudioNow()
         }
     }
+
+    private func requestIceRestart(_ reason: String, force: Bool = false) {
+        guard phase != .idle, !isGroupCall, let pc else {
+            if !isGroupCall { voicePipeRepair() }
+            return
+        }
+
+        // Only the caller initiates immediately. The callee waits briefly so
+        // one Wi-Fi/cellular transition does not create two crossing offers.
+        if !force, !iAmCaller {
+            iceRestartTask?.cancel()
+            iceRestartTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
+                guard let self,
+                      self.phase != .idle,
+                      self.pc?.connectionState != .connected else { return }
+                self.requestIceRestart(reason, force: true)
+            }
+            return
+        }
+
+        let now = Date()
+        guard force || now.timeIntervalSince(lastIceRestartAt) >= 1.5 else { return }
+        lastIceRestartAt = now
+        iceRestartTask?.cancel()
+        iceRestartTask = nil
+        weakNet = true
+        note("开始 ICE restart：" + reason)
+        pc.restartIce()
+        let constraints = isVideo
+            ? RTCMediaConstraints(
+                mandatoryConstraints: nil,
+                optionalConstraints: nil
+            )
+            : voiceMediaConstraints
+        pc.offer(for: constraints) { [weak self] sdp, error in
+            Task { @MainActor in
+                guard let self,
+                      let sdp,
+                      error == nil,
+                      self.pc === pc,
+                      self.phase != .idle else {
+                    if let self, !self.isVideo { self.voicePipeRepair() }
+                    return
+                }
+                pc.setLocalDescription(sdp) { [weak self] error in
+                    Task { @MainActor in
+                        guard let self,
+                              error == nil,
+                              let local = pc.localDescription,
+                              self.pc === pc else {
+                            if let self, !self.isVideo { self.voicePipeRepair() }
+                            return
+                        }
+                        self.sendCall([
+                            "action": "sdp",
+                            "sdp": [
+                                "type": local.type.rawValue,
+                                "sdp": local.sdp
+                            ]
+                        ])
+                        self.note("ICE restart offer 已发送")
+                    }
+                }
+            }
+        }
+    }
 }
 
 extension CallCenter: RTCPeerConnectionDelegate {
@@ -2063,6 +2191,8 @@ extension CallCenter: RTCPeerConnectionDelegate {
             switch newState {
             case .connected:
                 self.weakNet = false
+                self.iceRestartTask?.cancel()
+                self.iceRestartTask = nil
                 if !self.isVideo {
                     self.activateWebRTCAudio()
                 } else if self.phase != .active {
@@ -2078,7 +2208,7 @@ extension CallCenter: RTCPeerConnectionDelegate {
                                     detail: "", auto: 2)
                 }
             case .failed:
-
+                self.requestIceRestart("ICE failed", force: true)
                 if !self.isVideo {
                     self.deactivateWebRTCAudio("连接失败")
                 } else {
@@ -2091,7 +2221,7 @@ extension CallCenter: RTCPeerConnectionDelegate {
                     }
                 }
             case .disconnected:
-
+                self.requestIceRestart("ICE disconnected")
                 if !self.isVideo {
                     self.deactivateWebRTCAudio("连接抖动")
                 } else {

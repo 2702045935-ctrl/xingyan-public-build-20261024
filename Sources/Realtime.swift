@@ -55,6 +55,7 @@ struct PushEvent: Equatable {
     var callRoster: [GroupCallMember] = []
 
     var callSDP: String? = nil
+    var callSDPType: String? = nil
 
     var callAudioData: String? = nil
 
@@ -526,7 +527,10 @@ final class Realtime: ObservableObject {
            let d2 = try? JSONSerialization.data(withJSONObject: cand),
            let t2 = String(data: d2, encoding: .utf8) { ev.liveCandidate = t2 }
 
-        if let sdp = obj["sdp"] as? [String: Any] { ev.callSDP = (sdp["sdp"] as? String) ?? "" }
+        if let sdp = obj["sdp"] as? [String: Any] {
+            ev.callSDP = (sdp["sdp"] as? String) ?? ""
+            ev.callSDPType = (sdp["type"] as? String) ?? ""
+        }
         if let audio = obj["data"] as? String, !audio.isEmpty { ev.callAudioData = audio }
         if let cand = obj["candidate"] as? [String: Any],
            let data = try? JSONSerialization.data(withJSONObject: cand),
