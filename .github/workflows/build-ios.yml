@@ -22,6 +22,10 @@ on:
         description: "Use per-file release optimization for a test IPA (slower runtime is possible)"
         required: false
         default: "false"
+      runner:
+        description: "Runner label (empty uses macos-15-intel)"
+        required: false
+        default: "macos-15-intel"
   push:
     branches:
       - main
@@ -30,7 +34,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15-intel
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
 
     steps:
       - uses: actions/checkout@v4
