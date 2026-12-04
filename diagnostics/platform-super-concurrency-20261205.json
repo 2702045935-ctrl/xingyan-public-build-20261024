@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "scope": "isolated local super-concurrency attempt",
+  "attempts": [
+    {
+      "name": "160k-distributed",
+      "servers": 8,
+      "workers": 8,
+      "connections": 160000,
+      "result": "failed-before-certification",
+      "failureSide": "load-client",
+      "failure": "ENOBUFS",
+      "observedConnectionsBeforeFailure": 103576,
+      "serverCrashObserved": false,
+      "serverCircuitEnteredGuarded": true
+    },
+    {
+      "name": "100k-reconnect",
+      "servers": 4,
+      "connections": 100000,
+      "result": "failed-before-reconnect-certification",
+      "failureSide": "load-client",
+      "failure": "ephemeral-source-port exhaustion",
+      "serverCrashObserved": false
+    },
+    {
+      "name": "10k-reconnect-after-harness-fix",
+      "servers": 2,
+      "connections": 10000,
+      "reconnectCount": 2000,
+      "expectedDeliveries": 20000,
+      "delivered": 20000,
+      "p99Ms": 108,
+      "pass": true
+    }
+  ],
+  "supportedConclusion": "A single Windows load host is not a valid 160k-client generator; distributed load machines are required for certification.",
+  "certified160k": false,
+  "certified100kReconnectStorm": false,
+  "testHarnessFix": {
+    "workerSourceIsolation": true,
+    "configurableSourcePortBase": true,
+    "reconnectRetryWithDedicatedPorts": true,
+    "commit": "53893e33"
+  }
+}
