@@ -9377,6 +9377,22 @@ const chatOwnerPorts = parseOwnerPorts(
 function shardOwnerTargets() {
   const count = Math.max(1, Number(process.env.SHARD_COUNT) || 1);
   if (!clusterCellDirectory || !clusterCellDirectory.active) {
+    if (count <= 1) {
+      return [{
+        cellId: 'local',
+        shardId: 0,
+        instanceId: clusterInstanceId,
+        host: '127.0.0.1',
+        relayPort: PORT,
+        runtimeBasePort: PORT,
+        role: 'owner',
+        capacity: 0,
+        ownedShards: [0],
+        epoch: 0,
+        registeredAt: 0,
+        leaseExpiresAt: 0
+      }];
+    }
     return chatOwnerPorts.map((port, shardId) => {
       const discovered = relayTargetForPort(port);
       return {
