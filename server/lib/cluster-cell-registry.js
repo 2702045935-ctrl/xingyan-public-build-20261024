@@ -402,6 +402,7 @@ class ClusterCellDirectory {
       : () => {};
     this.members = new Map();
     this.active = false;
+    this.registered = false;
     this.lastError = '';
     this.lastRefreshAt = 0;
     this.refreshTimer = null;
@@ -416,9 +417,17 @@ class ClusterCellDirectory {
     try {
       const registered = await this.provider.register(this.local, this.ttlMs);
       this.local = normalizeMember(registered);
-      await this.refresh();
+      this.registered = true;
     } catch (error) {
+      this.registered = false;
       this.recordError(error);
+    }
+    if (this.registered) {
+      try {
+        await this.refresh();
+      } catch (error) {
+        this.recordError(error);
+      }
     }
     this.heartbeatTimer = setInterval(() => {
       this.heartbeatOnce().catch((error) => this.recordError(error));
@@ -444,18 +453,26 @@ class ClusterCellDirectory {
         this.local = normalizeMember(
           await this.provider.heartbeat(this.local, this.ttlMs)
         );
+        this.registered = true;
         this.lastError = '';
       } catch (error) {
+        this.registered = false;
         this.recordError(error);
         if (!this.active) throw error;
         try {
           this.local = normalizeMember(
             await this.provider.register(this.local, this.ttlMs)
           );
-          await this.refresh();
+          this.registered = true;
         } catch (registerError) {
+          this.registered = false;
           this.recordError(registerError);
           throw registerError;
+        }
+        try {
+          await this.refresh();
+        } catch (refreshError) {
+          this.recordError(refreshError);
         }
       }
     })().finally(() => {
@@ -481,7 +498,7 @@ class ClusterCellDirectory {
             && row.instanceId !== current.instanceId) return;
         next.set(slot, row);
       });
-      if (this.active && this.local.epoch > 0) {
+      if (this.active && this.registered && this.local.epoch > 0) {
         const slot = slotKey(this.local);
         const current = next.get(slot);
         if (!current || this.local.epoch > current.epoch) {
@@ -549,6 +566,7 @@ class ClusterCellDirectory {
     this.heartbeatTimer = null;
     this.refreshTimer = null;
     this.active = false;
+    this.registered = false;
     try {
       await this.provider.unregister(this.local);
     } catch (error) {
@@ -560,8 +578,9 @@ class ClusterCellDirectory {
 
   status() {
     return {
-      ok: this.active && !!this.local.epoch,
+      ok: this.active && this.registered && !!this.local.epoch,
       active: this.active,
+      registered: this.registered,
       instanceId: this.local.instanceId,
       cellId: this.local.cellId,
       shardId: this.local.shardId,

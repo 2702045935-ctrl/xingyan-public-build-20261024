@@ -257,9 +257,11 @@ async function testRegistryRecoveryAfterStartupFailure() {
   });
   await directory.start();
   assert.strictEqual(directory.status().ok, false);
+  assert.strictEqual(directory.status().registered, false);
   unavailable = false;
   await directory.heartbeatOnce();
   assert.strictEqual(directory.status().ok, true);
+  assert.strictEqual(directory.status().registered, true);
   await directory.stop();
 }
 
