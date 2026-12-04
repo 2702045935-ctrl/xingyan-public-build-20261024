@@ -236,6 +236,7 @@ function openSocket(base, user, host = '127.0.0.1', sourceHost = '127.0.0.1',
     base,
     host,
     sourceHost,
+    sourcePort,
     socket: {
       close() {
         netSocket.destroy();
@@ -486,6 +487,11 @@ async function sendMessage(base, sender, clientId) {
 
 async function openConnections(bases, users, target, existing, batchSize, hosts,
                                sources, sourceBase = 0, intervalMs = 0) {
+  const sourcePortBase = Math.max(
+    1024,
+    Math.min(60000, Number(process.env.CAPACITY_LOAD_SOURCE_PORT_BASE) || 20000)
+  );
+  const sourcePortSpan = Math.max(1000, 65000 - sourcePortBase);
   let cursor = existing.length;
   while (cursor < target) {
     const batch = users.slice(cursor, Math.min(target, cursor + batchSize));
@@ -502,7 +508,8 @@ async function openConnections(bases, users, target, existing, batchSize, hosts,
           : sources[sourceIndex];
         const sourcePort = uniqueSource || ephemeralSource || attempt >= 8
           ? 0
-          : 20000 + ((sourceSlot + attempt * 7919) % 42000);
+          : sourcePortBase
+            + ((sourceSlot + attempt * 7919) % sourcePortSpan);
         const connection = openSocket(
           bases[(cursor + offset) % bases.length],
           user,
@@ -1103,6 +1110,11 @@ async function runDistributed(base, bases, users, child, workerCount, rounds,
                               soakMomentFanout = 16) {
   const totalConnections = users.length;
   const perWorker = Math.ceil(totalConnections / workerCount);
+  const sourceMode = String(arg('sources', '127.0.0.1')).toLowerCase();
+  const sourcePortBase = Math.max(
+    1024,
+    Math.min(60000, Number(arg('source-port-base', '20000')) || 20000)
+  );
   const workers = [];
   const pending = new Map();
   try {
@@ -1125,10 +1137,9 @@ async function runDistributed(base, bases, users, child, workerCount, rounds,
             Math.max(0, Number(arg('connect-interval-ms', '0')))
           ),
           CAPACITY_LOAD_TARGETS: String(arg('targets', '127.0.0.1')),
-          CAPACITY_LOAD_EPHEMERAL_SOURCES: String(arg('sources', '127.0.0.1'))
-            .toLowerCase() === 'unique' ? '1' : '0',
-          CAPACITY_LOAD_SOURCES: String(arg('sources', '127.0.0.1')).toLowerCase()
-            === 'unique'
+          CAPACITY_LOAD_EPHEMERAL_SOURCES: sourceMode === 'unique' ? '1' : '0',
+          CAPACITY_LOAD_SOURCE_PORT_BASE: String(sourcePortBase),
+          CAPACITY_LOAD_SOURCES: sourceMode === 'unique' || sourceMode === 'worker'
             ? `127.0.0.${index + 2}`
             : String(arg('sources', '127.0.0.1'))
         }),
@@ -1370,6 +1381,30 @@ async function runDistributed(base, bases, users, child, workerCount, rounds,
       try { worker.kill(); } catch (_) {}
     });
   }
+}
+
+async function reconnectConnection(connection, user, hostCounter) {
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    const index = Number(hostCounter.get(connection.sourceHost) || 0);
+    hostCounter.set(connection.sourceHost, index + 1);
+    const sourcePort = 51000 + (index % 10000);
+    const replacement = openSocket(
+      connection.base,
+      user,
+      connection.host,
+      connection.sourceHost,
+      sourcePort
+    );
+    try {
+      await replacement.readyPromise;
+      return replacement;
+    } catch (_) {
+      try { replacement.socket.close(); } catch (_) {}
+      await new Promise((resolve) =>
+        setTimeout(resolve, Math.min(500, 30 + attempt * 20)));
+    }
+  }
+  throw new Error('websocket reconnect failed after retries: ' + user.id);
 }
 
 async function main() {
@@ -1793,11 +1828,11 @@ async function main() {
         const reconnecting = active.slice(0, reconnectCount);
         reconnecting.forEach((connection) => connection.socket.close());
         await new Promise((resolve) => setTimeout(resolve, 250));
-        const replacements = reconnecting.map((connection) => {
+        const hostCounter = new Map();
+        const replacements = await Promise.all(reconnecting.map((connection) => {
           const user = users.find((row) => row.id === connection.userId);
-          return openSocket(connection.base, user, connection.host, connection.sourceHost);
-        });
-        await Promise.all(replacements.map((connection) => connection.readyPromise));
+          return reconnectConnection(connection, user, hostCounter);
+        }));
         for (let index = 0; index < active.length; index += 1) {
           if (active[index].closed) active[index] = replacements.shift();
         }
