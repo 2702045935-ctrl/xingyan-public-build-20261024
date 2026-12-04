@@ -252,6 +252,17 @@ async function main() {
       secret,
       users
     }));
+    await waitFor(async () => {
+      const payload = await health(ports[0]);
+      return payload && payload.data.clusterDirectory
+        && payload.data.clusterDirectory.registered === true
+        ? payload : null;
+    }, 20000, 'cell-a registration');
+    sockets.push(await connectUser(ports[0], 'u_process_a', secret));
+    const singleCell = await health(ports[0]);
+    assert.strictEqual(singleCell.data.clusterDirectory.memberCount, 1);
+    assert.strictEqual(singleCell.data.presenceDirectory.targets, 0);
+
     cells.push(startCell({
       root,
       cellId: 'cell-b',
@@ -270,6 +281,7 @@ async function main() {
         && payload.data.clusterDirectory.memberCount === 2
         ? payload : null;
     }, 20000, 'cell-a membership');
+    assert.strictEqual(first.data.presenceDirectory.onlineUsers, 0);
     const second = await waitFor(async () => {
       const payload = await health(ports[3]);
       return payload && payload.data.clusterDirectory
@@ -290,7 +302,6 @@ async function main() {
     }, 10000, 'peer presence convergence');
     assert.strictEqual(presence.data.presenceDirectory.onlineUsers, 0);
 
-    sockets.push(await connectUser(ports[0], 'u_process_a', secret));
     sockets.push(await connectUser(ports[3], 'u_process_b', secret));
     await waitFor(async () => {
       const payload = await health(ports[0]);

@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "scope": "Isolated four-process WebSocket soak and live dynamic membership",
+  "failureBeforeFix": {
+    "idleTimeoutMs": 90000,
+    "connections": 8000,
+    "aliveAt63Seconds": 8000,
+    "aliveAt94Seconds": 0,
+    "rootCause": "server did not initiate websocket ping frames"
+  },
+  "keepaliveFix": {
+    "serverPingIntervalMs": 30000,
+    "batchedTargetsPerTurn": 2048,
+    "idleTimeoutRegressionTest": true,
+    "pass": true
+  },
+  "soak": {
+    "cells": 4,
+    "connections": 8000,
+    "durationMs": 121050,
+    "minActive": 8000,
+    "maxClosed": 0,
+    "maxMemoryMb": 170,
+    "samples": [
+      { "atMs": 32301, "alive": 8000, "closed": 0, "memoryMb": 104 },
+      { "atMs": 63363, "alive": 8000, "closed": 0, "memoryMb": 98 },
+      { "atMs": 94667, "alive": 8000, "closed": 0, "memoryMb": 99 },
+      { "atMs": 121050, "alive": 8000, "closed": 0, "memoryMb": 117 }
+    ],
+    "pass": true
+  },
+  "reconnectStorm": {
+    "reconnectCount": 1600,
+    "expectedDeliveries": 24000,
+    "delivered": 24000,
+    "deliveryRate": 1,
+    "p99Ms": 77,
+    "maxMemoryMb": 170,
+    "serverMemoryAfterMb": 138,
+    "pass": true
+  },
+  "liveScaleOut": {
+    "realWebSocketBeforeSecondCell": true,
+    "secondCellDynamicJoin": true,
+    "forceKillRemoval": true,
+    "sameInstanceHigherEpochRestart": true,
+    "pass": true
+  },
+  "thirtyMinuteSoak": false,
+  "physicalPacketLoss": false,
+  "hundredThousandConnections": false,
+  "platformReady": false
+}

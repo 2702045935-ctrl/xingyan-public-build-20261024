@@ -280,6 +280,17 @@ function auditShardShadow() {
 }
 
 const PORT = Number(process.env.PORT || 5180);
+const WS_IDLE_TIMEOUT_MS = Math.max(
+  1000,
+  Number(process.env.WS_IDLE_TIMEOUT_MS) || 90_000
+);
+const WS_PING_INTERVAL_MS = Math.max(
+  250,
+  Math.min(
+    Math.floor(WS_IDLE_TIMEOUT_MS / 2),
+    Number(process.env.WS_PING_INTERVAL_MS) || 30_000
+  )
+);
 let chatRoutePlan = null;
 let chatRoutePlanEnforced = false;
 if (process.env.SHARD_ROUTE_PLAN_FILE) {
@@ -9196,6 +9207,30 @@ const peerPresenceDirectory = new ClusterPresenceDirectory({
 });
 let localPresenceRevision = 0;
 const localPresenceInstanceId = clusterInstanceId;
+let wsPingInFlight = false;
+const wsPingFrame = ws.encodeFrame(0x9, Buffer.alloc(0));
+setInterval(() => {
+  if (wsPingInFlight) return;
+  const sockets = [];
+  connections.forEach((set) => set.forEach((socket) => {
+    if (socket && !socket.destroyed) sockets.push(socket);
+  }));
+  if (!sockets.length) return;
+  wsPingInFlight = true;
+  let cursor = 0;
+  const pump = () => {
+    const end = Math.min(sockets.length, cursor + 2048);
+    for (; cursor < end; cursor += 1) {
+      ws.sendFrame(sockets[cursor], wsPingFrame);
+    }
+    if (cursor < sockets.length) {
+      setImmediate(pump);
+    } else {
+      wsPingInFlight = false;
+    }
+  };
+  pump();
+}, WS_PING_INTERVAL_MS).unref();
 /* 每个账号最近一次连上来的出口 IP：通话前用来判断「两端是不是同一个网络」，
    同一个网络就直连（快、不占服务器带宽），不同网络才强制走中继。 */
 const userIps = new Map();
@@ -29775,7 +29810,7 @@ function handleWsUpgrade(req, socket) {
     socket.end('HTTP/1.1 401 Unauthorized\r\n\r\n');
     return;
   }
-  socket.setTimeout(90_000, () => socket.destroy());
+  socket.setTimeout(WS_IDLE_TIMEOUT_MS, () => socket.destroy());
   socket.write(
     'HTTP/1.1 101 Switching Protocols\r\n' +
     'Upgrade: websocket\r\n' +

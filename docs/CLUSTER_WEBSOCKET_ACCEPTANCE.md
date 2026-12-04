@@ -52,3 +52,6 @@ does not replace:
 - 100,000 long-connection acceptance
 - live scale-out/scale-in with a large connected population
 - production observability, alerting and rollback drills
+
+Round 4 keepalive and two-minute soak results are tracked in
+`docs/PLATFORM_LONG_CONNECTION_SOAK.md`.
