@@ -1721,6 +1721,8 @@ async function main() {
         let minActive = active.length;
         let maxClosed = 0;
         let maxMemoryMb = processMemoryMb(child.pid);
+        let lastBroadcastAt = Date.now();
+        const soakBroadcasts = [];
         const samples = [];
         while (Date.now() - holdStartedAt < holdMs) {
           await new Promise((resolve) =>
@@ -1732,6 +1734,18 @@ async function main() {
           ).length;
           const closed = connections.length - alive;
           const memoryMb = processMemoryMb(child.pid);
+          if (holdBroadcastMs > 0
+              && Date.now() - lastBroadcastAt >= holdBroadcastMs) {
+            const broadcast = await runBroadcast(
+              base,
+              users[0],
+              active,
+              `soak-${samples.length + 1}`
+            );
+            soakBroadcasts.push(broadcast);
+            lastBroadcastAt = Date.now();
+            console.log(`SOAK_BROADCAST ${JSON.stringify(broadcast)}`);
+          }
           minActive = Math.min(minActive, alive);
           maxClosed = Math.max(maxClosed, closed);
           if (memoryMb != null) maxMemoryMb = Math.max(maxMemoryMb || 0, memoryMb);
@@ -1748,8 +1762,11 @@ async function main() {
           minActive,
           maxClosed,
           maxMemoryMb,
+          broadcasts: soakBroadcasts,
           samples,
           pass: minActive === target && maxClosed === 0
+            && soakBroadcasts.every((row) =>
+              row.delivered === target && row.missing === 0)
         };
         console.log(JSON.stringify({ type: 'long-connection-soak', ...soak }));
         if (!soak.pass) throw new Error('long-connection soak failed: '

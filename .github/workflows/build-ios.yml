@@ -321,7 +321,7 @@ jobs:
           node server/test/cluster-presence-directory.test.js
           node server/test/cluster-presence-soak.test.js
           node server/test/websocket-keepalive.test.js
-          node server/tools/chat-capacity-load.js --servers=4 --stages=1000 --rounds=2 --batch=250 --reconnect=0.1 --p99-budget-ms=3000
+          node server/tools/chat-capacity-load.js --servers=4 --stages=1000 --rounds=2 --batch=250 --reconnect=0.1 --hold-ms=5000 --hold-sample-ms=1000 --hold-broadcast-ms=2500 --p99-budget-ms=3000
           node server/test/etcd-lease.test.js
           node server/test/dual-cell-lease-agent.test.js
           node server/test/single-cell-capacity.test.js

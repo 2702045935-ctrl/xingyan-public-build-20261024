@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "scope": "Isolated four-process ten-minute WebSocket soak with sustained broadcasts",
+  "cells": 4,
+  "connections": 8000,
+  "durationMs": 601117,
+  "minActive": 8000,
+  "maxClosed": 0,
+  "broadcasts": 19,
+  "broadcastDeliveries": 152000,
+  "expectedBroadcastDeliveries": 152000,
+  "typicalP99Ms": {
+    "min": 65,
+    "max": 83
+  },
+  "highestP99OutlierMs": 213,
+  "memorySamplesMb": {
+    "min": 103,
+    "max": 129
+  },
+  "peakProcessMemoryMb": 166,
+  "missedBroadcastDeliveries": 0,
+  "reconnectCount": 1600,
+  "reconnectExpectedDeliveries": 16000,
+  "reconnectDelivered": 16000,
+  "reconnectP99Ms": 64,
+  "memoryAfterReconnectMb": 130,
+  "pass": true,
+  "physicalPacketLossTested": false,
+  "hundredThousandConnections": false,
+  "platformReady": false
+}

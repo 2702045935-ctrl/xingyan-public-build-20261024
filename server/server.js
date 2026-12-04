@@ -9208,6 +9208,9 @@ const peerPresenceDirectory = new ClusterPresenceDirectory({
 let localPresenceRevision = 0;
 const localPresenceInstanceId = clusterInstanceId;
 let wsPingInFlight = false;
+let wsPingRuns = 0;
+let wsPingSockets = 0;
+let wsLastPingAt = 0;
 const wsPingFrame = ws.encodeFrame(0x9, Buffer.alloc(0));
 setInterval(() => {
   if (wsPingInFlight) return;
@@ -9216,6 +9219,9 @@ setInterval(() => {
     if (socket && !socket.destroyed) sockets.push(socket);
   }));
   if (!sockets.length) return;
+  wsPingRuns += 1;
+  wsPingSockets += sockets.length;
+  wsLastPingAt = Date.now();
   wsPingInFlight = true;
   let cursor = 0;
   const pump = () => {
@@ -9231,6 +9237,40 @@ setInterval(() => {
   };
   pump();
 }, WS_PING_INTERVAL_MS).unref();
+
+function websocketSnapshot() {
+  let sockets = 0;
+  let ponged = 0;
+  let awaitingPong = 0;
+  let lastPongAt = 0;
+  let stale = 0;
+  const staleAfterMs = Math.max(WS_PING_INTERVAL_MS * 2, 5000);
+  connections.forEach((set) => set.forEach((socket) => {
+    if (!socket || socket.destroyed) return;
+    sockets += 1;
+    const pongAt = Number(socket.__lastWsPongAt || 0);
+    if (wsLastPingAt > 0) {
+      if (pongAt >= wsLastPingAt) ponged += 1;
+      else awaitingPong += 1;
+    }
+    if (pongAt > lastPongAt) lastPongAt = pongAt;
+    if (pongAt > 0 && Date.now() - pongAt > staleAfterMs) stale += 1;
+  }));
+  return {
+    users: connections.size,
+    sockets,
+    pingIntervalMs: WS_PING_INTERVAL_MS,
+    idleTimeoutMs: WS_IDLE_TIMEOUT_MS,
+    pingRuns: wsPingRuns,
+    pingSockets: wsPingSockets,
+    lastPingAt: wsLastPingAt,
+    lastPongAt,
+    pongedLastPing: ponged,
+    awaitingPong,
+    stale,
+    inFlight: wsPingInFlight
+  };
+}
 /* 每个账号最近一次连上来的出口 IP：通话前用来判断「两端是不是同一个网络」，
    同一个网络就直连（快、不占服务器带宽），不同网络才强制走中继。 */
 const userIps = new Map();
@@ -12693,6 +12733,10 @@ async function handleSocket(user, socket) {
 
   ws.attach(socket, {
     onMessage: (text) => handleClientMessage(user, socket, text),
+    onPong: () => {
+      socket.__lastWsPongAt = Date.now();
+      socket.__wsPongCount = (Number(socket.__wsPongCount) || 0) + 1;
+    },
     onClose: () => {
       unregisterSocketDirectory(socket);
       syncCallSession(user.id, socket, 'unregister');
@@ -18179,6 +18223,7 @@ async function handleApi(req, res, pathname, query) {
         ? clusterCellDirectory.status()
         : null,
       presenceDirectory: peerPresenceDirectory.stats(),
+      websocket: websocketSnapshot(),
       resourceCircuit: runtimePressure.snapshot(),
       paymentQueue: paymentPeakQueue.snapshot(),
       push: {

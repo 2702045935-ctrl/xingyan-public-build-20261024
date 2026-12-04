@@ -46,3 +46,6 @@ The test verifies presence, routing target, port, and online count at each step.
 This is a two-minute isolated run. It does not replace a 30–60 minute
 production-like soak, physical packet loss/partition tests, or the 100,000
 long-connection gate.
+
+The ten-minute follow-up and WebSocket observability contract are documented in
+`docs/PLATFORM_TEN_MINUTE_SOAK.md`.

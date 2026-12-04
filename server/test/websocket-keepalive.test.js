@@ -123,6 +123,14 @@ async function main() {
       WebSocket.OPEN,
       'idle websocket must remain open through server ping/pong'
     );
+    const payload = await (await fetch(
+      'http://127.0.0.1:' + port + '/api/health'
+    )).json();
+    assert.ok(payload.data.websocket.pingRuns >= 2);
+    assert.strictEqual(payload.data.websocket.sockets, 1);
+    assert.strictEqual(payload.data.websocket.pongedLastPing, 1);
+    assert.strictEqual(payload.data.websocket.awaitingPong, 0);
+    assert.ok(payload.data.websocket.lastPongAt > 0);
     console.log('websocket-keepalive: passed');
   } finally {
     try { if (socket) socket.close(); } catch (_) { /* best effort */ }

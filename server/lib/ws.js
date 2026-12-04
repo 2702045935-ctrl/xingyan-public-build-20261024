@@ -105,7 +105,7 @@ function sendText(socket, text) {
   return sendFrame(socket, encodeFrame(0x1, Buffer.from(text, 'utf8')));
 }
 
-function attach(socket, { onMessage, onClose }) {
+function attach(socket, { onMessage, onClose, onPong }) {
   let buffer = Buffer.alloc(0);
   let fragments = [];
   let fragmentOpcode = 0;
@@ -125,7 +125,10 @@ function attach(socket, { onMessage, onClose }) {
       if (frame.payload && frame.payload.length > MAX_FRAME) { socket.destroy(); return; }
       if (frame.opcode === 0x8) { socket.end(); return; }
       if (frame.opcode === 0x9) { socket.write(encodeFrame(0xA, frame.payload)); continue; }
-      if (frame.opcode === 0xA) continue;
+      if (frame.opcode === 0xA) {
+        if (onPong) onPong(frame.payload);
+        continue;
+      }
 
       if (frame.opcode === 0x0) {
         fragments.push(frame.payload);
