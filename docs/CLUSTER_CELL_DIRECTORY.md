@@ -58,3 +58,6 @@ relay target.
 The process test starts a temporary etcd-compatible directory and two actual
 server processes, verifies both see the same membership table, force-kills one
 cell, and confirms the remaining cell removes it after lease expiry.
+
+Presence routing invariants and the four-cell routing soak are documented in
+`docs/CLUSTER_PRESENCE_DIRECTORY.md`.

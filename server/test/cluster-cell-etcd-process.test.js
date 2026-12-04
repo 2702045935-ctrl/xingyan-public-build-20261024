@@ -102,10 +102,13 @@ function fakeEtcd() {
 }
 
 function startCell(options) {
+  const dataDir = path.join(options.root, options.cellId);
+  fs.mkdirSync(dataDir, { recursive: true });
+  fs.writeFileSync(path.join(dataDir, 'secret.key'), options.secret, 'utf8');
   const child = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
     cwd: path.join(__dirname, '..', '..'),
     env: Object.assign({}, process.env, {
-      DATA_DIR: path.join(options.root, options.cellId),
+      DATA_DIR: dataDir,
       PORT: String(options.port),
       HOST: '127.0.0.1',
       HTTPS_PORT: String(options.httpsPort),
@@ -114,6 +117,7 @@ function startCell(options) {
       DISABLE_STARTUP_BOT_BACKFILL: '1',
       WARM_CHATS: '0',
       SHARD_COUNT: '1',
+      CLUSTER_INSTANCE_ID: options.instanceId || '',
       CLUSTER_CELL_REGISTRY: 'etcd',
       CLUSTER_ETCD_URL: options.etcdUrl,
       CLUSTER_CELL_PREFIX: '/process/cells',
@@ -158,7 +162,8 @@ async function waitFor(predicate, timeoutMs, label) {
 async function main() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'xingyan-etcd-process-'));
   const etcd = await fakeEtcd();
-  const ports = await Promise.all(Array.from({ length: 8 }, () => availablePort()));
+  const ports = await Promise.all(Array.from({ length: 12 }, () => availablePort()));
+  const secret = 'cluster-process-test-secret';
   const cells = [];
   try {
     cells.push(startCell({
@@ -167,7 +172,8 @@ async function main() {
       port: ports[0],
       httpsPort: ports[1],
       turnPort: ports[2],
-      etcdUrl: etcd.url
+      etcdUrl: etcd.url,
+      secret
     }));
     cells.push(startCell({
       root,
@@ -175,7 +181,9 @@ async function main() {
       port: ports[3],
       httpsPort: ports[4],
       turnPort: ports[5],
-      etcdUrl: etcd.url
+      etcdUrl: etcd.url,
+      secret,
+      instanceId: 'cell-b-stable'
     }));
 
     const first = await waitFor(async () => {
@@ -195,6 +203,14 @@ async function main() {
       [ports[0], ports[3]].sort((a, b) => a - b)
     );
     assert.strictEqual(second.data.clusterDirectory.ok, true);
+    const originalEpoch = second.data.clusterDirectory.epoch;
+    const presence = await waitFor(async () => {
+      const payload = await health(ports[0]);
+      const directory = payload && payload.data.presenceDirectory;
+      return directory && directory.targets === 1 && directory.ready === true
+        ? payload : null;
+    }, 10000, 'peer presence convergence');
+    assert.strictEqual(presence.data.presenceDirectory.onlineUsers, 0);
 
     process.kill(cells[1].child.pid, 'SIGKILL');
     await new Promise((resolve) => cells[1].child.once('exit', resolve));
@@ -203,9 +219,51 @@ async function main() {
       if (!payload || !payload.data.clusterDirectory) return null;
       return payload.data.clusterDirectory.memberCount === 1
         && payload.data.clusterDirectory.ports.length === 1
+        && payload.data.presenceDirectory.targets === 0
+        && payload.data.presenceDirectory.ready === true
         ? payload : null;
     }, 10000, 'expired cell removal');
     assert.strictEqual(remaining.data.clusterDirectory.ok, true);
+
+    cells.push(startCell({
+      root,
+      cellId: 'cell-b',
+      port: ports[6],
+      httpsPort: ports[7],
+      turnPort: ports[8],
+      etcdUrl: etcd.url,
+      secret,
+      instanceId: 'cell-b-stable'
+    }));
+    const replacement = await waitFor(async () => {
+      const payload = await health(ports[6]);
+      return payload && payload.data.clusterDirectory
+        && payload.data.clusterDirectory.registered === true
+        ? payload : null;
+    }, 10000, 'replacement cell registration');
+    const replacementInstance =
+      replacement.data.clusterDirectory.instanceId;
+    assert.ok(
+      replacement.data.clusterDirectory.epoch > originalEpoch,
+      'replacement must receive a higher epoch'
+    );
+    const converged = await waitFor(async () => {
+      const payload = await health(ports[0]);
+      const directory = payload && payload.data.presenceDirectory;
+      const instance = directory && directory.instances
+        && directory.instances.find((row) => row.key === 'cell-b:0');
+      return payload
+        && payload.data.clusterDirectory.memberCount === 2
+        && directory.targets === 1
+        && directory.ready === true
+        && instance
+        && instance.instanceId === replacementInstance
+        ? payload : null;
+    }, 15000, 'replacement presence convergence');
+    assert.strictEqual(
+      converged.data.presenceDirectory.instances[0].relayPort,
+      ports[6]
+    );
     console.log('cluster-cell-etcd-process: passed');
   } finally {
     for (const cell of cells) {

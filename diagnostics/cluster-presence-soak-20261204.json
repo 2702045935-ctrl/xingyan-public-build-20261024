@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "scope": "Presence routing kernel only; no production traffic mutation",
+  "cells": 4,
+  "onlineUsers": 8000,
+  "eventsApplied": 80000,
+  "routedLookups": 160000,
+  "routedOnline": 120000,
+  "churnCycles": 100,
+  "elapsedMs": 43.01,
+  "lookupMs": 24.57,
+  "staleInstanceRejected": true,
+  "sameInstanceHigherEpochResetsState": true,
+  "expiredSnapshotDetected": true,
+  "removedTargetPurged": true,
+  "pass": true
+}

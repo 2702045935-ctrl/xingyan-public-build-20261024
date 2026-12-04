@@ -315,6 +315,11 @@ jobs:
           node server/test/dual-cell-active-plan.test.js
           node server/test/dual-cell-replication.test.js
           node server/test/dual-cell-failover-drill.test.js
+          node server/test/cluster-cell-registry.test.js
+          node server/test/cluster-cell-relay.test.js
+          node server/test/cluster-cell-etcd-process.test.js
+          node server/test/cluster-presence-directory.test.js
+          node server/test/cluster-presence-soak.test.js
           node server/test/etcd-lease.test.js
           node server/test/dual-cell-lease-agent.test.js
           node server/test/single-cell-capacity.test.js

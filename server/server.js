@@ -79,6 +79,9 @@ const {
   EtcdCellRegistry
 } = require('./lib/cluster-cell-registry');
 const {
+  ClusterPresenceDirectory
+} = require('./lib/cluster-presence-directory');
+const {
   GroupMembershipDatabase
 } = require('./lib/group-membership-database');
 const {
@@ -9185,10 +9188,12 @@ function pushMomentNotice(toUserId, fromUserId, kind, momentId, text, extra) {
 /* --------------------------------------------------------------- 实时连接 */
 
 const connections = new Map();
-const peerOnlineCache = new Map();
-const peerOnlineRevisionCache = new Map();
-const peerPresenceInstance = new Map();
-const peerPresenceSnapshotAt = new Map();
+const peerPresenceDirectory = new ClusterPresenceDirectory({
+  keyForTarget: peerDirectoryKey,
+  isCurrentTarget: isCurrentPeerTarget,
+  requireInstanceMatch: () => !!clusterCellDirectory,
+  staleAfterMs: 10000
+});
 let localPresenceRevision = 0;
 const localPresenceInstanceId = clusterInstanceId;
 /* 每个账号最近一次连上来的出口 IP：通话前用来判断「两端是不是同一个网络」，
@@ -9296,11 +9301,17 @@ function relayHostForPort(port) {
   return target && target.host ? target.host : '127.0.0.1';
 }
 
-function relayTargetForPeer(port, instanceId, cellId, shardId) {
+function relayTargetForPeer(port, instanceId, cellId, shardId, sourceEpoch) {
   const wantedInstance = String(instanceId || '');
   if (clusterCellDirectory) {
     if (!wantedInstance) return null;
-    return clusterCellDirectory.targetForInstance(wantedInstance) || null;
+    const target = clusterCellDirectory.targetForInstance(wantedInstance);
+    if (!target) return null;
+    if (Number(sourceEpoch) > 0
+        && Number(target.epoch) !== Number(sourceEpoch)) {
+      return null;
+    }
+    return target;
   }
   const wantedCell = String(cellId || '');
   if (wantedCell) {
@@ -9946,20 +9957,6 @@ function sendTo(userId, payload, fanoutContext) {
   return sent;
 }
 
-const peerOnlineTargetCache = new Map();
-
-function peerOnlineSet(key) {
-  if (!peerOnlineCache.has(key)) peerOnlineCache.set(key, new Set());
-  return peerOnlineCache.get(key);
-}
-
-function peerOnlineRevisionSet(key) {
-  if (!peerOnlineRevisionCache.has(key)) {
-    peerOnlineRevisionCache.set(key, new Map());
-  }
-  return peerOnlineRevisionCache.get(key);
-}
-
 function isCurrentPeerTarget(target) {
   if (!target || !clusterCellDirectory) return true;
   const current = clusterCellDirectory.targetForInstance(target.instanceId);
@@ -9969,69 +9966,38 @@ function isCurrentPeerTarget(target) {
     && Number(current.epoch) === Number(target.epoch);
 }
 
-function resetPeerPresenceForInstance(key, instanceId, target) {
-  const next = String(instanceId || '');
-  if (!next) return false;
-  const current = peerPresenceInstance.get(key) || '';
-  if (current === next) {
-    if (target) peerOnlineTargetCache.set(key, target);
-    return false;
-  }
-  peerPresenceInstance.set(key, next);
-  peerOnlineTargetCache.set(key, target || null);
-  peerOnlineCache.set(key, new Set());
-  peerOnlineRevisionCache.set(key, new Map());
-  peerPresenceSnapshotAt.delete(key);
-  return !!current;
-}
-
-function applyPeerPresenceEvent(target, instanceId, userId, online, revision) {
-  if (!target || !isCurrentPeerTarget(target)) return false;
-  if (clusterCellDirectory
-      && String(instanceId || '') !== String(target.instanceId || '')) {
-    return false;
-  }
-  const key = peerDirectoryKey(target);
-  resetPeerPresenceForInstance(key, instanceId, target);
-  const id = String(userId || '');
-  if (!id) return false;
-  const rev = Math.max(0, Number(revision) || 0);
-  const revisions = peerOnlineRevisionSet(key);
-  if (rev && rev <= Number(revisions.get(id) || 0)) return false;
-  const set = peerOnlineSet(key);
-  if (online) set.add(id);
-  else set.delete(id);
-  if (rev) revisions.set(id, rev);
-  return true;
-}
-
-function applyPeerPresenceSnapshot(target, instanceId, ids, revision) {
-  if (!target || !isCurrentPeerTarget(target)) return false;
-  if (clusterCellDirectory
-      && String(instanceId || '') !== String(target.instanceId || '')) {
-    return false;
-  }
-  const key = peerDirectoryKey(target);
-  resetPeerPresenceForInstance(key, instanceId, target);
-  const rev = Math.max(0, Number(revision) || 0);
-  const incoming = new Set(
-    (Array.isArray(ids) ? ids : []).map(String).filter(Boolean)
+function applyPeerPresenceEvent(
+  target,
+  instanceId,
+  userId,
+  online,
+  revision,
+  sourceEpoch
+) {
+  return peerPresenceDirectory.applyEvent(
+    target,
+    instanceId,
+    userId,
+    online,
+    revision,
+    sourceEpoch
   );
-  const online = peerOnlineSet(key);
-  const revisions = peerOnlineRevisionSet(key);
-  Array.from(online).forEach((id) => {
-    if (incoming.has(id)) return;
-    if (Number(revisions.get(id) || 0) > rev) return;
-    online.delete(id);
-    revisions.set(id, rev);
-  });
-  incoming.forEach((id) => {
-    if (Number(revisions.get(id) || 0) > rev) return;
-    online.add(id);
-    revisions.set(id, rev);
-  });
-  peerPresenceSnapshotAt.set(key, Date.now());
-  return true;
+}
+
+function applyPeerPresenceSnapshot(
+  target,
+  instanceId,
+  ids,
+  revision,
+  sourceEpoch
+) {
+  return peerPresenceDirectory.applySnapshot(
+    target,
+    instanceId,
+    ids,
+    revision,
+    sourceEpoch
+  );
 }
 
 function localOnlineIds() {
@@ -10053,13 +10019,15 @@ function deliveryOnlineIds() {
 
 function deliveryPresenceSet() {
   const out = new Set(deliveryOnlineIds());
-  peerOnlineCache.forEach((set) => set.forEach((id) => out.add(id)));
+  peerPresenceDirectory.presenceSet()
+    .forEach((id) => out.add(id));
   return out;
 }
 
 function onlinePresenceSet() {
   const out = new Set(localOnlineIds());
-  peerOnlineCache.forEach((set) => set.forEach((id) => out.add(id)));
+  peerPresenceDirectory.presenceSet()
+    .forEach((id) => out.add(id));
   return out;
 }
 
@@ -10092,9 +10060,7 @@ function onlineShardTargets(userId) {
       leaseExpiresAt: 0
     });
   }
-  peerOnlineCache.forEach((set, key) => {
-    if (!set.has(userId)) return;
-    const target = peerOnlineTargetCache.get(key);
+  peerPresenceDirectory.targetsForUser(userId).forEach((target) => {
     if (target && target.relayPort) targets.push(target);
   });
   const unique = new Map();
@@ -10103,11 +10069,7 @@ function onlineShardTargets(userId) {
 }
 
 function presenceDirectoryReady() {
-  return clusterTargets().every((target) => {
-    if (isLocalClusterTarget(target)) return true;
-    const key = peerDirectoryKey(target);
-    return Date.now() - Number(peerPresenceSnapshotAt.get(key) || 0) < 10000;
-  });
+  return peerPresenceDirectory.ready();
 }
 
 function momentFanoutShardTargets(userId) {
@@ -10122,30 +10084,20 @@ function momentFanoutShardTargets(userId) {
 
 function reconcilePeerDirectory() {
   if (!clusterCellDirectory) return;
-  const currentTargets = new Map(
-    clusterCellDirectory.targets().map((target) => [
-      peerDirectoryKey(target),
-      target
-    ])
-  );
-  const currentKeys = new Set(currentTargets.keys());
-  currentTargets.forEach((target, key) => {
-    if (!isLocalClusterTarget(target)) presenceRelayTargets.set(key, target);
+  const remoteTargets = clusterCellDirectory.targets()
+    .filter((target) => !isLocalClusterTarget(target));
+  const changes = peerPresenceDirectory.reconcile(remoteTargets);
+  const currentKeys = new Set();
+  remoteTargets.forEach((target) => {
+    const key = peerDirectoryKey(target);
+    currentKeys.add(key);
+    presenceRelayTargets.set(key, target);
   });
-  for (const key of Array.from(peerOnlineCache.keys())) {
-    if (currentKeys.has(key)) continue;
-    peerOnlineCache.delete(key);
-    peerOnlineRevisionCache.delete(key);
-    peerPresenceInstance.delete(key);
-    peerPresenceSnapshotAt.delete(key);
-    peerOnlineTargetCache.delete(key);
-  }
-  for (const key of Array.from(presenceRelayQueue.keys())) {
-    if (!currentKeys.has(key)) presenceRelayQueue.delete(key);
-  }
-  for (const key of Array.from(presenceRelayTargets.keys())) {
+  const invalidated = changes.removedKeys.concat(changes.resetKeys);
+  invalidated.forEach((key) => {
+    presenceRelayQueue.delete(key);
     if (!currentKeys.has(key)) presenceRelayTargets.delete(key);
-  }
+  });
 }
 
 function onlineMembersOfChat(chat, online) {
@@ -10300,7 +10252,8 @@ function pullPresenceFromPeer(target) {
           resolve({
             online: data.online.map(String),
             revision: Number(data.revision) || 0,
-            instanceId: String(data.instanceId || '')
+            instanceId: String(data.instanceId || ''),
+            epoch: Number(data.epoch) || 0
           });
         } catch (_) {
           resolve(null);
@@ -10322,7 +10275,8 @@ async function syncPresenceFromPeers() {
       target,
       snapshot.instanceId,
       snapshot.online,
-      snapshot.revision
+      snapshot.revision,
+      snapshot.epoch
     );
   }));
 }
@@ -18189,6 +18143,7 @@ async function handleApi(req, res, pathname, query) {
       clusterDirectory: clusterCellDirectory
         ? clusterCellDirectory.status()
         : null,
+      presenceDirectory: peerPresenceDirectory.stats(),
       resourceCircuit: runtimePressure.snapshot(),
       paymentQueue: paymentPeakQueue.snapshot(),
       push: {
@@ -29091,7 +29046,8 @@ async function handleHttpRequest(req, res) {
         port,
         instanceId,
         str(body.cellId, 80),
-        body.shardId
+        body.shardId,
+        body.epoch
       );
       const items = Array.isArray(body.items) ? body.items.slice(0, 4096) : [];
       if (!port || !items.length) return fail(res, 422, 'presence batch required');
@@ -29102,7 +29058,8 @@ async function handleHttpRequest(req, res) {
           instanceId,
           item && item.userId,
           item && item.online === true,
-          item && item.revision
+          item && item.revision,
+          body.epoch
         )) {
           updated += 1;
         }
@@ -29127,12 +29084,14 @@ async function handleHttpRequest(req, res) {
             port,
             str(body.instanceId, 80),
             str(body.cellId, 80),
-            body.shardId
+            body.shardId,
+            body.epoch
           ),
           str(body.instanceId, 80),
           uid,
           body.online === true,
-          body.revision
+          body.revision,
+          body.epoch
         );
         if (PORT === CALL_SIGNAL_PORT && uid) {
           calls.forEach((call) => {
