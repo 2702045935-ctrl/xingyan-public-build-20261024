@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "scope": "isolated HTTP-only concurrency; no long-lived WebSocket clients",
+  "messageStorm": {
+    "count": 10000,
+    "concurrency": 1000,
+    "elapsedMs": 21715.9,
+    "qps": 460.5,
+    "p50Ms": 2115.8,
+    "p95Ms": 2363.2,
+    "p99Ms": 2397.4,
+    "statusCounts": { "200": 10000 },
+    "uniqueIds": 10000,
+    "storedMessages": 10000
+  },
+  "momentStorm": {
+    "count": 2000,
+    "concurrency": 500,
+    "elapsedMs": 1373.7,
+    "qps": 1455.9,
+    "p50Ms": 328.7,
+    "p95Ms": 382,
+    "p99Ms": 399.6,
+    "statusCounts": { "200": 2000 },
+    "uniqueIds": 2000
+  },
+  "registrationStorm": {
+    "count": 2000,
+    "concurrency": 500,
+    "elapsedMs": 10131.5,
+    "qps": 197.4,
+    "p50Ms": 2318.9,
+    "p95Ms": 2758.3,
+    "p99Ms": 2850.4,
+    "statusCounts": { "200": 2000 },
+    "uniqueIds": 2000
+  },
+  "rssMb": 361,
+  "longLivedClients": 0,
+  "pass": true
+}
