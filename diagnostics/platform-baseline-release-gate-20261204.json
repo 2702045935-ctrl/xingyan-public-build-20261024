@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-04T15:27:58Z",
+  "scope": "isolated platform baseline gates; not a production traffic canary",
+  "gates": {
+    "fourCellWebSocket": {
+      "report": "diagnostics\\platform-round3-four-cell-websocket-20261204.json",
+      "pass": true
+    },
+    "websocketKeepalive": {
+      "report": "diagnostics\\platform-round4-long-connection-soak-20261204.json",
+      "pass": true
+    },
+    "tenMinuteSoak": {
+      "report": "diagnostics\\platform-round5-ten-minute-soak-20261204.json",
+      "pass": true
+    },
+    "hundredKConnections": {
+      "report": "diagnostics\\platform-round6-100k-connections-20261204.json",
+      "pass": true
+    },
+    "gracefulDrain": {
+      "report": "diagnostics\\platform-round7-graceful-drain-20261204.json",
+      "pass": true
+    },
+    "physicalNetworkFault": {
+      "report": "diagnostics\\physical-network-round8-fault-drill-20261204.json",
+      "pass": true
+    },
+    "hundredKTenMinuteSoak": {
+      "report": "diagnostics\\platform-round9-100k-ten-minute-soak-20261204.json",
+      "pass": true
+    }
+  },
+  "failedGates": [],
+  "platformBaselineReady": true,
+  "readyForControlledProductionCanary": true,
+  "productionTrafficFailoverExecuted": false,
+  "wechatProductParity": false,
+  "notes": [
+    "Physical fault injection used a temporary non-production port.",
+    "The 100k soak used isolated local processes.",
+    "A controlled production canary and real-device/operator review are still required."
+  ]
+}

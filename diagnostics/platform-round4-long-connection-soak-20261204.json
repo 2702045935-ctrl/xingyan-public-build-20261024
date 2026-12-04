@@ -46,6 +46,7 @@
     "sameInstanceHigherEpochRestart": true,
     "pass": true
   },
+  "pass": true,
   "thirtyMinuteSoak": false,
   "physicalPacketLoss": false,
   "hundredThousandConnections": false,

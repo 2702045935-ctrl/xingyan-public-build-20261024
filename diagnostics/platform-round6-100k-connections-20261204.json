@@ -43,6 +43,7 @@
   ],
   "totalDeliveries": 350000,
   "totalDelivered": 350000,
+  "pass": true,
   "clientBindFailureBeforeRetry": {
     "connections": 16000,
     "code": "ENOBUFS",

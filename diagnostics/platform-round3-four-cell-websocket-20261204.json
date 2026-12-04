@@ -46,6 +46,7 @@
     "p99Ms": 18,
     "pass": true
   },
+  "pass": true,
   "physicalMultiHost": false,
   "longSoak": false,
   "hundredThousandConnections": false,

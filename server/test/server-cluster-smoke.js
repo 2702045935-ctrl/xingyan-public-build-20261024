@@ -69,6 +69,7 @@ async function main() {
     assert.strictEqual(payload.ok, true);
     assert.strictEqual(Number(payload.data.port), port);
     assert.strictEqual(payload.data.clusterDirectory, null);
+    assert.strictEqual(payload.data.readiness.ready, true);
     console.log('server-cluster-smoke: passed');
   } finally {
     if (child) {

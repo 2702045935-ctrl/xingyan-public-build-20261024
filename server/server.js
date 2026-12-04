@@ -9273,6 +9273,71 @@ function websocketSnapshot() {
     inFlight: wsPingInFlight
   };
 }
+
+function platformReadinessSnapshot() {
+  const websocket = websocketSnapshot();
+  const pressure = runtimePressure.snapshot();
+  const presenceReady = peerPresenceDirectory.ready();
+  const cluster = clusterCellDirectory
+    ? clusterCellDirectory.status()
+    : null;
+  const alerts = [];
+  if (processDraining) {
+    alerts.push({ severity: 'critical', code: 'cell-draining' });
+  }
+  if (cluster && !cluster.ok) {
+    alerts.push({
+      severity: 'critical',
+      code: 'cluster-registration-not-ready'
+    });
+  }
+  if (!presenceReady) {
+    alerts.push({
+      severity: 'warning',
+      code: 'presence-directory-stale'
+    });
+  }
+  if (pressure.state === 'open') {
+    alerts.push({
+      severity: 'critical',
+      code: 'resource-circuit-open',
+      reasons: pressure.reasons
+    });
+  } else if (pressure.state === 'guarded') {
+    alerts.push({
+      severity: 'warning',
+      code: 'resource-circuit-guarded',
+      reasons: pressure.reasons
+    });
+  }
+  if (websocket.sockets > 0 && websocket.lastPingAt > 0) {
+    const awaitingRatio = websocket.awaitingPong
+      / Math.max(1, websocket.sockets);
+    if (awaitingRatio >= 0.1) {
+      alerts.push({
+        severity: 'warning',
+        code: 'websocket-pong-delay',
+        awaitingPong: websocket.awaitingPong,
+        sockets: websocket.sockets
+      });
+    }
+  }
+  const blocking = new Set([
+    'cell-draining',
+    'cluster-registration-not-ready',
+    'presence-directory-stale',
+    'resource-circuit-open'
+  ]);
+  return {
+    ready: !alerts.some((alert) => blocking.has(alert.code)),
+    state: pressure.state,
+    draining: processDraining,
+    presenceReady,
+    websocket,
+    cluster,
+    alerts
+  };
+}
 /* 每个账号最近一次连上来的出口 IP：通话前用来判断「两端是不是同一个网络」，
    同一个网络就直连（快、不占服务器带宽），不同网络才强制走中继。 */
 const userIps = new Map();
@@ -18227,6 +18292,7 @@ async function handleApi(req, res, pathname, query) {
         : null,
       presenceDirectory: peerPresenceDirectory.stats(),
       websocket: websocketSnapshot(),
+      readiness: platformReadinessSnapshot(),
       resourceCircuit: runtimePressure.snapshot(),
       paymentQueue: paymentPeakQueue.snapshot(),
       push: {

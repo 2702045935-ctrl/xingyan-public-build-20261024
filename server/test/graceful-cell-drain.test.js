@@ -138,6 +138,9 @@ async function main() {
     assert.ok(Number(notice.retryAfterMs) >= 250);
     const health = await waitForDraining(base);
     assert.strictEqual(health.data.draining, true);
+    assert.strictEqual(health.data.readiness.ready, false);
+    assert.ok(health.data.readiness.alerts.some((alert) =>
+      alert.code === 'cell-draining'));
     await Promise.race([
       closed,
       new Promise((_, reject) =>

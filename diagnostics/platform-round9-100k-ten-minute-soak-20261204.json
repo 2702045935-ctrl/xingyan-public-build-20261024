@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "scope": "Isolated four-process 100k WebSocket ten-minute soak",
+  "cells": 4,
+  "connections": 100000,
+  "durationMs": 601077,
+  "minActive": 100000,
+  "maxClosed": 0,
+  "soakBroadcasts": 9,
+  "soakExpectedDeliveries": 900000,
+  "soakDelivered": 900000,
+  "soakP99RangeMs": {
+    "min": 941,
+    "max": 2489
+  },
+  "memorySamplesMb": {
+    "min": 543,
+    "max": 590
+  },
+  "postSoakExpectedDeliveries": 200000,
+  "postSoakDelivered": 200000,
+  "postSoakP99Ms": 1277,
+  "missing": 0,
+  "duplicates": 0,
+  "orderViolations": 0,
+  "inconsistentConnections": 0,
+  "storedHistoryFailures": 0,
+  "memoryAfterFinalBroadcastsMb": 619,
+  "pass": true
+}
