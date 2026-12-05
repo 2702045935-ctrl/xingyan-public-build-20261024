@@ -2239,12 +2239,14 @@ struct ChatDetailView: View {
 
     private var chatTopMaskBase: Color {
         if isStarWorld && newsMode { return newsMaskColor }
+        if scheme == .dark { return ChatTheme.page }
         if usesPlainDefaultChatChrome { return ChatTheme.page }
         return topBarUsesLightInk ? Color.black : Color.white
     }
 
     private var chatBottomMaskBase: Color {
         if isStarWorld && newsMode { return newsMaskColor }
+        if scheme == .dark { return ChatTheme.page }
         return C.pageBg
     }
 
@@ -3688,12 +3690,16 @@ struct ChatDetailView: View {
     private func nativeBubbleModel(_ message: Message) -> NativeChatBubbleModel {
         let mine = mineFor(message)
         let sender = (isGroup && !mine) ? senderNameFor(message) : ""
+        let senderLevel = mine
+            ? GrowthStore.shared.shownLevel
+            : (app.contact(for: message.senderId ?? "")?.qqLevel ?? 0)
         var model = NativeChatBubbleModel(
             id: message.id,
             senderId: message.senderId ?? "",
             style: .text,
             mine: mine,
             senderName: sender,
+            senderLevel: senderLevel,
             avatarPath: senderAvatarFor(message),
             online: senderIsOnline(message),
             timeText: showTime(for: message)
@@ -3709,7 +3715,7 @@ struct ChatDetailView: View {
             return model
         }
         if message.kindName == "pat" {
-            model.style = .system
+            model.style = .pat
             model.title = message.patText(myId: myId)
             return model
         }

@@ -10,6 +10,7 @@ enum NativeChatBubbleStyle {
     case file
     case card
     case system
+    case pat
 }
 
 struct NativeChatBubbleModel {
@@ -18,6 +19,7 @@ struct NativeChatBubbleModel {
     var style: NativeChatBubbleStyle
     var mine: Bool
     var senderName: String = ""
+    var senderLevel = 0
     var avatarPath: String = ""
     var online = false
     var timeText = ""
@@ -244,7 +246,8 @@ final class NativeChatBubbleCell: UICollectionViewCell {
             listening: false,
             mood: ""
         )
-        avatarView.isHidden = model.style == .system
+        let isPat = model.style == .pat
+        avatarView.isHidden = model.style == .system || isPat
 
         let systemCard = model.style == .file || model.style == .card
         let primary = systemCard
@@ -262,7 +265,7 @@ final class NativeChatBubbleCell: UICollectionViewCell {
         systemLabel.textColor = .secondaryLabel
 
         bubbleView.isHidden = model.style == .system
-        systemLabel.isHidden = model.style != .system
+        systemLabel.isHidden = model.style != .system && !isPat
         systemLabel.text = model.title
         imageView.isHidden = true
         mediaShade.isHidden = true
@@ -270,7 +273,7 @@ final class NativeChatBubbleCell: UICollectionViewCell {
         iconView.isHidden = true
         iconView.backgroundColor = .clear
         iconView.layer.cornerRadius = 0
-        titleLabel.isHidden = model.style == .system
+        titleLabel.isHidden = model.style == .system || isPat
         detailLabel.isHidden = true
         playView.isHidden = true
         progressView.isHidden = true
@@ -299,6 +302,8 @@ final class NativeChatBubbleCell: UICollectionViewCell {
         switch model.style {
         case .text, .system:
             break
+        case .pat:
+            systemLabel.text = model.title
         case .media:
             imageView.isHidden = false
             mediaShade.isHidden = model.sticker
@@ -396,6 +401,8 @@ final class NativeChatBubbleCell: UICollectionViewCell {
         bubbleLayer.frame = bubbleView.bounds
         if model.sticker {
             bubbleLayer.fillColor = UIColor.clear.cgColor
+        } else if model.style == .pat {
+            bubbleLayer.fillColor = UIColor.tertiarySystemFill.cgColor
         } else if model.style == .file || model.style == .card {
             bubbleLayer.fillColor = UIColor.secondarySystemGroupedBackground.cgColor
         } else {
@@ -403,7 +410,7 @@ final class NativeChatBubbleCell: UICollectionViewCell {
                 model.mine ? ChatTheme.bubbleMine : ChatTheme.bubbleOther
             ).cgColor
         }
-        let radius: CGFloat = model.style == .audio
+        let radius: CGFloat = model.style == .audio || model.style == .pat
             ? bubbleView.bounds.height / 2
             : (model.style == .text || model.style == .media ? 18 : 16)
         let path = UIBezierPath(
@@ -417,6 +424,8 @@ final class NativeChatBubbleCell: UICollectionViewCell {
         switch model.style {
         case .text:
             titleLabel.frame = inner
+        case .pat:
+            systemLabel.frame = inner
         case .media:
             imageView.frame = bubbleView.bounds
             imageView.layer.cornerRadius = 18
