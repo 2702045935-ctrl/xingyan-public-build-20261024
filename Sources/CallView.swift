@@ -334,8 +334,14 @@ struct CallView: View {
                     .font(pfExact(13, .medium))
                     .foregroundColor(.white.opacity(0.78))
             }
-            .frame(height: 24)
-            .padding(.top, 5)
+            .padding(.horizontal, 11)
+            .frame(height: 30)
+            .background(Color.black.opacity(0.24), in: Capsule())
+            .overlay {
+                Capsule()
+                    .stroke(Color.white.opacity(0.10), lineWidth: 0.6)
+            }
+            .padding(.top, 7)
             .opacity(call.phase == .outgoing ? 0 : 1)
             if call.phase == .outgoing {
 
@@ -429,8 +435,8 @@ struct CallView: View {
             }
 
             GeometryReader { geo in
-                let w: CGFloat = 108
-                let h: CGFloat = 150
+                let w: CGFloat = 118
+                let h: CGFloat = 164
                 let maxX = max(12, geo.size.width - w - 16)
                 let minY: CGFloat = 82
                 let maxY = max(minY, geo.size.height - h - 196)
@@ -486,19 +492,36 @@ struct CallView: View {
     private func pipBody(w: CGFloat, h: CGFloat) -> some View {
         VideoSurface(track: call.localVideo)
         .frame(width: w, height: h)
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
-            .stroke(Color.white.opacity(0.18), lineWidth: 0.8))
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
+            .stroke(Color.white.opacity(0.22), lineWidth: 0.8))
 
         .overlay {
             if call.cameraOff {
                 ZStack {
                     Color.black.opacity(0.76)
                     Image(systemName: "video.slash.fill")
-                        .font(.system(size: 20))
+                        .font(.system(size: 22, weight: .medium))
                         .foregroundColor(.white.opacity(0.9))
                 }
             }
+        }
+        .overlay(alignment: .topLeading) {
+            Text(Tr("你"))
+                .font(pfExact(10.5, .semibold))
+                .foregroundColor(.white)
+                .padding(.horizontal, 8)
+                .frame(height: 22)
+                .background(Color.black.opacity(0.34), in: Capsule())
+                .padding(7)
+        }
+        .overlay(alignment: .bottomTrailing) {
+            Image(systemName: "arrow.triangle.2.circlepath.camera")
+                .font(.system(size: 12.5, weight: .semibold))
+                .foregroundColor(.white)
+                .frame(width: 30, height: 30)
+                .background(Color.black.opacity(0.38), in: Circle())
+                .padding(7)
         }
         .shadow(color: .black.opacity(0.36), radius: 14, y: 7)
         .contentShape(Rectangle())
@@ -704,8 +727,8 @@ struct CallView: View {
         LinearGradient(
             colors: [
                 Color.clear,
-                Color.black.opacity(0.20),
-                Color.black.opacity(0.56)
+                Color.black.opacity(0.14),
+                Color.black.opacity(0.38)
             ],
             startPoint: .top,
             endPoint: .bottom
@@ -863,6 +886,11 @@ struct CallView: View {
                     .foregroundColor(ink)
                     .frame(width: 58, height: 58)
                     .background(Circle().fill(bg))
+                    .background {
+                        if !engaged && !prominent {
+                            NativeMediaGlassCircleBackground()
+                        }
+                    }
                     .overlay {
                         Circle()
                             .stroke(
@@ -1029,7 +1057,8 @@ struct CallView: View {
                 CallIcon(key: "ui.callMinimize", symbol: "rectangle.inset.bottomright.filled",
                          builtin: I.callMinimize, size: 20)
                     .frame(width: 42, height: 42)
-                    .background(Circle().fill(Color.black.opacity(0.26)))
+                    .background(Circle().fill(Color.black.opacity(0.16)))
+                    .background(NativeMediaGlassCircleBackground())
                     .overlay(Circle().stroke(Color.white.opacity(0.12), lineWidth: 0.6))
                     .contentShape(Rectangle())
             }
@@ -1043,7 +1072,8 @@ struct CallView: View {
             } label: {
                 CallIcon(key: "ui.callAdd", symbol: "plus", builtin: I.callAdd, size: 17)
                     .frame(width: 42, height: 42)
-                    .background(Circle().fill(Color.black.opacity(0.26)))
+                    .background(Circle().fill(Color.black.opacity(0.16)))
+                    .background(NativeMediaGlassCircleBackground())
                     .overlay(Circle().stroke(Color.white.opacity(0.12), lineWidth: 0.6))
                     .contentShape(Rectangle())
             }
@@ -1192,19 +1222,20 @@ struct CallMiniWindow: View {
 
     var body: some View {
         GeometryReader { geo in
-            let w: CGFloat = call.isVideo ? 108 : 146
-            let h: CGFloat = call.isVideo ? 144 : 48
+            let w: CGFloat = call.isVideo ? 132 : 196
+            let h: CGFloat = call.isVideo ? 172 : 60
 
             let topSafe = max(geo.safeAreaInsets.top, 24)
-            let minY = topSafe - 6
+            let minY = topSafe + 2
             let maxX = max(8, geo.size.width - w - 8)
-            let maxY = max(minY, geo.size.height - h - 90)
-            let homeX = geo.size.width - w - 10
-            let homeY = topSafe + 4
+            let maxY = max(minY, geo.size.height - h - L.tabH - L.safeBottom - 12)
+            let homeX = geo.size.width - w - 12
+            let homeY = topSafe + 6
             let x = min(max((miniX ?? homeX) + dragging.width, 8), maxX)
             let y = min(max((miniY ?? homeY) + dragging.height, minY), maxY)
             windowBody(w: w, h: h)
                 .position(x: x + w / 2, y: y + h / 2)
+                .scaleEffect(dragging == .zero ? 1 : 0.985)
                 .gesture(
                     DragGesture(minimumDistance: 4)
                         .onChanged { v in dragging = v.translation }
@@ -1227,48 +1258,105 @@ struct CallMiniWindow: View {
                     ZStack {
                         VideoSurface(track: call.remoteVideo)
                         if call.remoteVideo == nil {
-                            Avatar(path: call.peerAvatar, size: 44, radius: 8)
+                            Avatar(path: call.peerAvatar, size: 54, radius: 27)
                         }
                     }
                 } else {
                     HStack(spacing: 9) {
-                        Avatar(path: call.peerAvatar, size: 28, radius: 14)
-                        VStack(alignment: .leading, spacing: 1) {
+                        Avatar(path: call.peerAvatar, size: 34, radius: 17)
+                        VStack(alignment: .leading, spacing: 2) {
                             Text(call.peerName)
-                                .font(pfExact(13, .medium))
+                                .font(pfExact(13.5, .semibold))
                                 .foregroundColor(.white)
                                 .lineLimit(1)
                             Text(call.phase == .active ? miniTimeText : (call.tip.isEmpty ? "通话中" : call.tip))
-                                .font(pfExact(11))
+                                .font(pfExact(10.5))
                                 .foregroundColor(.white.opacity(0.72))
                                 .lineLimit(1)
                         }
                         Spacer(minLength: 0)
                     }
                     .padding(.horizontal, 10)
-                    .background(Color(hex: 0x19A47A))
+                    .background {
+                        ZStack {
+                            NativeMediaGlassSurface(
+                                shape: AnyShape(RoundedRectangle(
+                                    cornerRadius: 30,
+                                    style: .continuous
+                                ))
+                            )
+                            Color.black.opacity(0.26)
+                                .clipShape(RoundedRectangle(
+                                    cornerRadius: 30,
+                                    style: .continuous
+                                ))
+                        }
+                    }
                 }
             }
             .frame(width: w, height: h)
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .stroke(Color.black.opacity(0.18), lineWidth: 0.5))
+            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .stroke(Color.white.opacity(0.16), lineWidth: 0.7))
             .contentShape(Rectangle())
             .onTapGesture { call.restore() }
 
             Button {
                 call.hangup()
             } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 9, weight: .bold))
+                Image(systemName: "phone.down.fill")
+                    .font(.system(size: 9.5, weight: .bold))
                     .foregroundColor(.white)
-                    .frame(width: 20, height: 20)
-                    .background(Circle().fill(Color.black.opacity(0.55)))
+                    .frame(width: 26, height: 26)
+                    .background(Circle().fill(Color(hex: 0xFA5151)))
             }
             .buttonStyle(.plain)
-            .padding(5)
+            .padding(7)
+
+            VStack {
+                Spacer(minLength: 0)
+                HStack(spacing: 7) {
+                    miniActionButton(
+                        symbol: call.muted ? "mic.slash.fill" : "mic.fill",
+                        active: call.muted
+                    ) { call.toggleMute() }
+                    Spacer(minLength: 0)
+                    if call.isVideo {
+                        Text(call.phase == .active ? miniTimeText : "通话中")
+                            .font(pfExact(10.5, .semibold))
+                            .foregroundColor(.white.opacity(0.82))
+                            .monospacedDigit()
+                            .padding(.horizontal, 8)
+                            .frame(height: 24)
+                            .background(Color.black.opacity(0.32), in: Capsule())
+                    }
+                    Spacer(minLength: 0)
+                    miniActionButton(
+                        symbol: "arrow.up.left.and.arrow.down.right",
+                        active: false
+                    ) { call.restore() }
+                }
+                .padding(7)
+            }
+            .frame(width: w, height: h)
         }
-        .shadow(color: .black.opacity(0.28), radius: 8, y: 3)
+        .shadow(color: .black.opacity(0.34), radius: 16, y: 7)
+    }
+
+    private func miniActionButton(symbol: String,
+                                  active: Bool,
+                                  action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 11.5, weight: .semibold))
+                .foregroundColor(active ? .black : .white)
+                .frame(width: 26, height: 26)
+                .background(
+                    active ? Color.white : Color.black.opacity(0.34),
+                    in: Circle()
+                )
+        }
+        .buttonStyle(.plain)
     }
 
     private var miniTimeText: String {

@@ -6,6 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MOSAIC = (ROOT / "Sources" / "MultiImageMosaic.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 MEDIA = (ROOT / "Sources" / "ChatMediaBubbles.swift").read_text(encoding="utf-8")
+BUBBLE = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(encoding="utf-8")
 
 
@@ -34,6 +35,16 @@ require(
     and ".rotation3DEffect(" not in CHAT
     and ".background(ChatMediaCardMetrics.photoSurface)" in CHAT,
     "SwiftUI multi-image messages must use one clean Apple-style album surface",
+)
+require(
+    "private let galleryDeckBacks" in BUBBLE
+    and "galleryDeckBacks.forEach { bubbleView.addSubview($0) }" in BUBBLE
+    and "galleryDeckBacks[1].frame" in BUBBLE
+    and "galleryDeckBacks[0].frame" in BUBBLE
+    and "height: max(1, bounds.height - 12)" in BUBBLE
+    and '"\\(model.galleryPaths.count) " + Tr("张")' in BUBBLE
+    and "UIBlurEffect(style: dark" in BUBBLE,
+    "native multi-image messages must use one photo with two glass card backs",
 )
 require(
     "width: ChatMediaCardMetrics.albumWidth" in MEDIA

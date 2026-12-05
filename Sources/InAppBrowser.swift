@@ -3,6 +3,68 @@ import SwiftUI
 import UIKit
 import WebKit
 
+@MainActor
+private final class BrowserSystemAppearance: ObservableObject {
+    @Published var scheme: ColorScheme = BrowserSystemAppearance.current()
+
+    func update(_ style: UIUserInterfaceStyle) {
+        guard style == .dark || style == .light else { return }
+        scheme = style == .dark ? .dark : .light
+    }
+
+    static func current() -> ColorScheme {
+        let style = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .first?.screen.traitCollection.userInterfaceStyle
+            ?? UIScreen.main.traitCollection.userInterfaceStyle
+        return style == .dark ? .dark : .light
+    }
+}
+
+private final class BrowserTraitTrackingView: UIView {
+    var onChange: ((UIUserInterfaceStyle) -> Void)?
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        report()
+    }
+
+    override func traitCollectionDidChange(
+        _ previousTraitCollection: UITraitCollection?
+    ) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        guard previousTraitCollection?.userInterfaceStyle
+                != traitCollection.userInterfaceStyle else { return }
+        report()
+    }
+
+    private func report() {
+        let style = window?.windowScene?.screen.traitCollection.userInterfaceStyle
+            ?? UIScreen.main.traitCollection.userInterfaceStyle
+        DispatchQueue.main.async { [weak self] in
+            self?.onChange?(style)
+        }
+    }
+}
+
+private struct BrowserSystemTraitReader: UIViewRepresentable {
+    let onChange: (UIUserInterfaceStyle) -> Void
+
+    func makeUIView(context: Context) -> BrowserTraitTrackingView {
+        let view = BrowserTraitTrackingView()
+        view.isUserInteractionEnabled = false
+        view.onChange = onChange
+        return view
+    }
+
+    func updateUIView(
+        _ view: BrowserTraitTrackingView,
+        context: Context
+    ) {
+        view.onChange = onChange
+    }
+}
+
 enum BrowserVisual {
     static var canvasTop: Color { Color.dyn(0xF7F9F6, 0x080B0A) }
     static var canvasBottom: Color { Color.dyn(0xE9EEEA, 0x111615) }
@@ -411,9 +473,9 @@ private final class BrowserDataStore: ObservableObject {
 
 struct InAppBrowserView: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.colorScheme) private var scheme
 
     let initialURL: String
+    @StateObject private var systemAppearance = BrowserSystemAppearance()
 
     @StateObject private var dataStore = BrowserDataStore.shared
     @StateObject private var downloads = BrowserDownloadStore.shared
@@ -486,7 +548,7 @@ struct InAppBrowserView: View {
                     initialURL: activeTab.url,
                     reloadTick: reloadTick,
                     privateMode: activeTab.isPrivate,
-                    dark: scheme == .dark,
+                    dark: systemAppearance.scheme == .dark,
                     gameMode: gameMode,
                     title: $title,
                     progress: $progress,
@@ -578,6 +640,14 @@ struct InAppBrowserView: View {
             .background { BrowserCanvas() }
         }
         .background { BrowserCanvas() }
+        .background {
+            BrowserSystemTraitReader { style in
+                systemAppearance.update(style)
+            }
+            .frame(width: 0, height: 0)
+        }
+        .environment(\.colorScheme, systemAppearance.scheme)
+        .preferredColorScheme(systemAppearance.scheme)
         .toolbar(.hidden, for: .navigationBar)
         .statusBarHidden(true)
         .persistentSystemOverlays(.hidden)

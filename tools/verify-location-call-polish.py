@@ -175,7 +175,7 @@ require(
     and "private var dockFlipKey" in CALL
     and "callSecondaryPill(" in CALL
     and "topPill(" not in CALL
-    and "RoundedRectangle(cornerRadius: 18, style: .continuous)" in CALL,
+    and "RoundedRectangle(cornerRadius: 22, style: .continuous)" in CALL,
     "voice and video must share one immersive call language with a mode label, "
     "stable primary controls, secondary actions, readable falloffs and a rounded PiP",
 )

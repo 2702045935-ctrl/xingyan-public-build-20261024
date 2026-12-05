@@ -131,7 +131,9 @@ require(
     and "BrowserVisual.webBackground" in BROWSER
     and ".background(Color.white)" not in BROWSER
     and "web.backgroundColor = .white" not in BROWSER
-    and "dark: scheme == .dark" in BROWSER,
+    and "dark: systemAppearance.scheme == .dark" in BROWSER
+    and "BrowserSystemTraitReader" in BROWSER
+    and ".preferredColorScheme(systemAppearance.scheme)" in BROWSER,
     "browser chrome must use adaptive light/dark surfaces and floating glass",
 )
 require(

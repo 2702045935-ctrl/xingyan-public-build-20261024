@@ -154,7 +154,8 @@ require(
     "quoted messages must render and open as native quote cards",
 )
 require(
-    "MultiImageMosaic.frames(" in BUBBLE
+    "galleryDeckBacks[1].frame" in BUBBLE
+    and "galleryDeckBacks[0].frame" in BUBBLE
     and "selectionView.image = UIImage(" in BUBBLE
     and "statusLabel.text = model.failed" in BUBBLE
     and "model.deliveryText = mine" in CHAT

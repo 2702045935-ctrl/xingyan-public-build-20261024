@@ -38,6 +38,10 @@ struct NativeChatBubbleModel {
     var linkURL = ""
     var latitude: Double?
     var longitude: Double?
+    var footerTitle = ""
+    var footerIconPath = ""
+    var footerSymbol = ""
+    var footerTrailing = ""
     var progress: Double?
     var selected = false
     var deliveryText = ""
@@ -76,12 +80,20 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private let mediaShade = UIView()
     private let mediaGradient = CAGradientLayer()
     private let mediaMetaLabel = UILabel()
+    private let galleryDeckBacks = (0..<2).map { _ in UIVisualEffectView(effect: nil) }
     private let liveBadge = UIView()
     private let liveBadgeIcon = UIImageView()
     private let liveBadgeLabel = UILabel()
     private let galleryViews = (0..<4).map { _ in UIImageView() }
     private let selectionView = UIImageView()
     private let iconView = UIImageView()
+    private let cardFooter = UIView()
+    private let cardFooterSeparator = UIView()
+    private let cardFooterIcon = UIImageView()
+    private let cardFooterSymbol = UIImageView()
+    private let cardFooterLabel = UILabel()
+    private let cardFooterAction = UILabel()
+    private let cardFooterChevron = UIImageView()
     private let titleLabel = UILabel()
     private let bodyTextView = UITextView()
     private let detailLabel = UILabel()
@@ -95,6 +107,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private var imageToken = UUID()
     private var quoteImageToken = UUID()
     private var galleryToken = UUID()
+    private var footerIconToken = UUID()
     private var linkToken = UUID()
     private var mapToken = UUID()
     private var requestedImage = ""
@@ -191,6 +204,20 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         mediaMetaLabel.layer.cornerRadius = 10
         mediaMetaLabel.layer.cornerCurve = .continuous
         mediaMetaLabel.clipsToBounds = true
+        galleryDeckBacks.enumerated().forEach { index, view in
+            view.isUserInteractionEnabled = false
+            view.isHidden = true
+            view.clipsToBounds = true
+            view.layer.cornerRadius = 18
+            view.layer.cornerCurve = .continuous
+            view.layer.borderWidth = 0.7
+            view.layer.borderColor = UIColor.white.withAlphaComponent(
+                index == 0 ? 0.20 : 0.14
+            ).cgColor
+            view.contentView.backgroundColor = UIColor.white.withAlphaComponent(
+                index == 0 ? 0.055 : 0.025
+            )
+        }
         liveBadge.backgroundColor = UIColor.black.withAlphaComponent(0.42)
         liveBadge.layer.cornerRadius = 10
         liveBadge.layer.cornerCurve = .continuous
@@ -208,6 +235,35 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
 
         iconView.contentMode = .scaleAspectFit
         iconView.tintColor = .white
+        cardFooter.backgroundColor = UIColor.tertiarySystemFill.withAlphaComponent(0.34)
+        cardFooter.isHidden = true
+        cardFooterSeparator.backgroundColor = UIColor.separator.withAlphaComponent(0.32)
+        cardFooterIcon.contentMode = .scaleAspectFill
+        cardFooterIcon.clipsToBounds = true
+        cardFooterIcon.layer.cornerRadius = 5
+        cardFooterIcon.layer.cornerCurve = .continuous
+        cardFooterSymbol.contentMode = .scaleAspectFit
+        cardFooterSymbol.tintColor = UIColor(ChatTheme.link)
+        cardFooterLabel.font = UIFontMetrics(forTextStyle: .caption1).scaledFont(
+            for: .systemFont(ofSize: 11.5, weight: .medium)
+        )
+        cardFooterLabel.textColor = .secondaryLabel
+        cardFooterLabel.numberOfLines = 1
+        cardFooterAction.font = UIFontMetrics(forTextStyle: .caption1).scaledFont(
+            for: .systemFont(ofSize: 10.5, weight: .regular)
+        )
+        cardFooterAction.textColor = .tertiaryLabel
+        cardFooterAction.textAlignment = .right
+        cardFooterAction.numberOfLines = 1
+        cardFooterChevron.image = UIImage(systemName: "chevron.right")
+        cardFooterChevron.tintColor = .quaternaryLabel
+        cardFooterChevron.contentMode = .scaleAspectFit
+        cardFooter.addSubview(cardFooterSeparator)
+        cardFooter.addSubview(cardFooterIcon)
+        cardFooter.addSubview(cardFooterSymbol)
+        cardFooter.addSubview(cardFooterLabel)
+        cardFooter.addSubview(cardFooterAction)
+        cardFooter.addSubview(cardFooterChevron)
         titleLabel.font = UIFontMetrics(forTextStyle: .body).scaledFont(
             for: .systemFont(ofSize: 16, weight: .regular)
         )
@@ -262,12 +318,14 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         contentView.addSubview(bubbleView)
         contentView.addSubview(asrLabel)
         contentView.addSubview(statusLabel)
+        galleryDeckBacks.forEach { bubbleView.addSubview($0) }
         bubbleView.addSubview(imageView)
         galleryViews.forEach { bubbleView.addSubview($0) }
         bubbleView.addSubview(quoteContainer)
         bubbleView.addSubview(mediaShade)
         bubbleView.addSubview(liveBadge)
         bubbleView.addSubview(iconView)
+        bubbleView.addSubview(cardFooter)
         bubbleView.addSubview(titleLabel)
         bubbleView.addSubview(bodyTextView)
         bubbleView.addSubview(detailLabel)
@@ -330,6 +388,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         imageToken = UUID()
         quoteImageToken = UUID()
         galleryToken = UUID()
+        footerIconToken = UUID()
         linkToken = UUID()
         mapToken = UUID()
         requestedImage = ""
@@ -428,6 +487,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             )
         }
         imageView.isHidden = true
+        galleryDeckBacks.forEach { $0.isHidden = true }
         galleryViews.forEach { $0.isHidden = true }
         quoteContainer.isHidden = true
         mediaShade.isHidden = true
@@ -435,6 +495,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         iconView.isHidden = true
         iconView.backgroundColor = .clear
         iconView.layer.cornerRadius = 0
+        cardFooter.isHidden = true
+        cardFooterIcon.isHidden = true
+        cardFooterSymbol.isHidden = true
         liveBadge.isHidden = true
         titleLabel.isHidden = model.style == .system || isPat
         bodyTextView.isHidden = true
@@ -526,15 +589,27 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         case .media:
             let gallery = model.galleryPaths.count > 1
                 && !model.sticker
-            imageView.isHidden = gallery
-            galleryViews.enumerated().forEach { index, view in
-                view.isHidden = !gallery || index >= min(4, model.galleryPaths.count)
+            imageView.isHidden = false
+            galleryViews.forEach { $0.isHidden = true }
+            galleryDeckBacks.forEach {
+                $0.isHidden = !gallery
+                $0.effect = gallery
+                    ? UIBlurEffect(style: dark
+                                   ? .systemUltraThinMaterialDark
+                                   : .systemUltraThinMaterialLight)
+                    : nil
             }
             mediaShade.isHidden = model.sticker || gallery
-            mediaMetaLabel.isHidden = model.sticker || model.detail.isEmpty
-            mediaMetaLabel.text = model.detail
+            mediaMetaLabel.isHidden = model.sticker
+                || (!gallery && model.detail.isEmpty)
+            mediaMetaLabel.text = gallery
+                ? "\(model.galleryPaths.count) " + Tr("张")
+                : model.detail
             if gallery {
-                loadGalleryImages(model.galleryPaths)
+                if let path = model.galleryPaths.first,
+                   !path.isEmpty {
+                    loadImage(path)
+                }
             } else if let image = model.image {
                 imageView.image = image
             } else if !model.imagePath.isEmpty {
@@ -596,7 +671,32 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 for: .systemFont(ofSize: 15, weight: .semibold)
             )
             detailLabel.isHidden = model.detail.isEmpty
-            if let latitude = model.latitude, let longitude = model.longitude {
+            if !model.footerTitle.isEmpty {
+                cardFooter.isHidden = false
+                cardFooterLabel.text = model.footerTitle
+                cardFooterAction.text = model.footerTrailing
+                cardFooterAction.isHidden = model.footerTrailing.isEmpty
+                if !model.footerIconPath.isEmpty {
+                    cardFooterIcon.isHidden = false
+                    loadFooterIcon(model.footerIconPath)
+                } else {
+                    cardFooterSymbol.isHidden = false
+                    cardFooterSymbol.image = UIImage(
+                        systemName: model.footerSymbol.isEmpty
+                            ? "square.grid.2x2.fill" : model.footerSymbol
+                    )
+                }
+            }
+            if !model.imagePath.isEmpty {
+                titleLabel.numberOfLines = 2
+                detailLabel.numberOfLines = 1
+                imageView.isHidden = false
+                imageView.contentMode = .scaleAspectFill
+                imageView.layer.cornerRadius = 9
+                imageView.backgroundColor = UIColor.secondarySystemFill
+                loadImage(model.imagePath)
+            } else if let latitude = model.latitude,
+                      let longitude = model.longitude {
                 titleLabel.numberOfLines = 1
                 detailLabel.numberOfLines = 1
                 imageView.isHidden = false
@@ -627,7 +727,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         if model.style != .file && !(model.style == .audio && model.voicePlaying) {
             iconView.tintColor = primary
         }
-        accessibilityLabel = [model.senderName, model.title, model.detail]
+        accessibilityLabel = [model.senderName, model.title, model.detail,
+                              model.footerTitle]
             .filter { !$0.isEmpty }
             .joined(separator: "，")
         setNeedsLayout()
@@ -648,7 +749,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         asrLabel.frame = layout.asrFrame
 
         bubbleLayer.frame = bubbleView.bounds
-        if model.sticker {
+        if model.style == .media && model.galleryPaths.count > 1 {
+            bubbleLayer.fillColor = UIColor.clear.cgColor
+        } else if model.sticker {
             bubbleLayer.fillColor = UIColor.clear.cgColor
         } else if model.style == .pat {
             bubbleLayer.fillColor = UIColor.tertiarySystemFill.cgColor
@@ -698,15 +801,26 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         case .media:
             imageView.frame = bubbleView.bounds
             imageView.layer.cornerRadius = 18
-            if !galleryViews.allSatisfy(\.isHidden) {
-                let frames = MultiImageMosaic.frames(
-                    count: model.galleryPaths.count,
-                    in: bubbleView.bounds
+            if model.galleryPaths.count > 1 {
+                let bounds = bubbleView.bounds
+                imageView.frame = CGRect(
+                    x: bounds.minX,
+                    y: bounds.minY,
+                    width: bounds.width,
+                    height: max(1, bounds.height - 12)
                 )
-                for (index, view) in galleryViews.enumerated() {
-                    guard !view.isHidden, index < frames.count else { continue }
-                    view.frame = frames[index]
-                }
+                galleryDeckBacks[1].frame = CGRect(
+                    x: bounds.minX + 10,
+                    y: bounds.minY + 12,
+                    width: max(1, bounds.width - 20),
+                    height: max(1, bounds.height - 12)
+                )
+                galleryDeckBacks[0].frame = CGRect(
+                    x: bounds.minX + 5,
+                    y: bounds.minY + 6,
+                    width: max(1, bounds.width - 10),
+                    height: max(1, bounds.height - 12)
+                )
             }
             mediaShade.frame = bubbleView.bounds
             mediaShade.layer.cornerRadius = 18
@@ -734,7 +848,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 let width = ceil(measured.width) + 14
                 mediaMetaLabel.frame = CGRect(
                     x: bubbleView.bounds.width - width - 8,
-                    y: bubbleView.bounds.height - 28,
+                    y: max(8, imageView.frame.maxY - 28),
                     width: width,
                     height: 20
                 )
@@ -786,7 +900,81 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 detailLabel.frame = CGRect(x: textX, y: 34, width: textW, height: 18)
             }
         case .card:
-            if model.latitude != nil || !model.linkURL.isEmpty {
+            if !model.footerTitle.isEmpty {
+                let footerHeight: CGFloat = 34
+                let contentHeight = max(1, bubbleView.bounds.height - footerHeight)
+                let previewSide: CGFloat = 56
+                let previewFrame = CGRect(
+                    x: inset,
+                    y: max(10, (contentHeight - previewSide) / 2),
+                    width: previewSide,
+                    height: previewSide
+                )
+                imageView.frame = previewFrame
+                iconView.frame = previewFrame
+                let textX = previewFrame.maxX + 10
+                let textWidth = max(1, bubbleView.bounds.width - textX - inset)
+                titleLabel.frame = CGRect(
+                    x: textX,
+                    y: 10,
+                    width: textWidth,
+                    height: 40
+                )
+                detailLabel.frame = CGRect(
+                    x: textX,
+                    y: 51,
+                    width: textWidth,
+                    height: 18
+                )
+                cardFooter.frame = CGRect(
+                    x: 0,
+                    y: bubbleView.bounds.height - footerHeight,
+                    width: bubbleView.bounds.width,
+                    height: footerHeight
+                )
+                cardFooter.layer.cornerRadius = 16
+                cardFooter.layer.cornerCurve = .continuous
+                cardFooter.layer.maskedCorners = [
+                    .layerMinXMaxYCorner,
+                    .layerMaxXMaxYCorner
+                ]
+                cardFooter.clipsToBounds = true
+                cardFooterSeparator.frame = CGRect(
+                    x: 0,
+                    y: 0,
+                    width: cardFooter.bounds.width,
+                    height: 0.5
+                )
+                cardFooterIcon.frame = CGRect(x: 12, y: 8, width: 18, height: 18)
+                cardFooterSymbol.frame = cardFooterIcon.frame
+                cardFooterChevron.frame = CGRect(
+                    x: cardFooter.bounds.width - 18,
+                    y: 11,
+                    width: 6,
+                    height: 12
+                )
+                let actionWidth: CGFloat = model.footerTrailing.isEmpty ? 0 : 52
+                if actionWidth > 0 {
+                    cardFooterAction.frame = CGRect(
+                        x: cardFooterChevron.frame.minX - actionWidth - 4,
+                        y: 0,
+                        width: actionWidth,
+                        height: footerHeight
+                    )
+                }
+                let labelX: CGFloat = 34
+                cardFooterLabel.frame = CGRect(
+                    x: labelX,
+                    y: 0,
+                    width: max(
+                        1,
+                        (actionWidth > 0
+                         ? cardFooterAction.frame.minX
+                         : cardFooterChevron.frame.minX) - labelX - 4
+                    ),
+                    height: footerHeight
+                )
+            } else if model.latitude != nil || !model.linkURL.isEmpty {
                 let previewSide: CGFloat = 54
                 let previewFrame = CGRect(
                     x: bubbleView.bounds.width - inset - previewSide,
@@ -1020,8 +1208,10 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             bubbleSize = CGSize(width: min(238, maxBubble), height: 68)
         case .card:
             bubbleSize = CGSize(
-                width: min(248, maxBubble),
-                height: (model.linkURL.isEmpty && model.latitude == nil) ? 64 : 74
+                width: min(model.footerTitle.isEmpty ? 260 : 292, maxBubble),
+                height: model.footerTitle.isEmpty
+                    ? ((model.linkURL.isEmpty && model.latitude == nil) ? 64 : 74)
+                    : 118
             )
         case .pat:
             let rect = (model.title as NSString).boundingRect(
@@ -1370,6 +1560,36 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                           index < self.galleryViews.count else { return }
                     self.galleryViews[index].image = image
                 }
+            }
+        }
+    }
+
+    private func loadFooterIcon(_ path: String) {
+        cardFooterIcon.image = nil
+        let key = ImageCacheKey.stablePath(path)
+        guard !key.isEmpty else { return }
+        let token = UUID()
+        footerIconToken = token
+        if let image = ImageStore.shared.getBestAvailable(path) {
+            cardFooterIcon.image = image
+            return
+        }
+        Task {
+            var data = await Task.detached(priority: .utility) {
+                ImageStore.shared.diskRead(key)
+            }.value
+            if data == nil, let url = API.shared.assetURL(path) {
+                data = try? await API.shared.imageData(url)
+            }
+            guard let data else { return }
+            let image = await Task.detached(priority: .utility) {
+                RemoteImage.downsampled(data, maxSide: 96) ?? UIImage(data: data)
+            }.value
+            guard let image else { return }
+            ImageStore.shared.put(key + "#footer", image)
+            await MainActor.run {
+                guard self.footerIconToken == token else { return }
+                self.cardFooterIcon.image = image
             }
         }
     }

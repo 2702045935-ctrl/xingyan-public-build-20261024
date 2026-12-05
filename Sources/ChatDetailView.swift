@@ -3820,12 +3820,12 @@ struct ChatDetailView: View {
             model.style = .media
             model.imagePath = paths.first ?? ""
             model.galleryPaths = paths
-            model.imageSize = nativeMediaSize(
-                paths.count > 1
-                    ? CGSize(width: 220, height: 220)
-                    : (paths.isEmpty ? nil : ImageSizeCache.get(paths[0])),
-                sticker: false
-            )
+            model.imageSize = paths.count > 1
+                ? CGSize(width: 220, height: 232)
+                : nativeMediaSize(
+                    paths.isEmpty ? nil : ImageSizeCache.get(paths[0]),
+                    sticker: false
+                )
             model.detail = paths.count > 1 ? "\(paths.count) 张" : ""
         case "video":
             model.style = .media
@@ -3913,7 +3913,14 @@ struct ChatDetailView: View {
             model.symbol = "bag.fill"
             model.title = (object["title"] as? String)
                 ?? (object["name"] as? String) ?? Tr("商品")
-            model.detail = nativeMoneyText(object["price"])
+            let price = nativeMoneyText(object["price"])
+            let shop = (object["shop"] as? String) ?? ""
+            model.detail = [price, shop].filter { !$0.isEmpty }.joined(separator: " · ")
+            model.imagePath = (object["img"] as? String)
+                ?? (object["cover"] as? String) ?? ""
+            model.footerTitle = DDStore.shared.mallName
+            model.footerSymbol = "bag.fill"
+            model.footerTrailing = Tr("打开")
         case "announce", "note", "oa", "sysnotice":
             model.style = .card
             model.symbol = message.kindName == "oa"
@@ -3928,6 +3935,16 @@ struct ChatDetailView: View {
             model.symbol = "square.grid.2x2.fill"
             model.title = (object["name"] as? String) ?? Tr("小程序")
             model.detail = (object["desc"] as? String) ?? ""
+            let cover = (object["cover"] as? String) ?? ""
+            model.imagePath = cover
+            let icon = (object["icon"] as? String) ?? ""
+            model.footerIconPath = icon.hasPrefix("/uploads/")
+                || icon.hasPrefix("http") ? icon : cover
+            model.footerTitle = (object["kind"] as? String) == "game"
+                ? Tr("小游戏") : Tr("小程序")
+            model.footerSymbol = (object["kind"] as? String) == "game"
+                ? "gamecontroller.fill" : "square.grid.2x2.fill"
+            model.footerTrailing = Tr("打开")
         default:
             let urls = nativeAllWebURLs(message.body)
             if urls.count == 1, let url = urls.first {
