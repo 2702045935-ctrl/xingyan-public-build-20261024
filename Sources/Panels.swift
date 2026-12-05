@@ -1296,7 +1296,7 @@ struct MentionPanel: View {
                                         12,
                                         activeLetter == group.letter
                                             ? .semibold : .medium,
-                                        relativeTo: .caption
+                                        relativeTo: .caption1
                                     ))
                                     .foregroundColor(activeLetter == group.letter ? .white : C.subLabel)
                                     .frame(width: 28, height: 28)
@@ -1336,7 +1336,7 @@ struct MentionPanel: View {
                                         .font(systemTextFont(
                                             12.5,
                                             .semibold,
-                                            relativeTo: .caption
+                                            relativeTo: .caption1
                                         ))
                                         .foregroundColor(C.subLabel)
                                     Spacer(minLength: 0)
@@ -1403,7 +1403,7 @@ struct MentionPanel: View {
                             .font(systemTextFont(
                                 11.5,
                                 .regular,
-                                relativeTo: .caption
+                                relativeTo: .caption1
                             ))
                             .foregroundColor(C.subLabel)
                             .lineLimit(1)

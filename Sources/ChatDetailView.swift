@@ -5376,7 +5376,7 @@ struct ChatDetailView: View {
             } label: {
                 Text(unreadHere > 99 ? "99+" : "\(unreadHere)")
                     .font(systemTextFont(11.5, .semibold,
-                                         relativeTo: .caption))
+                                         relativeTo: .caption1))
                     .foregroundStyle(adaptiveTopInk.opacity(0.90))
                     .monospacedDigit()
                     .padding(.horizontal, 6)
@@ -9339,7 +9339,7 @@ struct QuoteInspectSheet: View {
                      ? Tr("原消息")
                      : quote.sender)
                     .font(systemTextFont(12, .regular,
-                                          relativeTo: .caption))
+                                          relativeTo: .caption1))
                     .foregroundStyle(C.subLabel)
                     .lineLimit(1)
             }
@@ -9388,7 +9388,7 @@ struct QuoteInspectSheet: View {
                 Text(quoteKindTitle)
             }
             .font(systemTextFont(11, .semibold,
-                                  relativeTo: .caption))
+                                  relativeTo: .caption1))
             .foregroundStyle(.white)
             .padding(.horizontal, 9)
             .frame(height: 26)
@@ -9415,7 +9415,7 @@ struct QuoteInspectSheet: View {
                     .font(.system(size: 11.5, weight: .semibold))
                 Text(quoteKindTitle)
                     .font(systemTextFont(11, .semibold,
-                                          relativeTo: .caption))
+                                          relativeTo: .caption1))
                 Spacer(minLength: 0)
                 Text(Tr("原文"))
                     .font(systemTextFont(10.5, .regular,
@@ -12556,7 +12556,7 @@ private struct StarTargetPicker: View {
                 } header: {
                     Text(Tr("选择一位成员，发送一束星光"))
                         .font(systemTextFont(12.5, .regular,
-                                             relativeTo: .caption))
+                                             relativeTo: .caption1))
                         .textCase(nil)
                 }
             }
