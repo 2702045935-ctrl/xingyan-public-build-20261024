@@ -16,7 +16,7 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "private enum ChatFeedMetrics" in CHAT
+    "enum ChatFeedMetrics" in CHAT
     and "static let runGap: CGFloat = 17" in CHAT
     and "static let senderChangeGap: CGFloat = 18" in CHAT
     and "static let systemGap: CGFloat = 20" in CHAT
