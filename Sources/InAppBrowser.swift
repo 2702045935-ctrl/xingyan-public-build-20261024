@@ -66,19 +66,17 @@ private struct BrowserSystemTraitReader: UIViewRepresentable {
 }
 
 enum BrowserVisual {
-    static var canvasTop: Color { Color.dyn(0xF7F9F6, 0x080B0A) }
-    static var canvasBottom: Color { Color.dyn(0xE9EEEA, 0x111615) }
-    static var ink: Color { Color.dyn(0x131816, 0xF2F5F3) }
-    static var secondaryInk: Color { Color.dyn(0x68736D, 0xA2ACA7) }
-    static var tertiaryInk: Color { Color.dyn(0x929C96, 0x737D78) }
-    static var surface: Color { Color.dyn(0xFFFFFF, 0x171C1A) }
-    static var surfaceMuted: Color { Color.dyn(0xF1F4F1, 0x202623) }
-    static var hairline: Color { Color.dyn(0xDCE3DE, 0x2B322E) }
-    static var accent: Color { Color.dyn(0x14805F, 0x66DFB9) }
-    static var accentSoft: Color { Color.dyn(0xDFF2E8, 0x17352B) }
-    static var subtleGlow: Color {
-        Color.dyn(0x57B391, 0x30BD91).opacity(0.15)
-    }
+    static var canvasTop: Color { Color(uiColor: .systemBackground) }
+    static var canvasBottom: Color { Color(uiColor: .systemGroupedBackground) }
+    static var ink: Color { Color(uiColor: .label) }
+    static var secondaryInk: Color { Color(uiColor: .secondaryLabel) }
+    static var tertiaryInk: Color { Color(uiColor: .tertiaryLabel) }
+    static var surface: Color { Color(uiColor: .secondarySystemGroupedBackground) }
+    static var surfaceMuted: Color { Color(uiColor: .tertiarySystemFill) }
+    static var hairline: Color { Color(uiColor: .separator) }
+    static var accent: Color { .accentColor }
+    static var accentSoft: Color { Color.accentColor.opacity(0.12) }
+    static var subtleGlow: Color { .clear }
     static var shadow: Color { Color.black.opacity(0.18) }
 
     static var webBackground: UIColor {
@@ -101,41 +99,14 @@ private enum BrowserWebSession {
 }
 
 struct BrowserCanvas: View {
-    @Environment(\.colorScheme) private var scheme
-
     var body: some View {
-        ZStack {
-            LinearGradient(
-                colors: [BrowserVisual.canvasTop, BrowserVisual.canvasBottom],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-            RadialGradient(
-                colors: [
-                    BrowserVisual.subtleGlow,
-                    BrowserVisual.subtleGlow.opacity(0.28),
-                    .clear
-                ],
-                center: scheme == .dark ? .topTrailing : .topLeading,
-                startRadius: 8,
-                endRadius: 440
-            )
-            LinearGradient(
-                colors: [Color.white.opacity(scheme == .dark ? 0.018 : 0.22),
-                         .clear,
-                         Color.black.opacity(scheme == .dark ? 0.20 : 0.025)],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        }
+        BrowserVisual.canvasBottom
         .ignoresSafeArea()
         .allowsHitTesting(false)
     }
 }
 
 private struct BrowserFloatingGlassField<Content: View>: View {
-    @Environment(\.colorScheme) private var scheme
-
     let active: Bool
     let height: CGFloat
     let content: Content
@@ -153,48 +124,20 @@ private struct BrowserFloatingGlassField<Content: View>: View {
             .padding(.horizontal, 14)
             .frame(height: height)
             .background {
-                ZStack {
-                    NativeMediaGlassSurface(
-                        shape: AnyShape(Capsule(style: .continuous)),
-                        interactive: false,
-                        showsEdge: false
-                    )
-                    Capsule(style: .continuous)
-                        .fill(scheme == .dark
-                              ? Color.black.opacity(0.30)
-                              : Color.white.opacity(0.24))
-                    Capsule(style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [
-                                    Color.white.opacity(scheme == .dark ? 0.12 : 0.42),
-                                    .clear,
-                                    Color.black.opacity(scheme == .dark ? 0.18 : 0.035)
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
+                NativeMediaGlassSurface(
+                    shape: AnyShape(Capsule(style: .continuous)),
+                    interactive: false,
+                    showsEdge: true
+                )
+                .overlay {
                     Capsule(style: .continuous)
                         .stroke(
-                            LinearGradient(
-                                colors: active
-                                    ? [BrowserVisual.accent.opacity(0.62),
-                                       Color.white.opacity(scheme == .dark ? 0.18 : 0.64)]
-                                    : [Color.white.opacity(scheme == .dark ? 0.16 : 0.62),
-                                       BrowserVisual.hairline.opacity(0.88)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            lineWidth: active ? 0.9 : 0.7
+                            active
+                                ? BrowserVisual.accent.opacity(0.54)
+                                : BrowserVisual.hairline.opacity(0.72),
+                            lineWidth: active ? 0.9 : 0.6
                         )
                 }
-                .compositingGroup()
-                .shadow(
-                    color: BrowserVisual.shadow.opacity(scheme == .dark ? 0.9 : 0.55),
-                    radius: active ? 18 : 12,
-                    y: active ? 8 : 5
-                )
             }
     }
 }
