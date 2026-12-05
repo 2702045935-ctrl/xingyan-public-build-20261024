@@ -281,6 +281,14 @@ final class AppState: ObservableObject {
         }
     }
 
+    /// The last visible conversation is only "read" while the app is actually
+    /// active. Keeping its id while backgrounded silently swallowed pushes for
+    /// the conversation the user was in immediately before leaving the app.
+    private var notificationOpenChatId: String? {
+        guard UIApplication.shared.applicationState == .active else { return nil }
+        return openChat?.id
+    }
+
     @Published var pendingPushChatId: String?
 
     @Published var wantChatsTab = false
@@ -735,7 +743,7 @@ final class AppState: ObservableObject {
         guard ChatUnreadKernel.shouldNotify(
             previous: previous,
             current: current,
-            openChatId: openChat?.id,
+            openChatId: notificationOpenChatId,
             allowNewChat: allowNewChat
         ) else { return }
         notifyIncomingRow(current)
@@ -2407,7 +2415,7 @@ final class AppState: ObservableObject {
                 previousMessageId: previous?.lastMessage?.id ?? "",
                 newMessageId: incomingChat.lastMessage?.id ?? "",
                 senderIsMe: incomingChat.lastMessage?.senderId == me?.id,
-                openChatId: openChat?.id,
+                openChatId: notificationOpenChatId,
                 chatId: id
             )
         } else if let previous {
@@ -2440,7 +2448,7 @@ final class AppState: ObservableObject {
                         current: row.unreadCount,
                         isNewMessage: !sameMessage,
                         senderIsMe: message.senderId == me?.id,
-                        openChatId: openChat?.id,
+                        openChatId: notificationOpenChatId,
                         chatId: id
                     )
                 }

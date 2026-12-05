@@ -51,6 +51,12 @@ require(
     "realtime chat changes must preserve the server total and apply only their own delta",
 )
 require(
+    "private var notificationOpenChatId: String?" in APP
+    and "guard UIApplication.shared.applicationState == .active else { return nil }" in APP
+    and APP.count("openChatId: notificationOpenChatId") == 3,
+    "a backgrounded app must not treat the last visible chat as read",
+)
+require(
     "private func unreadContribution(_ chat: Chat?) -> Int" in APP
     and "guard let chat, chat.muted != true else { return 0 }" in APP
     and "return max(0, chat.unreadCount)" in APP,
