@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+BUBBLE = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -40,7 +41,8 @@ require(
     and "static let paragraphSpacing: CGFloat = 5" in CHAT
     and "paragraph.minimumLineHeight = ChatFeedMetrics.paragraphLineHeight" in CHAT
     and "paragraph.maximumLineHeight = ChatFeedMetrics.paragraphLineHeight" in CHAT
-    and "text: normalizedChatParagraphs(ClassicEmojiSet.expand(raw))" in CHAT
+    and "case .text:" in BUBBLE
+    and "let rect = (model.title as NSString).boundingRect(" in BUBBLE
     and "let s = normalizedChatParagraphs(" in CHAT
     and "padding(.horizontal, ChatFeedMetrics.textHorizontalPadding)" in CHAT
     and "textWithInlineMetadata" not in CHAT
