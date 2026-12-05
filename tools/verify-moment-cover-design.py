@@ -85,6 +85,10 @@ require(
     and "skipServerTranscode: true" in DISCOVER
     and "private struct MomentCoverVideoView: View" in DISCOVER
     and "AVPlayerLooper(" in DISCOVER
+    and "private func releasePlayback()" in DISCOVER
+    and "player?.removeAllItems()" in DISCOVER
+    and "looper?.disableLooping()" in DISCOVER
+    and "UIApplication.didReceiveMemoryWarningNotification" in DISCOVER
     and "momentCoverVideo" in DISCOVER,
     "Moments covers must support original local video playback before background upload",
 )

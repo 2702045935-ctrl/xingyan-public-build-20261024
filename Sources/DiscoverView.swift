@@ -1522,31 +1522,48 @@ private struct MomentCoverVideoView: View {
             .opacity(videoReady ? 1 : 0)
         }
             .onAppear {
-                guard player == nil else {
-                    if active { player?.play() }
-                    return
-                }
-                let queue = AVQueuePlayer()
-                queue.isMuted = true
-                queue.actionAtItemEnd = .none
-                queue.allowsExternalPlayback = false
-                looper = AVPlayerLooper(
-                    player: queue,
-                    templateItem: AVPlayerItem(asset: asset)
-                )
-                player = queue
-                if active { queue.play() }
+                if active { startPlayback() }
             }
             .onChange(of: active) { value in
                 if value {
-                    player?.play()
+                    startPlayback()
                 } else {
-                    player?.pause()
+                    releasePlayback()
                 }
             }
             .onDisappear {
-                player?.pause()
+                releasePlayback()
             }
+            .onReceive(NotificationCenter.default.publisher(
+                for: UIApplication.didReceiveMemoryWarningNotification
+            )) { _ in
+                releasePlayback()
+            }
+    }
+
+    private func startPlayback() {
+        if player == nil {
+            let queue = AVQueuePlayer()
+            queue.isMuted = true
+            queue.actionAtItemEnd = .none
+            queue.allowsExternalPlayback = false
+            looper = AVPlayerLooper(
+                player: queue,
+                templateItem: AVPlayerItem(asset: asset)
+            )
+            player = queue
+        }
+        videoReady = false
+        player?.play()
+    }
+
+    private func releasePlayback() {
+        player?.pause()
+        player?.removeAllItems()
+        looper?.disableLooping()
+        looper = nil
+        player = nil
+        videoReady = false
     }
 }
 
