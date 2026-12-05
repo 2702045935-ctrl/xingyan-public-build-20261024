@@ -138,8 +138,12 @@ final class PushCenter: NSObject, ObservableObject, UIApplicationDelegate, UNUse
         #if DEBUG
         return true
         #else
-        let receipt = Bundle.main.appStoreReceiptURL?.lastPathComponent ?? ""
-        return receipt.contains("sandboxReceipt")
+        let configured = String(
+            describing: Bundle.main.object(
+                forInfoDictionaryKey: "XingyanPushEnvironment"
+            ) ?? ""
+        ).lowercased()
+        return configured == "sandbox"
         #endif
     }
 

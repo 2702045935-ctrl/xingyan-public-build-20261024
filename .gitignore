@@ -9,6 +9,8 @@ server/public/*.ipa.bak*
 server/public/*.bak*
 server/*.bak-*
 server/server.js.bak*
+*.p8
+apns-real-device.json
 
 # Python bytecode from local verification tools
 __pycache__/
