@@ -72,6 +72,7 @@ const { RelationshipStateStore } = require('./lib/relationship-state');
 const { CallSessionDirectory } = require('./lib/call-session-directory');
 const { RuntimePressureGate } = require('./lib/runtime-pressure');
 const { MessageOutboxService } = require('./lib/message-outbox-service');
+const { PushOutboxService } = require('./lib/push-outbox-service');
 const {
   ShardedConnectionDirectory
 } = require('./lib/sharded-connection-directory');
@@ -151,6 +152,8 @@ let shardShadowAuditTimer = null;
 let messageReliability = null;
 let perpetualMessageOutbox = null;
 let perpetualMessageOutboxError = '';
+let perpetualPushOutbox = null;
+let perpetualPushOutboxError = '';
 let shardAuthorityRuntime = null;
 let paymentDeviceEnrollment = null;
 let paymentTokenVault = null;
@@ -11085,6 +11088,24 @@ function drainPushUserQueue() {
 
 function queuePushToUser(userId, opts) {
   const key = userId + '|' + String(opts && (opts.collapse || opts.kind) || '');
+  if (perpetualPushOutbox) {
+    pushQueueMetrics.queuedTotal += 1;
+    void perpetualPushOutbox.enqueue(userId, opts).then((result) => {
+      if (result && result.duplicate) pushQueueMetrics.coalesced += 1;
+    }).catch((error) => {
+      pushQueueMetrics.dropped += 1;
+      perpetualPushOutboxError = String(
+        error && error.message || error
+      ).slice(0, 300);
+      pushLog({
+        userId,
+        kind: opts && opts.kind,
+        title: opts && opts.title,
+        dropped: 'perpetual-outbox'
+      });
+    });
+    return true;
+  }
   const pending = pushUserPending.get(key);
   if (pending && !pending.started) {
     pending.opts = opts;
@@ -18308,7 +18329,10 @@ async function handleApi(req, res, pathname, query) {
       push: {
         ready: pushReady(),
         apns: apnsSnapshot(),
-        queue: pushQueueSnapshot()
+        queue: pushQueueSnapshot(),
+        outbox: perpetualPushOutbox
+          ? perpetualPushOutbox.snapshot()
+          : { enabled: false, error: perpetualPushOutboxError }
       },
       messageOutbox: perpetualMessageOutbox
         ? perpetualMessageOutbox.snapshot()
@@ -28411,6 +28435,36 @@ if (['1', 'true', 'on', 'yes'].includes(messageOutboxFlag)) {
   }
 }
 
+const pushOutboxFlag = String(
+  process.env.PERPETUAL_PUSH_OUTBOX_ENABLED || '0'
+).toLowerCase();
+if (['1', 'true', 'on', 'yes'].includes(pushOutboxFlag)) {
+  try {
+    perpetualPushOutbox = new PushOutboxService({
+      dataDir: DATA_DIR,
+      secret: String(db.secret || ''),
+      pushToUser,
+      maxQueue: Number(process.env.PERPETUAL_PUSH_OUTBOX_QUEUE) || 100_000,
+      maxConcurrency: Number(process.env.PERPETUAL_PUSH_OUTBOX_CONCURRENCY) || 32,
+      maxAttempts: Number(process.env.PERPETUAL_PUSH_OUTBOX_ATTEMPTS) || 6,
+      onError: (error) => {
+        perpetualPushOutboxError = String(
+          error && error.message || error
+        ).slice(0, 300);
+        console.log('[推送 Outbox] 后台错误：' + perpetualPushOutboxError);
+      }
+    });
+    console.log('[推送 Outbox] 已启用加密持久推送');
+  } catch (error) {
+    perpetualPushOutbox = null;
+    perpetualPushOutboxError = String(
+      error && error.message || error
+    ).slice(0, 300);
+    console.log('[推送 Outbox] 初始化失败，保持原链路：'
+      + perpetualPushOutboxError);
+  }
+}
+
 function compactMessageStorageV2() {
   const store = shardAuthorityRuntime && shardAuthorityRuntime.store
     ? shardAuthorityRuntime.store.messages
@@ -30179,17 +30233,27 @@ function gracefulShutdown(reason) {
         if (timer.unref) timer.unref();
       })
     ]);
-    if (perpetualMessageOutbox) {
-      await perpetualMessageOutbox.stop({ drain: false }).catch(() => {});
-    }
+    await Promise.all([
+      perpetualMessageOutbox
+        ? perpetualMessageOutbox.stop({ drain: false }).catch(() => {})
+        : null,
+      perpetualPushOutbox
+        ? perpetualPushOutbox.stop({ drain: false }).catch(() => {})
+        : null
+    ]);
     closeRuntimeResources();
     console.log('[排空] complete');
     process.exit(0);
   })().catch((error) => {
     console.error('[排空] failed ' + String(error && error.stack || error));
-    Promise.resolve(perpetualMessageOutbox
-      ? perpetualMessageOutbox.stop({ drain: false }).catch(() => {})
-      : null).finally(() => {
+    Promise.all([
+      perpetualMessageOutbox
+        ? perpetualMessageOutbox.stop({ drain: false }).catch(() => {})
+        : null,
+      perpetualPushOutbox
+        ? perpetualPushOutbox.stop({ drain: false }).catch(() => {})
+        : null
+    ]).finally(() => {
       closeRuntimeResources();
       process.exit(1);
     });

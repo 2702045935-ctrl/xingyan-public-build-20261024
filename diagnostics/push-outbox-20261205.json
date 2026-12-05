@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "date": "2026-12-05",
+  "scope": "Encrypted SQLite WAL push outbox; APNs transport is simulated in this benchmark",
+  "defaultEnabled": false,
+  "enableFlag": "PERPETUAL_PUSH_OUTBOX_ENABLED=1",
+  "encryption": {
+    "algorithm": "AES-256-GCM",
+    "plaintextTitleFoundInDatabase": false,
+    "plaintextBodyFoundInDatabase": false,
+    "appliesToDatabaseAndWal": true
+  },
+  "correctness": {
+    "transientFailureRetried": true,
+    "duplicateEventSuppressed": true,
+    "collapseIdFallback": "eventId",
+    "queuedAfterTests": 0,
+    "deadLetters": 0
+  },
+  "benchmark": {
+    "pushes": 10000,
+    "deliveredToTransport": 10000,
+    "elapsedMs": 2946.2,
+    "pushesPerSecond": 3394.2,
+    "queued": 0,
+    "deadLetters": 0,
+    "databaseBytes": 4857856,
+    "walBytes": 4931672,
+    "pass": true
+  },
+  "serverIntegration": {
+    "pushQueueDelegatedToOutboxWhenEnabled": true,
+    "serverHealthExposesOutbox": true,
+    "messageStormMessages": 1000,
+    "messageStormPersisted": 1000,
+    "pushOutboxInitialized": true,
+    "pushEvents": 0,
+    "reasonNoPushEvents": "APNs credentials are absent in the isolated test, so pushForMessage exits before queueing",
+    "pass": true
+  },
+  "boundary": {
+    "realApnsEndToEndVerified": false,
+    "reason": "The benchmark verifies durable queueing, encryption, retry, collapse and transport invocation; APNs delivery still requires configured credentials and a real-device gate."
+  }
+}
