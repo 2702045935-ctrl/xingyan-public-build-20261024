@@ -34,6 +34,7 @@ struct NativeChatBubbleModel {
     var image: UIImage?
     var imageSize = CGSize(width: 180, height: 180)
     var sticker = false
+    var livePhoto = false
     var linkURL = ""
     var latitude: Double?
     var longitude: Double?
@@ -53,6 +54,7 @@ struct NativeChatQuoteModel {
     var sender: String
     var summary: String
     var thumbPath: String
+    var kind: String = ""
 }
 
 final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
@@ -74,6 +76,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private let mediaShade = UIView()
     private let mediaGradient = CAGradientLayer()
     private let mediaMetaLabel = UILabel()
+    private let liveBadge = UIView()
+    private let liveBadgeIcon = UIImageView()
+    private let liveBadgeLabel = UILabel()
     private let galleryViews = (0..<4).map { _ in UIImageView() }
     private let selectionView = UIImageView()
     private let iconView = UIImageView()
@@ -186,6 +191,20 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         mediaMetaLabel.layer.cornerRadius = 10
         mediaMetaLabel.layer.cornerCurve = .continuous
         mediaMetaLabel.clipsToBounds = true
+        liveBadge.backgroundColor = UIColor.black.withAlphaComponent(0.42)
+        liveBadge.layer.cornerRadius = 10
+        liveBadge.layer.cornerCurve = .continuous
+        liveBadge.isHidden = true
+        liveBadgeIcon.image = UIImage(systemName: "livephoto")
+        liveBadgeIcon.tintColor = .white
+        liveBadgeIcon.contentMode = .scaleAspectFit
+        liveBadgeLabel.text = Tr("实况")
+        liveBadgeLabel.font = UIFontMetrics(forTextStyle: .caption1).scaledFont(
+            for: .systemFont(ofSize: 10.5, weight: .semibold)
+        )
+        liveBadgeLabel.textColor = .white
+        liveBadge.addSubview(liveBadgeIcon)
+        liveBadge.addSubview(liveBadgeLabel)
 
         iconView.contentMode = .scaleAspectFit
         iconView.tintColor = .white
@@ -247,6 +266,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         galleryViews.forEach { bubbleView.addSubview($0) }
         bubbleView.addSubview(quoteContainer)
         bubbleView.addSubview(mediaShade)
+        bubbleView.addSubview(liveBadge)
         bubbleView.addSubview(iconView)
         bubbleView.addSubview(titleLabel)
         bubbleView.addSubview(bodyTextView)
@@ -415,6 +435,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         iconView.isHidden = true
         iconView.backgroundColor = .clear
         iconView.layer.cornerRadius = 0
+        liveBadge.isHidden = true
         titleLabel.isHidden = model.style == .system || isPat
         bodyTextView.isHidden = true
         detailLabel.isHidden = true
@@ -520,6 +541,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 loadImage(model.imagePath)
             }
             playView.isHidden = model.symbol != "play.fill"
+                && model.symbol != "livephoto.play"
+            liveBadge.isHidden = !model.livePhoto
             if let progress = model.progress {
                 progressView.isHidden = false
                 progressView.progress = Float(min(1, max(0, progress)))
@@ -688,6 +711,16 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             mediaShade.frame = bubbleView.bounds
             mediaShade.layer.cornerRadius = 18
             mediaGradient.frame = mediaShade.bounds
+            if !liveBadge.isHidden {
+                liveBadge.frame = CGRect(
+                    x: 9,
+                    y: 9,
+                    width: 58,
+                    height: 22
+                )
+                liveBadgeIcon.frame = CGRect(x: 6, y: 4, width: 15, height: 14)
+                liveBadgeLabel.frame = CGRect(x: 23, y: 2, width: 31, height: 18)
+            }
             playView.frame = CGRect(
                 x: (bubbleView.bounds.width - 44) / 2,
                 y: (bubbleView.bounds.height - 44) / 2,

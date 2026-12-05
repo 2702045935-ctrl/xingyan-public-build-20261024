@@ -306,11 +306,31 @@ struct QuoteRef: Codable, Hashable {
     var kind: String?
 
     var thumb: String?
+    var image: String? = nil
+    var cover: String? = nil
+    var content: String? = nil
+    var preview: String? = nil
 
     var refId: String { id ?? "" }
     var sender: String { who ?? "" }
-    var summary: String { text ?? "" }
-    var thumbPath: String { thumb ?? "" }
+    var summary: String {
+        let raw = [text, content, preview]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first { !$0.isEmpty } ?? ""
+        switch raw.lowercased() {
+        case "image", "images", "img", "photo", "picture": return Tr("图片")
+        case "video": return Tr("视频")
+        case "livephoto": return Tr("实况")
+        case "audio": return Tr("语音")
+        case "file": return Tr("文件")
+        default: return raw
+        }
+    }
+    var thumbPath: String {
+        [thumb, image, cover]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first { !$0.isEmpty } ?? ""
+    }
 }
 
 struct MessageEventEnvelope: Decodable, Hashable {

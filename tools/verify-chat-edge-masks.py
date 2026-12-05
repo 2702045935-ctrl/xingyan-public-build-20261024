@@ -44,7 +44,7 @@ require(
     ).read_text(encoding="utf-8")
     and "NativeComposerFrostedMaterial()" in CHAT
     and "chatBottomMaskBase.opacity(" in CHAT
-    and ".opacity(reduceTransparency ? 1 : 0.82)" in (
+    and ".opacity(reduceTransparency ? 1 : 0.72)" in (
         ROOT / "Sources" / "NavGlass.swift"
     ).read_text(encoding="utf-8")
     and ".opacity(0.86)" in CHAT

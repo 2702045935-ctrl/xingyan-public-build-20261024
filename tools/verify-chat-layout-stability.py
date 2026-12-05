@@ -147,7 +147,9 @@ require(
     and "private func layoutQuote()" in BUBBLE
     and "private func loadQuoteImage(_ path: String)" in BUBBLE
     and "onOpenQuote?(quote)" in BUBBLE
-    and "model.quote = NativeChatQuoteModel(" in CHAT
+    and "model.quote = nativeQuoteModel(quote)" in CHAT
+    and "let sourceThumb: String" in CHAT
+    and "normalizedQuoteSummary(quote.summary" in CHAT
     and "quoteInspect = QuoteInspectItem(" in CHAT,
     "quoted messages must render and open as native quote cards",
 )

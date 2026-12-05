@@ -13127,17 +13127,43 @@ function deliverMessage(user, chatId, kind, content, clientId, mentionHint, medi
       const src = qid ? loadMessages(chat.id).find((m) => m.id === qid) : null;
       if (src) {
         const thumbRaw = String(qh.thumb || '').slice(0, 500);
+        const srcKind = String(src.kind || 'text');
+        let sourceThumb = '';
+        try {
+          const srcObject = String(src.content || '').startsWith('{')
+            ? JSON.parse(String(src.content || '{}')) : {};
+          if (srcKind === 'image') sourceThumb = String(src.content || '');
+          if (srcKind === 'images') {
+            sourceThumb = String((srcObject.paths && srcObject.paths[0])
+              || srcObject.cover || srcObject.image || '');
+          }
+          if (srcKind === 'video') {
+            sourceThumb = String(srcObject.cover || srcObject.image || '');
+          }
+          if (srcKind === 'livephoto') {
+            sourceThumb = String(srcObject.image || srcObject.cover || '');
+          }
+        } catch (err) { }
         const quote = {
           id: qid,
           who: str(qh.who, 40),
-          kind: str(qh.kind, 12) || 'text',
+          kind: str(qh.kind, 12) || srcKind,
           text: str(qh.text, 200),
           thumb: /^https?:\/\//i.test(thumbRaw) ? thumbRaw
             : (/^\/uploads\/[A-Za-z0-9._-]+$/.test(thumbRaw) ? thumbRaw : '')
         };
-        /* 引用的是一条图片：客户端没带缩略图就用原图地址顶上 */
-        if (src.kind === 'image' && !quote.thumb) quote.thumb = String(src.content || '');
-        if (!quote.text && src.kind !== 'image') quote.text = '[' + String(src.kind || 'text') + ']';
+        /* 媒体引用没带缩略图时，从原消息补真实封面。 */
+        if (!quote.thumb && sourceThumb) {
+          const cleanThumb = sourceThumb.slice(0, 500);
+          if (/^https?:\/\//i.test(cleanThumb)
+              || /^\/uploads\/[A-Za-z0-9._-]+$/.test(cleanThumb)) {
+            quote.thumb = cleanThumb;
+          }
+        }
+        if (!quote.text) {
+          if (srcKind === 'image' || srcKind === 'images') quote.text = '图片';
+          else quote.text = '[' + srcKind + ']';
+        }
         message.quote = quote;
       }
     }

@@ -3581,7 +3581,7 @@ struct ChatDetailView: View {
                         id: quote.refId,
                         who: quote.sender,
                         text: quote.summary,
-                        kind: nil,
+                        kind: quote.kind,
                         thumb: quote.thumbPath
                     )
                 )
@@ -3776,12 +3776,7 @@ struct ChatDetailView: View {
         } ?? []
         model.mentionsCurrentUser = message.mentionsUser(myId)
         if let quote = message.quote {
-            model.quote = NativeChatQuoteModel(
-                refId: quote.refId,
-                sender: quote.sender,
-                summary: quote.summary,
-                thumbPath: quote.thumbPath
-            )
+            model.quote = nativeQuoteModel(quote)
         }
 
         if message.isRecalled {
@@ -3844,6 +3839,7 @@ struct ChatDetailView: View {
             model.detail = nativeDurationText(object["seconds"])
         case "livephoto":
             model.style = .media
+            model.livePhoto = true
             model.imagePath = (object["cover"] as? String)
                 ?? message.imagePath
             model.symbol = "livephoto.play"
@@ -4004,6 +4000,60 @@ struct ChatDetailView: View {
               let object = try? JSONSerialization.jsonObject(with: data)
                 as? [String: Any] else { return [:] }
         return object
+    }
+
+    private func nativeQuoteModel(_ quote: QuoteRef) -> NativeChatQuoteModel {
+        let source = messages.first { $0.id == quote.refId }
+        let kind = (quote.kind?.isEmpty == false ? quote.kind : source?.kindName) ?? ""
+        let sourceThumb: String
+        switch kind {
+        case "image":
+            sourceThumb = source?.imagePath ?? ""
+        case "images":
+            sourceThumb = source.flatMap { Self.firstImagePath($0.body) } ?? ""
+        case "video":
+            sourceThumb = source.flatMap {
+                Self.firstJSONString($0.body, key: "cover")
+            } ?? ""
+        case "livephoto":
+            sourceThumb = source.flatMap {
+                Self.firstJSONString($0.body, key: "image")
+                    ?? Self.firstJSONString($0.body, key: "cover")
+            } ?? ""
+        default:
+            sourceThumb = ""
+        }
+        let thumb = quote.thumbPath.isEmpty ? sourceThumb : quote.thumbPath
+        return NativeChatQuoteModel(
+            refId: quote.refId,
+            sender: quote.sender,
+            summary: normalizedQuoteSummary(quote.summary,
+                                            kind: kind,
+                                            hasThumbnail: !thumb.isEmpty),
+            thumbPath: thumb,
+            kind: kind
+        )
+    }
+
+    private func normalizedQuoteSummary(_ raw: String,
+                                        kind: String,
+                                        hasThumbnail: Bool) -> String {
+        let value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let lower = value.lowercased()
+        if value.isEmpty || lower == kind.lowercased()
+            || ["image", "images", "img", "photo", "picture"].contains(lower) {
+            switch kind {
+            case "image", "images": return Tr("图片")
+            case "video": return Tr("视频")
+            case "livephoto": return Tr("实况")
+            case "audio": return Tr("语音")
+            case "file": return Tr("文件")
+            case "location": return Tr("位置")
+            case "link": return Tr("链接")
+            default: return hasThumbnail ? Tr("图片") : Tr("[引用]")
+            }
+        }
+        return value
     }
 
     private func nativeReadableText(_ raw: String, fallback: String) -> String {
@@ -5301,18 +5351,22 @@ struct ChatDetailView: View {
                 scrollTick += 1
             } label: {
                 Text(unreadHere > 99 ? "99+" : "\(unreadHere)")
-                    .font(pfStyled(size: 11, weight: .semibold))
-                    .foregroundColor(.white)
+                    .font(systemTextFont(11.5, .semibold,
+                                         relativeTo: .caption))
+                    .foregroundStyle(adaptiveTopInk.opacity(0.90))
                     .monospacedDigit()
                     .padding(.horizontal, 6)
                     .frame(minWidth: 20, minHeight: 20)
                     .background(
                         Capsule(style: .continuous)
-                            .fill(Color(hex: 0x25D366))
+                            .fill(Color.primary.opacity(
+                                topBarUsesLightInk ? 0.10 : 0.065
+                            ))
                     )
                     .overlay(
                         Capsule(style: .continuous)
-                            .stroke(Color.white.opacity(0.10), lineWidth: 0.5)
+                            .stroke(adaptiveTopInk.opacity(0.10),
+                                    lineWidth: 0.5)
                     )
                     .shadow(color: Color.black.opacity(0.08), radius: 3, y: 1)
             }
@@ -6329,13 +6383,13 @@ struct ChatDetailView: View {
                             .init(color: .clear, location: 0),
                             .init(
                                 color: chatBottomMaskBase.opacity(
-                                    scheme == .dark ? 0.05 : 0.035
+                                    scheme == .dark ? 0.025 : 0.02
                                 ),
                                 location: 0.55
                             ),
                             .init(
                                 color: chatBottomMaskBase.opacity(
-                                    scheme == .dark ? 0.10 : 0.07
+                                    scheme == .dark ? 0.055 : 0.04
                                 ),
                                 location: 1
                             )

@@ -1251,46 +1251,72 @@ struct MentionPanel: View {
     var body: some View {
         VStack(spacing: 0) {
 
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
-                    .font(.system(size: 13))
+                    .font(.system(size: 14, weight: .medium))
                     .foregroundColor(C.subLabel)
-                TextField(Tr("搜索"), text: $query)
-                    .font(pf(14))
+                TextField(Tr("搜索成员"), text: $query)
+                    .font(systemTextFont(15, .regular, relativeTo: .body))
                     .foregroundColor(C.label)
-                    .frame(height: 30)
+                if !query.isEmpty {
+                    Button {
+                        query = ""
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundColor(C.subLabel.opacity(0.76))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Tr("清除"))
+                }
             }
-            .padding(.horizontal, 10)
-            .background(RoundedRectangle(cornerRadius: 6, style: .continuous)
-                .fill(Color.dyn(0xF2F2F2, 0x2C2C2E)))
-            .padding(.horizontal, 14)
-            .padding(.top, 10)
-            .padding(.bottom, 6)
+            .padding(.horizontal, 11)
+            .frame(height: 36)
+            .background {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(Color(uiColor: .tertiarySystemFill))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .stroke(Color.primary.opacity(0.055), lineWidth: 0.5)
+                    }
+            }
+            .padding(.horizontal, 12)
+            .padding(.top, 9)
+            .padding(.bottom, 7)
 
             if !grouped.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 5) {
+                    HStack(spacing: 6) {
                         ForEach(grouped, id: \.letter) { group in
                             Button {
                                 activeLetter = group.letter
                             } label: {
                                 Text(group.letter)
-                                    .font(pf(11.5, activeLetter == group.letter ? .bold : .semibold))
+                                    .font(systemTextFont(
+                                        12,
+                                        activeLetter == group.letter
+                                            ? .semibold : .medium,
+                                        relativeTo: .caption
+                                    ))
                                     .foregroundColor(activeLetter == group.letter ? .white : C.subLabel)
-                                    .frame(width: 26, height: 26)
+                                    .frame(width: 28, height: 28)
                                     .background {
-                                        Circle().fill(activeLetter == group.letter
-                                                      ? C.green
-                                                      : Color.primary.opacity(0.045))
+                                        RoundedRectangle(
+                                            cornerRadius: 9,
+                                            style: .continuous
+                                        )
+                                        .fill(activeLetter == group.letter
+                                              ? C.green
+                                              : Color.primary.opacity(0.045))
                                     }
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel(Tr("跳到 ") + group.letter)
                         }
                     }
-                    .padding(.horizontal, 14)
+                    .padding(.horizontal, 12)
                 }
-                .padding(.bottom, 6)
+                .padding(.bottom, 5)
             }
 
             ScrollViewReader { proxy in
@@ -1305,14 +1331,28 @@ struct MentionPanel: View {
                                     row(icon: nil, user: u, name: title(u)) { onPick(u) }
                                 }
                             } header: {
-                                Text(group.letter)
-                                    .font(pf(11, .semibold))
-                                    .foregroundColor(C.subLabel)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(.horizontal, 14)
-                                    .frame(height: 24)
-                                    .background(C.tabBg)
-                                    .id(group.letter)
+                                HStack(spacing: 8) {
+                                    Text(group.letter)
+                                        .font(systemTextFont(
+                                            12.5,
+                                            .semibold,
+                                            relativeTo: .caption
+                                        ))
+                                        .foregroundColor(C.subLabel)
+                                    Spacer(minLength: 0)
+                                    Text("\(group.users.count)")
+                                        .font(systemTextFont(
+                                            10.5,
+                                            .medium,
+                                            relativeTo: .caption2
+                                        ))
+                                        .foregroundColor(C.subLabel.opacity(0.62))
+                                        .monospacedDigit()
+                                }
+                                .padding(.horizontal, 14)
+                                .frame(height: 27)
+                                .background(C.tabBg)
+                                .id(group.letter)
                             }
                         }
                         if filtered.isEmpty && !query.trimmingCharacters(in: .whitespaces).isEmpty {
@@ -1329,32 +1369,62 @@ struct MentionPanel: View {
                         }
                     }
                 }
+                .scrollDismissesKeyboard(.interactively)
             }
-            .frame(height: L.v(210, 60, 250))
+            .frame(height: L.v(250, 72, 300))
         }
-        .background(C.tabBg)
+        .background(Color.clear)
     }
 
     @ViewBuilder
     private func row(icon: String?, user: User?, name: String, tap: @escaping () -> Void) -> some View {
         Button(action: tap) {
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 if let u = user {
-                    Avatar(path: u.avatarPath, size: 36, radius: 4)
+                    Avatar(path: u.avatarPath, size: 38, radius: 10)
                 } else {
-                    Image(systemName: icon ?? "person.fill")
-                        .font(.system(size: 15))
-                        .foregroundColor(C.green)
-                        .frame(width: 36, height: 36)
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(C.green.opacity(0.11))
+                        Image(systemName: icon ?? "person.fill")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundColor(C.green)
+                    }
+                    .frame(width: 38, height: 38)
                 }
-                Text(name)
-                    .font(pf(15))
-                    .foregroundColor(C.label)
-                    .lineLimit(1)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(name)
+                        .font(systemTextFont(15.5, .medium, relativeTo: .body))
+                        .foregroundColor(C.label)
+                        .lineLimit(1)
+                    if let username = user?.username,
+                       !username.isEmpty {
+                        Text(username)
+                            .font(systemTextFont(
+                                11.5,
+                                .regular,
+                                relativeTo: .caption
+                            ))
+                            .foregroundColor(C.subLabel)
+                            .lineLimit(1)
+                    }
+                }
                 Spacer(minLength: 0)
+                Image(systemName: user == nil ? "person.3.fill" : "at")
+                    .font(.system(size: user == nil ? 13 : 12,
+                                  weight: .semibold))
+                    .foregroundColor(C.subLabel.opacity(0.62))
+                    .frame(width: 28, height: 28)
+                    .background(Color.primary.opacity(0.04), in: Circle())
             }
             .padding(.horizontal, 14)
-            .frame(height: 50)
+            .frame(height: 54)
+            .overlay(alignment: .bottom) {
+                Rectangle()
+                    .fill(C.hairline.opacity(0.72))
+                    .frame(height: 0.5)
+                    .padding(.leading, 64)
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

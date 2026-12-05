@@ -229,18 +229,18 @@ struct NativeTopGlassMask: View {
                 if active {
                     ZStack {
                         NativeComposerFrostedMaterial()
-                            .opacity(reduceTransparency ? 1 : 0.82)
+                            .opacity(reduceTransparency ? 1 : 0.72)
                         if !reduceTransparency {
                             LinearGradient(
                                 stops: [
                                     .init(
                                         color: base.opacity(scheme == .dark
-                                                           ? 0.16 : 0.11),
+                                                           ? 0.10 : 0.07),
                                         location: 0
                                     ),
                                     .init(
                                         color: base.opacity(scheme == .dark
-                                                           ? 0.08 : 0.055),
+                                                           ? 0.045 : 0.03),
                                         location: 0.62
                                     ),
                                     .init(color: .clear, location: 1)
