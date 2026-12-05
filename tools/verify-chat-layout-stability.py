@@ -85,8 +85,11 @@ require(
     and "imageView.contentMode = model.sticker ? .scaleAspectFit : .scaleAspectFill"
     in BUBBLE
     and "loadLinkPreview(model.linkURL)" in BUBBLE
+    and "loadMapSnapshot(latitude: latitude, longitude: longitude)" in BUBBLE
+    and "MKMapSnapshotter(options: options)" in BUBBLE
+    and "model.latitude = point.lat" in CHAT
     and "contentView.clipsToBounds = true" in BUBBLE,
-    "native image, video, file and link cards must keep disjoint fixed frames",
+    "native image, video, file, link and map cards must keep disjoint fixed frames",
 )
 require(
     "premeasure(" not in NATIVE

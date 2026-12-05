@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import QuickLookThumbnailing
+import MapKit
 
 enum NativeChatBubbleStyle {
     case text
@@ -28,12 +29,15 @@ struct NativeChatBubbleModel {
     var imageSize = CGSize(width: 180, height: 180)
     var sticker = false
     var linkURL = ""
+    var latitude: Double?
+    var longitude: Double?
     var progress: Double?
     var bottomGap: CGFloat = 17
 }
 
 final class NativeChatBubbleCell: UICollectionViewCell {
     static let reuseIdentifier = "NativeChatBubbleCell"
+    private static let mapCache = NSCache<NSString, UIImage>()
 
     private let timeLabel = UILabel()
     private let avatarView = NativeChatAvatarView()
@@ -54,6 +58,7 @@ final class NativeChatBubbleCell: UICollectionViewCell {
     private var model: NativeChatBubbleModel?
     private var imageToken = UUID()
     private var linkToken = UUID()
+    private var mapToken = UUID()
     private var requestedImage = ""
     private var onTap: ((String) -> Void)?
     private var onLongPress: ((String) -> Void)?
@@ -178,6 +183,7 @@ final class NativeChatBubbleCell: UICollectionViewCell {
         model = nil
         imageToken = UUID()
         linkToken = UUID()
+        mapToken = UUID()
         requestedImage = ""
         imageView.image = nil
         onTap = nil
@@ -208,6 +214,7 @@ final class NativeChatBubbleCell: UICollectionViewCell {
     ) {
         self.model = model
         linkToken = UUID()
+        mapToken = UUID()
         self.onTap = onTap
         self.onLongPress = onLongPress
         self.onAvatarTap = onAvatarTap
@@ -338,7 +345,17 @@ final class NativeChatBubbleCell: UICollectionViewCell {
                 for: .systemFont(ofSize: 15, weight: .semibold)
             )
             detailLabel.isHidden = model.detail.isEmpty
-            if !model.linkURL.isEmpty, URL(string: model.linkURL) != nil {
+            if let latitude = model.latitude, let longitude = model.longitude {
+                titleLabel.numberOfLines = 1
+                detailLabel.numberOfLines = 1
+                imageView.isHidden = false
+                imageView.contentMode = .scaleAspectFill
+                imageView.layer.cornerRadius = 9
+                imageView.backgroundColor = UIColor.secondarySystemFill
+                iconView.isHidden = false
+                iconView.image = UIImage(systemName: "map.fill")
+                loadMapSnapshot(latitude: latitude, longitude: longitude)
+            } else if !model.linkURL.isEmpty, URL(string: model.linkURL) != nil {
                 titleLabel.numberOfLines = 1
                 detailLabel.numberOfLines = 1
                 imageView.isHidden = false
@@ -463,7 +480,7 @@ final class NativeChatBubbleCell: UICollectionViewCell {
                 detailLabel.frame = CGRect(x: textX, y: 34, width: textW, height: 18)
             }
         case .card:
-            if !model.linkURL.isEmpty {
+            if model.latitude != nil || !model.linkURL.isEmpty {
                 let previewSide: CGFloat = 54
                 let previewFrame = CGRect(
                     x: bubbleView.bounds.width - inset - previewSide,
@@ -634,7 +651,7 @@ final class NativeChatBubbleCell: UICollectionViewCell {
         case .card:
             bubbleSize = CGSize(
                 width: min(248, maxBubble),
-                height: model.linkURL.isEmpty ? 64 : 74
+                height: (model.linkURL.isEmpty && model.latitude == nil) ? 64 : 74
             )
         case .system:
             bubbleSize = .zero
@@ -757,6 +774,40 @@ final class NativeChatBubbleCell: UICollectionViewCell {
                 imageView.contentMode = .scaleAspectFill
                 iconView.isHidden = true
             }
+        }
+    }
+
+    private func loadMapSnapshot(latitude: Double, longitude: Double) {
+        let key = String(format: "%.4f,%.4f", latitude, longitude) as NSString
+        if let hit = Self.mapCache.object(forKey: key) {
+            imageView.image = hit
+            iconView.isHidden = true
+            return
+        }
+        let token = UUID()
+        mapToken = token
+        Task {
+            let options = MKMapSnapshotter.Options()
+            options.region = MKCoordinateRegion(
+                center: CLLocationCoordinate2D(
+                    latitude: latitude,
+                    longitude: longitude
+                ),
+                span: MKCoordinateSpan(
+                    latitudeDelta: 0.005,
+                    longitudeDelta: 0.005
+                )
+            )
+            options.size = CGSize(width: 120, height: 120)
+            options.scale = UIScreen.main.scale
+            options.mapType = .standard
+            options.traitCollection = traitCollection
+            guard let snapshot = try? await MKMapSnapshotter(options: options)
+                .start(),
+                mapToken == token else { return }
+            Self.mapCache.setObject(snapshot.image, forKey: key)
+            imageView.image = snapshot.image
+            iconView.isHidden = true
         }
     }
 

@@ -3774,6 +3774,12 @@ struct ChatDetailView: View {
             model.symbol = "location.fill"
             model.title = (object["name"] as? String) ?? Tr("位置")
             model.detail = (object["address"] as? String) ?? ""
+            if let point = LocationPoint.parse(message.body) {
+                model.latitude = point.lat
+                model.longitude = point.lng
+                model.title = point.title
+                model.detail = point.addr
+            }
         case "transfer":
             model.style = .card
             model.symbol = "arrow.left.arrow.right"
