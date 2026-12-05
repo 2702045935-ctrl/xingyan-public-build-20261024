@@ -13,12 +13,6 @@ const { MessageReliabilityStore } = require('../lib/message-reliability');
 const SERVER_DIR = path.resolve(__dirname, '..');
 const PASSWORD = 'test123456';
 const CHAT_ID = 'c_http_concurrency';
-const HTTP_AGENT = new http.Agent({
-  keepAlive: true,
-  maxSockets: 500,
-  maxFreeSockets: 500,
-  scheduling: 'lifo'
-});
 function stormNumber(name, fallback, minimum) {
   const raw = process.env[name];
   if (raw === undefined || raw === '') return fallback;
@@ -42,6 +36,18 @@ const REGISTRATION_STORM_COUNT = stormNumber(
 const REGISTRATION_STORM_CONCURRENCY = stormNumber(
   'HTTP_STORM_REGISTRATION_CONCURRENCY', 500, 1
 );
+const MAX_STORM_SOCKETS = Math.max(
+  500,
+  MESSAGE_STORM_CONCURRENCY,
+  MOMENT_STORM_CONCURRENCY,
+  REGISTRATION_STORM_CONCURRENCY
+);
+const HTTP_AGENT = new http.Agent({
+  keepAlive: true,
+  maxSockets: MAX_STORM_SOCKETS,
+  maxFreeSockets: MAX_STORM_SOCKETS,
+  scheduling: 'lifo'
+});
 
 function freePort() {
   return new Promise((resolve, reject) => {

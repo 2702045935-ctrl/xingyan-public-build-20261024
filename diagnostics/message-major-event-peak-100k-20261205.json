@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "date": "2026-12-05",
+  "scope": "Isolated single-Node-process message write surge using V4 reliable storage",
+  "requestedMessages": 100000,
+  "concurrency": 2000,
+  "result": {
+    "count": 100000,
+    "elapsedMs": 195042.6,
+    "qps": 512.7,
+    "p50Ms": 3849,
+    "p95Ms": 4253.3,
+    "p99Ms": 4530,
+    "statusCounts": {
+      "200": 100000
+    },
+    "uniqueIds": 100000,
+    "storedMessages": 100000,
+    "serverRssMb": 274,
+    "pass": true
+  },
+  "interpretation": {
+    "correctnessPass": true,
+    "throughputDidNotScaleBeyondPrior500ConcurrencyRun": true,
+    "queueingLatencyUnder2000Concurrency": true,
+    "likelyBottleneck": "single-server message pipeline rather than load-client socket capacity",
+    "productionClaim": false
+  }
+}
