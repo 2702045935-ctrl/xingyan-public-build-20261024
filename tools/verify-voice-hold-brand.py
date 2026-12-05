@@ -17,9 +17,10 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "voiceHoldToken != holdToken || !voiceHoldActive" in CHAT
-    and "sendVoice(url: got.url" in CHAT
-    and "pendingVoiceURL = got.url" not in CHAT,
-    "release must terminate a late-starting recording and send immediately",
+    and "pendingVoiceURL = got.url" in CHAT
+    and "pendingVoiceSeconds = got.seconds" in CHAT
+    and "pendingVoiceWaveform = got.waveform" in CHAT,
+    "release must terminate late-starting audio and expose a local preview",
 )
 require(
     "private func pendingAudioBubble" in CHAT

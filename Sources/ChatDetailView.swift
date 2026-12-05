@@ -1046,6 +1046,7 @@ struct ChatDetailView: View {
 
     @State private var showPickCard = false
     @State private var gifts: [Gift] = []
+    @State private var showStarTargets = false
 
     @State private var web: WebURL?
 
@@ -2743,6 +2744,17 @@ struct ChatDetailView: View {
             .presentationDetents([.medium])
             .presentationDragIndicator(.visible)
         }
+        .sheet(isPresented: $showStarTargets) {
+            StarTargetPicker(
+                members: mentionMembers.filter { $0.id != myId },
+                onPick: { member in
+                    showStarTargets = false
+                    pat(member.id)
+                }
+            )
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+        }
 
         .confirmationDialog(Tr("音视频通话"), isPresented: $showCallChoice, titleVisibility: .hidden) {
             Button(Tr("语音通话")) { startRealCall(video: false) }
@@ -3493,6 +3505,7 @@ struct ChatDetailView: View {
                 senderNameFor(message),
                 senderAvatarFor(message),
                 deliveryState(for: message).accessibilityText,
+                voicePlayer.playingID == message.id ? "voice-playing" : "",
                 backgroundPath,
                 ChatTheme.preset.rawValue,
                 Lang.code,
@@ -3755,6 +3768,7 @@ struct ChatDetailView: View {
             : ""
         model.asrBusy = asrBusy.contains(message.id)
         model.asrText = asrCache[message.id] ?? ""
+        model.voicePlaying = voicePlayer.playingID == message.id
         model.mentionedNames = message.mentions?.compactMap { id in
             app.contact(for: id)?.nickname
                 ?? app.contact(for: id)?.username
@@ -5110,6 +5124,34 @@ struct ChatDetailView: View {
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
     }
 
+    private func startStarlight() {
+        panel = .none
+        focused = false
+        if !isGroup {
+            guard !peerId.isEmpty else {
+                app.show(Tr("找不到对方账号，先刷新一下会话"))
+                return
+            }
+            pat(peerId)
+            return
+        }
+        Task {
+            if mentionMembers.isEmpty,
+               let result = try? await API.shared.chatMembersPage(
+                   chatId: chat.id,
+                   limit: 100,
+                   cursor: 0
+               ) {
+                mentionMembers = result.members.filter { $0.id != myId }
+            }
+            guard mentionMembers.contains(where: { $0.id != myId }) else {
+                app.show(Tr("暂时没有可发送星光的成员"))
+                return
+            }
+            showStarTargets = true
+        }
+    }
+
     private func redialPeerId(_ message: Message) -> String {
         var peer = (message.callFrom == myId) ? (message.call?.to ?? "") : message.callFrom
         if peer.isEmpty || peer == myId {
@@ -5842,7 +5884,7 @@ struct ChatDetailView: View {
                 .zIndex(3)
             }
 
-            HStack(spacing: 7) {
+            HStack(alignment: .top, spacing: 7) {
 
                 Button {
                     if recorder.recording { return }
@@ -6142,6 +6184,7 @@ struct ChatDetailView: View {
                 .padding(.horizontal, 8)
                 .padding(.trailing, composerCanExpand ? 28 : 0)
                 .frame(height: composerInputHeight)
+                .padding(.bottom, quote == nil ? 0 : 58)
                 .background {
                     composerBarShape.fill(
                         recorder.recording
@@ -6150,6 +6193,14 @@ struct ChatDetailView: View {
                                : Color(uiColor: .tertiarySystemFill))
                             : Color(uiColor: .tertiarySystemFill)
                     )
+                }
+                .overlay(alignment: .bottom) {
+                    if let q = quote {
+                        inlineQuotePreview(q)
+                            .padding(.horizontal, 6)
+                            .padding(.bottom, 6)
+                            .transition(.opacity.combined(with: .move(edge: .bottom)))
+                    }
                 }
                 .overlay(alignment: .trailing) {
                     if composerCanExpand {
@@ -6267,17 +6318,8 @@ struct ChatDetailView: View {
                     }
                 }
             }
-            .padding(.top, quote == nil ? 0 : 44)
             .padding(.horizontal, 6)
             .padding(.vertical, 4)
-            .overlay(alignment: .top) {
-                if let q = quote {
-                    inlineQuotePreview(q)
-                        .padding(.horizontal, 6)
-                        .padding(.top, 5)
-                        .transition(.opacity.combined(with: .move(edge: .bottom)))
-                }
-            }
             .background {
                 ZStack {
                     NativeComposerFrostedMaterial()
@@ -6417,6 +6459,8 @@ struct ChatDetailView: View {
         case "gift":
             panel = .gift
             if gifts.isEmpty { Task { gifts = (try? await API.shared.gifts()) ?? [] } }
+        case "starlight":
+            startStarlight()
         case "transfer":
             panel = .none
             showTransfer = true
@@ -6519,26 +6563,41 @@ struct ChatDetailView: View {
     }
 
     private func inlineQuotePreview(_ q: Message) -> some View {
-        HStack(spacing: 9) {
-            Capsule(style: .continuous)
-                .fill(adaptiveMicInk.opacity(0.88))
-                .frame(width: 3, height: 31)
+        let accent = composerUsesLightInk
+            ? Color(hex: 0x9F8CFF)
+            : Color(hex: 0x6C5CE7)
+        let surface = composerUsesLightInk
+            ? Color.white.opacity(0.085)
+            : Color(uiColor: .secondarySystemGroupedBackground).opacity(0.84)
+        return HStack(spacing: 9) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(accent.opacity(composerUsesLightInk ? 0.18 : 0.11))
+                Image(systemName: "text.quote")
+                    .font(.system(size: 13.5, weight: .semibold))
+                    .foregroundStyle(accent)
+            }
+            .frame(width: 32, height: 34)
 
-            VStack(alignment: .leading, spacing: 1) {
-                Text(Tr("引用") + " · " + (q.senderId == myId ? Tr("我") : displayName(q)))
-                    .font(pf(11, .semibold))
-                    .foregroundStyle(
-                        composerUsesLightInk
-                            ? Color.white.opacity(0.76)
-                            : adaptiveMicInk.opacity(0.82)
-                    )
-                    .lineLimit(1)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 5) {
+                    Text(q.senderId == myId ? Tr("我") : displayName(q))
+                        .font(pf(11.5, .semibold))
+                        .foregroundStyle(accent)
+                        .lineLimit(1)
+                    Text(Tr("引用"))
+                        .font(pf(9.5, .semibold))
+                        .foregroundStyle(accent.opacity(0.82))
+                        .padding(.horizontal, 5)
+                        .frame(height: 16)
+                        .background(accent.opacity(0.10), in: Capsule())
+                }
                 Text(quoteComposerSummary(q))
-                    .font(pf(12.5))
+                    .font(pf(12.5, .regular))
                     .foregroundStyle(
                         composerUsesLightInk
-                            ? Color.white.opacity(0.90)
-                            : composerTextInk.opacity(0.76)
+                            ? Color.white.opacity(0.86)
+                            : composerTextInk.opacity(0.72)
                     )
                     .lineLimit(1)
             }
@@ -6546,11 +6605,12 @@ struct ChatDetailView: View {
 
             if !quotePreviewThumb(q).isEmpty {
                 RemoteImage(path: quotePreviewThumb(q), mode: .fill, maxSide: 240)
-                    .frame(width: 30, height: 30)
-                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    .frame(width: 34, height: 34)
+                    .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                     .overlay {
-                        RoundedRectangle(cornerRadius: 6, style: .continuous)
-                            .stroke(Color.primary.opacity(0.08), lineWidth: 0.5)
+                        RoundedRectangle(cornerRadius: 9, style: .continuous)
+                            .stroke(Color.white.opacity(composerUsesLightInk ? 0.13 : 0.24),
+                                    lineWidth: 0.5)
                     }
             }
 
@@ -6559,34 +6619,37 @@ struct ChatDetailView: View {
                 UISelectionFeedbackGenerator().selectionChanged()
             } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 10.5, weight: .bold))
+                    .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(
                         composerUsesLightInk
-                            ? Color.white.opacity(0.72)
-                            : composerUtilityInk
+                            ? Color.white.opacity(0.76)
+                            : composerUtilityInk.opacity(0.86)
                     )
-                    .frame(width: 26, height: 26)
+                    .frame(width: 27, height: 27)
                     .background(
                         composerUsesLightInk
-                            ? Color.white.opacity(0.08)
-                            : Color.primary.opacity(0.045),
+                            ? Color.white.opacity(0.075)
+                            : Color.primary.opacity(0.052),
                         in: Circle()
                     )
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Tr("取消引用"))
         }
-        .padding(.horizontal, 9)
-        .frame(height: 39)
-        .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(
-                    composerUsesLightInk
-                        ? Color.white.opacity(0.09)
-                        : Color.primary.opacity(0.055)
-                )
-                .frame(height: 0.5)
-                .padding(.leading, 21)
+        .padding(.horizontal, 8)
+        .frame(height: 50)
+        .background {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(surface)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .stroke(
+                            composerUsesLightInk
+                                ? Color.white.opacity(0.11)
+                                : Color.black.opacity(0.055),
+                            lineWidth: 0.5
+                        )
+                }
         }
     }
 
@@ -7654,11 +7717,13 @@ struct ChatDetailView: View {
             try? FileManager.default.removeItem(at: got.url)
             return
         }
-        // Voice is a one-gesture WeChat-style send. Releasing the finger sends
-        // immediately; there is no second confirmation tap.
-        sendVoice(url: got.url,
-                  seconds: got.seconds,
-                  waveform: got.waveform)
+        // Keep the local recording as a preview. The user can listen, cancel,
+        // or explicitly send without uploading a second copy.
+        discardPendingVoice()
+        pendingVoiceURL = got.url
+        pendingVoiceSeconds = got.seconds
+        pendingVoiceWaveform = got.waveform
+        UISelectionFeedbackGenerator().selectionChanged()
     }
 
     private func discardPendingVoice() {
@@ -7843,6 +7908,16 @@ struct ChatDetailView: View {
                                   icon: "camera", action: "camera", enabled: true)
             items.insert(camera, at: 0)
         }
+        if !items.contains(where: { ($0.action ?? "").lowercased() == "starlight" }) {
+            let starlight = PlusItem(
+                id: "starlight-fallback",
+                label: Tr("星光"),
+                icon: "star.fill",
+                action: "starlight",
+                enabled: true
+            )
+            items.insert(starlight, at: min(2, items.count))
+        }
         if let i = items.firstIndex(where: { $0.action == "file" }) {
             if i >= 8 {
                 let file = items.remove(at: i)
@@ -7860,6 +7935,8 @@ struct ChatDetailView: View {
         [
             PlusItem(id: "p01", label: "照片", icon: "photo", action: "photo", enabled: true),
             PlusItem(id: "p02", label: "拍摄", icon: "camera", action: "camera", enabled: true),
+            PlusItem(id: "p-star", label: "星光", icon: "star.fill",
+                     action: "starlight", enabled: true),
             PlusItem(id: "p03", label: "视频通话", icon: "video", action: "videocall", enabled: true),
             PlusItem(id: "p04", label: "位置", icon: "location", action: "location", enabled: true),
             PlusItem(id: "p05", label: "红包", icon: "redpacket", action: "redpacket", enabled: true),
@@ -10331,9 +10408,17 @@ struct MessageRow: View {
     private func voiceSpeakerGlyph(playing: Bool) -> some View {
         Image(systemName: playing ? "speaker.wave.3.fill" : "speaker.wave.2.fill")
             .font(.system(size: 17, weight: .medium))
-            .foregroundStyle(bubblePrimaryInk.opacity(playing ? 1 : 0.88))
+            .foregroundStyle(
+                playing
+                    ? Color(hex: 0xB69CFF)
+                    : bubblePrimaryInk.opacity(0.88)
+            )
             .frame(width: 22, height: 28)
             .scaleEffect(playing ? 1.04 : 1)
+            .shadow(
+                color: playing ? Color(hex: 0xB69CFF).opacity(0.48) : .clear,
+                radius: playing ? 5 : 0
+            )
             .animation(playing
                        ? .easeInOut(duration: 0.58).repeatForever(autoreverses: true)
                        : .easeOut(duration: 0.16),
@@ -12096,5 +12181,106 @@ private struct PendingVoiceWaveform: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityHidden(true)
+    }
+}
+
+private struct StarTargetPicker: View {
+    let members: [User]
+    let onPick: (User) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var query = ""
+
+    private var filtered: [User] {
+        let keyword = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !keyword.isEmpty else { return members }
+        return members.filter {
+            $0.name.localizedCaseInsensitiveContains(keyword)
+                || ($0.username ?? "").localizedCaseInsensitiveContains(keyword)
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(filtered) { member in
+                        Button {
+                            onPick(member)
+                            dismiss()
+                        } label: {
+                            HStack(spacing: 12) {
+                                Avatar(
+                                    path: member.avatarPath,
+                                    size: 42,
+                                    radius: 21
+                                )
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(member.name)
+                                        .font(systemTextFont(16, .medium,
+                                                              relativeTo: .body))
+                                        .foregroundStyle(C.label)
+                                        .lineLimit(1)
+                                    if let username = member.username,
+                                       !username.isEmpty {
+                                        Text(username)
+                                            .font(systemTextFont(
+                                                12.5,
+                                                .regular,
+                                                relativeTo: .caption
+                                            ))
+                                            .foregroundStyle(C.subLabel)
+                                            .lineLimit(1)
+                                    }
+                                }
+                                Spacer(minLength: 8)
+                                Image(systemName: "sparkles")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(Color(hex: 0x9F7AFF))
+                                    .frame(width: 32, height: 32)
+                                    .background(
+                                        Color(hex: 0x9F7AFF).opacity(0.11),
+                                        in: Circle()
+                                    )
+                            }
+                            .padding(.vertical, 3)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                } header: {
+                    Text(Tr("选择一位成员，发送一束星光"))
+                        .font(systemTextFont(12.5, .regular,
+                                             relativeTo: .caption))
+                        .textCase(nil)
+                }
+            }
+            .listStyle(.plain)
+            .navigationTitle(Tr("发起星光"))
+            .navigationBarTitleDisplayMode(.inline)
+            .searchable(text: $query, prompt: Tr("搜索成员"))
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(Tr("取消")) { dismiss() }
+                }
+            }
+            .overlay {
+                if filtered.isEmpty {
+                    VStack(spacing: 8) {
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 28, weight: .light))
+                            .foregroundStyle(Color(hex: 0x9F7AFF))
+                        Text(Tr("没有找到成员"))
+                            .font(systemTextFont(16, .semibold,
+                                                  relativeTo: .headline))
+                            .foregroundStyle(C.label)
+                        Text(Tr("换一个名字试试"))
+                            .font(systemTextFont(13, .regular,
+                                                  relativeTo: .body))
+                            .foregroundStyle(C.subLabel)
+                    }
+                }
+            }
+        }
     }
 }

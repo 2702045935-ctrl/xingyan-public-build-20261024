@@ -1002,7 +1002,8 @@ struct QuickChip: Codable, Identifiable, Hashable {
     static let actionNames: [String: String] = [
         "photo": "图片", "camera": "拍摄", "location": "位置", "file": "文件",
         "transfer": "转账", "redpacket": "红包", "card": "名片", "gift": "礼物",
-        "music": "音乐", "videocall": "视频通话", "voice": "语音输入", "favorite": "收藏"
+        "music": "音乐", "videocall": "视频通话", "voice": "语音输入",
+        "favorite": "收藏", "starlight": "发起星光"
     ]
 }
 

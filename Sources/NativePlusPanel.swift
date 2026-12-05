@@ -389,6 +389,7 @@ private final class NativePlusTileView: UIControl {
         case "redpacket": return "envelope.fill"
         case "transfer": return "arrow.left.arrow.right"
         case "gift": return "gift.fill"
+        case "starlight": return "sparkles"
         case "music": return "music.note"
         case "screenshare", "screen": return "rectangle.on.rectangle"
         case "favorite", "star": return "star.fill"
@@ -408,6 +409,7 @@ private final class NativePlusTileView: UIControl {
         case "location", "liveshare": return UIColor(hex: 0x4ECDC4)
         case "redpacket": return UIColor(hex: 0xF4634A)
         case "gift": return UIColor(hex: 0xFFC85C)
+        case "starlight": return UIColor(hex: 0x9F7AFF)
         case "transfer": return UIColor(hex: 0xFFC24B)
         case "file": return UIColor(hex: 0x8A93FF)
         case "card": return UIColor(hex: 0xA0A4AE)

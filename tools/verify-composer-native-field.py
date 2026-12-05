@@ -51,12 +51,13 @@ require(
 )
 require(
     "private func inlineQuotePreview(_ q: Message)" in CHAT
-    and ".padding(.top, quote == nil ? 0 : 44)" in CHAT
-    and ".overlay(alignment: .top) {\n                if let q = quote" in CHAT
+    and ".padding(.bottom, quote == nil ? 0 : 58)" in CHAT
+    and ".overlay(alignment: .bottom) {\n                    if let q = quote" in CHAT
     and "inlineQuotePreview(q)" in CHAT
-    and 'Text(Tr("引用") + " · "' in CHAT
+    and 'Image(systemName: "text.quote")' in CHAT
+    and 'Text(Tr("引用"))' in CHAT
     and ".background(adaptiveComposerSurface)" not in CHAT,
-    "message quotes must render inside the composer glass instead of a detached bar",
+    "message quotes must follow the text inside the composer glass",
 )
 
 print("composer-native-field: passed")
