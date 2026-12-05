@@ -29,8 +29,8 @@
       "tasks": 10000,
       "executed": 10000,
       "storage": "sqlite-wal",
-      "elapsedMs": 1641.6,
-      "jobsPerSecond": 6091.5,
+      "elapsedMs": 1437.3,
+      "jobsPerSecond": 6957.3,
       "checkpoints": 158,
       "deadLettered": 0,
       "rssMb": 83,
@@ -40,8 +40,8 @@
       "tasks": 50000,
       "executed": 50000,
       "storage": "sqlite-wal",
-      "elapsedMs": 8318,
-      "jobsPerSecond": 6011.1,
+      "elapsedMs": 7492,
+      "jobsPerSecond": 6673.8,
       "checkpoints": 783,
       "deadLettered": 0,
       "rssMb": 236,
@@ -56,10 +56,11 @@
     "resourceCoolingVerified": true,
     "jsonCheckpointScalesPoorlyAt50000": true,
     "sqliteWalAvoidsLargeQueueSlowdown": true,
-    "sqliteWalTenThousandChangePercent": -13.4,
-    "sqliteWalFiftyThousandSpeedup": 2.27,
+    "sqliteWalTenThousandChangePercent": -1.1,
+    "sqliteWalFiftyThousandSpeedup": 2.52,
     "legacyJsonAutomaticMigrationVerified": true,
-    "nextStep": "integrate SQLite WAL runtime with the message outbox path"
+    "completionLedgerDeduplicationVerified": true,
+    "nextStep": "integrate PerpetualOutbox with a production-safe message post-commit handler"
   },
   "productionIntegrated": false
 }

@@ -76,6 +76,10 @@ class PerpetualRuntime extends EventEmitter {
       nonNegativeNumber(options.checkpointDelayMs, 2)
     );
     this.maxDeadLetters = positiveInteger(options.maxDeadLetters, 1000);
+    this.maxCompletedTasks = positiveInteger(
+      options.maxCompletedTasks,
+      100_000
+    );
     this.durableBeforeDispatch = options.durableBeforeDispatch !== false;
     this.rssProvider = typeof options.rssProvider === 'function'
       ? options.rssProvider
@@ -115,6 +119,8 @@ class PerpetualRuntime extends EventEmitter {
     this._dirtyJobIds = new Set();
     this._deletedJobIds = new Set();
     this._dirtyDeadLetterIds = new Set();
+    this._completedJobIds = new Map();
+    this._completedCount = 0;
     this._idleHandled = false;
     this._reclaiming = false;
     this._db = null;
@@ -161,6 +167,13 @@ class PerpetualRuntime extends EventEmitter {
         last_error TEXT NOT NULL,
         dead_at INTEGER NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS runtime_completed (
+        id TEXT PRIMARY KEY,
+        type TEXT NOT NULL,
+        completed_at INTEGER NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS runtime_completed_at
+        ON runtime_completed(completed_at);
     `);
     this._db = db;
     this._statements = {
@@ -207,6 +220,27 @@ class PerpetualRuntime extends EventEmitter {
           LIMIT ?
         )
       `),
+      selectCompleted: db.prepare(
+        'SELECT id, type, completed_at FROM runtime_completed WHERE id = ?'
+      ),
+      countCompleted: db.prepare(
+        'SELECT COUNT(*) AS count FROM runtime_completed'
+      ),
+      insertCompleted: db.prepare(`
+        INSERT INTO runtime_completed(id, type, completed_at)
+        VALUES (?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+          type = excluded.type,
+          completed_at = excluded.completed_at
+      `),
+      pruneCompleted: db.prepare(`
+        DELETE FROM runtime_completed
+        WHERE id NOT IN (
+          SELECT id FROM runtime_completed
+          ORDER BY completed_at DESC, id DESC
+          LIMIT ?
+        )
+      `),
       getVersion: db.prepare(
         "SELECT value FROM runtime_meta WHERE key = 'version'"
       ),
@@ -215,6 +249,9 @@ class PerpetualRuntime extends EventEmitter {
         ON CONFLICT(key) DO UPDATE SET value = excluded.value
       `)
     };
+    this._completedCount = Number(
+      this._statements.countCompleted.get().count
+    ) || 0;
     const version = this._statements.getVersion.get();
     if (version && Number(version.value) !== VERSION) {
       this._closeSqlite();
@@ -280,6 +317,28 @@ class PerpetualRuntime extends EventEmitter {
         code: 'DUPLICATE_TASK',
         taskId: id
       });
+    }
+    if (this._completedJobIds.has(id)) {
+      return {
+        id,
+        type,
+        status: 'completed',
+        duplicate: true
+      };
+    }
+    if (this._statements) {
+      const completed = this._statements.selectCompleted.get(id);
+      if (completed) {
+        return {
+          id,
+          type,
+          status: 'completed',
+          duplicate: true,
+          completedAt: new Date(
+            Number(completed.completed_at) || 0
+          ).toISOString()
+        };
+      }
     }
     if (this.jobs.size >= this.maxQueue) {
       throw new QueueFullError(this.maxQueue);
@@ -587,7 +646,17 @@ class PerpetualRuntime extends EventEmitter {
           Date.parse(dead.deadAt) || Date.now()
         );
       }
+      for (const [id, type] of this._completedJobIds.entries()) {
+        this._statements.insertCompleted.run(id, type, Date.now());
+      }
       this._statements.pruneDead.run(this.maxDeadLetters);
+      if (this._completedJobIds.size) {
+        this._completedCount += this._completedJobIds.size;
+      }
+      if (this._completedCount > this.maxCompletedTasks) {
+        this._statements.pruneCompleted.run(this.maxCompletedTasks);
+        this._completedCount = this.maxCompletedTasks;
+      }
       this._db.exec('COMMIT;');
     } catch (error) {
       try { this._db.exec('ROLLBACK;'); } catch (_) {}
@@ -596,6 +665,7 @@ class PerpetualRuntime extends EventEmitter {
     this._dirtyJobIds.clear();
     this._deletedJobIds.clear();
     this._dirtyDeadLetterIds.clear();
+    this._completedJobIds.clear();
   }
 
   _schedulePump(delayMs) {
@@ -686,6 +756,9 @@ class PerpetualRuntime extends EventEmitter {
         runtime: this
       });
       this.jobs.delete(job.id);
+      if (this._statements) {
+        this._completedJobIds.set(job.id, job.type);
+      }
       this._markJobDirty(job.id, true);
       this.stats.completed += 1;
       this.emit('task-complete', { id: job.id, type: job.type });

@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "date": "2026-12-05",
+  "scope": "SQLite WAL outbox adapter with durable completion deduplication",
+  "eventsPublished": 50,
+  "eventsApplied": 50,
+  "duplicateWhileQueued": false,
+  "duplicateAfterCompletionSuppressed": true,
+  "duplicateAfterRestartSuppressed": true,
+  "poisonEventDeadLettered": true,
+  "remainingJobs": 0,
+  "pass": true,
+  "guarantee": "Durable at-least-once execution with bounded completed-event deduplication and dead-letter isolation",
+  "notYetIntegrated": [
+    "push notification queue",
+    "message search indexing",
+    "moment fanout",
+    "cross-cell replication"
+  ]
+}
