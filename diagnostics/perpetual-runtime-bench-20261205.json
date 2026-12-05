@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "date": "2026-12-05",
+  "scope": "Event-driven durable task runtime prototype; no business handlers",
+  "results": [
+    {
+      "tasks": 10000,
+      "executed": 10000,
+      "elapsedMs": 1422.1,
+      "jobsPerSecond": 7032,
+      "checkpoints": 158,
+      "deadLettered": 0,
+      "rssMb": 86,
+      "pass": true
+    },
+    {
+      "tasks": 50000,
+      "executed": 50000,
+      "elapsedMs": 18892.8,
+      "jobsPerSecond": 2646.5,
+      "checkpoints": 783,
+      "deadLettered": 0,
+      "rssMb": 210,
+      "pass": true
+    }
+  ],
+  "findings": {
+    "singleWakeSchedulerDoesNotPollWhenIdle": true,
+    "boundedConcurrencyAndQueueVerified": true,
+    "checkpointRecoveryVerified": true,
+    "retryAndDeadLetterVerified": true,
+    "resourceCoolingVerified": true,
+    "jsonCheckpointScalesPoorlyAt50000": true,
+    "nextStorageStep": "replace full JSON snapshots with SQLite WAL or append-only command log before business integration"
+  },
+  "productionIntegrated": false
+}
