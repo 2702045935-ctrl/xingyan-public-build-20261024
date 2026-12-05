@@ -12269,33 +12269,12 @@ private struct StarTargetPicker: View {
                                     size: 42,
                                     radius: 21
                                 )
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(member.name)
-                                        .font(systemTextFont(16, .medium,
-                                                              relativeTo: .body))
-                                        .foregroundStyle(C.label)
-                                        .lineLimit(1)
-                                    if let username = member.username,
-                                       !username.isEmpty {
-                                        Text(username)
-                                            .font(systemTextFont(
-                                                12.5,
-                                                .regular,
-                                                relativeTo: .caption
-                                            ))
-                                            .foregroundStyle(C.subLabel)
-                                            .lineLimit(1)
-                                    }
-                                }
+                                Text(member.name)
+                                    .font(systemTextFont(16, .medium,
+                                                          relativeTo: .body))
+                                    .foregroundStyle(C.label)
+                                    .lineLimit(1)
                                 Spacer(minLength: 8)
-                                Image(systemName: "sparkles")
-                                    .font(.system(size: 15, weight: .semibold))
-                                    .foregroundStyle(Color(hex: 0x9F7AFF))
-                                    .frame(width: 32, height: 32)
-                                    .background(
-                                        Color(hex: 0x9F7AFF).opacity(0.11),
-                                        in: Circle()
-                                    )
                             }
                             .padding(.vertical, 3)
                             .contentShape(Rectangle())
