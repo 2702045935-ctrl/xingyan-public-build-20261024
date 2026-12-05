@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "date": "2026-12-05",
+  "scope": "Isolated 50000-connection 60-second total transport blackout with 1000 offline writes and 50000-connection reconnect storm",
+  "connections": 50000,
+  "serverProcesses": 4,
+  "loadWorkerProcesses": 4,
+  "blackout": {
+    "requestedDurationMs": 60000,
+    "closedBefore": 50000,
+    "reconnected": 50000,
+    "fullRecoveryDurationMs": 117289,
+    "workerReconnectMs": [
+      55701,
+      54639,
+      56421,
+      56565
+    ],
+    "probe": {
+      "attempts": 2,
+      "persisted": true
+    },
+    "offlineStorm": {
+      "count": 1000,
+      "concurrency": 20,
+      "elapsedMs": 9963.5,
+      "qps": 100.4,
+      "p50Ms": 195.3,
+      "p95Ms": 211,
+      "p99Ms": 221.3,
+      "httpAttempts": 1000
+    },
+    "postRecoveryBroadcast": {
+      "expected": 50000,
+      "delivered": 50000,
+      "deliveryRate": 1,
+      "p99Ms": 259,
+      "pass": true
+    },
+    "postRecoveryRounds": [
+      {
+        "expected": 50000,
+        "delivered": 50000,
+        "p99Ms": 242,
+        "pass": true
+      },
+      {
+        "expected": 50000,
+        "delivered": 50000,
+        "p99Ms": 245,
+        "pass": true
+      },
+      {
+        "expected": 50000,
+        "delivered": 50000,
+        "p99Ms": 261,
+        "pass": true
+      }
+    ],
+    "storageAudit": {
+      "rows": 1008,
+      "expected": 1008,
+      "missing": 0,
+      "idDuplicates": 0,
+      "clientIdDuplicates": 0,
+      "orderViolations": 0,
+      "pass": true
+    },
+    "memoryBeforeMb": 378,
+    "maxMemoryMb": 419,
+    "memoryAfterMb": 412,
+    "pass": true
+  },
+  "networkMatrix": {
+    "report": "diagnostics/physical-network-matrix-20261205.json",
+    "bothHostsReachable": true,
+    "hostAReachableDirectlyFromWindows": false,
+    "hostAReachableThroughPeer": true,
+    "routesPresent": true,
+    "packetLossPercent": 0,
+    "activeShardPortsObserved": false,
+    "ok": false,
+    "reason": "The peer route and zero-loss measurement pass, but direct Windows-to-Host-A SSH times out and no production shard ports 7080-7680 are listening."
+  },
+  "gate": {
+    "extremeApplicationBlackoutPass": true,
+    "offlineBulkPersistencePass": true,
+    "fullFiftyThousandReconnectPass": true,
+    "networkMatrixFullPass": false,
+    "productionCertified": false,
+    "reason": "The isolated application blackout and reconnect gate pass. The physical network matrix remains incomplete because direct Host-A reachability and active shard-port observation failed."
+  },
+  "reports": {
+    "applicationRawLog": "diagnostics/platform-50k-online-extreme-network-blackout-20261205.log",
+    "physicalNetworkMatrix": "diagnostics/physical-network-matrix-20261205.json",
+    "priorScopedFirewallBlackhole": "diagnostics/physical-network-fault-drill-20261205.json"
+  }
+}

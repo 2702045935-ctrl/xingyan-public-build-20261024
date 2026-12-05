@@ -507,6 +507,48 @@ async function sendMessageWithRetry(bases, sender, clientId, timeoutMs = 15000) 
   );
 }
 
+async function runOfflineMessageStorm(
+  bases, users, count, concurrency, idPrefix
+) {
+  const startedAt = performance.now();
+  const latencies = [];
+  let next = 0;
+  let attempts = 0;
+  async function worker() {
+    while (true) {
+      const index = next;
+      next += 1;
+      if (index >= count) return;
+      const clientId = `${idPrefix}-${index}`;
+      sentClientIds.add(clientId);
+      const requestStartedAt = performance.now();
+      const sender = users[(index + 1) % users.length];
+      const result = await sendMessageWithRetry(
+        bases,
+        sender,
+        clientId,
+        15000
+      );
+      attempts += result.attempts;
+      latencies.push(performance.now() - requestStartedAt);
+    }
+  }
+  await Promise.all(
+    Array.from({ length: Math.min(count, concurrency) }, () => worker())
+  );
+  const elapsedMs = performance.now() - startedAt;
+  return {
+    count,
+    concurrency,
+    elapsedMs: Math.round(elapsedMs * 10) / 10,
+    qps: Math.round(count * 1000 / Math.max(1, elapsedMs) * 10) / 10,
+    p50Ms: Math.round(percentile(latencies, 0.50) * 10) / 10,
+    p95Ms: Math.round(percentile(latencies, 0.95) * 10) / 10,
+    p99Ms: Math.round(percentile(latencies, 0.99) * 10) / 10,
+    attempts
+  };
+}
+
 async function openConnections(bases, users, target, existing, batchSize, hosts,
                                sources, sourceBase = 0, intervalMs = 0) {
   const sourcePortBase = Math.max(
@@ -623,20 +665,33 @@ function strictDeliverySummary(connections) {
 
 async function auditStoredHistory(base, sender) {
   const expected = Array.from(sentClientIds);
-  const url = `${base}/api/chats/${CHAT_ID}/messages`
-    + `?limit=${Math.max(100, expected.length + 20)}&all=1`;
-  const response = await fetch(url, {
-    headers: {
-      Cookie: `${TOKEN_COOKIE}=${encodeURIComponent(signToken(sender.id))}`,
-      'x-device-kind': 'desktop',
-      'x-device-id': 'capacity-audit'
+  const rows = [];
+  let since = 0;
+  for (let page = 0; page < 50; page += 1) {
+    const url = `${base}/api/chats/${CHAT_ID}/messages`
+      + `?since=${since}&limit=500&all=1`;
+    const response = await fetch(url, {
+      headers: {
+        Cookie: `${TOKEN_COOKIE}=${encodeURIComponent(signToken(sender.id))}`,
+        'x-device-kind': 'desktop',
+        'x-device-id': 'capacity-audit'
+      }
+    });
+    if (!response.ok) {
+      return { pass: false, error: `history HTTP ${response.status}` };
     }
-  });
-  if (!response.ok) {
-    return { pass: false, error: `history HTTP ${response.status}` };
+    const payload = await response.json();
+    const pageRows = Array.isArray(payload?.data?.messages)
+      ? payload.data.messages
+      : [];
+    rows.push(...pageRows);
+    const nextSince = pageRows.reduce(
+      (max, row) => Math.max(max, Number(row.seq || 0)),
+      since
+    );
+    if (!payload?.data?.hasMore || nextSince <= since) break;
+    since = nextSince;
   }
-  const payload = await response.json();
-  const rows = Array.isArray(payload?.data?.messages) ? payload.data.messages : [];
   const ids = new Set();
   const clientIds = new Set();
   let idDuplicates = 0;
@@ -1180,7 +1235,9 @@ async function runDistributed(base, bases, users, child, workerCount, rounds,
                               holdChaosBurstMs = 300000,
                               holdChaosP99BudgetMs = 5000,
                               blackoutAfterMs = 0,
-                              blackoutMs = 5000) {
+                              blackoutMs = 5000,
+                              blackoutMessages = 0,
+                              blackoutMessageConcurrency = 20) {
   const totalConnections = users.length;
   const perWorker = Math.ceil(totalConnections / workerCount);
   const sourceMode = String(arg('sources', '127.0.0.1')).toLowerCase();
@@ -1481,6 +1538,15 @@ async function runDistributed(base, bases, users, child, workerCount, rounds,
             probeId,
             15000
           );
+          const offlineStorm = blackoutMessages > 0
+            ? await runOfflineMessageStorm(
+              bases,
+              users,
+              blackoutMessages,
+              blackoutMessageConcurrency,
+              `blackout-storm-${outageId}`
+            )
+            : null;
           const recoveryWaiters = workers.map((record) =>
             waitForChildMessage(
               record,
@@ -1519,6 +1585,7 @@ async function runDistributed(base, bases, users, child, workerCount, rounds,
             probeId,
             probeBase: probe.base,
             probeAttempts: probe.attempts,
+            offlineStorm,
             postRecoveryBroadcast,
             pass: started.reduce(
               (sum, row) => sum + Number(row.closedBefore || 0),
@@ -1528,6 +1595,8 @@ async function runDistributed(base, bases, users, child, workerCount, rounds,
                 (sum, row) => sum + Number(row.alive || 0),
                 0
               ) === connected
+              && (!offlineStorm
+                || offlineStorm.count === blackoutMessages)
               && postRecoveryBroadcast.pass
           };
           lastBroadcastAt = Date.now();
@@ -1722,6 +1791,14 @@ async function main() {
   const blackoutMs = Math.max(
     0,
     Number(arg('blackout-ms', '5000'))
+  );
+  const blackoutMessages = Math.max(
+    0,
+    Number(arg('blackout-messages', '0'))
+  );
+  const blackoutMessageConcurrency = Math.max(
+    1,
+    Number(arg('blackout-message-concurrency', '20'))
   );
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'xingyan-capacity-load-'));
   const serverBasePort = serverCount > 1
@@ -1990,7 +2067,9 @@ async function main() {
         holdChaosBurstMs,
         holdChaosP99BudgetMs,
         blackoutAfterMs,
-        blackoutMs
+        blackoutMs,
+        blackoutMessages,
+        blackoutMessageConcurrency
       );
       return;
     }
