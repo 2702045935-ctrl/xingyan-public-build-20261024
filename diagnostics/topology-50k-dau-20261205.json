@@ -1,0 +1,188 @@
+{
+  "version": 1,
+  "targetDau": 50000,
+  "targetConcurrentConnections": 0,
+  "assumptions": {
+    "peakConcurrentRatio": 0.12,
+    "onlinePerCell": 20000,
+    "connectionsPerGateway": 3200,
+    "headroomRatio": 1.5,
+    "shardCount": 9,
+    "replicaCount": 3
+  },
+  "capacity": {
+    "peakOnline": 6000,
+    "requiredOnline": 9000,
+    "provisionedOnline": 60000,
+    "connectionCapacity": 9600,
+    "oneRegionLossGatewayCapacity": 6400,
+    "regionCapacitySpread": 0,
+    "oneRegionLossCapacity": 40000
+  },
+  "regions": [
+    {
+      "region": "cn-east",
+      "zones": [
+        "az-a",
+        "az-b",
+        "az-c"
+      ],
+      "cells": 1,
+      "gateways": 1,
+      "onlineCapacity": 20000,
+      "ownerShards": 3
+    },
+    {
+      "region": "cn-south",
+      "zones": [
+        "az-a",
+        "az-b",
+        "az-c"
+      ],
+      "cells": 1,
+      "gateways": 1,
+      "onlineCapacity": 20000,
+      "ownerShards": 3
+    },
+    {
+      "region": "cn-north",
+      "zones": [
+        "az-a",
+        "az-b",
+        "az-c"
+      ],
+      "cells": 1,
+      "gateways": 1,
+      "onlineCapacity": 20000,
+      "ownerShards": 3
+    }
+  ],
+  "gateways": [
+    {
+      "id": "gateway-00001",
+      "region": "cn-east",
+      "zone": "az-a",
+      "connectionLimit": 3200,
+      "stateless": true
+    },
+    {
+      "id": "gateway-00002",
+      "region": "cn-south",
+      "zone": "az-a",
+      "connectionLimit": 3200,
+      "stateless": true
+    },
+    {
+      "id": "gateway-00003",
+      "region": "cn-north",
+      "zone": "az-a",
+      "connectionLimit": 3200,
+      "stateless": true
+    }
+  ],
+  "cells": [
+    {
+      "id": "cell-00001",
+      "region": "cn-east",
+      "zone": "az-a",
+      "failureDomain": "cn-east/az-a/rack-1",
+      "targetOnline": 20000,
+      "ownerShards": [
+        0,
+        3,
+        6
+      ],
+      "replicaShards": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "id": "cell-00002",
+      "region": "cn-south",
+      "zone": "az-a",
+      "failureDomain": "cn-south/az-a/rack-2",
+      "targetOnline": 20000,
+      "ownerShards": [
+        1,
+        4,
+        7
+      ],
+      "replicaShards": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "id": "cell-00003",
+      "region": "cn-north",
+      "zone": "az-a",
+      "failureDomain": "cn-north/az-a/rack-3",
+      "targetOnline": 20000,
+      "ownerShards": [
+        2,
+        5,
+        8
+      ],
+      "replicaShards": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    }
+  ],
+  "sharedServices": [
+    "user-directory",
+    "chat-owner-directory",
+    "presence-directory",
+    "message-sequencer",
+    "message-log",
+    "social-graph",
+    "moment-fanout",
+    "media-object-storage",
+    "media-cdn",
+    "payment-ledger"
+  ],
+  "isolation": {
+    "payment": "separate-strong-consistency-domain",
+    "media": "direct-to-object-storage",
+    "moments": "hybrid-fanout",
+    "presence": "cell-local",
+    "messageOrdering": "per-chat-sequence",
+    "crossRegionSynchronousCalls": "forbidden"
+  },
+  "elasticity": {
+    "baselineCells": 3,
+    "baselineGateways": 3,
+    "targetUtilization": 0.65,
+    "scaleOutAtUtilization": 0.75,
+    "scaleInAtUtilization": 0.35,
+    "regionSymmetric": true,
+    "scaleInMinimumAgeMinutes": 30,
+    "cooldownMinutes": 10
+  },
+  "ok": true,
+  "failures": [],
+  "warnings": [],
+  "fingerprint": "5d413dbbcd2dbbb4a03b5ea10741a3a2adaece8167b47f7f3707608ae909b85c"
+}

@@ -1,0 +1,152 @@
+{
+  "version": 1,
+  "date": "2026-12-05",
+  "targetDau": 50000,
+  "testedCommit": "05c1b125",
+  "scope": "Isolated loopback single-Node-process write gate on the developer Windows host",
+  "environment": {
+    "os": "Windows 11 Pro 10.0.22631",
+    "cpu": "Intel Core Ultra 9 275HX",
+    "logicalProcessors": 24,
+    "memoryGb": 31.5,
+    "node": "v24.22.3"
+  },
+  "workload": {
+    "messagesPerRun": 50000,
+    "messageConcurrency": 500,
+    "momentsPerRun": 50000,
+    "momentConcurrency": 500,
+    "momentWaves": 10,
+    "mixedRegistrations": 5000,
+    "mixedRegistrationConcurrency": 250,
+    "apiRateLimitsRelaxedForIsolatedCapacityGate": true,
+    "messageStorageV4": true,
+    "messageReliability": true
+  },
+  "runs": {
+    "message": [
+      {
+        "elapsedMs": 95991.7,
+        "qps": 520.9,
+        "p50Ms": 951.9,
+        "p95Ms": 1026.4,
+        "p99Ms": 1198.5,
+        "http200": 50000,
+        "uniqueIds": 50000,
+        "persistedMessages": 50000,
+        "rssMb": 246,
+        "pass": true
+      },
+      {
+        "elapsedMs": 95746.1,
+        "qps": 522.2,
+        "p50Ms": 946.7,
+        "p95Ms": 1027.4,
+        "p99Ms": 1139.4,
+        "http200": 50000,
+        "uniqueIds": 50000,
+        "persistedMessages": 50000,
+        "rssMb": 247,
+        "pass": true
+      }
+    ],
+    "moments": [
+      {
+        "elapsedMs": 72579.4,
+        "qps": 688.9,
+        "p50Ms": 609.2,
+        "p95Ms": 1459.5,
+        "p99Ms": 1575.4,
+        "http200": 50000,
+        "uniqueIds": 50000,
+        "persistedMoments": 50000,
+        "rssMb": 310,
+        "pass": true
+      },
+      {
+        "elapsedMs": 73392.1,
+        "qps": 681.3,
+        "p50Ms": 642.6,
+        "p95Ms": 1596.7,
+        "p99Ms": 1743.7,
+        "http200": 50000,
+        "uniqueIds": 50000,
+        "persistedMoments": 50000,
+        "rssMb": 320,
+        "pass": true
+      }
+    ],
+    "mixed": {
+      "messages": {
+        "count": 50000,
+        "elapsedMs": 96051.1,
+        "qps": 520.6,
+        "p50Ms": 948.6,
+        "p95Ms": 1043.7,
+        "p99Ms": 1142.9,
+        "http200": 50000,
+        "uniqueIds": 50000,
+        "persistedMessages": 50000
+      },
+      "moments": {
+        "count": 50000,
+        "elapsedMs": 64767.8,
+        "qps": 772.0,
+        "p50Ms": 560.5,
+        "p95Ms": 1385.8,
+        "p99Ms": 1545.1,
+        "http200": 50000,
+        "uniqueIds": 50000,
+        "persistedMoments": 50000
+      },
+      "registrations": {
+        "count": 5000,
+        "elapsedMs": 22150.3,
+        "qps": 225.7,
+        "p50Ms": 1072.0,
+        "p95Ms": 1586.3,
+        "p99Ms": 1728.3,
+        "http200": 5000,
+        "uniqueIds": 5000
+      },
+      "rssMb": 425,
+      "pass": true
+    }
+  },
+  "invariants": {
+    "allHttpResponsesSucceeded": true,
+    "allMessageIdsUnique": true,
+    "allMomentIdsUnique": true,
+    "allMessageRowsPersisted": true,
+    "allMomentRowsPersisted": true,
+    "messageRepeatsStable": true,
+    "momentRepeatsStable": true,
+    "mixedWritePathsDidNotInterfere": true
+  },
+  "topology": {
+    "report": "diagnostics/topology-50k-dau-20261205.json",
+    "assumedPeakConcurrentRatio": 0.12,
+    "peakOnline": 6000,
+    "requiredOnlineWithHeadroom": 9000,
+    "cells": 3,
+    "onlineCapacity": 60000,
+    "gateways": 3,
+    "gatewayCapacity": 9600,
+    "oneRegionLossOnlineCapacity": 40000,
+    "oneRegionLossGatewayCapacity": 6400,
+    "shards": 9,
+    "replicas": 3,
+    "replicasSpreadAcrossRegions": true,
+    "singleRegionCellFailureCovered": true,
+    "singleRegionGatewayFailureCovered": true,
+    "planPass": true,
+    "fingerprint": "5d413dbbcd2dbbb4a03b5ea10741a3a2adaece8167b47f7f3707608ae909b85c"
+  },
+  "gate": {
+    "writePathReady": true,
+    "topologyPlanReady": true,
+    "readyForControlledProductionCanary": true,
+    "productionCertifiedFor50000ConcurrentUsers": false,
+    "reason": "The isolated write paths and the 50000-DAU topology plan pass. A deployed multi-cell soak, real uploader mix, and active production failover/canary are still required before claiming production certification."
+  }
+}

@@ -157,6 +157,12 @@ function buildBillionTopologyPlan(input) {
       detail: 'remaining regions cannot absorb peak concurrency'
     });
   }
+  if (oneRegionLossGatewayCapacity < peakOnline) {
+    failures.push({
+      code: 'single-region-loss-gateway-undercapacity',
+      detail: 'remaining regions cannot absorb peak concurrency at the gateways'
+    });
+  }
   const replicasValid = Array.from({ length: shardCount }, (_, shard) => {
     const holders = cells.filter((cell) => cell.replicaShards.includes(shard));
     return holders.length === replicaCount

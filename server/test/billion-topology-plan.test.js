@@ -21,6 +21,42 @@ assert.strictEqual(million.capacity.requiredOnline, 150_000);
 assert.strictEqual(million.cells.length, 9);
 assert.strictEqual(million.gateways.length, 3);
 
+const fiftyThousand = buildBillionTopologyPlan({
+  targetDau: 50_000,
+  peakConcurrentRatio: 0.12,
+  onlinePerCell: 20_000,
+  connectionsPerGateway: 3_200,
+  headroomRatio: 1.5,
+  shardCount: 9,
+  replicaCount: 3
+});
+assert.strictEqual(
+  fiftyThousand.ok,
+  true,
+  JSON.stringify(fiftyThousand.failures)
+);
+assert.strictEqual(fiftyThousand.capacity.peakOnline, 6_000);
+assert.strictEqual(fiftyThousand.capacity.requiredOnline, 9_000);
+assert.strictEqual(fiftyThousand.gateways.length, 3);
+assert.strictEqual(fiftyThousand.cells.length, 3);
+assert.ok(fiftyThousand.capacity.oneRegionLossGatewayCapacity
+  >= fiftyThousand.capacity.peakOnline);
+assert.ok(fiftyThousand.capacity.oneRegionLossCapacity
+  >= fiftyThousand.capacity.peakOnline);
+
+const fiftyThousandWithoutGatewayFailover = buildBillionTopologyPlan({
+  targetDau: 50_000,
+  peakConcurrentRatio: 0.12,
+  onlinePerCell: 20_000,
+  connectionsPerGateway: 60_000,
+  headroomRatio: 1.5,
+  shardCount: 9,
+  replicaCount: 3
+});
+assert.strictEqual(fiftyThousandWithoutGatewayFailover.ok, false);
+assert.ok(fiftyThousandWithoutGatewayFailover.failures.some((row) =>
+  row.code === 'single-region-loss-gateway-undercapacity'));
+
 const hundredMillion = buildBillionTopologyPlan({
   targetDau: 100_000_000,
   peakConcurrentRatio: 0.12,
