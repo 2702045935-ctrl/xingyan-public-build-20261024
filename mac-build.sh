@@ -146,6 +146,7 @@ xcrun --sdk iphoneos swiftc \
   -framework WebRTC \
   -framework AudioToolbox -framework CoreTelephony -framework CoreMedia \
   -framework MediaPlayer -framework MessageUI -framework CarPlay \
+  -framework LinkPresentation \
   -framework CoreVideo -framework VideoToolbox -framework MetalKit -framework Metal \
   -framework Accelerate -framework SystemConfiguration -framework ReplayKit \
   -framework CoreGraphics -framework QuartzCore -framework OpenGLES \

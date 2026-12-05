@@ -31,7 +31,11 @@ require(
 )
 require(
     '"hellobike.com", "hellobike.cn", "haluo.com", "mobike.com"' in SHOP
-    and '"didi.cn", "didiglobal.com", "limebike.com"' in SHOP,
+    and '"didi.cn", "didiglobal.com", "limebike.com"' in SHOP
+    and "xiaohongshu.com" not in SHOP
+    and "douyin.com" not in SHOP
+    and "if let web = URL(string: link.url)," in SHOP
+    and "inApp(web)" in SHOP,
     "known shared-bike web hosts must prefer their native system app",
 )
 require(

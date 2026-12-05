@@ -6,6 +6,7 @@ import QuickLook
 import QuickLookThumbnailing
 import CoreImage
 import ImageIO
+import LinkPresentation
 
 private struct ChatTypingDots: View {
     let color: Color
@@ -2741,7 +2742,7 @@ struct ChatDetailView: View {
                     }
                 }
             )
-            .presentationDetents([.medium])
+            .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $showStarTargets) {
@@ -9259,96 +9260,275 @@ struct QuoteInspectSheet: View {
     let onJump: (String) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        ZStack {
-            Rectangle()
-                .fill(C.floatingSurface)
-                .ignoresSafeArea()
+        VStack(spacing: 0) {
+            header
 
-            VStack(alignment: .leading, spacing: 16) {
-                HStack(spacing: 10) {
-                    Image(systemName: "text.quote")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(OrbitTheme.jade)
-                        .frame(width: 32, height: 32)
-                        .background(OrbitTheme.jadeSoft)
-                        .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(Tr("引用内容"))
-                            .font(pfStyled(size: 17, weight: .semibold))
-                            .foregroundStyle(C.label)
-                        if !quote.sender.isEmpty {
-                            Text(quote.sender)
-                                .font(pfStyled(size: 12))
-                                .foregroundStyle(C.subLabel)
-                        }
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 14) {
+                    if !quote.thumbPath.isEmpty {
+                        quoteImage
                     }
-                    Spacer(minLength: 8)
-                    Button {
-                        dismiss()
-                    } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(C.subLabel)
-                            .frame(width: 30, height: 30)
-                            .background(Circle().fill(OrbitTheme.field))
-                    }
-                    .buttonStyle(.plain)
+
+                    quoteBody
                 }
-
-                ScrollView(showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 14) {
-                        if !quote.thumbPath.isEmpty {
-                            RemoteImage(path: quote.thumbPath, mode: .fit, maxSide: 900)
-                                .frame(maxWidth: .infinity)
-                                .frame(maxHeight: 190)
-                                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                                .overlay {
-                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                        .stroke(C.hairline, lineWidth: 0.7)
-                                }
-                                .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                                .onTapGesture {
-                                    onOpenImage(quote.thumbPath)
-                                }
-                                .accessibilityAddTraits(.isButton)
-                        }
-
-                        Text(quote.summary.isEmpty ? Tr("[引用]") : quote.summary)
-                            .font(pfStyled(size: 16))
-                            .foregroundStyle(C.label)
-                            .lineSpacing(4)
-                            .textSelection(.enabled)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .padding(.bottom, 8)
-                }
-
-                if !quote.refId.isEmpty {
-                    Button {
-                        onJump(quote.refId)
-                    } label: {
-                        HStack(spacing: 7) {
-                            Image(systemName: "arrow.down.message.fill")
-                                .font(.system(size: 13, weight: .semibold))
-                            Text(Tr("定位到原消息"))
-                                .font(pfStyled(size: 14, weight: .semibold))
-                            Spacer(minLength: 0)
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 10, weight: .bold))
-                        }
-                        .foregroundStyle(OrbitTheme.jade)
-                        .padding(.horizontal, 14)
-                        .frame(height: 46)
-                        .background(Capsule().fill(OrbitTheme.jadeSoft))
-                    }
-                    .buttonStyle(.plain)
-                }
+                .padding(.horizontal, 16)
+                .padding(.top, 4)
+                .padding(.bottom, 12)
             }
-            .padding(.horizontal, 18)
-            .padding(.top, 8)
-            .padding(.bottom, max(18, L.safeBottom))
+
+            actions
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, max(14, L.safeBottom))
+        }
+        .background {
+            LinearGradient(
+                colors: [
+                    Color(uiColor: .systemGroupedBackground),
+                    scheme == .dark
+                        ? Color(hex: 0x111114)
+                        : Color(uiColor: .secondarySystemGroupedBackground)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
+        }
+    }
+
+    private var header: some View {
+        HStack(spacing: 11) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                OrbitTheme.jade,
+                                Color(hex: 0x7357E8)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                Image(systemName: "text.quote")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(.white)
+            }
+            .frame(width: 38, height: 38)
+            .shadow(color: OrbitTheme.jade.opacity(0.20),
+                    radius: 8, y: 3)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(Tr("引用内容"))
+                    .font(systemTextFont(17, .semibold,
+                                          relativeTo: .headline))
+                    .foregroundStyle(C.label)
+                Text(quote.sender.isEmpty
+                     ? Tr("原消息")
+                     : quote.sender)
+                    .font(systemTextFont(12, .regular,
+                                          relativeTo: .caption))
+                    .foregroundStyle(C.subLabel)
+                    .lineLimit(1)
+            }
+
+            Spacer(minLength: 8)
+
+            Button {
+                dismiss()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(C.subLabel)
+                    .frame(width: 32, height: 32)
+                    .background(
+                        Color(uiColor: .tertiarySystemFill),
+                        in: Circle()
+                    )
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Tr("关闭"))
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+        .padding(.bottom, 12)
+    }
+
+    private var quoteImage: some View {
+        ZStack(alignment: .bottomLeading) {
+            RemoteImage(path: quote.thumbPath, mode: .fill, maxSide: 1200)
+                .frame(maxWidth: .infinity)
+                .frame(height: 210)
+                .clipped()
+
+            LinearGradient(
+                colors: [
+                    .clear,
+                    .clear,
+                    Color.black.opacity(0.54)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+
+            HStack(spacing: 6) {
+                Image(systemName: quoteIcon)
+                Text(quoteKindTitle)
+            }
+            .font(systemTextFont(11, .semibold,
+                                  relativeTo: .caption))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 9)
+            .frame(height: 26)
+            .background(Color.black.opacity(0.34), in: Capsule())
+            .padding(10)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 18,
+                                    style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(Color.white.opacity(0.13), lineWidth: 0.7)
+        }
+        .shadow(color: .black.opacity(0.12), radius: 12, y: 5)
+        .contentShape(RoundedRectangle(cornerRadius: 18,
+                                       style: .continuous))
+        .onTapGesture { onOpenImage(quote.thumbPath) }
+        .accessibilityAddTraits(.isButton)
+    }
+
+    private var quoteBody: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                Image(systemName: quoteIcon)
+                    .font(.system(size: 11.5, weight: .semibold))
+                Text(quoteKindTitle)
+                    .font(systemTextFont(11, .semibold,
+                                          relativeTo: .caption))
+                Spacer(minLength: 0)
+                Text(Tr("原文"))
+                    .font(systemTextFont(10.5, .regular,
+                                          relativeTo: .caption2))
+                    .foregroundStyle(C.subLabel)
+            }
+            .foregroundStyle(OrbitTheme.jade)
+
+            Text(quote.summary.isEmpty ? Tr("[引用]") : quote.summary)
+                .font(systemTextFont(16, .regular,
+                                      relativeTo: .body))
+                .foregroundStyle(C.label)
+                .lineSpacing(5)
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(15)
+        .background {
+            RoundedRectangle(cornerRadius: 17, style: .continuous)
+                .fill(Color(uiColor: .secondarySystemGroupedBackground))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 17,
+                                     style: .continuous)
+                        .stroke(C.hairline.opacity(0.72),
+                                lineWidth: 0.6)
+                }
+        }
+    }
+
+    @ViewBuilder
+    private var actions: some View {
+        HStack(spacing: 10) {
+            if !quote.thumbPath.isEmpty {
+                Button {
+                    onOpenImage(quote.thumbPath)
+                } label: {
+                    Label(quoteOpenTitle, systemImage: quoteOpenIcon)
+                        .font(systemTextFont(14, .semibold,
+                                              relativeTo: .body))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 44)
+                        .background(
+                            LinearGradient(
+                                colors: [OrbitTheme.jade,
+                                         Color(hex: 0x16785D)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            in: RoundedRectangle(
+                                cornerRadius: 13,
+                                style: .continuous
+                            )
+                        )
+                }
+                .buttonStyle(.plain)
+            }
+
+            if !quote.refId.isEmpty {
+                Button {
+                    onJump(quote.refId)
+                } label: {
+                    Label(Tr("定位到原消息"),
+                          systemImage: "arrow.down.message")
+                        .font(systemTextFont(
+                            14,
+                            .semibold,
+                            relativeTo: .body
+                        ))
+                        .foregroundStyle(C.label)
+                        .frame(maxWidth: quote.thumbPath.isEmpty
+                               ? .infinity : nil)
+                        .padding(.horizontal, quote.thumbPath.isEmpty
+                                 ? 0 : 16)
+                        .frame(height: 44)
+                        .background(
+                            Color(uiColor: .tertiarySystemFill),
+                            in: RoundedRectangle(
+                                cornerRadius: 13,
+                                style: .continuous
+                            )
+                        )
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private var quoteIcon: String {
+        switch (quote.kind ?? "").lowercased() {
+        case "video": return "play.rectangle.fill"
+        case "livephoto": return "livephoto"
+        case "audio": return "waveform"
+        default: return quote.thumbPath.isEmpty
+            ? "text.quote" : "photo.fill"
+        }
+    }
+
+    private var quoteOpenTitle: String {
+        switch (quote.kind ?? "").lowercased() {
+        case "video": return Tr("播放视频")
+        case "livephoto": return Tr("播放实况")
+        default: return Tr("查看图片")
+        }
+    }
+
+    private var quoteOpenIcon: String {
+        switch (quote.kind ?? "").lowercased() {
+        case "video": return "play.rectangle.fill"
+        case "livephoto": return "livephoto"
+        default: return "photo"
+        }
+    }
+
+    private var quoteKindTitle: String {
+        switch (quote.kind ?? "").lowercased() {
+        case "image", "images": return Tr("图片")
+        case "video": return Tr("视频")
+        case "livephoto": return Tr("实况")
+        case "audio": return Tr("语音")
+        case "file": return Tr("文件")
+        default: return Tr("引用内容")
         }
     }
 }
@@ -11038,6 +11218,42 @@ final class ChatWebLinkPreviewStore {
     }
 
     private nonisolated static func fetch(_ url: URL) async -> ChatWebLinkPreview {
+        let htmlPreview = await fetchHTML(url)
+        if htmlPreview.image != nil { return htmlPreview }
+        let systemPreview = await fetchSystemPreview(url)
+        let systemTitle = systemPreview?.title ?? ""
+        return ChatWebLinkPreview(
+            title: systemTitle.isEmpty ? htmlPreview.title : systemTitle,
+            description: htmlPreview.description,
+            image: systemPreview?.image ?? htmlPreview.image
+        )
+    }
+
+    private nonisolated static func fetchSystemPreview(
+        _ url: URL
+    ) async -> ChatWebLinkPreview? {
+        let provider = LPMetadataProvider()
+        provider.timeout = 8
+        guard let metadata = try? await provider.startFetchingMetadata(for: url)
+        else { return nil }
+        let image: UIImage?
+        if let imageProvider = metadata.imageProvider {
+            image = await withCheckedContinuation { continuation in
+                imageProvider.loadObject(ofClass: UIImage.self) { object, _ in
+                    continuation.resume(returning: object as? UIImage)
+                }
+            }
+        } else {
+            image = nil
+        }
+        return ChatWebLinkPreview(
+            title: clean(metadata.title ?? "", limit: 100),
+            description: "",
+            image: image
+        )
+    }
+
+    private nonisolated static func fetchHTML(_ url: URL) async -> ChatWebLinkPreview {
         var request = URLRequest(url: url)
         request.timeoutInterval = 8
         request.setValue(
@@ -11060,10 +11276,16 @@ final class ChatWebLinkPreviewStore {
             "og:description", "twitter:description", "description"
         ]) ?? ""
         let imageRaw = meta(html, keys: [
-            "og:image", "og:image:url", "twitter:image", "twitter:image:src"
-        ])
+            "og:image", "og:image:url", "og:image:secure_url",
+            "twitter:image", "twitter:image:src"
+        ]) ?? firstImageURL(from: html)
+        let baseURL = firstGroup(
+            html,
+            pattern: "<base[^>]+href\\s*=\\s*[\"']([^\"']+)[\"']",
+            options: [.caseInsensitive]
+        ).flatMap(URL.init(string:)) ?? url
         let imageURL = imageRaw.flatMap { raw -> URL? in
-            guard let resolved = URL(string: raw, relativeTo: url)?.absoluteURL,
+            guard let resolved = URL(string: raw, relativeTo: baseURL)?.absoluteURL,
                   let scheme = resolved.scheme?.lowercased(),
                   scheme == "http" || scheme == "https",
                   !RichText.looksBadLink(resolved) else { return nil }
@@ -11077,6 +11299,11 @@ final class ChatWebLinkPreviewStore {
                 "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15",
                 forHTTPHeaderField: "User-Agent"
             )
+            imageRequest.setValue(
+                "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+                forHTTPHeaderField: "Accept"
+            )
+            imageRequest.setValue(url.absoluteString, forHTTPHeaderField: "Referer")
             if let (imageData, _) = try? await URLSession.shared.data(for: imageRequest),
                !imageData.isEmpty {
                 previewImage = thumbnail(imageData, maxPixel: 560)
@@ -11101,6 +11328,25 @@ final class ChatWebLinkPreviewStore {
                                           options: [.caseInsensitive]) {
                     return value
                 }
+            }
+        }
+        return nil
+    }
+
+    private nonisolated static func firstImageURL(from html: String) -> String? {
+        let patterns = [
+            "<img[^>]+data-src\\s*=\\s*[\"']([^\"']+)[\"']",
+            "<img[^>]+data-original\\s*=\\s*[\"']([^\"']+)[\"']",
+            "<link[^>]+rel\\s*=\\s*[\"'][^\"']*image_src[^\"']*[\"'][^>]+href\\s*=\\s*[\"']([^\"']+)[\"']",
+            "<img[^>]+src\\s*=\\s*[\"']([^\"']+)[\"']",
+            "<meta[^>]+itemprop\\s*=\\s*[\"']image[\"'][^>]+content\\s*=\\s*[\"']([^\"']+)[\"']"
+        ]
+        for pattern in patterns {
+            if let value = firstGroup(html, pattern: pattern,
+                                      options: [.caseInsensitive]),
+               !value.lowercased().hasPrefix("data:"),
+               !value.lowercased().hasPrefix("about:") {
+                return value
             }
         }
         return nil
