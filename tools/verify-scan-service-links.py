@@ -35,7 +35,10 @@ require(
     and "xiaohongshu.com" not in SHOP
     and "douyin.com" not in SHOP
     and "if let web = URL(string: link.url)," in SHOP
-    and "inApp(web)" in SHOP,
+    and "ExternalLinkRouter.prefersNativeCheckout(web)" in SHOP
+    and "inApp(web)" in SHOP
+    and "checkoutSchemes" in SHOP
+    and '"/checkout", "/cashier", "/payment"' in SHOP,
     "known shared-bike web hosts must prefer their native system app",
 )
 require(

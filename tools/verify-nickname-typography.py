@@ -57,11 +57,13 @@ require(
 )
 require(
     "Button {\n            path.append(\"profile\")" in ME
-    and "size: 78" in ME
+    and "size: 82" in ME
     and ".listRowInsets(EdgeInsets())" in ME
     and ".listRowBackground(Color.clear)" in ME
-    and ".listRowSeparator(.hidden)" in ME,
-    "my-profile hero must be immersive without a grouped card behind the avatar",
+    and ".listRowSeparator(.hidden)" in ME
+    and "RoundedRectangle(cornerRadius: 24, style: .continuous)" in ME
+    and "meStat(" in ME,
+    "my-profile hero must use one centered identity card and stats",
 )
 require(
     "NicknameTypography.uiFont(.moment)" in NATIVE_MOMENT

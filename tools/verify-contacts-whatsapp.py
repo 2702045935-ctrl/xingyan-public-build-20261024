@@ -103,10 +103,11 @@ require(
     and "Color(hex: 0x156FD1)" in VIEW
     and "0xFFB340" not in VIEW
     and "let gradient: LinearGradient" not in VIEW
-    and "LinearGradient(\n                        colors: colors" in VIEW
-    and ".strokeBorder(Color.white.opacity(0.16), lineWidth: 0.7)" in VIEW
-    and ".shadow(color: colors.last!.opacity(0.14), radius: 3.4, y: 1.5)" in VIEW,
-    "contact utility icons must use five distinct layered semantic colours",
+    and "let fill: Color" in VIEW
+    and ".fill(fill)" in VIEW
+    and ".strokeBorder(Color.black.opacity(0.075), lineWidth: 0.5)" in VIEW
+    and ".shadow(color: .black.opacity(0.10), radius: 2.2, y: 1)" in VIEW,
+    "contact utility icons must use Apple Contacts solid semantic tiles",
 )
 require(
     "Color(uiColor: .tertiarySystemFill)" in VIEW

@@ -922,6 +922,8 @@ enum L10n {
         "等级": "Level",
         "点击编辑个人资料": "Tap to edit profile",
         "动态": "Updates",
+        "好友": "Friends",
+        "星龄": "Days here",
         "个人资料": "Profile",
         "功能": "Features",
         "活跃天": "Active days",

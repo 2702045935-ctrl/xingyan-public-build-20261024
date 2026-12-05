@@ -94,8 +94,8 @@ require(
     in CONTACTS
     and "Color(uiColor: .systemGroupedBackground)" in CONTACTS
     and "chatsIsDark\n            ? C.pageBg" in CHATS
-    and "Color(hex: 0x151618)" in CHATS
-    and "Color(hex: 0x0A0B0C)" in CHATS
+    and "chatsTopFill.opacity(0.90)" in CHATS
+    and "chatTopScrolled > 0 ? 0.90 : 0" in CHATS
     and "private var chatsHeaderBackdrop: some View" in CHATS
     and "chatsIsDark\n            ? C.chatRowBg" in CHATS,
     "root tab pages must share the same app canvas without changing the native tab bar",

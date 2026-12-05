@@ -1656,8 +1656,23 @@ private struct BrowserWebView: UIViewRepresentable {
             }
             let scheme = url.scheme?.lowercased() ?? ""
             if scheme != "http", scheme != "https" {
-                // Keep shopping/social links inside the WebKit session. Custom
-                // schemes are cancelled instead of launching another app.
+                if ExternalLinkRouter.prefersNativeCheckout(
+                    url,
+                    source: webView.url
+                ) {
+                    UIApplication.shared.open(url)
+                }
+                // Content pages and social/food discovery remain inside the
+                // WebKit session. Only allowlisted native checkout schemes
+                // leave the app.
+                decisionHandler(.cancel)
+                return
+            }
+            if ExternalLinkRouter.prefersNativeCheckout(
+                url,
+                source: webView.url
+            ) {
+                UIApplication.shared.open(url)
                 decisionHandler(.cancel)
                 return
             }

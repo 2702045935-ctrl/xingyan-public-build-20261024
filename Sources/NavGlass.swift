@@ -228,9 +228,13 @@ struct NativeTopGlassMask: View {
             if messagesStyle {
                 if active {
                     ZStack {
-                        NativeComposerFrostedMaterial()
-                            .opacity(reduceTransparency ? 1 : 0.72)
-                        if !reduceTransparency {
+                        if scheme == .dark {
+                            base.opacity(reduceTransparency ? 1 : 0.88)
+                        } else {
+                            NativeComposerFrostedMaterial()
+                                .opacity(reduceTransparency ? 1 : 0.72)
+                        }
+                        if scheme != .dark && !reduceTransparency {
                             LinearGradient(
                                 stops: [
                                     .init(

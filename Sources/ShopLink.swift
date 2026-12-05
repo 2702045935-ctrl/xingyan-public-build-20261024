@@ -64,11 +64,50 @@ enum ExternalLinkRouter {
         "hellobike.com", "hellobike.cn", "haluo.com", "mobike.com",
         "didi.cn", "didiglobal.com", "limebike.com"
     ]
+    private static let checkoutHosts = [
+        "jd.com", "jingdong.com", "meituan.com", "meituan.net",
+        "dianping.com"
+    ]
+    private static let checkoutSchemes: Set<String> = [
+        "openapp.jdmobile", "openapp.jdpingou", "imeituan",
+        "dianping", "taobao", "tmall", "pinduoduo"
+    ]
 
     static func prefersSystem(_ url: URL) -> Bool {
         guard ["http", "https"].contains(url.scheme?.lowercased() ?? ""),
               let host = url.host?.lowercased(), !host.isEmpty else { return false }
         return systemHosts.contains { host == $0 || host.hasSuffix("." + $0) }
+    }
+
+    static func prefersNativeCheckout(
+        _ url: URL,
+        source: URL? = nil
+    ) -> Bool {
+        let scheme = url.scheme?.lowercased() ?? ""
+        if checkoutSchemes.contains(scheme) {
+            guard let source,
+                  let sourceHost = source.host?.lowercased() else {
+                return false
+            }
+            return checkoutHosts.contains {
+                sourceHost == $0 || sourceHost.hasSuffix("." + $0)
+            }
+        }
+        guard scheme == "http" || scheme == "https",
+              let host = url.host?.lowercased() else { return false }
+        let onCheckoutHost = checkoutHosts.contains {
+            host == $0 || host.hasSuffix("." + $0)
+        }
+        guard onCheckoutHost else { return false }
+        let path = url.path.lowercased()
+        let checkoutPath = [
+            "/checkout", "/cashier", "/payment", "/pay/",
+            "/order/create", "/order/submit", "/trade/", "/settle"
+        ].contains { path.contains($0) }
+        let checkoutSubdomain = [
+            "pay.", "cashier.", "checkout.", "trade."
+        ].contains { host.hasPrefix($0) }
+        return checkoutPath || checkoutSubdomain
     }
 
     @MainActor
@@ -83,7 +122,7 @@ enum ExternalLinkRouter {
         _ url: URL,
         onFailure: @escaping @MainActor (URL) -> Void
     ) {
-        guard prefersSystem(url) else {
+        guard prefersSystem(url) || prefersNativeCheckout(url) else {
             onFailure(url)
             return
         }
@@ -99,7 +138,11 @@ enum ShopOpener {
     static func open(_ link: ShopLink, inApp: @escaping (URL) -> Void) {
         if let web = URL(string: link.url),
            ["http", "https"].contains(web.scheme?.lowercased() ?? "") {
-            inApp(web)
+            if ExternalLinkRouter.prefersNativeCheckout(web) {
+                UIApplication.shared.open(web)
+            } else {
+                inApp(web)
+            }
             return
         }
         if !link.scheme.isEmpty, let u = URL(string: link.scheme), UIApplication.shared.canOpenURL(u) {

@@ -89,10 +89,10 @@ struct MeView: View {
         Button {
             path.append("profile")
         } label: {
-            VStack(spacing: 8) {
+            VStack(spacing: 11) {
                 Avatar(path: app.me?.avatarPath ?? "",
-                       size: 78,
-                       radius: 39,
+                       size: 82,
+                       radius: 41,
                        circle: true,
                        level: growth.shownLevel)
                     .shadow(color: .black.opacity(scheme == .dark ? 0.28 : 0.12),
@@ -121,13 +121,68 @@ struct MeView: View {
                 let bio = (app.me?.bio ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                 Text(bio.isEmpty ? Tr("点击编辑个人资料") : bio)
                     .font(systemTextFont(12, .regular, relativeTo: .caption1))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                     .lineLimit(1)
+                    .padding(.horizontal, 20)
+
+                Rectangle()
+                    .fill(Color.primary.opacity(0.065))
+                    .frame(height: 0.5)
+                    .padding(.horizontal, 18)
+                    .padding(.top, 2)
+
+                HStack(spacing: 0) {
+                    meStat(
+                        friendCount.formatted(),
+                        title: Tr("好友")
+                    )
+                    Rectangle()
+                        .fill(Color.primary.opacity(0.065))
+                        .frame(width: 0.5, height: 26)
+                    meStat(daysText, title: Tr("星龄"))
+                    Rectangle()
+                        .fill(Color.primary.opacity(0.065))
+                        .frame(width: 0.5, height: 26)
+                    meStat(
+                        app.moments.count.formatted(),
+                        title: Tr("动态")
+                    )
+                }
+                .padding(.horizontal, 10)
             }
             .frame(maxWidth: .infinity, alignment: .center)
             .multilineTextAlignment(.center)
-            .padding(.vertical, 18)
-            .padding(.horizontal, 16)
+            .padding(.top, 22)
+            .padding(.bottom, 16)
+            .padding(.horizontal, 14)
+            .background {
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: scheme == .dark
+                                ? [Color(hex: 0x141414),
+                                   Color(hex: 0x0B0B0B)]
+                                : [Color.white,
+                                   Color(uiColor: .secondarySystemGroupedBackground)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 24,
+                                         style: .continuous)
+                            .stroke(Color.primary.opacity(
+                                scheme == .dark ? 0.08 : 0.055
+                            ), lineWidth: 0.6)
+                    }
+                    .shadow(
+                        color: .black.opacity(scheme == .dark ? 0.12 : 0.045),
+                        radius: 14,
+                        y: 5
+                    )
+            }
+            .padding(.horizontal, 4)
+            .padding(.vertical, 10)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -170,6 +225,22 @@ struct MeView: View {
             .font(systemTextFont(13, .semibold, relativeTo: .footnote))
             .foregroundStyle(.secondary)
             .textCase(nil)
+    }
+
+    private func meStat(_ value: String, title: String) -> some View {
+        VStack(spacing: 2) {
+            Text(value)
+                .font(systemTextFont(16, .semibold, relativeTo: .body))
+                .foregroundStyle(C.label)
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+            Text(title)
+                .font(systemTextFont(10.5, .regular, relativeTo: .caption2))
+                .foregroundStyle(C.subLabel)
+                .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private func meSectionTitle(_ items: [DiscoverItem]) -> String {

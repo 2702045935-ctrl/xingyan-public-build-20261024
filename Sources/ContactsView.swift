@@ -471,8 +471,14 @@ private var funcs: [(String, String, Color, String)] {
 
                     .background {
                         ZStack {
-                            NativeTopGlassMask(active: navScrolled > 0,
-                                               base: contactsCanvas)
+                            if usesDarkContacts {
+                                contactsCanvas.opacity(
+                                    navScrolled > 0 ? 0.90 : 0
+                                )
+                            } else {
+                                NativeTopGlassMask(active: navScrolled > 0,
+                                                   base: contactsCanvas)
+                            }
                             if #available(iOS 26.0, *) {
                                 NativeScrollEdgeElementBridge(
                                     scrollView: { NativeTopScrollRegistry.shared.contacts }
@@ -965,55 +971,48 @@ private var funcs: [(String, String, Color, String)] {
     private func nativeQuickIcon(_ item: (String, String, Color, String),
                                  size: CGFloat) -> some View {
         let symbol: String
-        let colors: [Color]
+        let fill: Color
         switch item.3 {
         case "newFriends":
             symbol = "person.badge.plus"
-            colors = [OrbitTheme.jade, OrbitTheme.jadeDeep]
+            fill = Color(hex: 0x2FB985)
         case "tags":
             symbol = "tag"
-            colors = [Color(hex: 0x8B7CFF), Color(hex: 0x5A4FD1)]
+            fill = Color(hex: 0x7466E8)
         case "groups":
             symbol = "person.3"
-            colors = [Color(hex: 0x34C98F), Color(hex: 0x0E8065)]
+            fill = Color(hex: 0x18A97B)
         case "chatOnly":
             symbol = "bubble.left.and.bubble.right"
-            colors = [Color(hex: 0x8B93A1), Color(hex: 0x586171)]
+            fill = Color(hex: 0x727982)
         default:
             symbol = "megaphone"
-            colors = [Color(hex: 0x58A6FF), Color(hex: 0x156FD1)]
+            fill = Color(hex: 0x287ED6)
         }
-        let radius = size * 0.26
+        let radius = size * 0.24
         return ZStack {
             RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: colors,
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
+                .fill(fill)
 
             RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .fill(
                     LinearGradient(
-                        colors: [Color.white.opacity(0.18), .clear],
+                        colors: [Color.white.opacity(0.10), .clear],
                         startPoint: .top,
-                        endPoint: .center
+                        endPoint: .bottom
                     )
                 )
 
             Image(systemName: symbol)
-                .font(.system(size: size * 0.47, weight: .semibold))
+                .font(.system(size: size * 0.46, weight: .medium))
                 .symbolRenderingMode(.monochrome)
-                .foregroundStyle(.white.opacity(0.96))
-                .shadow(color: Color.black.opacity(0.16), radius: 0.8, y: 0.6)
+                .foregroundStyle(.white.opacity(0.98))
 
             RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.16), lineWidth: 0.7)
+                .strokeBorder(Color.black.opacity(0.075), lineWidth: 0.5)
         }
         .frame(width: size, height: size)
-        .shadow(color: colors.last!.opacity(0.14), radius: 3.4, y: 1.5)
+        .shadow(color: .black.opacity(0.10), radius: 2.2, y: 1)
         .accessibilityHidden(true)
     }
 

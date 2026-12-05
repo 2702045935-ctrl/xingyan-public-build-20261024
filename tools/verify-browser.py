@@ -33,8 +33,9 @@ require(
     "browser must use WebKit with normal system certificate handling",
 )
 require(
-    "ExternalLinkRouter" not in BROWSER
-    and "schemes are cancelled" in BROWSER.lower()
+    "ExternalLinkRouter.prefersNativeCheckout" in BROWSER
+    and "Content pages and social/food discovery remain inside" in BROWSER
+    and "decisionHandler(.cancel)" in BROWSER
     and "removeData" not in BROWSER,
     "WEB links must stay in the persistent in-app WebKit session",
 )

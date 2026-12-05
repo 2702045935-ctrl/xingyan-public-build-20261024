@@ -17,9 +17,9 @@ require(
     "chatsIsDark\n            ? C.pageBg\n            : Color(uiColor: .systemGroupedBackground)" in CHATS
     and "private var chatsTopFill: Color" in CHATS
     and "private var chatsHeaderBackdrop: some View" in CHATS
-    and "Color(hex: 0x151618)" in CHATS
-    and "Color(hex: 0x0A0B0C)" in CHATS
-    and "location: 0.72" in CHATS
+    and "if chatsIsDark {\n                chatsTopFill" in CHATS
+    and "chatsTopFill.opacity(\n                                        chatTopScrolled > 0 ? 0.90 : 0" in CHATS
+    and ".fill(C.hairline.opacity(0.6))" in CHATS
     and "chatsHeaderBackdrop\n\n                NativeChatList(" in CHATS
     and "secondarySystemBackground" not in CHATS
     and "base: chatsTopFill" in CHATS
@@ -30,7 +30,7 @@ require(
     and "chatsIsDark\n            ? C.chatRowBg" in CHATS
     and "let rowBg = isDark\n            ? UIColor(C.chatRowBg)\n            : UIColor.secondarySystemGroupedBackground" in CHATS
     and "AppInfo.isIPhoneAir" not in CHATS,
-    "dark must keep a smoked header, lifted search and black row canvas hierarchy",
+    "dark masks must stay equal to the black row canvas without glow",
 )
 require(
     "showsDivider: true" in CHATS

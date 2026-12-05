@@ -2012,15 +2012,7 @@ struct ChatsView: View {
     private var chatsHeaderBackdrop: some View {
         VStack(spacing: 0) {
             if chatsIsDark {
-                LinearGradient(
-                    stops: [
-                        .init(color: Color(hex: 0x151618), location: 0),
-                        .init(color: Color(hex: 0x0A0B0C), location: 0.72),
-                        .init(color: Color.clear, location: 1)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
+                chatsTopFill.opacity(0.90)
                 .frame(height: L.safeTop + chatsHeaderH + chatsSearchH + 16)
             }
             Spacer(minLength: 0)
@@ -3296,8 +3288,21 @@ struct ChatsView: View {
                                     Color.clear
                                         .contentShape(Rectangle())
                                 }
-                                NativeTopGlassMask(active: chatTopScrolled > 0,
-                                                   base: chatsTopFill)
+                                if chatsIsDark {
+                                    chatsTopFill.opacity(
+                                        chatTopScrolled > 0 ? 0.90 : 0
+                                    )
+                                    .overlay(alignment: .bottom) {
+                                        if chatTopScrolled > 0 {
+                                            Rectangle()
+                                                .fill(C.hairline.opacity(0.6))
+                                                .frame(height: 0.5)
+                                        }
+                                    }
+                                } else {
+                                    NativeTopGlassMask(active: chatTopScrolled > 0,
+                                                       base: chatsTopFill)
+                                }
                             }
                         }
                         .opacity(navFadeForFloor)
