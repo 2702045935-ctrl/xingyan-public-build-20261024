@@ -943,6 +943,20 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 width: min(248, maxBubble),
                 height: (model.linkURL.isEmpty && model.latitude == nil) ? 64 : 74
             )
+        case .pat:
+            let rect = (model.title as NSString).boundingRect(
+                with: CGSize(width: max(1, maxBubble - 24),
+                             height: .greatestFiniteMagnitude),
+                options: [.usesLineFragmentOrigin, .usesFontLeading],
+                attributes: [
+                    .font: UIFont.systemFont(ofSize: 12, weight: .medium)
+                ],
+                context: nil
+            )
+            bubbleSize = CGSize(
+                width: min(maxBubble, max(80, ceil(rect.width) + 24)),
+                height: max(34, ceil(rect.height) + 20)
+            )
         case .system:
             bubbleSize = .zero
         }
