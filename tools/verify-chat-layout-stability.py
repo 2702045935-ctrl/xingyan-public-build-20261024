@@ -77,11 +77,16 @@ require(
 require(
     "case .media:\n            imageView.isHidden = false" in BUBBLE
     and "case .text, .system:\n            break" in BUBBLE
-    and "case .file, .card:" in BUBBLE
+    and "case .file:" in BUBBLE
+    and "case .card:" in BUBBLE
     and "titleLabel.frame = inner" in BUBBLE
     and "imageView.frame = bubbleView.bounds" in BUBBLE
+    and "mediaMetaLabel.frame = CGRect(" in BUBBLE
+    and "imageView.contentMode = model.sticker ? .scaleAspectFit : .scaleAspectFill"
+    in BUBBLE
+    and "loadLinkPreview(model.linkURL)" in BUBBLE
     and "contentView.clipsToBounds = true" in BUBBLE,
-    "images and text must occupy mutually exclusive native frames",
+    "native image, video, file and link cards must keep disjoint fixed frames",
 )
 require(
     "premeasure(" not in NATIVE
@@ -97,6 +102,17 @@ require(
     and "self.rowSizes.removeAll()" in NATIVE
     and "collection.collectionViewLayout.invalidateLayout()" in NATIVE,
     "chat time separators must use native Dynamic Type and invalidate row geometry",
+)
+require(
+    "model.sticker = nativeLooksLikeSticker(path: path, pixel: pixel)" in CHAT
+    and "return sticker ? ImageBubble.stickerSize(size) : ImageBubble.thumb(size)"
+    in CHAT
+    and "imageView.contentMode = model.sticker ? .scaleAspectFit : .scaleAspectFill"
+    in BUBBLE
+    and "StickerImageCache.decode(data, animated: animated)" in BUBBLE
+    and "loadFileThumbnail(model.imagePath, name: model.title)" in BUBBLE
+    and "QLThumbnailGenerator.Request(" in BUBBLE,
+    "stickers and files must keep their dedicated native sizing and thumbnails",
 )
 require(
     "python3 tools/verify-chat-layout-stability.py" in WORKFLOW,

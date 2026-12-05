@@ -54,6 +54,12 @@ require(
     and "if cachedTailCoversConversation(chat, messages: rows)" in CHAT,
     "cached rows must not open a chat before they cover the conversation tail",
 )
+require(
+    "let diskSeed = normalizedSeed(LocalStore.cachedChat(chat.id))" in CHAT
+    and "if seed.isEmpty {" in CHAT
+    and "messages: diskSeed" in CHAT,
+    "the first chat frame must synchronously reuse the local message tail",
+)
 send_start = CHAT.index("private func send(kind: String")
 send_end = CHAT.index("private func flushOutbox()", send_start)
 send_block = CHAT[send_start:send_end]

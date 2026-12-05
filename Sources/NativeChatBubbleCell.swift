@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import QuickLookThumbnailing
 
 enum NativeChatBubbleStyle {
     case text
@@ -25,6 +26,8 @@ struct NativeChatBubbleModel {
     var imagePath = ""
     var image: UIImage?
     var imageSize = CGSize(width: 180, height: 180)
+    var sticker = false
+    var linkURL = ""
     var progress: Double?
     var bottomGap: CGFloat = 17
 }
@@ -38,6 +41,9 @@ final class NativeChatBubbleCell: UICollectionViewCell {
     private let bubbleView = UIView()
     private let bubbleLayer = CAShapeLayer()
     private let imageView = UIImageView()
+    private let mediaShade = UIView()
+    private let mediaGradient = CAGradientLayer()
+    private let mediaMetaLabel = UILabel()
     private let iconView = UIImageView()
     private let titleLabel = UILabel()
     private let detailLabel = UILabel()
@@ -47,6 +53,7 @@ final class NativeChatBubbleCell: UICollectionViewCell {
 
     private var model: NativeChatBubbleModel?
     private var imageToken = UUID()
+    private var linkToken = UUID()
     private var requestedImage = ""
     private var onTap: ((String) -> Void)?
     private var onLongPress: ((String) -> Void)?
@@ -76,22 +83,49 @@ final class NativeChatBubbleCell: UICollectionViewCell {
         bubbleView.clipsToBounds = false
         imageView.contentMode = .scaleAspectFill
         imageView.clipsToBounds = true
-        imageView.layer.cornerRadius = 12
+        imageView.layer.cornerRadius = 18
         imageView.layer.cornerCurve = .continuous
         imageView.backgroundColor = .tertiarySystemFill
 
+        mediaShade.isUserInteractionEnabled = false
+        mediaShade.clipsToBounds = true
+        mediaShade.layer.cornerRadius = 18
+        mediaShade.layer.cornerCurve = .continuous
+        mediaGradient.colors = [
+            UIColor.clear.cgColor,
+            UIColor.black.withAlphaComponent(0.58).cgColor
+        ]
+        mediaGradient.startPoint = CGPoint(x: 0.5, y: 0.48)
+        mediaGradient.endPoint = CGPoint(x: 0.5, y: 1)
+        mediaShade.layer.addSublayer(mediaGradient)
+        mediaMetaLabel.font = UIFontMetrics(forTextStyle: .caption1).scaledFont(
+            for: .systemFont(ofSize: 11, weight: .semibold)
+        )
+        mediaMetaLabel.textColor = .white
+        mediaMetaLabel.textAlignment = .center
+        mediaMetaLabel.backgroundColor = UIColor.black.withAlphaComponent(0.34)
+        mediaMetaLabel.layer.cornerRadius = 10
+        mediaMetaLabel.layer.cornerCurve = .continuous
+        mediaMetaLabel.clipsToBounds = true
+
         iconView.contentMode = .scaleAspectFit
         iconView.tintColor = .white
-        titleLabel.font = .systemFont(ofSize: 15, weight: .regular)
+        titleLabel.font = UIFontMetrics(forTextStyle: .body).scaledFont(
+            for: .systemFont(ofSize: 16, weight: .regular)
+        )
+        titleLabel.adjustsFontForContentSizeCategory = true
         titleLabel.numberOfLines = 0
-        detailLabel.font = .systemFont(ofSize: 11.5, weight: .regular)
+        detailLabel.font = UIFontMetrics(forTextStyle: .caption1).scaledFont(
+            for: .systemFont(ofSize: 11.5, weight: .regular)
+        )
+        detailLabel.adjustsFontForContentSizeCategory = true
         detailLabel.numberOfLines = 2
 
         playView.image = UIImage(systemName: "play.fill")
         playView.tintColor = .white
         playView.contentMode = .scaleAspectFit
-        playView.backgroundColor = UIColor.black.withAlphaComponent(0.42)
-        playView.layer.cornerRadius = 16
+        playView.backgroundColor = UIColor.black.withAlphaComponent(0.38)
+        playView.layer.cornerRadius = 22
         playView.clipsToBounds = true
 
         systemLabel.font = .systemFont(ofSize: 12, weight: .medium)
@@ -105,10 +139,12 @@ final class NativeChatBubbleCell: UICollectionViewCell {
         contentView.addSubview(systemLabel)
         contentView.addSubview(bubbleView)
         bubbleView.addSubview(imageView)
+        bubbleView.addSubview(mediaShade)
         bubbleView.addSubview(iconView)
         bubbleView.addSubview(titleLabel)
         bubbleView.addSubview(detailLabel)
         bubbleView.addSubview(playView)
+        bubbleView.addSubview(mediaMetaLabel)
         bubbleView.addSubview(progressView)
 
         let tap = UITapGestureRecognizer(target: self, action: #selector(handleTap))
@@ -141,6 +177,7 @@ final class NativeChatBubbleCell: UICollectionViewCell {
         super.prepareForReuse()
         model = nil
         imageToken = UUID()
+        linkToken = UUID()
         requestedImage = ""
         imageView.image = nil
         onTap = nil
@@ -170,6 +207,7 @@ final class NativeChatBubbleCell: UICollectionViewCell {
         onAvatarDoubleTap: @escaping (String) -> Void
     ) {
         self.model = model
+        linkToken = UUID()
         self.onTap = onTap
         self.onLongPress = onLongPress
         self.onAvatarTap = onAvatarTap
@@ -201,12 +239,17 @@ final class NativeChatBubbleCell: UICollectionViewCell {
         )
         avatarView.isHidden = model.style == .system
 
-        let primary = model.mine
-            ? UIColor.white.withAlphaComponent(0.98)
-            : UIColor(ChatTheme.ink)
-        let secondary = model.mine
-            ? UIColor.white.withAlphaComponent(0.78)
-            : UIColor.secondaryLabel
+        let systemCard = model.style == .file || model.style == .card
+        let primary = systemCard
+            ? UIColor.label
+            : (model.mine
+                ? UIColor.white.withAlphaComponent(0.98)
+                : UIColor(ChatTheme.ink))
+        let secondary = systemCard
+            ? UIColor.secondaryLabel
+            : (model.mine
+                ? UIColor.white.withAlphaComponent(0.78)
+                : UIColor.secondaryLabel)
         titleLabel.textColor = primary
         detailLabel.textColor = secondary
         systemLabel.textColor = .secondaryLabel
@@ -215,11 +258,23 @@ final class NativeChatBubbleCell: UICollectionViewCell {
         systemLabel.isHidden = model.style != .system
         systemLabel.text = model.title
         imageView.isHidden = true
+        mediaShade.isHidden = true
+        mediaMetaLabel.isHidden = true
         iconView.isHidden = true
+        iconView.backgroundColor = .clear
+        iconView.layer.cornerRadius = 0
         titleLabel.isHidden = model.style == .system
         detailLabel.isHidden = true
         playView.isHidden = true
         progressView.isHidden = true
+        imageView.contentMode = model.sticker ? .scaleAspectFit : .scaleAspectFill
+        imageView.layer.cornerRadius = model.sticker ? 0 : 12
+        imageView.backgroundColor = model.sticker ? .clear : .tertiarySystemFill
+        bubbleView.layer.shadowColor = UIColor.black.cgColor
+        bubbleView.layer.shadowOpacity = model.sticker ? 0.18 : 0
+        bubbleView.layer.shadowRadius = model.sticker ? 8 : 0
+        bubbleView.layer.shadowOffset = model.sticker
+            ? CGSize(width: 0, height: 4) : .zero
 
         if model.style == .system {
             accessibilityLabel = model.title
@@ -229,11 +284,19 @@ final class NativeChatBubbleCell: UICollectionViewCell {
 
         titleLabel.text = model.title
         detailLabel.text = model.detail
+        titleLabel.font = UIFontMetrics(forTextStyle: .body).scaledFont(
+            for: .systemFont(ofSize: 16, weight: .regular)
+        )
+        titleLabel.numberOfLines = 0
+        detailLabel.numberOfLines = 2
         switch model.style {
         case .text, .system:
             break
         case .media:
             imageView.isHidden = false
+            mediaShade.isHidden = model.sticker
+            mediaMetaLabel.isHidden = model.sticker || model.detail.isEmpty
+            mediaMetaLabel.text = model.detail
             if let image = model.image {
                 imageView.image = image
             } else if !model.imagePath.isEmpty {
@@ -245,21 +308,57 @@ final class NativeChatBubbleCell: UICollectionViewCell {
             iconView.image = UIImage(systemName: "speaker.wave.2.fill")
             detailLabel.isHidden = model.detail.isEmpty
         case .file:
+            titleLabel.font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(
+                for: .systemFont(ofSize: 15, weight: .semibold)
+            )
+            titleLabel.numberOfLines = 1
+            detailLabel.numberOfLines = 1
             iconView.isHidden = false
             iconView.image = UIImage(systemName: model.symbol.isEmpty
                                      ? "doc.fill" : model.symbol)
+            let accent = fileAccent(model.title)
+            iconView.tintColor = accent
+            iconView.backgroundColor = accent.withAlphaComponent(0.12)
+            iconView.layer.cornerRadius = 9
+            iconView.layer.cornerCurve = .continuous
+            if !model.imagePath.isEmpty {
+                imageView.isHidden = false
+                imageView.contentMode = .scaleAspectFill
+                imageView.layer.cornerRadius = 9
+                imageView.backgroundColor = accent.withAlphaComponent(0.10)
+                loadFileThumbnail(model.imagePath, name: model.title)
+            }
             detailLabel.isHidden = model.detail.isEmpty
             if let progress = model.progress {
                 progressView.isHidden = false
                 progressView.progress = Float(min(1, max(0, progress)))
             }
         case .card:
-            iconView.isHidden = false
-            iconView.image = UIImage(systemName: model.symbol.isEmpty
-                                     ? "rectangle.fill" : model.symbol)
+            titleLabel.font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(
+                for: .systemFont(ofSize: 15, weight: .semibold)
+            )
             detailLabel.isHidden = model.detail.isEmpty
+            if !model.linkURL.isEmpty, URL(string: model.linkURL) != nil {
+                titleLabel.numberOfLines = 1
+                detailLabel.numberOfLines = 1
+                imageView.isHidden = false
+                imageView.contentMode = .scaleAspectFill
+                imageView.layer.cornerRadius = 9
+                imageView.backgroundColor = UIColor.secondarySystemFill
+                iconView.isHidden = false
+                iconView.image = UIImage(systemName: "link")
+                loadLinkPreview(model.linkURL)
+            } else {
+                titleLabel.numberOfLines = 1
+                detailLabel.numberOfLines = 1
+                iconView.isHidden = false
+                iconView.image = UIImage(systemName: model.symbol.isEmpty
+                                         ? "rectangle.fill" : model.symbol)
+            }
         }
-        iconView.tintColor = primary
+        if model.style != .file {
+            iconView.tintColor = primary
+        }
         accessibilityLabel = [model.senderName, model.title, model.detail]
             .filter { !$0.isEmpty }
             .joined(separator: "，")
@@ -278,12 +377,21 @@ final class NativeChatBubbleCell: UICollectionViewCell {
         bubbleView.frame = layout.bubbleFrame
 
         bubbleLayer.frame = bubbleView.bounds
-        bubbleLayer.fillColor = UIColor(
-            model.mine ? ChatTheme.bubbleMine : ChatTheme.bubbleOther
-        ).cgColor
+        if model.sticker {
+            bubbleLayer.fillColor = UIColor.clear.cgColor
+        } else if model.style == .file || model.style == .card {
+            bubbleLayer.fillColor = UIColor.secondarySystemGroupedBackground.cgColor
+        } else {
+            bubbleLayer.fillColor = UIColor(
+                model.mine ? ChatTheme.bubbleMine : ChatTheme.bubbleOther
+            ).cgColor
+        }
+        let radius: CGFloat = model.style == .audio
+            ? bubbleView.bounds.height / 2
+            : (model.style == .text || model.style == .media ? 18 : 16)
         let path = UIBezierPath(
             roundedRect: bubbleView.bounds,
-            cornerRadius: min(14, bubbleView.bounds.height / 2)
+            cornerRadius: min(radius, bubbleView.bounds.height / 2)
         )
         bubbleLayer.path = path.cgPath
 
@@ -294,12 +402,28 @@ final class NativeChatBubbleCell: UICollectionViewCell {
             titleLabel.frame = inner
         case .media:
             imageView.frame = bubbleView.bounds
+            imageView.layer.cornerRadius = 18
+            mediaShade.frame = bubbleView.bounds
+            mediaShade.layer.cornerRadius = 18
+            mediaGradient.frame = mediaShade.bounds
             playView.frame = CGRect(
-                x: (bubbleView.bounds.width - 32) / 2,
-                y: (bubbleView.bounds.height - 32) / 2,
-                width: 32,
-                height: 32
+                x: (bubbleView.bounds.width - 44) / 2,
+                y: (bubbleView.bounds.height - 44) / 2,
+                width: 44,
+                height: 44
             )
+            if !mediaMetaLabel.isHidden {
+                let measured = ((mediaMetaLabel.text ?? "") as NSString).size(
+                    withAttributes: [.font: mediaMetaLabel.font as Any]
+                )
+                let width = ceil(measured.width) + 14
+                mediaMetaLabel.frame = CGRect(
+                    x: bubbleView.bounds.width - width - 8,
+                    y: bubbleView.bounds.height - 28,
+                    width: width,
+                    height: 20
+                )
+            }
         case .audio:
             iconView.frame = CGRect(
                 x: bubbleView.bounds.width - 32,
@@ -313,26 +437,60 @@ final class NativeChatBubbleCell: UICollectionViewCell {
                 width: max(1, bubbleView.bounds.width - 56),
                 height: bubbleView.bounds.height
             )
-        case .file, .card:
-            let iconSide: CGFloat = 36
-            iconView.frame = CGRect(
+        case .file:
+            let iconSide: CGFloat = 40
+            let iconFrame = CGRect(
                 x: inset,
                 y: (bubbleView.bounds.height - iconSide) / 2,
                 width: iconSide,
                 height: iconSide
             )
+            iconView.frame = iconFrame
+            imageView.frame = iconFrame
             let textX = iconView.frame.maxX + 10
             let textW = max(1, bubbleView.bounds.width - textX - inset)
             if model.progress != nil {
-                titleLabel.frame = CGRect(x: textX, y: 10, width: textW, height: 21)
-                detailLabel.frame = CGRect(x: textX, y: 32, width: textW, height: 18)
+                titleLabel.frame = CGRect(x: textX, y: 12, width: textW, height: 21)
+                detailLabel.frame = CGRect(x: textX, y: 34, width: textW, height: 18)
                 progressView.frame = CGRect(
                     x: textX,
-                    y: bubbleView.bounds.height - 14,
+                    y: bubbleView.bounds.height - 13,
                     width: textW,
                     height: 3
                 )
             } else {
+                titleLabel.frame = CGRect(x: textX, y: 12, width: textW, height: 21)
+                detailLabel.frame = CGRect(x: textX, y: 34, width: textW, height: 18)
+            }
+        case .card:
+            if !model.linkURL.isEmpty {
+                let previewSide: CGFloat = 54
+                let previewFrame = CGRect(
+                    x: bubbleView.bounds.width - inset - previewSide,
+                    y: (bubbleView.bounds.height - previewSide) / 2,
+                    width: previewSide,
+                    height: previewSide
+                )
+                imageView.frame = previewFrame
+                iconView.frame = previewFrame.insetBy(dx: 17, dy: 17)
+                let textWidth = max(
+                    1,
+                    previewFrame.minX - inset - 10
+                )
+                titleLabel.frame = CGRect(x: inset, y: 10,
+                                          width: textWidth, height: 21)
+                detailLabel.frame = CGRect(x: inset, y: 32,
+                                           width: textWidth, height: 18)
+            } else {
+                let iconSide: CGFloat = 36
+                iconView.frame = CGRect(
+                    x: inset,
+                    y: (bubbleView.bounds.height - iconSide) / 2,
+                    width: iconSide,
+                    height: iconSide
+                )
+                let textX = iconView.frame.maxX + 10
+                let textW = max(1, bubbleView.bounds.width - textX - inset)
                 titleLabel.frame = CGRect(x: textX, y: 10, width: textW, height: 21)
                 detailLabel.frame = CGRect(x: textX, y: 32, width: textW, height: 18)
             }
@@ -472,9 +630,12 @@ final class NativeChatBubbleCell: UICollectionViewCell {
         case .audio:
             bubbleSize = CGSize(width: min(180, maxBubble), height: 42)
         case .file:
-            bubbleSize = CGSize(width: min(230, maxBubble), height: 62)
+            bubbleSize = CGSize(width: min(238, maxBubble), height: 68)
         case .card:
-            bubbleSize = CGSize(width: min(240, maxBubble), height: 64)
+            bubbleSize = CGSize(
+                width: min(248, maxBubble),
+                height: model.linkURL.isEmpty ? 64 : 74
+            )
         case .system:
             bubbleSize = .zero
         }
@@ -513,6 +674,10 @@ final class NativeChatBubbleCell: UICollectionViewCell {
     }
 
     private func loadImage(_ path: String) {
+        if model?.sticker == true {
+            loadSticker(path)
+            return
+        }
         let key = ImageCacheKey.stablePath(path)
         guard !key.isEmpty else { return }
         let token = UUID()
@@ -540,6 +705,109 @@ final class NativeChatBubbleCell: UICollectionViewCell {
                       self.requestedImage == key else { return }
                 self.imageView.image = image
             }
+        }
+    }
+
+    private func loadSticker(_ path: String) {
+        guard !path.isEmpty else { return }
+        let animated = path.lowercased().hasSuffix(".gif")
+        if animated, let cached = StickerImageCache.shared.getAnimated(path) {
+            imageView.image = cached
+            return
+        }
+        if !animated, let cached = StickerImageCache.shared.get(path) {
+            imageView.image = cached
+            return
+        }
+        let token = UUID()
+        imageToken = token
+        requestedImage = path
+        Task {
+            var data = StickerDiskCache.shared.data(for: path)
+            if data == nil, let url = API.shared.assetURL(path) {
+                data = try? await API.shared.assetData(url)
+                if !url.isFileURL, let data {
+                    StickerDiskCache.shared.store(data, for: path)
+                }
+            }
+            guard let data,
+                  let image = StickerImageCache.decode(data, animated: animated)
+            else { return }
+            StickerImageCache.shared.put(path, image, animated: animated)
+            guard imageToken == token, requestedImage == path else { return }
+            imageView.image = image
+        }
+    }
+
+    private func loadLinkPreview(_ raw: String) {
+        guard let url = URL(string: raw) else { return }
+        let token = UUID()
+        linkToken = token
+        Task {
+            let preview = await ChatWebLinkPreviewStore.shared.preview(for: url)
+            guard linkToken == token else { return }
+            if !preview.title.isEmpty {
+                titleLabel.text = preview.title
+            }
+            if !preview.description.isEmpty {
+                detailLabel.text = preview.description
+            }
+            if let image = preview.image {
+                imageView.image = image
+                imageView.contentMode = .scaleAspectFill
+                iconView.isHidden = true
+            }
+        }
+    }
+
+    private func loadFileThumbnail(_ remotePath: String, name: String) {
+        let token = UUID()
+        imageToken = token
+        Task {
+            let local: URL?
+            if let direct = LocalStore.localURL(remotePath),
+               FileManager.default.fileExists(atPath: direct.path) {
+                local = direct
+            } else {
+                local = RemoteFileCache.localFile(
+                    path: remotePath,
+                    preferredName: name
+                )?.local
+            }
+            guard let local,
+                  FileManager.default.fileExists(atPath: local.path) else {
+                return
+            }
+            let request = QLThumbnailGenerator.Request(
+                fileAt: local,
+                size: CGSize(width: 120, height: 120),
+                scale: UIScreen.main.scale,
+                representationTypes: .thumbnail
+            )
+            guard let representation = try? await QLThumbnailGenerator.shared
+                .generateBestRepresentation(for: request),
+                imageToken == token else { return }
+            imageView.image = representation.uiImage
+            iconView.isHidden = true
+        }
+    }
+
+    private func fileAccent(_ name: String) -> UIColor {
+        switch (name as NSString).pathExtension.lowercased() {
+        case "pdf":
+            return UIColor(hex: 0xE5483F)
+        case "doc", "docx", "pages", "rtf", "txt", "md":
+            return UIColor(hex: 0x3478F6)
+        case "xls", "xlsx", "numbers", "csv":
+            return UIColor(hex: 0x28A35A)
+        case "ppt", "pptx", "key":
+            return UIColor(hex: 0xF08A24)
+        case "zip", "rar", "7z":
+            return UIColor(hex: 0x8B5CF6)
+        case "mp3", "wav", "m4a", "aac":
+            return UIColor(hex: 0xF2557E)
+        default:
+            return .systemBlue
         }
     }
 

@@ -7,6 +7,9 @@ ROOT = Path(__file__).resolve().parents[1]
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
 SHOP = (ROOT / "Sources" / "ShopLink.swift").read_text(encoding="utf-8")
+BUBBLE = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(
+    encoding="utf-8"
+)
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -39,14 +42,13 @@ require(
     "shared link messages and URL payloads must never fall back to inert text",
 )
 require(
-    "!messageContainsWebLink(message.body) else" in CHAT
-    and "private func messageContainsWebLink(_ raw: String) -> Bool" in CHAT
-    and "cell.configure(" in CHAT
-    and "private func sharedLinkBubble(_ link: URL)" in CHAT
-    and "private func linkShareSummary(_ link: URL) -> String" in CHAT
-    and "NSMutableString(string: value)" in CHAT
-    and "tappableLinkCard(link)" in CHAT,
-    "linked share copy must leave the native UILabel fast path and stay clickable",
+    "model.style = .card" in CHAT
+    and "model.linkURL = url.absoluteString" in CHAT
+    and "handleNativeMessageTap" in CHAT
+    and "web = WebURL(url: url)" in CHAT
+    and "loadLinkPreview(model.linkURL)" in BUBBLE
+    and "ChatWebLinkPreviewStore.shared.preview(for: url)" in BUBBLE,
+    "linked share copy must use the native clickable preview card",
 )
 require(
     "private func messageLinkCard(_ url: URL)" in CHAT
@@ -92,7 +94,7 @@ require(
     "a Douyin share URL must remain inline while surrounding copy stays plain text",
 )
 require(
-    "private final class ChatWebLinkPreviewStore" in CHAT
+    "final class ChatWebLinkPreviewStore" in CHAT
     and "og:title" in CHAT
     and "og:description" in CHAT
     and "og:image" in CHAT

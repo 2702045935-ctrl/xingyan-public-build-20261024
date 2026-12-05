@@ -972,18 +972,30 @@ struct ChatDetailView: View {
         let hidden = Set(
             UserDefaults.standard.stringArray(forKey: "chris.deleted." + chat.id) ?? []
         )
-        let sorted = initialMessages.sorted { a, b in
-            let ca = a.createdAt ?? "", cb = b.createdAt ?? ""
-            if ca != cb { return ca < cb }
-            let sa = a.seq ?? 0, sb = b.seq ?? 0
-            if sa != sb { return sa < sb }
-            return a.id < b.id
+        func normalizedSeed(_ source: [Message]) -> [Message] {
+            let sorted = source.sorted { a, b in
+                let ca = a.createdAt ?? "", cb = b.createdAt ?? ""
+                if ca != cb { return ca < cb }
+                let sa = a.seq ?? 0, sb = b.seq ?? 0
+                if sa != sb { return sa < sb }
+                return a.id < b.id
+            }
+            return Array(sorted.filter { !hidden.contains($0.id) }.suffix(200))
         }
-        let cachedSeed = Array(sorted.filter { !hidden.contains($0.id) }.suffix(200))
-        let seed = ChatDetailView.cachedTailCoversConversation(
+        let suppliedSeed = normalizedSeed(initialMessages)
+        var seed = ChatDetailView.cachedTailCoversConversation(
             chat,
-            messages: cachedSeed
-        ) ? cachedSeed : []
+            messages: suppliedSeed
+        ) ? suppliedSeed : []
+        if seed.isEmpty {
+            let diskSeed = normalizedSeed(LocalStore.cachedChat(chat.id))
+            if ChatDetailView.cachedTailCoversConversation(
+                chat,
+                messages: diskSeed
+            ) {
+                seed = diskSeed
+            }
+        }
         let draft = ChatDraftStore.shared.text(for: chat.id)
         _messages = State(initialValue: seed)
         _loading = State(initialValue: seed.isEmpty)
@@ -3540,10 +3552,10 @@ struct ChatDetailView: View {
                 openImage(path)
             }
         case "video", "livephoto":
-            let raw = (object["url"] as? String) ?? ""
-            if let url = URL(string: raw) {
-                videoToPlay = url
-            } else if let url = API.shared.assetURL(raw) {
+            let raw = message.kindName == "livephoto"
+                ? (object["video"] as? String) ?? ""
+                : (object["url"] as? String) ?? ""
+            if let url = nativePlayableVideoURL(raw) {
                 videoToPlay = url
             }
             videoPayload = message.body
@@ -3602,8 +3614,26 @@ struct ChatDetailView: View {
                 showAnnouncePage = true
             }
         default:
-            openActions(message)
+            if let url = linkMessageURL(message) {
+                web = WebURL(url: url)
+            } else {
+                openActions(message)
+            }
         }
+    }
+
+    private func nativePlayableVideoURL(_ raw: String) -> URL? {
+        let clean = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty else { return nil }
+        let path = URL(string: clean)?.path ?? clean
+        if let local = LocalStore.localURL(path),
+           FileManager.default.fileExists(atPath: local.path) {
+            return local
+        }
+        let full = clean.hasPrefix("http")
+            ? clean
+            : API.shared.base + clean
+        return URL(string: full)
     }
 
     private func nativeBubbleModel(_ item: NativeGroupItem) -> NativeChatBubbleModel {
@@ -3694,14 +3724,18 @@ struct ChatDetailView: View {
         switch message.kindName {
         case "image":
             model.style = .media
-            model.imagePath = message.imagePath
-            model.imageSize = nativeMediaSize(message.imagePixelSize)
+            let path = message.imagePath
+            let pixel = message.imagePixelSize ?? ImageSizeCache.get(path)
+            model.imagePath = path
+            model.sticker = nativeLooksLikeSticker(path: path, pixel: pixel)
+            model.imageSize = nativeMediaSize(pixel, sticker: model.sticker)
         case "images":
             let paths = (object["paths"] as? [String]) ?? []
             model.style = .media
             model.imagePath = paths.first ?? ""
             model.imageSize = nativeMediaSize(
-                paths.isEmpty ? nil : ImageSizeCache.get(paths[0])
+                paths.isEmpty ? nil : ImageSizeCache.get(paths[0]),
+                sticker: false
             )
             model.detail = paths.count > 1 ? "\(paths.count) 张" : ""
         case "video":
@@ -3710,14 +3744,18 @@ struct ChatDetailView: View {
                 ?? (object["url"] as? String) ?? ""
             model.symbol = "play.fill"
             model.imageSize = nativeMediaSize(
-                nativeSizeValue(object["w"], object["h"])
+                nativeSizeValue(object["w"], object["h"]),
+                sticker: false
             )
+            model.detail = nativeDurationText(object["seconds"])
         case "livephoto":
             model.style = .media
             model.imagePath = (object["cover"] as? String)
                 ?? message.imagePath
             model.symbol = "livephoto.play"
-            model.imageSize = nativeMediaSize(message.imagePixelSize)
+            model.imageSize = nativeMediaSize(message.imagePixelSize,
+                                              sticker: false)
+            model.detail = Tr("实况")
         case "audio":
             model.style = .audio
             let seconds = max(1, (object["seconds"] as? NSNumber)?.intValue ?? 1)
@@ -3728,8 +3766,9 @@ struct ChatDetailView: View {
             let name = (object["name"] as? String) ?? Tr("文件")
             let bytes = (object["bytes"] as? NSNumber)?.intValue ?? 0
             model.title = name
-            model.detail = nativeByteText(bytes)
+            model.detail = nativeFileSubtitle(name: name, bytes: bytes)
             model.symbol = FileKind.look(name).symbol
+            model.imagePath = (object["url"] as? String) ?? ""
         case "location":
             model.style = .card
             model.symbol = "location.fill"
@@ -3760,6 +3799,7 @@ struct ChatDetailView: View {
             if let url = linkMessageURL(message) {
                 model.title = nativeWebTitle(url)
                 model.detail = url.host ?? url.absoluteString
+                model.linkURL = url.absoluteString
             }
         case "card":
             model.style = .card
@@ -3793,9 +3833,20 @@ struct ChatDetailView: View {
             model.title = (object["name"] as? String) ?? Tr("小程序")
             model.detail = (object["desc"] as? String) ?? ""
         default:
-            model.style = .text
-            model.title = nativeReadableText(message.body,
-                                             fallback: Tr("[消息]"))
+            if let url = linkMessageURL(message) {
+                model.style = .card
+                model.symbol = "link"
+                model.title = nativeWebTitle(url)
+                model.detail = nativeReadableText(
+                    message.body,
+                    fallback: url.absoluteString
+                )
+                model.linkURL = url.absoluteString
+            } else {
+                model.style = .text
+                model.title = nativeReadableText(message.body,
+                                                 fallback: Tr("[消息]"))
+            }
         }
         return model
     }
@@ -3816,7 +3867,10 @@ struct ChatDetailView: View {
         case "file":
             model.style = .file
             model.title = media.fileName.isEmpty ? Tr("文件") : media.fileName
-            model.detail = nativeByteText(media.byteCount)
+            model.detail = nativeFileSubtitle(
+                name: model.title,
+                bytes: media.byteCount
+            )
             model.symbol = FileKind.look(model.title).symbol
             model.progress = pendingMediaProgress[pending.id] ?? 0.02
         case "audio":
@@ -3854,11 +3908,24 @@ struct ChatDetailView: View {
         return clean.isEmpty || clean.hasPrefix("{") ? fallback : clean
     }
 
-    private func nativeMediaSize(_ size: CGSize?) -> CGSize {
+    private func nativeMediaSize(_ size: CGSize?, sticker: Bool) -> CGSize {
         guard let size, size.width > 1, size.height > 1 else {
-            return CGSize(width: 160, height: 200)
+            return sticker
+                ? CGSize(width: 112, height: 112)
+                : CGSize(width: 160, height: 200)
         }
-        return ImageBubble.thumb(size)
+        return sticker ? ImageBubble.stickerSize(size) : ImageBubble.thumb(size)
+    }
+
+    private func nativeLooksLikeSticker(path: String,
+                                        pixel: CGSize?) -> Bool {
+        if path.hasPrefix("/emoji/") || path.contains("/emj") {
+            return true
+        }
+        guard let pixel, pixel.width > 1, pixel.height > 1 else {
+            return false
+        }
+        return ImageBubble.looksLikeSticker(pixel)
     }
 
     private func nativeSizeValue(_ width: Any?, _ height: Any?) -> CGSize? {
@@ -3878,6 +3945,18 @@ struct ChatDetailView: View {
         return bytes > 0 ? "\(bytes) B" : ""
     }
 
+    private func nativeFileSubtitle(name: String, bytes: Int) -> String {
+        let ext = (name as NSString).pathExtension.uppercased()
+        let size = nativeByteText(bytes)
+        return [ext, size].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    private func nativeDurationText(_ raw: Any?) -> String {
+        let seconds = max(0, (raw as? NSNumber)?.intValue ?? 0)
+        guard seconds > 0 else { return "" }
+        return String(format: "%02d:%02d", seconds / 60, seconds % 60)
+    }
+
     private func nativeMoneyText(_ value: Any?) -> String {
         guard let n = (value as? NSNumber)?.doubleValue else { return "" }
         return String(format: "¥%.2f", n)
@@ -3890,8 +3969,29 @@ struct ChatDetailView: View {
 
     private func linkMessageURL(_ message: Message) -> URL? {
         let object = nativePayload(message.body)
-        let raw = (object["url"] as? String) ?? message.body
-        return URL(string: raw.trimmingCharacters(in: .whitespacesAndNewlines))
+        let raw = (object["url"] as? String)
+            ?? (object["link"] as? String)
+            ?? (object["href"] as? String)
+            ?? message.body
+        let clean = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !clean.isEmpty, !clean.contains(where: { $0.isWhitespace }),
+           let url = URL(string: clean),
+           url.scheme?.lowercased().hasPrefix("http") == true {
+            return url
+        }
+        guard let detector = try? NSDataDetector(
+            types: NSTextCheckingResult.CheckingType.link.rawValue
+        ) else { return nil }
+        let source = clean as NSString
+        guard let match = detector.firstMatch(
+            in: clean,
+            options: [],
+            range: NSRange(location: 0, length: source.length)
+        ), let found = match.url else { return nil }
+        if found.scheme == nil, clean.lowercased().hasPrefix("www.") {
+            return URL(string: "https://" + clean)
+        }
+        return found
     }
 
     private func messageContainsWebLink(_ raw: String) -> Bool {
@@ -10625,14 +10725,14 @@ enum ImageSizeCache {
     }
 }
 
-private struct ChatWebLinkPreview {
+struct ChatWebLinkPreview {
     var title: String
     var description: String
     var image: UIImage?
 }
 
 @MainActor
-private final class ChatWebLinkPreviewStore {
+final class ChatWebLinkPreviewStore {
     static let shared = ChatWebLinkPreviewStore()
 
     private var cache: [String: ChatWebLinkPreview] = [:]
