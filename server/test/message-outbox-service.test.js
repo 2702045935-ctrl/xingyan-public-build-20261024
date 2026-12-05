@@ -11,14 +11,26 @@ async function main() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'xingyan-message-outbox-'));
   const keepAlive = setInterval(() => {}, 1000);
   try {
+    const messages = new Map();
     const service = new MessageOutboxService({
       dataDir: root,
       checkpointDelayMs: 0,
       maxConcurrency: 4,
-      maxAttempts: 3
+      maxAttempts: 3,
+      searchSecret: 'test-search-secret',
+      loadMessage: (chatId, messageId) => {
+        assert.strictEqual(chatId, 'chat-a');
+        return messages.get(messageId) || null;
+      }
     });
     const createdAt = '2026-12-05T08:00:00.000Z';
     for (let index = 0; index < 100; index += 1) {
+      const content = 'Hello stable token' + index;
+      messages.set('message-outbox-' + index, {
+        id: 'message-outbox-' + index,
+        kind: index % 2 ? 'image' : 'text',
+        content
+      });
       await service.enqueue({
         id: 'message-outbox-' + index,
         chatId: 'chat-a',
@@ -29,6 +41,8 @@ async function main() {
     }
     assert.strictEqual(await service.outbox.waitForIdle(5000), true);
     await service.outbox.flush();
+    assert.deepStrictEqual(service.search('token8'), ['message-outbox-8']);
+    assert.deepStrictEqual(service.search('token8', { chatId: 'missing' }), []);
 
     const effects = new DatabaseSync(service.effectsFile, { readOnly: true });
     try {
@@ -47,6 +61,15 @@ async function main() {
       `).get().count), 50);
     } finally {
       effects.close();
+    }
+    for (const suffix of ['', '-wal', '-shm']) {
+      const file = service.effectsFile + suffix;
+      if (!fs.existsSync(file)) continue;
+      assert.strictEqual(
+        fs.readFileSync(file).includes(Buffer.from('Hello stable')),
+        false,
+        'raw message content must not be stored in the search index'
+      );
     }
 
     const duplicate = await service.enqueue({

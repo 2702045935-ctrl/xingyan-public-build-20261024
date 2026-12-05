@@ -28383,6 +28383,16 @@ if (['1', 'true', 'on', 'yes'].includes(messageOutboxFlag)) {
       maxQueue: Number(process.env.PERPETUAL_MESSAGE_OUTBOX_QUEUE) || 100_000,
       maxConcurrency: Number(process.env.PERPETUAL_MESSAGE_OUTBOX_CONCURRENCY) || 8,
       maxAttempts: Number(process.env.PERPETUAL_MESSAGE_OUTBOX_ATTEMPTS) || 6,
+      searchSecret: String(db.secret || ''),
+      loadMessage: (chatId, messageId) => {
+        const messages = loadMessages(chatId);
+        for (let index = messages.length - 1; index >= 0; index -= 1) {
+          if (String(messages[index].id) === String(messageId)) {
+            return messages[index];
+          }
+        }
+        return null;
+      },
       onError: (error) => {
         perpetualMessageOutboxError = String(
           error && error.message || error
