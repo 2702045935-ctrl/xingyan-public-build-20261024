@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "date": "2026-12-05",
+  "scope": "Isolated 50000-connection transport blackout plus scoped cross-host firewall blackhole",
+  "connections": 50000,
+  "serverProcesses": 4,
+  "loadWorkerProcesses": 4,
+  "appLevelBlackout": {
+    "requestedDurationMs": 10000,
+    "closedBefore": 50000,
+    "reconnected": 50000,
+    "recoveryDurationMs": 70304,
+    "workerReconnectMs": [
+      60028,
+      59550,
+      59793,
+      58447
+    ],
+    "offlineProbeWrite": {
+      "attempts": 2,
+      "persisted": true
+    },
+    "postRecoveryBroadcast": {
+      "expected": 50000,
+      "delivered": 50000,
+      "deliveryRate": 1,
+      "p99Ms": 262,
+      "pass": true
+    },
+    "postRecoveryRounds": [
+      {
+        "expected": 50000,
+        "delivered": 50000,
+        "p99Ms": 272,
+        "pass": true
+      },
+      {
+        "expected": 50000,
+        "delivered": 50000,
+        "p99Ms": 238,
+        "pass": true
+      },
+      {
+        "expected": 50000,
+        "delivered": 50000,
+        "p99Ms": 252,
+        "pass": true
+      }
+    ],
+    "storageAudit": {
+      "rows": 7,
+      "expected": 7,
+      "missing": 0,
+      "idDuplicates": 0,
+      "clientIdDuplicates": 0,
+      "orderViolations": 0,
+      "pass": true
+    },
+    "memoryBeforeMb": 381,
+    "maxMemoryMb": 463,
+    "memoryAfterMb": 439,
+    "pass": true
+  },
+  "physicalCrossHostBlackhole": {
+    "testPort": 49283,
+    "productionPortsTouched": false,
+    "baselineReachable": 8,
+    "baselineAttempts": 8,
+    "blockedReachable": 0,
+    "blockedAttempts": 8,
+    "recoveredReachable": 8,
+    "recoveredAttempts": 8,
+    "firewallChainCleaned": true,
+    "ingressRuleCleaned": true,
+    "temporaryServerCleaned": true,
+    "pass": true
+  },
+  "gate": {
+    "applicationTransportBlackoutPass": true,
+    "crossHostFirewallBlackholePass": true,
+    "offlineProbePreserved": true,
+    "fullFiftyThousandReconnectPass": true,
+    "productionCertified": false,
+    "reason": "The isolated application transport blackout and scoped cross-host firewall blackhole pass. This does not execute a live iOS radio/Wi-Fi disconnect, a production shard partition, or a production canary."
+  },
+  "reports": {
+    "applicationRawLog": "diagnostics/platform-50k-online-network-blackout-20261205.log",
+    "physicalFaultDrill": "diagnostics/physical-network-fault-drill-20261205.json"
+  }
+}

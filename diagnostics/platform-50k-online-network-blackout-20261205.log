@@ -1,0 +1,589 @@
+connected 250/12500
+connected 250/12500
+connected 250/12500
+connected 250/12500
+connected 500/12500
+connected 500/12500
+connected 500/12500
+connected 750/12500
+connected 500/12500
+connected 750/12500
+connected 750/12500
+connected 1000/12500
+connected 750/12500
+connected 1000/12500
+connected 1250/12500
+connected 1000/12500
+connected 1000/12500
+connected 1250/12500
+connected 1500/12500
+connected 1250/12500
+connected 1750/12500
+connected 1500/12500
+connected 1250/12500
+connected 1500/12500
+connected 2000/12500
+connected 1750/12500
+connected 1500/12500
+connected 1750/12500
+connected 2250/12500
+connected 2000/12500
+connected 1750/12500
+connected 2250/12500
+connected 2500/12500
+connected 2000/12500
+connected 2000/12500
+connected 2500/12500
+connected 2750/12500
+connected 2250/12500
+connected 2250/12500
+connected 2750/12500
+connected 3000/12500
+connected 2500/12500
+connected 2500/12500
+connected 3000/12500
+connected 2750/12500
+connected 3250/12500
+connected 2750/12500
+connected 3250/12500
+connected 3000/12500
+connected 3500/12500
+connected 3000/12500
+connected 3500/12500
+connected 3250/12500
+connected 3750/12500
+connected 3250/12500
+connected 3750/12500
+connected 4000/12500
+connected 3500/12500
+connected 4000/12500
+connected 3500/12500
+connected 4250/12500
+connected 3750/12500
+connected 4250/12500
+connected 4500/12500
+connected 3750/12500
+connected 4000/12500
+connected 4500/12500
+connected 4750/12500
+connected 4000/12500
+connected 4250/12500
+connected 4750/12500
+connected 5000/12500
+connected 4250/12500
+connected 4500/12500
+connected 5000/12500
+connected 5250/12500
+connected 5250/12500
+connected 5500/12500
+connected 4500/12500
+connected 4750/12500
+connected 5500/12500
+connected 5750/12500
+connected 4750/12500
+connected 5750/12500
+connected 5000/12500
+connected 6000/12500
+connected 5000/12500
+connected 6000/12500
+connected 5250/12500
+connected 6250/12500
+connected 5250/12500
+connected 6250/12500
+connected 5500/12500
+connected 6500/12500
+connected 5500/12500
+connected 6500/12500
+connected 5750/12500
+connected 6750/12500
+connected 5750/12500
+connected 6000/12500
+connected 7000/12500
+connected 6000/12500
+connected 6750/12500
+connected 6250/12500
+connected 7250/12500
+connected 6250/12500
+connected 6500/12500
+connected 7500/12500
+connected 7000/12500
+connected 6500/12500
+connected 6750/12500
+connected 7750/12500
+connected 7000/12500
+connected 7250/12500
+connected 8000/12500
+connected 6750/12500
+connected 7250/12500
+connected 7500/12500
+connected 8250/12500
+connected 7000/12500
+connected 7500/12500
+connected 7750/12500
+connected 8500/12500
+connected 7250/12500
+connected 7750/12500
+connected 8000/12500
+connected 7500/12500
+connected 8750/12500
+connected 8250/12500
+connected 8000/12500
+connected 7750/12500
+connected 9000/12500
+connected 8500/12500
+connected 8250/12500
+connected 8000/12500
+connected 9250/12500
+connected 8500/12500
+connected 8750/12500
+connected 8250/12500
+connected 9500/12500
+connected 8750/12500
+connected 9000/12500
+connected 8500/12500
+connected 9750/12500
+connected 9000/12500
+connected 9250/12500
+connected 8750/12500
+connected 10000/12500
+connected 9500/12500
+connected 9250/12500
+connected 10250/12500
+connected 9000/12500
+connected 9750/12500
+connected 9500/12500
+connected 10500/12500
+connected 9250/12500
+connected 10000/12500
+connected 9750/12500
+connected 10750/12500
+connected 9500/12500
+connected 10250/12500
+connected 10000/12500
+connected 11000/12500
+connected 9750/12500
+connected 10500/12500
+connected 10250/12500
+connected 10000/12500
+connected 11250/12500
+connected 10500/12500
+connected 10750/12500
+connected 10250/12500
+connected 11500/12500
+connected 10750/12500
+connected 10500/12500
+connected 11000/12500
+connected 11750/12500
+connected 11000/12500
+connected 10750/12500
+connected 11250/12500
+connected 11250/12500
+connected 12000/12500
+connected 11000/12500
+connected 11500/12500
+connected 11500/12500
+connected 12250/12500
+connected 11250/12500
+connected 11750/12500
+connected 11750/12500
+connected 12500/12500
+connected 11500/12500
+connected 12000/12500
+connected 12000/12500
+connected 11750/12500
+connected 12250/12500
+connected 12250/12500
+connected 12000/12500
+connected 12500/12500
+connected 12500/12500
+connected 12250/12500
+connected 12500/12500
+WARMUP {"clientId":"capacity-warmup-1796444709689-7753c0","expected":50000,"delivered":50000,"deliveryRate":1,"p99Ms":271,"pass":true}
+SOAK {"atMs":31056,"alive":50000,"closed":0,"memoryMb":236}
+SOAK_BROADCAST {"clientId":"capacity-soak-1796444773269-2-ef2e42","expected":50000,"delivered":50000,"deliveryRate":1,"p99Ms":546,"pass":true}
+connected 250/12500
+connected 250/12500
+connected 250/12500
+connected 250/12500
+connected 500/12500
+connected 500/12500
+connected 500/12500
+connected 500/12500
+connected 750/12500
+connected 750/12500
+connected 750/12500
+connected 750/12500
+connected 1000/12500
+connected 1000/12500
+connected 1000/12500
+connected 1000/12500
+connected 1250/12500
+connected 1250/12500
+connected 1250/12500
+connected 1250/12500
+connected 1500/12500
+connected 1500/12500
+connected 1500/12500
+connected 1500/12500
+connected 1750/12500
+connected 1750/12500
+connected 1750/12500
+connected 1750/12500
+connected 2000/12500
+connected 2000/12500
+connected 2000/12500
+connected 2000/12500
+connected 2250/12500
+connected 2250/12500
+connected 2250/12500
+connected 2250/12500
+connected 2500/12500
+connected 2500/12500
+connected 2500/12500
+connected 2500/12500
+connected 2750/12500
+connected 2750/12500
+connected 2750/12500
+connected 2750/12500
+connected 3000/12500
+connected 3000/12500
+connected 3000/12500
+connected 3000/12500
+connected 3250/12500
+connected 3250/12500
+connected 3250/12500
+connected 3250/12500
+connected 3500/12500
+connected 3500/12500
+connected 3500/12500
+connected 3500/12500
+connected 3750/12500
+connected 3750/12500
+connected 3750/12500
+connected 3750/12500
+connected 4000/12500
+connected 4000/12500
+connected 4000/12500
+connected 4000/12500
+connected 4250/12500
+connected 4250/12500
+connected 4250/12500
+connected 4250/12500
+connected 4500/12500
+connected 4500/12500
+connected 4500/12500
+connected 4500/12500
+connected 4750/12500
+connected 4750/12500
+connected 4750/12500
+connected 4750/12500
+connected 5000/12500
+connected 5000/12500
+connected 5000/12500
+connected 5000/12500
+connected 5250/12500
+connected 5250/12500
+connected 5250/12500
+connected 5250/12500
+connected 5500/12500
+connected 5500/12500
+connected 5500/12500
+connected 5500/12500
+connected 5750/12500
+connected 5750/12500
+connected 5750/12500
+connected 5750/12500
+connected 6000/12500
+connected 6000/12500
+connected 6000/12500
+connected 6000/12500
+connected 6250/12500
+connected 6250/12500
+connected 6250/12500
+connected 6250/12500
+connected 6500/12500
+connected 6500/12500
+connected 6500/12500
+connected 6500/12500
+connected 6750/12500
+connected 6750/12500
+connected 6750/12500
+connected 6750/12500
+connected 7000/12500
+connected 7000/12500
+connected 7000/12500
+connected 7000/12500
+connected 7250/12500
+connected 7250/12500
+connected 7250/12500
+connected 7250/12500
+connected 7500/12500
+connected 7500/12500
+connected 7500/12500
+connected 7500/12500
+connected 7750/12500
+connected 7750/12500
+connected 7750/12500
+connected 7750/12500
+connected 8000/12500
+connected 8000/12500
+connected 8000/12500
+connected 8250/12500
+connected 8000/12500
+connected 8250/12500
+connected 8250/12500
+connected 8500/12500
+connected 8250/12500
+connected 8500/12500
+connected 8500/12500
+connected 8750/12500
+connected 8500/12500
+connected 8750/12500
+connected 8750/12500
+connected 9000/12500
+connected 8750/12500
+connected 9000/12500
+connected 9000/12500
+connected 9000/12500
+connected 9250/12500
+connected 9250/12500
+connected 9250/12500
+connected 9500/12500
+connected 9250/12500
+connected 9500/12500
+connected 9500/12500
+connected 9750/12500
+connected 9500/12500
+connected 9750/12500
+connected 9750/12500
+connected 10000/12500
+connected 9750/12500
+connected 10000/12500
+connected 10250/12500
+connected 10000/12500
+connected 10000/12500
+connected 10500/12500
+connected 10250/12500
+connected 10250/12500
+connected 10250/12500
+connected 10750/12500
+connected 10500/12500
+connected 10500/12500
+connected 11000/12500
+connected 10750/12500
+connected 10500/12500
+connected 10750/12500
+connected 11250/12500
+connected 11000/12500
+connected 10750/12500
+connected 11000/12500
+connected 11500/12500
+connected 11250/12500
+connected 11000/12500
+connected 11250/12500
+connected 11750/12500
+connected 11500/12500
+connected 11250/12500
+connected 11500/12500
+connected 12000/12500
+connected 11750/12500
+connected 11500/12500
+connected 11750/12500
+connected 12250/12500
+connected 12000/12500
+connected 11750/12500
+connected 12000/12500
+connected 12500/12500
+connected 12000/12500
+connected 12250/12500
+connected 12250/12500
+connected 12500/12500
+connected 12250/12500
+connected 12500/12500
+connected 12500/12500
+SOAK_BLACKOUT {"outageId":"blackout-1796444773818-2c0d32","requestedDurationMs":10000,"closedBefore":50000,"reconnected":50000,"recoveryDurationMs":70304,"workerRecoveryMs":[60028,59550,59793,58447],"probeId":"blackout-probe-1796444774139-73aa7b","probeBase":"http://127.0.0.1:41207","probeAttempts":2,"postRecoveryBroadcast":{"clientId":"blackout-recovery-1796444844623-ee6938","expected":50000,"delivered":50000,"deliveryRate":1,"p99Ms":262,"pass":true},"pass":true}
+SOAK {"atMs":133764,"alive":50000,"closed":0,"memoryMb":243}
+SOAK {"atMs":164838,"alive":50000,"closed":0,"memoryMb":445}
+SOAK {"atMs":181071,"alive":50000,"closed":0,"memoryMb":463}
+{
+  "isolated": true,
+  "mode": "distributed-clients",
+  "connections": 50000,
+  "workerCount": 4,
+  "rounds": 3,
+  "storm": [
+    {
+      "clientId": "capacity-distributed-1796444892196-0-58e410",
+      "expected": 50000,
+      "delivered": 50000,
+      "deliveryRate": 1,
+      "p99Ms": 272,
+      "pass": true
+    },
+    {
+      "clientId": "capacity-distributed-1796444892471-1-02ee47",
+      "expected": 50000,
+      "delivered": 50000,
+      "deliveryRate": 1,
+      "p99Ms": 238,
+      "pass": true
+    },
+    {
+      "clientId": "capacity-distributed-1796444892711-2-142ef0",
+      "expected": 50000,
+      "delivered": 50000,
+      "deliveryRate": 1,
+      "p99Ms": 252,
+      "pass": true
+    }
+  ],
+  "warmup": {
+    "clientId": "capacity-warmup-1796444709689-7753c0",
+    "expected": 50000,
+    "delivered": 50000,
+    "deliveryRate": 1,
+    "p99Ms": 271,
+    "pass": true
+  },
+  "momentBurst": null,
+  "soak": {
+    "durationMs": 181071,
+    "connections": 50000,
+    "minActive": 50000,
+    "maxClosed": 0,
+    "memoryBeforeMb": 381,
+    "maxMemoryMb": 463,
+    "broadcastCount": 1,
+    "broadcasts": [
+      {
+        "clientId": "capacity-soak-1796444773269-2-ef2e42",
+        "expected": 50000,
+        "delivered": 50000,
+        "deliveryRate": 1,
+        "p99Ms": 546,
+        "pass": true
+      }
+    ],
+    "chaosBursts": [],
+    "blackout": {
+      "outageId": "blackout-1796444773818-2c0d32",
+      "requestedDurationMs": 10000,
+      "closedBefore": 50000,
+      "reconnected": 50000,
+      "recoveryDurationMs": 70304,
+      "workerRecoveryMs": [
+        60028,
+        59550,
+        59793,
+        58447
+      ],
+      "probeId": "blackout-probe-1796444774139-73aa7b",
+      "probeBase": "http://127.0.0.1:41207",
+      "probeAttempts": 2,
+      "postRecoveryBroadcast": {
+        "clientId": "blackout-recovery-1796444844623-ee6938",
+        "expected": 50000,
+        "delivered": 50000,
+        "deliveryRate": 1,
+        "p99Ms": 262,
+        "pass": true
+      },
+      "pass": true
+    },
+    "samples": [
+      {
+        "atMs": 31056,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 236
+      },
+      {
+        "atMs": 133764,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 243
+      },
+      {
+        "atMs": 164838,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 445
+      },
+      {
+        "atMs": 181071,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 463
+      }
+    ]
+  },
+  "stored": {
+    "rows": 7,
+    "expected": 7,
+    "missing": 0,
+    "idDuplicates": 0,
+    "clientIdDuplicates": 0,
+    "orderViolations": 0,
+    "pass": true
+  },
+  "connectionDirectory": {
+    "enabled": true,
+    "gatewayId": "capacity-gw-0",
+    "connections": 0,
+    "users": 0,
+    "gateways": 0,
+    "ttlMs": 45000,
+    "maxConnections": 51000,
+    "shardCount": 128,
+    "shardConnectionMax": 0
+  },
+  "connectionDirectories": [
+    {
+      "enabled": true,
+      "gatewayId": "capacity-gw-0",
+      "connections": 0,
+      "users": 0,
+      "gateways": 0,
+      "ttlMs": 45000,
+      "maxConnections": 51000,
+      "shardCount": 128,
+      "shardConnectionMax": 0
+    },
+    {
+      "enabled": true,
+      "gatewayId": "capacity-gw-1",
+      "connections": 0,
+      "users": 0,
+      "gateways": 0,
+      "ttlMs": 45000,
+      "maxConnections": 51000,
+      "shardCount": 128,
+      "shardConnectionMax": 0
+    },
+    {
+      "enabled": true,
+      "gatewayId": "capacity-gw-2",
+      "connections": 0,
+      "users": 0,
+      "gateways": 0,
+      "ttlMs": 45000,
+      "maxConnections": 51000,
+      "shardCount": 128,
+      "shardConnectionMax": 0
+    },
+    {
+      "enabled": true,
+      "gatewayId": "capacity-gw-3",
+      "connections": 0,
+      "users": 0,
+      "gateways": 0,
+      "ttlMs": 45000,
+      "maxConnections": 51000,
+      "shardCount": 128,
+      "shardConnectionMax": 0
+    }
+  ],
+  "serverMemoryBeforeMb": 381,
+  "serverMemoryAfterMb": 439,
+  "pass": true
+}

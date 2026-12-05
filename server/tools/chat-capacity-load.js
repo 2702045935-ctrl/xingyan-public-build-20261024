@@ -485,6 +485,28 @@ async function sendMessage(base, sender, clientId) {
   return clientId;
 }
 
+async function sendMessageWithRetry(bases, sender, clientId, timeoutMs = 15000) {
+  const deadline = Date.now() + timeoutMs;
+  let attempts = 0;
+  let lastError;
+  while (Date.now() < deadline) {
+    for (const base of bases) {
+      attempts += 1;
+      try {
+        await sendMessage(base, sender, clientId);
+        return { base, attempts };
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+  throw new Error(
+    `message retry deadline exceeded after ${attempts} attempts: `
+    + String(lastError && lastError.message || lastError)
+  );
+}
+
 async function openConnections(bases, users, target, existing, batchSize, hosts,
                                sources, sourceBase = 0, intervalMs = 0) {
   const sourcePortBase = Math.max(
@@ -955,6 +977,48 @@ async function runWorker() {
         });
         return;
       }
+      if (message.type === 'blackout') {
+        const outageId = String(message.outageId || '');
+        const closedBefore = connections.filter(
+          (connection) => connection.ready && !connection.closed
+        ).length;
+        connections.forEach((connection) => {
+          try { connection.socket.close(); } catch (_) {}
+        });
+        process.send({
+          type: 'blackoutStarted',
+          outageId,
+          closedBefore,
+          count
+        });
+        await new Promise((resolve) =>
+          setTimeout(resolve, Math.max(0, Number(message.durationMs) || 0)));
+        connections.length = 0;
+        const reconnectStartedAt = Date.now();
+        await openConnections(
+          bases,
+          users,
+          count,
+          connections,
+          batch,
+          hosts,
+          sources,
+          start,
+          intervalMs
+        );
+        const alive = connections.filter(
+          (connection) => connection.ready && !connection.closed
+        ).length;
+        process.send({
+          type: 'blackoutRecovered',
+          outageId,
+          count,
+          closedBefore,
+          alive,
+          reconnectDurationMs: Date.now() - reconnectStartedAt
+        });
+        return;
+      }
       if (message.type !== 'expect') return;
       process.send({ type: 'expecting', clientId: message.clientId });
       const waiter = await waitForDelivery(
@@ -1009,6 +1073,7 @@ async function runDistributedBroadcast(base, users, workers, pending,
                                         clientId, timeoutMs = 35000,
                                         p99BudgetMs = 5000,
                                         sender = users[0]) {
+  sentClientIds.add(clientId);
   const expecting = workers.map((record) =>
     waitForChildMessage(
       record,
@@ -1113,7 +1178,9 @@ async function runDistributed(base, bases, users, child, workerCount, rounds,
                               holdChaosConcurrency = 5,
                               holdChaosSenderCount = 50,
                               holdChaosBurstMs = 300000,
-                              holdChaosP99BudgetMs = 5000) {
+                              holdChaosP99BudgetMs = 5000,
+                              blackoutAfterMs = 0,
+                              blackoutMs = 5000) {
   const totalConnections = users.length;
   const perWorker = Math.ceil(totalConnections / workerCount);
   const sourceMode = String(arg('sources', '127.0.0.1')).toLowerCase();
@@ -1277,6 +1344,7 @@ async function runDistributed(base, bases, users, child, workerCount, rounds,
     }
     const memoryBefore = processMemoryMb(child.pid);
     let soak = null;
+    let blackout = null;
     if (holdMs > 0) {
       const holdStartedAt = Date.now();
       let minActive = connected;
@@ -1385,6 +1453,86 @@ async function runDistributed(base, bases, users, child, workerCount, rounds,
           lastChaosAt = Date.now();
           console.log(`SOAK_CHAOS_BURST ${JSON.stringify(summary)}`);
         }
+        if (blackoutAfterMs > 0
+            && !blackout
+            && Date.now() - holdStartedAt >= blackoutAfterMs) {
+          const outageId = `blackout-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+          const outageStartedAt = Date.now();
+          const startWaiters = workers.map((record) =>
+            waitForChildMessage(
+              record,
+              (message) => message.type === 'blackoutStarted'
+                && message.outageId === outageId,
+              15000,
+              pending
+            )
+          );
+          workers.forEach(({ worker }) => worker.send({
+            type: 'blackout',
+            outageId,
+            durationMs: blackoutMs
+          }));
+          const started = await Promise.all(startWaiters);
+          const probeId = `blackout-probe-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+          sentClientIds.add(probeId);
+          const probe = await sendMessageWithRetry(
+            bases,
+            users[0],
+            probeId,
+            15000
+          );
+          const recoveryWaiters = workers.map((record) =>
+            waitForChildMessage(
+              record,
+              (message) => message.type === 'blackoutRecovered'
+                && message.outageId === outageId,
+              180000,
+              pending
+            )
+          );
+          const recovered = await Promise.all(recoveryWaiters);
+          const recoveredAt = Date.now();
+          await new Promise((resolve) => setTimeout(resolve, 500));
+          const postRecoveryBroadcast = await runDistributedBroadcast(
+            base,
+            users,
+            workers,
+            pending,
+            `blackout-recovery-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
+            35000,
+            p99BudgetMs
+          );
+          blackout = {
+            outageId,
+            requestedDurationMs: blackoutMs,
+            closedBefore: started.reduce(
+              (sum, row) => sum + Number(row.closedBefore || 0),
+              0
+            ),
+            reconnected: recovered.reduce(
+              (sum, row) => sum + Number(row.alive || 0),
+              0
+            ),
+            recoveryDurationMs: recoveredAt - outageStartedAt,
+            workerRecoveryMs: recovered.map((row) =>
+              Number(row.reconnectDurationMs || 0)),
+            probeId,
+            probeBase: probe.base,
+            probeAttempts: probe.attempts,
+            postRecoveryBroadcast,
+            pass: started.reduce(
+              (sum, row) => sum + Number(row.closedBefore || 0),
+              0
+            ) === connected
+              && recovered.reduce(
+                (sum, row) => sum + Number(row.alive || 0),
+                0
+              ) === connected
+              && postRecoveryBroadcast.pass
+          };
+          lastBroadcastAt = Date.now();
+          console.log(`SOAK_BLACKOUT ${JSON.stringify(blackout)}`);
+        }
         minActive = Math.min(minActive, alive);
         maxClosed = Math.max(maxClosed, closed);
         if (memoryMb != null) maxMemoryMb = Math.max(maxMemoryMb || 0, memoryMb);
@@ -1407,6 +1555,7 @@ async function runDistributed(base, bases, users, child, workerCount, rounds,
         broadcastCount: soakBroadcasts.length,
         broadcasts: soakBroadcasts,
         chaosBursts,
+        blackout,
         samples
       };
     }
@@ -1417,6 +1566,7 @@ async function runDistributed(base, bases, users, child, workerCount, rounds,
         base, users, workers, pending, clientId, 35000, p99BudgetMs
       ));
     }
+    const stored = blackout ? await auditStoredHistory(base, users[0]) : null;
     const connectionDirectories = await Promise.all(
       bases.map((item) => connectionDirectoryHealth(item))
     );
@@ -1430,6 +1580,7 @@ async function runDistributed(base, bases, users, child, workerCount, rounds,
       warmup,
       momentBurst,
       soak,
+      stored,
       connectionDirectory: connectionDirectories[0] || null,
       connectionDirectories: connectionDirectories.filter(Boolean),
       serverMemoryBeforeMb: memoryBefore,
@@ -1442,6 +1593,8 @@ async function runDistributed(base, bases, users, child, workerCount, rounds,
           && soak.maxClosed === 0
           && soak.broadcasts.every((row) => row.pass)
           && soak.chaosBursts.every((row) => row.pass)
+          && (!soak.blackout || soak.blackout.pass)
+          && (!stored || stored.pass)
         ))
     };
     console.log(JSON.stringify(result, null, 2));
@@ -1561,6 +1714,14 @@ async function main() {
   const holdChaosP99BudgetMs = Math.max(
     100,
     Number(arg('hold-chaos-p99-budget-ms', '5000'))
+  );
+  const blackoutAfterMs = Math.max(
+    0,
+    Number(arg('blackout-after-ms', '0'))
+  );
+  const blackoutMs = Math.max(
+    0,
+    Number(arg('blackout-ms', '5000'))
   );
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'xingyan-capacity-load-'));
   const serverBasePort = serverCount > 1
@@ -1827,7 +1988,9 @@ async function main() {
         holdChaosConcurrency,
         holdChaosSenderCount,
         holdChaosBurstMs,
-        holdChaosP99BudgetMs
+        holdChaosP99BudgetMs,
+        blackoutAfterMs,
+        blackoutMs
       );
       return;
     }
