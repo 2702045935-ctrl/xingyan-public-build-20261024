@@ -73,6 +73,7 @@ const { CallSessionDirectory } = require('./lib/call-session-directory');
 const { RuntimePressureGate } = require('./lib/runtime-pressure');
 const { MessageOutboxService } = require('./lib/message-outbox-service');
 const { PushOutboxService } = require('./lib/push-outbox-service');
+const { MomentOutboxService } = require('./lib/moment-outbox-service');
 const {
   ShardedConnectionDirectory
 } = require('./lib/sharded-connection-directory');
@@ -154,6 +155,8 @@ let perpetualMessageOutbox = null;
 let perpetualMessageOutboxError = '';
 let perpetualPushOutbox = null;
 let perpetualPushOutboxError = '';
+let perpetualMomentOutbox = null;
+let perpetualMomentOutboxError = '';
 let shardAuthorityRuntime = null;
 let paymentDeviceEnrollment = null;
 let paymentTokenVault = null;
@@ -18337,6 +18340,9 @@ async function handleApi(req, res, pathname, query) {
       messageOutbox: perpetualMessageOutbox
         ? perpetualMessageOutbox.snapshot()
         : { enabled: false, error: perpetualMessageOutboxError },
+      momentOutbox: perpetualMomentOutbox
+        ? perpetualMomentOutbox.snapshot()
+        : { enabled: false, error: perpetualMomentOutboxError },
       mall: {
         inventory: mallInventoryHealth()
       }
@@ -27335,9 +27341,28 @@ async function handleApi(req, res, pathname, query) {
       return fail(res, 503, '动态保存失败，请重试');
     }
     await flushMomentReplication();
-    broadcastMoment(user.id, {
-      type: 'moment', action: 'new', authorId: user.id, moment: visibleMoment(moment, user.id)
-    });
+    if (perpetualMomentOutbox) {
+      try {
+        await perpetualMomentOutbox.enqueue(moment);
+      } catch (error) {
+        perpetualMomentOutboxError = String(
+          error && error.message || error
+        ).slice(0, 300);
+        broadcastMoment(user.id, {
+          type: 'moment',
+          action: 'new',
+          authorId: user.id,
+          moment: visibleMoment(moment, user.id)
+        });
+      }
+    } else {
+      broadcastMoment(user.id, {
+        type: 'moment',
+        action: 'new',
+        authorId: user.id,
+        moment: visibleMoment(moment, user.id)
+      });
+    }
     observeShardShadow('moments.publish', { moment });
     ok(res, { moment: visibleMoment(moment, user.id) });
     return;
@@ -28462,6 +28487,43 @@ if (['1', 'true', 'on', 'yes'].includes(pushOutboxFlag)) {
     ).slice(0, 300);
     console.log('[推送 Outbox] 初始化失败，保持原链路：'
       + perpetualPushOutboxError);
+  }
+}
+
+const momentOutboxFlag = String(
+  process.env.PERPETUAL_MOMENT_OUTBOX_ENABLED || '0'
+).toLowerCase();
+if (['1', 'true', 'on', 'yes'].includes(momentOutboxFlag)) {
+  try {
+    perpetualMomentOutbox = new MomentOutboxService({
+      dataDir: DATA_DIR,
+      maxQueue: Number(process.env.PERPETUAL_MOMENT_OUTBOX_QUEUE) || 100_000,
+      maxConcurrency: Number(process.env.PERPETUAL_MOMENT_OUTBOX_CONCURRENCY) || 16,
+      maxAttempts: Number(process.env.PERPETUAL_MOMENT_OUTBOX_ATTEMPTS) || 8,
+      loadMoment: (id) => db.moments.find((row) =>
+        row && String(row.id) === String(id)) || null,
+      broadcastMoment: (authorId, event) => {
+        broadcastMoment(authorId, Object.assign({}, event, {
+          moment: event.moment
+            ? visibleMoment(event.moment, event.moment.authorId)
+            : null
+        }));
+      },
+      onError: (error) => {
+        perpetualMomentOutboxError = String(
+          error && error.message || error
+        ).slice(0, 300);
+        console.log('[朋友圈 Outbox] 后台错误：' + perpetualMomentOutboxError);
+      }
+    });
+    console.log('[朋友圈 Outbox] 已启用持久动态扇出');
+  } catch (error) {
+    perpetualMomentOutbox = null;
+    perpetualMomentOutboxError = String(
+      error && error.message || error
+    ).slice(0, 300);
+    console.log('[朋友圈 Outbox] 初始化失败，保持原链路：'
+      + perpetualMomentOutboxError);
   }
 }
 
@@ -30239,6 +30301,9 @@ function gracefulShutdown(reason) {
         : null,
       perpetualPushOutbox
         ? perpetualPushOutbox.stop({ drain: false }).catch(() => {})
+        : null,
+      perpetualMomentOutbox
+        ? perpetualMomentOutbox.stop({ drain: false }).catch(() => {})
         : null
     ]);
     closeRuntimeResources();
@@ -30252,6 +30317,9 @@ function gracefulShutdown(reason) {
         : null,
       perpetualPushOutbox
         ? perpetualPushOutbox.stop({ drain: false }).catch(() => {})
+        : null,
+      perpetualMomentOutbox
+        ? perpetualMomentOutbox.stop({ drain: false }).catch(() => {})
         : null
     ]).finally(() => {
       closeRuntimeResources();

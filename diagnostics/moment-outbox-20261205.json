@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "date": "2026-12-05",
+  "scope": "Optional durable moment-published fanout Outbox over real HTTP publish path",
+  "defaultEnabled": false,
+  "enableFlag": "PERPETUAL_MOMENT_OUTBOX_ENABLED=1",
+  "eventPayload": {
+    "storesMomentBody": false,
+    "fields": [
+      "eventId",
+      "momentId",
+      "authorId",
+      "createdAt"
+    ]
+  },
+  "serviceTest": {
+    "moments": 100,
+    "broadcasts": 100,
+    "duplicateAfterCompletionSuppressed": true,
+    "queued": 0,
+    "deadLetters": 0,
+    "pass": true
+  },
+  "runs": [
+    {
+      "moments": 1000,
+      "http200": 1000,
+      "persistedMoments": 1000,
+      "outboxCompleted": 1000,
+      "qps": 1362.4,
+      "p99Ms": 423.7,
+      "serverRssMb": 129,
+      "queued": 0,
+      "deadLetters": 0,
+      "pass": true
+    },
+    {
+      "moments": 10000,
+      "http200": 10000,
+      "persistedMoments": 10000,
+      "outboxCompleted": 10000,
+      "qps": 1372.8,
+      "p99Ms": 573.2,
+      "serverRssMb": 244,
+      "databaseBytes": 3559424,
+      "walBytes": 4630912,
+      "queued": 0,
+      "deadLetters": 0,
+      "pass": true
+    }
+  ],
+  "boundary": {
+    "productionMultiCellFanoutVerified": false,
+    "reason": "The isolated HTTP publish and durable fanout queue pass; production cross-cell recipient delivery remains a separate gate."
+  }
+}

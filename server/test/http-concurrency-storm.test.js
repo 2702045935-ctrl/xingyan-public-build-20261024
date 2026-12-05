@@ -8,6 +8,7 @@ const net = require('net');
 const os = require('os');
 const path = require('path');
 const { spawn, spawnSync } = require('child_process');
+const { DatabaseSync } = require('node:sqlite');
 const { MessageReliabilityStore } = require('../lib/message-reliability');
 
 const SERVER_DIR = path.resolve(__dirname, '..');
@@ -35,6 +36,15 @@ const REGISTRATION_STORM_COUNT = stormNumber(
 );
 const REGISTRATION_STORM_CONCURRENCY = stormNumber(
   'HTTP_STORM_REGISTRATION_CONCURRENCY', 500, 1
+);
+const EXPECT_MESSAGE_OUTBOX = ['1', 'true', 'on', 'yes'].includes(
+  String(process.env.HTTP_STORM_EXPECT_MESSAGE_OUTBOX || '0').toLowerCase()
+);
+const EXPECT_PUSH_OUTBOX = ['1', 'true', 'on', 'yes'].includes(
+  String(process.env.HTTP_STORM_EXPECT_PUSH_OUTBOX || '0').toLowerCase()
+);
+const EXPECT_MOMENT_OUTBOX = ['1', 'true', 'on', 'yes'].includes(
+  String(process.env.HTTP_STORM_EXPECT_MOMENT_OUTBOX || '0').toLowerCase()
 );
 const MAX_STORM_SOCKETS = Math.max(
   500,
@@ -441,6 +451,61 @@ async function main() {
     const storedMessages = store.messageCount(CHAT_ID);
     store.close();
     assert.strictEqual(storedMessages, MESSAGE_STORM_COUNT);
+    let messageOutbox = null;
+    if (EXPECT_MESSAGE_OUTBOX) {
+      const effectsFile = path.join(
+        dataDir,
+        'message-outbox-effects.sqlite3'
+      );
+      let effectsCount = 0;
+      for (let attempt = 0; attempt < 2400; attempt += 1) {
+        if (fs.existsSync(effectsFile)) {
+          const effects = new DatabaseSync(effectsFile, { readOnly: true });
+          try {
+            effectsCount = Number(effects.prepare(
+              'SELECT COUNT(*) AS count FROM applied_events'
+            ).get().count);
+          } finally {
+            effects.close();
+          }
+        }
+        if (effectsCount === MESSAGE_STORM_COUNT) break;
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      }
+      const health = await call(base, 'GET', '/api/health');
+      assert.strictEqual(health.status, 200);
+      assert.strictEqual(health.data.messageOutbox.enabled, true);
+      assert.ok(health.data.messageOutbox.storage.databaseBytes > 0);
+      assert.strictEqual(
+        health.data.messageOutbox.search.indexedMessages,
+        MESSAGE_STORM_COUNT
+      );
+      assert.ok(health.data.messageOutbox.search.indexedTokens > 0);
+      assert.strictEqual(effectsCount, MESSAGE_STORM_COUNT);
+      if (EXPECT_PUSH_OUTBOX) {
+        assert.strictEqual(health.data.push.outbox.enabled, true);
+        assert.strictEqual(health.data.push.outbox.outbox.queued, 0);
+      }
+      messageOutbox = health.data.messageOutbox;
+    }
+    let momentOutbox = null;
+    if (EXPECT_MOMENT_OUTBOX) {
+      for (let attempt = 0; attempt < 2400; attempt += 1) {
+        const health = await call(base, 'GET', '/api/health');
+        assert.strictEqual(health.status, 200);
+        const row = health.data.momentOutbox;
+        if (row
+            && row.enabled
+            && row.outbox.queued === 0
+            && row.outbox.stats.completed >= MOMENT_STORM_COUNT) {
+          momentOutbox = row;
+          break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      }
+      assert.ok(momentOutbox, 'moment outbox did not drain');
+      assert.strictEqual(momentOutbox.outbox.deadLetters, 0);
+    }
     const result = {
       messageStorm: messageStorm ? summarizePool(messageStorm) : null,
       momentStorm: summarizePool(momentStorm),
@@ -450,6 +515,8 @@ async function main() {
         : null,
       persistedMoments: persistedMomentIds.size,
       storedMessages,
+      messageOutbox,
+      momentOutbox,
       rssMb: processMemoryMb(child.pid),
       pass: true
     };
