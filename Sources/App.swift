@@ -3116,7 +3116,10 @@ struct RootView: View {
         }
         .font(pf(17))
         .modifier(ThemedScrollIndicators())
-        .task { await app.boot() }
+        .task {
+            await app.boot()
+            AppMetrics.shared.markFirstContent()
+        }
         .task {
             // 后台改图标等界面配置时实时事件可能被弱网丢掉；前台定时校准一次。
             while !Task.isCancelled {
@@ -3128,6 +3131,7 @@ struct RootView: View {
             }
         }
         .onChange(of: scenePhase) { phase in
+            AppMetrics.shared.markScene(String(describing: phase))
             if phase == .active {
                 app.syncWindowAppearance()
             }
@@ -3150,9 +3154,14 @@ struct RootView: View {
                 }
             } else if phase == .background {
                 GrowthStore.shared.stop()
-
+                GameRuntimeWarmup.cool()
                 KeepAlive.shared.start()
             }
+        }
+        .onReceive(NotificationCenter.default.publisher(
+            for: UIApplication.didReceiveMemoryWarningNotification
+        )) { _ in
+            GameRuntimeWarmup.cool()
         }
         .onReceive(NotificationCenter.default.publisher(for: .chrisChatRead)) { note in
             if let id = note.object as? String, !id.isEmpty {

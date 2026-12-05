@@ -124,6 +124,12 @@ enum GameRuntimeWarmup {
         )
         holder = web
     }
+
+    static func cool() {
+        holder?.stopLoading()
+        holder?.configuration.userContentController.removeAllUserScripts()
+        holder = nil
+    }
 }
 
 enum GameRuntimeSecurity {

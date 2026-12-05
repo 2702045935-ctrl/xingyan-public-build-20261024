@@ -6,6 +6,8 @@ final class AppMetrics: NSObject, MXMetricManagerSubscriber {
 
     private let lock = NSLock()
     private var started = false
+    private let processClock = CFAbsoluteTimeGetCurrent()
+    private var recordedFirstContent = false
 
     private override init() { super.init() }
 
@@ -16,6 +18,26 @@ final class AppMetrics: NSObject, MXMetricManagerSubscriber {
         started = true
         MXMetricManager.shared.add(self)
         AppLog.info("MetricKit 已启用")
+    }
+
+    func markFirstContent() {
+        lock.lock()
+        guard !recordedFirstContent else {
+            lock.unlock()
+            return
+        }
+        recordedFirstContent = true
+        let elapsed = (CFAbsoluteTimeGetCurrent() - processClock) * 1000
+        lock.unlock()
+        persistLifecycle(
+            event: "first-content",
+            durationMs: elapsed,
+            detail: "cold"
+        )
+    }
+
+    func markScene(_ phase: String) {
+        persistLifecycle(event: "scene", durationMs: 0, detail: phase)
     }
 
     func didReceive(_ payloads: [MXMetricPayload]) {
@@ -61,5 +83,29 @@ final class AppMetrics: NSObject, MXMetricManagerSubscriber {
         for old in sorted.dropFirst(40) {
             try? FileManager.default.removeItem(at: old)
         }
+    }
+
+    private func persistLifecycle(
+        event: String,
+        durationMs: Double,
+        detail: String
+    ) {
+        guard let dir = metricsDir() else { return }
+        let row: [String: Any] = [
+            "event": event,
+            "durationMs": (durationMs * 10).rounded() / 10,
+            "detail": detail,
+            "at": ISO8601DateFormatter().string(from: Date())
+        ]
+        guard let data = try? JSONSerialization.data(
+            withJSONObject: row,
+            options: [.sortedKeys]
+        ) else { return }
+        let stamp = Int(Date().timeIntervalSince1970 * 1000)
+        let file = dir.appendingPathComponent(
+            "lifecycle-\(stamp)-\(UUID().uuidString.prefix(6)).json"
+        )
+        try? data.write(to: file, options: [.atomic])
+        trim(dir)
     }
 }
