@@ -241,10 +241,12 @@ struct ContactsView: View {
             : Color(uiColor: .secondarySystemGroupedBackground)
     }
     private var contactsSearchFill: Color {
-        usesDarkContacts ? C.searchBg : Color(uiColor: .systemGray5)
+        usesDarkContacts ? C.searchBg : Color(uiColor: .tertiarySystemFill)
     }
     private var contactsSearchBorder: Color {
-        Color.clear
+        usesDarkContacts
+            ? Color.white.opacity(0.065)
+            : Color.black.opacity(0.045)
     }
     private var contactsAccessibilityScale: CGFloat {
         switch dynamicTypeSize {
@@ -528,6 +530,7 @@ private var funcs: [(String, String, Color, String)] {
                                         HStack(spacing: 0) {
                                             Text(section.letter)
                                                  .font(contactsFont(13, .semibold))
+                                                 .tracking(0.35)
                                                  .foregroundStyle(contactsSecondary)
                                                  .accessibilityAddTraits(.isHeader)
                                             Spacer(minLength: 0)
@@ -741,6 +744,13 @@ private var funcs: [(String, String, Color, String)] {
                         RoundedRectangle(cornerRadius: 10, style: .continuous)
                             .stroke(contactsSearchBorder, lineWidth: 0.5)
                     }
+                    .shadow(
+                        color: usesDarkContacts
+                            ? Color.clear
+                            : Color.black.opacity(0.025),
+                        radius: 1.5,
+                        y: 1
+                    )
             }
             .contentShape(Rectangle())
         }
@@ -808,6 +818,7 @@ private var funcs: [(String, String, Color, String)] {
         VStack(alignment: .leading, spacing: 10) {
             Text(Tr("星标朋友"))
                 .font(contactsFont(13, .semibold))
+                .tracking(0.28)
                 .foregroundStyle(contactsSecondary)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 15) {
@@ -841,10 +852,17 @@ private var funcs: [(String, String, Color, String)] {
             }
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .background(contactsCanvas)
+        .padding(.vertical, 12)
+        .background {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(contactsRowFill)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .stroke(contactsRule.opacity(0.55), lineWidth: 0.5)
+                }
+        }
         .padding(.horizontal, 12)
-        .padding(.bottom, 4)
+        .padding(.bottom, 8)
     }
 
     private func funcCell(_ item: (String, String, Color, String)) -> some View {
@@ -995,7 +1013,7 @@ private var funcs: [(String, String, Color, String)] {
                 .strokeBorder(Color.white.opacity(0.16), lineWidth: 0.7)
         }
         .frame(width: size, height: size)
-        .shadow(color: colors.last!.opacity(0.20), radius: 4.5, y: 2)
+        .shadow(color: colors.last!.opacity(0.14), radius: 3.4, y: 1.5)
         .accessibilityHidden(true)
     }
 
@@ -1007,6 +1025,7 @@ private var funcs: [(String, String, Color, String)] {
                     .nicknameStyle(.contact)
                     .foregroundStyle(contactsLabel)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.94)
                     .layoutPriority(1)
 
                 if (user.qqLevel ?? 0) > 1, GrowthFlags.showInContacts != false {
@@ -1027,6 +1046,7 @@ private var funcs: [(String, String, Color, String)] {
                 Image(systemName: "star.fill")
                     .font(.system(size: 10))
                     .foregroundColor(ContactVisual.star)
+                    .frame(width: 14, height: 14)
             }
         }
         .padding(.leading, 16)

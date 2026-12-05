@@ -105,8 +105,19 @@ require(
     and "let gradient: LinearGradient" not in VIEW
     and "LinearGradient(\n                        colors: colors" in VIEW
     and ".strokeBorder(Color.white.opacity(0.16), lineWidth: 0.7)" in VIEW
-    and ".shadow(color: colors.last!.opacity(0.20), radius: 4.5, y: 2)" in VIEW,
+    and ".shadow(color: colors.last!.opacity(0.14), radius: 3.4, y: 1.5)" in VIEW,
     "contact utility icons must use five distinct layered semantic colours",
+)
+require(
+    "Color(uiColor: .tertiarySystemFill)" in VIEW
+    and "Color.white.opacity(0.065)" in VIEW
+    and "Color.black.opacity(0.045)" in VIEW
+    and ".tracking(0.35)" in VIEW
+    and ".tracking(0.28)" in VIEW
+    and "RoundedRectangle(cornerRadius: 14, style: .continuous)" in VIEW
+    and ".minimumScaleFactor(0.94)" in VIEW
+    and ".frame(width: 14, height: 14)" in VIEW,
+    "contacts must use a refined native surface hierarchy and resilient name rhythm",
 )
 require(
     "enum ContactVisual" in VIEW
