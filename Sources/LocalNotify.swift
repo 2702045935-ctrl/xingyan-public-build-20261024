@@ -74,12 +74,11 @@ enum LocalNotify {
         guard !mutedNow() else { return }
         if settings.sound { playMessageSound() }
         if settings.vibrate { AudioServicesPlaySystemSound(kSystemSoundID_Vibrate) }
+        // 恢复线上旧横幅：前台收到非当前会话的新消息也创建系统通知。
         let iconBadge = max(0, min(999, badge))
         DispatchQueue.main.async {
             UIApplication.shared.applicationIconBadgeNumber = iconBadge
         }
-        // 微信在前台只更新会话与角标，不连续弹三条系统横幅。
-        guard UIApplication.shared.applicationState != .active else { return }
         let mergedCount = max(1, min(999, count))
         let shownTitle = mergedCount > 1
             ? title + " · \(mergedCount) " + Tr("条新消息")
