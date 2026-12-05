@@ -34,8 +34,13 @@ require(
     and "unreadLabel.centerYAnchor.constraint(equalTo: avatarView.topAnchor" in NATIVE
     and "private let unreadFill = UIView()" in NATIVE
     and "private let unreadGradient = CAGradientLayer()" in NATIVE
-    and "ChatNotificationVisual.uiTop" in NATIVE
-    and "ChatNotificationVisual.uiDepth" in NATIVE
+    and "ChatNotificationVisual.uiTop" not in NATIVE
+    and "ChatNotificationVisual.uiDepth" not in NATIVE
+    and "unreadFill.layer.shadowOpacity = 0" in NATIVE
+    and "unreadLabel.layer.borderWidth = 1.25" in NATIVE
+    and "tileContainer.layer.borderWidth = 0" in NATIVE
+    and "onlineDot.backgroundColor = .systemGreen" in NATIVE
+    and "moodLabel.backgroundColor = .clear" in NATIVE
     and "unreadLabel.backgroundColor = .clear" in NATIVE
     and "unreadLabel.backgroundColor = .systemRed" not in NATIVE
     and "titleLabel.frame =" not in NATIVE

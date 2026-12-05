@@ -268,6 +268,9 @@ final class NativeChatRowCell: UITableViewCell {
         unreadFill.isHidden = unreadLabel.isHidden
         unreadLabel.backgroundColor = .clear
         if !configuration.isManuallyUnread, configuration.unread > 0 {
+            unreadFill.layer.shadowOpacity = 0
+            unreadFill.layer.shadowRadius = 0
+            unreadFill.layer.shadowOffset = .zero
             if configuration.unreadMuted {
                 unreadLabel.text = "●"
                 unreadLabel.font = NativeChatRowMetrics.font(7, weight: .bold,
@@ -275,32 +278,26 @@ final class NativeChatRowCell: UITableViewCell {
                 unreadLabel.textColor = Self.utilityInk
                 unreadLabel.layer.cornerRadius = 4
                 unreadFill.layer.cornerRadius = 4
-                unreadFill.layer.shadowOpacity = 0
                 unreadGradient.colors = [
-                    Self.utilityInk.withAlphaComponent(0.92).cgColor,
-                    Self.utilityInk.withAlphaComponent(0.72).cgColor
+                    Self.utilityInk.cgColor,
+                    Self.utilityInk.cgColor
                 ]
             } else {
                 unreadLabel.text = configuration.unread > 99 ? "99+" : "\(configuration.unread)"
-                unreadLabel.font = NativeChatRowMetrics.font(10, weight: .bold,
+                unreadLabel.font = NativeChatRowMetrics.font(10, weight: .semibold,
                                                              textStyle: .caption2)
                 unreadLabel.textColor = .white
                 unreadLabel.layer.cornerRadius = 9
                 unreadFill.layer.cornerRadius = 9
-                unreadFill.layer.shadowColor = ChatNotificationVisual.uiDepth.cgColor
-                unreadFill.layer.shadowOpacity = 0.26
                 unreadGradient.colors = [
-                    ChatNotificationVisual.uiTop.cgColor,
                     ChatNotificationVisual.ui.cgColor,
-                    ChatNotificationVisual.uiDepth.cgColor
+                    ChatNotificationVisual.ui.cgColor
                 ]
             }
-            unreadLabel.layer.borderWidth = 2
+            unreadLabel.layer.borderWidth = 1.25
             unreadLabel.layer.borderColor = configuration.badgeRing.cgColor
             unreadLabel.clipsToBounds = true
             unreadLabel.textAlignment = .center
-            unreadFill.layer.shadowRadius = 3
-            unreadFill.layer.shadowOffset = CGSize(width: 0, height: 1)
             unreadFill.setNeedsLayout()
         }
         let unread = configuration.unread
@@ -802,7 +799,7 @@ final class NativeChatAvatarView: UIView {
         tileContainer.layer.cornerRadius = 25
         tileContainer.layer.cornerCurve = .continuous
         tileContainer.backgroundColor = UIColor.secondarySystemFill
-        tileContainer.layer.borderWidth = 0.5
+        tileContainer.layer.borderWidth = 0
         musicRing.fillColor = UIColor.clear.cgColor
         musicRing.strokeColor = UIColor(hex: 0x25D366).cgColor
         musicRing.lineWidth = 2
@@ -822,12 +819,12 @@ final class NativeChatAvatarView: UIView {
         tileContainer.addSubview(fallbackIcon)
         moodLabel.font = .systemFont(ofSize: 9)
         moodLabel.textAlignment = .center
-        moodLabel.backgroundColor = .systemBackground
-        moodLabel.layer.cornerRadius = 8.5
-        moodLabel.clipsToBounds = true
+        moodLabel.backgroundColor = .clear
+        moodLabel.layer.cornerRadius = 0
+        moodLabel.clipsToBounds = false
         addSubview(moodLabel)
-        onlineDot.backgroundColor = UIColor(hex: 0x4FD229)
-        onlineDot.layer.cornerRadius = 7
+        onlineDot.backgroundColor = .systemGreen
+        onlineDot.layer.cornerRadius = 5.5
         onlineDot.layer.borderWidth = 2
         addSubview(onlineDot)
         musicOrbit.isUserInteractionEnabled = false
@@ -838,8 +835,7 @@ final class NativeChatAvatarView: UIView {
         musicNote.contentMode = .scaleAspectFit
         musicNote.backgroundColor = UIColor(hex: 0x25D366)
         musicNote.layer.cornerRadius = 7.5
-        musicNote.layer.borderColor = UIColor.white.withAlphaComponent(0.75).cgColor
-        musicNote.layer.borderWidth = 0.8
+        musicNote.layer.borderWidth = 0
         musicOrbit.addSubview(musicNote)
         applyAvatarTheme()
     }
@@ -881,7 +877,8 @@ final class NativeChatAvatarView: UIView {
             tileViews[3].frame = CGRect(x: halfW + gap, y: halfH + gap, width: halfW, height: halfH)
         }
         moodLabel.frame = CGRect(x: bounds.width - 16, y: bounds.height - 16, width: 17, height: 17)
-        onlineDot.frame = CGRect(x: bounds.width - 14, y: bounds.height - 14, width: 14, height: 14)
+        onlineDot.frame = CGRect(x: bounds.width - 11, y: bounds.height - 11, width: 11, height: 11)
+        onlineDot.layer.cornerRadius = 5.5
         let ringRect = bounds.insetBy(dx: -2.2, dy: -2.2)
         musicRing.frame = bounds
         musicRing.path = UIBezierPath(ovalIn: ringRect).cgPath
@@ -965,9 +962,7 @@ final class NativeChatAvatarView: UIView {
 
     private func applyAvatarTheme() {
         let dark = traitCollection.userInterfaceStyle == .dark
-        tileContainer.layer.borderColor = (dark
-            ? UIColor.white.withAlphaComponent(0.09)
-            : UIColor.black.withAlphaComponent(0.10)).cgColor
+        tileContainer.layer.borderColor = UIColor.clear.cgColor
         onlineDot.layer.borderColor = (dark ? UIColor.black : UIColor.white).cgColor
     }
 

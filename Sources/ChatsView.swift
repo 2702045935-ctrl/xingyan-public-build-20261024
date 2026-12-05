@@ -22,8 +22,8 @@ private enum ChatListVisual {
     static let rule = Color(UIColor { trait in
         // iOS Messages uses a low-contrast 44,44,46 separator on a black canvas.
         trait.userInterfaceStyle == .dark
-            ? UIColor(hex: 0x2C2C2E)
-            : UIColor.separator
+            ? UIColor(hex: 0x202022)
+            : UIColor.separator.withAlphaComponent(0.58)
     })
     static let badgeRing = Color.dyn(0xFFFFFF, 0x000000)
     static let chipInk = Color.dyn(0x5E6862, 0xAEAEB2)
@@ -277,8 +277,8 @@ private struct OfficialRowAdminEditor: View {
 private struct XingyanPresenceDot: View {
     var body: some View {
         Circle()
-            .fill(Color(hex: 0x4FD229))
-            .frame(width: 14, height: 14)
+            .fill(Color(uiColor: .systemGreen))
+            .frame(width: 11, height: 11)
             .accessibilityHidden(true)
     }
 }
@@ -728,7 +728,7 @@ struct ChatRow: View, Equatable {
                     .padding(.horizontal, chat.unreadCount > 9 ? 5 : 0)
                     .frame(minWidth: 18, minHeight: 18)
                     .background(Capsule().fill(C.red))
-                    .overlay(Capsule().stroke(ChatListVisual.badgeRing, lineWidth: 1.5))
+                    .overlay(Capsule().stroke(ChatListVisual.badgeRing, lineWidth: 1.25))
             }
         }
     }
@@ -758,8 +758,7 @@ struct ChatRow: View, Equatable {
                     Text(icon)
                         .font(pfStyled(size: 9))
                         .frame(width: 17, height: 17)
-                        .background(Circle().fill(C.cardBg))
-                        .overlay(Circle().stroke(C.hairline, lineWidth: 0.5))
+                        .background(Color.clear)
                         .offset(x: 5, y: 5)
                 }
             }
