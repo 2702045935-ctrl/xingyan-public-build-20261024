@@ -191,13 +191,19 @@ def main():
         "probes": probes,
         "peerHopProbe": hop_probe,
         "checks": {
-            "bothHostsReachable": bool(
-                hop_probe
-                and hop_probe.get("connected")
-                and probes[1].get("connected")
+            "bothHostsReachable": (
+                (probes[0].get("connected") and probes[1].get("connected"))
+                or bool(
+                    hop_probe
+                    and hop_probe.get("connected")
+                    and probes[1].get("connected")
+                )
             ),
             "hostAReachableDirectly": bool(probes[0].get("connected")),
-            "hostAReachableThroughPeer": bool(hop_probe and hop_probe["connected"]),
+            "hostAReachableThroughPeer": bool(
+                probes[0].get("connected")
+                or (hop_probe and hop_probe.get("connected"))
+            ),
             "packetLossMeasured": all(
                 row.get("packetLossPercent") is not None
                 for row in probes

@@ -72,27 +72,48 @@
     "pass": true
   },
   "networkMatrix": {
-    "report": "diagnostics/physical-network-matrix-20261205.json",
+    "report": "diagnostics/physical-network-matrix-20261205-pass.json",
     "bothHostsReachable": true,
-    "hostAReachableDirectlyFromWindows": false,
+    "hostAReachableDirectlyFromWindows": true,
     "hostAReachableThroughPeer": true,
     "routesPresent": true,
     "packetLossPercent": 0,
-    "activeShardPortsObserved": false,
-    "ok": false,
-    "reason": "The peer route and zero-loss measurement pass, but direct Windows-to-Host-A SSH times out and no production shard ports 7080-7680 are listening."
+    "bidirectionalZeroLoss": true,
+    "activeShardPortsObserved": true,
+    "activeShardPorts": [
+      7080,
+      7180,
+      7280,
+      7380,
+      7480,
+      7580,
+      7680
+    ],
+    "ok": true,
+    "reason": "Both hosts are directly reachable, both routes measure zero packet loss, and all seven mainline shard ports are reachable from Host A."
+  },
+  "faultInjection": {
+    "report": "diagnostics/physical-network-fault-drill-20261205-final.json",
+    "testPort": 45586,
+    "baselineReachable": 8,
+    "blockedReachable": 0,
+    "recoveredReachable": 8,
+    "productionPortsTouched": false,
+    "cleanupComplete": true,
+    "pass": true
   },
   "gate": {
     "extremeApplicationBlackoutPass": true,
     "offlineBulkPersistencePass": true,
     "fullFiftyThousandReconnectPass": true,
-    "networkMatrixFullPass": false,
+    "networkMatrixFullPass": true,
+    "networkBlackholeAndRecoveryPass": true,
     "productionCertified": false,
-    "reason": "The isolated application blackout and reconnect gate pass. The physical network matrix remains incomplete because direct Host-A reachability and active shard-port observation failed."
+    "reason": "The isolated application blackout and reconnect gate, physical network matrix, seven shard ports, packet-loss measurements, blackhole and recovery all pass. Production traffic failover and canary are still separate gates."
   },
   "reports": {
     "applicationRawLog": "diagnostics/platform-50k-online-extreme-network-blackout-20261205.log",
-    "physicalNetworkMatrix": "diagnostics/physical-network-matrix-20261205.json",
-    "priorScopedFirewallBlackhole": "diagnostics/physical-network-fault-drill-20261205.json"
+    "physicalNetworkMatrix": "diagnostics/physical-network-matrix-20261205-pass.json",
+    "finalScopedFirewallBlackhole": "diagnostics/physical-network-fault-drill-20261205-final.json"
   }
 }

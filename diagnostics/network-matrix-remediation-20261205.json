@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "date": "2026-12-05",
+  "scope": "Minimal host-network and mainline shard remediation for the cross-host matrix",
+  "hostA": "43.242.194.89",
+  "hostB": "192.140.179.176",
+  "hostAChanges": {
+    "observedNatSourceIp": "112.22.85.240",
+    "ufwRule": "allow tcp/22 from 112.22.85.240",
+    "unusedQueriedPublicIpRuleRemoved": true,
+    "directTcp22": true
+  },
+  "hostBChanges": {
+    "mainlineServices": "xingyan-mainline-shard@0-6.service",
+    "servicesActive": 7,
+    "listenAddressChangedFrom": "127.0.0.1",
+    "listenAddressChangedTo": "0.0.0.0",
+    "backupCreatedBeforeEdit": true,
+    "ufwRule": "allow tcp/7080:7680 only from Host A",
+    "localHealthPorts": 7,
+    "hostAReachablePorts": 7
+  },
+  "matrixFixes": {
+    "dualDirectReachabilityBoolean": "fixed",
+    "directOrPeerManagementPathBoolean": "fixed",
+    "activeShardPortObservation": true
+  },
+  "finalEvidence": {
+    "matrixPassReport": "diagnostics/physical-network-matrix-20261205-pass.json",
+    "blackholePassReport": "diagnostics/physical-network-fault-drill-20261205-final.json",
+    "matrixOk": true,
+    "bidirectionalPacketLossPercent": 0,
+    "shardPortsReachable": [
+      7080,
+      7180,
+      7280,
+      7380,
+      7480,
+      7580,
+      7680
+    ],
+    "blackholeBaselineReachable": 8,
+    "blackholeBlockedReachable": 0,
+    "blackholeRecoveredReachable": 8,
+    "pass": true
+  },
+  "boundary": {
+    "productionTrafficCanaryExecuted": false,
+    "reason": "The network and shard reachability matrix passes; production traffic failover remains a separate business gate."
+  }
+}
