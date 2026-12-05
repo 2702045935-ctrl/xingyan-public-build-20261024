@@ -84,6 +84,7 @@ struct NativeStressContactList: UIViewRepresentable {
             withReuseIdentifier: NativeStressContactHeader.reuseIdentifier
         )
         context.coordinator.attach(collection)
+        context.coordinator.captureDataSignature()
         return collection
     }
 
@@ -91,15 +92,36 @@ struct NativeStressContactList: UIViewRepresentable {
                       context: Context) {
         context.coordinator.parent = self
         context.coordinator.attach(collection)
-        collection.collectionViewLayout.invalidateLayout()
+        if context.coordinator.dataDidChange() {
+            context.coordinator.captureDataSignature()
+            collection.reloadData()
+            collection.layoutIfNeeded()
+        } else {
+            collection.collectionViewLayout.invalidateLayout()
+        }
     }
 
     final class Coordinator: NSObject, UICollectionViewDataSource,
                              UICollectionViewDelegateFlowLayout {
         var parent: NativeStressContactList
+        private var dataSignature: [String] = []
 
         init(parent: NativeStressContactList) {
             self.parent = parent
+        }
+
+        func captureDataSignature() {
+            dataSignature = signature
+        }
+
+        func dataDidChange() -> Bool {
+            dataSignature != signature
+        }
+
+        private var signature: [String] {
+            parent.sections.map {
+                "\($0.letter):\($0.count):\($0.virtualStart ?? -1)"
+            }
         }
 
         func attach(_ collection: UICollectionView) {
