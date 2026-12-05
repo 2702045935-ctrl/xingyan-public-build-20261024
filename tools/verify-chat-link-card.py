@@ -44,8 +44,13 @@ require(
 require(
     "model.style = .card" in CHAT
     and "model.linkURL = url.absoluteString" in CHAT
+    and "let urls = nativeAllWebURLs(message.body)" in CHAT
+    and "if urls.count == 1, let url = urls.first" in CHAT
+    and "detector?.matches(" in CHAT
     and "handleNativeMessageTap" in CHAT
     and "web = WebURL(url: url)" in CHAT
+    and "attributed.addAttributes([" in BUBBLE
+    and ".link: url" in BUBBLE
     and "loadLinkPreview(model.linkURL)" in BUBBLE
     and "ChatWebLinkPreviewStore.shared.preview(for: url)" in BUBBLE,
     "linked share copy must use the native clickable preview card",

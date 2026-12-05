@@ -290,6 +290,12 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         bubbleView.isHidden = model.style == .system
         systemLabel.isHidden = model.style != .system && !isPat
         systemLabel.text = model.title
+        if model.style == .system || isPat {
+            systemLabel.attributedText = nativeSystemText(
+                model.title,
+                pat: isPat
+            )
+        }
         imageView.isHidden = true
         mediaShade.isHidden = true
         mediaMetaLabel.isHidden = true
@@ -821,6 +827,76 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             }
         }
         return output
+    }
+
+    private func nativeSystemText(_ text: String,
+                                  pat: Bool) -> NSAttributedString {
+        let baseFont = UIFontMetrics(forTextStyle: .footnote).scaledFont(
+            for: .systemFont(ofSize: 12, weight: .medium)
+        )
+        let emphasisFont = UIFontMetrics(forTextStyle: .footnote).scaledFont(
+            for: .systemFont(ofSize: 12, weight: .semibold)
+        )
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.alignment = .center
+        paragraph.lineSpacing = 1.5
+        let attributed = NSMutableAttributedString(
+            string: text,
+            attributes: [
+                .font: baseFont,
+                .foregroundColor: UIColor.secondaryLabel,
+                .paragraphStyle: paragraph
+            ]
+        )
+        if pat {
+            attributed.insert(
+                NSAttributedString(
+                    string: "✦ ",
+                    attributes: [
+                        .font: emphasisFont,
+                        .foregroundColor: UIColor.systemTeal
+                    ]
+                ),
+                at: 0
+            )
+        }
+        let rules: [([String], UIColor)] = [
+            (["邀请", "加入了群聊", "加入", "已成为朋友", "已成为好友"],
+             .systemGreen),
+            (["移出", "退出", "踢出"], .systemOrange),
+            (["解散", "删除", "拉黑", "黑名单"], .systemRed),
+            (["禁言", "全员禁言"], UIColor.systemOrange),
+            (["撤回"], UIColor.systemOrange),
+            (["通话", "语音通话", "视频通话"], .systemBlue),
+            (["公告", "修改群名", "改名"], .systemGreen)
+        ]
+        let source = text as NSString
+        let full = NSRange(location: 0, length: source.length)
+        for (words, color) in rules {
+            for word in words {
+                var search = full
+                while search.length > 0 {
+                    let range = source.range(
+                        of: word,
+                        options: [],
+                        range: search
+                    )
+                    guard range.location != NSNotFound else { break }
+                    attributed.addAttributes([
+                        .font: emphasisFont,
+                        .foregroundColor: color,
+                        .backgroundColor: color.withAlphaComponent(0.10)
+                    ], range: range)
+                    let next = NSMaxRange(range)
+                    guard next < NSMaxRange(search) else { break }
+                    search = NSRange(
+                        location: next,
+                        length: NSMaxRange(search) - next
+                    )
+                }
+            }
+        }
+        return attributed
     }
 
     func textView(

@@ -132,6 +132,16 @@ require(
     "mentions, special inline text and pat rows must stay native",
 )
 require(
+    "private func nativeSystemText(" in BUBBLE
+    and "([\"邀请\", \"加入了群聊\", \"加入\"" in BUBBLE
+    and "([\"移出\", \"退出\", \"踢出\"], .systemOrange)" in BUBBLE
+    and "([\"解散\", \"删除\", \"拉黑\", \"黑名单\"], .systemRed)" in BUBBLE
+    and "([\"禁言\", \"全员禁言\"], UIColor.systemOrange)" in BUBBLE
+    and "([\"通话\", \"语音通话\", \"视频通话\"], .systemBlue)" in BUBBLE
+    and ".backgroundColor: color.withAlphaComponent(0.10)" in BUBBLE,
+    "native system and group events must color their semantic words",
+)
+require(
     "python3 tools/verify-chat-layout-stability.py" in WORKFLOW,
     "chat layout stability regression must remain in the iOS gate",
 )

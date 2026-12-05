@@ -3854,7 +3854,8 @@ struct ChatDetailView: View {
             model.title = (object["name"] as? String) ?? Tr("小程序")
             model.detail = (object["desc"] as? String) ?? ""
         default:
-            if let url = linkMessageURL(message) {
+            let urls = nativeAllWebURLs(message.body)
+            if urls.count == 1, let url = urls.first {
                 model.style = .card
                 model.symbol = "link"
                 model.title = nativeWebTitle(url)
@@ -4020,6 +4021,29 @@ struct ChatDetailView: View {
             return URL(string: "https://" + clean)
         }
         return found
+    }
+
+    private func nativeAllWebURLs(_ raw: String) -> [URL] {
+        let object = nativePayload(raw)
+        let direct = ["url", "link", "href"].compactMap { key -> URL? in
+            guard let value = object[key] as? String else { return nil }
+            return URL(string: value)
+        }
+        let detector = try? NSDataDetector(
+            types: NSTextCheckingResult.CheckingType.link.rawValue
+        )
+        let source = raw as NSString
+        let detected = detector?.matches(
+            in: raw,
+            options: [],
+            range: NSRange(location: 0, length: source.length)
+        ).compactMap(\.url) ?? []
+        var seen = Set<String>()
+        return (direct + detected).filter {
+            guard let scheme = $0.scheme?.lowercased(),
+                  scheme == "http" || scheme == "https" else { return false }
+            return seen.insert($0.absoluteString).inserted
+        }
     }
 
     private func messageContainsWebLink(_ raw: String) -> Bool {
