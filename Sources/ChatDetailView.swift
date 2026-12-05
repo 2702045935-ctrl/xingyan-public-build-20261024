@@ -69,7 +69,7 @@ private final class ImageUploadProgress: @unchecked Sendable {
     }
 }
 
-private enum ChatTheme {
+enum ChatTheme {
     static var preset: ChatAppearancePreset { ChatThemeStore.shared.selected() }
     static var page: Color { preset.canvas }
     static var panel: Color { preset.panel }
@@ -93,7 +93,7 @@ private enum ChatTheme {
     static let mentionMeOnMine = Color.dyn(0x7A1717, 0xFFD2CA)
 }
 
-private enum ChatFeedMetrics {
+enum ChatFeedMetrics {
     static var avatarSize: CGFloat { L.chatAvatar }
     static let avatarGap: CGFloat = 9
     static let outerInset: CGFloat = 16
