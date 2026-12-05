@@ -378,8 +378,12 @@ final class NativeChatBubbleCell: UICollectionViewCell {
             )
         }
 
-        let maxBubble = min(ChatFeedMetrics.maxBubbleWidth,
-                            max(1, width - outer * 2 - avatarSide - gap))
+        let availableBubbleWidth: CGFloat =
+            width - outer * 2 - avatarSide - gap
+        let maxBubble: CGFloat = min(
+            ChatFeedMetrics.maxBubbleWidth,
+            max(1, availableBubbleWidth)
+        )
         let nameHeight: CGFloat = model.senderName.isEmpty ? 0 : 18
         let bubbleY = y + nameHeight
         let bubbleSize: CGSize
@@ -402,8 +406,11 @@ final class NativeChatBubbleCell: UICollectionViewCell {
                 height: max(40, ceil(rect.height) + 20)
             )
         case .media:
-            let scale = min(1, min(maxBubble / max(1, model.imageSize.width),
-                                   200 / max(1, model.imageSize.height)))
+            let imageWidth = max(1, model.imageSize.width)
+            let imageHeight = max(1, model.imageSize.height)
+            let widthScale = maxBubble / imageWidth
+            let heightScale: CGFloat = 200 / imageHeight
+            let scale = min(1, min(widthScale, heightScale))
             bubbleSize = CGSize(
                 width: max(80, (model.imageSize.width * scale).rounded()),
                 height: max(80, (model.imageSize.height * scale).rounded())
@@ -417,7 +424,7 @@ final class NativeChatBubbleCell: UICollectionViewCell {
         case .system:
             bubbleSize = .zero
         }
-        let bubbleX = model.mine
+        let bubbleX: CGFloat = model.mine
             ? width - outer - avatarSide - gap - bubbleSize.width
             : outer + avatarSide + gap
         let avatarX = model.mine ? width - outer - avatarSide : outer
