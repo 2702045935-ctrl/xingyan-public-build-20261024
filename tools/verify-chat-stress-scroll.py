@@ -5,6 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 LIST = (ROOT / "Sources" / "NativeChatTimeline.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+BUBBLE = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(encoding="utf-8")
 FIXTURE = (ROOT / "Sources" / "MessageStressFixture.swift").read_text(encoding="utf-8")
 CONFIG = (ROOT / "Sources" / "StressTestConfiguration.swift").read_text(encoding="utf-8")
 
@@ -37,14 +38,14 @@ require(
     "group history must use UICollectionView prefetch as the only page trigger",
 )
 require(
-    "private final class NativeChatTextCell: UICollectionViewCell" in CHAT
+    "final class NativeChatBubbleCell: UICollectionViewCell" in BUBBLE
     and "nativeCellRegistration: { collection in" in CHAT
     and "nativeCell: { [self] collection, indexPath, item in" in CHAT
     and "nativeSize: { [self] item, width in" in CHAT
     and "collection.register(" in CHAT
-    and "forCellWithReuseIdentifier: NativeChatTextCell.reuseIdentifier" in CHAT
-    and "let nativeCell: ((UICollectionView, IndexPath, Item) -> UICollectionViewCell?)?" in LIST
-    and "let nativeSize: ((Item, CGFloat) -> CGSize?)?" in LIST,
+    and "forCellWithReuseIdentifier: NativeChatBubbleCell.reuseIdentifier" in CHAT
+    and "let nativeCell: (UICollectionView, IndexPath, Item) -> UICollectionViewCell?" in LIST
+    and "let nativeSize: (Item, CGFloat) -> CGSize?" in LIST,
     "plain text chat rows must render through a native virtual collection cell",
 )
 require(
