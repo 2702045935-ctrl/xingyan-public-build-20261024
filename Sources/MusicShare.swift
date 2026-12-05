@@ -5028,7 +5028,17 @@ struct MusicPlayingView: View {
             .font(.system(size: 16, weight: .semibold))
             .foregroundColor(scheme == .dark ? .white : C.label)
             .frame(width: 44, height: 44)
-            .background(chromeButtonFill, in: Circle())
+            .background {
+                ZStack {
+                    NativeMediaGlassSurface(
+                        shape: AnyShape(Circle()),
+                        interactive: true,
+                        showsEdge: true
+                    )
+                    Circle()
+                        .fill(chromeButtonFill.opacity(0.72))
+                }
+            }
             .contentShape(Circle())
             .shadow(color: .black.opacity(scheme == .dark ? 0.24 : 0.10), radius: 5, y: 2)
     }
@@ -5354,6 +5364,7 @@ struct MusicPlayingView: View {
     private func transportControls(playSize: CGFloat) -> some View {
         HStack(spacing: max(28, playSize * 0.48)) {
             Button {
+                UISelectionFeedbackGenerator().selectionChanged()
                 MusicPlayer.shared.prev()
             } label: {
                 Image(systemName: "backward.end.fill")
@@ -5362,10 +5373,11 @@ struct MusicPlayingView: View {
                     .frame(width: 44, height: 44)
                     .contentShape(Circle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(MusicControlPressStyle(pressedScale: 0.90))
             .accessibilityLabel(Tr("上一首"))
 
             Button {
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
                 if let t { MusicPlayer.shared.toggle(t) }
             } label: {
                 ZStack {
@@ -5408,10 +5420,11 @@ struct MusicPlayingView: View {
                 .offset(y: -2)
                 .opacity(0.76)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(MusicPrimaryTransportStyle())
             .accessibilityLabel(player.playing ? Tr("暂停") : Tr("播放"))
 
             Button {
+                UISelectionFeedbackGenerator().selectionChanged()
                 MusicPlayer.shared.next()
             } label: {
                 Image(systemName: "forward.end.fill")
@@ -5420,7 +5433,7 @@ struct MusicPlayingView: View {
                     .frame(width: 44, height: 44)
                     .contentShape(Circle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(MusicControlPressStyle(pressedScale: 0.90))
             .accessibilityLabel(Tr("下一首"))
         }
         .frame(maxWidth: .infinity)
