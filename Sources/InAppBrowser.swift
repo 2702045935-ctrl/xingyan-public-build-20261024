@@ -74,8 +74,8 @@ enum BrowserVisual {
     static var surface: Color { Color(uiColor: .secondarySystemGroupedBackground) }
     static var surfaceMuted: Color { Color(uiColor: .tertiarySystemFill) }
     static var hairline: Color { Color(uiColor: .separator) }
-    static var accent: Color { .accentColor }
-    static var accentSoft: Color { Color.accentColor.opacity(0.12) }
+    static var accent: Color { Color.dyn(0x14805F, 0x66DFB9) }
+    static var accentSoft: Color { accent.opacity(0.12) }
     static var subtleGlow: Color { .clear }
     static var shadow: Color { Color.black.opacity(0.18) }
 
@@ -663,7 +663,7 @@ struct InAppBrowserView: View {
             }
         }
         .sheet(isPresented: $showTabs) {
-            BrowserTabsSheet(
+            SafariTabsSheet(
                 tabs: $tabs,
                 active: $activeTabID,
                 onSelect: selectTab,
@@ -2181,6 +2181,194 @@ private struct BrowserTabsSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+    }
+}
+
+private struct SafariTabsSheet: View {
+    @Binding var tabs: [BrowserTab]
+    @Binding var active: UUID
+    let onSelect: (UUID) -> Void
+    let onClose: (UUID) -> Void
+    let onNew: () -> Void
+    let onPrivate: () -> Void
+
+    @Environment(\.dismiss) private var dismiss
+
+    private let columns = [
+        GridItem(.flexible(), spacing: 14),
+        GridItem(.flexible(), spacing: 14)
+    ]
+
+    var body: some View {
+        NavigationStack {
+            ScrollView(showsIndicators: false) {
+                LazyVGrid(columns: columns, spacing: 14) {
+                    ForEach(tabs) { tab in
+                        tabCard(tab)
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
+                .padding(.bottom, 96)
+            }
+            .background(Color(uiColor: .systemGroupedBackground))
+            .navigationTitle(Tr("标签页"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(Tr("完成")) { dismiss() }
+                        .fontWeight(.semibold)
+                }
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                bottomBar
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+    }
+
+    private func tabCard(_ tab: BrowserTab) -> some View {
+        let selected = tab.id == active
+        return Button {
+            onSelect(tab.id)
+            dismiss()
+        } label: {
+            VStack(spacing: 0) {
+                ZStack {
+                    LinearGradient(
+                        colors: tab.isPrivate
+                            ? [Color(hex: 0x34343A), Color(hex: 0x16161A)]
+                            : [BrowserVisual.accent.opacity(0.24),
+                               Color(uiColor: .secondarySystemGroupedBackground)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 82, weight: .ultraLight))
+                        .foregroundStyle(BrowserVisual.accent.opacity(0.09))
+                        .offset(x: 34, y: 28)
+                    Image(systemName: tab.isPrivate
+                          ? "eye.slash.fill" : "globe.asia.australia.fill")
+                        .font(.system(size: 28, weight: .light))
+                        .foregroundStyle(BrowserVisual.secondaryInk)
+                    VStack {
+                        HStack {
+                            if tab.isPrivate {
+                                Label(Tr("无痕"), systemImage: "eye.slash.fill")
+                                    .font(.system(size: 9.5, weight: .semibold))
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 7)
+                                    .frame(height: 20)
+                                    .background(Color.black.opacity(0.34),
+                                                in: Capsule())
+                            }
+                            Spacer()
+                            if selected {
+                                Circle()
+                                    .fill(BrowserVisual.accent)
+                                    .frame(width: 9, height: 9)
+                                    .overlay {
+                                        Circle()
+                                            .stroke(Color.white.opacity(0.72),
+                                                    lineWidth: 1)
+                                    }
+                            }
+                        }
+                        Spacer()
+                    }
+                    .padding(8)
+                }
+                .frame(height: 118)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(tab.title.isEmpty ? Tr("空白标签页") : tab.title)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(BrowserVisual.ink)
+                        .lineLimit(1)
+                    Text(tab.url?.host ?? Tr("新标签页"))
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(BrowserVisual.secondaryInk)
+                        .lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 9)
+                .background(BrowserVisual.surface)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 18,
+                                        style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .stroke(
+                        selected
+                            ? BrowserVisual.accent.opacity(0.72)
+                            : BrowserVisual.hairline.opacity(0.70),
+                        lineWidth: selected ? 1.2 : 0.6
+                    )
+            }
+            .shadow(color: .black.opacity(selected ? 0.14 : 0.07),
+                    radius: selected ? 9 : 5,
+                    y: selected ? 4 : 2)
+            .overlay(alignment: .topTrailing) {
+                Button {
+                    onClose(tab.id)
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(BrowserVisual.secondaryInk)
+                        .frame(width: 24, height: 24)
+                        .background(NativeMediaGlassCircleBackground())
+                }
+                .buttonStyle(.plain)
+                .padding(6)
+                .accessibilityLabel(Tr("关闭标签页"))
+            }
+        }
+        .buttonStyle(.plain)
+        .contextMenu {
+            Button(role: .destructive) {
+                onClose(tab.id)
+            } label: {
+                Label(Tr("关闭标签页"), systemImage: "xmark")
+            }
+        }
+    }
+
+    private var bottomBar: some View {
+        HStack(spacing: 18) {
+            Button(action: onPrivate) {
+                Label(Tr("无痕"), systemImage: "eye.slash")
+                    .font(.system(size: 13, weight: .medium))
+            }
+
+            Spacer()
+
+            Button(action: onNew) {
+                Image(systemName: "plus")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 46, height: 46)
+                    .background(BrowserVisual.accent, in: Circle())
+            }
+            .accessibilityLabel(Tr("新建标签页"))
+
+            Spacer()
+
+            Text("\(tabs.count)")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(BrowserVisual.secondaryInk)
+                .frame(minWidth: 32)
+        }
+        .foregroundStyle(BrowserVisual.ink)
+        .padding(.horizontal, 24)
+        .frame(height: 58)
+        .background(.bar)
+        .overlay(alignment: .top) {
+            Rectangle()
+                .fill(BrowserVisual.hairline.opacity(0.62))
+                .frame(height: 0.5)
+        }
     }
 }
 
