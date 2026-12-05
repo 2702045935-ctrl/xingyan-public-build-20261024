@@ -6,6 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 NATIVE = (ROOT / "Sources" / "NativeChatTimeline.swift").read_text(encoding="utf-8")
 SIZING = (ROOT / "Sources" / "NativeChatRowSizing.swift").read_text(encoding="utf-8")
+BUBBLE = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(encoding="utf-8")
 SURFACE = (ROOT / "Sources" / "WeChatMessageCardCompatibility.swift").read_text(
     encoding="utf-8"
 )
@@ -57,19 +58,20 @@ require(
     "async image and card growth must invalidate native row height to prevent overlap",
 )
 require(
-    "var onLayoutChanged: (() -> Void)? = nil" in CHAT
-    and "preview = await ChatWebLinkPreviewStore.shared.preview(for: url)" in CHAT
-    and "onLayoutChanged?()" in CHAT
-    and "private let nativeChatTimelineBleed: CGFloat = 0" in NATIVE,
-    "link cards and generic rows must remeasure without adding hidden bleed gaps",
+    "UIHostingConfiguration" not in NATIVE
+    and "UIHostingController" not in NATIVE
+    and "let nativeCell: (UICollectionView, IndexPath, Item) -> UICollectionViewCell?"
+    in NATIVE
+    and "let nativeSize: (Item, CGFloat) -> CGSize?" in NATIVE,
+    "the chat timeline must have no SwiftUI row fallback",
 )
 require(
     "final class NativeChatRowSizeStore<ID: Hashable>" in SIZING
-    and "if let cached = rowSizes.height(for: item.id)" in NATIVE
-    and ".frame(width: width, height: height, alignment: .top)" in NATIVE
-    and ".fixedSize(horizontal: false, vertical: true)" in NATIVE
-    and "clipsToBounds = true" in NATIVE
-    and "contentView.clipsToBounds = true" in NATIVE,
+    and "final class NativeChatBubbleCell: UICollectionViewCell" in BUBBLE
+    and "clipsToBounds = true" in BUBBLE
+    and "contentView.clipsToBounds = true" in BUBBLE
+    and "static func size(for model: NativeChatBubbleModel, width: CGFloat)" in BUBBLE
+    and "override func layoutSubviews()" in BUBBLE,
     "chat rows need one cached geometry contract with hard row boundaries",
 )
 require(

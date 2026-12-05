@@ -1,8 +1,6 @@
 import SwiftUI
 import UIKit
 
-private let nativeChatTimelineBleed: CGFloat = 0
-
 final class NativeChatTimelineController {
     fileprivate var scrollToIDHandler: ((String,
                                         UICollectionView.ScrollPosition,
@@ -59,7 +57,7 @@ final class NativeChatTimelineController {
     }
 }
 
-struct NativeChatTimeline<Item: Identifiable & Equatable, Row: View>:
+struct NativeChatTimeline<Item: Identifiable & Equatable>:
     UIViewControllerRepresentable where Item.ID: Hashable {
     let items: [Item]
     let controller: NativeChatTimelineController?
@@ -77,9 +75,8 @@ struct NativeChatTimeline<Item: Identifiable & Equatable, Row: View>:
     let signature: (Item) -> String
     let prependDetector: (([Item], [Item]) -> Bool)?
     let nativeCellRegistration: ((UICollectionView) -> Void)?
-    let nativeCell: ((UICollectionView, IndexPath, Item) -> UICollectionViewCell?)?
-    let nativeSize: ((Item, CGFloat) -> CGSize?)?
-    @ViewBuilder let row: (Item) -> Row
+    let nativeCell: (UICollectionView, IndexPath, Item) -> UICollectionViewCell?
+    let nativeSize: (Item, CGFloat) -> CGSize?
 
     init(items: [Item],
          controller: NativeChatTimelineController? = nil,
@@ -97,9 +94,8 @@ struct NativeChatTimeline<Item: Identifiable & Equatable, Row: View>:
          signature: @escaping (Item) -> String,
          prependDetector: (([Item], [Item]) -> Bool)? = nil,
          nativeCellRegistration: ((UICollectionView) -> Void)? = nil,
-         nativeCell: ((UICollectionView, IndexPath, Item) -> UICollectionViewCell?)? = nil,
-         nativeSize: ((Item, CGFloat) -> CGSize?)? = nil,
-         @ViewBuilder row: @escaping (Item) -> Row) {
+         nativeCell: @escaping (UICollectionView, IndexPath, Item) -> UICollectionViewCell?,
+         nativeSize: @escaping (Item, CGFloat) -> CGSize?) {
         self.items = items
         self.controller = controller
         self.dark = dark
@@ -118,7 +114,6 @@ struct NativeChatTimeline<Item: Identifiable & Equatable, Row: View>:
         self.nativeCellRegistration = nativeCellRegistration
         self.nativeCell = nativeCell
         self.nativeSize = nativeSize
-        self.row = row
     }
 
     func makeCoordinator() -> Coordinator {
@@ -156,28 +151,15 @@ struct NativeChatTimeline<Item: Identifiable & Equatable, Row: View>:
         collection.prefetchDataSource = context.coordinator
         nativeCellRegistration?(collection)
 
-        let hosting = UICollectionView.CellRegistration<NativeChatTimelineHostCell,
-                                                        Item.ID> {
-            [weak coordinator = context.coordinator] cell, _, id in
-            guard let coordinator,
-                  let item = coordinator.lookup[id],
-                  let rootView = coordinator.rootView(for: item) else { return }
-            cell.setRootView(rootView)
-        }
         let dataSource = UICollectionViewDiffableDataSource<Int, Item.ID>(
             collectionView: collection
         ) { collectionView, indexPath, id in
-            if let item = context.coordinator.lookup[id],
-               let cell = context.coordinator.parent.nativeCell?(
-                   collectionView, indexPath, item
-               ) {
-                return cell
+            guard let item = context.coordinator.lookup[id] else {
+                return NativeChatTimelineEmptyCell(frame: .zero)
             }
-            return collectionView.dequeueConfiguredReusableCell(
-                using: hosting,
-                for: indexPath,
-                item: id
-            )
+            return context.coordinator.parent.nativeCell(
+                collectionView, indexPath, item
+            ) ?? NativeChatTimelineEmptyCell(frame: .zero)
         }
         context.coordinator.dataSource = dataSource
         context.coordinator.collection = collection
@@ -194,8 +176,6 @@ struct NativeChatTimeline<Item: Identifiable & Equatable, Row: View>:
             let style: UIUserInterfaceStyle = dark ? .dark : .light
             controller.overrideUserInterfaceStyle = style
             controller.collectionView?.overrideUserInterfaceStyle = style
-            context.coordinator.measurementHost
-                .overrideUserInterfaceStyle = style
         }
         if let collection = controller.collectionView {
             collection.contentInset.top = reservedTopInset
@@ -228,14 +208,6 @@ struct NativeChatTimeline<Item: Identifiable & Equatable, Row: View>:
         private var newerInFlight = false
         private var olderAwaitingApply = false
         private var olderRunwayPending = false
-
-        fileprivate lazy var measurementHost: UIHostingController<AnyView> = {
-            let host = UIHostingController(
-                rootView: AnyView(Color.clear)
-            )
-            host.view.backgroundColor = .clear
-            return host
-        }()
 
         init(parent: NativeChatTimeline) {
             self.parent = parent
@@ -603,17 +575,6 @@ struct NativeChatTimeline<Item: Identifiable & Equatable, Row: View>:
             }
         }
 
-        func rootView(for item: Item) -> AnyView? {
-            let width = max(1, collection?.bounds.width ?? UIScreen.main.bounds.width)
-            let height = rowHeight(for: item, width: width)
-            AnyView(
-                parent.row(item)
-                    .frame(width: width, height: height, alignment: .top)
-                    .clipped()
-                    .padding(.vertical, nativeChatTimelineBleed)
-            )
-        }
-
         func collectionView(_ collectionView: UICollectionView,
                             layout collectionViewLayout: UICollectionViewLayout,
                             sizeForItemAt indexPath: IndexPath) -> CGSize {
@@ -719,34 +680,9 @@ struct NativeChatTimeline<Item: Identifiable & Equatable, Row: View>:
             if let cached = rowSizes.height(for: item.id) {
                 return cached
             }
-            let height: CGFloat
-            if let nativeSize = parent.nativeSize,
-               let size = nativeSize(item, width: width) {
-                height = size.height
-            } else {
-                height = measure(item, width: width)
-            }
+            let height = parent.nativeSize(item, width)?.height ?? 1
             rowSizes.setHeight(height, for: item.id)
             return height
-        }
-
-        private func measure(_ item: Item, width: CGFloat) -> CGFloat {
-            measurementHost.rootView = AnyView(
-                parent.row(item)
-                    .frame(width: width)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.vertical, nativeChatTimelineBleed)
-            )
-            measurementHost.view.frame = CGRect(
-                x: 0, y: 0, width: width, height: 240
-            )
-            measurementHost.view.setNeedsLayout()
-            measurementHost.view.layoutIfNeeded()
-            let size = measurementHost.sizeThatFits(
-                in: CGSize(width: width,
-                           height: .greatestFiniteMagnitude)
-            )
-            return max(1, ceil(size.height.isFinite ? size.height : 240))
         }
 
         private func flush() {
@@ -757,19 +693,15 @@ struct NativeChatTimeline<Item: Identifiable & Equatable, Row: View>:
     }
 }
 
-private final class NativeChatTimelineHostCell: UICollectionViewCell {
-    override func prepareForReuse() {
-        super.prepareForReuse()
-        contentConfiguration = nil
+private final class NativeChatTimelineEmptyCell: UICollectionViewCell {
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .clear
+        contentView.backgroundColor = .clear
+        contentView.clipsToBounds = true
     }
 
-    func setRootView(_ root: AnyView) {
-        clipsToBounds = true
-        contentView.clipsToBounds = true
-        contentConfiguration = UIHostingConfiguration { root }
-            .margins(.all, 0)
-            .background(.clear)
-        backgroundConfiguration = .clear()
-        backgroundColor = .clear
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
     }
 }

@@ -3341,22 +3341,18 @@ struct ChatDetailView: View {
             },
             nativeCellRegistration: { collection in
                 collection.register(
-                    NativeChatTextCell.self,
-                    forCellWithReuseIdentifier: NativeChatTextCell.reuseIdentifier
+                    NativeChatBubbleCell.self,
+                    forCellWithReuseIdentifier: NativeChatBubbleCell.reuseIdentifier
                 )
             },
             nativeCell: { [self] collection, indexPath, item in
                 self.nativeChatCell(collection, indexPath: indexPath, item: item)
             },
             nativeSize: { [self] item, width in
-                guard let presentation = self.nativeTextPresentation(for: item) else {
-                    return nil
-                }
-                return NativeChatTextCell.size(for: presentation, width: width)
+                let model = self.nativeBubbleModel(item)
+                return NativeChatBubbleCell.size(for: model, width: width)
             }
-        ) { item in
-            nativeGroupRow(item)
-        }
+        )
         .onChange(of: messages.count) { _ in
             backfillVoiceText()
             if initialOpenSettling {
@@ -3595,16 +3591,18 @@ struct ChatDetailView: View {
         indexPath: IndexPath,
         item: NativeGroupItem
     ) -> UICollectionViewCell? {
-        guard let presentation = nativeTextPresentation(for: item),
-              let cell = collectionView.dequeueReusableCell(
-                withReuseIdentifier: NativeChatTextCell.reuseIdentifier,
-                for: indexPath
-              ) as? NativeChatTextCell else {
-            return nil
-        }
+        guard let cell = collectionView.dequeueReusableCell(
+            withReuseIdentifier: NativeChatBubbleCell.reuseIdentifier,
+            for: indexPath
+        ) as? NativeChatBubbleCell else { return nil }
+        let model = nativeBubbleModel(item)
         cell.configure(
-            presentation,
+            model,
             dark: scheme == .dark,
+            onTap: { [self] id in
+                guard let message = messages.first(where: { $0.id == id }) else { return }
+                openActions(message)
+            },
             onLongPress: { [self] id in
                 guard let message = messages.first(where: { $0.id == id }) else { return }
                 openActions(message)
@@ -3614,12 +3612,296 @@ struct ChatDetailView: View {
             },
             onAvatarDoubleTap: { [self] id in
                 pat(id)
-            },
-            onCareSpeak: { text in
-                Speaker.shared.speak(text)
             }
         )
         return cell
+    }
+
+    private func nativeBubbleModel(_ item: NativeGroupItem) -> NativeChatBubbleModel {
+        switch item.kind {
+        case .message(let message):
+            return nativeBubbleModel(message)
+        case .outbox(let pending):
+            return nativeOutboxModel(pending)
+        case .sendingVideo:
+            var model = NativeChatBubbleModel(
+                id: "native-sending-video",
+                style: .media,
+                mine: true,
+                title: "",
+                bottomGap: 12
+            )
+            model.image = sendingPreview
+            model.imageSize = sendingPreview?.size ?? CGSize(width: 180, height: 220)
+            model.symbol = "play.fill"
+            model.progress = sendProgress
+            return model
+        case .sendingFile:
+            return NativeChatBubbleModel(
+                id: "native-sending-file",
+                style: .file,
+                mine: true,
+                title: sendingFileName,
+                detail: nativeByteText(sendingFileBytes),
+                symbol: FileKind.look(sendingFileName).symbol,
+                progress: sendingFileTransfer.progress,
+                bottomGap: 12
+            )
+        case .bottom:
+            return NativeChatBubbleModel(
+                id: "__bottom",
+                style: .system,
+                mine: false,
+                title: "",
+                bottomGap: 1
+            )
+        case .spacer:
+            return NativeChatBubbleModel(
+                id: "native-spacer",
+                style: .system,
+                mine: false,
+                title: "",
+                bottomGap: 8 + ChatFeedMetrics.outerInset
+            )
+        }
+    }
+
+    private func nativeBubbleModel(_ message: Message) -> NativeChatBubbleModel {
+        let mine = mineFor(message)
+        let sender = (isGroup && !mine) ? senderNameFor(message) : ""
+        var model = NativeChatBubbleModel(
+            id: message.id,
+            style: .text,
+            mine: mine,
+            senderName: sender,
+            avatarPath: senderAvatarFor(message),
+            online: senderIsOnline(message),
+            timeText: showTime(for: message)
+                ? nativeMessageTime(message.createdAt) : "",
+            title: "",
+            detail: "",
+            bottomGap: gapAfter(message)
+        )
+
+        if message.isRecalled {
+            model.style = .system
+            model.title = recallText(message)
+            return model
+        }
+        if message.kindName == "pat" {
+            model.style = .system
+            model.title = message.patText(myId: myId)
+            return model
+        }
+        if message.kindName == "system" {
+            model.style = .system
+            model.title = nativeReadableText(message.body,
+                                             fallback: Tr("系统消息"))
+            return model
+        }
+
+        let object = nativePayload(message.body)
+        switch message.kindName {
+        case "image":
+            model.style = .media
+            model.imagePath = message.imagePath
+            model.imageSize = nativeMediaSize(message.imagePixelSize)
+        case "images":
+            let paths = (object["paths"] as? [String]) ?? []
+            model.style = .media
+            model.imagePath = paths.first ?? ""
+            model.imageSize = nativeMediaSize(
+                paths.isEmpty ? nil : ImageSizeCache.get(paths[0])
+            )
+            model.detail = paths.count > 1 ? "\(paths.count) 张" : ""
+        case "video":
+            model.style = .media
+            model.imagePath = (object["cover"] as? String)
+                ?? (object["url"] as? String) ?? ""
+            model.symbol = "play.fill"
+            model.imageSize = nativeMediaSize(
+                nativeSizeValue(object["w"], object["h"])
+            )
+        case "livephoto":
+            model.style = .media
+            model.imagePath = (object["cover"] as? String)
+                ?? message.imagePath
+            model.symbol = "livephoto.play"
+            model.imageSize = nativeMediaSize(message.imagePixelSize)
+        case "audio":
+            model.style = .audio
+            let seconds = max(1, (object["seconds"] as? NSNumber)?.intValue ?? 1)
+            model.title = "\(seconds)″"
+            model.detail = asrCache[message.id] ?? ""
+        case "file":
+            model.style = .file
+            let name = (object["name"] as? String) ?? Tr("文件")
+            let bytes = (object["bytes"] as? NSNumber)?.intValue ?? 0
+            model.title = name
+            model.detail = nativeByteText(bytes)
+            model.symbol = FileKind.look(name).symbol
+        case "location":
+            model.style = .card
+            model.symbol = "location.fill"
+            model.title = (object["name"] as? String) ?? Tr("位置")
+            model.detail = (object["address"] as? String) ?? ""
+        case "transfer":
+            model.style = .card
+            model.symbol = "arrow.left.arrow.right"
+            model.title = Tr("转账")
+            model.detail = nativeMoneyText(object["amount"])
+        case "redpacket":
+            model.style = .card
+            model.symbol = "gift.fill"
+            model.title = (object["title"] as? String) ?? Tr("红包")
+            model.detail = (object["note"] as? String) ?? ""
+        case "gift":
+            model.style = .card
+            model.symbol = "gift"
+            model.title = (object["name"] as? String) ?? Tr("礼物")
+            model.detail = (object["text"] as? String) ?? ""
+        case "link":
+            model.style = .card
+            model.symbol = "link"
+            model.title = nativeReadableText(
+                message.body,
+                fallback: Tr("链接")
+            )
+            if let url = linkMessageURL(message) {
+                model.title = nativeWebTitle(url)
+                model.detail = url.host ?? url.absoluteString
+            }
+        case "card":
+            model.style = .card
+            model.symbol = "person.crop.rectangle"
+            model.title = (object["name"] as? String) ?? Tr("名片")
+            model.detail = (object["username"] as? String)
+                ?? (object["userId"] as? String) ?? ""
+        case "music":
+            model.style = .card
+            model.symbol = "music.note"
+            model.title = (object["title"] as? String) ?? Tr("音乐")
+            model.detail = (object["artist"] as? String) ?? ""
+        case "mall":
+            model.style = .card
+            model.symbol = "bag.fill"
+            model.title = (object["title"] as? String)
+                ?? (object["name"] as? String) ?? Tr("商品")
+            model.detail = nativeMoneyText(object["price"])
+        case "announce", "note", "oa", "sysnotice":
+            model.style = .card
+            model.symbol = message.kindName == "oa"
+                ? "newspaper.fill" : "megaphone.fill"
+            model.title = (object["title"] as? String)
+                ?? (object["name"] as? String) ?? Tr("消息")
+            model.detail = (object["text"] as? String)
+                ?? (object["content"] as? String)
+                ?? (object["summary"] as? String) ?? ""
+        case "miniapp":
+            model.style = .card
+            model.symbol = "square.grid.2x2.fill"
+            model.title = (object["name"] as? String) ?? Tr("小程序")
+            model.detail = (object["desc"] as? String) ?? ""
+        default:
+            model.style = .text
+            model.title = nativeReadableText(message.body,
+                                             fallback: Tr("[消息]"))
+        }
+        return model
+    }
+
+    private func nativeOutboxModel(_ pending: PendingMsg) -> NativeChatBubbleModel {
+        var model = NativeChatBubbleModel(
+            id: pending.id,
+            style: .text,
+            mine: true,
+            title: "",
+            bottomGap: 12
+        )
+        guard let media = PendingMediaPayload(json: pending.content) else {
+            model.title = pending.content
+            return model
+        }
+        switch media.kind {
+        case "file":
+            model.style = .file
+            model.title = media.fileName.isEmpty ? Tr("文件") : media.fileName
+            model.detail = nativeByteText(media.byteCount)
+            model.symbol = FileKind.look(model.title).symbol
+            model.progress = pendingMediaProgress[pending.id] ?? 0.02
+        case "audio":
+            model.style = .audio
+            model.title = "\(max(1, media.seconds))″"
+        default:
+            model.style = .media
+            model.image = pendingMediaPreviews[pending.id]?.first
+            model.imagePath = media.coverPath ?? media.paths.first ?? ""
+            model.imageSize = model.image?.size
+                ?? CGSize(width: 180, height: 220)
+            model.symbol = media.kind == "video" ? "play.fill" : ""
+            model.progress = pendingMediaProgress[pending.id]
+        }
+        return model
+    }
+
+    private func nativePayload(_ raw: String) -> [String: Any] {
+        guard let data = raw.data(using: .utf8),
+              let object = try? JSONSerialization.jsonObject(with: data)
+                as? [String: Any] else { return [:] }
+        return object
+    }
+
+    private func nativeReadableText(_ raw: String, fallback: String) -> String {
+        let object = nativePayload(raw)
+        for key in ["title", "name", "text", "content", "summary",
+                    "description", "desc", "url"] {
+            if let value = object[key] as? String {
+                let clean = value.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !clean.isEmpty { return clean }
+            }
+        }
+        let clean = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        return clean.isEmpty || clean.hasPrefix("{") ? fallback : clean
+    }
+
+    private func nativeMediaSize(_ size: CGSize?) -> CGSize {
+        guard let size, size.width > 1, size.height > 1 else {
+            return CGSize(width: 160, height: 200)
+        }
+        return ImageBubble.thumb(size)
+    }
+
+    private func nativeSizeValue(_ width: Any?, _ height: Any?) -> CGSize? {
+        let w = (width as? NSNumber)?.doubleValue ?? 0
+        let h = (height as? NSNumber)?.doubleValue ?? 0
+        guard w > 1, h > 1 else { return nil }
+        return CGSize(width: w, height: h)
+    }
+
+    private func nativeByteText(_ bytes: Int) -> String {
+        if bytes >= 1024 * 1024 {
+            return String(format: "%.1f MB", Double(bytes) / 1024 / 1024)
+        }
+        if bytes >= 1024 {
+            return "\(bytes / 1024) KB"
+        }
+        return bytes > 0 ? "\(bytes) B" : ""
+    }
+
+    private func nativeMoneyText(_ value: Any?) -> String {
+        guard let n = (value as? NSNumber)?.doubleValue else { return "" }
+        return String(format: "¥%.2f", n)
+    }
+
+    private func nativeWebTitle(_ url: URL) -> String {
+        let host = url.host?.replacingOccurrences(of: "www.", with: "") ?? ""
+        return host.isEmpty ? Tr("链接") : host
+    }
+
+    private func linkMessageURL(_ message: Message) -> URL? {
+        let object = nativePayload(message.body)
+        let raw = (object["url"] as? String) ?? message.body
+        return URL(string: raw.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
     private func messageContainsWebLink(_ raw: String) -> Bool {
