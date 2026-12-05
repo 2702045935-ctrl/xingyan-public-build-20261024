@@ -22,6 +22,18 @@ function freePort() {
   });
 }
 
+async function waitForSealed(file, timeoutMs = 8000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (fs.existsSync(file)) {
+      const head = fs.readFileSync(file).subarray(0, 4);
+      if (head.toString() === 'LUC1') return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+  throw new Error('后台封存超时：' + path.basename(file));
+}
+
 async function main() {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'chris-upload-integrity-'));
   const port = await freePort();
@@ -107,23 +119,18 @@ async function main() {
     assert.ok(url && url.startsWith('/uploads/'), JSON.stringify(uploaded));
     assert.equal(uploaded.data.bytes, payload.length);
 
-    const storedName = path.basename(new URL(url, base).pathname);
-    const stored = fs.readFileSync(path.join(dataDir, 'uploads', storedName));
-    assert.equal(stored.subarray(0, 4).toString(), 'LUC1',
-      '完整接收后必须在落盘阶段完成加密封存');
-    assert.equal(
-      fs.readdirSync(path.join(dataDir, 'uploads')).some(
-        (name) => name.includes('.upload.tmp') || name.includes('.seal-')
-      ),
-      false,
-      '恢复 11/20 逻辑后不应保留上传或封存临时文件'
-    );
-
     const download = await fetch(base + url, { headers: { Cookie: cookie } });
     assert.equal(download.status, 200);
     const downloaded = Buffer.from(await download.arrayBuffer());
     assert.equal(downloaded.length, payload.length);
     assert.ok(downloaded.equals(payload), '上传后下载内容不一致');
+
+    const storedName = path.basename(new URL(url, base).pathname);
+    const storedFile = path.join(dataDir, 'uploads', storedName);
+    await waitForSealed(storedFile);
+    const stored = fs.readFileSync(storedFile);
+    assert.equal(stored.subarray(0, 4).toString(), 'LUC1',
+      '上传响应先返回，文件仍必须在后台原子封存');
 
     for (const megabytes of [5, 20]) {
       const benchmarkPayload = crypto.randomBytes(megabytes * 1024 * 1024);
@@ -146,6 +153,12 @@ async function main() {
         `${megabytes}MB 上传处理耗时 ${benchmarkMs}ms，未达到秒级门禁`
       );
       console.log(`upload-raw ${megabytes}MB: ${benchmarkMs}ms`);
+      const benchmarkUrl = benchmarkBody.data.url;
+      await waitForSealed(path.join(
+        dataDir,
+        'uploads',
+        path.basename(new URL(benchmarkUrl, base).pathname)
+      ));
     }
 
     const videoPayload = crypto.randomBytes(5 * 1024 * 1024);
@@ -166,6 +179,19 @@ async function main() {
     assert.ok(videoMs < 2000,
       `客户端已压缩的 5MB 视频仍被服务器同步处理 ${videoMs}ms`);
     console.log(`upload-raw compressed-video 5MB: ${videoMs}ms`);
+    await waitForSealed(path.join(
+      dataDir,
+      'uploads',
+      path.basename(new URL(videoBody.data.url, base).pathname)
+    ));
+
+    assert.equal(
+      fs.readdirSync(path.join(dataDir, 'uploads')).some(
+        (name) => name.includes('.upload.tmp') || name.includes('.seal-')
+      ),
+      false,
+      '后台封存完成后不应保留二段封存临时文件'
+    );
 
     const empty = await fetch(base + '/api/upload/raw', {
       method: 'POST',

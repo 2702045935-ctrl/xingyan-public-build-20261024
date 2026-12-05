@@ -89,9 +89,15 @@ require(
     and "async function sealReceivedUpload(name)" in SERVER
     and "await sealReceivedUpload(name)" in SERVER
     and "文件加密落盘失败，请重试" in SERVER
+    and "const deferSeal = clientSaidCompressed" in SERVER
+    and "ctype.indexOf('video/') === 0" in SERVER
+    and "ctype.indexOf('image/') !== 0 && ctype.indexOf('audio/') !== 0" in SERVER
+    and "if (!deferSeal)" in SERVER
+    and "if (deferSeal) scheduleUploadSeal(name)" in SERVER
+    and "const UPLOAD_SEAL_WORKERS = 2" in SERVER
     and "streamSealedUpload" not in SERVER
     and "req.pipe(streamCipher).pipe(ws2)" not in SERVER,
-    "uploads must receive completely then asynchronously seal disk storage",
+    "only compressed video/file uploads may defer sealing; images and audio stay synchronous",
 )
 require(
     "python3 tools/verify-upload-fallback.py" in WORKFLOW,

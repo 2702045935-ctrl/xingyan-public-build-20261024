@@ -286,6 +286,7 @@ jobs:
           node server/test/message-storage-v4.test.js
           node server/tools/message-storage-v4-scale-test.js --messages=1000000
           node server/test/media-object-routing.test.js
+          node server/test/upload-raw-integrity.test.js
           node server/test/messages-since.test.js
           node server/test/moment-delete-persistence.test.js
           node server/test/moment-shard-replication.test.js

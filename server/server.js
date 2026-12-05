@@ -6205,6 +6205,9 @@ const UPLOAD_MAGIC = Buffer.from('LUC1');
 const uploadPlainCache = new Map();     // name -> Buffer（解密后的）
 let uploadPlainCacheBytes = 0;
 const UPLOAD_PLAIN_CACHE_FILE_LIMIT = 8 * 1024 * 1024;
+const uploadSealQueue = [];
+let uploadSealActive = 0;
+const UPLOAD_SEAL_WORKERS = 2;
 
 function uploadFileKey(name) {
   return crypto.createHmac('sha256', String(db.secret || 'chris')).update('file:' + name).digest();
@@ -6301,15 +6304,44 @@ function readUploadRange(file, name, start, end) {
 /** 整包发一个加密上传文件：边读边解，不再把十几 MB 的视频整块塞进内存 */
 function streamUploadPlain(file, res) {
   const name = path.basename(file);
+  let fd = null;
   let ivRaw = null;
   try {
-    const fd = fs.openSync(file, 'r');
+    fd = fs.openSync(file, 'r');
     try {
       ivRaw = Buffer.alloc(16);
       if (fs.readSync(fd, ivRaw, 0, 16, 4) < 16) ivRaw = null;
-    } finally { fs.closeSync(fd); }
-  } catch (err) { ivRaw = null; }
-  if (!ivRaw) { fs.createReadStream(file).pipe(res); return; }
+    } catch (err) {
+      ivRaw = null;
+    }
+  } catch (err) {
+    try { fs.closeSync(fd); } catch (_) { }
+    fd = null;
+  }
+  if (!ivRaw) {
+    // Hold a descriptor opened before the background seal can rename the path.
+    if (fd === null) {
+      try { fd = fs.openSync(file, 'r'); } catch (_) { fd = null; }
+    }
+    if (fd === null) {
+      res.destroy();
+      return;
+    }
+    const rs = fs.createReadStream(file, {
+      fd,
+      start: 0,
+      autoClose: true
+    });
+    const kill = () => {
+      try { rs.destroy(); } catch (_) { }
+      try { res.destroy(); } catch (_) { }
+    };
+    rs.on('error', kill);
+    res.on('close', () => { try { rs.destroy(); } catch (_) { } });
+    rs.pipe(res);
+    return;
+  }
+  try { fs.closeSync(fd); } catch (_) { }
   const d = crypto.createDecipheriv('aes-256-ctr', uploadFileKey(name), ivRaw);
   const rs = fs.createReadStream(file, { start: 20 });
   const kill = () => { try { rs.destroy(); } catch (err) { } try { res.destroy(); } catch (err) { } };
@@ -6373,6 +6405,34 @@ async function sealReceivedUpload(name) {
   } catch (error) {
     try { await fs.promises.unlink(temp); } catch (_) { }
     throw error;
+  }
+}
+
+/** 上传响应先走，封存放到有界后台队列。
+    视频和文件越大，在线路上加解密越拖慢确认；把这一步移出关键路径后，
+    客户端看到的速度与图片收完即确认一致。读取端同时兼容明文/密文。 */
+function scheduleUploadSeal(name) {
+  const value = path.basename(String(name || ''));
+  if (!value || uploadSealQueue.includes(value)) return;
+  uploadSealQueue.push(value);
+  pumpUploadSealQueue();
+}
+
+function pumpUploadSealQueue() {
+  while (uploadSealActive < UPLOAD_SEAL_WORKERS && uploadSealQueue.length) {
+    const name = uploadSealQueue.shift();
+    uploadSealActive += 1;
+    setImmediate(() => {
+      sealReceivedUpload(name)
+        .catch((error) => {
+          callTrace('后台上传封存失败：' + name + ' '
+            + String(error && error.message || error).slice(0, 120));
+        })
+        .finally(() => {
+          uploadSealActive = Math.max(0, uploadSealActive - 1);
+          pumpUploadSealQueue();
+        });
+    });
   }
 }
 
@@ -27650,6 +27710,9 @@ async function handleApi(req, res, pathname, query) {
     const outPath = path.join(UPLOAD_DIR, name);
     const MAX = 60 * 1024 * 1024;
     let size = 0, tooBig = false;
+    const deferSeal = clientSaidCompressed
+      && (ctype.indexOf('video/') === 0
+        || (ctype.indexOf('image/') !== 0 && ctype.indexOf('audio/') !== 0));
     const ws2 = fs.createWriteStream(outPath);
     try {
       await new Promise((resolve, reject) => {
@@ -27748,14 +27811,15 @@ async function handleApi(req, res, pathname, query) {
         callTrace('聊天视频压缩失败，用原文件：' + String(err && err.message || err).slice(0, 120));
       }
     }
-    /* 11/20 upload contract: receive the complete file first, then seal it.
-       Use asynchronous file I/O so concurrent uploads do not queue behind one
-       another on the Node event loop. */
-    try {
-      await sealReceivedUpload(name);
-    } catch (_) {
-      try { fs.unlinkSync(path.join(UPLOAD_DIR, name)); } catch (_) { }
-      return fail(res, 422, '文件加密落盘失败，请重试');
+    /* 图片仍按原节奏封存完再确认；已导出的视频和普通文件先返回接收成功，
+       再由后台有界队列原子封存，避免大文件卡在 97% 后的二段读写。 */
+    if (!deferSeal) {
+      try {
+        await sealReceivedUpload(name);
+      } catch (_) {
+        try { fs.unlinkSync(path.join(UPLOAD_DIR, name)); } catch (_) { }
+        return fail(res, 422, '文件加密落盘失败，请重试');
+      }
     }
     try {
       const uploaded = fs.statSync(path.join(UPLOAD_DIR, name));
@@ -27768,6 +27832,7 @@ async function handleApi(req, res, pathname, query) {
     }
     noteUpload(user.id, size, uploadGroup);
     ok(res, { url: '/uploads/' + name, bytes: size });
+    if (deferSeal) scheduleUploadSeal(name);
     return;
   }
 
@@ -27847,7 +27912,9 @@ function sendFile(req, res, file, rel) {
     /* 小文件可以解到内存里缓存；大文件如果先整包解密再发，首字节会被硬生生拖到
        解密结束。大文件直接从磁盘流式解密，浏览器/客户端能立刻开始收数据。 */
     const streamLargeSealed = sealed && stat.size > UPLOAD_PLAIN_CACHE_FILE_LIMIT;
-    if (inUploads && !(wantRange && sealed) && !streamLargeSealed) {
+    const streamLargePlain = !sealed && stat.size > UPLOAD_PLAIN_CACHE_FILE_LIMIT;
+    if (inUploads && !(wantRange && sealed)
+        && !streamLargeSealed && !streamLargePlain) {
       try { plain = readUploadPlain(file); } catch (e2) { plain = null; }
     }
     const totalSize = plain ? plain.length : (sealed ? Math.max(0, stat.size - 20) : stat.size);
@@ -27965,14 +28032,33 @@ function sendFile(req, res, file, rel) {
         try { part = readUploadRange(file, path.basename(file), start, end); } catch (err) { part = null; }
         if (part) res.end(part);
         else fs.createReadStream(file, { start: start, end: end }).pipe(res);
-      } else fs.createReadStream(file, { start: start, end: end }).pipe(res);
+      } else {
+        let fd = null;
+        try { fd = fs.openSync(file, 'r'); } catch (_) { fd = null; }
+        if (fd === null) res.destroy();
+        else fs.createReadStream(file, {
+          fd,
+          start,
+          end,
+          autoClose: true
+        }).pipe(res);
+      }
       return;
     }
     headers['Content-Length'] = totalSize;
     res.writeHead(200, headers);
     if (plain) res.end(plain);
     else if (sealed) streamUploadPlain(file, res);
-    else fs.createReadStream(file).pipe(res);
+    else {
+      let fd = null;
+      try { fd = fs.openSync(file, 'r'); } catch (_) { fd = null; }
+      if (fd === null) res.destroy();
+      else fs.createReadStream(file, {
+        fd,
+        start: 0,
+        autoClose: true
+      }).pipe(res);
+    }
   });
 }
 
