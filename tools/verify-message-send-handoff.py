@@ -5,6 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 NATIVE = (ROOT / "Sources" / "NativeChatTimeline.swift").read_text(encoding="utf-8")
+BUBBLE = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(encoding="utf-8")
 
 
 def require(condition: bool, message: str) -> None:
@@ -44,35 +45,22 @@ require(
     and "animated: false)" in NATIVE,
     "outgoing sends must stop inertia through a send-only hook without changing scroll policy",
 )
-CHAT_SHAPE = CHAT[CHAT.index("struct BubbleShape: Shape"):CHAT.index("private struct BubbleUsesLightInkKey")]
 require(
-    "let x0 = rect.minX" in CHAT_SHAPE
-    and "let x1 = rect.maxX" in CHAT_SHAPE
-    and "tipX" not in CHAT_SHAPE
-    and "if out > 0" not in CHAT_SHAPE
-    and "y0 + h / 2" not in CHAT_SHAPE
-    and "clipsToBounds = false" in NATIVE
-    and "contentView.clipsToBounds = false" in NATIVE
-    and "private let nativeChatTimelineBleed: CGFloat = 0" in NATIVE
-    and "row(item)\n                    .frame(width: width)\n                    .padding(.vertical, nativeStaticRowDrawingBleed)"
-    not in NATIVE
-    and "row(item)\n                    .frame(maxWidth: .infinity, alignment: .top)\n                    .padding(.vertical, nativeStaticRowDrawingBleed)"
-    not in NATIVE
-    and "row(item)\n                    .frame(maxWidth: .infinity, alignment: .top)\n                    .padding(.vertical, nativeChatTimelineBleed)"
-    in NATIVE
-    and "row(item)\n                    .frame(width: width)\n                    .padding(.vertical, nativeChatTimelineBleed)"
-    in NATIVE
-    and ".fixedSize(horizontal: false, vertical: true)" in CHAT,
-    "bubble tails, text and avatars must keep a measured drawing bleed inside every message cell",
+    "UIHostingConfiguration" not in NATIVE
+    and "UIHostingController" not in NATIVE
+    and "clipsToBounds = true" in BUBBLE
+    and "contentView.clipsToBounds = true" in BUBBLE
+    and "case .text:\n            titleLabel.frame = inner" in BUBBLE
+    and "case .media:\n            imageView.frame = bubbleView.bounds" in BUBBLE
+    and "nativeCell: @escaping (UICollectionView, IndexPath, Item) -> UICollectionViewCell?"
+    in NATIVE,
+    "pending and confirmed messages must share one native clipped row geometry",
 )
 require(
     "let prependDetector: (([Item], [Item]) -> Bool)?" in NATIVE
     and "let isPrepend = !isAppend && {" in NATIVE
     and "return detector(order.compactMap { lookup[$0] }, unique)" in NATIVE
-    and "premeasure(widthChanged\n                ? nextOrder\n                : Array(Set(changed).union(addedIDs)))"
-    not in NATIVE
-    and "premeasure(widthChanged ? nextOrder\n                       : Array(Set(changed).union(added)))"
-    in NATIVE
+    and "premeasure(" not in NATIVE
     and "prependDetector: { oldItems, nextItems in" in CHAT
     and "return nextItems.prefix(while: { $0.id != firstKept.id }).contains" in CHAT,
     "pending and confirmed bubbles must use append layout instead of the history prepend path",
@@ -112,18 +100,15 @@ require(
     "light quote cards must keep readable sender and summary contrast",
 )
 require(
-    "let pendingText = p.kind == \"text\"" in CHAT
-    and "? pendingDisplayText(p.preview)" in CHAT
-    and "Text(pendingText)" in CHAT
-    and "ClassicEmojiSet.expand(raw)" in CHAT
-    and ".trimmingCharacters(in: .whitespacesAndNewlines)" in CHAT
-    and ".lineSpacing(pendingTextLineSpacing(pendingText))" in CHAT
-    and "private func pendingTextLineSpacing(_ raw: String) -> CGFloat" in CHAT
-    and "private func pendingDisplayText(_ raw: String) -> String" in CHAT
-    and ".padding(.bottom, pendingGapAfter(p))" in CHAT
-    and ".padding(.vertical, 3)\n        .id(p.id)" not in CHAT
-    and "insertion: .scale(scale: 0.94" not in CHAT,
-    "pending and confirmed text rows must share height and spacing without a scale transition",
+    "private func nativeOutboxModel(_ pending: PendingMsg)" in CHAT
+    and "model.title = pending.content" in CHAT
+    and "model.image = pendingMediaPreviews[pending.id]?.first" in CHAT
+    and "NativeChatBubbleCell.size(for: model, width: width)" in CHAT
+    and "Task {" not in CHAT[
+        CHAT.index("private func nativeOutboxModel"):
+        CHAT.index("private func nativePayload", CHAT.index("private func nativeOutboxModel"))
+    ],
+    "pending rows must build synchronously from the local outbox without network waits",
 )
 require(
     "return outbox.isEmpty ? 4 : ChatFeedMetrics.runGap" in CHAT
