@@ -335,6 +335,7 @@ jobs:
           node server/test/runtime-pressure.test.js
           node server/test/perpetual-runtime.test.js
           node server/test/perpetual-runtime-crash.test.js
+          node server/test/perpetual-runtime-storage.test.js
           node server/test/perpetual-outbox.test.js
           node server/test/message-outbox-service.test.js
           node server/test/production-circuit-breaker.test.js

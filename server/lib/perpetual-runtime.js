@@ -52,6 +52,10 @@ class PerpetualRuntime extends EventEmitter {
     )
       ? String(options.sqliteSynchronous || 'FULL').toUpperCase()
       : 'FULL';
+    this.sqliteMaxPageCount = positiveInteger(
+      options.sqliteMaxPageCount,
+      0
+    );
     this.maxQueue = positiveInteger(options.maxQueue, 10_000);
     this.maxConcurrency = positiveInteger(options.maxConcurrency, 32);
     this.maxAttempts = positiveInteger(options.maxAttempts, 4);
@@ -181,6 +185,7 @@ class PerpetualRuntime extends EventEmitter {
         SELECT * FROM runtime_jobs
         ORDER BY next_attempt_at, created_at, id
       `),
+      countJobs: db.prepare('SELECT COUNT(*) AS count FROM runtime_jobs'),
       selectDead: db.prepare(`
         SELECT * FROM runtime_dead_letters
         ORDER BY dead_at, id
@@ -252,6 +257,9 @@ class PerpetualRuntime extends EventEmitter {
     this._completedCount = Number(
       this._statements.countCompleted.get().count
     ) || 0;
+    if (this.sqliteMaxPageCount > 0) {
+      db.exec(`PRAGMA max_page_count = ${this.sqliteMaxPageCount};`);
+    }
     const version = this._statements.getVersion.get();
     if (version && Number(version.value) !== VERSION) {
       this._closeSqlite();
@@ -364,7 +372,14 @@ class PerpetualRuntime extends EventEmitter {
     this.stats.accepted += 1;
     const persisted = this._requestPersist(options.durable !== false);
     this._schedulePump(0);
-    return persisted.then(() => this.taskSnapshot(id));
+    return persisted.then(() => this.taskSnapshot(id)).catch((error) => {
+      if (this.jobs.get(id) === job) {
+        this.jobs.delete(id);
+        this._dirtyJobIds.delete(id);
+        this._deletedJobIds.delete(id);
+      }
+      throw error;
+    });
   }
 
   cancel(id) {
@@ -408,6 +423,43 @@ class PerpetualRuntime extends EventEmitter {
     };
   }
 
+  checkpoint() {
+    if (!this._db) return false;
+    this._db.exec('PRAGMA wal_checkpoint(TRUNCATE);');
+    return true;
+  }
+
+  storageStats() {
+    if (!this._statements) {
+      return {
+        enabled: false,
+        storage: this.stateFile ? 'json' : 'memory'
+      };
+    }
+    const fileBytes = (suffix = '') => {
+      try { return fs.statSync(this.databaseFile + suffix).size; }
+      catch (_) { return 0; }
+    };
+    const pageCount = Number(
+      this._db.prepare('PRAGMA page_count').get().page_count
+    ) || 0;
+    const pageSize = Number(
+      this._db.prepare('PRAGMA page_size').get().page_size
+    ) || 0;
+    return {
+      enabled: true,
+      storage: 'sqlite-wal',
+      jobs: Number(this._statements.countJobs.get().count) || 0,
+      completed: this._completedCount,
+      deadLetters: this.deadLetters.length,
+      pageCount,
+      pageSize,
+      databaseBytes: fileBytes(''),
+      walBytes: fileBytes('-wal'),
+      sharedMemoryBytes: fileBytes('-shm')
+    };
+  }
+
   async flush() {
     if (!this._dirty && !this._persistPromise) return;
     await this._persistNow();
@@ -446,8 +498,16 @@ class PerpetualRuntime extends EventEmitter {
     if (this._persistScheduled) {
       this._persistScheduled = false;
     }
-    await this.flush();
-    this._closeSqlite();
+    let flushError = null;
+    try {
+      await this.flush();
+      if (this._db) this.checkpoint();
+    } catch (error) {
+      flushError = error;
+    } finally {
+      this._closeSqlite();
+    }
+    if (flushError) throw flushError;
     return this.snapshot();
   }
 

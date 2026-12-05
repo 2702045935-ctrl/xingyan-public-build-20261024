@@ -225,6 +225,7 @@ class MessageOutboxService {
     return {
       enabled: true,
       outbox: this.outbox.snapshot(),
+      storage: this.outbox.runtime.storageStats(),
       search: {
         indexedMessages: Number(this.effects.prepare(
           'SELECT COUNT(*) AS count FROM message_search'

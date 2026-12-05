@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "date": "2026-12-05",
+  "boundedStorage": {
+    "processedTasks": 5000,
+    "retainedCompletedLedgerRows": 500,
+    "remainingJobs": 0,
+    "deadLetters": 0,
+    "pageCount": 60,
+    "pageSize": 4096,
+    "databaseBytes": 245760,
+    "walBytesAfterCheckpoint": 0,
+    "sharedMemoryBytes": 32768,
+    "pass": true
+  },
+  "diskFullSimulation": {
+    "method": "SQLite max_page_count",
+    "acceptedBeforeFull": 15,
+    "failure": "database or disk is full",
+    "recoveredAfterCapacityRestored": 15,
+    "phantomExecutions": 0,
+    "remainingJobs": 0,
+    "deadLetters": 0,
+    "pass": true
+  },
+  "conclusion": "Completion ledger, WAL and disk exhaustion behavior are bounded and recover without accepting failed submissions."
+}
