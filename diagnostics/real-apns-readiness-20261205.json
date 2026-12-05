@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "date": "2026-12-05",
+  "device": {
+    "connected": true,
+    "connectionType": "USB",
+    "identifier": "00008150-00191CC40C42401C",
+    "productType": "iPhone18,4",
+    "productVersion": "27.2.1"
+  },
+  "installedApp": {
+    "bundleId": "com.chris.chatnative",
+    "entitlementApsEnvironment": "production",
+    "developerTeamIdentifier": "SE4UL3VJW5"
+  },
+  "newIpa": {
+    "release": "ipa-20261205-080711",
+    "build": "2612051535",
+    "commit": "a4c7be45",
+    "path": "C:/Users/Administrator/Documents/Codex/2026-10-22/kan/星言-APNs真机-ipa-20261205-080711/Luchat.ipa",
+    "sha256": "581A7353A5992493340C915EF7FCB4AFDAFB5AD6F9EDFA3206653E5CA102F0B5",
+    "configuredPushEnvironment": "production"
+  },
+  "network": {
+    "apiPushApplePort443": true,
+    "apiSandboxPushApplePort443": true
+  },
+  "serverState": {
+    "existingDeviceTokens": 24,
+    "sandboxTokens": 24,
+    "productionTokens": 0,
+    "apnsEnabled": false,
+    "teamIdPresent": false,
+    "keyIdPresent": false,
+    "privateKeyPresent": false
+  },
+  "blockers": [
+    "Apple APNs Auth Key ID",
+    "Apple APNs Auth Key .p8 private key"
+  ],
+  "ready": false,
+  "reason": "Device, network, entitlement, client environment selection and real-send tooling are ready. Apple rejects requests without a valid Auth Key ID and .p8 private key."
+}

@@ -37,3 +37,13 @@ node server/tools/apns-real-device-test.js
 HTTP `200` means APNs accepted the request for delivery. It does not prove that
 the user enabled notifications or that the device displayed the banner; those
 must be confirmed on the connected iPhone.
+
+## Current readiness (2026-12-05)
+
+- The iPhone is connected over USB and has production push entitlement.
+- Team ID is `SE4UL3VJW5`.
+- Both APNs production and sandbox endpoints are reachable over TCP 443.
+- Build `2612051535` now writes `XingyanPushEnvironment=production`.
+- Server contains 24 historical sandbox tokens but no production token yet.
+- APNs is disabled and no Auth Key ID or `.p8` private key exists on the
+  development machine or deployment hosts.
