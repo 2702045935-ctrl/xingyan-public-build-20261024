@@ -9,7 +9,8 @@
 - 事件驱动：没有任务时只保留必要的单个唤醒定时器，不做常驻轮询。
 - 有界队列：达到 `maxQueue` 后明确返回 `QUEUE_FULL`，不继续吞掉请求。
 - 有界并发：最多运行 `maxConcurrency` 个处理器。
-- 持久入队：有 `stateFile` 时，任务先写临时文件、`fsync`，再原子改名。
+- 持久入队：生产路径使用 `databaseFile`，SQLite `WAL + synchronous=FULL`；
+  旧 `stateFile` JSON 检查点仍兼容并可自动迁移。
 - 崩溃续跑：进程重启后会重新装载未完成任务。
 - 有界重试：失败任务指数退避，达到 `maxAttempts` 后进入死信。
 - 内存冷却：RSS 达到 `maxRssMb` 后暂停派发，冷却后重新检查。
@@ -24,11 +25,12 @@
 
 ## 当前状态
 
-第一版内核位于 `server/lib/perpetual-runtime.js`，尚未接入消息主链路。
+内核位于 `server/lib/perpetual-runtime.js`，SQLite WAL 迁移和恢复测试已通过，
+尚未接入消息主链路。
 接入顺序建议：
 
 1. 消息 Outbox 和媒体后处理，关闭重复提交风险。
 2. 朋友圈扇出与通知，加入背压和低优先级冷却。
 3. Cell 间复制事件，与现有 lease/fencing 合并。
-4. 把 JSON 检查点升级为 SQLite WAL 或追加日志，减少大批量状态重写。
-5. 完成长稳、崩溃注入、重复投递和磁盘写满测试后再进入生产。
+4. 完成进程级崩溃注入、重复投递、WAL 增长和磁盘写满测试。
+5. 通过生产隔离 Cell 长稳后再进入正式写路径。

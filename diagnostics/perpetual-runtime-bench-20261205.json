@@ -2,7 +2,7 @@
   "version": 1,
   "date": "2026-12-05",
   "scope": "Event-driven durable task runtime prototype; no business handlers",
-  "results": [
+  "legacyJsonResults": [
     {
       "tasks": 10000,
       "executed": 10000,
@@ -24,6 +24,30 @@
       "pass": true
     }
   ],
+  "sqliteWalResults": [
+    {
+      "tasks": 10000,
+      "executed": 10000,
+      "storage": "sqlite-wal",
+      "elapsedMs": 1641.6,
+      "jobsPerSecond": 6091.5,
+      "checkpoints": 158,
+      "deadLettered": 0,
+      "rssMb": 83,
+      "pass": true
+    },
+    {
+      "tasks": 50000,
+      "executed": 50000,
+      "storage": "sqlite-wal",
+      "elapsedMs": 8318,
+      "jobsPerSecond": 6011.1,
+      "checkpoints": 783,
+      "deadLettered": 0,
+      "rssMb": 236,
+      "pass": true
+    }
+  ],
   "findings": {
     "singleWakeSchedulerDoesNotPollWhenIdle": true,
     "boundedConcurrencyAndQueueVerified": true,
@@ -31,7 +55,11 @@
     "retryAndDeadLetterVerified": true,
     "resourceCoolingVerified": true,
     "jsonCheckpointScalesPoorlyAt50000": true,
-    "nextStorageStep": "replace full JSON snapshots with SQLite WAL or append-only command log before business integration"
+    "sqliteWalAvoidsLargeQueueSlowdown": true,
+    "sqliteWalTenThousandChangePercent": -13.4,
+    "sqliteWalFiftyThousandSpeedup": 2.27,
+    "legacyJsonAutomaticMigrationVerified": true,
+    "nextStep": "integrate SQLite WAL runtime with the message outbox path"
   },
   "productionIntegrated": false
 }

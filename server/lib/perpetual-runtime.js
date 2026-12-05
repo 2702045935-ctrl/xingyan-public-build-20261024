@@ -4,6 +4,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { EventEmitter } = require('events');
+const { DatabaseSync } = require('node:sqlite');
 
 const VERSION = 1;
 
@@ -43,6 +44,14 @@ class PerpetualRuntime extends EventEmitter {
     this.stateFile = options.stateFile
       ? path.resolve(String(options.stateFile))
       : '';
+    this.databaseFile = options.databaseFile
+      ? path.resolve(String(options.databaseFile))
+      : '';
+    this.sqliteSynchronous = ['FULL', 'NORMAL', 'OFF'].includes(
+      String(options.sqliteSynchronous || 'FULL').toUpperCase()
+    )
+      ? String(options.sqliteSynchronous || 'FULL').toUpperCase()
+      : 'FULL';
     this.maxQueue = positiveInteger(options.maxQueue, 10_000);
     this.maxConcurrency = positiveInteger(options.maxConcurrency, 32);
     this.maxAttempts = positiveInteger(options.maxAttempts, 4);
@@ -103,14 +112,139 @@ class PerpetualRuntime extends EventEmitter {
     this._persistPromise = null;
     this._persistWaiters = [];
     this._dirty = false;
+    this._dirtyJobIds = new Set();
+    this._deletedJobIds = new Set();
+    this._dirtyDeadLetterIds = new Set();
     this._idleHandled = false;
     this._reclaiming = false;
+    this._db = null;
+    this._statements = null;
+    if (this.databaseFile) this._openSqlite();
     this._load();
     if (options.autoStart === false) {
       this.state = 'paused';
     } else {
       this.start();
     }
+  }
+
+  _openSqlite() {
+    if (!this.databaseFile || this._db) return;
+    fs.mkdirSync(path.dirname(this.databaseFile), { recursive: true });
+    const db = new DatabaseSync(this.databaseFile);
+    db.exec('PRAGMA busy_timeout = 10000;');
+    db.exec('PRAGMA journal_mode = WAL;');
+    db.exec(`PRAGMA synchronous = ${this.sqliteSynchronous};`);
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS runtime_meta (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS runtime_jobs (
+        id TEXT PRIMARY KEY,
+        type TEXT NOT NULL,
+        payload TEXT NOT NULL,
+        attempts INTEGER NOT NULL,
+        status TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        next_attempt_at INTEGER NOT NULL,
+        last_error TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS runtime_jobs_due
+        ON runtime_jobs(status, next_attempt_at, created_at);
+      CREATE TABLE IF NOT EXISTS runtime_dead_letters (
+        id TEXT PRIMARY KEY,
+        type TEXT NOT NULL,
+        payload TEXT NOT NULL,
+        attempts INTEGER NOT NULL,
+        last_error TEXT NOT NULL,
+        dead_at INTEGER NOT NULL
+      );
+    `);
+    this._db = db;
+    this._statements = {
+      selectJobs: db.prepare(`
+        SELECT * FROM runtime_jobs
+        ORDER BY next_attempt_at, created_at, id
+      `),
+      selectDead: db.prepare(`
+        SELECT * FROM runtime_dead_letters
+        ORDER BY dead_at, id
+      `),
+      upsertJob: db.prepare(`
+        INSERT INTO runtime_jobs(
+          id, type, payload, attempts, status, created_at, updated_at,
+          next_attempt_at, last_error
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+          type = excluded.type,
+          payload = excluded.payload,
+          attempts = excluded.attempts,
+          status = excluded.status,
+          created_at = excluded.created_at,
+          updated_at = excluded.updated_at,
+          next_attempt_at = excluded.next_attempt_at,
+          last_error = excluded.last_error
+      `),
+      deleteJob: db.prepare('DELETE FROM runtime_jobs WHERE id = ?'),
+      upsertDead: db.prepare(`
+        INSERT INTO runtime_dead_letters(
+          id, type, payload, attempts, last_error, dead_at
+        ) VALUES (?, ?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+          type = excluded.type,
+          payload = excluded.payload,
+          attempts = excluded.attempts,
+          last_error = excluded.last_error,
+          dead_at = excluded.dead_at
+      `),
+      pruneDead: db.prepare(`
+        DELETE FROM runtime_dead_letters
+        WHERE id NOT IN (
+          SELECT id FROM runtime_dead_letters
+          ORDER BY dead_at DESC, id DESC
+          LIMIT ?
+        )
+      `),
+      getVersion: db.prepare(
+        "SELECT value FROM runtime_meta WHERE key = 'version'"
+      ),
+      setVersion: db.prepare(`
+        INSERT INTO runtime_meta(key, value) VALUES ('version', ?)
+        ON CONFLICT(key) DO UPDATE SET value = excluded.value
+      `)
+    };
+    const version = this._statements.getVersion.get();
+    if (version && Number(version.value) !== VERSION) {
+      this._closeSqlite();
+      throw new Error('unsupported perpetual runtime database version');
+    }
+    this._statements.setVersion.run(String(VERSION));
+  }
+
+  _closeSqlite() {
+    if (this._db) {
+      try {
+        this._db.close();
+      } catch (_) {}
+    }
+    this._db = null;
+    this._statements = null;
+  }
+
+  _markJobDirty(id, deleted = false) {
+    const key = String(id || '');
+    if (!key) return;
+    if (deleted) {
+      this._dirtyJobIds.delete(key);
+      this._deletedJobIds.add(key);
+    } else {
+      this._dirtyDeadLetterIds.delete(key);
+      this._deletedJobIds.delete(key);
+      this._dirtyJobIds.add(key);
+    }
+    this._requestPersist(false);
   }
 
   handle(type, handler) {
@@ -123,6 +257,7 @@ class PerpetualRuntime extends EventEmitter {
 
   start() {
     if (this._started && !this._stopped) return this;
+    if (this.databaseFile && !this._db) this._openSqlite();
     this._stopped = false;
     this._started = true;
     this.state = this._active ? 'running' : 'idle';
@@ -165,6 +300,8 @@ class PerpetualRuntime extends EventEmitter {
       lastError: ''
     };
     this.jobs.set(id, job);
+    this._deletedJobIds.delete(id);
+    this._dirtyJobIds.add(id);
     this.stats.accepted += 1;
     const persisted = this._requestPersist(options.durable !== false);
     this._schedulePump(0);
@@ -176,7 +313,7 @@ class PerpetualRuntime extends EventEmitter {
     const job = this.jobs.get(key);
     if (!job || job.status === 'running') return false;
     this.jobs.delete(key);
-    this._requestPersist(false);
+    this._markJobDirty(key, true);
     this._schedulePump(0);
     return true;
   }
@@ -193,6 +330,7 @@ class PerpetualRuntime extends EventEmitter {
     );
     return {
       version: this.version,
+      storage: this.databaseFile ? 'sqlite-wal' : 'json',
       state: this.state,
       stopped: this._stopped,
       started: this._started,
@@ -250,10 +388,15 @@ class PerpetualRuntime extends EventEmitter {
       this._persistScheduled = false;
     }
     await this.flush();
+    this._closeSqlite();
     return this.snapshot();
   }
 
   _load() {
+    if (this.databaseFile) {
+      this._loadSqlite();
+      return;
+    }
     if (!this.stateFile || !fs.existsSync(this.stateFile)) return;
     const parsed = JSON.parse(fs.readFileSync(this.stateFile, 'utf8'));
     if (!parsed || parsed.version !== VERSION) {
@@ -283,6 +426,59 @@ class PerpetualRuntime extends EventEmitter {
     }
   }
 
+  _loadSqlite() {
+    if (!this._statements) return;
+    const rows = this._statements.selectJobs.all();
+    for (const row of rows) {
+      const now = Date.now();
+      const job = {
+        id: String(row.id),
+        type: String(row.type),
+        payload: JSON.parse(String(row.payload || 'null')),
+        attempts: Math.max(0, Number(row.attempts) || 0),
+        status: 'pending',
+        createdAt: Number(row.created_at) || now,
+        updatedAt: now,
+        nextAttemptAt: now,
+        lastError: String(row.last_error || '')
+      };
+      this.jobs.set(job.id, job);
+      this.stats.recoveredJobs += 1;
+    }
+    this.deadLetters = this._statements.selectDead.all().map((row) => ({
+      id: String(row.id),
+      type: String(row.type),
+      payload: JSON.parse(String(row.payload || 'null')),
+      attempts: Math.max(0, Number(row.attempts) || 0),
+      lastError: String(row.last_error || ''),
+      deadAt: new Date(Number(row.dead_at) || 0).toISOString()
+    }));
+
+    if (!rows.length && this.stateFile && fs.existsSync(this.stateFile)) {
+      const legacy = JSON.parse(fs.readFileSync(this.stateFile, 'utf8'));
+      const legacyJobs = Array.isArray(legacy.jobs) ? legacy.jobs : [];
+      for (const row of legacyJobs) {
+        if (!row || !row.id || !row.type) continue;
+        const now = Date.now();
+        const job = {
+          id: String(row.id),
+          type: String(row.type),
+          payload: row.payload === undefined ? null : row.payload,
+          attempts: Math.max(0, Number(row.attempts) || 0),
+          status: 'pending',
+          createdAt: Number(row.createdAt) || now,
+          updatedAt: now,
+          nextAttemptAt: now,
+          lastError: String(row.lastError || '')
+        };
+        this.jobs.set(job.id, job);
+        this._dirtyJobIds.add(job.id);
+        this.stats.recoveredJobs += 1;
+      }
+      if (this.jobs.size) this._requestPersist(false);
+    }
+  }
+
   _state(nextState) {
     if (this.state === nextState) return;
     const previous = this.state;
@@ -292,7 +488,7 @@ class PerpetualRuntime extends EventEmitter {
   }
 
   _requestPersist(waitForCommit) {
-    if (!this.stateFile) return Promise.resolve();
+    if (!this.stateFile && !this.databaseFile) return Promise.resolve();
     const promise = waitForCommit
       ? new Promise((resolve, reject) => {
         this._persistWaiters.push({ resolve, reject });
@@ -316,26 +512,30 @@ class PerpetualRuntime extends EventEmitter {
       if (this._dirty) return this._persistNow();
       return;
     }
-    if (!this.stateFile || !this._dirty) return;
+    if ((!this.stateFile && !this.databaseFile) || !this._dirty) return;
     const waiters = this._persistWaiters.splice(0);
     this._persistPromise = (async () => {
-      fs.mkdirSync(path.dirname(this.stateFile), { recursive: true });
-      const temporary = this.stateFile + '.' + process.pid + '.tmp';
-      const body = JSON.stringify({
-        version: VERSION,
-        sequence: this.sequence,
-        savedAt: new Date().toISOString(),
-        jobs: Array.from(this.jobs.values()),
-        deadLetters: this.deadLetters
-      });
-      const handle = fs.openSync(temporary, 'w');
-      try {
-        fs.writeFileSync(handle, body, 'utf8');
-        fs.fsyncSync(handle);
-      } finally {
-        fs.closeSync(handle);
+      if (this.databaseFile) {
+        this._persistSqlite();
+      } else {
+        fs.mkdirSync(path.dirname(this.stateFile), { recursive: true });
+        const temporary = this.stateFile + '.' + process.pid + '.tmp';
+        const body = JSON.stringify({
+          version: VERSION,
+          sequence: this.sequence,
+          savedAt: new Date().toISOString(),
+          jobs: Array.from(this.jobs.values()),
+          deadLetters: this.deadLetters
+        });
+        const handle = fs.openSync(temporary, 'w');
+        try {
+          fs.writeFileSync(handle, body, 'utf8');
+          fs.fsyncSync(handle);
+        } finally {
+          fs.closeSync(handle);
+        }
+        fs.renameSync(temporary, this.stateFile);
       }
-      fs.renameSync(temporary, this.stateFile);
       this._dirty = false;
       this.stats.checkpoints += 1;
       for (const waiter of waiters) waiter.resolve();
@@ -347,6 +547,55 @@ class PerpetualRuntime extends EventEmitter {
     });
     await this._persistPromise;
     if (this._dirty) return this._persistNow();
+  }
+
+  _persistSqlite() {
+    if (!this._db) this._openSqlite();
+    if (!this._db) throw new Error('perpetual runtime database is not open');
+    const dirtyJobs = Array.from(this._dirtyJobIds);
+    const deletedJobs = Array.from(this._deletedJobIds);
+    const dirtyDeadLetters = Array.from(this._dirtyDeadLetterIds);
+    this._db.exec('BEGIN IMMEDIATE;');
+    try {
+      for (const id of deletedJobs) {
+        this._statements.deleteJob.run(id);
+      }
+      for (const id of dirtyJobs) {
+        const job = this.jobs.get(id);
+        if (!job) continue;
+        this._statements.upsertJob.run(
+          job.id,
+          job.type,
+          JSON.stringify(job.payload),
+          job.attempts,
+          job.status,
+          job.createdAt,
+          job.updatedAt,
+          job.nextAttemptAt,
+          job.lastError || ''
+        );
+      }
+      for (const id of dirtyDeadLetters) {
+        const dead = this.deadLetters.find((entry) => entry.id === id);
+        if (!dead) continue;
+        this._statements.upsertDead.run(
+          dead.id,
+          dead.type,
+          JSON.stringify(dead.payload),
+          dead.attempts,
+          dead.lastError || '',
+          Date.parse(dead.deadAt) || Date.now()
+        );
+      }
+      this._statements.pruneDead.run(this.maxDeadLetters);
+      this._db.exec('COMMIT;');
+    } catch (error) {
+      try { this._db.exec('ROLLBACK;'); } catch (_) {}
+      throw error;
+    }
+    this._dirtyJobIds.clear();
+    this._deletedJobIds.clear();
+    this._dirtyDeadLetterIds.clear();
   }
 
   _schedulePump(delayMs) {
@@ -437,6 +686,7 @@ class PerpetualRuntime extends EventEmitter {
         runtime: this
       });
       this.jobs.delete(job.id);
+      this._markJobDirty(job.id, true);
       this.stats.completed += 1;
       this.emit('task-complete', { id: job.id, type: job.type });
     } catch (error) {
@@ -455,6 +705,9 @@ class PerpetualRuntime extends EventEmitter {
           deadAt: new Date().toISOString()
         });
         this.deadLetters = this.deadLetters.slice(-this.maxDeadLetters);
+        this._deletedJobIds.add(job.id);
+        this._dirtyDeadLetterIds.add(job.id);
+        this._requestPersist(false);
         this.stats.deadLettered += 1;
         this.emit('dead-letter', this.deadLetters[this.deadLetters.length - 1]);
       } else {
@@ -464,6 +717,7 @@ class PerpetualRuntime extends EventEmitter {
         );
         job.status = 'retry';
         job.nextAttemptAt = Date.now() + backoff;
+        this._markJobDirty(job.id, false);
         this.stats.retried += 1;
         this.emit('task-retry', {
           id: job.id,
@@ -475,7 +729,6 @@ class PerpetualRuntime extends EventEmitter {
       }
     } finally {
       this._active = Math.max(0, this._active - 1);
-      this._requestPersist(false);
       this._schedulePump(0);
     }
   }

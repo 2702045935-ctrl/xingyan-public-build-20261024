@@ -11,7 +11,7 @@ async function main() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'xingyan-perpetual-bench-'));
   const keepAlive = setInterval(() => {}, 1000);
   const runtime = new PerpetualRuntime({
-    stateFile: path.join(root, 'runtime.json'),
+    databaseFile: path.join(root, 'runtime.sqlite3'),
     maxQueue: Math.max(1024, count),
     maxConcurrency: 64,
     maxRssMb: 4096,
@@ -39,6 +39,7 @@ async function main() {
   const result = {
     count,
     executed,
+    storage: snapshot.storage,
     drained,
     elapsedMs: Math.round(elapsedMs * 10) / 10,
     jobsPerSecond: Math.round(count * 1000 / Math.max(1, elapsedMs) * 10) / 10,

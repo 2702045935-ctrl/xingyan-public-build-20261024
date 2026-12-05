@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "date": "2026-12-05",
+  "scope": "Process-level SIGKILL recovery with SQLite WAL journal and idempotent effects",
+  "tasksSeeded": 100,
+  "processedBeforeCrash": 12,
+  "recoveredJobs": 88,
+  "persistedEffects": 100,
+  "uniqueEffects": 100,
+  "duplicateEffects": 0,
+  "remainingJobs": 0,
+  "deadLetters": 0,
+  "pass": true,
+  "guarantee": "at-least-once with idempotent effects"
+}

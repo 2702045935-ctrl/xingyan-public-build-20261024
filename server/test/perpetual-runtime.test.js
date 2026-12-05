@@ -10,10 +10,10 @@ const {
 } = require('../lib/perpetual-runtime');
 
 async function basicProcessing(root) {
-  const stateFile = path.join(root, 'basic.json');
+  const databaseFile = path.join(root, 'basic.sqlite3');
   const seen = new Set();
   const runtime = new PerpetualRuntime({
-    stateFile,
+    databaseFile,
     maxQueue: 64,
     maxConcurrency: 8,
     checkpointDelayMs: 0
@@ -34,16 +34,16 @@ async function basicProcessing(root) {
   assert.strictEqual(seen.size, 32);
   assert.strictEqual(runtime.stats.completed, 32);
   assert.ok(runtime.stats.checkpoints > 0);
-  const persisted = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
-  assert.strictEqual(persisted.jobs.length, 0);
+  assert.strictEqual(runtime.snapshot().storage, 'sqlite-wal');
+  assert.strictEqual(runtime.snapshot().queued, 0);
   await runtime.stop();
 }
 
 async function retryAndDeadLetter(root) {
-  const retryFile = path.join(root, 'retry.json');
+  const retryFile = path.join(root, 'retry.sqlite3');
   const attempts = new Map();
   const runtime = new PerpetualRuntime({
-    stateFile: retryFile,
+    databaseFile: retryFile,
     maxConcurrency: 2,
     maxAttempts: 3,
     retryBaseMs: 5,
@@ -80,9 +80,9 @@ async function retryAndDeadLetter(root) {
 }
 
 async function recoverAfterRestart(root) {
-  const stateFile = path.join(root, 'recovery.json');
+  const databaseFile = path.join(root, 'recovery.sqlite3');
   const first = new PerpetualRuntime({
-    stateFile,
+    databaseFile,
     autoStart: false,
     maxQueue: 16,
     checkpointDelayMs: 0
@@ -100,7 +100,7 @@ async function recoverAfterRestart(root) {
 
   const recovered = [];
   const second = new PerpetualRuntime({
-    stateFile,
+    databaseFile,
     maxConcurrency: 4,
     checkpointDelayMs: 0
   });
@@ -118,7 +118,7 @@ async function recoverAfterRestart(root) {
 
 async function boundedQueue(root) {
   const runtime = new PerpetualRuntime({
-    stateFile: path.join(root, 'bounded.json'),
+    databaseFile: path.join(root, 'bounded.sqlite3'),
     autoStart: false,
     maxQueue: 3,
     checkpointDelayMs: 0
@@ -139,10 +139,43 @@ async function boundedQueue(root) {
   await runtime.stop();
 }
 
+async function migrateLegacyJson(root) {
+  const stateFile = path.join(root, 'legacy.json');
+  const legacy = new PerpetualRuntime({
+    stateFile,
+    autoStart: false,
+    checkpointDelayMs: 0
+  });
+  legacy.on('error', (error) => { throw error; });
+  await legacy.submit({
+    id: 'legacy-task',
+    type: 'migrate',
+    payload: { source: 'json' }
+  });
+  await legacy.stop();
+
+  let migrated = null;
+  const databaseFile = path.join(root, 'migrated.sqlite3');
+  const runtime = new PerpetualRuntime({
+    stateFile,
+    databaseFile,
+    checkpointDelayMs: 0
+  });
+  runtime.on('error', (error) => { throw error; });
+  runtime.handle('migrate', async (payload) => {
+    migrated = payload.source;
+  });
+  runtime.start();
+  assert.strictEqual(await runtime.waitForIdle(5000), true);
+  assert.strictEqual(migrated, 'json');
+  assert.strictEqual(runtime.snapshot().storage, 'sqlite-wal');
+  await runtime.stop();
+}
+
 async function resourceCooling(root) {
   let rssMb = 2048;
   const runtime = new PerpetualRuntime({
-    stateFile: path.join(root, 'cooling.json'),
+    databaseFile: path.join(root, 'cooling.sqlite3'),
     maxConcurrency: 2,
     maxRssMb: 1024,
     coolingMs: 20,
@@ -172,6 +205,7 @@ async function main() {
     await retryAndDeadLetter(root);
     await recoverAfterRestart(root);
     await boundedQueue(root);
+    await migrateLegacyJson(root);
     await resourceCooling(root);
     console.log('perpetual-runtime: passed');
   } finally {
