@@ -27,6 +27,7 @@ struct NativeChatBubbleModel {
     var detail: String = ""
     var mentionedNames: [String] = []
     var mentionsCurrentUser = false
+    var quote: NativeChatQuoteModel?
     var symbol = ""
     var imagePath = ""
     var image: UIImage?
@@ -39,6 +40,13 @@ struct NativeChatBubbleModel {
     var bottomGap: CGFloat = 17
 }
 
+struct NativeChatQuoteModel {
+    var refId: String
+    var sender: String
+    var summary: String
+    var thumbPath: String
+}
+
 final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     static let reuseIdentifier = "NativeChatBubbleCell"
     private static let mapCache = NSCache<NSString, UIImage>()
@@ -48,6 +56,11 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private let nameLabel = UILabel()
     private let bubbleView = UIView()
     private let bubbleLayer = CAShapeLayer()
+    private let quoteContainer = UIView()
+    private let quoteAccent = UIView()
+    private let quoteSenderLabel = UILabel()
+    private let quoteTextLabel = UILabel()
+    private let quoteImageView = UIImageView()
     private let imageView = UIImageView()
     private let mediaShade = UIView()
     private let mediaGradient = CAGradientLayer()
@@ -62,6 +75,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
 
     private var model: NativeChatBubbleModel?
     private var imageToken = UUID()
+    private var quoteImageToken = UUID()
     private var linkToken = UUID()
     private var mapToken = UUID()
     private var requestedImage = ""
@@ -70,6 +84,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private var onAvatarTap: ((String) -> Void)?
     private var onAvatarDoubleTap: ((String) -> Void)?
     private var onOpenURL: ((URL) -> Void)?
+    private var onOpenQuote: ((NativeChatQuoteModel) -> Void)?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -92,6 +107,22 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
 
         bubbleView.layer.addSublayer(bubbleLayer)
         bubbleView.clipsToBounds = false
+        quoteContainer.clipsToBounds = true
+        quoteContainer.layer.cornerRadius = 9
+        quoteContainer.layer.cornerCurve = .continuous
+        quoteAccent.layer.cornerRadius = 1.5
+        quoteSenderLabel.font = .systemFont(ofSize: 11, weight: .semibold)
+        quoteSenderLabel.numberOfLines = 1
+        quoteTextLabel.font = .systemFont(ofSize: 12, weight: .regular)
+        quoteTextLabel.numberOfLines = 2
+        quoteImageView.contentMode = .scaleAspectFill
+        quoteImageView.clipsToBounds = true
+        quoteImageView.layer.cornerRadius = 7
+        quoteImageView.layer.cornerCurve = .continuous
+        quoteContainer.addSubview(quoteAccent)
+        quoteContainer.addSubview(quoteSenderLabel)
+        quoteContainer.addSubview(quoteTextLabel)
+        quoteContainer.addSubview(quoteImageView)
         imageView.contentMode = .scaleAspectFill
         imageView.clipsToBounds = true
         imageView.layer.cornerRadius = 18
@@ -159,6 +190,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         contentView.addSubview(systemLabel)
         contentView.addSubview(bubbleView)
         bubbleView.addSubview(imageView)
+        bubbleView.addSubview(quoteContainer)
         bubbleView.addSubview(mediaShade)
         bubbleView.addSubview(iconView)
         bubbleView.addSubview(titleLabel)
@@ -170,6 +202,11 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
 
         let tap = UITapGestureRecognizer(target: self, action: #selector(handleTap))
         bubbleView.addGestureRecognizer(tap)
+        let quoteTap = UITapGestureRecognizer(
+            target: self,
+            action: #selector(handleQuoteTap)
+        )
+        quoteContainer.addGestureRecognizer(quoteTap)
         let hold = UILongPressGestureRecognizer(
             target: self,
             action: #selector(handleLongPress(_:))
@@ -182,6 +219,18 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         )
         textHold.minimumPressDuration = 0.42
         bodyTextView.addGestureRecognizer(textHold)
+        let systemTap = UITapGestureRecognizer(
+            target: self,
+            action: #selector(handleTap)
+        )
+        systemLabel.isUserInteractionEnabled = true
+        systemLabel.addGestureRecognizer(systemTap)
+        let systemHold = UILongPressGestureRecognizer(
+            target: self,
+            action: #selector(handleLongPress(_:))
+        )
+        systemHold.minimumPressDuration = 0.42
+        systemLabel.addGestureRecognizer(systemHold)
         let avatarTap = UITapGestureRecognizer(
             target: self,
             action: #selector(handleAvatarTap)
@@ -204,6 +253,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         super.prepareForReuse()
         model = nil
         imageToken = UUID()
+        quoteImageToken = UUID()
         linkToken = UUID()
         mapToken = UUID()
         requestedImage = ""
@@ -213,6 +263,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         onAvatarTap = nil
         onAvatarDoubleTap = nil
         onOpenURL = nil
+        onOpenQuote = nil
         avatarView.invalidate()
     }
 
@@ -234,7 +285,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         onLongPress: @escaping (String) -> Void,
         onAvatarTap: @escaping (String) -> Void,
         onAvatarDoubleTap: @escaping (String) -> Void,
-        onOpenURL: @escaping (URL) -> Void
+        onOpenURL: @escaping (URL) -> Void,
+        onOpenQuote: @escaping (NativeChatQuoteModel) -> Void
     ) {
         self.model = model
         linkToken = UUID()
@@ -244,6 +296,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         self.onAvatarTap = onAvatarTap
         self.onAvatarDoubleTap = onAvatarDoubleTap
         self.onOpenURL = onOpenURL
+        self.onOpenQuote = onOpenQuote
         overrideUserInterfaceStyle = dark ? .dark : .light
         contentView.overrideUserInterfaceStyle = dark ? .dark : .light
 
@@ -297,6 +350,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             )
         }
         imageView.isHidden = true
+        quoteContainer.isHidden = true
         mediaShade.isHidden = true
         mediaMetaLabel.isHidden = true
         iconView.isHidden = true
@@ -334,6 +388,33 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             titleLabel.isHidden = true
             bodyTextView.isHidden = false
             bodyTextView.attributedText = nativeBodyText(model, color: primary)
+            if let quote = model.quote {
+                quoteContainer.isHidden = false
+                quoteContainer.backgroundColor = model.mine
+                    ? UIColor.white.withAlphaComponent(0.12)
+                    : UIColor.tertiarySystemFill
+                quoteAccent.backgroundColor = UIColor(
+                    model.mentionsCurrentUser
+                        ? ChatTheme.mentionMeOnMine
+                        : ChatTheme.link
+                )
+                quoteSenderLabel.text = quote.sender.isEmpty
+                    ? Tr("引用")
+                    : quote.sender
+                quoteSenderLabel.textColor = model.mine
+                    ? UIColor.white
+                    : UIColor(ChatTheme.link)
+                quoteTextLabel.text = quote.summary.isEmpty
+                    ? Tr("[引用]")
+                    : quote.summary
+                quoteTextLabel.textColor = model.mine
+                    ? UIColor.white.withAlphaComponent(0.82)
+                    : UIColor.secondaryLabel
+                quoteImageView.isHidden = quote.thumbPath.isEmpty
+                if !quote.thumbPath.isEmpty {
+                    loadQuoteImage(quote.thumbPath)
+                }
+            }
         case .system:
             break
         case .pat:
@@ -457,7 +538,27 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         let inner = bubbleView.bounds.insetBy(dx: inset, dy: 10)
         switch model.style {
         case .text:
-            bodyTextView.frame = inner
+            let quoteHeight = Self.quoteHeight(model)
+            if quoteHeight > 0 {
+                quoteContainer.frame = CGRect(
+                    x: inset,
+                    y: 10,
+                    width: max(1, bubbleView.bounds.width - inset * 2),
+                    height: quoteHeight
+                )
+                layoutQuote()
+                bodyTextView.frame = CGRect(
+                    x: inset,
+                    y: 10 + quoteHeight + 6,
+                    width: max(1, bubbleView.bounds.width - inset * 2),
+                    height: max(
+                        1,
+                        bubbleView.bounds.height - 20 - quoteHeight - 6
+                    )
+                )
+            } else {
+                bodyTextView.frame = inner
+            }
         case .pat:
             systemLabel.frame = inner
         case .media:
@@ -559,6 +660,40 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         }
     }
 
+    private func layoutQuote() {
+        let bounds = quoteContainer.bounds
+        guard bounds.width > 0, bounds.height > 0 else { return }
+        quoteAccent.frame = CGRect(x: 0, y: 0, width: 3, height: bounds.height)
+        let imageVisible = !quoteImageView.isHidden
+        let imageSide: CGFloat = 40
+        let trailingReserve = imageVisible ? imageSide + 16 : 0
+        quoteImageView.frame = imageVisible
+            ? CGRect(
+                x: bounds.width - imageSide - 6,
+                y: (bounds.height - imageSide) / 2,
+                width: imageSide,
+                height: imageSide
+            )
+            : .zero
+        let textX: CGFloat = 10
+        let textWidth = max(
+            1,
+            bounds.width - textX - 8 - trailingReserve
+        )
+        quoteSenderLabel.frame = CGRect(
+            x: textX,
+            y: 5,
+            width: textWidth,
+            height: 15
+        )
+        quoteTextLabel.frame = CGRect(
+            x: textX,
+            y: 21,
+            width: textWidth,
+            height: max(1, bounds.height - 25)
+        )
+    }
+
     static func size(for model: NativeChatBubbleModel, width: CGFloat) -> CGSize {
         CGSize(width: max(1, width), height: layout(model, width: width).height)
     }
@@ -576,6 +711,11 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         UIFontMetrics(forTextStyle: .caption1).scaledFont(
             for: .systemFont(ofSize: 12, weight: .medium)
         )
+    }
+
+    private static func quoteHeight(_ model: NativeChatBubbleModel) -> CGFloat {
+        guard let quote = model.quote else { return 0 }
+        return quote.thumbPath.isEmpty ? 46 : 52
     }
 
     private static func timeMetrics() -> (
@@ -679,9 +819,11 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 ],
                 context: nil
             )
+            let quoteBlock = quoteHeight(model)
             bubbleSize = CGSize(
                 width: min(maxBubble, max(44, ceil(rect.width) + 24)),
                 height: max(40, ceil(rect.height) + 20)
+                    + (quoteBlock > 0 ? quoteBlock + 6 : 0)
             )
         case .media:
             let imageWidth = max(1, model.imageSize.width)
@@ -944,6 +1086,37 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         }
     }
 
+    private func loadQuoteImage(_ path: String) {
+        quoteImageView.image = nil
+        let key = ImageCacheKey.stablePath(path)
+        guard !key.isEmpty else { return }
+        let token = UUID()
+        quoteImageToken = token
+        if let hit = ImageStore.shared.getBestAvailable(path) {
+            quoteImageView.image = hit
+            return
+        }
+        Task {
+            var data = await Task.detached(priority: .userInitiated) {
+                ImageStore.shared.diskRead(key)
+            }.value
+            if data == nil, let url = API.shared.assetURL(path) {
+                data = try? await API.shared.imageData(url)
+            }
+            guard let data else { return }
+            let image = await Task.detached(priority: .userInitiated) {
+                RemoteImage.downsampled(data, maxSide: 240) ?? UIImage(data: data)
+            }.value
+            guard let image else { return }
+            ImageStore.shared.put(key + "#quote", image)
+            await MainActor.run {
+                guard self.quoteImageToken == token else { return }
+                self.quoteImageView.image = image
+                self.layoutQuote()
+            }
+        }
+    }
+
     private func loadSticker(_ path: String) {
         guard !path.isEmpty else { return }
         let animated = path.lowercased().hasSuffix(".gif")
@@ -1100,5 +1273,10 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     @objc private func handleAvatarDoubleTap() {
         guard let model else { return }
         onAvatarDoubleTap?(model.senderId.isEmpty ? model.id : model.senderId)
+    }
+
+    @objc private func handleQuoteTap() {
+        guard let quote = model?.quote else { return }
+        onOpenQuote?(quote)
     }
 }

@@ -142,6 +142,16 @@ require(
     "native system and group events must color their semantic words",
 )
 require(
+    "struct NativeChatQuoteModel" in BUBBLE
+    and "private let quoteContainer = UIView()" in BUBBLE
+    and "private func layoutQuote()" in BUBBLE
+    and "private func loadQuoteImage(_ path: String)" in BUBBLE
+    and "onOpenQuote?(quote)" in BUBBLE
+    and "model.quote = NativeChatQuoteModel(" in CHAT
+    and "quoteInspect = QuoteInspectItem(" in CHAT,
+    "quoted messages must render and open as native quote cards",
+)
+require(
     "python3 tools/verify-chat-layout-stability.py" in WORKFLOW,
     "chat layout stability regression must remain in the iOS gate",
 )

@@ -1417,6 +1417,13 @@ struct ChatDetailView: View {
         if m.senderId == myId, !m.isRecalled {
             list.append(MsgAction(key: "recall", label: "撤回", icon: "arrow.uturn.backward", danger: true))
         }
+        if m.senderId == myId, m.isRecalled, !m.body.isEmpty {
+            list.insert(
+                MsgAction(key: "reedit", label: "重新编辑",
+                          icon: "square.and.pencil"),
+                at: 0
+            )
+        }
         list.append(MsgAction(key: "multi", label: "多选", icon: "checkmark.circle"))
         list.append(MsgAction(key: "del", label: "删除", icon: "trash", danger: true))
         if m.senderId != myId {
@@ -1461,6 +1468,10 @@ struct ChatDetailView: View {
             quote = m
         case "recall":
             recall(m)
+        case "reedit":
+            input = m.body
+            reEditDraft = nil
+            focused = true
         case "multi":
             selectMode = true
             selected = [m.id]
@@ -3542,6 +3553,17 @@ struct ChatDetailView: View {
             },
             onOpenURL: { [self] url in
                 web = WebURL(url: url)
+            },
+            onOpenQuote: { [self] quote in
+                quoteInspect = QuoteInspectItem(
+                    quote: QuoteRef(
+                        id: quote.refId,
+                        who: quote.sender,
+                        text: quote.summary,
+                        kind: nil,
+                        thumb: quote.thumbPath
+                    )
+                )
             }
         )
         return cell
@@ -3717,6 +3739,14 @@ struct ChatDetailView: View {
                 ?? (id == myId ? app.me?.nickname : nil)
         } ?? []
         model.mentionsCurrentUser = message.mentionsUser(myId)
+        if let quote = message.quote {
+            model.quote = NativeChatQuoteModel(
+                refId: quote.refId,
+                sender: quote.sender,
+                summary: quote.summary,
+                thumbPath: quote.thumbPath
+            )
+        }
 
         if message.isRecalled {
             model.style = .system
