@@ -3747,6 +3747,7 @@ struct ChatDetailView: View {
         let sender = (isGroup && !mine) ? senderNameFor(message) : ""
         var model = NativeChatBubbleModel(
             id: message.id,
+            senderId: message.senderId ?? "",
             style: .text,
             mine: mine,
             senderName: sender,

@@ -12,6 +12,7 @@ enum NativeChatBubbleStyle {
 
 struct NativeChatBubbleModel {
     var id: String
+    var senderId: String = ""
     var style: NativeChatBubbleStyle
     var mine: Bool
     var senderName: String = ""
@@ -494,11 +495,11 @@ final class NativeChatBubbleCell: UICollectionViewCell {
 
     @objc private func handleAvatarTap() {
         guard let model, !model.avatarPath.isEmpty else { return }
-        onAvatarTap?(model.id)
+        onAvatarTap?(model.senderId.isEmpty ? model.id : model.senderId)
     }
 
     @objc private func handleAvatarDoubleTap() {
         guard let model else { return }
-        onAvatarDoubleTap?(model.id)
+        onAvatarDoubleTap?(model.senderId.isEmpty ? model.id : model.senderId)
     }
 }
