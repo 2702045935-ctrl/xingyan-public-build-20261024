@@ -4,6 +4,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SETTINGS = (ROOT / "Sources" / "AppleSettingsView.swift").read_text(encoding="utf-8")
+SETTINGS_MORE = (ROOT / "Sources" / "SettingsWeChat.swift").read_text(
+    encoding="utf-8"
+)
 SUPPORT = (ROOT / "Sources" / "SupportView.swift").read_text(encoding="utf-8")
 FEEDBACK = (ROOT / "Sources" / "FeedbackView.swift").read_text(encoding="utf-8")
 TEEN = (ROOT / "Sources" / "TeenCare.swift").read_text(encoding="utf-8")
@@ -24,9 +27,32 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    SETTINGS.count('settingsRow(Tr("帮助与反馈")') == 1
+    SETTINGS.count('SettingsIconRow(Tr("帮助与反馈")') == 1
     and 'settingsRow(Tr("帮助与客服")' not in SETTINGS,
     "settings must expose one unified Help & Feedback entry",
+)
+require(
+    "struct SettingsProfileSection" in SETTINGS
+    and "struct SettingsMomentsToggle" in SETTINGS
+    and "struct SettingsAdminSection" in SETTINGS
+    and "struct SettingsAccountFooter" in SETTINGS
+    and "SettingsProfileSection()" in SETTINGS
+    and "SettingsMomentsToggle()" in SETTINGS
+    and "SettingsAdminSection()" in SETTINGS
+    and "SettingsAccountFooter()" in SETTINGS
+    and "List {" in SETTINGS
+    and "listStyle(.insetGrouped)" in SETTINGS,
+    "the settings root must stay static while account rows refresh in isolation",
+)
+require(
+    "struct MoreSettingsView" in SETTINGS_MORE
+    and "List {" in SETTINGS_MORE.split("struct MoreSettingsView", 1)[1]
+    and "ScrollView {" not in SETTINGS_MORE.split("struct MoreSettingsView", 1)[1]
+    and ".listStyle(.insetGrouped)" in SETTINGS_MORE
+    and ".background(C.meCardBg)" not in SETTINGS_MORE.split(
+        "struct SettingRowLabel", 1
+    )[1].split("struct SelfPermView", 1)[0],
+    "secondary settings must use native grouped rows instead of eager custom stacks",
 )
 require(
     'Section(Tr("反馈与建议"))' in SUPPORT

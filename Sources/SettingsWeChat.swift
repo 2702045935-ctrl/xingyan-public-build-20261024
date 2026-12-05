@@ -39,9 +39,6 @@ struct SettingRowLabel: View {
             }
             Chevron(size: 9, line: 1.6).padding(.trailing, 3)
         }
-        .padding(.horizontal, 16)
-        .frame(height: 56)
-        .background(C.meCardBg)
         .contentShape(Rectangle())
     }
 }
@@ -150,37 +147,25 @@ struct MoreSettingsView: View {
     @State private var careOn = CareMode.on
 
     var body: some View {
-        VStack(spacing: 0) {
-            NavBar(title: Tr("更多"), back: { dismiss() })
-            ScrollView {
-                VStack(spacing: 0) {
-                    GroupCard {
-                        SettingRowLink(title: Tr("未成年人模式"), key: "teen")
-                        HairLine(inset: 16)
-                        SettingRowLink(title: Tr("关怀模式"),
-                                       value: careOn ? Tr("已开启") : Tr("未开启"),
-                                       key: "care")
-                        HairLine(inset: 16)
-                        SettingRowLink(title: Tr("我的等级"), key: "level")
-                        HairLine(inset: 16)
-                        SettingRowLink(title: Tr("安全分"), key: "score")
-                        HairLine(inset: 16)
-                        SettingRowLink(title: Tr("登录设备管理"), key: "devices")
-                        HairLine(inset: 16)
-
-                        SettingRowLink(title: Tr("故障修复"), key: "health")
-                        HairLine(inset: 16)
-
-                        SettingRowButton(title: Tr("诊断工具")) { showDiag = true }
-                    }
-                    .padding(.top, 8)
-                    Spacer().frame(height: 30)
+        List {
+            Section {
+                SettingRowLink(title: Tr("未成年人模式"), key: "teen")
+                SettingRowLink(
+                    title: Tr("关怀模式"),
+                    value: careOn ? Tr("已开启") : Tr("未开启"),
+                    key: "care"
+                )
+                SettingRowLink(title: Tr("我的等级"), key: "level")
+                SettingRowLink(title: Tr("安全分"), key: "score")
+                SettingRowLink(title: Tr("登录设备管理"), key: "devices")
+                SettingRowLink(title: Tr("故障修复"), key: "health")
+                SettingRowButton(title: Tr("诊断工具")) {
+                    showDiag = true
                 }
             }
-            .background(C.pageBg)
         }
-        .background(C.pageBg.ignoresSafeArea())
-        .toolbar(.hidden, for: .navigationBar)
+        .listStyle(.insetGrouped)
+        .navigationTitle(Tr("更多"))
         .swipeBack { dismiss() }
         .hidesTabBar()
         .sheet(isPresented: $showDiag) {
@@ -191,6 +176,7 @@ struct MoreSettingsView: View {
             careOn = CareMode.on
         }
     }
+
 }
 
 struct ChatSettingsView: View {

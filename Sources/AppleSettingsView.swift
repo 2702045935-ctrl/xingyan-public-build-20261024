@@ -2,61 +2,24 @@ import SwiftUI
 import UIKit
 
 struct AppleSettingsView: View {
-    @EnvironmentObject private var app: AppState
-    @State private var confirmLogout = false
-    @State private var busy = false
-    @State private var showQR = false
-    @State private var momentsOn = MomentsPref.isOn
-
-    private var accountSubtitle: String {
-        let phone = (app.me?.phone ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        if !phone.isEmpty { return maskPhone(phone) }
-        let username = app.me?.username ?? ""
-        return username.isEmpty ? Tr("管理账号与安全") : username
-    }
-
     var body: some View {
         List {
             Section {
-                NavigationLink {
-                    ProfileEditView()
-                } label: {
-                    HStack(spacing: 13) {
-                        Avatar(path: app.me?.avatarPath ?? "", size: 54, radius: 17)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(app.me?.name ?? Tr("星言用户"))
-                                .nicknameStyle(.identity)
-                                .foregroundStyle(.primary)
-                            Text(accountSubtitle)
-                                .font(pfStyled(size: 12))
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .padding(.vertical, 4)
-                }
-
-                Button {
-                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                    showQR = true
-                } label: {
-                    settingsRow(Tr("我的二维码"), symbol: "qrcode",
-                                color: .blue)
-                }
-                .buttonStyle(MenuPressStyle())
+                SettingsProfileSection()
             }
 
             Section(header: Text(Tr("账号与安全"))) {
                 NavigationLink {
                     AccountSecurityView()
                 } label: {
-                    settingsRow(Tr("账号安全"), symbol: "lock.shield.fill",
-                                color: .blue)
+                    SettingsIconRow(Tr("账号安全"), symbol: "lock.shield.fill",
+                                    color: .blue)
                 }
                 NavigationLink {
                     SecurityAcademyView()
                 } label: {
-                    settingsRow(Tr("安全学院"), symbol: "graduationcap.fill",
-                                color: .green)
+                    SettingsIconRow(Tr("安全学院"), symbol: "graduationcap.fill",
+                                    color: .green)
                 }
             }
 
@@ -64,78 +27,68 @@ struct AppleSettingsView: View {
                 NavigationLink {
                     AppearanceView()
                 } label: {
-                    settingsRow(Tr("外观与显示"), symbol: "circle.lefthalf.filled",
-                                color: .gray)
+                    SettingsIconRow(Tr("外观与显示"),
+                                    symbol: "circle.lefthalf.filled",
+                                    color: .gray)
                 }
                 NavigationLink {
                     FontSettingsView()
                 } label: {
-                    settingsRow(Tr("字体与字号"), symbol: "textformat.size",
-                                color: C.green)
+                    SettingsIconRow(Tr("字体与字号"), symbol: "textformat.size",
+                                    color: C.green)
                 }
                 NavigationLink {
                     LanguageView()
                 } label: {
-                    settingsRow(Tr("语言与地区"), symbol: "globe",
-                                color: .blue)
+                    SettingsIconRow(Tr("语言与地区"), symbol: "globe",
+                                    color: .blue)
                 }
                 NavigationLink {
                     NotifyView()
                 } label: {
-                    settingsRow(Tr("通知"), symbol: "bell.badge.fill",
-                                color: Color(.systemBlue))
+                    SettingsIconRow(Tr("通知"), symbol: "bell.badge.fill",
+                                    color: Color(.systemBlue))
                 }
                 NavigationLink {
                     PrivacyView()
                 } label: {
-                    settingsRow(Tr("隐私与权限"), symbol: "hand.raised.fill",
-                                color: .blue)
+                    SettingsIconRow(Tr("隐私与权限"), symbol: "hand.raised.fill",
+                                    color: .blue)
                 }
             }
 
             Section(header: Text(Tr("聊天与通话"))) {
-                Toggle(isOn: Binding(
-                    get: { momentsOn },
-                    set: { value in
-                        guard value != momentsOn else { return }
-                        UISelectionFeedbackGenerator().selectionChanged()
-                        momentsOn = value
-                        MomentsPref.set(value)
-                        app.show(value ? Tr("朋友圈已开启")
-                                        : Tr("朋友圈已关闭"))
-                    }
-                )) {
-                    Label(Tr("朋友圈"), systemImage: "photo.on.rectangle.angled")
-                }
+                SettingsMomentsToggle()
                 NavigationLink {
                     VoiceChangerView()
                 } label: {
-                    settingsRow(Tr("语音变声"), symbol: "waveform",
-                                color: C.green)
+                    SettingsIconRow(Tr("语音变声"), symbol: "waveform",
+                                    color: C.green)
                 }
                 NavigationLink {
                     CallSettingsView()
                 } label: {
-                    settingsRow(Tr("音视频通话"), symbol: "phone.fill",
-                                color: .green)
+                    SettingsIconRow(Tr("音视频通话"), symbol: "phone.fill",
+                                    color: .green)
                 }
                 NavigationLink {
                     ChatBackgroundSheet()
                 } label: {
-                    settingsRow(Tr("聊天背景"), symbol: "photo.fill",
-                                color: .cyan)
+                    SettingsIconRow(Tr("聊天背景"), symbol: "photo.fill",
+                                    color: .cyan)
                 }
                 NavigationLink {
                     StorageView()
                 } label: {
-                    settingsRow(Tr("存储空间"), symbol: "internaldrive.fill",
-                                color: .gray)
+                    SettingsIconRow(Tr("存储空间"), symbol: "internaldrive.fill",
+                                    color: .gray)
                 }
                 NavigationLink {
                     ChatHistoryView()
                 } label: {
-                    settingsRow(Tr("同步助手"), symbol: "arrow.triangle.2.circlepath",
-                                color: C.green)
+                    SettingsIconRow(Tr("同步助手"),
+                                    symbol: "arrow.triangle.2.circlepath",
+                                    color: .green)
                 }
             }
 
@@ -143,20 +96,21 @@ struct AppleSettingsView: View {
                 NavigationLink {
                     TeenModeView()
                 } label: {
-                    settingsRow(Tr("未成年人模式"), symbol: "umbrella.fill",
-                                color: .blue)
+                    SettingsIconRow(Tr("未成年人模式"), symbol: "umbrella.fill",
+                                    color: .blue)
                 }
                 NavigationLink {
                     CareModeView()
                 } label: {
-                    settingsRow(Tr("关怀模式"), symbol: "textformat.size",
-                                color: C.green)
+                    SettingsIconRow(Tr("关怀模式"), symbol: "textformat.size",
+                                    color: C.green)
                 }
                 NavigationLink {
                     SelfPermView()
                 } label: {
-                    settingsRow(Tr("个人信息与权限"), symbol: "checkmark.shield.fill",
-                                color: .gray)
+                    SettingsIconRow(Tr("个人信息与权限"),
+                                    symbol: "checkmark.shield.fill",
+                                    color: .gray)
                 }
             }
 
@@ -164,21 +118,23 @@ struct AppleSettingsView: View {
                 NavigationLink {
                     SupportView()
                 } label: {
-                    settingsRow(Tr("帮助与反馈"), symbol: "questionmark.circle.fill",
-                                color: .blue)
+                    SettingsIconRow(Tr("帮助与反馈"),
+                                    symbol: "questionmark.circle.fill",
+                                    color: .blue)
                 }
                 NavigationLink {
                     DiagView()
                 } label: {
-                    settingsRow(Tr("诊断工具"), symbol: "stethoscope",
-                                color: .purple)
+                    SettingsIconRow(Tr("诊断工具"), symbol: "stethoscope",
+                                    color: .purple)
                 }
                 NavigationLink {
                     AboutView()
                 } label: {
                     HStack {
-                        settingsRow(Tr("关于星言"), symbol: "info.circle.fill",
-                                    color: .gray)
+                        SettingsIconRow(Tr("关于星言"),
+                                        symbol: "info.circle.fill",
+                                        color: .gray)
                         Spacer()
                         Text(AppInfo.build)
                             .font(pfStyled(size: 12))
@@ -187,81 +143,28 @@ struct AppleSettingsView: View {
                 }
             }
 
-            if app.me?.ops == true {
-                Section(header: Text(Tr("管理"))) {
-                    NavigationLink {
-                        LaunchCoverSettingsView()
-                    } label: {
-                        settingsRow(Tr("启动页封面"),
-                                    symbol: "rectangle.inset.filled.and.person.filled",
-                                    color: .blue)
-                    }
-                    NavigationLink {
-                        UserManageView()
-                    } label: {
-                        settingsRow(Tr("用户管理"), symbol: "person.2.badge.gearshape.fill",
-                                    color: .indigo)
-                    }
-                    NavigationLink {
-                        FaceReviewView()
-                    } label: {
-                        settingsRow(Tr("人脸比对"), symbol: "face.smiling",
-                                    color: C.green)
-                    }
-                }
-            }
-
-            Section {
-                NavigationLink {
-                    SwitchAccountView()
-                } label: {
-                    settingsRow(Tr("切换账号"), symbol: "arrow.triangle.2.circlepath",
-                                color: .blue)
-                }
-
-                Button(role: .destructive) {
-                    confirmLogout = true
-                } label: {
-                    HStack {
-                        Spacer()
-                        if busy {
-                            ProgressView()
-                        } else {
-                            Text(Tr("退出登录"))
-                        }
-                        Spacer()
-                    }
-                }
-                .disabled(busy)
-            }
+            SettingsAdminSection()
+            SettingsAccountFooter()
         }
         .listStyle(.insetGrouped)
         .navigationTitle(Tr("设置"))
         .navigationBarTitleDisplayMode(.large)
         .hidesTabBar()
-        .onAppear { syncMomentsState() }
-        .onReceive(NotificationCenter.default.publisher(for: .chrisUIPrefsChanged)) { _ in
-            syncMomentsState()
-        }
-        .sheet(isPresented: $showQR) {
-            NavigationStack {
-                MyQRView()
-                    .environmentObject(app)
-            }
-        }
-        .alert(Tr("确定退出登录？"), isPresented: $confirmLogout) {
-            Button(Tr("取消"), role: .cancel) { }
-            Button(Tr("退出登录"), role: .destructive) {
-                busy = true
-                Task {
-                    await app.logout()
-                    busy = false
-                }
-            }
-        }
+    }
+}
+
+private struct SettingsIconRow: View {
+    let title: String
+    let symbol: String
+    let color: Color
+
+    init(_ title: String, symbol: String, color: Color) {
+        self.title = title
+        self.symbol = symbol
+        self.color = color
     }
 
-    private func settingsRow(_ title: String, symbol: String, color: Color) -> some View {
+    var body: some View {
         Label {
             Text(title)
                 .foregroundStyle(.primary)
@@ -276,14 +179,167 @@ struct AppleSettingsView: View {
                 )
         }
     }
+}
 
-    private func syncMomentsState() {
+private struct SettingsProfileSection: View {
+    @EnvironmentObject private var app: AppState
+    @State private var showQR = false
+
+    private var accountSubtitle: String {
+        let phone = (app.me?.phone ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        if !phone.isEmpty { return maskPhone(phone) }
+        let username = app.me?.username ?? ""
+        return username.isEmpty ? Tr("管理账号与安全") : username
+    }
+
+    var body: some View {
+        Group {
+            NavigationLink {
+                ProfileEditView()
+            } label: {
+                HStack(spacing: 13) {
+                    Avatar(path: app.me?.avatarPath ?? "", size: 54, radius: 17)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(app.me?.name ?? Tr("星言用户"))
+                            .nicknameStyle(.identity)
+                            .foregroundStyle(.primary)
+                        Text(accountSubtitle)
+                            .font(pfStyled(size: 12))
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .padding(.vertical, 4)
+            }
+
+            Button {
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                showQR = true
+            } label: {
+                SettingsIconRow(Tr("我的二维码"), symbol: "qrcode",
+                                color: .blue)
+            }
+            .buttonStyle(MenuPressStyle())
+        }
+        .sheet(isPresented: $showQR) {
+            NavigationStack {
+                MyQRView()
+                    .environmentObject(app)
+            }
+        }
+    }
+}
+
+private struct SettingsMomentsToggle: View {
+    @EnvironmentObject private var app: AppState
+    @State private var momentsOn = MomentsPref.isOn
+
+    var body: some View {
+        Toggle(isOn: Binding(
+            get: { momentsOn },
+            set: { value in
+                guard value != momentsOn else { return }
+                UISelectionFeedbackGenerator().selectionChanged()
+                momentsOn = value
+                MomentsPref.set(value)
+                app.show(value ? Tr("朋友圈已开启") : Tr("朋友圈已关闭"))
+            }
+        )) {
+            Label(Tr("朋友圈"), systemImage: "photo.on.rectangle.angled")
+        }
+        .onAppear { sync() }
+        .onReceive(
+            NotificationCenter.default.publisher(for: .chrisUIPrefsChanged)
+        ) { _ in
+            sync()
+        }
+    }
+
+    private func sync() {
         let next = MomentsPref.isOn
         guard next != momentsOn else { return }
         var transaction = Transaction(animation: nil)
         transaction.disablesAnimations = true
         withTransaction(transaction) {
             momentsOn = next
+        }
+    }
+}
+
+private struct SettingsAdminSection: View {
+    @EnvironmentObject private var app: AppState
+
+    var body: some View {
+        if app.me?.ops == true {
+            Section(header: Text(Tr("管理"))) {
+                NavigationLink {
+                    LaunchCoverSettingsView()
+                } label: {
+                    SettingsIconRow(
+                        Tr("启动页封面"),
+                        symbol: "rectangle.inset.filled.and.person.filled",
+                        color: .blue
+                    )
+                }
+                NavigationLink {
+                    UserManageView()
+                } label: {
+                    SettingsIconRow(
+                        Tr("用户管理"),
+                        symbol: "person.2.badge.gearshape.fill",
+                        color: .indigo
+                    )
+                }
+                NavigationLink {
+                    FaceReviewView()
+                } label: {
+                    SettingsIconRow(Tr("人脸比对"), symbol: "face.smiling",
+                                    color: C.green)
+                }
+            }
+        }
+    }
+}
+
+private struct SettingsAccountFooter: View {
+    @EnvironmentObject private var app: AppState
+    @State private var confirmLogout = false
+    @State private var busy = false
+
+    var body: some View {
+        Section {
+            NavigationLink {
+                SwitchAccountView()
+            } label: {
+                SettingsIconRow(Tr("切换账号"),
+                                symbol: "arrow.triangle.2.circlepath",
+                                color: .blue)
+            }
+
+            Button(role: .destructive) {
+                confirmLogout = true
+            } label: {
+                HStack {
+                    Spacer()
+                    if busy {
+                        ProgressView()
+                    } else {
+                        Text(Tr("退出登录"))
+                    }
+                    Spacer()
+                }
+            }
+            .disabled(busy)
+        }
+        .alert(Tr("确定退出登录？"), isPresented: $confirmLogout) {
+            Button(Tr("取消"), role: .cancel) { }
+            Button(Tr("退出登录"), role: .destructive) {
+                busy = true
+                Task {
+                    await app.logout()
+                    busy = false
+                }
+            }
         }
     }
 }
