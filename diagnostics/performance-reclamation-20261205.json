@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "date": "2026-12-05",
+  "scope": "Post-pressure-test host resource reclamation and current service resource check",
+  "local": {
+    "residualStressProcesses": 0,
+    "staleCapacityDirectoriesBefore": 35,
+    "reclaimedBytes": 5765833376,
+    "reclaimedMb": 5498.7,
+    "staleCapacityDirectoriesAfter": 0,
+    "freeMemoryGb": 12.66,
+    "totalMemoryGb": 31.46,
+    "committedGb": 21.27
+  },
+  "hostB": {
+    "mainlineShardsHealth": {
+      "0": true,
+      "1": true,
+      "2": true,
+      "3": true,
+      "4": true,
+      "5": true,
+      "6": true
+    },
+    "activeShards": 7,
+    "mainlineRssRangeMb": [
+      166,
+      217
+    ],
+    "memoryTotalMb": 7950,
+    "memoryUsedMb": 2889,
+    "memoryAvailableMb": 4752,
+    "loadAverage": [
+      0.57,
+      0.95,
+      1.13
+    ]
+  },
+  "reclamationTool": "server/tools/cleanup-capacity-temp.js",
+  "conclusion": "No stress processes remain. Historical temporary payloads were removed, local memory is unconstrained, and all seven mainline shards remain healthy with normal idle load after warmup."
+}
