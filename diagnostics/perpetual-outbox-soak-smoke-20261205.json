@@ -1,0 +1,490 @@
+{
+  "durationSeconds": 60,
+  "messages": 5460,
+  "messageOutboxCompleted": 5460,
+  "searchIndexedMessages": 5460,
+  "moments": 1092,
+  "momentOutboxCompleted": 1092,
+  "momentBroadcasts": 1092,
+  "pushes": 2730,
+  "pushOutboxCompleted": 2730,
+  "pushDeliveries": 2730,
+  "drained": true,
+  "queued": 0,
+  "deadLetters": 0,
+  "elapsedMs": 60041.4,
+  "samples": [
+    {
+      "atMs": 15061,
+      "messages": 1380,
+      "moments": 276,
+      "pushes": 690,
+      "messageOutbox": {
+        "enabled": true,
+        "outbox": {
+          "outboxStats": {
+            "published": 1370,
+            "duplicate": 0
+          },
+          "version": 1,
+          "storage": "sqlite-wal",
+          "state": "idle",
+          "stopped": false,
+          "started": true,
+          "active": 0,
+          "queued": 10,
+          "retrying": 0,
+          "nextAttemptAt": 1796455552377,
+          "deadLetters": 0,
+          "maxQueue": 16000,
+          "maxConcurrency": 8,
+          "rssMb": 55,
+          "maxRssMb": 1024,
+          "stats": {
+            "accepted": 1380,
+            "completed": 1370,
+            "failedAttempts": 0,
+            "retried": 0,
+            "deadLettered": 0,
+            "coolingEntries": 0,
+            "idleReclaims": 0,
+            "checkpoints": 411,
+            "recoveredJobs": 0
+          }
+        },
+        "storage": {
+          "enabled": true,
+          "storage": "sqlite-wal",
+          "jobs": 0,
+          "completed": 1370,
+          "deadLetters": 0,
+          "pageCount": 61,
+          "pageSize": 4096,
+          "databaseBytes": 208896,
+          "walBytes": 4128272,
+          "sharedMemoryBytes": 32768
+        },
+        "search": {
+          "indexedMessages": 1370,
+          "indexedTokens": 6850,
+          "encryptedTokensOnly": true
+        },
+        "recentTotals": [
+          {
+            "day": "2026-12-05",
+            "kind": "text",
+            "count": 1370
+          }
+        ]
+      },
+      "momentOutbox": {
+        "enabled": true,
+        "outbox": {
+          "outboxStats": {
+            "published": 274,
+            "duplicate": 0
+          },
+          "version": 1,
+          "storage": "sqlite-wal",
+          "state": "idle",
+          "stopped": false,
+          "started": true,
+          "active": 0,
+          "queued": 2,
+          "retrying": 0,
+          "nextAttemptAt": 1796455552377,
+          "deadLetters": 0,
+          "maxQueue": 11200,
+          "maxConcurrency": 16,
+          "rssMb": 55,
+          "maxRssMb": 1024,
+          "stats": {
+            "accepted": 276,
+            "completed": 274,
+            "failedAttempts": 0,
+            "retried": 0,
+            "deadLettered": 0,
+            "coolingEntries": 0,
+            "idleReclaims": 0,
+            "checkpoints": 274,
+            "recoveredJobs": 0
+          }
+        },
+        "storage": {
+          "enabled": true,
+          "storage": "sqlite-wal",
+          "jobs": 0,
+          "completed": 274,
+          "deadLetters": 0,
+          "pageCount": 21,
+          "pageSize": 4096,
+          "databaseBytes": 73728,
+          "walBytes": 4120032,
+          "sharedMemoryBytes": 32768
+        }
+      },
+      "pushOutbox": {
+        "enabled": true,
+        "encryptedPayloads": true,
+        "outbox": {
+          "outboxStats": {
+            "published": 685,
+            "duplicate": 0
+          },
+          "version": 1,
+          "storage": "sqlite-wal",
+          "state": "idle",
+          "stopped": false,
+          "started": true,
+          "active": 0,
+          "queued": 5,
+          "retrying": 0,
+          "nextAttemptAt": 1796455552378,
+          "deadLetters": 0,
+          "maxQueue": 13000,
+          "maxConcurrency": 32,
+          "rssMb": 55,
+          "maxRssMb": 1024,
+          "stats": {
+            "accepted": 690,
+            "completed": 685,
+            "failedAttempts": 0,
+            "retried": 0,
+            "deadLettered": 0,
+            "coolingEntries": 0,
+            "idleReclaims": 0,
+            "checkpoints": 274,
+            "recoveredJobs": 0
+          }
+        },
+        "storage": {
+          "enabled": true,
+          "storage": "sqlite-wal",
+          "jobs": 0,
+          "completed": 685,
+          "deadLetters": 0,
+          "pageCount": 29,
+          "pageSize": 4096,
+          "databaseBytes": 102400,
+          "walBytes": 4124152,
+          "sharedMemoryBytes": 32768
+        }
+      }
+    },
+    {
+      "atMs": 30016,
+      "messages": 2740,
+      "moments": 548,
+      "pushes": 1370,
+      "messageOutbox": {
+        "enabled": true,
+        "outbox": {
+          "outboxStats": {
+            "published": 2730,
+            "duplicate": 0
+          },
+          "version": 1,
+          "storage": "sqlite-wal",
+          "state": "idle",
+          "stopped": false,
+          "started": true,
+          "active": 0,
+          "queued": 10,
+          "retrying": 0,
+          "nextAttemptAt": 1796455567332,
+          "deadLetters": 0,
+          "maxQueue": 16000,
+          "maxConcurrency": 8,
+          "rssMb": 60,
+          "maxRssMb": 1024,
+          "stats": {
+            "accepted": 2740,
+            "completed": 2730,
+            "failedAttempts": 0,
+            "retried": 0,
+            "deadLettered": 0,
+            "coolingEntries": 0,
+            "idleReclaims": 0,
+            "checkpoints": 819,
+            "recoveredJobs": 0
+          }
+        },
+        "storage": {
+          "enabled": true,
+          "storage": "sqlite-wal",
+          "jobs": 0,
+          "completed": 2730,
+          "deadLetters": 0,
+          "pageCount": 109,
+          "pageSize": 4096,
+          "databaseBytes": 430080,
+          "walBytes": 4161232,
+          "sharedMemoryBytes": 32768
+        },
+        "search": {
+          "indexedMessages": 2730,
+          "indexedTokens": 13650,
+          "encryptedTokensOnly": true
+        },
+        "recentTotals": [
+          {
+            "day": "2026-12-05",
+            "kind": "text",
+            "count": 2730
+          }
+        ]
+      },
+      "momentOutbox": {
+        "enabled": true,
+        "outbox": {
+          "outboxStats": {
+            "published": 546,
+            "duplicate": 0
+          },
+          "version": 1,
+          "storage": "sqlite-wal",
+          "state": "idle",
+          "stopped": false,
+          "started": true,
+          "active": 0,
+          "queued": 2,
+          "retrying": 0,
+          "nextAttemptAt": 1796455567332,
+          "deadLetters": 0,
+          "maxQueue": 11200,
+          "maxConcurrency": 16,
+          "rssMb": 60,
+          "maxRssMb": 1024,
+          "stats": {
+            "accepted": 548,
+            "completed": 546,
+            "failedAttempts": 0,
+            "retried": 0,
+            "deadLettered": 0,
+            "coolingEntries": 0,
+            "idleReclaims": 0,
+            "checkpoints": 546,
+            "recoveredJobs": 0
+          }
+        },
+        "storage": {
+          "enabled": true,
+          "storage": "sqlite-wal",
+          "jobs": 0,
+          "completed": 546,
+          "deadLetters": 0,
+          "pageCount": 31,
+          "pageSize": 4096,
+          "databaseBytes": 106496,
+          "walBytes": 4120032,
+          "sharedMemoryBytes": 32768
+        }
+      },
+      "pushOutbox": {
+        "enabled": true,
+        "encryptedPayloads": true,
+        "outbox": {
+          "outboxStats": {
+            "published": 1365,
+            "duplicate": 0
+          },
+          "version": 1,
+          "storage": "sqlite-wal",
+          "state": "idle",
+          "stopped": false,
+          "started": true,
+          "active": 0,
+          "queued": 5,
+          "retrying": 0,
+          "nextAttemptAt": 1796455567332,
+          "deadLetters": 0,
+          "maxQueue": 13000,
+          "maxConcurrency": 32,
+          "rssMb": 60,
+          "maxRssMb": 1024,
+          "stats": {
+            "accepted": 1370,
+            "completed": 1365,
+            "failedAttempts": 0,
+            "retried": 0,
+            "deadLettered": 0,
+            "coolingEntries": 0,
+            "idleReclaims": 0,
+            "checkpoints": 546,
+            "recoveredJobs": 0
+          }
+        },
+        "storage": {
+          "enabled": true,
+          "storage": "sqlite-wal",
+          "jobs": 0,
+          "completed": 1365,
+          "deadLetters": 0,
+          "pageCount": 47,
+          "pageSize": 4096,
+          "databaseBytes": 151552,
+          "walBytes": 4132392,
+          "sharedMemoryBytes": 32768
+        }
+      }
+    },
+    {
+      "atMs": 45056,
+      "messages": 4110,
+      "moments": 822,
+      "pushes": 2055,
+      "messageOutbox": {
+        "enabled": true,
+        "outbox": {
+          "outboxStats": {
+            "published": 4100,
+            "duplicate": 0
+          },
+          "version": 1,
+          "storage": "sqlite-wal",
+          "state": "idle",
+          "stopped": false,
+          "started": true,
+          "active": 0,
+          "queued": 10,
+          "retrying": 0,
+          "nextAttemptAt": 1796455582373,
+          "deadLetters": 0,
+          "maxQueue": 16000,
+          "maxConcurrency": 8,
+          "rssMb": 68,
+          "maxRssMb": 1024,
+          "stats": {
+            "accepted": 4110,
+            "completed": 4100,
+            "failedAttempts": 0,
+            "retried": 0,
+            "deadLettered": 0,
+            "coolingEntries": 0,
+            "idleReclaims": 0,
+            "checkpoints": 1230,
+            "recoveredJobs": 0
+          }
+        },
+        "storage": {
+          "enabled": true,
+          "storage": "sqlite-wal",
+          "jobs": 0,
+          "completed": 4100,
+          "deadLetters": 0,
+          "pageCount": 157,
+          "pageSize": 4096,
+          "databaseBytes": 577536,
+          "walBytes": 4161232,
+          "sharedMemoryBytes": 32768
+        },
+        "search": {
+          "indexedMessages": 4100,
+          "indexedTokens": 20500,
+          "encryptedTokensOnly": true
+        },
+        "recentTotals": [
+          {
+            "day": "2026-12-05",
+            "kind": "text",
+            "count": 4100
+          }
+        ]
+      },
+      "momentOutbox": {
+        "enabled": true,
+        "outbox": {
+          "outboxStats": {
+            "published": 820,
+            "duplicate": 0
+          },
+          "version": 1,
+          "storage": "sqlite-wal",
+          "state": "idle",
+          "stopped": false,
+          "started": true,
+          "active": 0,
+          "queued": 2,
+          "retrying": 0,
+          "nextAttemptAt": 1796455582373,
+          "deadLetters": 0,
+          "maxQueue": 11200,
+          "maxConcurrency": 16,
+          "rssMb": 68,
+          "maxRssMb": 1024,
+          "stats": {
+            "accepted": 822,
+            "completed": 820,
+            "failedAttempts": 0,
+            "retried": 0,
+            "deadLettered": 0,
+            "coolingEntries": 0,
+            "idleReclaims": 0,
+            "checkpoints": 820,
+            "recoveredJobs": 0
+          }
+        },
+        "storage": {
+          "enabled": true,
+          "storage": "sqlite-wal",
+          "jobs": 0,
+          "completed": 820,
+          "deadLetters": 0,
+          "pageCount": 41,
+          "pageSize": 4096,
+          "databaseBytes": 139264,
+          "walBytes": 4144752,
+          "sharedMemoryBytes": 32768
+        }
+      },
+      "pushOutbox": {
+        "enabled": true,
+        "encryptedPayloads": true,
+        "outbox": {
+          "outboxStats": {
+            "published": 2050,
+            "duplicate": 0
+          },
+          "version": 1,
+          "storage": "sqlite-wal",
+          "state": "idle",
+          "stopped": false,
+          "started": true,
+          "active": 0,
+          "queued": 5,
+          "retrying": 0,
+          "nextAttemptAt": 1796455582373,
+          "deadLetters": 0,
+          "maxQueue": 13000,
+          "maxConcurrency": 32,
+          "rssMb": 68,
+          "maxRssMb": 1024,
+          "stats": {
+            "accepted": 2055,
+            "completed": 2050,
+            "failedAttempts": 0,
+            "retried": 0,
+            "deadLettered": 0,
+            "coolingEntries": 0,
+            "idleReclaims": 0,
+            "checkpoints": 820,
+            "recoveredJobs": 0
+          }
+        },
+        "storage": {
+          "enabled": true,
+          "storage": "sqlite-wal",
+          "jobs": 0,
+          "completed": 2050,
+          "deadLetters": 0,
+          "pageCount": 64,
+          "pageSize": 4096,
+          "databaseBytes": 245760,
+          "walBytes": 4140632,
+          "sharedMemoryBytes": 32768
+        }
+      }
+    }
+  ],
+  "pass": true
+}

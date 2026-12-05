@@ -53,6 +53,22 @@ HTTP、落盘和 Outbox 完成数均为 10,000，最终积压与死信为 0。
 5,000 个任务跑完后，完成账本只保留 500 条，队列为 0，主库约 240KB，
 检查点后的 WAL 为 0。SQLite 写满测试中前 15 条已确认任务在恢复容量后
 全部重新执行，失败提交没有产生幽灵任务。
+
+三路综合长稳使用：
+
+```bash
+node server/tools/perpetual-outbox-soak.js \
+  --seconds=86400 \
+  --messages-per-second=20 \
+  --moments-per-second=5 \
+  --pushes-per-second=10 \
+  --sample-seconds=300 \
+  --report=diagnostics/perpetual-outbox-soak-24h.json
+```
+
+60 秒烟测完成 5,460 条消息、1,092 条朋友圈和 2,730 条推送；
+消息搜索索引、朋友圈广播和推送传输数量全部一致，最终积压和死信为 0。
+24 小时正式长稳尚未执行，不能用烟测替代。
 接入顺序建议：
 
 1. 继续做 WAL/搜索 token 增长和磁盘写满测试。
