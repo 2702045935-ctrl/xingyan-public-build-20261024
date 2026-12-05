@@ -1185,8 +1185,8 @@ struct SettingsView: View {
 
         .confirmationDialog(Tr("外观"), isPresented: $showTheme, titleVisibility: .visible) {
             Button(Tr("跟随系统")) { app.setAppearance("auto") }
-            Button(Tr("浅色")) { app.setAppearance("light") }
-            Button(Tr("深色")) { app.setAppearance("dark") }
+            Button(Tr("羊脂白")) { app.setAppearance("light") }
+            Button(Tr("石墨黑")) { app.setAppearance("dark") }
             Button(Tr("取消"), role: .cancel) { }
         }
         .sheet(isPresented: $showBgPick) {
@@ -1297,7 +1297,8 @@ struct SettingsView: View {
             SettingSearchItem(title: Tr("聊天背景"), sub: "",
                               keywords: "聊天背景 背景 壁纸 图片", key: "chatbg"),
             SettingSearchItem(title: Tr("外观"), sub: "",
-                              keywords: "外观 深色 浅色 跟随系统 主题", run: { showTheme = true }),
+                              keywords: "外观 石墨黑 羊脂白 跟随系统 主题",
+                              run: { showTheme = true }),
             SettingSearchItem(title: Tr("字体与字号"), sub: "",
                               keywords: "字体 字号 字型 大小 字体样式 font size", key: "g.font"),
             SettingSearchItem(title: Tr("界面语言"), sub: Lang.name,

@@ -301,8 +301,8 @@ struct GeneralView: View {
         List {
             Section {
                 link(Tr("外观"),
-                     app.appearance == "dark" ? Tr("深色")
-                         : (app.appearance == "light" ? Tr("浅色") : Tr("跟随系统")),
+                     app.appearance == "dark" ? Tr("石墨黑")
+                         : (app.appearance == "light" ? Tr("羊脂白") : Tr("跟随系统")),
                      key: "g.theme")
                 link(Tr("字体与字号"),
                      fontSummary,
@@ -399,12 +399,12 @@ struct AppearanceView: View {
                 HStack(alignment: .top, spacing: 18) {
                     appearanceChoice(
                         mode: "light",
-                        title: Tr("浅色"),
+                        title: Tr("羊脂白"),
                         selected: effectiveMode == "light"
                     )
                     appearanceChoice(
                         mode: "dark",
-                        title: Tr("深色"),
+                        title: Tr("石墨黑"),
                         selected: effectiveMode == "dark"
                     )
                 }
@@ -432,7 +432,7 @@ struct AppearanceView: View {
                     }
                 }
             } footer: {
-                Text(Tr("选择浅色或深色会立即应用到整个 App；打开自动后，会跟随 iPhone 系统的外观设置。"))
+                Text(Tr("选择羊脂白或石墨黑会立即应用到整个 App；打开自动后，会跟随 iPhone 系统的外观设置。"))
             }
 
         }
