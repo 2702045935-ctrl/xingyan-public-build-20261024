@@ -60,9 +60,12 @@ final class NativeChatBubbleCell: UICollectionViewCell {
         backgroundColor = .clear
         contentView.backgroundColor = .clear
 
-        timeLabel.font = .systemFont(ofSize: 12, weight: .medium)
+        timeLabel.font = Self.timeFont
+        timeLabel.adjustsFontForContentSizeCategory = true
         timeLabel.textAlignment = .center
-        timeLabel.layer.cornerRadius = 10
+        timeLabel.numberOfLines = 1
+        timeLabel.lineBreakMode = .byTruncatingTail
+        timeLabel.minimumScaleFactor = 0.82
         timeLabel.layer.cornerCurve = .continuous
         timeLabel.clipsToBounds = true
 
@@ -145,6 +148,17 @@ final class NativeChatBubbleCell: UICollectionViewCell {
         onAvatarTap = nil
         onAvatarDoubleTap = nil
         avatarView.invalidate()
+    }
+
+    override func traitCollectionDidChange(
+        _ previousTraitCollection: UITraitCollection?
+    ) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        if previousTraitCollection?.preferredContentSizeCategory
+            != traitCollection.preferredContentSizeCategory {
+            timeLabel.font = Self.timeFont
+            setNeedsLayout()
+        }
     }
 
     func configure(
@@ -257,6 +271,7 @@ final class NativeChatBubbleCell: UICollectionViewCell {
         guard let model else { return }
         let layout = Self.layout(model, width: bounds.width)
         timeLabel.frame = layout.timeFrame
+        timeLabel.layer.cornerRadius = timeLabel.bounds.height / 2
         avatarView.frame = layout.avatarFrame
         nameLabel.frame = layout.nameFrame
         systemLabel.frame = layout.systemFrame
@@ -339,6 +354,32 @@ final class NativeChatBubbleCell: UICollectionViewCell {
         var bubbleFrame: CGRect
     }
 
+    private static var timeFont: UIFont {
+        UIFontMetrics(forTextStyle: .caption1).scaledFont(
+            for: .systemFont(ofSize: 12, weight: .medium)
+        )
+    }
+
+    private static func timeMetrics() -> (
+        font: UIFont,
+        bandHeight: CGFloat,
+        horizontalPadding: CGFloat,
+        topGap: CGFloat,
+        bottomGap: CGFloat
+    ) {
+        let metrics = UIFontMetrics(forTextStyle: .caption1)
+        let font = metrics.scaledFont(
+            for: .systemFont(ofSize: 12, weight: .medium)
+        )
+        return (
+            font,
+            ceil(font.lineHeight) + metrics.scaledValue(for: 8),
+            metrics.scaledValue(for: 10),
+            metrics.scaledValue(for: 26),
+            metrics.scaledValue(for: 20)
+        )
+    }
+
     private static func layout(_ model: NativeChatBubbleModel,
                                width: CGFloat) -> Layout {
         let outer = ChatFeedMetrics.outerInset
@@ -347,8 +388,21 @@ final class NativeChatBubbleCell: UICollectionViewCell {
         var y: CGFloat = 0
         var timeFrame = CGRect.zero
         if !model.timeText.isEmpty {
-            timeFrame = CGRect(x: outer, y: 26, width: width - outer * 2, height: 18)
-            y = 26 + 18 + 20
+            let time = timeMetrics()
+            let measured = (model.timeText as NSString).size(
+                withAttributes: [.font: time.font]
+            )
+            let bandWidth = min(
+                max(1, width - outer * 2),
+                ceil(measured.width) + time.horizontalPadding * 2
+            )
+            timeFrame = CGRect(
+                x: (width - bandWidth) / 2,
+                y: time.topGap,
+                width: bandWidth,
+                height: time.bandHeight
+            )
+            y = time.topGap + time.bandHeight + time.bottomGap
         }
 
         if model.style == .system {

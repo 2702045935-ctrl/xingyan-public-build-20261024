@@ -89,6 +89,16 @@ require(
     "history prefetch must size rows lazily and release geometry outside the window",
 )
 require(
+    "timeLabel.adjustsFontForContentSizeCategory = true" in BUBBLE
+    and "UIFontMetrics(forTextStyle: .caption1).scaledFont(" in BUBBLE
+    and "let measured = (model.timeText as NSString).size(" in BUBBLE
+    and "x: (width - bandWidth) / 2" in BUBBLE
+    and "UIContentSizeCategory.didChangeNotification" in NATIVE
+    and "self.rowSizes.removeAll()" in NATIVE
+    and "collection.collectionViewLayout.invalidateLayout()" in NATIVE,
+    "chat time separators must use native Dynamic Type and invalidate row geometry",
+)
+require(
     "python3 tools/verify-chat-layout-stability.py" in WORKFLOW,
     "chat layout stability regression must remain in the iOS gate",
 )

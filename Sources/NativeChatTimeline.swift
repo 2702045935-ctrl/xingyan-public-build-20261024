@@ -201,6 +201,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
         private var applyGeneration = 0
         private var width: CGFloat = 0
         private var sizeObservation: NSKeyValueObservation?
+        private var contentSizeObservation: NSObjectProtocol?
         private var sizeChangeScheduled = false
         private var waitsForInitialBottom = false
         private var lastScrollState: Bool?
@@ -213,10 +214,22 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             self.parent = parent
             self.waitsForInitialBottom = parent.initiallyPinnedToBottom
             super.init()
+            contentSizeObservation = NotificationCenter.default.addObserver(
+                forName: UIContentSizeCategory.didChangeNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                guard let self, let collection = self.collection else { return }
+                self.rowSizes.removeAll()
+                collection.collectionViewLayout.invalidateLayout()
+            }
         }
 
         deinit {
             sizeObservation?.invalidate()
+            if let contentSizeObservation {
+                NotificationCenter.default.removeObserver(contentSizeObservation)
+            }
         }
 
         func attachController() {
