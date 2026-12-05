@@ -125,8 +125,8 @@ struct AIWorkspaceView: View {
             AICallView(chat: $0)
                 .environmentObject(app)
         }
-        .sheet(item: $web) {
-            SafariSheet(url: $0.url)
+        .fullScreenCover(item: $web) {
+            InAppBrowserView(initialURL: $0.url.absoluteString)
         }
         .fileImporter(isPresented: $showFiles,
                       allowedContentTypes: [.item],

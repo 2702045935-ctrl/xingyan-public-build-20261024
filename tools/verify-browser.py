@@ -42,7 +42,10 @@ require(
     "struct InAppBrowserView" in BROWSER
     and "private struct BrowserTab" in BROWSER
     and "BrowserTabsSheet" in BROWSER
-    and "nonPersistent()" in BROWSER
+    and "static let processPool = WKProcessPool()" in BROWSER
+    and "static let privateStore = WKWebsiteDataStore.nonPersistent()" in BROWSER
+    and "static let persistentStore = WKWebsiteDataStore.default()" in BROWSER
+    and "config.processPool = BrowserWebSession.processPool" in BROWSER
     and "onNewWindow" in BROWSER,
     "browser must provide tabs and isolated private browsing",
 )

@@ -560,7 +560,10 @@ struct ArticleView: View {
         .swipeBack { dismiss() }
         .hidesTabBar()
         .task { await load() }
-        .sheet(item: $web) { w in SafariSheet(url: w.url).ignoresSafeArea() }
+        .fullScreenCover(item: $web) { w in
+            InAppBrowserView(initialURL: w.url.absoluteString)
+                .ignoresSafeArea()
+        }
     }
 
     private func toggleFollow(_ acc: OAAccount) async {

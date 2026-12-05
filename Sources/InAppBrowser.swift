@@ -90,6 +90,16 @@ enum BrowserVisual {
     }
 }
 
+private enum BrowserWebSession {
+    static let processPool = WKProcessPool()
+    static let privateStore = WKWebsiteDataStore.nonPersistent()
+    static let persistentStore = WKWebsiteDataStore.default()
+
+    static func dataStore(privateMode: Bool) -> WKWebsiteDataStore {
+        privateMode ? privateStore : persistentStore
+    }
+}
+
 struct BrowserCanvas: View {
     @Environment(\.colorScheme) private var scheme
 
@@ -1454,7 +1464,10 @@ private struct BrowserWebView: UIViewRepresentable {
         config.preferences.isElementFullscreenEnabled = true
         config.preferences.javaScriptCanOpenWindowsAutomatically = true
         config.suppressesIncrementalRendering = false
-        config.websiteDataStore = privateMode ? .nonPersistent() : .default()
+        config.processPool = BrowserWebSession.processPool
+        config.websiteDataStore = BrowserWebSession.dataStore(
+            privateMode: privateMode
+        )
         config.userContentController.add(
             context.coordinator,
             name: BrowserBridgeMessage.playback

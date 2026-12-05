@@ -2963,7 +2963,10 @@ struct ChatDetailView: View {
         .sheet(isPresented: $botCard) {
             BotCardView(chat: chat).environmentObject(app)
         }
-        .fullScreenCover(item: $web) { SafariSheet(url: $0.url).ignoresSafeArea() }
+        .fullScreenCover(item: $web) {
+            InAppBrowserView(initialURL: $0.url.absoluteString)
+                .ignoresSafeArea()
+        }
         .fullScreenCover(isPresented: $showFullComposer, onDismiss: {
             guard sendAfterFullComposer else { return }
             sendAfterFullComposer = false
