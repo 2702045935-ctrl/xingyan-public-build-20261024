@@ -1,0 +1,1844 @@
+connected 250/12500
+connected 250/12500
+connected 250/12500
+connected 500/12500
+connected 250/12500
+connected 500/12500
+connected 500/12500
+connected 750/12500
+connected 500/12500
+connected 1000/12500
+connected 750/12500
+connected 750/12500
+connected 750/12500
+connected 1250/12500
+connected 1000/12500
+connected 1000/12500
+connected 1000/12500
+connected 1500/12500
+connected 1250/12500
+connected 1250/12500
+connected 1250/12500
+connected 1750/12500
+connected 1500/12500
+connected 1500/12500
+connected 1500/12500
+connected 2000/12500
+connected 1750/12500
+connected 1750/12500
+connected 1750/12500
+connected 2250/12500
+connected 2000/12500
+connected 2000/12500
+connected 2000/12500
+connected 2500/12500
+connected 2250/12500
+connected 2250/12500
+connected 2250/12500
+connected 2750/12500
+connected 2500/12500
+connected 2500/12500
+connected 2500/12500
+connected 3000/12500
+connected 2750/12500
+connected 2750/12500
+connected 2750/12500
+connected 3250/12500
+connected 3000/12500
+connected 3000/12500
+connected 3500/12500
+connected 3000/12500
+connected 3250/12500
+connected 3250/12500
+connected 3750/12500
+connected 3250/12500
+connected 3500/12500
+connected 3500/12500
+connected 4000/12500
+connected 3500/12500
+connected 3750/12500
+connected 3750/12500
+connected 3750/12500
+connected 4000/12500
+connected 4250/12500
+connected 4000/12500
+connected 4000/12500
+connected 4250/12500
+connected 4500/12500
+connected 4250/12500
+connected 4250/12500
+connected 4500/12500
+connected 4750/12500
+connected 4500/12500
+connected 4500/12500
+connected 4750/12500
+connected 4750/12500
+connected 5000/12500
+connected 4750/12500
+connected 5000/12500
+connected 5000/12500
+connected 5250/12500
+connected 5000/12500
+connected 5250/12500
+connected 5250/12500
+connected 5500/12500
+connected 5250/12500
+connected 5500/12500
+connected 5500/12500
+connected 5750/12500
+connected 5500/12500
+connected 5750/12500
+connected 5750/12500
+connected 6000/12500
+connected 5750/12500
+connected 6000/12500
+connected 6000/12500
+connected 6000/12500
+connected 6250/12500
+connected 6250/12500
+connected 6250/12500
+connected 6250/12500
+connected 6500/12500
+connected 6500/12500
+connected 6500/12500
+connected 6500/12500
+connected 6750/12500
+connected 6750/12500
+connected 6750/12500
+connected 7000/12500
+connected 6750/12500
+connected 7000/12500
+connected 7000/12500
+connected 7250/12500
+connected 7000/12500
+connected 7250/12500
+connected 7250/12500
+connected 7500/12500
+connected 7250/12500
+connected 7500/12500
+connected 7500/12500
+connected 7500/12500
+connected 7750/12500
+connected 7750/12500
+connected 7750/12500
+connected 7750/12500
+connected 8000/12500
+connected 8000/12500
+connected 8000/12500
+connected 8250/12500
+connected 8000/12500
+connected 8250/12500
+connected 8250/12500
+connected 8500/12500
+connected 8250/12500
+connected 8500/12500
+connected 8500/12500
+connected 8750/12500
+connected 8500/12500
+connected 8750/12500
+connected 8750/12500
+connected 9000/12500
+connected 8750/12500
+connected 9000/12500
+connected 9000/12500
+connected 9000/12500
+connected 9250/12500
+connected 9250/12500
+connected 9250/12500
+connected 9250/12500
+connected 9500/12500
+connected 9500/12500
+connected 9500/12500
+connected 9500/12500
+connected 9750/12500
+connected 9750/12500
+connected 9750/12500
+connected 9750/12500
+connected 10000/12500
+connected 10000/12500
+connected 10000/12500
+connected 10000/12500
+connected 10250/12500
+connected 10250/12500
+connected 10250/12500
+connected 10250/12500
+connected 10500/12500
+connected 10500/12500
+connected 10500/12500
+connected 10750/12500
+connected 10500/12500
+connected 10750/12500
+connected 10750/12500
+connected 11000/12500
+connected 10750/12500
+connected 11000/12500
+connected 11250/12500
+connected 11000/12500
+connected 11000/12500
+connected 11250/12500
+connected 11500/12500
+connected 11250/12500
+connected 11500/12500
+connected 11250/12500
+connected 11750/12500
+connected 11500/12500
+connected 11750/12500
+connected 11500/12500
+connected 12000/12500
+connected 12000/12500
+connected 11750/12500
+connected 11750/12500
+connected 12250/12500
+connected 12250/12500
+connected 12000/12500
+connected 12000/12500
+connected 12500/12500
+connected 12250/12500
+connected 12500/12500
+connected 12250/12500
+connected 12500/12500
+connected 12500/12500
+WARMUP {"clientId":"capacity-warmup-1796442322508-b93192","expected":50000,"delivered":50000,"deliveryRate":1,"p99Ms":278,"pass":true}
+SOAK {"atMs":31078,"alive":50000,"closed":0,"memoryMb":234}
+SOAK_BROADCAST {"clientId":"capacity-soak-1796442386268-2-52c08e","expected":50000,"delivered":50000,"deliveryRate":1,"p99Ms":299,"pass":true}
+SOAK {"atMs":62617,"alive":50000,"closed":0,"memoryMb":328}
+SOAK {"atMs":93723,"alive":50000,"closed":0,"memoryMb":350}
+SOAK_BROADCAST {"clientId":"capacity-soak-1796442448789-4-82f250","expected":50000,"delivered":50000,"deliveryRate":1,"p99Ms":279,"pass":true}
+SOAK {"atMs":125117,"alive":50000,"closed":0,"memoryMb":369}
+SOAK {"atMs":156308,"alive":50000,"closed":0,"memoryMb":370}
+SOAK_BROADCAST {"clientId":"capacity-soak-1796442511369-6-8af582","expected":50000,"delivered":50000,"deliveryRate":1,"p99Ms":308,"pass":true}
+SOAK {"atMs":187727,"alive":50000,"closed":0,"memoryMb":381}
+SOAK {"atMs":218928,"alive":50000,"closed":0,"memoryMb":378}
+SOAK_BROADCAST {"clientId":"capacity-soak-1796442573999-8-ae153d","expected":50000,"delivered":50000,"deliveryRate":1,"p99Ms":320,"pass":true}
+SOAK {"atMs":250368,"alive":50000,"closed":0,"memoryMb":388}
+SOAK {"atMs":281671,"alive":50000,"closed":0,"memoryMb":381}
+SOAK_BROADCAST {"clientId":"capacity-soak-1796442636675-10-463bf9","expected":50000,"delivered":50000,"deliveryRate":1,"p99Ms":294,"pass":true}
+SOAK_CHAOS_BURST {"burst":1,"messages":20,"senders":20,"elapsedMs":4052,"expectedDeliveries":1000000,"delivered":1000000,"missing":0,"maxP99Ms":1192,"p99BudgetMs":5000,"pass":true}
+SOAK {"atMs":317070,"alive":50000,"closed":0,"memoryMb":376}
+SOAK {"atMs":348245,"alive":50000,"closed":0,"memoryMb":389}
+SOAK_BROADCAST {"clientId":"capacity-soak-1796442703260-12-b21dc9","expected":50000,"delivered":50000,"deliveryRate":1,"p99Ms":310,"pass":true}
+SOAK {"atMs":379620,"alive":50000,"closed":0,"memoryMb":391}
+SOAK {"atMs":410746,"alive":50000,"closed":0,"memoryMb":403}
+SOAK_BROADCAST {"clientId":"capacity-soak-1796442765761-14-e0a9de","expected":50000,"delivered":50000,"deliveryRate":1,"p99Ms":300,"pass":true}
+SOAK {"atMs":442111,"alive":50000,"closed":0,"memoryMb":393}
+SOAK {"atMs":473184,"alive":50000,"closed":0,"memoryMb":381}
+SOAK_BROADCAST {"clientId":"capacity-soak-1796442828210-16-d7b788","expected":50000,"delivered":50000,"deliveryRate":1,"p99Ms":308,"pass":true}
+SOAK {"atMs":504567,"alive":50000,"closed":0,"memoryMb":406}
+SOAK {"atMs":535737,"alive":50000,"closed":0,"memoryMb":388}
+SOAK_BROADCAST {"clientId":"capacity-soak-1796442890779-18-c8d7c3","expected":50000,"delivered":50000,"deliveryRate":1,"p99Ms":315,"pass":true}
+SOAK {"atMs":567144,"alive":50000,"closed":0,"memoryMb":397}
+SOAK {"atMs":598372,"alive":50000,"closed":0,"memoryMb":393}
+SOAK_BROADCAST {"clientId":"capacity-soak-1796442953421-20-cf16e2","expected":50000,"delivered":50000,"deliveryRate":1,"p99Ms":317,"pass":true}
+SOAK_CHAOS_BURST {"burst":2,"messages":20,"senders":20,"elapsedMs":4369,"expectedDeliveries":1000000,"delivered":1000000,"missing":0,"maxP99Ms":1222,"p99BudgetMs":5000,"pass":true}
+SOAK {"atMs":634157,"alive":50000,"closed":0,"memoryMb":392}
+SOAK {"atMs":665239,"alive":50000,"closed":0,"memoryMb":397}
+SOAK_BROADCAST {"clientId":"capacity-soak-1796443020478-22-4a8ffd","expected":50000,"delivered":50000,"deliveryRate":1,"p99Ms":325,"pass":true}
+SOAK {"atMs":696852,"alive":50000,"closed":0,"memoryMb":405}
+SOAK {"atMs":727962,"alive":50000,"closed":0,"memoryMb":398}
+SOAK_BROADCAST {"clientId":"capacity-soak-1796443083097-24-beb391","expected":50000,"delivered":50000,"deliveryRate":1,"p99Ms":317,"pass":true}
+SOAK {"atMs":759464,"alive":50000,"closed":0,"memoryMb":396}
+SOAK {"atMs":790736,"alive":50000,"closed":0,"memoryMb":407}
+SOAK_BROADCAST {"clientId":"capacity-soak-1796443145808-26-9f6ecc","expected":50000,"delivered":50000,"deliveryRate":1,"p99Ms":297,"pass":true}
+SOAK {"atMs":822155,"alive":50000,"closed":0,"memoryMb":402}
+SOAK {"atMs":853247,"alive":50000,"closed":0,"memoryMb":395}
+SOAK_BROADCAST {"clientId":"capacity-soak-1796443208420-28-dd3df6","expected":50000,"delivered":50000,"deliveryRate":1,"p99Ms":365,"pass":true}
+SOAK {"atMs":884835,"alive":50000,"closed":0,"memoryMb":402}
+SOAK {"atMs":915911,"alive":50000,"closed":0,"memoryMb":400}
+SOAK_BROADCAST {"clientId":"capacity-soak-1796443271035-30-c89864","expected":50000,"delivered":50000,"deliveryRate":1,"p99Ms":337,"pass":true}
+SOAK_CHAOS_BURST {"burst":3,"messages":20,"senders":20,"elapsedMs":4143,"expectedDeliveries":1000000,"delivered":1000000,"missing":0,"maxP99Ms":1169,"p99BudgetMs":5000,"pass":true}
+SOAK {"atMs":951567,"alive":50000,"closed":0,"memoryMb":406}
+SOAK {"atMs":982649,"alive":50000,"closed":0,"memoryMb":425}
+SOAK_BROADCAST {"clientId":"capacity-soak-1796443337685-32-94aae5","expected":50000,"delivered":50000,"deliveryRate":1,"p99Ms":283,"pass":true}
+SOAK {"atMs":1014019,"alive":50000,"closed":0,"memoryMb":416}
+SOAK {"atMs":1045111,"alive":50000,"closed":0,"memoryMb":439}
+SOAK_BROADCAST {"clientId":"capacity-soak-1796443400147-34-290b31","expected":50000,"delivered":50000,"deliveryRate":1,"p99Ms":341,"pass":true}
+SOAK {"atMs":1076539,"alive":50000,"closed":0,"memoryMb":425}
+SOAK {"atMs":1107618,"alive":50000,"closed":0,"memoryMb":424}
+SOAK_BROADCAST {"clientId":"capacity-soak-1796443462676-36-225d04","expected":50000,"delivered":50000,"deliveryRate":1,"p99Ms":292,"pass":true}
+SOAK {"atMs":1139019,"alive":50000,"closed":0,"memoryMb":431}
+SOAK {"atMs":1170146,"alive":50000,"closed":0,"memoryMb":424}
+SOAK_BROADCAST {"clientId":"capacity-soak-1796443525346-38-2b96c8","expected":50000,"delivered":50000,"deliveryRate":1,"p99Ms":319,"pass":true}
+SOAK {"atMs":1201716,"alive":50000,"closed":0,"memoryMb":430}
+SOAK {"atMs":1232867,"alive":50000,"closed":0,"memoryMb":430}
+SOAK_BROADCAST {"clientId":"capacity-soak-1796443587907-40-a47c1a","expected":50000,"delivered":50000,"deliveryRate":1,"p99Ms":313,"pass":true}
+SOAK_CHAOS_BURST {"burst":4,"messages":20,"senders":20,"elapsedMs":4201,"expectedDeliveries":1000000,"delivered":1000000,"missing":0,"maxP99Ms":1200,"p99BudgetMs":5000,"pass":true}
+SOAK {"atMs":1268471,"alive":50000,"closed":0,"memoryMb":424}
+SOAK {"atMs":1299708,"alive":50000,"closed":0,"memoryMb":434}
+SOAK_BROADCAST {"clientId":"capacity-soak-1796443654736-42-8bc5d9","expected":50000,"delivered":50000,"deliveryRate":1,"p99Ms":293,"pass":true}
+SOAK {"atMs":1331079,"alive":50000,"closed":0,"memoryMb":434}
+SOAK {"atMs":1362161,"alive":50000,"closed":0,"memoryMb":429}
+SOAK_BROADCAST {"clientId":"capacity-soak-1796443717185-44-e1a135","expected":50000,"delivered":50000,"deliveryRate":1,"p99Ms":327,"pass":true}
+SOAK {"atMs":1393562,"alive":50000,"closed":0,"memoryMb":424}
+SOAK {"atMs":1424736,"alive":50000,"closed":0,"memoryMb":434}
+SOAK_BROADCAST {"clientId":"capacity-soak-1796443779816-46-fa7c7b","expected":50000,"delivered":50000,"deliveryRate":1,"p99Ms":300,"pass":true}
+SOAK {"atMs":1456166,"alive":50000,"closed":0,"memoryMb":426}
+SOAK {"atMs":1487421,"alive":50000,"closed":0,"memoryMb":438}
+SOAK_BROADCAST {"clientId":"capacity-soak-1796443842489-48-d6d8dc","expected":50000,"delivered":50000,"deliveryRate":1,"p99Ms":322,"pass":true}
+SOAK {"atMs":1518861,"alive":50000,"closed":0,"memoryMb":422}
+SOAK {"atMs":1549972,"alive":50000,"closed":0,"memoryMb":438}
+SOAK_BROADCAST {"clientId":"capacity-soak-1796443904999-50-3ca3e7","expected":50000,"delivered":50000,"deliveryRate":1,"p99Ms":309,"pass":true}
+SOAK_CHAOS_BURST {"burst":5,"messages":20,"senders":20,"elapsedMs":4024,"expectedDeliveries":1000000,"delivered":1000000,"missing":0,"maxP99Ms":1141,"p99BudgetMs":5000,"pass":true}
+SOAK {"atMs":1585382,"alive":50000,"closed":0,"memoryMb":430}
+SOAK {"atMs":1616486,"alive":50000,"closed":0,"memoryMb":438}
+SOAK_BROADCAST {"clientId":"capacity-soak-1796443971508-52-27604e","expected":50000,"delivered":50000,"deliveryRate":1,"p99Ms":302,"pass":true}
+SOAK {"atMs":1647860,"alive":50000,"closed":0,"memoryMb":434}
+SOAK {"atMs":1678988,"alive":50000,"closed":0,"memoryMb":437}
+SOAK_BROADCAST {"clientId":"capacity-soak-1796444033997-54-b9c3f7","expected":50000,"delivered":50000,"deliveryRate":1,"p99Ms":302,"pass":true}
+SOAK {"atMs":1710348,"alive":50000,"closed":0,"memoryMb":421}
+SOAK {"atMs":1741497,"alive":50000,"closed":0,"memoryMb":437}
+SOAK_BROADCAST {"clientId":"capacity-soak-1796444096589-56-849cc6","expected":50000,"delivered":50000,"deliveryRate":1,"p99Ms":389,"pass":true}
+SOAK {"atMs":1773028,"alive":50000,"closed":0,"memoryMb":431}
+SOAK {"atMs":1801190,"alive":50000,"closed":0,"memoryMb":436}
+{
+  "isolated": true,
+  "mode": "distributed-clients",
+  "connections": 50000,
+  "workerCount": 4,
+  "rounds": 3,
+  "storm": [
+    {
+      "clientId": "capacity-distributed-1796444125144-0-552c57",
+      "expected": 50000,
+      "delivered": 50000,
+      "deliveryRate": 1,
+      "p99Ms": 323,
+      "pass": true
+    },
+    {
+      "clientId": "capacity-distributed-1796444125470-1-874659",
+      "expected": 50000,
+      "delivered": 50000,
+      "deliveryRate": 1,
+      "p99Ms": 275,
+      "pass": true
+    },
+    {
+      "clientId": "capacity-distributed-1796444125748-2-aca2e5",
+      "expected": 50000,
+      "delivered": 50000,
+      "deliveryRate": 1,
+      "p99Ms": 289,
+      "pass": true
+    }
+  ],
+  "warmup": {
+    "clientId": "capacity-warmup-1796442322508-b93192",
+    "expected": 50000,
+    "delivered": 50000,
+    "deliveryRate": 1,
+    "p99Ms": 278,
+    "pass": true
+  },
+  "momentBurst": null,
+  "soak": {
+    "durationMs": 1801191,
+    "connections": 50000,
+    "minActive": 50000,
+    "maxClosed": 0,
+    "memoryBeforeMb": 380,
+    "maxMemoryMb": 439,
+    "broadcastCount": 28,
+    "broadcasts": [
+      {
+        "clientId": "capacity-soak-1796442386268-2-52c08e",
+        "expected": 50000,
+        "delivered": 50000,
+        "deliveryRate": 1,
+        "p99Ms": 299,
+        "pass": true
+      },
+      {
+        "clientId": "capacity-soak-1796442448789-4-82f250",
+        "expected": 50000,
+        "delivered": 50000,
+        "deliveryRate": 1,
+        "p99Ms": 279,
+        "pass": true
+      },
+      {
+        "clientId": "capacity-soak-1796442511369-6-8af582",
+        "expected": 50000,
+        "delivered": 50000,
+        "deliveryRate": 1,
+        "p99Ms": 308,
+        "pass": true
+      },
+      {
+        "clientId": "capacity-soak-1796442573999-8-ae153d",
+        "expected": 50000,
+        "delivered": 50000,
+        "deliveryRate": 1,
+        "p99Ms": 320,
+        "pass": true
+      },
+      {
+        "clientId": "capacity-soak-1796442636675-10-463bf9",
+        "expected": 50000,
+        "delivered": 50000,
+        "deliveryRate": 1,
+        "p99Ms": 294,
+        "pass": true
+      },
+      {
+        "clientId": "capacity-soak-1796442703260-12-b21dc9",
+        "expected": 50000,
+        "delivered": 50000,
+        "deliveryRate": 1,
+        "p99Ms": 310,
+        "pass": true
+      },
+      {
+        "clientId": "capacity-soak-1796442765761-14-e0a9de",
+        "expected": 50000,
+        "delivered": 50000,
+        "deliveryRate": 1,
+        "p99Ms": 300,
+        "pass": true
+      },
+      {
+        "clientId": "capacity-soak-1796442828210-16-d7b788",
+        "expected": 50000,
+        "delivered": 50000,
+        "deliveryRate": 1,
+        "p99Ms": 308,
+        "pass": true
+      },
+      {
+        "clientId": "capacity-soak-1796442890779-18-c8d7c3",
+        "expected": 50000,
+        "delivered": 50000,
+        "deliveryRate": 1,
+        "p99Ms": 315,
+        "pass": true
+      },
+      {
+        "clientId": "capacity-soak-1796442953421-20-cf16e2",
+        "expected": 50000,
+        "delivered": 50000,
+        "deliveryRate": 1,
+        "p99Ms": 317,
+        "pass": true
+      },
+      {
+        "clientId": "capacity-soak-1796443020478-22-4a8ffd",
+        "expected": 50000,
+        "delivered": 50000,
+        "deliveryRate": 1,
+        "p99Ms": 325,
+        "pass": true
+      },
+      {
+        "clientId": "capacity-soak-1796443083097-24-beb391",
+        "expected": 50000,
+        "delivered": 50000,
+        "deliveryRate": 1,
+        "p99Ms": 317,
+        "pass": true
+      },
+      {
+        "clientId": "capacity-soak-1796443145808-26-9f6ecc",
+        "expected": 50000,
+        "delivered": 50000,
+        "deliveryRate": 1,
+        "p99Ms": 297,
+        "pass": true
+      },
+      {
+        "clientId": "capacity-soak-1796443208420-28-dd3df6",
+        "expected": 50000,
+        "delivered": 50000,
+        "deliveryRate": 1,
+        "p99Ms": 365,
+        "pass": true
+      },
+      {
+        "clientId": "capacity-soak-1796443271035-30-c89864",
+        "expected": 50000,
+        "delivered": 50000,
+        "deliveryRate": 1,
+        "p99Ms": 337,
+        "pass": true
+      },
+      {
+        "clientId": "capacity-soak-1796443337685-32-94aae5",
+        "expected": 50000,
+        "delivered": 50000,
+        "deliveryRate": 1,
+        "p99Ms": 283,
+        "pass": true
+      },
+      {
+        "clientId": "capacity-soak-1796443400147-34-290b31",
+        "expected": 50000,
+        "delivered": 50000,
+        "deliveryRate": 1,
+        "p99Ms": 341,
+        "pass": true
+      },
+      {
+        "clientId": "capacity-soak-1796443462676-36-225d04",
+        "expected": 50000,
+        "delivered": 50000,
+        "deliveryRate": 1,
+        "p99Ms": 292,
+        "pass": true
+      },
+      {
+        "clientId": "capacity-soak-1796443525346-38-2b96c8",
+        "expected": 50000,
+        "delivered": 50000,
+        "deliveryRate": 1,
+        "p99Ms": 319,
+        "pass": true
+      },
+      {
+        "clientId": "capacity-soak-1796443587907-40-a47c1a",
+        "expected": 50000,
+        "delivered": 50000,
+        "deliveryRate": 1,
+        "p99Ms": 313,
+        "pass": true
+      },
+      {
+        "clientId": "capacity-soak-1796443654736-42-8bc5d9",
+        "expected": 50000,
+        "delivered": 50000,
+        "deliveryRate": 1,
+        "p99Ms": 293,
+        "pass": true
+      },
+      {
+        "clientId": "capacity-soak-1796443717185-44-e1a135",
+        "expected": 50000,
+        "delivered": 50000,
+        "deliveryRate": 1,
+        "p99Ms": 327,
+        "pass": true
+      },
+      {
+        "clientId": "capacity-soak-1796443779816-46-fa7c7b",
+        "expected": 50000,
+        "delivered": 50000,
+        "deliveryRate": 1,
+        "p99Ms": 300,
+        "pass": true
+      },
+      {
+        "clientId": "capacity-soak-1796443842489-48-d6d8dc",
+        "expected": 50000,
+        "delivered": 50000,
+        "deliveryRate": 1,
+        "p99Ms": 322,
+        "pass": true
+      },
+      {
+        "clientId": "capacity-soak-1796443904999-50-3ca3e7",
+        "expected": 50000,
+        "delivered": 50000,
+        "deliveryRate": 1,
+        "p99Ms": 309,
+        "pass": true
+      },
+      {
+        "clientId": "capacity-soak-1796443971508-52-27604e",
+        "expected": 50000,
+        "delivered": 50000,
+        "deliveryRate": 1,
+        "p99Ms": 302,
+        "pass": true
+      },
+      {
+        "clientId": "capacity-soak-1796444033997-54-b9c3f7",
+        "expected": 50000,
+        "delivered": 50000,
+        "deliveryRate": 1,
+        "p99Ms": 302,
+        "pass": true
+      },
+      {
+        "clientId": "capacity-soak-1796444096589-56-849cc6",
+        "expected": 50000,
+        "delivered": 50000,
+        "deliveryRate": 1,
+        "p99Ms": 389,
+        "pass": true
+      }
+    ],
+    "chaosBursts": [
+      {
+        "burst": 1,
+        "messages": 20,
+        "senders": 20,
+        "elapsedMs": 4052,
+        "expectedDeliveries": 1000000,
+        "delivered": 1000000,
+        "missing": 0,
+        "maxP99Ms": 1192,
+        "p99BudgetMs": 5000,
+        "pass": true,
+        "broadcasts": [
+          {
+            "clientId": "capacity-chaos-1796442636971-1-0-087f4d",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 549,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796442636972-1-1-3b8760",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 939,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796442636972-1-2-122f8d",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 1098,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796442636972-1-3-784599",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 1192,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796442636972-1-4-c54a37",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 1192,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796442638170-1-5-d3c2af",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 621,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796442638170-1-6-ef6b95",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 875,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796442638170-1-7-b9791b",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 875,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796442638170-1-8-94a57d",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 929,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796442638170-1-9-856e6f",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 979,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796442639154-1-10-fcb7e7",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 624,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796442639154-1-11-b29b0a",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 953,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796442639154-1-12-84bca6",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 953,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796442639154-1-13-919c8e",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 952,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796442639154-1-14-8af412",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 951,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796442640112-1-15-0a1ebd",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 877,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796442640112-1-16-01a1f0",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 876,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796442640112-1-17-96c3bd",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 875,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796442640112-1-18-103f36",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 906,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796442640112-1-19-2e70e2",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 905,
+            "pass": true
+          }
+        ]
+      },
+      {
+        "burst": 2,
+        "messages": 20,
+        "senders": 20,
+        "elapsedMs": 4369,
+        "expectedDeliveries": 1000000,
+        "delivered": 1000000,
+        "missing": 0,
+        "maxP99Ms": 1222,
+        "p99BudgetMs": 5000,
+        "pass": true,
+        "broadcasts": [
+          {
+            "clientId": "capacity-chaos-1796442953741-2-0-8a9bdd",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 566,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796442953741-2-1-f75542",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 965,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796442953741-2-2-bde36a",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 1127,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796442953741-2-3-7eff1c",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 1212,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796442953741-2-4-7bc91c",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 1222,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796442954969-2-5-9d3c38",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 601,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796442954970-2-6-193e93",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 873,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796442954970-2-7-475b31",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 903,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796442954970-2-8-763d15",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 945,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796442954970-2-9-0cbc18",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 961,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796442955937-2-10-f7deb5",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 424,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796442955937-2-11-c920fc",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 617,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796442955937-2-12-361989",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 897,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796442955937-2-13-c3f14b",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 1099,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796442955937-2-14-e1c8a4",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 1129,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796442957157-2-15-781049",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 753,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796442957157-2-16-2d7b35",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 832,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796442957157-2-17-4689e5",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 874,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796442957157-2-18-598bfc",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 916,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796442957157-2-19-f5c4d3",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 948,
+            "pass": true
+          }
+        ]
+      },
+      {
+        "burst": 3,
+        "messages": 20,
+        "senders": 20,
+        "elapsedMs": 4143,
+        "expectedDeliveries": 1000000,
+        "delivered": 1000000,
+        "missing": 0,
+        "maxP99Ms": 1169,
+        "p99BudgetMs": 5000,
+        "pass": true,
+        "broadcasts": [
+          {
+            "clientId": "capacity-chaos-1796443271377-3-0-4eaed9",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 734,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443271377-3-1-f70023",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 1041,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443271377-3-2-89ba05",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 1112,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443271377-3-3-9fa815",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 1133,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443271377-3-4-eb33f5",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 1169,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443272554-3-5-f5dd4a",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 618,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443272555-3-6-199d35",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 913,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443272555-3-7-6b3bfb",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 1051,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443272555-3-8-2b0f14",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 1050,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443272555-3-9-eb20c8",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 1060,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443273621-3-10-9a88fe",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 713,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443273621-3-11-5845f4",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 923,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443273621-3-12-f16892",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 923,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443273621-3-13-af3eda",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 922,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443273621-3-14-c4128d",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 970,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443274596-3-15-bdd4e9",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 868,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443274596-3-16-06c173",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 867,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443274596-3-17-891171",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 866,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443274596-3-18-303daa",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 887,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443274596-3-19-16bb3f",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 914,
+            "pass": true
+          }
+        ]
+      },
+      {
+        "burst": 4,
+        "messages": 20,
+        "senders": 20,
+        "elapsedMs": 4201,
+        "expectedDeliveries": 1000000,
+        "delivered": 1000000,
+        "missing": 0,
+        "maxP99Ms": 1200,
+        "p99BudgetMs": 5000,
+        "pass": true,
+        "broadcasts": [
+          {
+            "clientId": "capacity-chaos-1796443588223-4-0-56b4e1",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 533,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443588223-4-1-47b7e4",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 928,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443588223-4-2-ffeb38",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 1169,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443588223-4-3-524b74",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 1169,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443588223-4-4-a2b322",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 1200,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443589428-4-5-aae6eb",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 720,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443589428-4-6-792bb8",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 865,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443589428-4-7-aa699a",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 869,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443589428-4-8-fb3989",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 919,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443589428-4-9-e3b811",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 984,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443590418-4-10-d1ced5",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 636,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443590418-4-11-3cb442",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 1053,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443590418-4-12-4d68be",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 1052,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443590418-4-13-16a261",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 1052,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443590418-4-14-b8bccb",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 1090,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443591515-4-15-0eb18b",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 789,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443591515-4-16-94dded",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 788,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443591516-4-17-15255e",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 787,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443591516-4-18-781257",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 902,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443591516-4-19-ac6dcb",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 901,
+            "pass": true
+          }
+        ]
+      },
+      {
+        "burst": 5,
+        "messages": 20,
+        "senders": 20,
+        "elapsedMs": 4024,
+        "expectedDeliveries": 1000000,
+        "delivered": 1000000,
+        "missing": 0,
+        "maxP99Ms": 1141,
+        "p99BudgetMs": 5000,
+        "pass": true,
+        "broadcasts": [
+          {
+            "clientId": "capacity-chaos-1796443905311-5-0-012bcc",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 650,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443905311-5-1-acc971",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 837,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443905311-5-2-5174a6",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 1011,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443905311-5-3-559e43",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 1141,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443905311-5-4-266dd9",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 1140,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443906457-5-5-1ae284",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 589,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443906457-5-6-e3a522",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 844,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443906457-5-7-181c67",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 932,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443906457-5-8-abd346",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 959,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443906457-5-9-7b5104",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 975,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443907437-5-10-92a8ed",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 634,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443907438-5-11-481dda",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 834,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443907438-5-12-bb1245",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 886,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443907438-5-13-1c5a4e",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 955,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443907438-5-14-79f311",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 986,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443908428-5-15-9c7989",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 852,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443908428-5-16-70fb65",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 851,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443908428-5-17-f218bb",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 850,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443908429-5-18-62fb65",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 876,
+            "pass": true
+          },
+          {
+            "clientId": "capacity-chaos-1796443908429-5-19-fd8f1d",
+            "expected": 50000,
+            "delivered": 50000,
+            "deliveryRate": 1,
+            "p99Ms": 900,
+            "pass": true
+          }
+        ]
+      }
+    ],
+    "samples": [
+      {
+        "atMs": 31078,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 234
+      },
+      {
+        "atMs": 62617,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 328
+      },
+      {
+        "atMs": 93723,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 350
+      },
+      {
+        "atMs": 125117,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 369
+      },
+      {
+        "atMs": 156308,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 370
+      },
+      {
+        "atMs": 187727,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 381
+      },
+      {
+        "atMs": 218928,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 378
+      },
+      {
+        "atMs": 250368,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 388
+      },
+      {
+        "atMs": 281671,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 381
+      },
+      {
+        "atMs": 317070,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 376
+      },
+      {
+        "atMs": 348245,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 389
+      },
+      {
+        "atMs": 379620,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 391
+      },
+      {
+        "atMs": 410746,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 403
+      },
+      {
+        "atMs": 442111,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 393
+      },
+      {
+        "atMs": 473184,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 381
+      },
+      {
+        "atMs": 504567,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 406
+      },
+      {
+        "atMs": 535737,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 388
+      },
+      {
+        "atMs": 567144,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 397
+      },
+      {
+        "atMs": 598372,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 393
+      },
+      {
+        "atMs": 634157,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 392
+      },
+      {
+        "atMs": 665239,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 397
+      },
+      {
+        "atMs": 696852,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 405
+      },
+      {
+        "atMs": 727962,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 398
+      },
+      {
+        "atMs": 759464,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 396
+      },
+      {
+        "atMs": 790736,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 407
+      },
+      {
+        "atMs": 822155,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 402
+      },
+      {
+        "atMs": 853247,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 395
+      },
+      {
+        "atMs": 884835,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 402
+      },
+      {
+        "atMs": 915911,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 400
+      },
+      {
+        "atMs": 951567,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 406
+      },
+      {
+        "atMs": 982649,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 425
+      },
+      {
+        "atMs": 1014019,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 416
+      },
+      {
+        "atMs": 1045111,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 439
+      },
+      {
+        "atMs": 1076539,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 425
+      },
+      {
+        "atMs": 1107618,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 424
+      },
+      {
+        "atMs": 1139019,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 431
+      },
+      {
+        "atMs": 1170146,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 424
+      },
+      {
+        "atMs": 1201716,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 430
+      },
+      {
+        "atMs": 1232867,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 430
+      },
+      {
+        "atMs": 1268471,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 424
+      },
+      {
+        "atMs": 1299708,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 434
+      },
+      {
+        "atMs": 1331079,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 434
+      },
+      {
+        "atMs": 1362161,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 429
+      },
+      {
+        "atMs": 1393562,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 424
+      },
+      {
+        "atMs": 1424736,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 434
+      },
+      {
+        "atMs": 1456166,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 426
+      },
+      {
+        "atMs": 1487421,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 438
+      },
+      {
+        "atMs": 1518861,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 422
+      },
+      {
+        "atMs": 1549972,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 438
+      },
+      {
+        "atMs": 1585382,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 430
+      },
+      {
+        "atMs": 1616486,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 438
+      },
+      {
+        "atMs": 1647860,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 434
+      },
+      {
+        "atMs": 1678988,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 437
+      },
+      {
+        "atMs": 1710348,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 421
+      },
+      {
+        "atMs": 1741497,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 437
+      },
+      {
+        "atMs": 1773028,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 431
+      },
+      {
+        "atMs": 1801190,
+        "alive": 50000,
+        "closed": 0,
+        "memoryMb": 436
+      }
+    ]
+  },
+  "connectionDirectory": {
+    "enabled": true,
+    "gatewayId": "capacity-gw-0",
+    "connections": 0,
+    "users": 0,
+    "gateways": 0,
+    "ttlMs": 45000,
+    "maxConnections": 51000,
+    "shardCount": 128,
+    "shardConnectionMax": 0
+  },
+  "connectionDirectories": [
+    {
+      "enabled": true,
+      "gatewayId": "capacity-gw-0",
+      "connections": 0,
+      "users": 0,
+      "gateways": 0,
+      "ttlMs": 45000,
+      "maxConnections": 51000,
+      "shardCount": 128,
+      "shardConnectionMax": 0
+    },
+    {
+      "enabled": true,
+      "gatewayId": "capacity-gw-1",
+      "connections": 0,
+      "users": 0,
+      "gateways": 0,
+      "ttlMs": 45000,
+      "maxConnections": 51000,
+      "shardCount": 128,
+      "shardConnectionMax": 0
+    },
+    {
+      "enabled": true,
+      "gatewayId": "capacity-gw-2",
+      "connections": 0,
+      "users": 0,
+      "gateways": 0,
+      "ttlMs": 45000,
+      "maxConnections": 51000,
+      "shardCount": 128,
+      "shardConnectionMax": 0
+    },
+    {
+      "enabled": true,
+      "gatewayId": "capacity-gw-3",
+      "connections": 0,
+      "users": 0,
+      "gateways": 0,
+      "ttlMs": 45000,
+      "maxConnections": 51000,
+      "shardCount": 128,
+      "shardConnectionMax": 0
+    }
+  ],
+  "serverMemoryBeforeMb": 380,
+  "serverMemoryAfterMb": 423,
+  "pass": true
+}

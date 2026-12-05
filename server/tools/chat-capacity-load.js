@@ -1007,7 +1007,8 @@ function waitForChildMessage(record, predicate, timeoutMs, pending) {
 
 async function runDistributedBroadcast(base, users, workers, pending,
                                         clientId, timeoutMs = 35000,
-                                        p99BudgetMs = 5000) {
+                                        p99BudgetMs = 5000,
+                                        sender = users[0]) {
   const expecting = workers.map((record) =>
     waitForChildMessage(
       record,
@@ -1022,7 +1023,7 @@ async function runDistributedBroadcast(base, users, workers, pending,
     timeoutMs: 30000
   }));
   await Promise.all(expecting);
-  await sendMessage(base, users[0], clientId);
+  await sendMessage(base, sender, clientId);
   const delivered = await Promise.all(workers.map((record) =>
     waitForChildMessage(
       record,
@@ -1107,7 +1108,12 @@ async function runDistributed(base, bases, users, child, workerCount, rounds,
                               soakMomentBurst = 0,
                               soakMomentBulkSize = 10000,
                               soakMomentConcurrency = 8,
-                              soakMomentFanout = 16) {
+                              soakMomentFanout = 16,
+                              holdChaosBurstSize = 0,
+                              holdChaosConcurrency = 5,
+                              holdChaosSenderCount = 50,
+                              holdChaosBurstMs = 300000,
+                              holdChaosP99BudgetMs = 5000) {
   const totalConnections = users.length;
   const perWorker = Math.ceil(totalConnections / workerCount);
   const sourceMode = String(arg('sources', '127.0.0.1')).toLowerCase();
@@ -1278,7 +1284,9 @@ async function runDistributed(base, bases, users, child, workerCount, rounds,
       let maxMemoryMb = memoryBefore;
       let sampleIndex = 0;
       let lastBroadcastAt = Date.now();
+      let lastChaosAt = Date.now();
       const soakBroadcasts = [];
+      const chaosBursts = [];
       const samples = [];
       while (Date.now() - holdStartedAt < holdMs) {
         const remaining = holdMs - (Date.now() - holdStartedAt);
@@ -1316,6 +1324,67 @@ async function runDistributed(base, bases, users, child, workerCount, rounds,
           lastBroadcastAt = Date.now();
           console.log(`SOAK_BROADCAST ${JSON.stringify(broadcast)}`);
         }
+        if (holdChaosBurstSize > 0
+            && Date.now() - lastChaosAt >= holdChaosBurstMs) {
+          const burstIndex = chaosBursts.length + 1;
+          const burstStartedAt = Date.now();
+          const broadcasts = [];
+          for (
+            let start = 0;
+            start < holdChaosBurstSize;
+            start += holdChaosConcurrency
+          ) {
+            const batchSize = Math.min(
+              holdChaosConcurrency,
+              holdChaosBurstSize - start
+            );
+            broadcasts.push(...await Promise.all(
+              Array.from({ length: batchSize }, (_, offset) => {
+                const ordinal = start + offset;
+                const clientId = `capacity-chaos-${Date.now()}-${burstIndex}-${ordinal}-${crypto.randomBytes(3).toString('hex')}`;
+                return runDistributedBroadcast(
+                  base,
+                  users,
+                  workers,
+                  pending,
+                  clientId,
+                  35000,
+                  holdChaosP99BudgetMs,
+                  users[
+                    (burstIndex * holdChaosSenderCount + ordinal)
+                      % users.length
+                  ]
+                );
+              })
+            ));
+          }
+          const summary = {
+            burst: burstIndex,
+            messages: broadcasts.length,
+            senders: Math.min(holdChaosSenderCount, broadcasts.length),
+            elapsedMs: Date.now() - burstStartedAt,
+            expectedDeliveries: connected * broadcasts.length,
+            delivered: broadcasts.reduce(
+              (sum, row) => sum + row.delivered,
+              0
+            ),
+            missing: broadcasts.reduce(
+              (sum, row) => sum + (row.expected - row.delivered),
+              0
+            ),
+            maxP99Ms: Math.max(
+              ...broadcasts.map((row) => Number(row.p99Ms) || 0)
+            ),
+            p99BudgetMs: holdChaosP99BudgetMs,
+            pass: broadcasts.every((row) =>
+              row.delivered === connected
+              && row.deliveryRate === 1
+              && row.p99Ms <= holdChaosP99BudgetMs)
+          };
+          chaosBursts.push({ ...summary, broadcasts });
+          lastChaosAt = Date.now();
+          console.log(`SOAK_CHAOS_BURST ${JSON.stringify(summary)}`);
+        }
         minActive = Math.min(minActive, alive);
         maxClosed = Math.max(maxClosed, closed);
         if (memoryMb != null) maxMemoryMb = Math.max(maxMemoryMb || 0, memoryMb);
@@ -1337,6 +1406,7 @@ async function runDistributed(base, bases, users, child, workerCount, rounds,
         maxMemoryMb,
         broadcastCount: soakBroadcasts.length,
         broadcasts: soakBroadcasts,
+        chaosBursts,
         samples
       };
     }
@@ -1371,6 +1441,7 @@ async function runDistributed(base, bases, users, child, workerCount, rounds,
           soak.minActive === connected
           && soak.maxClosed === 0
           && soak.broadcasts.every((row) => row.pass)
+          && soak.chaosBursts.every((row) => row.pass)
         ))
     };
     console.log(JSON.stringify(result, null, 2));
@@ -1471,6 +1542,26 @@ async function main() {
   const holdMs = Math.max(0, Number(arg('hold-ms', '0')));
   const holdSampleMs = Math.max(1000, Number(arg('hold-sample-ms', '30000')));
   const holdBroadcastMs = Math.max(0, Number(arg('hold-broadcast-ms', '0')));
+  const holdChaosBurstSize = Math.max(
+    0,
+    Number(arg('hold-chaos-burst-size', '0'))
+  );
+  const holdChaosConcurrency = Math.max(
+    1,
+    Number(arg('hold-chaos-concurrency', '5'))
+  );
+  const holdChaosSenderCount = Math.max(
+    1,
+    Number(arg('hold-chaos-senders', '50'))
+  );
+  const holdChaosBurstMs = Math.max(
+    1000,
+    Number(arg('hold-chaos-burst-ms', '300000'))
+  );
+  const holdChaosP99BudgetMs = Math.max(
+    100,
+    Number(arg('hold-chaos-p99-budget-ms', '5000'))
+  );
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'xingyan-capacity-load-'));
   const serverBasePort = serverCount > 1
     ? await freePortBlock(serverCount)
@@ -1731,7 +1822,12 @@ async function main() {
         soakMomentBurst,
         soakMomentBulkSize,
         soakMomentConcurrency,
-        soakMomentFanout
+        soakMomentFanout,
+        holdChaosBurstSize,
+        holdChaosConcurrency,
+        holdChaosSenderCount,
+        holdChaosBurstMs,
+        holdChaosP99BudgetMs
       );
       return;
     }
@@ -1760,7 +1856,9 @@ async function main() {
         let maxClosed = 0;
         let maxMemoryMb = processMemoryMb(child.pid);
         let lastBroadcastAt = Date.now();
+        let lastChaosAt = Date.now();
         const soakBroadcasts = [];
+        const chaosBursts = [];
         const samples = [];
         while (Date.now() - holdStartedAt < holdMs) {
           await new Promise((resolve) =>
@@ -1784,6 +1882,69 @@ async function main() {
             lastBroadcastAt = Date.now();
             console.log(`SOAK_BROADCAST ${JSON.stringify(broadcast)}`);
           }
+          if (holdChaosBurstSize > 0
+              && Date.now() - lastChaosAt >= holdChaosBurstMs) {
+            const burstIndex = chaosBursts.length + 1;
+            const burstStartedAt = Date.now();
+            const broadcasts = [];
+            for (
+              let start = 0;
+              start < holdChaosBurstSize;
+              start += holdChaosConcurrency
+            ) {
+              const batchSize = Math.min(
+                holdChaosConcurrency,
+                holdChaosBurstSize - start
+              );
+              broadcasts.push(...await Promise.all(
+                Array.from({ length: batchSize }, (_, offset) => {
+                  const ordinal = start + offset;
+                  const sender = users[
+                    (burstIndex * holdChaosSenderCount + ordinal)
+                      % users.length
+                  ];
+                  return runBroadcast(
+                    base,
+                    sender,
+                    active,
+                    `chaos-${burstIndex}-${ordinal}`
+                  );
+                })
+              ));
+            }
+            const summary = {
+              burst: burstIndex,
+              messages: broadcasts.length,
+              senders: Math.min(
+                holdChaosSenderCount,
+                broadcasts.length
+              ),
+              elapsedMs: Date.now() - burstStartedAt,
+              expectedDeliveries: active.length * broadcasts.length,
+              delivered: broadcasts.reduce(
+                (sum, row) => sum + row.delivered,
+                0
+              ),
+              missing: broadcasts.reduce(
+                (sum, row) => sum + row.missing,
+                0
+              ),
+              maxP95Ms: Math.max(
+                ...broadcasts.map((row) => Number(row.p95Ms) || 0)
+              ),
+              maxP99Ms: Math.max(
+                ...broadcasts.map((row) => Number(row.p99Ms) || 0)
+              ),
+              p99BudgetMs: holdChaosP99BudgetMs,
+              pass: broadcasts.every((row) =>
+                row.delivered === target
+                && row.missing === 0
+                && Number(row.p99Ms) <= holdChaosP99BudgetMs)
+            };
+            chaosBursts.push({ ...summary, broadcasts });
+            lastChaosAt = Date.now();
+            console.log(`SOAK_CHAOS_BURST ${JSON.stringify(summary)}`);
+          }
           minActive = Math.min(minActive, alive);
           maxClosed = Math.max(maxClosed, closed);
           if (memoryMb != null) maxMemoryMb = Math.max(maxMemoryMb || 0, memoryMb);
@@ -1801,10 +1962,14 @@ async function main() {
           maxClosed,
           maxMemoryMb,
           broadcasts: soakBroadcasts,
+          chaosBursts,
           samples,
           pass: minActive === target && maxClosed === 0
             && soakBroadcasts.every((row) =>
-              row.delivered === target && row.missing === 0)
+              row.delivered === target
+              && row.missing === 0
+              && Number(row.p99Ms) <= p99BudgetMs)
+            && chaosBursts.every((row) => row.pass)
         };
         console.log(JSON.stringify({ type: 'long-connection-soak', ...soak }));
         if (!soak.pass) throw new Error('long-connection soak failed: '

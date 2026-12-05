@@ -1,0 +1,152 @@
+{
+  "version": 1,
+  "date": "2026-12-05",
+  "scope": "Isolated 50,000-socket, four-Cell-process, four-load-worker 30-minute soak on one Windows host",
+  "environment": {
+    "os": "Windows 11 Pro 10.0.22631",
+    "cpu": "Intel Core Ultra 9 275HX",
+    "logicalProcessors": 24,
+    "memoryGb": 31.5,
+    "node": "v24.22.3"
+  },
+  "workload": {
+    "connections": 50000,
+    "serverProcesses": 4,
+    "loadWorkerProcesses": 4,
+    "durationMs": 1801191,
+    "sampleIntervalMs": 30000,
+    "broadcastIntervalMs": 60000,
+    "chaosBurstIntervalMs": 300000,
+    "chaosMessagesPerBurst": 20,
+    "chaosConcurrency": 5,
+    "chaosDistinctSenderSlots": 20,
+    "normalBroadcastP99BudgetMs": 1000,
+    "chaosP99BudgetMs": 5000
+  },
+  "warmup": {
+    "expected": 50000,
+    "delivered": 50000,
+    "deliveryRate": 1,
+    "p99Ms": 278,
+    "pass": true
+  },
+  "soak": {
+    "samples": 57,
+    "minActive": 50000,
+    "maxClosed": 0,
+    "memoryBeforeMb": 380,
+    "maxMemoryMb": 439,
+    "memoryEndMb": 436,
+    "normalBroadcasts": {
+      "count": 28,
+      "expectedPerBroadcast": 50000,
+      "delivered": 1400000,
+      "missing": 0,
+      "minP99Ms": 279,
+      "maxP99Ms": 389
+    },
+    "chaosBursts": [
+      {
+        "burst": 1,
+        "messages": 20,
+        "elapsedMs": 4052,
+        "expectedDeliveries": 1000000,
+        "delivered": 1000000,
+        "missing": 0,
+        "maxP99Ms": 1192,
+        "pass": true
+      },
+      {
+        "burst": 2,
+        "messages": 20,
+        "elapsedMs": 4369,
+        "expectedDeliveries": 1000000,
+        "delivered": 1000000,
+        "missing": 0,
+        "maxP99Ms": 1222,
+        "pass": true
+      },
+      {
+        "burst": 3,
+        "messages": 20,
+        "elapsedMs": 4143,
+        "expectedDeliveries": 1000000,
+        "delivered": 1000000,
+        "missing": 0,
+        "maxP99Ms": 1169,
+        "pass": true
+      },
+      {
+        "burst": 4,
+        "messages": 20,
+        "elapsedMs": 4201,
+        "expectedDeliveries": 1000000,
+        "delivered": 1000000,
+        "missing": 0,
+        "maxP99Ms": 1200,
+        "pass": true
+      },
+      {
+        "burst": 5,
+        "messages": 20,
+        "elapsedMs": 4024,
+        "expectedDeliveries": 1000000,
+        "delivered": 1000000,
+        "missing": 0,
+        "maxP99Ms": 1141,
+        "pass": true
+      }
+    ],
+    "chaosTotals": {
+      "messages": 100,
+      "expectedDeliveries": 5000000,
+      "delivered": 5000000,
+      "missing": 0,
+      "maxP99Ms": 1222
+    }
+  },
+  "postSoak": {
+    "broadcasts": [
+      {
+        "expected": 50000,
+        "delivered": 50000,
+        "p99Ms": 323,
+        "pass": true
+      },
+      {
+        "expected": 50000,
+        "delivered": 50000,
+        "p99Ms": 275,
+        "pass": true
+      },
+      {
+        "expected": 50000,
+        "delivered": 50000,
+        "p99Ms": 289,
+        "pass": true
+      }
+    ],
+    "totalDelivered": 150000,
+    "missing": 0,
+    "pass": true
+  },
+  "totals": {
+    "checkedDeliveries": 6600000,
+    "missing": 0,
+    "closedConnections": 0,
+    "peakMemoryMb": 439,
+    "normalBroadcastMaxP99Ms": 389,
+    "chaosBurstMaxP99Ms": 1222,
+    "pass": true
+  },
+  "gate": {
+    "fiftyThousandConcurrentOnlinePass": true,
+    "thirtyMinuteSoakPass": true,
+    "normalBroadcastStormPass": true,
+    "chaosMessageStormPass": true,
+    "isolatedCapacityReady": true,
+    "productionCertified": false,
+    "reason": "The isolated process topology passed. Cross-host networking, real client uploader mix, active one-Cell failure and a controlled production canary are still required."
+  },
+  "rawLog": "diagnostics/platform-50k-online-chaos-soak-30m-20261205.log"
+}
