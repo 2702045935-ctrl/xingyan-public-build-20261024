@@ -50,7 +50,7 @@ require(
     and "UIHostingController" not in NATIVE
     and "clipsToBounds = true" in BUBBLE
     and "contentView.clipsToBounds = true" in BUBBLE
-    and "case .text:\n            titleLabel.frame = inner" in BUBBLE
+    and "case .text:\n            bodyTextView.frame = inner" in BUBBLE
     and "case .media:\n            imageView.frame = bubbleView.bounds" in BUBBLE
     and "nativeCell: @escaping (UICollectionView, IndexPath, Item) -> UICollectionViewCell?"
     in NATIVE,
@@ -101,7 +101,7 @@ require(
 )
 require(
     "private func nativeOutboxModel(_ pending: PendingMsg)" in CHAT
-    and "model.title = pending.content" in CHAT
+    and "model.title = normalizedChatParagraphs(" in CHAT
     and "model.image = pendingMediaPreviews[pending.id]?.first" in CHAT
     and "NativeChatBubbleCell.size(for: model, width: width)" in CHAT
     and "Task {" not in CHAT[

@@ -3539,6 +3539,9 @@ struct ChatDetailView: View {
             },
             onAvatarDoubleTap: { [self] id in
                 pat(id)
+            },
+            onOpenURL: { [self] url in
+                web = WebURL(url: url)
             }
         )
         return cell
@@ -3708,6 +3711,12 @@ struct ChatDetailView: View {
             detail: "",
             bottomGap: gapAfter(message)
         )
+        model.mentionedNames = message.mentions?.compactMap { id in
+            app.contact(for: id)?.nickname
+                ?? app.contact(for: id)?.username
+                ?? (id == myId ? app.me?.nickname : nil)
+        } ?? []
+        model.mentionsCurrentUser = message.mentionsUser(myId)
 
         if message.isRecalled {
             model.style = .system
@@ -3856,8 +3865,13 @@ struct ChatDetailView: View {
                 model.linkURL = url.absoluteString
             } else {
                 model.style = .text
-                model.title = nativeReadableText(message.body,
-                                                 fallback: Tr("[消息]"))
+                let expanded = ClassicEmojiSet.expand(message.body)
+                model.title = normalizedChatParagraphs(expanded)
+                if model.title.trimmingCharacters(
+                    in: .whitespacesAndNewlines
+                ).isEmpty {
+                    model.title = Tr("[消息]")
+                }
             }
         }
         return model
@@ -3872,7 +3886,9 @@ struct ChatDetailView: View {
             bottomGap: 12
         )
         guard let media = PendingMediaPayload(json: pending.content) else {
-            model.title = pending.content
+            model.title = normalizedChatParagraphs(
+                ClassicEmojiSet.expand(pending.content)
+            )
             return model
         }
         switch media.kind {

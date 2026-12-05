@@ -76,10 +76,13 @@ require(
 )
 require(
     "case .media:\n            imageView.isHidden = false" in BUBBLE
-    and "case .text, .system:\n            break" in BUBBLE
+    and "case .text:\n            titleLabel.isHidden = true" in BUBBLE
+    and "case .system:\n            break" in BUBBLE
     and "case .file:" in BUBBLE
     and "case .card:" in BUBBLE
-    and "titleLabel.frame = inner" in BUBBLE
+    and "bodyTextView.frame = inner" in BUBBLE
+    and "paragraph.paragraphSpacing = 5" in BUBBLE
+    and "normalizedChatParagraphs(expanded)" in CHAT
     and "imageView.frame = bubbleView.bounds" in BUBBLE
     and "mediaMetaLabel.frame = CGRect(" in BUBBLE
     and "imageView.contentMode = model.sticker ? .scaleAspectFit : .scaleAspectFill"
@@ -116,6 +119,17 @@ require(
     and "loadFileThumbnail(model.imagePath, name: model.title)" in BUBBLE
     and "QLThumbnailGenerator.Request(" in BUBBLE,
     "stickers and files must keep their dedicated native sizing and thumbnails",
+)
+require(
+    "private let bodyTextView = UITextView()" in BUBBLE
+    and "private func nativeBodyText(" in BUBBLE
+    and "NSRegularExpression(" in BUBBLE
+    and ".link: url" in BUBBLE
+    and "shouldInteractWith URL: URL" in BUBBLE
+    and "model.mentionsCurrentUser = message.mentionsUser(myId)" in CHAT
+    and "case .pat:" in BUBBLE
+    and "systemLabel.frame = inner" in BUBBLE,
+    "mentions, special inline text and pat rows must stay native",
 )
 require(
     "python3 tools/verify-chat-layout-stability.py" in WORKFLOW,

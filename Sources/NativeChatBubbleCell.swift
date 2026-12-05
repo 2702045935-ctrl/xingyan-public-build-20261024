@@ -25,6 +25,8 @@ struct NativeChatBubbleModel {
     var timeText = ""
     var title: String = ""
     var detail: String = ""
+    var mentionedNames: [String] = []
+    var mentionsCurrentUser = false
     var symbol = ""
     var imagePath = ""
     var image: UIImage?
@@ -37,7 +39,7 @@ struct NativeChatBubbleModel {
     var bottomGap: CGFloat = 17
 }
 
-final class NativeChatBubbleCell: UICollectionViewCell {
+final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     static let reuseIdentifier = "NativeChatBubbleCell"
     private static let mapCache = NSCache<NSString, UIImage>()
 
@@ -52,6 +54,7 @@ final class NativeChatBubbleCell: UICollectionViewCell {
     private let mediaMetaLabel = UILabel()
     private let iconView = UIImageView()
     private let titleLabel = UILabel()
+    private let bodyTextView = UITextView()
     private let detailLabel = UILabel()
     private let playView = UIImageView()
     private let systemLabel = UILabel()
@@ -66,6 +69,7 @@ final class NativeChatBubbleCell: UICollectionViewCell {
     private var onLongPress: ((String) -> Void)?
     private var onAvatarTap: ((String) -> Void)?
     private var onAvatarDoubleTap: ((String) -> Void)?
+    private var onOpenURL: ((URL) -> Void)?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -122,6 +126,15 @@ final class NativeChatBubbleCell: UICollectionViewCell {
         )
         titleLabel.adjustsFontForContentSizeCategory = true
         titleLabel.numberOfLines = 0
+        bodyTextView.isEditable = false
+        bodyTextView.isScrollEnabled = false
+        bodyTextView.isSelectable = true
+        bodyTextView.backgroundColor = .clear
+        bodyTextView.textContainerInset = .zero
+        bodyTextView.textContainer.lineFragmentPadding = 0
+        bodyTextView.showsVerticalScrollIndicator = false
+        bodyTextView.dataDetectorTypes = [.link]
+        bodyTextView.delegate = self
         detailLabel.font = UIFontMetrics(forTextStyle: .caption1).scaledFont(
             for: .systemFont(ofSize: 11.5, weight: .regular)
         )
@@ -149,6 +162,7 @@ final class NativeChatBubbleCell: UICollectionViewCell {
         bubbleView.addSubview(mediaShade)
         bubbleView.addSubview(iconView)
         bubbleView.addSubview(titleLabel)
+        bubbleView.addSubview(bodyTextView)
         bubbleView.addSubview(detailLabel)
         bubbleView.addSubview(playView)
         bubbleView.addSubview(mediaMetaLabel)
@@ -162,6 +176,12 @@ final class NativeChatBubbleCell: UICollectionViewCell {
         )
         hold.minimumPressDuration = 0.42
         bubbleView.addGestureRecognizer(hold)
+        let textHold = UILongPressGestureRecognizer(
+            target: self,
+            action: #selector(handleLongPress(_:))
+        )
+        textHold.minimumPressDuration = 0.42
+        bodyTextView.addGestureRecognizer(textHold)
         let avatarTap = UITapGestureRecognizer(
             target: self,
             action: #selector(handleAvatarTap)
@@ -192,6 +212,7 @@ final class NativeChatBubbleCell: UICollectionViewCell {
         onLongPress = nil
         onAvatarTap = nil
         onAvatarDoubleTap = nil
+        onOpenURL = nil
         avatarView.invalidate()
     }
 
@@ -212,7 +233,8 @@ final class NativeChatBubbleCell: UICollectionViewCell {
         onTap: @escaping (String) -> Void,
         onLongPress: @escaping (String) -> Void,
         onAvatarTap: @escaping (String) -> Void,
-        onAvatarDoubleTap: @escaping (String) -> Void
+        onAvatarDoubleTap: @escaping (String) -> Void,
+        onOpenURL: @escaping (URL) -> Void
     ) {
         self.model = model
         linkToken = UUID()
@@ -221,6 +243,7 @@ final class NativeChatBubbleCell: UICollectionViewCell {
         self.onLongPress = onLongPress
         self.onAvatarTap = onAvatarTap
         self.onAvatarDoubleTap = onAvatarDoubleTap
+        self.onOpenURL = onOpenURL
         overrideUserInterfaceStyle = dark ? .dark : .light
         contentView.overrideUserInterfaceStyle = dark ? .dark : .light
 
@@ -274,6 +297,7 @@ final class NativeChatBubbleCell: UICollectionViewCell {
         iconView.backgroundColor = .clear
         iconView.layer.cornerRadius = 0
         titleLabel.isHidden = model.style == .system || isPat
+        bodyTextView.isHidden = true
         detailLabel.isHidden = true
         playView.isHidden = true
         progressView.isHidden = true
@@ -300,7 +324,11 @@ final class NativeChatBubbleCell: UICollectionViewCell {
         titleLabel.numberOfLines = 0
         detailLabel.numberOfLines = 2
         switch model.style {
-        case .text, .system:
+        case .text:
+            titleLabel.isHidden = true
+            bodyTextView.isHidden = false
+            bodyTextView.attributedText = nativeBodyText(model, color: primary)
+        case .system:
             break
         case .pat:
             systemLabel.text = model.title
@@ -423,7 +451,7 @@ final class NativeChatBubbleCell: UICollectionViewCell {
         let inner = bubbleView.bounds.insetBy(dx: inset, dy: 10)
         switch model.style {
         case .text:
-            titleLabel.frame = inner
+            bodyTextView.frame = inner
         case .pat:
             systemLabel.frame = inner
         case .media:
@@ -629,12 +657,18 @@ final class NativeChatBubbleCell: UICollectionViewCell {
         case .text:
             let paragraph = NSMutableParagraphStyle()
             paragraph.lineSpacing = 2
+            paragraph.paragraphSpacing = 5
+            paragraph.paragraphSpacingBefore = 0
+            paragraph.hyphenationFactor = 0
+            paragraph.lineBreakMode = .byWordWrapping
             let rect = (model.title as NSString).boundingRect(
                 with: CGSize(width: maxBubble - 24,
                              height: .greatestFiniteMagnitude),
                 options: [.usesLineFragmentOrigin, .usesFontLeading],
                 attributes: [
-                    .font: UIFont.systemFont(ofSize: 15),
+                    .font: UIFontMetrics(forTextStyle: .body).scaledFont(
+                        for: .systemFont(ofSize: 16, weight: .regular)
+                    ),
                     .paragraphStyle: paragraph
                 ],
                 context: nil
@@ -697,6 +731,106 @@ final class NativeChatBubbleCell: UICollectionViewCell {
             systemFrame: .zero,
             bubbleFrame: bubbleFrame
         )
+    }
+
+    private func nativeBodyText(_ model: NativeChatBubbleModel,
+                                color: UIColor) -> NSAttributedString {
+        let baseFont = UIFontMetrics(forTextStyle: .body).scaledFont(
+            for: .systemFont(ofSize: 16, weight: .regular)
+        )
+        let mentionFont = UIFontMetrics(forTextStyle: .body).scaledFont(
+            for: .systemFont(ofSize: 16, weight: .semibold)
+        )
+        let monoFont = UIFontMetrics(forTextStyle: .body).scaledFont(
+            for: .monospacedSystemFont(ofSize: 15, weight: .regular)
+        )
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.lineSpacing = 2
+        paragraph.paragraphSpacing = 5
+        paragraph.paragraphSpacingBefore = 0
+        paragraph.hyphenationFactor = 0
+        paragraph.lineBreakMode = .byWordWrapping
+        let base: [NSAttributedString.Key: Any] = [
+            .font: baseFont,
+            .foregroundColor: color,
+            .paragraphStyle: paragraph
+        ]
+        let mentionColor = UIColor(
+            model.mentionsCurrentUser
+                ? ChatTheme.mentionMeOnMine
+                : ChatTheme.link
+        )
+        let linkColor = UIColor(ChatTheme.link)
+        let output = NSMutableAttributedString()
+        let lines = model.title.split(separator: "\n",
+                                      omittingEmptySubsequences: false)
+        let mentionRegex = try? NSRegularExpression(
+            pattern: "@[^\\s，。！？；：、（）()\\[\\]【】{}<>《》\"'!?,;:]+"
+        )
+        let detector = try? NSDataDetector(
+            types: NSTextCheckingResult.CheckingType.link.rawValue
+        )
+        for (index, sub) in lines.enumerated() {
+            let line = String(sub)
+            let attributed = NSMutableAttributedString(
+                string: line,
+                attributes: base
+            )
+            if RichText.looksLikeCode(line) {
+                attributed.addAttribute(
+                    .font,
+                    value: monoFont,
+                    range: NSRange(location: 0, length: attributed.length)
+                )
+            } else {
+                let source = line as NSString
+                let lineRange = NSRange(location: 0, length: source.length)
+                mentionRegex?.enumerateMatches(
+                    in: line,
+                    options: [],
+                    range: lineRange
+                ) { result, _, _ in
+                    guard let range = result?.range else { return }
+                    attributed.addAttributes([
+                        .font: mentionFont,
+                        .foregroundColor: mentionColor,
+                        .backgroundColor: mentionColor.withAlphaComponent(0.10)
+                    ], range: range)
+                }
+                detector?.enumerateMatches(
+                    in: line,
+                    options: [],
+                    range: lineRange
+                ) { result, _, _ in
+                    guard let result,
+                          let url = result.url,
+                          ["http", "https"].contains(
+                            url.scheme?.lowercased() ?? ""
+                          ),
+                          !RichText.looksBadLink(url) else { return }
+                    attributed.addAttributes([
+                        .link: url,
+                        .foregroundColor: linkColor,
+                        .underlineStyle: NSUnderlineStyle.single.rawValue
+                    ], range: result.range)
+                }
+            }
+            output.append(attributed)
+            if index < lines.count - 1 {
+                output.append(NSAttributedString(string: "\n", attributes: base))
+            }
+        }
+        return output
+    }
+
+    func textView(
+        _ textView: UITextView,
+        shouldInteractWith URL: URL,
+        in characterRange: NSRange,
+        interaction: UITextItemInteraction
+    ) -> Bool {
+        onOpenURL?(URL)
+        return false
     }
 
     private func loadImage(_ path: String) {
