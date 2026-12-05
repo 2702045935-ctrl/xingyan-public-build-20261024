@@ -619,7 +619,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 && model.symbol != "livephoto.play"
             liveBadge.isHidden = !model.livePhoto
             if let progress = model.progress {
-                progressView.isHidden = false
+                progressView.isHidden = progress >= 0.999
                 progressView.progress = Float(min(1, max(0, progress)))
                 progressView.trackTintColor = UIColor.white.withAlphaComponent(0.28)
                 progressView.progressTintColor = .white
@@ -663,7 +663,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             }
             detailLabel.isHidden = model.detail.isEmpty
             if let progress = model.progress {
-                progressView.isHidden = false
+                progressView.isHidden = progress >= 0.999
                 progressView.progress = Float(min(1, max(0, progress)))
             }
         case .card:

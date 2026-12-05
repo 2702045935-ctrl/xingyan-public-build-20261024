@@ -5,6 +5,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
 FEED = (ROOT / "Sources" / "FeedView.swift").read_text(encoding="utf-8")
+CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+BUBBLE = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(
+    encoding="utf-8"
+)
 SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
@@ -92,6 +96,15 @@ require(
 require(
     "python3 tools/verify-upload-fallback.py" in WORKFLOW,
     "upload fallback regression must run in the iOS gate",
+)
+require(
+    'Tr("已上传 · 正在确认")' in CHAT
+    and "pendingMediaProgress[pending.id] = 1" in CHAT
+    and "Task.sleep(nanoseconds: 8_000_000_000)" in CHAT
+    and "operation.cancel()" in CHAT
+    and "for attempt in 0..<2" not in CHAT
+    and "progress >= 0.999" in BUBBLE,
+    "media must finish object upload at 100% with one bounded confirmation",
 )
 
 print("upload-fallback: passed")

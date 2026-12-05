@@ -3985,6 +3985,9 @@ struct ChatDetailView: View {
         model.failed = pending.failed
         model.failureText = pending.failureReason ?? ""
         model.progress = pendingMediaProgress[pending.id]
+        if let progress = model.progress, progress >= 0.999 {
+            model.deliveryText = Tr("已上传 · 正在确认")
+        }
         guard let media = PendingMediaPayload(json: pending.content) else {
             model.title = normalizedChatParagraphs(
                 ClassicEmojiSet.expand(pending.content)
@@ -7263,6 +7266,9 @@ struct ChatDetailView: View {
                     }
                 }
             }
+            await MainActor.run {
+                pendingMediaProgress[pending.id] = 1
+            }
             if uploaded.count >= 2 {
                 let body = "{\"paths\":" + Self.jsonStringArray(uploaded) + "}"
                 return try await sendPendingMediaMessage(
@@ -7329,6 +7335,9 @@ struct ChatDetailView: View {
                 throw APIError.message(Tr("视频上传失败"))
             }
             LocalStore.keepOriginal(remote, from: file)
+            await MainActor.run {
+                pendingMediaProgress[pending.id] = 1
+            }
 
             var coverURL: String?
             if let cover = await coverTask.value {
@@ -7373,6 +7382,9 @@ struct ChatDetailView: View {
                 }
             )
             LocalStore.keepOriginal(remote, from: file)
+            await MainActor.run {
+                pendingMediaProgress[pending.id] = 1
+            }
             let body: [String: Any] = [
                 "url": remote,
                 "name": payload.fileName.isEmpty
@@ -7402,30 +7414,24 @@ struct ChatDetailView: View {
                                          pending: PendingMsg,
                                          imgW: Int = 0,
                                          imgH: Int = 0) async throws -> Message? {
-        var lastError: Error = APIError.message(Tr("服务器没有确认这条媒体消息"))
-        for attempt in 0..<3 {
-            do {
-                return try await API.shared.send(
-                    chatId: chat.id,
-                    kind: kind,
-                    content: content,
-                    mentions: pending.mentions,
-                    clientId: pending.id,
-                    imgW: imgW,
-                    imgH: imgH,
-                    quote: Self.quoteDict(pending.quoteJSON)
-                )
-            } catch {
-                lastError = error
-                if Task.isCancelled { throw error }
-                if attempt < 2 {
-                    try? await Task.sleep(
-                        nanoseconds: UInt64(attempt + 1) * 450_000_000
-                    )
-                }
-            }
+        let operation = Task {
+            try await API.shared.send(
+                chatId: chat.id,
+                kind: kind,
+                content: content,
+                mentions: pending.mentions,
+                clientId: pending.id,
+                imgW: imgW,
+                imgH: imgH,
+                quote: Self.quoteDict(pending.quoteJSON)
+            )
         }
-        throw lastError
+        let timeout = Task {
+            try? await Task.sleep(nanoseconds: 8_000_000_000)
+            if !Task.isCancelled { operation.cancel() }
+        }
+        defer { timeout.cancel() }
+        return try await operation.value
     }
 
     private func cleanupOptimisticMedia(_ payload: PendingMediaPayload) {
