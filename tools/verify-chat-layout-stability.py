@@ -75,12 +75,12 @@ require(
     "chat rows need one cached geometry contract with hard row boundaries",
 )
 require(
-    "case .media:\n            imageView.isHidden = false" in BUBBLE
+    "case .media:\n            let gallery = model.galleryPaths.count > 1" in BUBBLE
     and "case .text:\n            titleLabel.isHidden = true" in BUBBLE
     and "case .system:\n            break" in BUBBLE
     and "case .file:" in BUBBLE
     and "case .card:" in BUBBLE
-    and "bodyTextView.frame = inner" in BUBBLE
+    and "let quoteHeight = Self.quoteHeight(model)" in BUBBLE
     and "paragraph.paragraphSpacing = 5" in BUBBLE
     and "normalizedChatParagraphs(expanded)" in CHAT
     and "imageView.frame = bubbleView.bounds" in BUBBLE
@@ -150,6 +150,17 @@ require(
     and "model.quote = NativeChatQuoteModel(" in CHAT
     and "quoteInspect = QuoteInspectItem(" in CHAT,
     "quoted messages must render and open as native quote cards",
+)
+require(
+    "MultiImageMosaic.frames(" in BUBBLE
+    and "selectionView.image = UIImage(" in BUBBLE
+    and "statusLabel.text = model.failed" in BUBBLE
+    and "model.deliveryText = mine" in CHAT
+    and "model.asrBusy = asrBusy.contains(message.id)" in CHAT
+    and "progressView.progress = Float(min(1, max(0, progress)))" in BUBBLE
+    and "message.isCallRecord" in CHAT
+    and "redialAsk = message" in CHAT,
+    "native rows must cover multi-image, selection, receipts, failure, progress, ASR and calls",
 )
 require(
     "python3 tools/verify-chat-layout-stability.py" in WORKFLOW,

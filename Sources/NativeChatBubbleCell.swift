@@ -30,6 +30,7 @@ struct NativeChatBubbleModel {
     var quote: NativeChatQuoteModel?
     var symbol = ""
     var imagePath = ""
+    var galleryPaths: [String] = []
     var image: UIImage?
     var imageSize = CGSize(width: 180, height: 180)
     var sticker = false
@@ -37,6 +38,12 @@ struct NativeChatBubbleModel {
     var latitude: Double?
     var longitude: Double?
     var progress: Double?
+    var selected = false
+    var deliveryText = ""
+    var failed = false
+    var failureText = ""
+    var asrText = ""
+    var asrBusy = false
     var bottomGap: CGFloat = 17
 }
 
@@ -65,6 +72,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private let mediaShade = UIView()
     private let mediaGradient = CAGradientLayer()
     private let mediaMetaLabel = UILabel()
+    private let galleryViews = (0..<4).map { _ in UIImageView() }
+    private let selectionView = UIImageView()
     private let iconView = UIImageView()
     private let titleLabel = UILabel()
     private let bodyTextView = UITextView()
@@ -72,10 +81,13 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private let playView = UIImageView()
     private let systemLabel = UILabel()
     private let progressView = UIProgressView(progressViewStyle: .default)
+    private let statusLabel = UILabel()
+    private let asrLabel = UILabel()
 
     private var model: NativeChatBubbleModel?
     private var imageToken = UUID()
     private var quoteImageToken = UUID()
+    private var galleryToken = UUID()
     private var linkToken = UUID()
     private var mapToken = UUID()
     private var requestedImage = ""
@@ -128,6 +140,17 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         imageView.layer.cornerRadius = 18
         imageView.layer.cornerCurve = .continuous
         imageView.backgroundColor = .tertiarySystemFill
+        galleryViews.forEach {
+            $0.contentMode = .scaleAspectFill
+            $0.clipsToBounds = true
+            $0.layer.cornerRadius = 9
+            $0.layer.cornerCurve = .continuous
+            $0.backgroundColor = .tertiarySystemFill
+            $0.isHidden = true
+        }
+        selectionView.contentMode = .scaleAspectFit
+        selectionView.tintColor = .systemGreen
+        selectionView.isHidden = true
 
         mediaShade.isUserInteractionEnabled = false
         mediaShade.clipsToBounds = true
@@ -183,13 +206,31 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         systemLabel.textAlignment = .center
         systemLabel.numberOfLines = 0
         progressView.trackTintColor = UIColor.white.withAlphaComponent(0.22)
+        statusLabel.font = UIFontMetrics(forTextStyle: .caption2).scaledFont(
+            for: .systemFont(ofSize: 10.5, weight: .medium)
+        )
+        statusLabel.textAlignment = .right
+        statusLabel.numberOfLines = 2
+        asrLabel.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(
+            for: .systemFont(ofSize: 12.5, weight: .regular)
+        )
+        asrLabel.numberOfLines = 3
+        asrLabel.backgroundColor = .secondarySystemGroupedBackground
+        asrLabel.layer.cornerRadius = 10
+        asrLabel.layer.cornerCurve = .continuous
+        asrLabel.clipsToBounds = true
+        asrLabel.isHidden = true
 
         contentView.addSubview(timeLabel)
         contentView.addSubview(avatarView)
         contentView.addSubview(nameLabel)
         contentView.addSubview(systemLabel)
+        contentView.addSubview(selectionView)
         contentView.addSubview(bubbleView)
+        contentView.addSubview(asrLabel)
+        contentView.addSubview(statusLabel)
         bubbleView.addSubview(imageView)
+        galleryViews.forEach { bubbleView.addSubview($0) }
         bubbleView.addSubview(quoteContainer)
         bubbleView.addSubview(mediaShade)
         bubbleView.addSubview(iconView)
@@ -254,6 +295,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         model = nil
         imageToken = UUID()
         quoteImageToken = UUID()
+        galleryToken = UUID()
         linkToken = UUID()
         mapToken = UUID()
         requestedImage = ""
@@ -350,6 +392,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             )
         }
         imageView.isHidden = true
+        galleryViews.forEach { $0.isHidden = true }
         quoteContainer.isHidden = true
         mediaShade.isHidden = true
         mediaMetaLabel.isHidden = true
@@ -361,6 +404,22 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         detailLabel.isHidden = true
         playView.isHidden = true
         progressView.isHidden = true
+        selectionView.isHidden = !model.selected
+        selectionView.image = UIImage(
+            systemName: model.selected
+                ? "checkmark.circle.fill"
+                : "circle"
+        )
+        statusLabel.text = model.failed
+            ? (model.failureText.isEmpty ? Tr("发送失败 · 长按重试") : model.failureText)
+            : model.deliveryText
+        statusLabel.textColor = model.failed ? .systemRed : .tertiaryLabel
+        statusLabel.isHidden = statusLabel.text?.isEmpty != false
+        asrLabel.text = model.asrBusy
+            ? Tr("正在识别…")
+            : model.asrText
+        asrLabel.textColor = model.asrBusy ? .secondaryLabel : .label
+        asrLabel.isHidden = asrLabel.text?.isEmpty != false
         imageView.contentMode = model.sticker ? .scaleAspectFit : .scaleAspectFill
         imageView.layer.cornerRadius = model.sticker ? 0 : 12
         imageView.backgroundColor = model.sticker ? .clear : .tertiarySystemFill
@@ -420,16 +479,29 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         case .pat:
             systemLabel.text = model.title
         case .media:
-            imageView.isHidden = false
-            mediaShade.isHidden = model.sticker
+            let gallery = model.galleryPaths.count > 1
+                && !model.sticker
+            imageView.isHidden = gallery
+            galleryViews.enumerated().forEach { index, view in
+                view.isHidden = !gallery || index >= min(4, model.galleryPaths.count)
+            }
+            mediaShade.isHidden = model.sticker || gallery
             mediaMetaLabel.isHidden = model.sticker || model.detail.isEmpty
             mediaMetaLabel.text = model.detail
-            if let image = model.image {
+            if gallery {
+                loadGalleryImages(model.galleryPaths)
+            } else if let image = model.image {
                 imageView.image = image
             } else if !model.imagePath.isEmpty {
                 loadImage(model.imagePath)
             }
             playView.isHidden = model.symbol != "play.fill"
+            if let progress = model.progress {
+                progressView.isHidden = false
+                progressView.progress = Float(min(1, max(0, progress)))
+                progressView.trackTintColor = UIColor.white.withAlphaComponent(0.28)
+                progressView.progressTintColor = .white
+            }
         case .audio:
             iconView.isHidden = false
             iconView.image = UIImage(systemName: "speaker.wave.2.fill")
@@ -512,6 +584,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         nameLabel.frame = layout.nameFrame
         systemLabel.frame = layout.systemFrame
         bubbleView.frame = layout.bubbleFrame
+        selectionView.frame = layout.selectionFrame
+        statusLabel.frame = layout.statusFrame
+        asrLabel.frame = layout.asrFrame
 
         bubbleLayer.frame = bubbleView.bounds
         if model.sticker {
@@ -564,6 +639,16 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         case .media:
             imageView.frame = bubbleView.bounds
             imageView.layer.cornerRadius = 18
+            if !galleryViews.allSatisfy(\.isHidden) {
+                let frames = MultiImageMosaic.frames(
+                    count: model.galleryPaths.count,
+                    in: bubbleView.bounds
+                )
+                for (index, view) in galleryViews.enumerated() {
+                    guard !view.isHidden, index < frames.count else { continue }
+                    view.frame = frames[index]
+                }
+            }
             mediaShade.frame = bubbleView.bounds
             mediaShade.layer.cornerRadius = 18
             mediaGradient.frame = mediaShade.bounds
@@ -583,6 +668,14 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                     y: bubbleView.bounds.height - 28,
                     width: width,
                     height: 20
+                )
+            }
+            if !progressView.isHidden {
+                progressView.frame = CGRect(
+                    x: 10,
+                    y: bubbleView.bounds.height - 8,
+                    width: max(1, bubbleView.bounds.width - 20),
+                    height: 3
                 )
             }
         case .audio:
@@ -705,6 +798,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         var nameFrame: CGRect
         var systemFrame: CGRect
         var bubbleFrame: CGRect
+        var selectionFrame: CGRect
+        var statusFrame: CGRect
+        var asrFrame: CGRect
     }
 
     private static var timeFont: UIFont {
@@ -786,7 +882,10 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 avatarFrame: .zero,
                 nameFrame: .zero,
                 systemFrame: systemFrame,
-                bubbleFrame: .zero
+                bubbleFrame: .zero,
+                selectionFrame: .zero,
+                statusFrame: .zero,
+                asrFrame: .zero
             )
         }
 
@@ -869,15 +968,44 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             width: bubbleSize.width,
             height: bubbleSize.height
         )
+        let hasStatus = !model.deliveryText.isEmpty || model.failed
+        let hasASR = !model.asrText.isEmpty || model.asrBusy
+        let statusHeight: CGFloat = hasStatus
+            ? (model.failed ? 28 : 15)
+            : 0
+        let asrHeight: CGFloat = hasASR ? 48 : 0
+        let statusFrame = hasStatus
+            ? CGRect(
+                x: model.mine ? bubbleFrame.minX : bubbleFrame.minX,
+                y: bubbleFrame.maxY + 1,
+                width: bubbleFrame.width,
+                height: model.failed ? 27 : 14
+            )
+            : .zero
+        let asrFrame = hasASR
+            ? CGRect(
+                x: bubbleFrame.minX,
+                y: bubbleFrame.maxY + statusHeight + 6,
+                width: bubbleFrame.width,
+                height: asrHeight
+            )
+            : .zero
         let contentHeight = nameHeight + bubbleSize.height
+            + statusHeight + (hasASR ? asrHeight + 6 : 0)
         let height = max(avatarSide, contentHeight) + model.bottomGap
+        let selectionFrame = model.selected
+            ? CGRect(x: 5, y: y + 8, width: 24, height: 24)
+            : .zero
         return Layout(
             height: ceil(y + height),
             timeFrame: timeFrame,
             avatarFrame: avatarFrame,
             nameFrame: nameFrame,
             systemFrame: .zero,
-            bubbleFrame: bubbleFrame
+            bubbleFrame: bubbleFrame,
+            selectionFrame: selectionFrame,
+            statusFrame: statusFrame,
+            asrFrame: asrFrame
         )
     }
 
@@ -1113,6 +1241,41 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 guard self.quoteImageToken == token else { return }
                 self.quoteImageView.image = image
                 self.layoutQuote()
+            }
+        }
+    }
+
+    private func loadGalleryImages(_ paths: [String]) {
+        let token = UUID()
+        galleryToken = token
+        for (index, view) in galleryViews.enumerated()
+        where index < min(4, paths.count) {
+            let path = paths[index]
+            if let cached = ImageStore.shared.getBestAvailable(path) {
+                view.image = cached
+                continue
+            }
+            let key = ImageCacheKey.stablePath(path)
+            guard !key.isEmpty else { continue }
+            Task {
+                var data = await Task.detached(priority: .userInitiated) {
+                    ImageStore.shared.diskRead(key)
+                }.value
+                if data == nil, let url = API.shared.assetURL(path) {
+                    data = try? await API.shared.imageData(url)
+                }
+                guard let data else { return }
+                let image = await Task.detached(priority: .userInitiated) {
+                    RemoteImage.downsampled(data, maxSide: 720)
+                        ?? UIImage(data: data)
+                }.value
+                guard let image else { return }
+                ImageStore.shared.put(key, image)
+                await MainActor.run {
+                    guard self.galleryToken == token,
+                          index < self.galleryViews.count else { return }
+                    self.galleryViews[index].image = image
+                }
             }
         }
     }

@@ -3538,12 +3538,20 @@ struct ChatDetailView: View {
             model,
             dark: scheme == .dark,
             onTap: { [self] id in
-                guard let message = messages.first(where: { $0.id == id }) else { return }
-                handleNativeMessageTap(message)
+                if let message = messages.first(where: { $0.id == id }) {
+                    handleNativeMessageTap(message)
+                } else if let pending = outbox.first(where: { $0.id == id }),
+                          pending.failed {
+                    Task { await flushOutbox() }
+                }
             },
             onLongPress: { [self] id in
-                guard let message = messages.first(where: { $0.id == id }) else { return }
-                openActions(message)
+                if let message = messages.first(where: { $0.id == id }) {
+                    openActions(message)
+                } else if let pending = outbox.first(where: { $0.id == id }),
+                          pending.failed {
+                    discardFailedPending(pending)
+                }
             },
             onAvatarTap: { [self] id in
                 openAvatar(id)
@@ -3570,6 +3578,14 @@ struct ChatDetailView: View {
     }
 
     private func handleNativeMessageTap(_ message: Message) {
+        if selectMode {
+            toggleSelect(message)
+            return
+        }
+        if message.isCallRecord {
+            redialAsk = message
+            return
+        }
         let object = nativePayload(message.body)
         switch message.kindName {
         case "image":
@@ -3733,6 +3749,12 @@ struct ChatDetailView: View {
             detail: "",
             bottomGap: gapAfter(message)
         )
+        model.selected = selected.contains(message.id)
+        model.deliveryText = mine
+            ? deliveryState(for: message).accessibilityText
+            : ""
+        model.asrBusy = asrBusy.contains(message.id)
+        model.asrText = asrCache[message.id] ?? ""
         model.mentionedNames = message.mentions?.compactMap { id in
             app.contact(for: id)?.nickname
                 ?? app.contact(for: id)?.username
@@ -3751,6 +3773,16 @@ struct ChatDetailView: View {
         if message.isRecalled {
             model.style = .system
             model.title = recallText(message)
+            return model
+        }
+        if message.isCallRecord {
+            model.style = .card
+            model.symbol = message.isVideoCall
+                ? "video.fill" : "phone.fill"
+            model.title = message.callText
+            model.detail = message.isBadCallRecord
+                ? Tr("未接通 · 点按回拨")
+                : Tr("点按回拨")
             return model
         }
         if message.kindName == "pat" {
@@ -3778,8 +3810,11 @@ struct ChatDetailView: View {
             let paths = (object["paths"] as? [String]) ?? []
             model.style = .media
             model.imagePath = paths.first ?? ""
+            model.galleryPaths = paths
             model.imageSize = nativeMediaSize(
-                paths.isEmpty ? nil : ImageSizeCache.get(paths[0]),
+                paths.count > 1
+                    ? CGSize(width: 220, height: 220)
+                    : (paths.isEmpty ? nil : ImageSizeCache.get(paths[0])),
                 sticker: false
             )
             model.detail = paths.count > 1 ? "\(paths.count) 张" : ""
@@ -3916,6 +3951,9 @@ struct ChatDetailView: View {
             title: "",
             bottomGap: 12
         )
+        model.failed = pending.failed
+        model.failureText = pending.failureReason ?? ""
+        model.progress = pendingMediaProgress[pending.id]
         guard let media = PendingMediaPayload(json: pending.content) else {
             model.title = normalizedChatParagraphs(
                 ClassicEmojiSet.expand(pending.content)

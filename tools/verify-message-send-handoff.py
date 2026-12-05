@@ -50,7 +50,7 @@ require(
     and "UIHostingController" not in NATIVE
     and "clipsToBounds = true" in BUBBLE
     and "contentView.clipsToBounds = true" in BUBBLE
-    and "case .text:\n            bodyTextView.frame = inner" in BUBBLE
+    and "case .text:\n            let quoteHeight = Self.quoteHeight(model)" in BUBBLE
     and "case .media:\n            imageView.frame = bubbleView.bounds" in BUBBLE
     and "nativeCell: @escaping (UICollectionView, IndexPath, Item) -> UICollectionViewCell?"
     in NATIVE,
