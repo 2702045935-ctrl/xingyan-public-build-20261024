@@ -75,6 +75,15 @@ require(
     "chat rows need one cached geometry contract with hard row boundaries",
 )
 require(
+    "case .media:\n            imageView.isHidden = false" in BUBBLE
+    and "case .text, .system:\n            break" in BUBBLE
+    and "case .file, .card:" in BUBBLE
+    and "titleLabel.frame = inner" in BUBBLE
+    and "imageView.frame = bubbleView.bounds" in BUBBLE
+    and "contentView.clipsToBounds = true" in BUBBLE,
+    "images and text must occupy mutually exclusive native frames",
+)
+require(
     "premeasure(" not in NATIVE
     and "rowSizes.retainOnly(nextIDs)" in NATIVE,
     "history prefetch must size rows lazily and release geometry outside the window",
