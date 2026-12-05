@@ -27,12 +27,21 @@
 ## 当前状态
 
 内核位于 `server/lib/perpetual-runtime.js`，SQLite WAL 迁移和恢复测试已通过，
-Outbox 适配层位于 `server/lib/perpetual-outbox.js`，但尚未接入消息主链路。
+Outbox 适配层位于 `server/lib/perpetual-outbox.js`。
+
+消息提交后统计已通过 `PERPETUAL_MESSAGE_OUTBOX_ENABLED=1` 默认关闭地接入主链路。
+它只异步记录日期、消息类型、会话类型和计数，不保存正文，也不参与消息成功判定。
+健康接口 `/api/health` 的 `messageOutbox` 字段可查看队列、重试和死信状态。
+
+同一 1,000 条、1,000 并发测试中，开启 Outbox 后 QPS 从 `482.7`
+变为 `467.7`，P99 从 `2016.9ms` 变为 `2080.3ms`，RSS 增加约 `11MB`。
+10,000 条测试中消息、落库和 Outbox 完成数均为 10,000，队列与死信最终为 0。
 接入顺序建议：
 
-1. 先接消息搜索索引或非关键后处理，验证真实业务负载。
-2. 再接推送通知，并确认 APNS collapse/幂等策略。
-3. 朋友圈扇出与通知，加入背压和低优先级冷却。
-4. Cell 间复制事件，与现有 lease/fencing 合并。
-5. 完成重复投递、WAL 增长和磁盘写满测试。
-6. 通过生产隔离 Cell 长稳后再进入正式写路径。
+1. 比较 Outbox 开关前后的消息洪峰 P99、RSS 和磁盘增长。
+2. 再接消息搜索索引，保证正文不进入无界队列。
+3. 最后接推送通知，并确认 APNS collapse/幂等策略。
+4. 朋友圈扇出与通知，加入背压和低优先级冷却。
+5. Cell 间复制事件，与现有 lease/fencing 合并。
+6. 完成重复投递、WAL 增长和磁盘写满测试。
+7. 通过生产隔离 Cell 长稳后再进入正式写路径。

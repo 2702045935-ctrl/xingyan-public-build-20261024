@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "date": "2026-12-05",
+  "scope": "Optional message post-commit outbox integration over real HTTP message path",
+  "messages": 1000,
+  "concurrency": 1000,
+  "messageHttp200": 1000,
+  "messageIds": 1000,
+  "storedMessages": 1000,
+  "outbox": {
+    "enabled": true,
+    "published": 1000,
+    "completed": 1000,
+    "duplicate": 0,
+    "queued": 0,
+    "retrying": 0,
+    "deadLetters": 0,
+    "checkpoints": 135,
+    "storage": "sqlite-wal",
+    "totals": [
+      {
+        "day": "2026-12-05",
+        "kind": "text",
+        "count": 1000
+      }
+    ]
+  },
+  "request": {
+    "elapsedMs": 2138.1,
+    "qps": 467.7,
+    "p50Ms": 1122,
+    "p95Ms": 2006.1,
+    "p99Ms": 2080.3
+  },
+  "comparison1000": {
+    "off": {
+      "qps": 482.7,
+      "p99Ms": 2016.9,
+      "rssMb": 94
+    },
+    "on": {
+      "qps": 467.7,
+      "p99Ms": 2080.3,
+      "rssMb": 105
+    },
+    "qpsChangePercent": -3.1,
+    "p99ChangePercent": 3.1,
+    "rssDeltaMb": 11
+  },
+  "tenThousandObservation": {
+    "messages": 10000,
+    "http200": 10000,
+    "storedMessages": 10000,
+    "outboxCompleted": 10000,
+    "outboxQueued": 0,
+    "deadLetters": 0,
+    "qps": 502.6,
+    "p99Ms": 2140.7,
+    "serverRssMb": 162,
+    "pass": true
+  },
+  "serverRssMb": 105,
+  "pass": true,
+  "defaultEnabled": false,
+  "consumer": "privacy-preserving daily message counters"
+}

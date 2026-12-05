@@ -326,6 +326,7 @@ jobs:
           node server/test/graceful-cell-drain.test.js
           node server/tools/chat-capacity-load.js --servers=4 --stages=1000 --rounds=2 --batch=250 --reconnect=0.1 --hold-ms=5000 --hold-sample-ms=1000 --hold-broadcast-ms=2500 --p99-budget-ms=3000
           node server/test/http-concurrency-storm.test.js
+          HTTP_STORM_MESSAGES=1000 HTTP_STORM_MOMENTS=0 HTTP_STORM_REGISTRATIONS=0 HTTP_STORM_EXPECT_MESSAGE_OUTBOX=1 PERPETUAL_MESSAGE_OUTBOX_ENABLED=1 node server/test/http-concurrency-storm.test.js
           node server/test/etcd-lease.test.js
           node server/test/dual-cell-lease-agent.test.js
           node server/test/single-cell-capacity.test.js
@@ -335,6 +336,7 @@ jobs:
           node server/test/perpetual-runtime.test.js
           node server/test/perpetual-runtime-crash.test.js
           node server/test/perpetual-outbox.test.js
+          node server/test/message-outbox-service.test.js
           node server/test/production-circuit-breaker.test.js
           node server/test/manage-script-syntax.test.js
           node server/test/shard-runtime-health.test.js

@@ -9,6 +9,14 @@
   "duplicateAfterRestartSuppressed": true,
   "poisonEventDeadLettered": true,
   "remainingJobs": 0,
+  "serverIntegration": {
+    "enabledBy": "PERPETUAL_MESSAGE_OUTBOX_ENABLED=1",
+    "messages": 10000,
+    "outboxCompleted": 10000,
+    "deadLetters": 0,
+    "defaultEnabled": false,
+    "pass": true
+  },
   "pass": true,
   "guarantee": "Durable at-least-once execution with bounded completed-event deduplication and dead-letter isolation",
   "notYetIntegrated": [

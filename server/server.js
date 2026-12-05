@@ -71,6 +71,7 @@ const {
 const { RelationshipStateStore } = require('./lib/relationship-state');
 const { CallSessionDirectory } = require('./lib/call-session-directory');
 const { RuntimePressureGate } = require('./lib/runtime-pressure');
+const { MessageOutboxService } = require('./lib/message-outbox-service');
 const {
   ShardedConnectionDirectory
 } = require('./lib/sharded-connection-directory');
@@ -148,6 +149,8 @@ const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
 let shardShadow = null;
 let shardShadowAuditTimer = null;
 let messageReliability = null;
+let perpetualMessageOutbox = null;
+let perpetualMessageOutboxError = '';
 let shardAuthorityRuntime = null;
 let paymentDeviceEnrollment = null;
 let paymentTokenVault = null;
@@ -13134,6 +13137,13 @@ function deliverMessage(user, chatId, kind, content, clientId, mentionHint, medi
   fanoutChatMessage(chat, message, user, clientId);
   /* 手机没连着（在后台 / 被杀掉 / 没网）→ 给他推一条系统通知，微信也是这个逻辑 */
   try { pushForMessage(user, chat, message); } catch (e) { }
+  if (perpetualMessageOutbox && !reliableDuplicate) {
+    void perpetualMessageOutbox.enqueue(message, chat, user).catch((error) => {
+      perpetualMessageOutboxError = String(
+        error && error.message || error
+      ).slice(0, 300);
+    });
+  }
   /* 发给「AI 助手 / 管家」→ 机器人自动回一句（异步，不卡发送方） */
   const bot = botInChat(chat, user.id);
   if (bot && bot.username === 'kefu') {
@@ -18300,6 +18310,9 @@ async function handleApi(req, res, pathname, query) {
         apns: apnsSnapshot(),
         queue: pushQueueSnapshot()
       },
+      messageOutbox: perpetualMessageOutbox
+        ? perpetualMessageOutbox.snapshot()
+        : { enabled: false, error: perpetualMessageOutboxError },
       mall: {
         inventory: mallInventoryHealth()
       }
@@ -28360,6 +28373,34 @@ if (!shardAuthorityRuntime
   }
 }
 
+const messageOutboxFlag = String(
+  process.env.PERPETUAL_MESSAGE_OUTBOX_ENABLED || '0'
+).toLowerCase();
+if (['1', 'true', 'on', 'yes'].includes(messageOutboxFlag)) {
+  try {
+    perpetualMessageOutbox = new MessageOutboxService({
+      dataDir: DATA_DIR,
+      maxQueue: Number(process.env.PERPETUAL_MESSAGE_OUTBOX_QUEUE) || 100_000,
+      maxConcurrency: Number(process.env.PERPETUAL_MESSAGE_OUTBOX_CONCURRENCY) || 8,
+      maxAttempts: Number(process.env.PERPETUAL_MESSAGE_OUTBOX_ATTEMPTS) || 6,
+      onError: (error) => {
+        perpetualMessageOutboxError = String(
+          error && error.message || error
+        ).slice(0, 300);
+        console.log('[消息 Outbox] 后台错误：' + perpetualMessageOutboxError);
+      }
+    });
+    console.log('[消息 Outbox] 已启用持久消息后处理');
+  } catch (error) {
+    perpetualMessageOutbox = null;
+    perpetualMessageOutboxError = String(
+      error && error.message || error
+    ).slice(0, 300);
+    console.log('[消息 Outbox] 初始化失败，保持原链路：'
+      + perpetualMessageOutboxError);
+  }
+}
+
 function compactMessageStorageV2() {
   const store = shardAuthorityRuntime && shardAuthorityRuntime.store
     ? shardAuthorityRuntime.store.messages
@@ -30128,13 +30169,20 @@ function gracefulShutdown(reason) {
         if (timer.unref) timer.unref();
       })
     ]);
+    if (perpetualMessageOutbox) {
+      await perpetualMessageOutbox.stop({ drain: false }).catch(() => {});
+    }
     closeRuntimeResources();
     console.log('[排空] complete');
     process.exit(0);
   })().catch((error) => {
     console.error('[排空] failed ' + String(error && error.stack || error));
-    closeRuntimeResources();
-    process.exit(1);
+    Promise.resolve(perpetualMessageOutbox
+      ? perpetualMessageOutbox.stop({ drain: false }).catch(() => {})
+      : null).finally(() => {
+      closeRuntimeResources();
+      process.exit(1);
+    });
   });
   return gracefulShutdownPromise;
 }
