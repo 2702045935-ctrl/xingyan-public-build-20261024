@@ -5,6 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 NATIVE = (ROOT / "Sources" / "NativeChatTimeline.swift").read_text(encoding="utf-8")
+SIZING = (ROOT / "Sources" / "NativeChatRowSizing.swift").read_text(encoding="utf-8")
 SURFACE = (ROOT / "Sources" / "WeChatMessageCardCompatibility.swift").read_text(
     encoding="utf-8"
 )
@@ -50,7 +51,7 @@ require(
 require(
     "fileprivate var invalidateSizeHandler: ((String) -> Void)?" in NATIVE
     and "func invalidateSize(for id: String)" in NATIVE
-    and "heights[id] = nil" in NATIVE
+    and "rowSizes.remove([id])" in NATIVE
     and "nativeMessageController.invalidateSize(" in CHAT
     and "for: nativeMessageItemID(message)" in CHAT,
     "async image and card growth must invalidate native row height to prevent overlap",
@@ -63,9 +64,18 @@ require(
     "link cards and generic rows must remeasure without adding hidden bleed gaps",
 )
 require(
-    "clipsToBounds = false" in NATIVE
-    and "contentView.clipsToBounds = false" in NATIVE,
-    "row clipping must not cut bubble tails while overlap is prevented by measurement",
+    "final class NativeChatRowSizeStore<ID: Hashable>" in SIZING
+    and "if let cached = rowSizes.height(for: item.id)" in NATIVE
+    and ".frame(width: width, height: height, alignment: .top)" in NATIVE
+    and ".fixedSize(horizontal: false, vertical: true)" in NATIVE
+    and "clipsToBounds = true" in NATIVE
+    and "contentView.clipsToBounds = true" in NATIVE,
+    "chat rows need one cached geometry contract with hard row boundaries",
+)
+require(
+    "premeasure(" not in NATIVE
+    and "rowSizes.retainOnly(nextIDs)" in NATIVE,
+    "history prefetch must size rows lazily and release geometry outside the window",
 )
 require(
     "python3 tools/verify-chat-layout-stability.py" in WORKFLOW,

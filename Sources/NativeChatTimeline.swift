@@ -212,7 +212,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable, Row: View>:
         var lookup: [Item.ID: Item] = [:]
         var order: [Item.ID] = []
         var signatures: [Item.ID: String] = [:]
-        var heights: [Item.ID: CGFloat] = [:]
+        let rowSizes = NativeChatRowSizeStore<Item.ID>()
         var dataSource: UICollectionViewDiffableDataSource<Int, Item.ID>?
         weak var collection: UICollectionView?
 
@@ -372,7 +372,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable, Row: View>:
                   }) else {
                 return
             }
-            heights[id] = nil
+            rowSizes.remove([id])
             DispatchQueue.main.async { [weak self, weak collection] in
                 guard let self, let collection, self.order.contains(id) else {
                     return
@@ -455,12 +455,12 @@ struct NativeChatTimeline<Item: Identifiable & Equatable, Row: View>:
             let changed = nextOrder.filter {
                 signatures[$0] != nextSignatures[$0]
             }
-            for id in changed { heights[id] = nil }
+            rowSizes.remove(changed)
             let widthChanged = collection.bounds.width > 1
                 && abs(collection.bounds.width - width) > 0.5
             if widthChanged {
                 width = collection.bounds.width
-                heights.removeAll(keepingCapacity: true)
+                rowSizes.removeAll()
             }
 
             let knownOld = order
@@ -471,12 +471,10 @@ struct NativeChatTimeline<Item: Identifiable & Equatable, Row: View>:
             lookup = nextLookup
             signatures = nextSignatures
             order = nextOrder
+            rowSizes.retainOnly(nextIDs)
             pending = nil
             olderInFlight = false
             newerInFlight = false
-            let added = nextOrder.filter { !knownOld.contains($0) }
-            premeasure(widthChanged ? nextOrder
-                       : Array(Set(changed).union(added)))
 
             let previousOffset = collection.contentOffset
             func anchor() -> (Item.ID, CGFloat)? {
@@ -606,9 +604,12 @@ struct NativeChatTimeline<Item: Identifiable & Equatable, Row: View>:
         }
 
         func rootView(for item: Item) -> AnyView? {
+            let width = max(1, collection?.bounds.width ?? UIScreen.main.bounds.width)
+            let height = rowHeight(for: item, width: width)
             AnyView(
                 parent.row(item)
-                    .frame(maxWidth: .infinity, alignment: .top)
+                    .frame(width: width, height: height, alignment: .top)
+                    .clipped()
                     .padding(.vertical, nativeChatTimelineBleed)
             )
         }
@@ -622,14 +623,8 @@ struct NativeChatTimeline<Item: Identifiable & Equatable, Row: View>:
             guard let id = resolved ?? fallback,
                   let item = lookup[id] else { return .zero }
             let width = max(1, collectionView.bounds.width)
-            if let nativeSize = parent.nativeSize,
-               let size = nativeSize(item, width) {
-                heights[id] = size.height
-                return size
-            }
-            let height = heights[id] ?? measure(item, width: width)
-            heights[id] = height
-            return CGSize(width: width, height: height)
+            return CGSize(width: width,
+                          height: rowHeight(for: item, width: width))
         }
 
         func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
@@ -720,21 +715,26 @@ struct NativeChatTimeline<Item: Identifiable & Equatable, Row: View>:
             scroll.bounces = enabled
         }
 
-        private func premeasure(_ ids: [Item.ID]) {
-            let measured = collection?.bounds.width ?? 0
-            let width = measured > 1 ? measured
-                : UIScreen.main.bounds.width
-            guard width > 1 else { return }
-            for id in ids where heights[id] == nil {
-                guard let item = lookup[id] else { continue }
-                heights[id] = measure(item, width: width)
+        private func rowHeight(for item: Item, width: CGFloat) -> CGFloat {
+            if let cached = rowSizes.height(for: item.id) {
+                return cached
             }
+            let height: CGFloat
+            if let nativeSize = parent.nativeSize,
+               let size = nativeSize(item, width: width) {
+                height = size.height
+            } else {
+                height = measure(item, width: width)
+            }
+            rowSizes.setHeight(height, for: item.id)
+            return height
         }
 
         private func measure(_ item: Item, width: CGFloat) -> CGFloat {
             measurementHost.rootView = AnyView(
                 parent.row(item)
                     .frame(width: width)
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.vertical, nativeChatTimelineBleed)
             )
             measurementHost.view.frame = CGRect(
@@ -764,8 +764,8 @@ private final class NativeChatTimelineHostCell: UICollectionViewCell {
     }
 
     func setRootView(_ root: AnyView) {
-        clipsToBounds = false
-        contentView.clipsToBounds = false
+        clipsToBounds = true
+        contentView.clipsToBounds = true
         contentConfiguration = UIHostingConfiguration { root }
             .margins(.all, 0)
             .background(.clear)
