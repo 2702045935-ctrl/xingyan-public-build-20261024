@@ -35,6 +35,8 @@ require(
 )
 require(
     "final class NativeStressContactListController" in NATIVE
+    and "dataSignature != signature" in NATIVE
+    and "collection.reloadData()" in NATIVE
     and "numberOfItemsInSection" in NATIVE
     and "cellForItemAt" in NATIVE
     and "UIHostingConfiguration" in NATIVE

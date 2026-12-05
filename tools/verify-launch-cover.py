@@ -32,7 +32,8 @@ require(
     and "PhotoPicker" in LAUNCH
     and "API.shared.uploadCover" in LAUNCH
     and "API.shared.setLaunchCover" in LAUNCH
-    and 'settingsRow(Tr("启动页封面")' in SETTINGS
+    and 'SettingsIconRow(' in SETTINGS
+    and 'Tr("启动页封面")' in SETTINGS
     and "app.me?.ops == true" in SETTINGS,
     "only administrators may choose and replace the app launch cover",
 )

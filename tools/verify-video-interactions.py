@@ -13,6 +13,10 @@ PLAYER = (ROOT / "Sources" / "FeedPlayerView.swift").read_text(encoding="utf-8")
 WORKS = (ROOT / "Sources" / "MiscPages.swift").read_text(encoding="utf-8")
 MEDIA = (ROOT / "Sources" / "ChatMediaBubbles.swift").read_text(encoding="utf-8")
 PIP = (ROOT / "Sources" / "PiPPlayer.swift").read_text(encoding="utf-8")
+CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+NATIVE_CELL = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(
+    encoding="utf-8"
+)
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -71,19 +75,18 @@ require(
     "chat video PiP must never open before a frame is ready and must stop on dismissal",
 )
 require(
-    "struct SendingVideoBubble: View" in MEDIA
-    and "var cover: UIImage?" in MEDIA
+    "case .sendingVideo:" in CHAT
+    and "model.image = sendingPreview" in CHAT
+    and "model.progress = sendProgress" in CHAT
+    and "case .sendingFile:" in CHAT
+    and "progress: sendingFileTransfer.progress" in CHAT
+    and "progressView.progress = Float" in NATIVE_CELL
+    and "case .file:" in NATIVE_CELL
+    and "struct SendingVideoBubble: View" in MEDIA
     and "var previews: [UIImage] = []" in MEDIA
-    and "var progress: Double" in MEDIA
-    and "previews: sendingPreviews" in (
-        ROOT / "Sources" / "ChatDetailView.swift"
-    ).read_text(encoding="utf-8")
     and "struct SendingFileBubble: View" in MEDIA
-    and ".frame(width: 218)" in MEDIA
-    and "SendingFileBubble(transfer: sendingFileTransfer)" in (
-        ROOT / "Sources" / "ChatDetailView.swift"
-    ).read_text(encoding="utf-8"),
-    "pending media and files must use the compact local-first media cards",
+    and ".frame(width: 218)" in MEDIA,
+    "pending media and files must use compact local-first native cards",
 )
 
 print("video-interactions: passed")
