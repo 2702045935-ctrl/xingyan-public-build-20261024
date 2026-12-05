@@ -3601,7 +3601,7 @@ struct ChatDetailView: View {
             dark: scheme == .dark,
             onTap: { [self] id in
                 guard let message = messages.first(where: { $0.id == id }) else { return }
-                openActions(message)
+                handleNativeMessageTap(message)
             },
             onLongPress: { [self] id in
                 guard let message = messages.first(where: { $0.id == id }) else { return }
@@ -3615,6 +3615,82 @@ struct ChatDetailView: View {
             }
         )
         return cell
+    }
+
+    private func handleNativeMessageTap(_ message: Message) {
+        let object = nativePayload(message.body)
+        switch message.kindName {
+        case "image":
+            openImage(message.imagePath)
+        case "images":
+            if let path = (object["paths"] as? [String])?.first {
+                openImage(path)
+            }
+        case "video", "livephoto":
+            let raw = (object["url"] as? String) ?? ""
+            if let url = URL(string: raw) {
+                videoToPlay = url
+            } else if let url = API.shared.assetURL(raw) {
+                videoToPlay = url
+            }
+            videoPayload = message.body
+        case "file":
+            openFile(message.body)
+        case "audio":
+            let raw = (object["url"] as? String) ?? ""
+            if let local = LocalStore.localURL(raw),
+               FileManager.default.fileExists(atPath: local.path) {
+                VoicePlayer.shared.toggle(id: message.id, url: local)
+            }
+        case "link":
+            if let url = linkMessageURL(message) {
+                web = WebURL(url: url)
+            }
+        case "location":
+            if let point = LocationPoint.parse(message.body) {
+                openLocation = point
+            }
+        case "transfer":
+            if let info = TransferInfo(json: message.body) {
+                billInfo = info
+            }
+        case "redpacket":
+            if let info = RedPacketInfo(json: message.body) {
+                tapRedPacket(info)
+            }
+        case "card":
+            if let info = UserCardInfo(json: message.body) {
+                openCardUser(info.userId)
+            }
+        case "music":
+            if let info = MusicCardInfo(json: message.body) {
+                MusicPlayer.shared.play(info.asTrack)
+                MusicSheet.shared.open(info.asTrack)
+            }
+        case "mall":
+            if let info = MallCardInfo(json: message.body) {
+                MallSheet.shared.open(info.asProduct)
+            }
+        case "miniapp":
+            if let info = MiniAppShare(json: message.body) {
+                app.launchMiniApp(info.asApp, returningTo: chat)
+            }
+        case "announce":
+            announcePage = message.body
+            showAnnouncePage = true
+        case "oa":
+            if let id = object["articleId"] as? String, !id.isEmpty {
+                oaArticleId = id
+                showOaArticle = true
+            }
+        case "sysnotice":
+            if let info = SysNoticeInfo(json: message.body) {
+                announcePage = info.fullText
+                showAnnouncePage = true
+            }
+        default:
+            openActions(message)
+        }
     }
 
     private func nativeBubbleModel(_ item: NativeGroupItem) -> NativeChatBubbleModel {
