@@ -1,0 +1,117 @@
+connected 500/6000
+connected 1000/6000
+connected 1500/6000
+connected 2000/6000
+connected 2500/6000
+connected 3000/6000
+connected 3500/6000
+connected 4000/6000
+connected 4500/6000
+connected 5000/6000
+connected 5500/6000
+connected 6000/6000
+SOAK_BROADCAST {"clientId":"capacity-1796441056944-soak-2-821c6c","delivered":6000,"missing":0,"p50Ms":37,"p95Ms":55,"p99Ms":57,"maxMs":57}
+SOAK_BROADCAST {"clientId":"capacity-1796441119254-soak-4-570832","delivered":6000,"missing":0,"p50Ms":30,"p95Ms":49,"p99Ms":51,"maxMs":52}
+SOAK_BROADCAST {"clientId":"capacity-1796441181516-soak-6-2c3121","delivered":6000,"missing":0,"p50Ms":35,"p95Ms":55,"p99Ms":56,"maxMs":57}
+SOAK_BROADCAST {"clientId":"capacity-1796441243827-soak-8-d75cfd","delivered":6000,"missing":0,"p50Ms":29,"p95Ms":48,"p99Ms":49,"maxMs":49}
+{"type":"long-connection-soak","durationMs":301125,"connections":6000,"minActive":6000,"maxClosed":0,"maxMemoryMb":160,"broadcasts":[{"clientId":"capacity-1796441056944-soak-2-821c6c","delivered":6000,"missing":0,"p50Ms":37,"p95Ms":55,"p99Ms":57,"maxMs":57},{"clientId":"capacity-1796441119254-soak-4-570832","delivered":6000,"missing":0,"p50Ms":30,"p95Ms":49,"p99Ms":51,"maxMs":52},{"clientId":"capacity-1796441181516-soak-6-2c3121","delivered":6000,"missing":0,"p50Ms":35,"p95Ms":55,"p99Ms":56,"maxMs":57},{"clientId":"capacity-1796441243827-soak-8-d75cfd","delivered":6000,"missing":0,"p50Ms":29,"p95Ms":48,"p99Ms":49,"maxMs":49}],"samples":[{"atMs":32164,"alive":6000,"closed":0,"memoryMb":96},{"atMs":63383,"alive":6000,"closed":0,"memoryMb":108},{"atMs":94444,"alive":6000,"closed":0,"memoryMb":114},{"atMs":125686,"alive":6000,"closed":0,"memoryMb":118},{"atMs":156756,"alive":6000,"closed":0,"memoryMb":116},{"atMs":187953,"alive":6000,"closed":0,"memoryMb":117},{"atMs":219056,"alive":6000,"closed":0,"memoryMb":117},{"atMs":250256,"alive":6000,"closed":0,"memoryMb":120},{"atMs":281345,"alive":6000,"closed":0,"memoryMb":120},{"atMs":301125,"alive":6000,"closed":0,"memoryMb":120}],"pass":true}
+{"connections":6000,"closedConnections":[],"connectDurationMs":307711,"rounds":4,"reconnectCount":0,"expectedDeliveries":24000,"delivered":24000,"deliveryRate":1,"p99Ms":50,"p99BudgetMs":1000,"broadcasts":[{"clientId":"capacity-1796441295841-0-b8eeb3","delivered":6000,"missing":0,"p50Ms":30,"p95Ms":49,"p99Ms":50,"maxMs":51},{"clientId":"capacity-1796441295893-1-ad6b3d","delivered":6000,"missing":0,"p50Ms":27,"p95Ms":46,"p99Ms":48,"maxMs":49},{"clientId":"capacity-1796441295942-2-68ebac","delivered":6000,"missing":0,"p50Ms":28,"p95Ms":46,"p99Ms":48,"maxMs":48}],"reconnectBroadcast":{"clientId":"capacity-1796441295991-99-f4a97f","delivered":6000,"missing":0,"p50Ms":28,"p95Ms":48,"p99Ms":50,"maxMs":50},"strict":{"expectedPerConnection":4,"connectionsChecked":6000,"missing":0,"duplicates":0,"orderViolations":0,"extra":0,"inconsistentConnections":0,"pass":true},"stored":{"rows":8,"expected":4,"missing":0,"idDuplicates":0,"clientIdDuplicates":0,"orderViolations":0,"pass":true},"realProfiles":false,"groupCount":0,"groupMemberships":0,"uniqueGroupMembers":false,"membershipDirectoryEnabled":false,"directoryGroupMembers":6000,"membershipSetupMs":0,"membershipDatabaseFile":"C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\xingyan-capacity-load-QLzA8K\\group-memberships.sqlite3","serverMemoryBeforeMb":120,"serverMemoryAfterMb":120,"pass":true}
+{
+  "isolated": true,
+  "dataDir": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\xingyan-capacity-load-QLzA8K",
+  "serverCount": 3,
+  "realProfiles": false,
+  "groupCount": 0,
+  "groupMemberships": 0,
+  "uniqueGroupMembers": false,
+  "membershipDirectoryEnabled": false,
+  "directoryGroupMembers": 6000,
+  "membershipSetupMs": 0,
+  "membershipDatabaseFile": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\xingyan-capacity-load-QLzA8K\\group-memberships.sqlite3",
+  "stages": [
+    6000
+  ],
+  "passed": true,
+  "results": [
+    {
+      "connections": 6000,
+      "closedConnections": [],
+      "connectDurationMs": 307711,
+      "rounds": 4,
+      "reconnectCount": 0,
+      "expectedDeliveries": 24000,
+      "delivered": 24000,
+      "deliveryRate": 1,
+      "p99Ms": 50,
+      "p99BudgetMs": 1000,
+      "broadcasts": [
+        {
+          "clientId": "capacity-1796441295841-0-b8eeb3",
+          "delivered": 6000,
+          "missing": 0,
+          "p50Ms": 30,
+          "p95Ms": 49,
+          "p99Ms": 50,
+          "maxMs": 51
+        },
+        {
+          "clientId": "capacity-1796441295893-1-ad6b3d",
+          "delivered": 6000,
+          "missing": 0,
+          "p50Ms": 27,
+          "p95Ms": 46,
+          "p99Ms": 48,
+          "maxMs": 49
+        },
+        {
+          "clientId": "capacity-1796441295942-2-68ebac",
+          "delivered": 6000,
+          "missing": 0,
+          "p50Ms": 28,
+          "p95Ms": 46,
+          "p99Ms": 48,
+          "maxMs": 48
+        }
+      ],
+      "reconnectBroadcast": {
+        "clientId": "capacity-1796441295991-99-f4a97f",
+        "delivered": 6000,
+        "missing": 0,
+        "p50Ms": 28,
+        "p95Ms": 48,
+        "p99Ms": 50,
+        "maxMs": 50
+      },
+      "strict": {
+        "expectedPerConnection": 4,
+        "connectionsChecked": 6000,
+        "missing": 0,
+        "duplicates": 0,
+        "orderViolations": 0,
+        "extra": 0,
+        "inconsistentConnections": 0,
+        "pass": true
+      },
+      "stored": {
+        "rows": 8,
+        "expected": 4,
+        "missing": 0,
+        "idDuplicates": 0,
+        "clientIdDuplicates": 0,
+        "orderViolations": 0,
+        "pass": true
+      },
+      "realProfiles": false,
+      "groupCount": 0,
+      "groupMemberships": 0,
+      "uniqueGroupMembers": false,
+      "membershipDirectoryEnabled": false,
+      "directoryGroupMembers": 6000,
+      "membershipSetupMs": 0,
+      "membershipDatabaseFile": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\xingyan-capacity-load-QLzA8K\\group-memberships.sqlite3",
+      "serverMemoryBeforeMb": 120,
+      "serverMemoryAfterMb": 120,
+      "pass": true
+    }
+  ]
+}

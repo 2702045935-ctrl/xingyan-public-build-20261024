@@ -1,0 +1,178 @@
+connected 500/6000
+connected 1000/6000
+connected 1500/6000
+connected 2000/6000
+connected 2500/6000
+connected 3000/6000
+connected 3500/6000
+connected 4000/6000
+connected 4500/6000
+connected 5000/6000
+connected 5500/6000
+connected 6000/6000
+{"connections":6000,"closedConnections":[{"userId":"u_capacity_0","code":0,"reason":""},{"userId":"u_capacity_1","code":0,"reason":""},{"userId":"u_capacity_2","code":0,"reason":""},{"userId":"u_capacity_3","code":0,"reason":""},{"userId":"u_capacity_4","code":0,"reason":""},{"userId":"u_capacity_5","code":0,"reason":""},{"userId":"u_capacity_6","code":0,"reason":""},{"userId":"u_capacity_7","code":0,"reason":""},{"userId":"u_capacity_8","code":0,"reason":""},{"userId":"u_capacity_9","code":0,"reason":""},{"userId":"u_capacity_10","code":0,"reason":""},{"userId":"u_capacity_11","code":0,"reason":""},{"userId":"u_capacity_12","code":0,"reason":""},{"userId":"u_capacity_13","code":0,"reason":""},{"userId":"u_capacity_14","code":0,"reason":""},{"userId":"u_capacity_15","code":0,"reason":""},{"userId":"u_capacity_16","code":0,"reason":""},{"userId":"u_capacity_17","code":0,"reason":""},{"userId":"u_capacity_18","code":0,"reason":""},{"userId":"u_capacity_19","code":0,"reason":""}],"connectDurationMs":7065,"rounds":2,"reconnectCount":600,"expectedDeliveries":12000,"delivered":12000,"deliveryRate":1,"p99Ms":56,"p99BudgetMs":1000,"broadcasts":[{"clientId":"capacity-1796441313618-0-f91afa","delivered":6000,"missing":0,"p50Ms":36,"p95Ms":54,"p99Ms":55,"maxMs":56}],"reconnectBroadcast":{"clientId":"capacity-1796441314340-99-61ad69","delivered":6000,"missing":0,"p50Ms":35,"p95Ms":54,"p99Ms":56,"maxMs":56},"strict":null,"stored":null,"realProfiles":false,"groupCount":0,"groupMemberships":0,"uniqueGroupMembers":false,"membershipDirectoryEnabled":false,"directoryGroupMembers":6000,"membershipSetupMs":0,"membershipDatabaseFile":"C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\xingyan-capacity-load-71rXSc\\group-memberships.sqlite3","serverMemoryBeforeMb":178,"serverMemoryAfterMb":180,"pass":true}
+{
+  "isolated": true,
+  "dataDir": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\xingyan-capacity-load-71rXSc",
+  "serverCount": 3,
+  "realProfiles": false,
+  "groupCount": 0,
+  "groupMemberships": 0,
+  "uniqueGroupMembers": false,
+  "membershipDirectoryEnabled": false,
+  "directoryGroupMembers": 6000,
+  "membershipSetupMs": 0,
+  "membershipDatabaseFile": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\xingyan-capacity-load-71rXSc\\group-memberships.sqlite3",
+  "stages": [
+    6000
+  ],
+  "passed": true,
+  "results": [
+    {
+      "connections": 6000,
+      "closedConnections": [
+        {
+          "userId": "u_capacity_0",
+          "code": 0,
+          "reason": ""
+        },
+        {
+          "userId": "u_capacity_1",
+          "code": 0,
+          "reason": ""
+        },
+        {
+          "userId": "u_capacity_2",
+          "code": 0,
+          "reason": ""
+        },
+        {
+          "userId": "u_capacity_3",
+          "code": 0,
+          "reason": ""
+        },
+        {
+          "userId": "u_capacity_4",
+          "code": 0,
+          "reason": ""
+        },
+        {
+          "userId": "u_capacity_5",
+          "code": 0,
+          "reason": ""
+        },
+        {
+          "userId": "u_capacity_6",
+          "code": 0,
+          "reason": ""
+        },
+        {
+          "userId": "u_capacity_7",
+          "code": 0,
+          "reason": ""
+        },
+        {
+          "userId": "u_capacity_8",
+          "code": 0,
+          "reason": ""
+        },
+        {
+          "userId": "u_capacity_9",
+          "code": 0,
+          "reason": ""
+        },
+        {
+          "userId": "u_capacity_10",
+          "code": 0,
+          "reason": ""
+        },
+        {
+          "userId": "u_capacity_11",
+          "code": 0,
+          "reason": ""
+        },
+        {
+          "userId": "u_capacity_12",
+          "code": 0,
+          "reason": ""
+        },
+        {
+          "userId": "u_capacity_13",
+          "code": 0,
+          "reason": ""
+        },
+        {
+          "userId": "u_capacity_14",
+          "code": 0,
+          "reason": ""
+        },
+        {
+          "userId": "u_capacity_15",
+          "code": 0,
+          "reason": ""
+        },
+        {
+          "userId": "u_capacity_16",
+          "code": 0,
+          "reason": ""
+        },
+        {
+          "userId": "u_capacity_17",
+          "code": 0,
+          "reason": ""
+        },
+        {
+          "userId": "u_capacity_18",
+          "code": 0,
+          "reason": ""
+        },
+        {
+          "userId": "u_capacity_19",
+          "code": 0,
+          "reason": ""
+        }
+      ],
+      "connectDurationMs": 7065,
+      "rounds": 2,
+      "reconnectCount": 600,
+      "expectedDeliveries": 12000,
+      "delivered": 12000,
+      "deliveryRate": 1,
+      "p99Ms": 56,
+      "p99BudgetMs": 1000,
+      "broadcasts": [
+        {
+          "clientId": "capacity-1796441313618-0-f91afa",
+          "delivered": 6000,
+          "missing": 0,
+          "p50Ms": 36,
+          "p95Ms": 54,
+          "p99Ms": 55,
+          "maxMs": 56
+        }
+      ],
+      "reconnectBroadcast": {
+        "clientId": "capacity-1796441314340-99-61ad69",
+        "delivered": 6000,
+        "missing": 0,
+        "p50Ms": 35,
+        "p95Ms": 54,
+        "p99Ms": 56,
+        "maxMs": 56
+      },
+      "strict": null,
+      "stored": null,
+      "realProfiles": false,
+      "groupCount": 0,
+      "groupMemberships": 0,
+      "uniqueGroupMembers": false,
+      "membershipDirectoryEnabled": false,
+      "directoryGroupMembers": 6000,
+      "membershipSetupMs": 0,
+      "membershipDatabaseFile": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\xingyan-capacity-load-71rXSc\\group-memberships.sqlite3",
+      "serverMemoryBeforeMb": 178,
+      "serverMemoryAfterMb": 180,
+      "pass": true
+    }
+  ]
+}

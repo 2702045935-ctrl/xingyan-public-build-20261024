@@ -113,6 +113,57 @@
       "pass": true
     }
   },
+  "onlineSoak": {
+    "serverProcesses": 3,
+    "connections": 6000,
+    "durationMs": 301125,
+    "minActive": 6000,
+    "maxClosed": 0,
+    "broadcastCountDuringSoak": 4,
+    "expectedDeliveriesDuringSoak": 24000,
+    "deliveredDuringSoak": 24000,
+    "missingDuringSoak": 0,
+    "maxBroadcastP99Ms": 57,
+    "maxMemoryMb": 160,
+    "memoryEndMb": 120,
+    "postSoakBroadcasts": 4,
+    "postSoakDelivered": 24000,
+    "postSoakMissing": 0,
+    "postSoakP99Ms": 50,
+    "strictDelivery": {
+      "connectionsChecked": 6000,
+      "expectedPerConnection": 4,
+      "missing": 0,
+      "duplicates": 0,
+      "orderViolations": 0,
+      "extra": 0,
+      "inconsistentConnections": 0,
+      "pass": true
+    },
+    "storageAudit": {
+      "rows": 8,
+      "expected": 4,
+      "missing": 0,
+      "idDuplicates": 0,
+      "clientIdDuplicates": 0,
+      "orderViolations": 0,
+      "pass": true
+    },
+    "pass": true
+  },
+  "reconnectGate": {
+    "serverProcesses": 3,
+    "connections": 6000,
+    "concurrentReconnects": 600,
+    "connectDurationMs": 7065,
+    "expectedDeliveries": 12000,
+    "delivered": 12000,
+    "deliveryRate": 1,
+    "p99Ms": 56,
+    "serverMemoryBeforeMb": 178,
+    "serverMemoryAfterMb": 180,
+    "pass": true
+  },
   "invariants": {
     "allHttpResponsesSucceeded": true,
     "allMessageIdsUnique": true,
@@ -121,7 +172,10 @@
     "allMomentRowsPersisted": true,
     "messageRepeatsStable": true,
     "momentRepeatsStable": true,
-    "mixedWritePathsDidNotInterfere": true
+    "mixedWritePathsDidNotInterfere": true,
+    "onlineConnectionsStayedAlive": true,
+    "fanoutHadNoMissingDuplicatesOrOrderViolations": true,
+    "concurrentReconnectRecoveredToFullDelivery": true
   },
   "topology": {
     "report": "diagnostics/topology-50k-dau-20261205.json",
@@ -145,8 +199,10 @@
   "gate": {
     "writePathReady": true,
     "topologyPlanReady": true,
+    "onlineSoakReady": true,
+    "reconnectGateReady": true,
     "readyForControlledProductionCanary": true,
     "productionCertifiedFor50000ConcurrentUsers": false,
-    "reason": "The isolated write paths and the 50000-DAU topology plan pass. A deployed multi-cell soak, real uploader mix, and active production failover/canary are still required before claiming production certification."
+    "reason": "The isolated write paths, three-process online soak, reconnect gate and the 50000-DAU topology plan pass. Deployed cross-host networking, real uploader mix, active one-Cell failure and controlled production canary are still required before claiming production certification."
   }
 }
