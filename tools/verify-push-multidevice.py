@@ -7,6 +7,7 @@ SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
 APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
 PUSH = (ROOT / "Sources" / "PushCenter.swift").read_text(encoding="utf-8")
 REALTIME = (ROOT / "Sources" / "Realtime.swift").read_text(encoding="utf-8")
+LOCAL = (ROOT / "Sources" / "LocalNotify.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -43,6 +44,12 @@ require(
     and "'thread-id': opts.chatId || opts.kind || 'chris'" in SERVER
     and "opts.collapse || ''" in SERVER,
     "APNs collapse and thread identifiers must be sent as protocol headers/aps fields",
+)
+require(
+    "collapse: String(message.id || chat.id).slice(0, 64)" in SERVER
+    and 'if !msgId.isEmpty { id = "msg-" + msgId }' in LOCAL
+    and 'if !chatId.isEmpty { c.threadIdentifier = chatId }' in LOCAL,
+    "each message needs a unique banner identity while staying grouped by chat",
 )
 require(
     "if (deviceId) exist.deviceId = deviceId" in SERVER

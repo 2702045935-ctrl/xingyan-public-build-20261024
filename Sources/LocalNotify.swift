@@ -108,8 +108,12 @@ enum LocalNotify {
 
         if !chatId.isEmpty { c.threadIdentifier = chatId }
         let id: String
-        if !chatId.isEmpty { id = "chat-" + chatId }
-        else if !msgId.isEmpty { id = "msg-" + msgId }
+        // Reusing the conversation id makes iOS replace the previous request.
+        // The sound still plays, but repeated messages stop presenting a
+        // banner. Keep the thread grouped by chat while every message gets its
+        // own request identity.
+        if !msgId.isEmpty { id = "msg-" + msgId }
+        else if !chatId.isEmpty { id = "chat-" + chatId }
         else { id = UUID().uuidString }
         let req = UNNotificationRequest(identifier: id, content: c, trigger: nil)
         UNUserNotificationCenter.current().add(req, withCompletionHandler: nil)

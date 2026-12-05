@@ -11314,8 +11314,10 @@ function pushForMessage(sender, chat, message) {
       kind: 'message', title, body, chatId: chat.id, fromId: sender.id,
       sound: n.sound !== false,
       soundName: 'xingyan_message.wav',
-      /* 同一个会话的推送折叠成一条（微信：同一个聊天连着来消息只留最新那条） */
-      collapse: chat.id
+      /* 同会话用 thread-id 在通知中心归组，但每条消息必须有独立
+         collapse id。复用会话 id 会让后续推送只替换旧通知，表现为
+         有声音/震动却没有新横幅。 */
+      collapse: String(message.id || chat.id).slice(0, 64)
     });
   });
 }
