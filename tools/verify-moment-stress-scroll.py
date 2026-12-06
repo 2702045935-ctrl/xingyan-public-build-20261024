@@ -117,8 +117,10 @@ require(
     "table.topEdgeEffect.style = .hard" in FEED
     and "table.topEdgeEffect.isHidden = true" in FEED
     and "table.bottomEdgeEffect.style = .hard" in FEED
-    and "table.bottomEdgeEffect.isHidden = true" in FEED,
-    "moment rows must disable the iOS 26 deforming scroll-edge effect",
+    and "table.bottomEdgeEffect.isHidden = true" in FEED
+    and "table.bounces = false" in FEED
+    and "table.alwaysBounceVertical = false" in FEED,
+    "moment rows must disable rubber-band compression and deforming scroll-edge effects",
 )
 require(
     "let actionSurface = UIColor(Color.dyn(0xF2F2F4, 0x1F1F22))" in ROW

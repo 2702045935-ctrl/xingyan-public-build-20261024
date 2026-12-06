@@ -91,6 +91,8 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         table.delaysContentTouches = false
         table.canCancelContentTouches = true
         table.decelerationRate = .normal
+        table.bounces = false
+        table.alwaysBounceVertical = false
         table.sectionHeaderTopPadding = 0
         table.showsVerticalScrollIndicator = true
         table.verticalScrollIndicatorInsets.top = headerHeight
