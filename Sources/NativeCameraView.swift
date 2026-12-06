@@ -650,11 +650,10 @@ private struct NativeZoomCompass: View {
 private struct CameraControlPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.93 : 1)
-            .brightness(configuration.isPressed ? -0.035 : 0)
-            .opacity(configuration.isPressed ? 0.92 : 1)
+            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .opacity(configuration.isPressed ? 0.78 : 1)
             .animation(
-                .spring(response: 0.20, dampingFraction: 0.76),
+                .spring(response: 0.22, dampingFraction: 0.82),
                 value: configuration.isPressed
             )
     }
@@ -696,33 +695,9 @@ struct NativeCameraView: View {
                 } else {
                     NativeCameraPreview(session: camera.session)
                         .ignoresSafeArea()
-                        .contentShape(Rectangle())
-                        .simultaneousGesture(
-                            DragGesture(minimumDistance: 0, coordinateSpace: .local)
-                                .onEnded { value in
-                                    focusPoint = value.location
-                                    let point = CGPoint(
-                                        x: value.location.x / max(1, geo.size.width),
-                                        y: value.location.y / max(1, geo.size.height)
-                                    )
-                                    camera.focus(at: point)
-                                    withAnimation(.easeOut(duration: 0.18)) {
-                                        focusPoint = value.location
-                                    }
-                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
-                                        withAnimation(.easeOut(duration: 0.15)) {
-                                            focusPoint = nil
-                                        }
-                                    }
-                                }
-                        )
-                        .simultaneousGesture(
-                            MagnificationGesture()
-                                .onChanged { value in
-                                    camera.setZoom(zoomStart * value)
-                                }
-                                .onEnded { _ in zoomStart = camera.zoomFactor }
-                        )
+                        .allowsHitTesting(false)
+
+                    cameraInteractionLayer(geo)
 
                     if showGrid { gridOverlay }
 
@@ -732,6 +707,7 @@ struct NativeCameraView: View {
                             .frame(width: 62, height: 62)
                             .position(focusPoint)
                             .transition(.scale(scale: 1.35).combined(with: .opacity))
+                            .allowsHitTesting(false)
                     }
 
                     cameraChromeShade
@@ -744,10 +720,13 @@ struct NativeCameraView: View {
                     .padding(.top, max(10, geo.safeAreaInsets.top + 4))
                     .padding(.bottom, max(10, geo.safeAreaInsets.bottom + 6))
                     .padding(.horizontal, 18)
+                    .zIndex(10)
                 }
 
                 if flashOverlay {
-                    Color.white.opacity(0.88).ignoresSafeArea()
+                    Color.white.opacity(0.88)
+                        .ignoresSafeArea()
+                        .allowsHitTesting(false)
                 }
 
                 if let image = selectedImage {
@@ -792,6 +771,38 @@ struct NativeCameraView: View {
         }
     }
 
+    private func cameraInteractionLayer(_ geo: GeometryProxy) -> some View {
+        Color.clear
+            .contentShape(Rectangle())
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 0, coordinateSpace: .local)
+                    .onEnded { value in
+                        focusPoint = value.location
+                        let point = CGPoint(
+                            x: value.location.x / max(1, geo.size.width),
+                            y: value.location.y / max(1, geo.size.height)
+                        )
+                        camera.focus(at: point)
+                        withAnimation(.easeOut(duration: 0.18)) {
+                            focusPoint = value.location
+                        }
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+                            withAnimation(.easeOut(duration: 0.15)) {
+                                focusPoint = nil
+                            }
+                        }
+                    }
+            )
+            .simultaneousGesture(
+                MagnificationGesture()
+                    .onChanged { value in
+                        camera.setZoom(zoomStart * value)
+                    }
+                    .onEnded { _ in zoomStart = camera.zoomFactor }
+            )
+            .accessibilityHidden(true)
+    }
+
     private var cameraTopBar: some View {
         ZStack {
             HStack {
@@ -815,37 +826,8 @@ struct NativeCameraView: View {
                 }
             }
 
-            if camera.isRecording {
-                recordingBadge
-            } else {
-                cameraModePill
-            }
+            if camera.isRecording { recordingBadge }
         }
-    }
-
-    private var cameraModePill: some View {
-        HStack(spacing: 6) {
-            Circle()
-                .fill(C.green)
-                .frame(width: 5, height: 5)
-            Text(mode.title)
-                .font(.system(size: 11.5, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.92))
-        }
-        .padding(.horizontal, 11)
-        .frame(height: 28)
-        .background {
-            NativeMediaGlassSurface(
-                shape: AnyShape(Capsule(style: .continuous)),
-                interactive: true,
-                showsEdge: true
-            )
-        }
-        .overlay {
-            Capsule(style: .continuous)
-                .stroke(Color.white.opacity(0.13), lineWidth: 0.7)
-        }
-        .allowsHitTesting(false)
     }
 
     private var cameraBottomShelf: some View {
@@ -871,21 +853,11 @@ struct NativeCameraView: View {
                         dismiss()
                     }
                 } label: {
-                    ZStack {
-                        NativeMediaGlassSurface(
-                            shape: AnyShape(RoundedRectangle(
-                                cornerRadius: 13,
-                                style: .continuous
-                            )),
-                            interactive: true,
-                            showsEdge: true
-                        )
-                        Image(systemName: "photo.stack")
-                            .font(.system(size: 19, weight: .medium))
-                            .foregroundStyle(.white.opacity(0.94))
-                    }
+                    Image(systemName: "photo.on.rectangle")
+                        .font(.system(size: 21, weight: .medium))
+                        .foregroundStyle(.white)
                     .frame(width: 50, height: 50)
-                    .environment(\.colorScheme, .dark)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(CameraControlPressStyle())
                 .disabled(camera.isRecording)
@@ -931,21 +903,10 @@ struct NativeCameraView: View {
                     camera.flip()
                 } label: {
                     Image(systemName: "arrow.triangle.2.circlepath.camera")
-                        .font(.system(size: 20, weight: .semibold))
+                        .font(.system(size: 21, weight: .medium))
                         .foregroundStyle(.white)
                         .frame(width: 50, height: 50)
-                        .background {
-                            NativeMediaGlassSurface(
-                                shape: AnyShape(Circle()),
-                                interactive: true,
-                                showsEdge: true
-                            )
-                        }
-                        .overlay {
-                            Circle()
-                                .stroke(Color.white.opacity(0.17), lineWidth: 0.8)
-                        }
-                        .environment(\.colorScheme, .dark)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(CameraControlPressStyle())
                 .disabled(camera.isRecording)
@@ -974,7 +935,9 @@ struct NativeCameraView: View {
                                              ? Color.white
                                              : Color.white.opacity(0.56))
                         Capsule(style: .continuous)
-                            .fill(mode == item ? C.green : Color.clear)
+                            .fill(mode == item
+                                  ? Color(hex: 0xFFD60A)
+                                  : Color.clear)
                             .frame(width: 22, height: 2.5)
                     }
                     .frame(minWidth: 66, minHeight: 34)
@@ -1196,21 +1159,10 @@ struct NativeCameraView: View {
             action()
         } label: {
             Image(systemName: symbol)
-                .font(.system(size: 17, weight: .semibold))
+                .font(.system(size: 18, weight: .medium))
                 .foregroundStyle(.white)
-                .frame(width: 42, height: 42)
-                .background {
-                    NativeMediaGlassSurface(
-                        shape: AnyShape(Circle()),
-                        interactive: true,
-                        showsEdge: true
-                    )
-                }
-                .overlay {
-                    Circle()
-                        .stroke(Color.white.opacity(0.16), lineWidth: 0.8)
-                }
-                .environment(\.colorScheme, .dark)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(CameraControlPressStyle())
         .accessibilityLabel(accessibility)

@@ -33,12 +33,18 @@ require(
     and "NativeMediaGlassSurface(" in CAMERA
     and "interactive: true" in CAMERA
     and "private struct CameraControlPressStyle: ButtonStyle" in CAMERA
-    and "scaleEffect(configuration.isPressed ? 0.93 : 1)" in CAMERA
+    and "scaleEffect(configuration.isPressed ? 0.96 : 1)" in CAMERA
     and "cameraControlGradient" not in CAMERA
     and "UISelectionFeedbackGenerator().selectionChanged()" in CAMERA
-    and "C.green" in CAMERA
-    and "private var cameraModePill" in CAMERA,
-    "camera chrome must use the system native glass material",
+    and "Color(hex: 0xFFD60A)" in CAMERA
+    and "private var cameraModePill" not in CAMERA
+    and 'Image(systemName: "photo.on.rectangle")' in CAMERA
+    and 'Image(systemName: "arrow.triangle.2.circlepath.camera")' in CAMERA
+    and ".frame(width: 44, height: 44)\n                .contentShape(Rectangle())" in CAMERA
+    and "NativeCameraPreview(session: camera.session)\n                        .ignoresSafeArea()\n                        .allowsHitTesting(false)" in CAMERA
+    and "private func cameraInteractionLayer(_ geo: GeometryProxy)" in CAMERA
+    and ".zIndex(10)" in CAMERA,
+    "camera chrome must keep controls above one non-blocking preview interaction layer",
 )
 require(
     "import AVKit" in CAMERA
