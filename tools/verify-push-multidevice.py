@@ -74,8 +74,13 @@ require(
 )
 require(
     "var bannerAllowed" in PUSH
+    and "var provisional" in PUSH
     and "s.alertStyle != .none" in PUSH
+    and "s.authorizationStatus == .provisional" in PUSH
     and "仅在通知中心" in (
+        ROOT / "Sources" / "PrivacyView.swift"
+    ).read_text(encoding="utf-8")
+    and "静默授权" in (
         ROOT / "Sources" / "PrivacyView.swift"
     ).read_text(encoding="utf-8")
     and "系统横幅已关闭" in (

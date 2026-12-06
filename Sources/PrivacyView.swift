@@ -172,6 +172,7 @@ struct NotifyView: View {
 
     private var sysText: String {
         if !push.authorized { return Tr("已关闭") }
+        if push.provisional { return Tr("静默通知") }
         return push.bannerAllowed ? Tr("已开启") : Tr("仅在通知中心")
     }
 
@@ -218,9 +219,11 @@ struct NotifyView: View {
             } footer: {
                 Text(!push.authorized
                      ? Tr("系统通知还没开：点上面的“通知权限”去 iOS 设置里允许通知。")
+                     : (push.provisional
+                        ? Tr("当前是静默授权：通知会进入锁屏和通知中心，但不会弹横幅。请在通知上选择“显式发送”，或到设置里关闭静默推送。")
                      : (!push.bannerAllowed
                         ? Tr("系统横幅已关闭：请在通知设置里把横幅样式改为“横幅”或“持续”，否则消息只会进入通知中心。")
-                        : Tr("关闭预览后，通知只显示“你收到一条新消息”。")))
+                        : Tr("关闭预览后，通知只显示“你收到一条新消息”。"))))
             }
 
             Section {
