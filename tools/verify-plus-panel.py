@@ -26,8 +26,11 @@ require(
     "plus panel implementation must exist as a native paged view",
 )
 require(
-    "box.backgroundColor = NativePlusTileView.color(for: item.action)" in NATIVE,
-    "plus tiles must use the simplified solid icon surface",
+    "box.backgroundColor = .secondarySystemGroupedBackground" in NATIVE
+    and "icon.tintColor = NativePlusTileView.color(for: item.action)" in NATIVE
+    and "label.textColor = .secondaryLabel" in NATIVE
+    and "CGAffineTransform(scaleX: 0.96, y: 0.96)" in NATIVE,
+    "plus tiles must use one quiet Apple-style system surface with tinted symbols",
 )
 require(
     ".shadow(" not in NATIVE
@@ -35,8 +38,9 @@ require(
     "plus tiles must not restore decorative cards or shadows",
 )
 require(
-    "pointSize: L.v(20.5, 6.2, 23)" in NATIVE,
-    "plus tile symbols must use the refined visual weight",
+    "pointSize: L.v(20.5, 6.2, 23)" in NATIVE
+    and "weight: .medium" in NATIVE,
+    "plus tile symbols must use the refined menu visual weight",
 )
 
 print("plus-panel: passed")

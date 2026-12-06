@@ -29,6 +29,9 @@ require(
     and "final class NativePlusPanelView: UIView, UIScrollViewDelegate" in NATIVE_PLUS
     and "stride(from: 0, to: max(1, items.count), by: 8)" in NATIVE_PLUS
     and "let usable = max(1, bounds.width - gridPad * 2 - gridGap * 3)" in NATIVE_PLUS
+    and "box.backgroundColor = .secondarySystemGroupedBackground" in NATIVE_PLUS
+    and "icon.tintColor = NativePlusTileView.color(for: item.action)" in NATIVE_PLUS
+    and "label.textColor = .secondaryLabel" in NATIVE_PLUS
     and "NativePlusPanel(items: plusItems" in CHAT
     and "struct PlusPanel: View" not in PANELS,
     "plus panel must have one native paged implementation with the existing grid metrics",

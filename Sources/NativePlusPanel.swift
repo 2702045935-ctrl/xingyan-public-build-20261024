@@ -153,8 +153,8 @@ final class NativePlusPanelView: UIView, UIScrollViewDelegate {
         for index in pages.indices {
             let dot = NativePlusDotView()
             dot.backgroundColor = index == currentPage
-                ? UIColor(C.green)
-                : UIColor(Color.dyn(0xD6D6D6, 0x4A4A4C))
+                ? UIColor.label.withAlphaComponent(0.72)
+                : UIColor.tertiaryLabel.withAlphaComponent(0.42)
             dot.tag = index
             dots.addArrangedSubview(dot)
         }
@@ -167,8 +167,8 @@ final class NativePlusPanelView: UIView, UIScrollViewDelegate {
             let width = index == currentPage ? L.v(14, 4, 16) : height
             (dot as? NativePlusDotView)?.dotSize = CGSize(width: width, height: height)
             dot.backgroundColor = index == currentPage
-                ? UIColor(C.green)
-                : UIColor(Color.dyn(0xD6D6D6, 0x4A4A4C))
+                ? UIColor.label.withAlphaComponent(0.72)
+                : UIColor.tertiaryLabel.withAlphaComponent(0.42)
         }
         dots.setNeedsLayout()
         dots.invalidateIntrinsicContentSize()
@@ -281,26 +281,26 @@ private final class NativePlusTileView: UIControl {
 
         let tileHeight = L.v(48, 14, 52)
         box.isUserInteractionEnabled = false
-        box.backgroundColor = NativePlusTileView.color(for: item.action)
-        box.layer.cornerRadius = tileHeight * 0.30
+        box.backgroundColor = .secondarySystemGroupedBackground
+        box.layer.cornerRadius = tileHeight * 0.25
         box.layer.cornerCurve = .continuous
-        box.layer.borderColor = UIColor.label.withAlphaComponent(0.08).cgColor
+        box.layer.borderColor = UIColor.separator.withAlphaComponent(0.34).cgColor
         box.layer.borderWidth = 0.5
         addSubview(box)
 
         icon.contentMode = .scaleAspectFit
-        icon.tintColor = .white
+        icon.tintColor = NativePlusTileView.color(for: item.action)
         icon.preferredSymbolConfiguration = UIImage.SymbolConfiguration(
             pointSize: L.v(20.5, 6.2, 23),
-            weight: .semibold
+            weight: .medium
         )
         icon.image = UIImage(systemName: NativePlusTileView.symbol(for: item.action))
         icon.isUserInteractionEnabled = false
         addSubview(icon)
 
         label.text = chatEntryLabel(item.label, action: item.action)
-        label.font = pfUIFont(L.v(12, 3.5, 13), .medium)
-        label.textColor = UIColor(C.label)
+        label.font = pfUIFont(L.v(12, 3.5, 13), .regular)
+        label.textColor = .secondaryLabel
         label.textAlignment = .center
         label.lineBreakMode = .byTruncatingTail
         label.adjustsFontSizeToFitWidth = true
@@ -347,8 +347,9 @@ private final class NativePlusTileView: UIControl {
         didSet {
             UIView.animate(withDuration: 0.12) {
                 self.transform = self.isHighlighted
-                    ? CGAffineTransform(scaleX: 0.92, y: 0.92)
+                    ? CGAffineTransform(scaleX: 0.96, y: 0.96)
                     : .identity
+                self.alpha = self.isHighlighted ? 0.72 : 1
             }
         }
     }
