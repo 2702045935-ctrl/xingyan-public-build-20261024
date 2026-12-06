@@ -170,7 +170,8 @@ require(
     "chat layout stability regression must remain in the iOS gate",
 )
 require(
-    "selectionStyle = .none" in BUBBLE
+    "override var isHighlighted: Bool" in BUBBLE
+    and "override var isSelected: Bool" in BUBBLE
     and "backgroundConfiguration = .clear()" in BUBBLE
     and "collection.allowsSelection = false" in NATIVE,
     "scrolling over the bottom row must not commit UIKit's selected-cell flash",

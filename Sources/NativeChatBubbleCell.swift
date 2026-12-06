@@ -118,13 +118,22 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private var onOpenURL: ((URL) -> Void)?
     private var onOpenQuote: ((NativeChatQuoteModel) -> Void)?
 
-      override init(frame: CGRect) {
-          super.init(frame: frame)
-          selectionStyle = .none
-          backgroundConfiguration = .clear()
-          clipsToBounds = true
-          contentView.clipsToBounds = true
-          backgroundColor = .clear
+    override var isHighlighted: Bool {
+        get { false }
+        set { }
+    }
+
+    override var isSelected: Bool {
+        get { false }
+        set { }
+    }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundConfiguration = .clear()
+        clipsToBounds = true
+        contentView.clipsToBounds = true
+        backgroundColor = .clear
         contentView.backgroundColor = .clear
 
         timeLabel.font = Self.timeFont
