@@ -950,7 +950,7 @@ private struct StarWhisperLine: View {
     private func play() {
         arrived = false
         bloom = false
-        withAnimation(.easeOut(duration: 0.20)) {
+        withAnimation(.spring(response: 0.34, dampingFraction: 0.72)) {
             arrived = true
         }
         withAnimation(.easeOut(duration: 0.82).delay(0.08)) {

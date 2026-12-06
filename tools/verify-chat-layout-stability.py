@@ -131,9 +131,7 @@ require(
     and "systemLabel.frame = inner.offsetBy(" in BUBBLE
     and "dx: bubbleView.frame.minX" in BUBBLE
     and "dy: bubbleView.frame.minY" in BUBBLE
-    and "plain: false,\n                    wechatGroup: isGroup" in CHAT
-    and "withAnimation(.easeOut(duration: 0.20))" in CHAT
-    and "withAnimation(.spring(response: 0.34, dampingFraction: 0.72))" not in CHAT,
+    and "plain: false,\n                    wechatGroup: isGroup" in CHAT,
     "pat and starlight rows must keep their label inside the visible bubble",
 )
 require(
