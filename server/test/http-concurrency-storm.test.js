@@ -133,17 +133,20 @@ async function waitForHealth(base, child, logs) {
 }
 
 function transientTransportError(error) {
-  return error
-    && [
-      'ECONNRESET',
-      'ECONNREFUSED',
-      'EPIPE',
-      'ECONNABORTED',
-      'ETIMEDOUT',
-      'ENETUNREACH',
-      'EHOSTUNREACH',
-      'EAI_AGAIN'
-    ].includes(error.code);
+  if (!error) return false;
+  const codes = [
+    'ECONNRESET',
+    'ECONNREFUSED',
+    'EPIPE',
+    'ECONNABORTED',
+    'ETIMEDOUT',
+    'ENETUNREACH',
+    'EHOSTUNREACH',
+    'EAI_AGAIN'
+  ];
+  if (codes.includes(error.code)) return true;
+  const text = String(error.message || error);
+  return codes.some((code) => text.includes(code));
 }
 
 async function callOnce(base, method, route, body, options = {}) {
