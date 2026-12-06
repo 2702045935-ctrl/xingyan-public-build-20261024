@@ -815,7 +815,10 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 bodyTextView.frame = inner
             }
         case .pat:
-            systemLabel.frame = inner
+            systemLabel.frame = inner.offsetBy(
+                dx: bubbleView.frame.minX,
+                dy: bubbleView.frame.minY
+            )
         case .media:
             imageView.frame = bubbleView.bounds
             imageView.layer.cornerRadius = 18

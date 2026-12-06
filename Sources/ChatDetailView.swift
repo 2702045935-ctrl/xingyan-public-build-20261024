@@ -4934,7 +4934,7 @@ struct ChatDetailView: View {
                     border: adaptiveSystemBorder,
                     accent: adaptiveMicInk,
                     active: patAnimatingId == message.id,
-                    plain: isGroup || usesPlainDefaultChatChrome,
+                    plain: false,
                     wechatGroup: isGroup
                 )
                     .frame(maxWidth: .infinity)

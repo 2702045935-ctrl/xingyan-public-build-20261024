@@ -128,8 +128,11 @@ require(
     and "shouldInteractWith URL: URL" in BUBBLE
     and "model.mentionsCurrentUser = message.mentionsUser(myId)" in CHAT
     and "case .pat:" in BUBBLE
-    and "systemLabel.frame = inner" in BUBBLE,
-    "mentions, special inline text and pat rows must stay native",
+    and "systemLabel.frame = inner.offsetBy(" in BUBBLE
+    and "dx: bubbleView.frame.minX" in BUBBLE
+    and "dy: bubbleView.frame.minY" in BUBBLE
+    and "plain: false,\n                    wechatGroup: isGroup" in CHAT,
+    "pat and starlight rows must keep their label inside the visible bubble",
 )
 require(
     "private static func nativeSystemText(" in BUBBLE
