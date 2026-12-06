@@ -13223,7 +13223,26 @@ function deliverMessage(user, chatId, kind, content, clientId, mentionHint, medi
           }
         }
         if (!quote.text) {
-          if (srcKind === 'image' || srcKind === 'images') quote.text = '图片';
+          let sourceText = '';
+          try {
+            const raw = String(src.content || '').trim();
+            const object = raw.startsWith('{') ? JSON.parse(raw) : {};
+            if (srcKind === 'text' || srcKind === 'link') {
+              sourceText = String(object.text || object.title || object.name
+                || object.url || raw);
+            } else if (srcKind === 'file') {
+              sourceText = String(object.name || object.title || object.text || '');
+            } else if (srcKind === 'location') {
+              sourceText = String(object.name || object.address
+                || object.title || object.text || '');
+            }
+          } catch (err) { }
+          sourceText = sourceText.trim().slice(0, 200);
+          if (sourceText) quote.text = sourceText;
+          else if (srcKind === 'image' || srcKind === 'images') quote.text = '图片';
+          else if (srcKind === 'file') quote.text = '文件';
+          else if (srcKind === 'link') quote.text = '链接';
+          else if (srcKind === 'location') quote.text = '位置';
           else quote.text = '[' + srcKind + ']';
         }
         message.quote = quote;
@@ -29959,9 +29978,14 @@ function adminKeyOk(k) {
 
 /* 长连接的每 IP 限制（连接数 + 新建速率） */
 /* 压测时可以临时放宽（用环境变量），默认值和以前一样 */
-const WS_MAX_PER_IP = Number(process.env.WS_MAX_PER_IP) || 60;
-const WS_NEW_PER_SEC = Number(process.env.WS_NEW_PER_SEC) || 30;
+/* 家庭/公司 Wi-Fi 和运营商 NAT 会让很多台手机共享一个出口 IP。默认只给
+   60 条会让新设备被别的会话误伤；保留较高的 IP 级安全上限，再把正常设备
+   配额落到账号上。 */
+const WS_MAX_PER_IP = Number(process.env.WS_MAX_PER_IP) || 600;
+const WS_NEW_PER_SEC = Number(process.env.WS_NEW_PER_SEC) || 120;
+const WS_MAX_PER_USER = Number(process.env.WS_MAX_PER_USER) || 8;
 const wsConns = new Map();          // ip -> 当前条数
+const wsUserConns = new Map();      // user id -> 当前条数
 const wsRate = new Map();           // ip -> { t, n }
 
 function wsAllow(ip) {
@@ -29979,6 +30003,20 @@ function wsAllow(ip) {
 function wsRelease(ip) {
   const cur = wsConns.get(ip) || 0;
   if (cur <= 1) wsConns.delete(ip); else wsConns.set(ip, cur - 1);
+}
+function wsUserAllow(userId) {
+  const id = String(userId || '');
+  if (!id) return 'user';
+  const cur = wsUserConns.get(id) || 0;
+  if (cur >= WS_MAX_PER_USER) return 'user-count';
+  wsUserConns.set(id, cur + 1);
+  return '';
+}
+function wsUserRelease(userId) {
+  const id = String(userId || '');
+  if (!id) return;
+  const cur = wsUserConns.get(id) || 0;
+  if (cur <= 1) wsUserConns.delete(id); else wsUserConns.set(id, cur - 1);
 }
 
 /* API 限流：每 IP 10 秒最多 300 个 /api 请求 */
@@ -30193,14 +30231,20 @@ function handleWsUpgrade(req, socket) {
   }
   const why = wsAllow(wsIp);
   if (why) {
-    socket.end('HTTP/1.1 429 Too Many Requests\r\n\r\n');
+    socket.end(
+      'HTTP/1.1 429 Too Many Requests\r\n'
+      + 'Retry-After: 2\r\n'
+      + 'Connection: close\r\n\r\n'
+    );
     return;
   }
   let wsSlotReleased = false;
+  let wsUserBound = '';
   const releaseWsSlot = () => {
     if (wsSlotReleased) return;
     wsSlotReleased = true;
     wsRelease(wsIp);
+    wsUserRelease(wsUserBound);
   };
   socket.once('close', releaseWsSlot);
   socket.once('end', releaseWsSlot);
@@ -30232,6 +30276,17 @@ function handleWsUpgrade(req, socket) {
     socket.end('HTTP/1.1 401 Unauthorized\r\n\r\n');
     return;
   }
+  const userLimit = wsUserAllow(user.id);
+  if (userLimit) {
+    releaseWsSlot();
+    socket.end(
+      'HTTP/1.1 429 Too Many Requests\r\n'
+      + 'Retry-After: 2\r\n'
+      + 'Connection: close\r\n\r\n'
+    );
+    return;
+  }
+  wsUserBound = user.id;
   socket.setTimeout(WS_IDLE_TIMEOUT_MS, () => socket.destroy());
   socket.write(
     'HTTP/1.1 101 Switching Protocols\r\n' +

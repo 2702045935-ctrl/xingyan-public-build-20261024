@@ -204,7 +204,8 @@ final class Realtime: ObservableObject {
         let lanOnly = Self.isLanHost(host)
         let raw = ((plainFallback && lanOnly) ? "ws://\(plainHost)" : "wss://\(host)")
             + API.shared.realtimePathPrefix
-        guard let url = URL(string: "\(raw)/?token=\(API.shared.token)") else { return }
+        let nonce = UUID().uuidString
+        guard let url = URL(string: "\(raw)/?token=\(API.shared.token)&nonce=\(nonce)") else { return }
 
         var req = URLRequest(url: url)
         req.setValue(AppInfo.build, forHTTPHeaderField: "X-App-Build")
@@ -264,8 +265,7 @@ final class Realtime: ObservableObject {
             try? await Task.sleep(nanoseconds: 12_000_000_000)
             guard let self, self.socket === task, !self.connected, !Task.isCancelled else { return }
             AppLog.info("实时连接 12 秒未收到首包，重新连接", net: true)
-            self.stop()
-            self.start()
+            task.cancel(with: .goingAway, reason: nil)
         }
 
         heartbeat?.cancel()
@@ -275,8 +275,7 @@ final class Realtime: ObservableObject {
                 if Task.isCancelled { return }
                 guard let self = self else { return }
                 if Date().timeIntervalSince(self.rxClock.value) > 25 {
-                    self.stop()
-                    self.start()
+                    self.socket?.cancel(with: .goingAway, reason: nil)
                     return
                 }
                 self.sendJSON(["type": "ping"])
@@ -317,8 +316,29 @@ final class Realtime: ObservableObject {
 
         if failCount % 3 == 0 { _ = API.shared.rotateEndpoint() }
 
-        let ceiling = min(15.0, 1.0 + Double(failCount) * 1.8)
-        let wait = Double.random(in: 0.35...ceiling)
+        var sessionValid = false
+        if failCount >= 2, failCount % 2 == 0 {
+            do {
+                sessionValid = try await API.shared.session().ok
+            } catch APIError.otherLogin {
+                AppLog.info("实时通道校验发现账号已在别处登录，停止重连", net: true)
+                stop()
+                return
+            } catch {
+                sessionValid = false
+            }
+        }
+
+        // HTTP 会话有效但实时握手持续快速失败，通常是被代理/服务端限流。
+        // 这种情况必须拉长退避，不能每 12 秒继续制造连接风暴。
+        let ceiling: Double
+        if sessionValid && Date().timeIntervalSince(socketUpAt) < 3 {
+            ceiling = min(60.0, 15.0 + Double(failCount) * 6.0)
+        } else {
+            ceiling = min(30.0, 1.0 + Double(failCount) * 1.8)
+        }
+        let floor = min(ceiling, max(0.7, ceiling * 0.55))
+        let wait = Double.random(in: floor...ceiling)
         AppLog.info("实时重连 " + String(format: "%.2f", wait) + " 秒后开始", net: true)
         try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
         if Task.isCancelled { return }

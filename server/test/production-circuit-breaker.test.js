@@ -296,6 +296,32 @@ async function testWebSocketRateAndRecovery() {
   });
 }
 
+async function testWebSocketUserIsolation() {
+  await withServer({
+    WS_MAX_PER_IP: '100',
+    WS_NEW_PER_SEC: '100',
+    WS_MAX_PER_USER: '1',
+    API_MAX_PER_WINDOW: '100'
+  }, async (base, users) => {
+    const first = await upgrade(base, users[0].id, '198.51.100.18');
+    assert.strictEqual(first.status, 101);
+    const blocked = await upgrade(base, users[0].id, '198.51.100.19');
+    assert.strictEqual(blocked.status, 429,
+      'one account must not open more sockets than its own budget');
+    blocked.socket.destroy();
+    const otherUser = await upgrade(base, users[1].id, '198.51.100.19');
+    assert.strictEqual(otherUser.status, 101,
+      'a different account on the same network must remain independent');
+    await closeWebSocket(first.socket);
+    await closeWebSocket(otherUser.socket);
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    const recovered = await upgrade(base, users[0].id, '198.51.100.19');
+    assert.strictEqual(recovered.status, 101,
+      'closing the account socket must release its own budget');
+    recovered.socket.destroy();
+  });
+}
+
 async function testMessageAndMomentRate() {
   await withServer({
     API_MAX_PER_WINDOW: '100',
@@ -500,6 +526,8 @@ async function main() {
   console.log('production-circuit-breaker: websocket count/release passed');
   await testWebSocketRateAndRecovery();
   console.log('production-circuit-breaker: websocket rate/recovery passed');
+  await testWebSocketUserIsolation();
+  console.log('production-circuit-breaker: websocket account isolation passed');
   await testMessageAndMomentRate();
   console.log('production-circuit-breaker: message/moment limits passed');
   await testGlobalMessageGate();

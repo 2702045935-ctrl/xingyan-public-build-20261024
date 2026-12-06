@@ -4047,15 +4047,51 @@ struct ChatDetailView: View {
             sourceThumb = ""
         }
         let thumb = quote.thumbPath.isEmpty ? sourceThumb : quote.thumbPath
+        let inlineSummary = normalizedQuoteSummary(
+            quote.summary,
+            kind: kind,
+            hasThumbnail: !thumb.isEmpty
+        )
+        let summary: String
+        if inlineSummary == Tr("[引用]"), let source {
+            summary = normalizedQuoteSummary(
+                quoteSourceSummary(source, kind: kind),
+                kind: kind,
+                hasThumbnail: !thumb.isEmpty
+            )
+        } else {
+            summary = inlineSummary
+        }
         return NativeChatQuoteModel(
             refId: quote.refId,
             sender: quote.sender,
-            summary: normalizedQuoteSummary(quote.summary,
-                                            kind: kind,
-                                            hasThumbnail: !thumb.isEmpty),
+            summary: summary,
             thumbPath: thumb,
             kind: kind
         )
+    }
+
+    private func quoteSourceSummary(_ source: Message, kind: String) -> String {
+        switch kind {
+        case "text":
+            return String(source.body.prefix(90))
+        case "link":
+            return nativeReadableText(source.body, fallback: Tr("链接"))
+        case "file":
+            return nativeReadableText(source.body, fallback: Tr("文件"))
+        case "location":
+            return nativeReadableText(source.body, fallback: Tr("位置"))
+        case "image", "images":
+            return Tr("图片")
+        case "video":
+            return Tr("视频")
+        case "livephoto":
+            return Tr("实况")
+        case "audio":
+            return Tr("语音")
+        default:
+            return nativeReadableText(source.body, fallback: "")
+        }
     }
 
     private func normalizedQuoteSummary(_ raw: String,
@@ -4063,7 +4099,8 @@ struct ChatDetailView: View {
                                         hasThumbnail: Bool) -> String {
         let value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         let lower = value.lowercased()
-        if value.isEmpty || lower == kind.lowercased()
+        if value.isEmpty || value == Tr("[引用]") || value == "[引用]"
+            || lower == kind.lowercased()
             || ["image", "images", "img", "photo", "picture"].contains(lower) {
             switch kind {
             case "image", "images": return Tr("图片")
@@ -6749,8 +6786,17 @@ struct ChatDetailView: View {
             d["text"] = Tr("[视频]")
         case "livephoto":
             d["text"] = Tr("[实况]")
+        case "file":
+            d["text"] = nativeReadableText(q.body, fallback: Tr("[文件]"))
+        case "link":
+            d["text"] = nativeReadableText(q.body, fallback: Tr("[链接]"))
+        case "location":
+            d["text"] = nativeReadableText(q.body, fallback: Tr("[位置]"))
         default:
-            d["text"] = "[" + q.kindName + "]"
+            let readable = nativeReadableText(q.body, fallback: "")
+            d["text"] = readable.isEmpty
+                ? "[" + q.kindName + "]"
+                : readable
         }
         return d
     }

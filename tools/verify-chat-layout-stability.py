@@ -149,7 +149,9 @@ require(
     and "onOpenQuote?(quote)" in BUBBLE
     and "model.quote = nativeQuoteModel(quote)" in CHAT
     and "let sourceThumb: String" in CHAT
-    and "normalizedQuoteSummary(quote.summary" in CHAT
+    and "let inlineSummary = normalizedQuoteSummary(" in CHAT
+    and "quoteSourceSummary(source, kind: kind)" in CHAT
+    and 'd["text"] = nativeReadableText(q.body' in CHAT
     and "quoteInspect = QuoteInspectItem(" in CHAT,
     "quoted messages must render and open as native quote cards",
 )
