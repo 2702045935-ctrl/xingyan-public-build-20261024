@@ -132,7 +132,8 @@ require(
     "mentions, special inline text and pat rows must stay native",
 )
 require(
-    "private func nativeSystemText(" in BUBBLE
+    "private static func nativeSystemText(" in BUBBLE
+    and "let attributed = nativeSystemText(model.title, pat: true)" in BUBBLE
     and "([\"邀请\", \"加入了群聊\", \"加入\"" in BUBBLE
     and "([\"移出\", \"退出\", \"踢出\"], .systemOrange)" in BUBBLE
     and "([\"解散\", \"删除\", \"拉黑\", \"黑名单\"], .systemRed)" in BUBBLE
