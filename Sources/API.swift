@@ -6093,10 +6093,17 @@ private struct StarredPayload: Decodable {
     }
 
     func uploadCover(image: UIImage) async throws -> String {
-        let data = await Task.detached(priority: .userInitiated) {
+        let primary = await Task.detached(priority: .userInitiated) {
             image.resizedJPEG(maxSide: 1920, quality: 0.88)
         }.value
-        return try await uploadData(data)
+        if let primary, let url = try? await uploadData(primary) {
+            return url
+        }
+        let fallback = await Task.detached(priority: .userInitiated) {
+            image.resizedJPEG(maxSide: 1280, quality: 0.76)
+        }.value
+        guard let fallback else { throw APIError.message("图片处理失败") }
+        return try await uploadData(fallback)
     }
 
     private func uploadData(_ data: Data?,

@@ -2065,6 +2065,10 @@ struct MomentsView: View {
                     setMomentsWithoutAnimation(page)
                 }
             }
+            if let target,
+               let current = try? await API.shared.user(id: target.id) {
+                liveTarget = current
+            }
             await reload()
         }
 
@@ -3872,8 +3876,15 @@ struct MomentsView: View {
         }
         Task {
             uploading = true
-            guard let url = try? await API.shared.uploadCover(image: image) else {
-                if generation == coverMutationGeneration { uploading = false }
+            let url: String
+            do {
+                url = try await API.shared.uploadCover(image: image)
+            } catch {
+                if generation == coverMutationGeneration {
+                    uploading = false
+                    app.show((error as? APIError)?.errorDescription
+                             ?? Tr("封面上传失败，请检查网络后重试"))
+                }
                 return
             }
             guard generation == coverMutationGeneration else { return }
@@ -3891,7 +3902,7 @@ struct MomentsView: View {
             }
             do {
                 guard generation == coverMutationGeneration else { return }
-                if let updated = try await API.shared.updateMeChecked([
+                if let updated = await persistCoverFields([
                     "momentCover": url,
                     "momentCoverVideo": ""
                 ]) {
@@ -3904,11 +3915,9 @@ struct MomentsView: View {
                 }
             } catch {
                 guard generation == coverMutationGeneration else { return }
-                setCoverOverride(localPath)
-                if var me = app.me {
-                    me.momentCover = localPath
-                    app.me = me
-                }
+                setCoverOverride(url)
+                app.applyMyProfileFields(["momentCover": url])
+                app.show(Tr("封面已上传，资料同步稍后重试"))
             }
             if generation == coverMutationGeneration { uploading = false }
         }
@@ -3930,15 +3939,34 @@ struct MomentsView: View {
             app.me = me
         }
         Task {
+            var uploadURL = url
+            var uploadStart = 0.01
+            var compressedURL: URL?
+            if await MediaTool.needsCompress(url),
+               let compressed = await MediaTool.compress(url, onProgress: { value in
+                   DispatchQueue.main.async {
+                       coverVideoProgress = max(0.01, min(0.34, value * 0.34))
+                   }
+               }) {
+                uploadURL = compressed
+                compressedURL = compressed
+                uploadStart = 0.34
+            }
             let remote = await MediaTool.upload(
-                url,
+                uploadURL,
                 onProgress: { value in
                     DispatchQueue.main.async {
-                        coverVideoProgress = max(0.01, min(0.99, value))
+                        coverVideoProgress = max(
+                            uploadStart,
+                            min(0.99, uploadStart + value * (0.99 - uploadStart))
+                        )
                     }
                 },
                 skipServerTranscode: true
             )
+            if let compressedURL {
+                try? FileManager.default.removeItem(at: compressedURL)
+            }
             guard generation == coverMutationGeneration else { return }
             guard let remote, !remote.isEmpty else {
                 coverVideoProgress = 0
@@ -3952,7 +3980,7 @@ struct MomentsView: View {
                 app.me = me
             }
             guard generation == coverMutationGeneration else { return }
-            if let updated = try? await API.shared.updateMeChecked([
+            if let updated = await persistCoverFields([
                 "momentCoverVideo": remote
             ]) {
                 guard generation == coverMutationGeneration else { return }
@@ -3960,6 +3988,7 @@ struct MomentsView: View {
             } else {
                 guard generation == coverMutationGeneration else { return }
                 app.applyMyProfileFields(["momentCoverVideo": remote])
+                app.show(Tr("视频封面已上传，资料同步稍后重试"))
             }
             coverVideoProgress = 0
 
@@ -3984,6 +4013,14 @@ struct MomentsView: View {
     private func setCoverVideoOverride(_ path: String) {
         coverVideoOverride = path
         UserDefaults.standard.set(path, forKey: coverVideoOverrideKey)
+    }
+
+    private func persistCoverFields(_ fields: [String: Any]) async -> User? {
+        if let user = try? await API.shared.updateMeChecked(fields) {
+            return user
+        }
+        try? await Task.sleep(nanoseconds: 350_000_000)
+        return try? await API.shared.updateMeChecked(fields)
     }
 
     private func clearCoverVideoOverride() {

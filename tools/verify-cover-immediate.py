@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DISCOVER = (ROOT / "Sources" / "DiscoverView.swift").read_text(encoding="utf-8")
+API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -58,6 +59,18 @@ require(
     and "private struct MomentCoverPlayerLayerView: UIViewRepresentable" in DISCOVER
     and "videoReady ? 1 : 0" in DISCOVER,
     "a chosen image must take precedence while video covers keep a poster until first frame",
+)
+require(
+    "if await MediaTool.needsCompress(url)" in video_block
+    and "let compressed = await MediaTool.compress(url" in video_block
+    and "uploadStart + value * (0.99 - uploadStart)" in video_block
+    and 'app.show((error as? APIError)?.errorDescription' in change_block
+    and "image.resizedJPEG(maxSide: 1280, quality: 0.76)" in API
+    and "if let primary, let url = try? await uploadData(primary)" in API
+    and "private func persistCoverFields(_ fields: [String: Any]) async -> User?" in DISCOVER
+    and "try? await API.shared.updateMeChecked(fields)" in DISCOVER
+    and "liveTarget = current" in DISCOVER,
+    "remote cover persistence must compress large videos and fail without removing local previews",
 )
 require(
     "python3 tools/verify-cover-immediate.py" in WORKFLOW,
