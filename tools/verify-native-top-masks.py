@@ -35,10 +35,19 @@ require("NativeGlassControlMaterial" in NAV
         "controls must use the single native system glass source")
 require(
     "var base: Color = C.pageBg" in NAV
+    and "var baseFrosted = false" in NAV
+    and "if baseFrosted && !reduceTransparency" in NAV
+    and "(baseFrosted ? 0.82 : 0.88)" in NAV
     and ".init(color: base.opacity(0.64), location: 0)" in NAV
     and ".init(color: base.opacity(0.56), location: 0)" in NAV
     and ".init(color: base.opacity(0.20), location: 0.80)" in NAV,
     "light and dark scroll masks must fade the exact page tint through native blur",
+)
+require(
+    "messagesStyle: true" in CHATS
+    and "baseFrosted: true" in CHATS
+    and "base: chatsTopFill" in CHATS,
+    "the conversation list must use its solid frosted page tint instead of the generic gradient",
 )
 require(
     "table.topEdgeEffect.style = .hard" in NATIVE_LIST

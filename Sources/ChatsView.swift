@@ -3287,7 +3287,9 @@ struct ChatsView: View {
                                 }
                                 NativeTopGlassMask(
                                     active: chatTopScrolled > 0,
-                                    base: chatsTopFill
+                                    base: chatsTopFill,
+                                    messagesStyle: true,
+                                    baseFrosted: true
                                 )
                             }
                         }

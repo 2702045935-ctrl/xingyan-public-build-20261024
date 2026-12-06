@@ -218,6 +218,7 @@ struct NativeTopGlassMask: View {
     var active: Bool
     var base: Color = C.pageBg
     var messagesStyle = false
+    var baseFrosted = false
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -229,7 +230,16 @@ struct NativeTopGlassMask: View {
                 if active {
                     ZStack {
                         if scheme == .dark {
-                            base.opacity(reduceTransparency ? 1 : 0.88)
+                            ZStack {
+                                if baseFrosted && !reduceTransparency {
+                                    NativeFrostedHeaderMaterial()
+                                }
+                                base.opacity(
+                                    reduceTransparency
+                                        ? 1
+                                        : (baseFrosted ? 0.82 : 0.88)
+                                )
+                            }
                         } else {
                             NativeComposerFrostedMaterial()
                                 .opacity(reduceTransparency ? 1 : 0.72)
