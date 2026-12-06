@@ -4,7 +4,9 @@ import UIKit
 struct SwitchAccountView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
     @ObservedObject private var growth = GrowthStore.shared
+    var standalonePresentation = false
 
     @State private var adding = false
     @State private var busy = ""
@@ -95,11 +97,23 @@ struct SwitchAccountView: View {
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
-        .background(Color(uiColor: .systemGroupedBackground))
+        .background(scheme == .dark
+                    ? Color.black
+                    : Color(uiColor: .systemGroupedBackground))
         .navigationTitle(Tr("切换账号"))
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .toolbarBackground(.visible, for: .navigationBar)
+        .toolbarBackground(scheme == .dark
+                           ? Color.black
+                           : Color(uiColor: .systemGroupedBackground),
+                           for: .navigationBar)
         .toolbar {
+            if standalonePresentation {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button(Tr("完成")) { dismiss() }
+                        .fontWeight(.semibold)
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Text("\(app.accounts.count)/\(AccountStore.maxCount)")
                     .font(.footnote.weight(.medium))
@@ -648,7 +662,6 @@ struct SwitchAccountView: View {
     private func remove(_ account: SavedAccount) {
         AccountStore.remove(username: account.username)
         app.accounts = AccountStore.load()
-        app.show(Tr("已移除") + "「" + displayName(account) + "」")
     }
 }
 

@@ -5,6 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
 SWITCH = (ROOT / "Sources" / "SwitchAccountView.swift").read_text(encoding="utf-8")
+SIDEBAR = (ROOT / "Sources" / "AccountSidebarView.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -53,11 +54,20 @@ require(
 require(
     "private var nativeBody: some View {\n        Form {" in SWITCH
     and ".listStyle(.insetGrouped)" in SWITCH
+    and ".navigationBarTitleDisplayMode(.large)" in SWITCH
+    and "scheme == .dark\n                    ? Color.black" in SWITCH
     and ".swipeActions(edge: .trailing, allowsFullSwipe: false)" in SWITCH
     and "Image(systemName: \"checkmark\")" in SWITCH
     and "Color.accentColor" in SWITCH
-    and "private var addAccountRow: some View" in SWITCH,
-    "the account picker must use native grouped rows and system selection feedback",
+    and "private var addAccountRow: some View" in SWITCH
+    and 'app.show(Tr("已移除")' not in SWITCH,
+    "the account picker must use a quiet native grouped full-screen hierarchy",
+)
+require(
+    ".fullScreenCover(isPresented: $showAccounts)" in SIDEBAR
+    and ".sheet(isPresented: $showAccounts)" not in SIDEBAR
+    and "SwitchAccountView(standalonePresentation: true)" in SIDEBAR,
+    "opening account switching from the drawer must present one native full-screen page",
 )
 require(
     "python3 tools/verify-account-switch-readiness.py" in WORKFLOW,

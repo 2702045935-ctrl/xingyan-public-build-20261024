@@ -273,9 +273,9 @@ private struct AccountSidebarPanel: View {
             )
             .frame(width: 1)
         }
-        .sheet(isPresented: $showAccounts) {
+        .fullScreenCover(isPresented: $showAccounts) {
             NavigationStack {
-                SwitchAccountView()
+                SwitchAccountView(standalonePresentation: true)
                     .environmentObject(app)
             }
         }
