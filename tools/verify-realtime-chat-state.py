@@ -117,6 +117,15 @@ require(
     "unread mentions must survive beyond the most recent forty group messages",
 )
 require(
+    "enum RealtimePhase: Equatable" in REALTIME
+    and "case recovering(attempt: Int, retryAfter: TimeInterval)" in REALTIME
+    and "private func transition(to next: RealtimePhase)" in REALTIME
+    and "if sessionValid && Date().timeIntervalSince(socketUpAt) < 3" in REALTIME
+    and "task.cancel(with: .goingAway, reason: nil)" in REALTIME
+    and "&nonce=" in REALTIME,
+    "realtime recovery must use one bounded state machine instead of immediate reconnect loops",
+)
+require(
     "function hasUnreadMention(index, userId, lastReadSeq)" in MENTION_INDEX
     and "index.byUser.get(userId)" in MENTION_INDEX
     and "if (!message || message.recalled || seq <= 0) return null;" in MENTION_INDEX,

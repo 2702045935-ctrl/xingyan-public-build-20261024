@@ -94,13 +94,33 @@ final class RxClock: @unchecked Sendable {
     var value: Date { lock.lock(); defer { lock.unlock() }; return t }
 }
 
+enum RealtimePhase: Equatable {
+    case signedOut
+    case connecting(attempt: Int)
+    case socketOpen
+    case ready
+    case recovering(attempt: Int, retryAfter: TimeInterval)
+    case requiresLogin
+}
+
 @MainActor
 final class Realtime: ObservableObject {
     static let shared = Realtime()
 
     @Published private(set) var event = PushEvent()
-    @Published private(set) var connected = false
-    @Published private(set) var ready = false
+    @Published private(set) var phase: RealtimePhase = .signedOut
+
+    var connected: Bool {
+        switch phase {
+        case .socketOpen, .ready: return true
+        default: return false
+        }
+    }
+
+    var ready: Bool {
+        if case .ready = phase { return true }
+        return false
+    }
 
     private var socket: URLSessionWebSocketTask?
     private var socketToken = ""
@@ -195,8 +215,12 @@ final class Realtime: ObservableObject {
         let currentToken = API.shared.token
         if socket != nil, socketToken == currentToken { return }
         stop()
-        guard !currentToken.isEmpty else { return }
+        guard !currentToken.isEmpty else {
+            transition(to: .signedOut)
+            return
+        }
         socketToken = currentToken
+        transition(to: .connecting(attempt: failCount + 1))
 
         let host = API.shared.realtimeServer
 
@@ -241,7 +265,7 @@ final class Realtime: ObservableObject {
                                 guard self.socketToken == expectedToken,
                                       API.shared.token == expectedToken else { return }
                                 if !self.connected {
-                                    self.connected = true
+                                    self.transition(to: .socketOpen)
                                     API.shared.markOnline()
                                 }
                                 self.handle(t)
@@ -300,8 +324,6 @@ final class Realtime: ObservableObject {
     }
 
     private func onSocketDown(lanOnly: Bool) async {
-        connected = false
-        ready = false
         heartbeat?.cancel()
         heartbeat = nil
         socket?.cancel(with: .goingAway, reason: nil)
@@ -323,6 +345,7 @@ final class Realtime: ObservableObject {
             } catch APIError.otherLogin {
                 AppLog.info("实时通道校验发现账号已在别处登录，停止重连", net: true)
                 stop()
+                transition(to: .requiresLogin)
                 return
             } catch {
                 sessionValid = false
@@ -339,6 +362,7 @@ final class Realtime: ObservableObject {
         }
         let floor = min(ceiling, max(0.7, ceiling * 0.55))
         let wait = Double.random(in: floor...ceiling)
+        transition(to: .recovering(attempt: failCount, retryAfter: wait))
         AppLog.info("实时重连 " + String(format: "%.2f", wait) + " 秒后开始", net: true)
         try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
         if Task.isCancelled { return }
@@ -366,7 +390,6 @@ final class Realtime: ObservableObject {
 
     func stop() {
         socketToken = ""
-        ready = false
         heartbeat?.cancel()
         heartbeat = nil
         loop?.cancel()
@@ -382,7 +405,36 @@ final class Realtime: ObservableObject {
         event = PushEvent()
         socket?.cancel(with: .goingAway, reason: nil)
         socket = nil
-        connected = false
+        transition(to: .signedOut)
+    }
+
+    private func transition(to next: RealtimePhase) {
+        guard next != phase else { return }
+        let allowed: Bool
+        switch (phase, next) {
+        case (.signedOut, .connecting),
+             (.signedOut, .requiresLogin),
+             (.connecting, .socketOpen),
+             (.connecting, .recovering),
+             (.connecting, .requiresLogin),
+             (.socketOpen, .ready),
+             (.socketOpen, .recovering),
+             (.socketOpen, .requiresLogin),
+             (.ready, .recovering),
+             (.ready, .requiresLogin),
+             (.recovering, .connecting),
+             (.recovering, .requiresLogin),
+             (.requiresLogin, .connecting),
+             (_, .signedOut):
+            allowed = true
+        default:
+            allowed = false
+        }
+        if allowed {
+            phase = next
+        } else {
+            AppLog.info("忽略非法实时状态迁移 \(phase) → \(next)", net: true)
+        }
     }
 
     private func ensurePathMonitor() {
@@ -431,7 +483,7 @@ final class Realtime: ObservableObject {
         var ev = PushEvent()
         ev.type = (obj["type"] as? String) ?? ""
         if ev.type == "ready" {
-            ready = true
+            transition(to: .ready)
             API.shared.markOnline()
         }
         ev.action = (obj["action"] as? String) ?? ""
