@@ -2501,8 +2501,7 @@ struct ChatsView: View {
                     VStack(alignment: .leading, spacing: scheme == .dark ? 4 : 6) {
                         HStack(spacing: 5) {
                             Text(officialRowName)
-                                .font(pfStyled(size: scheme == .dark ? 16.5 : 17,
-                                               weight: .semibold))
+                                .font(pfStyled(size: 16.5, weight: .medium))
                                 .foregroundStyle(OfficialAccountVisual.name)
                                 .lineLimit(1)
                         }
@@ -2654,8 +2653,7 @@ struct ChatsView: View {
                     VStack(alignment: .leading, spacing: scheme == .dark ? 4 : 6) {
                         HStack(spacing: 5) {
                             Text(payOfficialRowName)
-                                .font(pfStyled(size: scheme == .dark ? 16.5 : 17,
-                                               weight: .semibold))
+                                .font(pfStyled(size: 16.5, weight: .medium))
                                 .foregroundStyle(OfficialAccountVisual.name)
                                 .lineLimit(1)
                             Image(systemName: "checkmark.seal.fill")
