@@ -23,10 +23,9 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "var result = API.directUploadBases" in API
-    and "if !result.contains(base)" in API
-    and "result.append(base)" in API,
-    "uploads must try the direct origin before the slower public ingress",
+    "private var uploadBases: [String] {\n        API.directUploadBases\n    }" in API
+    and "result.append(base)" not in API,
+    "large uploads must stay on the direct origin instead of the slow public ingress",
 )
 require(
     "struct PendingMediaPayload: Hashable" in CHAT
