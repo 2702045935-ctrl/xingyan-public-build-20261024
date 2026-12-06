@@ -6,6 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
 FEED = (ROOT / "Sources" / "FeedView.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+PUSH = (ROOT / "Sources" / "PushCenter.swift").read_text(encoding="utf-8")
 BUBBLE = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(
     encoding="utf-8"
 )
@@ -47,6 +48,13 @@ require(
 )
 require(
     "private let uploadSession: URLSession" in API
+    and "URLSessionConfiguration.background(" in API
+    and "withIdentifier: API.backgroundUploadIdentifier" in API
+    and "uploadConfig.sessionSendsLaunchEvents = true" in API
+    and "uploadConfig.isDiscretionary = false" in API
+    and "func handleBackgroundUploadEvents(" in API
+    and "handleEventsForBackgroundURLSession identifier: String" in PUSH
+    and "API.shared.handleBackgroundUploadEvents(" in PUSH
     and "uploadConfig.timeoutIntervalForRequest = 180" in API
     and "uploadConfig.timeoutIntervalForResource = 900" in API
     and "uploadConfig.httpMaximumConnectionsPerHost = 6" in API
