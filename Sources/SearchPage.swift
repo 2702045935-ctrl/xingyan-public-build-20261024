@@ -69,6 +69,18 @@ struct SearchPage: View {
 
     private var key: String { q.trimmingCharacters(in: .whitespaces) }
 
+    private var searchBrowserURL: URL {
+        if let direct = URL(string: key),
+           ["http", "https"].contains(direct.scheme?.lowercased() ?? "") {
+            return direct
+        }
+        let query = key.addingPercentEncoding(
+            withAllowedCharacters: .urlQueryAllowed
+        ) ?? ""
+        return URL(string: "https://www.baidu.com/s?wd=" + query)
+            ?? URL(string: "https://www.baidu.com")!
+    }
+
     private var chats: [Chat] {
         if key.isEmpty { return [] }
         let needle = key.lowercased()
@@ -369,7 +381,7 @@ struct SearchPage: View {
             PluginsView().environmentObject(app)
         }
         .fullScreenCover(isPresented: $showBrowser) {
-            InAppBrowserView()
+            SafariSheet(url: searchBrowserURL)
         }
         .fullScreenCover(isPresented: $showDrop) {
             FaceToFaceFileSheet(rows: [],
@@ -1334,7 +1346,7 @@ struct SearchPage: View {
                 PluginsView().environmentObject(app)
             }
             .fullScreenCover(isPresented: $showBrowser) {
-                InAppBrowserView()
+                SafariSheet(url: searchBrowserURL)
             }
             .fullScreenCover(isPresented: $showDrop) {
                 FaceToFaceFileSheet(rows: [],
@@ -1744,7 +1756,7 @@ struct SearchPage: View {
             PluginsView().environmentObject(app)
         }
         .fullScreenCover(isPresented: $showBrowser) {
-            InAppBrowserView()
+            SafariSheet(url: searchBrowserURL)
         }
         .fullScreenCover(isPresented: $showDrop) {
             FaceToFaceFileSheet(rows: [],

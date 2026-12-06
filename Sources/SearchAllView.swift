@@ -82,6 +82,19 @@ struct SearchAllView: View {
         }
     }
 
+    private var searchBrowserURL: URL {
+        let text = q.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let direct = URL(string: text),
+           ["http", "https"].contains(direct.scheme?.lowercased() ?? "") {
+            return direct
+        }
+        let query = text.addingPercentEncoding(
+            withAllowedCharacters: .urlQueryAllowed
+        ) ?? ""
+        return URL(string: "https://www.baidu.com/s?wd=" + query)
+            ?? URL(string: "https://www.baidu.com")!
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
@@ -247,7 +260,9 @@ struct SearchAllView: View {
         .fullScreenCover(isPresented: $showMoments) { MomentsView().environmentObject(app) }
         .fullScreenCover(isPresented: $showChannels) { ChannelsView().environmentObject(app) }
         .fullScreenCover(isPresented: $showPlugins) { PluginsView().environmentObject(app) }
-        .fullScreenCover(isPresented: $showBrowser) { InAppBrowserView() }
+        .fullScreenCover(isPresented: $showBrowser) {
+            SafariSheet(url: searchBrowserURL)
+        }
         .fullScreenCover(isPresented: $showDrop) {
             FaceToFaceFileSheet(rows: [],
                                 avatar: app.me?.avatarPath ?? "",

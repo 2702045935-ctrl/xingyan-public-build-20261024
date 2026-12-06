@@ -21,6 +21,10 @@ NEWS = (ROOT / "Sources" / "NewsView.swift").read_text(encoding="utf-8")
 ARTICLES = (ROOT / "Sources" / "OfficialAccounts.swift").read_text(
     encoding="utf-8"
 )
+SEARCH = (ROOT / "Sources" / "SearchAllView.swift").read_text(encoding="utf-8")
+SEARCH_PAGE = (ROOT / "Sources" / "SearchPage.swift").read_text(
+    encoding="utf-8"
+)
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -63,8 +67,12 @@ require(
     and "SafariSheet(url: $0.url)" in AI
     and "SafariSheet(url: w.url).ignoresSafeArea()" in NEWS
     and ".sheet(item: $web) { w in SafariSheet(url: w.url).ignoresSafeArea() }" in ARTICLES
+    and "SafariSheet(url: searchBrowserURL)" in SEARCH
+    and "InAppBrowserView" not in SEARCH
+    and "SafariSheet(url: searchBrowserURL)" in SEARCH_PAGE
+    and "InAppBrowserView" not in SEARCH_PAGE
     and "InAppBrowserView(initialURL:" not in CHAT,
-    "content links must use the original Safari container rather than browser chrome",
+    "content and search links must use the original Safari container rather than browser chrome",
 )
 require(
     "BrowserDataStore" in BROWSER
