@@ -61,8 +61,13 @@ struct ShopLink: Hashable {
 
 enum ExternalLinkRouter {
     private static let systemHosts = [
+        "meituan.com", "meituan.net", "dianping.com", "dpurl.cn",
         "hellobike.com", "hellobike.cn", "haluo.com", "mobike.com",
-        "didi.cn", "didiglobal.com", "limebike.com"
+        "didi.cn", "didiglobal.com", "limebike.com",
+        "taobao.com", "tmall.com", "tb.cn",
+        "jd.com", "jingdong.com",
+        "pinduoduo.com", "yangkeduo.com",
+        "ele.me", "alipay.com", "xiaohongshu.com", "douyin.com"
     ]
     private static let checkoutHosts = [
         "jd.com", "jingdong.com", "meituan.com", "meituan.net",
@@ -136,15 +141,6 @@ enum ExternalLinkRouter {
 @MainActor
 enum ShopOpener {
     static func open(_ link: ShopLink, inApp: @escaping (URL) -> Void) {
-        if let web = URL(string: link.url),
-           ["http", "https"].contains(web.scheme?.lowercased() ?? "") {
-            if ExternalLinkRouter.prefersNativeCheckout(web) {
-                UIApplication.shared.open(web)
-            } else {
-                inApp(web)
-            }
-            return
-        }
         if !link.scheme.isEmpty, let u = URL(string: link.scheme), UIApplication.shared.canOpenURL(u) {
             UIApplication.shared.open(u)
             return
