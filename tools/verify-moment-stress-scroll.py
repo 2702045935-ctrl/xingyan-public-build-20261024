@@ -90,10 +90,12 @@ require(
     "UIView.performWithoutAnimation {\n                    cell.configure(" in FEED
     and "func clearScrollPresentationAnimations()" in ROW
     and "transform = .identity\n            contentView.transform = .identity" in ROW
-    and "mediaControls.forEach { $0.layer.removeAllAnimations() }" in ROW
+    and "mediaCanvas.transform = .identity" in ROW
+    and "control.imageView.transform = .identity" in ROW
+    and "control.imageView.layer.removeAllAnimations()" in ROW
     and "for cell in table.visibleCells" in FEED
     and "(cell as? NativeMomentRowCell)?.clearScrollPresentationAnimations()" in FEED,
-    "moment rows must clear scroll and reuse compression transforms without changing adaptive height",
+    "moment rows must freeze media presentation while leaving scrolling and prefetch unchanged",
 )
 require(
     "private var currentPath = \"\"" in ROW
@@ -117,10 +119,8 @@ require(
     "table.topEdgeEffect.style = .hard" in FEED
     and "table.topEdgeEffect.isHidden = true" in FEED
     and "table.bottomEdgeEffect.style = .hard" in FEED
-    and "table.bottomEdgeEffect.isHidden = true" in FEED
-    and "table.bounces = false" in FEED
-    and "table.alwaysBounceVertical = false" in FEED,
-    "moment rows must disable rubber-band compression and deforming scroll-edge effects",
+    and "table.bottomEdgeEffect.isHidden = true" in FEED,
+    "moment rows must disable the iOS 26 deforming scroll-edge effect",
 )
 require(
     "let actionSurface = UIColor(Color.dyn(0xF2F2F4, 0x1F1F22))" in ROW

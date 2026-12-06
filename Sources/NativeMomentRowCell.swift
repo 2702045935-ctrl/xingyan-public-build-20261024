@@ -588,8 +588,14 @@ final class NativeMomentRowCell: UITableViewCell {
             contentView.transform = .identity
             layer.removeAllAnimations()
             contentView.layer.removeAllAnimations()
+            mediaCanvas.transform = .identity
             mediaCanvas.layer.removeAllAnimations()
-            mediaControls.forEach { $0.layer.removeAllAnimations() }
+            for control in mediaControls {
+                control.transform = .identity
+                control.imageView.transform = .identity
+                control.layer.removeAllAnimations()
+                control.imageView.layer.removeAllAnimations()
+            }
         }
     }
 
