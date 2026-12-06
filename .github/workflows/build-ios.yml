@@ -273,6 +273,15 @@ jobs:
           python3 tools/verify-nickname-typography.py
           node server/tools/server-boot-preflight.js
 
+      - name: HTTP 并发风暴隔离回归
+        if: ${{ inputs.skipStaticChecks != 'true' }}
+        env:
+          RESOURCE_BREAKER_ENABLED: "0"
+        run: |
+          node server/test/http-concurrency-storm.test.js
+          HTTP_STORM_MESSAGES=1000 HTTP_STORM_MOMENTS=0 HTTP_STORM_REGISTRATIONS=0 HTTP_STORM_EXPECT_MESSAGE_OUTBOX=1 HTTP_STORM_EXPECT_PUSH_OUTBOX=1 PERPETUAL_MESSAGE_OUTBOX_ENABLED=1 PERPETUAL_PUSH_OUTBOX_ENABLED=1 node server/test/http-concurrency-storm.test.js
+          HTTP_STORM_MESSAGES=0 HTTP_STORM_MOMENTS=1000 HTTP_STORM_MOMENT_CONCURRENCY=500 HTTP_STORM_REGISTRATIONS=0 HTTP_STORM_EXPECT_MOMENT_OUTBOX=1 PERPETUAL_MOMENT_OUTBOX_ENABLED=1 node server/test/http-concurrency-storm.test.js
+
       - name: 聊天接口回归
         if: ${{ inputs.skipStaticChecks != 'true' }}
         env:
@@ -327,9 +336,6 @@ jobs:
           node server/test/websocket-keepalive.test.js
           node server/test/graceful-cell-drain.test.js
           node server/tools/chat-capacity-load.js --servers=4 --stages=1000 --rounds=2 --batch=250 --reconnect=0.1 --hold-ms=5000 --hold-sample-ms=1000 --hold-broadcast-ms=2500 --p99-budget-ms=3000
-          node server/test/http-concurrency-storm.test.js
-          HTTP_STORM_MESSAGES=1000 HTTP_STORM_MOMENTS=0 HTTP_STORM_REGISTRATIONS=0 HTTP_STORM_EXPECT_MESSAGE_OUTBOX=1 HTTP_STORM_EXPECT_PUSH_OUTBOX=1 PERPETUAL_MESSAGE_OUTBOX_ENABLED=1 PERPETUAL_PUSH_OUTBOX_ENABLED=1 node server/test/http-concurrency-storm.test.js
-          HTTP_STORM_MESSAGES=0 HTTP_STORM_MOMENTS=1000 HTTP_STORM_MOMENT_CONCURRENCY=500 HTTP_STORM_REGISTRATIONS=0 HTTP_STORM_EXPECT_MOMENT_OUTBOX=1 PERPETUAL_MOMENT_OUTBOX_ENABLED=1 node server/test/http-concurrency-storm.test.js
           node server/test/etcd-lease.test.js
           node server/test/dual-cell-lease-agent.test.js
           node server/test/single-cell-capacity.test.js
