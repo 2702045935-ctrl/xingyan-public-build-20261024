@@ -417,6 +417,14 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                     }
                 }
             }
+            // Message row height includes the gap to the following row. A tail
+            // append or pending-to-confirmed replacement can therefore change
+            // the previous row without changing that row's payload. Recompute
+            // only the last two layout signatures in the same update.
+            let tailRecalc = Set(nextOrder.suffix(2))
+            for item in unique where tailRecalc.contains(item.id) {
+                nextSignatures[item.id] = parent.signature(item)
+            }
             guard nextOrder != order || nextSignatures != signatures else {
                 pending = nil
                 return

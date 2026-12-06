@@ -3512,6 +3512,8 @@ struct ChatDetailView: View {
                 backgroundPath,
                 ChatTheme.preset.rawValue,
                 Lang.code,
+                "gap:\(gapAfter(message))",
+                isRunStart(message) ? "run-start" : "run-continued",
                 "font:\(AppFontPrefs.family):\(String(format: "%.2f", AppFontPrefs.scale)):\(chatTypographyRevision)",
                 usesPlainDefaultChatChrome ? "plain" : "styled"
             ].joined(separator: "|")
@@ -3526,6 +3528,7 @@ struct ChatDetailView: View {
                 pending.content,
                 pending.failed ? "failed" : "ok",
                 pending.failureReason ?? "",
+                "gap:\(pendingGapAfter(pending))",
                 ChatTheme.preset.rawValue,
                 "font:\(AppFontPrefs.family):\(String(format: "%.2f", AppFontPrefs.scale)):\(chatTypographyRevision)"
             ].joined(separator: "|")
@@ -3979,7 +3982,7 @@ struct ChatDetailView: View {
             style: .text,
             mine: true,
             title: "",
-            bottomGap: 12
+            bottomGap: pendingGapAfter(pending)
         )
         model.failed = pending.failed
         model.failureText = pending.failureReason ?? ""
@@ -4008,7 +4011,7 @@ struct ChatDetailView: View {
             }
             model = nativeBubbleModel(message)
             model.timeText = ""
-            model.bottomGap = 12
+            model.bottomGap = pendingGapAfter(pending)
             model.failed = pending.failed
             model.failureText = pending.failureReason ?? ""
             model.progress = pendingMediaProgress[pending.id]

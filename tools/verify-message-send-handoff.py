@@ -112,10 +112,18 @@ require(
 )
 require(
     "return outbox.isEmpty ? 4 : ChatFeedMetrics.runGap" in CHAT
+    and '"gap:\\(gapAfter(message))"' in CHAT
+    and '"gap:\\(pendingGapAfter(pending))"' in CHAT
     and "animated: shouldAnimateAutomaticBottomScroll" in CHAT
     and "Date() >= max(followOwnSendUntil, initialOpenQuietUntil)" in CHAT
     and "animated: Date() < followOwnSendUntil" not in CHAT,
     "outgoing confirmation must preserve the row gap and pin without animation",
+)
+require(
+    "let tailRecalc = Set(nextOrder.suffix(2))" in NATIVE
+    and "for item in unique where tailRecalc.contains(item.id)" in NATIVE
+    and "nextSignatures[item.id] = parent.signature(item)" in NATIVE,
+    "tail appends must remeasure the previous row when its following gap changes",
 )
 
 flush_start = CHAT.index("private func flushOutbox")
