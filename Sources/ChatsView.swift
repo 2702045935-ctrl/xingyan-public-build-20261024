@@ -3285,21 +3285,10 @@ struct ChatsView: View {
                                     Color.clear
                                         .contentShape(Rectangle())
                                 }
-                                if chatsIsDark {
-                                    chatsTopFill.opacity(
-                                        chatTopScrolled > 0 ? 0.90 : 0
-                                    )
-                                    .overlay(alignment: .bottom) {
-                                        if chatTopScrolled > 0 {
-                                            Rectangle()
-                                                .fill(C.hairline.opacity(0.6))
-                                                .frame(height: 0.5)
-                                        }
-                                    }
-                                } else {
-                                    NativeTopGlassMask(active: chatTopScrolled > 0,
-                                                       base: chatsTopFill)
-                                }
+                                NativeTopGlassMask(
+                                    active: chatTopScrolled > 0,
+                                    base: chatsTopFill
+                                )
                             }
                         }
                         .opacity(navFadeForFloor)

@@ -18,8 +18,7 @@ require(
     and "private var chatsTopFill: Color" in CHATS
     and "private var chatsHeaderBackdrop: some View" in CHATS
     and "if chatsIsDark {\n                chatsTopFill" in CHATS
-    and "chatsTopFill.opacity(\n                                        chatTopScrolled > 0 ? 0.90 : 0" in CHATS
-    and ".fill(C.hairline.opacity(0.6))" in CHATS
+    and "NativeTopGlassMask(\n                                    active: chatTopScrolled > 0,\n                                    base: chatsTopFill\n                                )" in CHATS
     and "chatsHeaderBackdrop\n\n                NativeChatList(" in CHATS
     and "secondarySystemBackground" not in CHATS
     and "base: chatsTopFill" in CHATS
