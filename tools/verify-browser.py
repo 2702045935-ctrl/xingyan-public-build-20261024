@@ -25,6 +25,9 @@ SEARCH = (ROOT / "Sources" / "SearchAllView.swift").read_text(encoding="utf-8")
 SEARCH_PAGE = (ROOT / "Sources" / "SearchPage.swift").read_text(
     encoding="utf-8"
 )
+SCANNER = (ROOT / "Sources" / "ScannerView.swift").read_text(
+    encoding="utf-8"
+)
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -71,6 +74,8 @@ require(
     and "InAppBrowserView" not in SEARCH
     and "SafariSheet(url: searchBrowserURL)" in SEARCH_PAGE
     and "InAppBrowserView" not in SEARCH_PAGE
+    and "SafariSheet(url: url)" in SCANNER
+    and "InAppBrowserView" not in SCANNER
     and "InAppBrowserView(initialURL:" not in CHAT,
     "content and search links must use the original Safari container rather than browser chrome",
 )

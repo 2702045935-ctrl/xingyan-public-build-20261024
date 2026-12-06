@@ -389,7 +389,9 @@ struct ScannedTextResultView: View {
             }
         }
         .fullScreenCover(isPresented: $showBrowser) {
-            InAppBrowserView(initialURL: text)
+            if let url = webURL {
+                SafariSheet(url: url)
+            }
         }
     }
 }
