@@ -29,7 +29,10 @@ require(
     "box.backgroundColor = .secondarySystemGroupedBackground" in NATIVE
     and "icon.tintColor = NativePlusTileView.color(for: item.action)" in NATIVE
     and "label.textColor = .secondaryLabel" in NATIVE
-    and "CGAffineTransform(scaleX: 0.96, y: 0.96)" in NATIVE,
+    and "UIViewPropertyAnimator.runningPropertyAnimator(" in NATIVE
+    and "self.box.transform = self.isHighlighted" in NATIVE
+    and "CGAffineTransform(scaleX: 0.94, y: 0.94)" in NATIVE
+    and "self.transform = self.isHighlighted" not in NATIVE,
     "plus tiles must use one quiet Apple-style system surface with tinted symbols",
 )
 require(
@@ -41,6 +44,15 @@ require(
     "pointSize: L.v(20.5, 6.2, 23)" in NATIVE
     and "weight: .medium" in NATIVE,
     "plus tile symbols must use the refined menu visual weight",
+)
+require(
+    "private let selectionFeedback = UISelectionFeedbackGenerator()" in NATIVE
+    and "private let pageFeedback = UISelectionFeedbackGenerator()" in NATIVE
+    and NATIVE.count(".selectionChanged()") >= 2
+    and "scrollView.delaysContentTouches = false" in NATIVE
+    and "scrollView.isDirectionalLockEnabled = true" in NATIVE
+    and "func scrollViewDidEndDragging(" in NATIVE,
+    "plus panel interactions must use immediate native feedback and page haptics",
 )
 
 print("plus-panel: passed")

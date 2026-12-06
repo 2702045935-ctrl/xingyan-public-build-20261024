@@ -32,6 +32,9 @@ require(
     and "box.backgroundColor = .secondarySystemGroupedBackground" in NATIVE_PLUS
     and "icon.tintColor = NativePlusTileView.color(for: item.action)" in NATIVE_PLUS
     and "label.textColor = .secondaryLabel" in NATIVE_PLUS
+    and "scrollView.delaysContentTouches = false" in NATIVE_PLUS
+    and "UISelectionFeedbackGenerator()" in NATIVE_PLUS
+    and "UIViewPropertyAnimator.runningPropertyAnimator(" in NATIVE_PLUS
     and "NativePlusPanel(items: plusItems" in CHAT
     and "struct PlusPanel: View" not in PANELS,
     "plus panel must have one native paged implementation with the existing grid metrics",

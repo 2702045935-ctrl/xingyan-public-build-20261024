@@ -42,6 +42,7 @@ final class NativePlusPanelView: UIView, UIScrollViewDelegate {
     private var onTap: ((PlusItem) -> Void)?
     private var onLongPress: ((PlusItem) -> Bool)?
     private var currentPage = 0
+    private let pageFeedback = UISelectionFeedbackGenerator()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -53,6 +54,9 @@ final class NativePlusPanelView: UIView, UIScrollViewDelegate {
         scrollView.showsVerticalScrollIndicator = false
         scrollView.alwaysBounceVertical = false
         scrollView.alwaysBounceHorizontal = true
+        scrollView.isDirectionalLockEnabled = true
+        scrollView.delaysContentTouches = false
+        scrollView.canCancelContentTouches = true
         scrollView.contentInsetAdjustmentBehavior = .never
         scrollView.delegate = self
         addSubview(scrollView)
@@ -131,7 +135,6 @@ final class NativePlusPanelView: UIView, UIScrollViewDelegate {
             let pageView = NativePlusPageView(items: page)
             pageView.onTap = { [weak self] item in self?.onTap?(item) }
             pageView.onLongPress = { [weak self] item in
-                UIImpactFeedbackGenerator(style: .light).impactOccurred()
                 if self?.onLongPress?(item) == true { return }
                 self?.onTap?(item)
             }
@@ -199,9 +202,22 @@ final class NativePlusPanelView: UIView, UIScrollViewDelegate {
     }
 
     func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
+        settlePage()
+    }
+
+    func scrollViewDidEndDragging(_ scrollView: UIScrollView,
+                                  willDecelerate decelerate: Bool) {
+        if !decelerate { settlePage() }
+    }
+
+    private func settlePage() {
         guard bounds.width > 0 else { return }
-        currentPage = max(0, min(pages.count - 1,
-                                 Int(round(scrollView.contentOffset.x / bounds.width))))
+        let nextPage = max(0, min(pages.count - 1,
+                                  Int(round(scrollView.contentOffset.x / bounds.width))))
+        guard nextPage != currentPage else { return }
+        currentPage = nextPage
+        pageFeedback.prepare()
+        pageFeedback.selectionChanged()
         updateDotSizes()
     }
 }
@@ -273,6 +289,7 @@ private final class NativePlusTileView: UIControl {
     private let box = UIView()
     private let icon = UIImageView()
     private let label = UILabel()
+    private let selectionFeedback = UISelectionFeedbackGenerator()
 
     init(item: PlusItem) {
         self.item = item
@@ -345,17 +362,23 @@ private final class NativePlusTileView: UIControl {
 
     override var isHighlighted: Bool {
         didSet {
-            UIView.animate(withDuration: 0.12) {
-                self.transform = self.isHighlighted
-                    ? CGAffineTransform(scaleX: 0.96, y: 0.96)
+            UIViewPropertyAnimator.runningPropertyAnimator(
+                withDuration: isHighlighted ? 0.10 : 0.20,
+                delay: 0,
+                options: [.beginFromCurrentState, .allowUserInteraction]
+            ) {
+                self.box.transform = self.isHighlighted
+                    ? CGAffineTransform(scaleX: 0.94, y: 0.94)
                     : .identity
-                self.alpha = self.isHighlighted ? 0.72 : 1
+                self.box.alpha = self.isHighlighted ? 0.72 : 1
             }
         }
     }
 
     @objc private func triggerTap() {
         guard item.enabled != false else { return }
+        selectionFeedback.prepare()
+        selectionFeedback.selectionChanged()
         onTap?()
     }
 
@@ -364,7 +387,7 @@ private final class NativePlusTileView: UIControl {
         switch recognizer.state {
         case .began:
             isHighlighted = true
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             if let onLongPress {
                 onLongPress()
             } else {
