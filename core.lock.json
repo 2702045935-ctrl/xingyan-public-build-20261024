@@ -3,18 +3,18 @@
   "files": [
     {
       "path": "Sources/API.swift",
-      "size": 243222,
-      "sha256": "f51fdfec303d59ceb2ed5cb429961f7bafc25e296d6a148cda529743218bb9fc"
+      "size": 245222,
+      "sha256": "7ad523125301c4155deab7352ffed2205feba04b519b25a9b871490a11af868c"
     },
     {
       "path": "Sources/App.swift",
-      "size": 215589,
-      "sha256": "82a8036c319f0af56d3dd961a1e40b7964da5fee948116e8aa60639bff0cc056"
+      "size": 216404,
+      "sha256": "4ecb6b8903d7992c7db968cec337de233571448ea69b94f1377917649e61f9c6"
     },
     {
       "path": "Sources/Realtime.swift",
-      "size": 21828,
-      "sha256": "64cc9fea0205aa9c075543434b9bb963930da630cc3f2a61a25b397116a9cf67"
+      "size": 24902,
+      "sha256": "f08156f5f281cfd4cdd359d40202018837656eee11c562baae996e861e581ce2"
     },
     {
       "path": "Sources/CallAudio.swift",
@@ -23,8 +23,8 @@
     },
     {
       "path": "Sources/CallCenter.swift",
-      "size": 80588,
-      "sha256": "b727655d469c217b9cb3e1361cee986a161ae33f29d14579f17977165de08297"
+      "size": 86272,
+      "sha256": "98c8492e3be997743da72649edb7155fc8beea5768fdeb6b377de253753fb7bb"
     },
     {
       "path": "Sources/GroupAudioPipe.swift",
@@ -33,8 +33,8 @@
     },
     {
       "path": "Sources/CallView.swift",
-      "size": 53838,
-      "sha256": "4305fa08ce87d1c01408d89fdab3d15082d18784d436ae7e99235c097dd72a39"
+      "size": 57627,
+      "sha256": "c829c1f535e84541d6fb880542282463b7448eb6da6a548b149d9f52decc0304"
     },
     {
       "path": "Sources/AICall.swift",
@@ -53,18 +53,18 @@
     },
     {
       "path": "Sources/LocalStore.swift",
-      "size": 25715,
-      "sha256": "a1feb87b4adb58f1086a55d126a109c44a94c548a3bc5c8c4deb41ab0184e32b"
+      "size": 26421,
+      "sha256": "803efe722bc6295ba00cdef61fd25cc20566255d76e05357b50611a4ce54cd0e"
     },
     {
       "path": "Sources/MsgFrameKey.swift",
-      "size": 348,
-      "sha256": "adda7e9360ae7073c28567dd4f3d16813ea03e3a13889ddb5ce50ff4b0a08f22"
+      "size": 991,
+      "sha256": "0f319d3297a254b6f34f429125893b7c09cdf2c266eb7187afcb25478bf692f0"
     },
     {
       "path": "Sources/PushCenter.swift",
-      "size": 9825,
-      "sha256": "2ee70b8787b578108a26fe37c5781bcfaf3b3eeed32ea30fa937091f1bab6e02"
+      "size": 10322,
+      "sha256": "9a6db88e7469d931aed025e8c73cc6a35e566f894b0192df549fa62a475cf315"
     },
     {
       "path": "Sources/GroupInfoView.swift",
@@ -73,13 +73,13 @@
     },
     {
       "path": "Sources/OtherLogin.swift",
-      "size": 3452,
-      "sha256": "5aff74e52ce2e023cb57d226ddacc182fb9a0d508b9ffaba93022ccfbc1f1785"
+      "size": 3560,
+      "sha256": "f24ae6ef0ffff26239e29f19f46a4b2a19df92dd702152ced9cb979cc1eb2e4e"
     },
     {
       "path": "Sources/InAppBrowser.swift",
-      "size": 90099,
-      "sha256": "503b068905a27594c18be738f5d68c643a7770fd21271e95913102b78db82177"
+      "size": 98202,
+      "sha256": "8eef34dd46ba1abcc148d06b89bf0d0dc463988cf35c7f2f957ade4b9bbbc290"
     },
     {
       "path": "Sources/MallWebPage.swift",
