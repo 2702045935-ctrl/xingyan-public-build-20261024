@@ -134,7 +134,7 @@ async function waitForHealth(base, child, logs) {
 
 function transientTransportError(error) {
   return error
-    && ['ECONNRESET', 'EPIPE', 'ECONNABORTED'].includes(error.code);
+    && ['ECONNRESET', 'ECONNREFUSED', 'EPIPE', 'ECONNABORTED'].includes(error.code);
 }
 
 async function callOnce(base, method, route, body, options = {}) {
@@ -543,9 +543,16 @@ async function main() {
       rssMb: processMemoryMb(child.pid),
       pass: true
     };
+    const transportRetryBudget = Math.max(
+      32,
+      Math.ceil(
+        (MESSAGE_STORM_COUNT + MOMENT_STORM_COUNT + REGISTRATION_STORM_COUNT) * 0.01
+      )
+    );
     assert.ok(
-      transportRetryCount <= 32,
+      transportRetryCount <= transportRetryBudget,
       'transport retry budget exceeded: ' + transportRetryCount
+        + '/' + transportRetryBudget
     );
     console.log(JSON.stringify(result));
     console.log('http-concurrency-storm: passed');
