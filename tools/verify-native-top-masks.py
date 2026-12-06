@@ -53,7 +53,9 @@ require(
     and "let edgeShape = UIView()" in NAV
     and "if #available(iOS 26.0, *), !isDark" not in NAV
     and ".ignoresSafeArea(edges: .top)" in NAV
-    and "NativeTopGlassMask(active: chatTopScrolled > 0," in CHATS
+    and "NativeTopGlassMask(" in CHATS
+    and "active: chatTopScrolled > 0" in CHATS
+    and "base: chatsTopFill" in CHATS
     and "onOffsetChange:" in CHATS
     and "NativeTopGlassMask(active: scrolled > 0)" not in CHATS,
     "chat header must use the shared scroll mask without native content deformation",
@@ -69,7 +71,8 @@ require(
     in CHATS
     and "id: \"search\",\n                kind: .search" in CHATS
     and ".frame(height: chatsSearchH)\n        .offset(y: -6)" in CHATS
-    and "NativeTopGlassMask(active: chatTopScrolled > 0," in CHATS
+    and "NativeTopGlassMask(" in CHATS
+    and "active: chatTopScrolled > 0" in CHATS
     and "chatTopHeader\n                        .background" in CHATS,
     "resting search must stay at the legacy position while the mask activates only after scrolling",
 )

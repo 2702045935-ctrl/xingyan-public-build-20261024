@@ -82,5 +82,15 @@ require(
     "python3 tools/verify-chat-first-frame-stability.py" in WORKFLOW,
     "first-frame jump regression must run in the iOS gate",
 )
+outbox_start = CHAT.index("private func nativeOutboxModel")
+outbox_end = CHAT.index("private func nativePayload", outbox_start)
+outbox_block = CHAT[outbox_start:outbox_end]
+require(
+    "var message = Message(" in outbox_block
+    and "kind: pending.kind" in outbox_block
+    and "model = nativeBubbleModel(message)" in outbox_block
+    and 'model.timeText = ""' in outbox_block,
+    "pending cards and stickers must render their final native type on the first frame",
+)
 
 print("chat-first-frame-stability: passed")

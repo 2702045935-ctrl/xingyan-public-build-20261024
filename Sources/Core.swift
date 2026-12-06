@@ -2801,9 +2801,9 @@ struct UnreadBadge: View {
 }
 
 enum ChatNotificationVisual {
-    static let ui = UIColor.systemPink
-    static let uiTop = UIColor(hex: 0xFF6E9F)
-    static let uiDepth = UIColor(hex: 0xE51E5D)
+    static let ui = UIColor(hex: 0xFF5C93)
+    static let uiTop = UIColor(hex: 0xFF78A6)
+    static let uiDepth = UIColor(hex: 0xE53374)
     static var color: Color { Color(uiColor: ui) }
 }
 

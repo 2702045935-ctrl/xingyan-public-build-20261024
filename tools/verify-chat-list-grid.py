@@ -37,6 +37,7 @@ require(
     and "ChatNotificationVisual.uiTop" not in NATIVE
     and "ChatNotificationVisual.uiDepth" not in NATIVE
     and "unreadFill.layer.shadowOpacity = 0" in NATIVE
+    and "unreadFill.backgroundColor = ChatNotificationVisual.ui" in NATIVE
     and "unreadLabel.layer.borderWidth = 1.25" in NATIVE
     and "tileContainer.layer.borderWidth = 0" in NATIVE
     and "onlineDot.backgroundColor = .systemGreen" in NATIVE

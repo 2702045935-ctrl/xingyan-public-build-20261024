@@ -23,8 +23,7 @@ require(ROW.count("private static func previewTokenColor") == 1
         and "previewKindColor(kind," in ROW,
         "message-type preview tokens must stay neutral in both light and dark chat lists")
 require("unreadLabel.backgroundColor = .clear" in ROW
-        and "ChatNotificationVisual.uiTop.cgColor" in ROW
-        and "ChatNotificationVisual.uiDepth.cgColor" in ROW
+        and "ChatNotificationVisual.ui.cgColor" in ROW
         and "unreadLabel.backgroundColor = UIColor.systemBlue" not in ROW,
         "unread counts must use one branded pink notification language")
 for key, light, dark in (
@@ -51,7 +50,7 @@ require(
     'UIConfig.fixedDark("lineColor", 0xDDE2DD, 0x2C2C2E)' in CORE
     and 'UIConfig.fixedDark("navLineColor", 0xD9DED9, 0x2C2C2E)' in CORE
     and "static let iconInk = Color.dyn(0x3C3C43, 0xAEAEB2)" in CHATS
-    and "UIColor(hex: 0x2C2C2E)" in CHATS
+    and "Color.dyn(0xEDEDED, 0x2C2C2E)" in CHATS
     and "static let selectedChipFill = Color.dyn(0x171A18, 0x0A84FF)" in CHATS
     and "static let selectedChipInk = Color.dyn(0xF7F9F6, 0xFFFFFF)" in CHATS,
     "dark mode must follow Messages' black canvas, neutral raised surfaces and weakest separators",
@@ -95,7 +94,7 @@ require(
     and "Color(uiColor: .systemGroupedBackground)" in CONTACTS
     and "chatsIsDark\n            ? C.pageBg" in CHATS
     and "chatsTopFill.opacity(0.90)" in CHATS
-    and "chatTopScrolled > 0 ? 0.90 : 0" in CHATS
+    and "base: chatsTopFill" in CHATS
     and "private var chatsHeaderBackdrop: some View" in CHATS
     and "chatsIsDark\n            ? C.chatRowBg" in CHATS,
     "root tab pages must share the same app canvas without changing the native tab bar",

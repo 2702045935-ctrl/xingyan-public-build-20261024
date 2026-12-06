@@ -3988,9 +3988,34 @@ struct ChatDetailView: View {
             model.deliveryText = Tr("已上传 · 正在确认")
         }
         guard let media = PendingMediaPayload(json: pending.content) else {
-            model.title = normalizedChatParagraphs(
-                ClassicEmojiSet.expand(pending.content)
+            var message = Message(
+                id: pending.id,
+                clientId: pending.id,
+                chatId: chat.id,
+                senderId: myId,
+                kind: pending.kind,
+                content: pending.content,
+                createdAt: TimeFmt.isoFrac.string(from: pending.at),
+                senderName: app.me?.name,
+                mentions: pending.mentions
             )
+            if let rawQuote = pending.quoteJSON,
+               let data = rawQuote.data(using: .utf8) {
+                message.quote = try? JSONDecoder().decode(
+                    QuoteRef.self,
+                    from: data
+                )
+            }
+            model = nativeBubbleModel(message)
+            model.timeText = ""
+            model.bottomGap = 12
+            model.failed = pending.failed
+            model.failureText = pending.failureReason ?? ""
+            model.progress = pendingMediaProgress[pending.id]
+            model.deliveryText = ""
+            if let progress = model.progress, progress >= 0.999 {
+                model.deliveryText = Tr("已上传 · 正在确认")
+            }
             return model
         }
         switch media.kind {

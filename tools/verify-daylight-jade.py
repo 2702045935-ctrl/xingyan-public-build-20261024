@@ -39,7 +39,7 @@ for token in (
 require(
     "chatsIsDark\n            ? C.pageBg" in CHATS
     and "chatsTopFill.opacity(0.90)" in CHATS
-    and "chatTopScrolled > 0 ? 0.90 : 0" in CHATS
+    and "base: chatsTopFill" in CHATS
     and "private var chatsHeaderBackdrop: some View" in CHATS
     and "chatsIsDark\n            ? C.chatRowBg" in CHATS
     and "Color(uiColor: .systemGroupedBackground)" in CHATS

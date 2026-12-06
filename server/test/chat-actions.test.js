@@ -179,6 +179,7 @@ async function main() {
     assert.equal(response.status, 401, '旧星言号仍然可以登录');
     const aliceRenamed = await login(base, 'alice_renamed');
     assert.equal(aliceRenamed.user.username, 'alice_renamed');
+    Object.assign(alice, aliceRenamed);
 
     const friendCounts = {};
     for (const account of [alice, bob]) {
