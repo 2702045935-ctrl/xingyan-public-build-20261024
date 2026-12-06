@@ -49,8 +49,8 @@ require(
     "collapse: String(message.id || chat.id).slice(0, 64)" in SERVER
     and 'if !msgId.isEmpty { id = "msg-" + msgId }' in LOCAL
     and 'else { id = "msg-" + UUID().uuidString }' in LOCAL
-    and 'if !chatId.isEmpty { c.threadIdentifier = chatId }' in LOCAL,
-    "each message needs a unique banner identity while staying grouped by chat",
+    and 'c.threadIdentifier = active ? chatId + ":" + id : chatId' in LOCAL,
+    "foreground messages need independent banner threads while background messages stay grouped by chat",
 )
 require(
     "if (deviceId) exist.deviceId = deviceId" in SERVER
