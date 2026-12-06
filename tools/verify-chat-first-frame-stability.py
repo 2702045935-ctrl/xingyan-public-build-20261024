@@ -4,6 +4,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
+STORE = (ROOT / "Sources" / "LocalStore.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -55,10 +57,17 @@ require(
     "cached rows must not open a chat before they cover the conversation tail",
 )
 require(
-    "let diskSeed = normalizedSeed(LocalStore.cachedChat(chat.id))" in CHAT
+    "let diskSeed = normalizedSeed(" in CHAT
     and "if seed.isEmpty {" in CHAT
     and "messages: diskSeed" in CHAT,
     "the first chat frame must synchronously reuse the local message tail",
+)
+require(
+    "static func cachedChatTail" in STORE
+    and "LocalPersistence.loadChatRange(" in STORE
+    and "LocalStore.cachedChatTail(chat.id, limit: 200)" in APP
+    and "LocalStore.cachedChatTail(chat.id, limit: 200)" in CHAT,
+    "chat entry must decode only the bounded first-page tail",
 )
 send_start = CHAT.index("private func send(kind: String")
 send_end = CHAT.index("private func flushOutbox()", send_start)

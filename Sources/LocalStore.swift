@@ -133,6 +133,22 @@ enum LocalStore {
         return cachedLegacyChat(chatId)
     }
 
+    /// Bounded snapshot for chat entry. The first visible page never needs the
+    /// entire locally retained history, and decoding thousands of rows on the
+    /// navigation path makes heavy conversations open visibly later than light
+    /// ones.
+    static func cachedChatTail(_ chatId: String, limit: Int = 200) -> [Message] {
+        guard !MessageStressFixture.isStressChat(chatId) else { return [] }
+        let cap = max(1, min(2_000, limit))
+        let stored = LocalPersistence.loadChatRange(
+            chatId,
+            before: nil,
+            limit: cap
+        ).messages
+        if !stored.isEmpty { return stored }
+        return Array(cachedLegacyChat(chatId).suffix(cap))
+    }
+
     static func cachedMessages(_ chatId: String,
                                before seq: Int?,
                                limit: Int) -> (messages: [Message], hasMore: Bool) {

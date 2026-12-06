@@ -989,7 +989,9 @@ struct ChatDetailView: View {
             messages: suppliedSeed
         ) ? suppliedSeed : []
         if seed.isEmpty {
-            let diskSeed = normalizedSeed(LocalStore.cachedChat(chat.id))
+            let diskSeed = normalizedSeed(
+                LocalStore.cachedChatTail(chat.id, limit: 200)
+            )
             if ChatDetailView.cachedTailCoversConversation(
                 chat,
                 messages: diskSeed

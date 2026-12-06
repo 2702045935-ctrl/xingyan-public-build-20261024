@@ -304,7 +304,7 @@ final class AppState: ObservableObject {
     /// the tap pressing the source row is still visible on screen.
     func prepareChatForImmediatePresentation(_ chat: Chat) {
         ChatThemeStore.shared.activate(chat.id)
-        let cached = LocalStore.cachedChat(chat.id)
+        let cached = LocalStore.cachedChatTail(chat.id, limit: 200)
         rememberChatPageMessages(chat.id, cached)
     }
 
