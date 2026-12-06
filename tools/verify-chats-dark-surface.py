@@ -159,9 +159,11 @@ require(
     and "OfficialRowVisual.weatherSun" in CHATS
     and "PayVisual.tint.opacity(0.20)" in CHATS
     and "UIColor(hex: isDark ? 0x42C693 : 0x137D5B)" in CHATS
-    and ".foregroundStyle(OfficialAccountVisual.name)\n                                .lineLimit(1)" in CHATS
-    and ".foregroundStyle(ChatListVisual.ink)\n                                .lineLimit(1)" in CHATS,
-    "official-account rows must use the restrained brand icon and official-name hierarchy",
+    and ".foregroundStyle(OfficialAccountVisual.name)\n                                .lineLimit(1)" not in CHATS
+    and CHATS.count(
+        ".foregroundStyle(ChatListVisual.ink)\n                                .lineLimit(1)"
+    ) >= 2,
+    "official and payment rows must use the normal conversation ink hierarchy",
 )
 
 print("chats-dark-surface: passed")

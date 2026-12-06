@@ -2502,7 +2502,7 @@ struct ChatsView: View {
                         HStack(spacing: 5) {
                             Text(officialRowName)
                                 .font(pfStyled(size: 16.5, weight: .medium))
-                                .foregroundStyle(OfficialAccountVisual.name)
+                                .foregroundStyle(ChatListVisual.ink)
                                 .lineLimit(1)
                         }
                         Text(officialRowSubtitle)
@@ -2654,7 +2654,7 @@ struct ChatsView: View {
                         HStack(spacing: 5) {
                             Text(payOfficialRowName)
                                 .font(pfStyled(size: 16.5, weight: .medium))
-                                .foregroundStyle(OfficialAccountVisual.name)
+                                .foregroundStyle(ChatListVisual.ink)
                                 .lineLimit(1)
                             Image(systemName: "checkmark.seal.fill")
                                 .font(.system(size: 11, weight: .semibold))
