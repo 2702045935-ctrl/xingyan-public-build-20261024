@@ -138,6 +138,14 @@ require(
     "login token validity must be separate from transient network failures",
 )
 require(
+    "transitionDeviceSession" in SERVER
+    and "async function commitDeviceSession(" in SERVER
+    and "parsed.pathname === '/__shard/device-session'" in SERVER
+    and "deviceSessionActive(user, {" in SERVER
+    and "body.ds = String(deviceSession.deviceKey)" in SERVER,
+    "device replacement and removal must use one owner-shard state authority",
+)
+require(
     "function hasUnreadMention(index, userId, lastReadSeq)" in MENTION_INDEX
     and "index.byUser.get(userId)" in MENTION_INDEX
     and "if (!message || message.recalled || seq <= 0) return null;" in MENTION_INDEX,

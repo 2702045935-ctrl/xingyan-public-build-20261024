@@ -69,6 +69,11 @@ const {
   readRegistrationUsersSync
 } = require('./lib/registration-authority');
 const { RelationshipStateStore } = require('./lib/relationship-state');
+const {
+  deviceKey: deviceSessionKey,
+  deviceSessionActive,
+  transitionDeviceSession
+} = require('./lib/device-session-state');
 const { CallSessionDirectory } = require('./lib/call-session-directory');
 const { RuntimePressureGate } = require('./lib/runtime-pressure');
 const { MessageOutboxService } = require('./lib/message-outbox-service');
@@ -7838,7 +7843,6 @@ function kickOtherPhones(user, req) {
   if (multiDeviceOn()) return 0;
   if (deviceKindOf(req) !== 'phone') return 0;
   const deviceId = String((req.headers && req.headers['x-device-id']) || '');
-  user.phoneSession = (Number(user.phoneSession) || 0) + 1;
   const device = String((req.headers && req.headers['x-device-model']) || '').slice(0, 40) || '另一台手机';
   const set = connections.get(user.id);
   if (!set) return 0;
@@ -7853,14 +7857,88 @@ function kickOtherPhones(user, req) {
   return sent;
 }
 
-function signToken(userId, req) {
+function deviceSessionEvent(device, type, selectedDeviceId) {
+  return {
+    type,
+    selectedDeviceId: str(selectedDeviceId, 80),
+    device,
+    multiDevice: multiDeviceOn(),
+    at: Date.now()
+  };
+}
+
+function requestDeviceInfo(req) {
+  const info = clientInfo(req);
+  return {
+    id: info.deviceId || '',
+    ip: info.ip,
+    device: info.device,
+    model: friendlyModelName(info.model) || '',
+    deviceMachine: info.model || '',
+    os: info.os || '',
+    kind: info.kind || 'phone',
+    name: info.name || ''
+  };
+}
+
+/* 设备会话的唯一写入口。公共入口即使不是用户 owner，也只能转发命令，
+   真正的替换、移除、代次递增只在 owner 分片执行。 */
+async function commitDeviceSession(user, req, type, selectedDeviceId) {
+  if (!user || !user.id) throw new Error('用户不存在');
+  const current = requestDeviceInfo(req);
+  const targetDevice = type === 'remove' && selectedDeviceId
+    ? { id: selectedDeviceId, ip: '', device: '', kind: 'phone' }
+    : current;
+  const event = deviceSessionEvent(targetDevice, type, selectedDeviceId);
+  const target = routeOwnerTarget('user', user.id);
+  if (!target || isLocalClusterTarget(target)) {
+    const result = transitionDeviceSession(user, event);
+    saveUsers();
+    return {
+      user: cacheUserRecord(result.user),
+      session: result.session,
+      current: result.current,
+      replaced: result.replaced,
+      owner: Number(process.env.SHARD_ID) || 0
+    };
+  }
+  const relayed = await postShardJson(target, '/__shard/device-session', {
+    planHash: chatRoutePlan && chatRoutePlan.hash,
+    fileSha256: chatRoutePlan && chatRoutePlan.fileHash,
+    userId: user.id,
+    event
+  }, 2500);
+  if (relayed.status !== 200 || !relayed.payload || relayed.payload.ok !== true) {
+    throw new Error('设备会话权威分片暂不可用');
+  }
+  const data = relayed.payload.data || {};
+  rememberCachedUsers([data.user]);
+  return data;
+}
+
+function signToken(userId, req, deviceSession) {
   // v = 会话版本：改密码 / 退出其他设备时 +1，旧会话立刻失效
   const u = db.users.find((x) => x.id === userId);
   /* k = 端类型；手机令牌另有 ps（账号当前的手机会话号）。
      改这里的结构要连带看 currentUser 里的 ps 校验。 */
   const kind = deviceKindOf(req);
-  const body = { sub: userId, v: (u && u.tokenVersion) || 0, exp: Date.now() + userSessionTtlMs(), k: kind };
-  if (kind === 'phone') body.ps = Number((u && u.phoneSession) || 0);
+  const body = {
+    sub: userId,
+    v: deviceSession && deviceSession.tokenVersion !== undefined
+      ? Number(deviceSession.tokenVersion) || 0
+      : (u && u.tokenVersion) || 0,
+    exp: Date.now() + userSessionTtlMs(),
+    k: kind
+  };
+  if (kind === 'phone') {
+    body.ps = deviceSession && deviceSession.phoneSession !== undefined
+      ? Number(deviceSession.phoneSession) || 0
+      : Number((u && u.phoneSession) || 0);
+  }
+  if (deviceSession && deviceSession.deviceKey) {
+    body.ds = String(deviceSession.deviceKey).slice(0, 120);
+    body.dg = Math.max(1, Number(deviceSession.generation) || 1);
+  }
   const payload = Buffer.from(JSON.stringify(body)).toString('base64url');
   const sig = crypto.createHmac('sha256', db.secret).update(payload).digest('base64url');
   return payload + '.' + sig;
@@ -8027,6 +8105,13 @@ function currentUser(req) {
   if (!user) return null;
   // 会话版本对不上说明密码改过 / 在其他设备点了「退出其他设备」
   if ((data.v || 0) !== (user.tokenVersion || 0)) return null;
+  if (data.ds && !deviceSessionActive(user, {
+    deviceKey: data.ds,
+    generation: data.dg
+  })) {
+    req.__otherLogin = true;
+    return null;
+  }
   /* 手机单点登录：手机令牌里的 ps 必须等于账号当前的手机会话号。
      对不上 = 这个账号已经在另一台手机上登录了 → 标个记号，
      请求层回 401 other_login，客户端弹「已在别处登录」卡片。 */
@@ -18287,10 +18372,18 @@ async function handleApi(req, res, pathname, query) {
     const u = findUser(rec.userId);
     if (!u) { pairCodes.delete(str(query.get('code'), 10)); return ok(res, { status: 'expired' }); }
     pairCodes.delete(str(query.get('code'), 10));   // 一次性
-    /* 这台新设备刚刚登录成功：记进设备表（型号 / 系统 / 最后登录时间） */
-    try { rememberDevice(u, req); saveUsers(); } catch (e) { }
+    /* 这台新设备刚刚登录成功：设备状态统一交给 owner 状态机。 */
+    let deviceState;
+    try {
+      deviceState = await commitDeviceSession(u, req, 'login');
+    } catch (error) {
+      return fail(res, 503, String(error && error.message || error));
+    }
     ok(res, { status: 'approved', user: publicUser(u) },
-      { 'Set-Cookie': sessionCookie(signToken(u.id, req), Math.floor(userSessionTtlMs() / 1000)) });
+      { 'Set-Cookie': sessionCookie(
+        signToken(u.id, req, deviceState.session),
+        Math.floor(userSessionTtlMs() / 1000)
+      ) });
     return;
   }
 
@@ -21085,15 +21178,18 @@ async function handleApi(req, res, pathname, query) {
     if (replayUser) {
       if (replayUser.banned) return fail(res, 403, banMsg(replayUser));
       if (replayUser.frozen) return fail(res, 403, frozenMsg(replayUser));
-      rememberDevice(replayUser, req);
+      let deviceState;
       try {
-        await persistUsersBatched();
-      } catch (_) {
-        return fail(res, 503, '登录状态保存失败，请重试');
+        deviceState = await commitDeviceSession(replayUser, req, 'login');
+      } catch (error) {
+        return fail(res, 503, String(error && error.message || error));
       }
       kickOtherPhones(replayUser, req);
       return ok(res, { user: publicUser(replayUser), created: true, replayed: true },
-        { 'Set-Cookie': sessionCookie(signToken(replayUser.id, req), Math.floor(userSessionTtlMs() / 1000)) });
+        { 'Set-Cookie': sessionCookie(
+          signToken(replayUser.id, req, deviceState.session),
+          Math.floor(userSessionTtlMs() / 1000)
+        ) });
     }
     const rec = phoneCodes.get(phone);
     if (!rec || rec.expiresAt < Date.now()) return fail(res, 422, '验证码过期了，请重新获取');
@@ -21141,13 +21237,13 @@ async function handleApi(req, res, pathname, query) {
       rec.consuming = false;
       return fail(res, 403, user.banned ? banMsg(user) : frozenMsg(user));
     }
+    let deviceState;
     if (!created) {
-      rememberDevice(user, req);
       try {
-        await persistUsersBatched();
+        deviceState = await commitDeviceSession(user, req, 'login');
       } catch (error) {
         rec.consuming = false;
-        console.log('[手机号注册] 登录状态落盘失败：'
+        console.log('[手机号注册] 设备会话落盘失败：'
           + String(error && error.message || error));
         return fail(res, 503, '登录状态保存失败，请重试');
       }
@@ -21165,8 +21261,14 @@ async function handleApi(req, res, pathname, query) {
     } else {
       recordSecurity(user.id, req, 'login');
     }
+    if (!deviceState) {
+      deviceState = await commitDeviceSession(user, req, 'login');
+    }
     ok(res, { user: publicUser(user), created },
-      { 'Set-Cookie': sessionCookie(signToken(user.id, req), Math.floor(userSessionTtlMs() / 1000)) });
+      { 'Set-Cookie': sessionCookie(
+        signToken(user.id, req, deviceState.session),
+        Math.floor(userSessionTtlMs() / 1000)
+      ) });
     return;
   }
 
@@ -21205,13 +21307,20 @@ async function handleApi(req, res, pathname, query) {
     if (user.banned) return fail(res, 403, banMsg(user));
     if (user.frozen) return fail(res, 403, frozenMsg(user));      // CHRIS_FREEZE_V1
     clearLoginFails([kUser, kIp]);
-    rememberDevice(user, req);      // 这台设备登过这个账号了：下次同一台设备直接过
-    kickOtherPhones(user, req);     // 手机单点登录：新手机一登，旧手机立刻下线
-    saveUsers();
+    let deviceState;
+    try {
+      deviceState = await commitDeviceSession(user, req, 'login');
+    } catch (error) {
+      return fail(res, 503, String(error && error.message || error));
+    }
+    kickOtherPhones(user, req);
     noteLoginRisk(user, req);   // 风控：新设备 / 同 IP 多账号（要在记安全事件之前算）
     recordSecurity(user.id, req, 'login');
     ok(res, { user: publicUser(user) },
-      { 'Set-Cookie': sessionCookie(signToken(user.id, req), Math.floor(userSessionTtlMs() / 1000)) });
+      { 'Set-Cookie': sessionCookie(
+        signToken(user.id, req, deviceState.session),
+        Math.floor(userSessionTtlMs() / 1000)
+      ) });
     return;
   }
 
@@ -21546,29 +21655,29 @@ async function handleApi(req, res, pathname, query) {
 
   if (parts[0] === 'devices' && method === 'GET') {
     const cur = clientInfo(req);
-    let rows = (Array.isArray(user.devices) ? user.devices : []).map((d) => ({
-      id: d.id || '',
-      name: d.name || '',
-      device: d.device || '未知设备',
-      /* 机型名优先（老记录存的是 iPhone17,1 这种机器号，这里映射成人看的名字） */
-      model: friendlyModelName(d.model) || friendlyModelName(d.deviceMachine) || '',
-      os: d.os || '',
-      kind: d.kind || '',
-      ip: d.ip || '',
-      province: d.province || '',
-      /* ⚠ 必须是毫秒数字：以前给 ISO 字符串，客户端解不出来整页就空了 */
-      at: msOf(d.at),
-      current: !!(cur.deviceId && d.id && d.id === cur.deviceId)
-    }));
-    /* 这台设备是「恢复会话」进来的（没走过登录那一步）也不能漏：列表里补一条本机 */
-    if (cur.deviceId && !rows.some((d) => d.id === cur.deviceId)) {
-      rows.unshift({ id: cur.deviceId, name: cur.name || '', device: cur.device || '',
-                     model: friendlyModelName(cur.model) || '', os: cur.os || '', kind: cur.kind || '', ip: cur.ip || '',
-                     at: msOf(now()), current: true });
+    let deviceState;
+    try {
+      deviceState = await commitDeviceSession(user, req, 'touch');
+    } catch (error) {
+      return fail(res, 503, String(error && error.message || error));
     }
-    rows = await Promise.all(rows.map(async (d) => Object.assign({}, d, {
-      province: d.province || await provinceForIp(d.ip)
-    })));
+    const sessions = Array.isArray(deviceState.user && deviceState.user.deviceSessions)
+      ? deviceState.user.deviceSessions : [];
+    const rows = sessions
+      .filter((d) => d.state !== 'removed' && d.state !== 'revoked')
+      .map((d) => ({
+        id: d.id || '',
+        name: d.name || '',
+        device: d.device || '未知设备',
+        model: friendlyModelName(d.model) || friendlyModelName(d.deviceMachine) || '',
+        os: d.os || '',
+        kind: d.kind || '',
+        ip: d.ip || '',
+        province: d.province || '',
+        at: Number(d.lastSeenAt) || Number(d.updatedAt) || 0,
+        state: d.state || 'active',
+        current: !!(cur.deviceId && d.id && d.id === cur.deviceId)
+      }));
     const currentProvince = await provinceForIp(cur.ip);
     ok(res, {
       devices: rows,
@@ -21585,13 +21694,20 @@ async function handleApi(req, res, pathname, query) {
     const cur = clientInfo(req);
     if (!id) return fail(res, 422, '缺少设备标识');
     if (cur.deviceId && id === cur.deviceId) return fail(res, 400, '不能删除当前设备');
-    const list = Array.isArray(user.devices) ? user.devices : [];
-    const hit = list.find((d) => (d.id || '') === id);
-    user.devices = list.filter((d) => (d.id || '') !== id);
-    saveUsers();
+    let deviceState;
+    try {
+      deviceState = await commitDeviceSession(user, req, 'remove', id);
+    } catch (error) {
+      return fail(res, 503, String(error && error.message || error));
+    }
+    const hit = (Array.isArray(deviceState.user && deviceState.user.deviceSessions)
+      ? deviceState.user.deviceSessions : [])
+      .find((d) => (d.id || '') === id);
+    kickOtherPhones(user, req);
     recordSecurity(user.id, req, 'device-remove',
       { note: '删除登录设备：' + ((hit && (hit.name || hit.device)) || '未命名设备') });
-    ok(res, { removed: !!hit, devices: user.devices.length });
+    ok(res, { removed: !!hit, devices: Array.isArray(deviceState.user.deviceSessions)
+      ? deviceState.user.deviceSessions.length : 0 });
     return;
   }
 
@@ -28936,6 +29052,43 @@ async function handleHttpRequest(req, res) {
       return fail(res, 400, '用户查询请求无效');
     }
   }
+  if (parsed.pathname === '/__shard/device-session') {
+    if (req.method !== 'POST') return fail(res, 405, 'Method Not Allowed');
+    try {
+      const supplied = String(req.headers['x-shard-relay'] || '');
+      const expected = String(db.secret || '');
+      const suppliedBuffer = Buffer.from(supplied);
+      const expectedBuffer = Buffer.from(expected);
+      if (!expected || suppliedBuffer.length !== expectedBuffer.length
+          || !crypto.timingSafeEqual(suppliedBuffer, expectedBuffer)) {
+        return fail(res, 403, '禁止访问');
+      }
+      const body = await readBody(req);
+      if (!chatRoutePlan) return fail(res, 409, '聊天路由计划尚未加载');
+      if (String(body.planHash || '') !== chatRoutePlan.hash
+          || String(body.fileSha256 || '') !== chatRoutePlan.fileHash) {
+        return fail(res, 409, '聊天路由计划哈希不一致');
+      }
+      const userId = String(body.userId || '');
+      const user = db.users.find((row) => row && row.id === userId);
+      if (!user) return fail(res, 404, '用户不存在');
+      const owner = resolveRoute(chatRoutePlan, 'user', user.id);
+      if (owner !== Number(process.env.SHARD_ID)) {
+        return fail(res, 409, '用户不属于当前分片');
+      }
+      const result = transitionDeviceSession(user, body.event || {});
+      saveUsers();
+      return ok(res, {
+        user: cacheUserRecord(result.user),
+        current: result.current,
+        replaced: result.replaced,
+        session: result.session,
+        owner
+      });
+    } catch (error) {
+      return fail(res, 400, String(error && error.message || error));
+    }
+  }
   if (parsed.pathname === '/__shard/friend-list'
       || parsed.pathname === '/__shard/friend-cache'
       || parsed.pathname === '/__shard/friend-removal'
@@ -30260,7 +30413,13 @@ function handleWsUpgrade(req, socket) {
       /* 被顶下线的旧手机：连长连接也不给连（不然它还能白收消息） */
       const phoneOk = !u ? false : (((data.k || 'phone') !== 'phone')
         || (Number(data.ps) || 0) === (Number(u.phoneSession) || 0));
-      if (u && (data.v || 0) === (u.tokenVersion || 0) && phoneOk) user = u;
+      const deviceOk = !u || !data.ds || deviceSessionActive(u, {
+        deviceKey: data.ds,
+        generation: data.dg
+      });
+      if (u && (data.v || 0) === (u.tokenVersion || 0) && phoneOk && deviceOk) {
+        user = u;
+      }
     } catch (err) { /* 忽略 */ }
   }
   if (user && user.banned) {

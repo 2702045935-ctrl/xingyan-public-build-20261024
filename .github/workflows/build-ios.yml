@@ -211,6 +211,7 @@ jobs:
           python3 tools/verify-chat-virtual-scrollbar.py
           python3 tools/verify-realtime-chat-state.py
           node server/test/mention-index.test.js
+          node server/test/device-session-state.test.js
           python3 tools/verify-message-menu-polish.py
           python3 tools/verify-realtime-chat-direct.py
           python3 tools/verify-voice-hold-brand.py
