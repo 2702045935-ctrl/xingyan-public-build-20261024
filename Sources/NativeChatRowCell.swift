@@ -318,8 +318,10 @@ final class NativeChatRowCell: UITableViewCell {
         let showsSecondaryBadges = configuration.unread == 0
             || configuration.unreadMuted
             || configuration.isManuallyUnread
+        let hasMemberBadge = !configuration.memberText.isEmpty
         levelLabel.isHidden = configuration.levelText.isEmpty
             || !showsSecondaryBadges
+            || hasMemberBadge
         levelLabel.font = NativeChatRowMetrics.font(8.5, weight: .semibold,
                                                     textStyle: .caption2)
         levelLabel.text = configuration.levelText

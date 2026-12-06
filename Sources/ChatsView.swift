@@ -2,6 +2,14 @@ import SwiftUI
 import UIKit
 import Darwin
 
+func normalizedConversationLine(_ input: String, limit: Int = 96) -> String {
+    let collapsed = input
+        .split(whereSeparator: { $0.isWhitespace })
+        .joined(separator: " ")
+    guard limit > 0 else { return collapsed }
+    return String(collapsed.prefix(limit))
+}
+
 private enum ChatListVisual {
     static var rowHeight: CGFloat { NativeChatRowMetrics.rowHeight }
     static let rowLeading: CGFloat = 16
@@ -18,7 +26,7 @@ private enum ChatListVisual {
     static let previewInk = Color.dyn(0x8E8E93, 0x9C9CA1)
     static let conversationPreviewInk = Color.dyn(0x8E8E93, 0x9C9CA1)
     static let previewAccentInk = Color.dyn(0xFA5151, 0xFA5151)
-    static let timeInk = Color.dyn(0xC7C7CC, 0x85858A)
+    static let timeInk = Color.dyn(0xC7C7CC, 0x747479)
     static let rule = Color(UIColor { trait in
         // iOS Messages uses a low-contrast 44,44,46 separator on a black canvas.
         trait.userInterfaceStyle == .dark
@@ -425,12 +433,12 @@ struct ChatRow: View, Equatable {
     }
 
     private var mentionPreview: Text {
-        let draftText = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        let draftText = normalizedConversationLine(draft)
         if !draftText.isEmpty {
             let prefix = sessionCopy(zh: "[草稿] ", en: "[Draft] ", ru: "[Черновик] ")
             return previewInkText(prefix + draftText, kind: "draft")
         }
-        let raw = (chat.lastMessage?.preview ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let raw = normalizedConversationLine(chat.lastMessage?.preview ?? "")
         if raw.isEmpty, isGroupAvatar, chat.lastMessage == nil {
             let count = chat.memberCount ?? chat.memberIds?.count ?? 0
             if count > 0 {
@@ -445,7 +453,7 @@ struct ChatRow: View, Equatable {
         let preview = localizedPreview(raw: raw, kind: kind)
         let mentioned = chat.lastMessage?.mentionMe == true || preview.mentioned
         let showMention = mentioned && chat.unreadCount > 0
-        let body = previewInkText(preview.text,
+        let body = previewInkText(normalizedConversationLine(preview.text),
                                   kind: kind,
                                   highlightMentions: showMention)
         guard showMention else { return body }
@@ -2985,7 +2993,7 @@ struct ChatsView: View {
         let peerId = (chat.memberIds ?? []).first { $0 != app.me?.id }
             ?? (sender != app.me?.id ? sender : nil)
         let peer = peerId.flatMap { app.contact(for: $0) }
-        let rawTitle = (chat.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let rawTitle = normalizedConversationLine(chat.title ?? "", limit: 80)
         let displayTitle = rawTitle.isEmpty || rawTitle == "未知用户"
             ? (peer?.name ?? "会话")
             : rawTitle
@@ -3013,10 +3021,8 @@ struct ChatsView: View {
             avatarPaths = [displayAvatar]
         }
 
-        let draft = ChatDraftStore.shared.text(for: chat.id)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        let rawPreview = (chat.lastMessage?.preview ?? "")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let draft = normalizedConversationLine(ChatDraftStore.shared.text(for: chat.id))
+        let rawPreview = normalizedConversationLine(chat.lastMessage?.preview ?? "")
         let kind = chat.lastMessage?.kind ?? ""
         var preview = rawPreview
         var mentioned = false
@@ -3038,7 +3044,7 @@ struct ChatsView: View {
                                       ru: "\(count) подключений Xingyan")
             }
         }
-        preview = nativeLocalizedPreview(preview, kind: kind)
+        preview = normalizedConversationLine(nativeLocalizedPreview(preview, kind: kind))
         if preview.isEmpty {
             preview = nativeEmptyPreview(chat)
         }
@@ -3057,7 +3063,7 @@ struct ChatsView: View {
         let rowBg = isDark
             ? UIColor(C.chatRowBg)
             : UIColor.secondarySystemGroupedBackground
-        let timeColor = isDark ? UIColor(hex: 0x85858A) : .tertiaryLabel
+        let timeColor = isDark ? UIColor(hex: 0x747479) : .tertiaryLabel
         let levelText = (chat.qqLevel ?? 0) > 1 && GrowthFlags.showInChats == true
             ? "Lv\(chat.qqLevel ?? 0)" : ""
 

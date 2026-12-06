@@ -72,6 +72,15 @@ require(
     "failed-send previews must use the accent color in both row implementations",
 )
 require(
+    "func normalizedConversationLine(_ input: String, limit: Int = 96) -> String" in CHATS
+    and CHATS.count("normalizedConversationLine(") >= 6
+    and "split(whereSeparator: { $0.isWhitespace })" in CHATS
+    and "String(collapsed.prefix(limit))" in CHATS
+    and "let hasMemberBadge = !configuration.memberText.isEmpty" in ROW
+    and "levelLabel.isHidden = configuration.levelText.isEmpty\n            || !showsSecondaryBadges\n            || hasMemberBadge" in ROW,
+    "large text collections must normalize preview text and keep one secondary title badge",
+)
+require(
     "python3 tools/verify-preview-semantics.py" in WORKFLOW,
     "conversation preview semantics regression must run in the iOS gate",
 )

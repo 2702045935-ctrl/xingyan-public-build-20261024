@@ -45,7 +45,7 @@ require(
     and "Color(uiColor: .systemGroupedBackground)" in CHATS
     and "Color(uiColor: .secondarySystemGroupedBackground)" in CHATS
     and "let previewColor = isDark ? UIColor(hex: 0x9C9CA1) : .secondaryLabel" in CHATS
-    and "let timeColor = isDark ? UIColor(hex: 0x85858A) : .tertiaryLabel" in CHATS,
+    and "let timeColor = isDark ? UIColor(hex: 0x747479) : .tertiaryLabel" in CHATS,
     "conversation surfaces must share the Apple Messages dark hierarchy",
 )
 require(
