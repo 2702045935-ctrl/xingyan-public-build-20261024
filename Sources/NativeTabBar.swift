@@ -176,10 +176,17 @@ struct NativeTabBar: UIViewRepresentable {
             appearance.backgroundColor = UIColor(themed)
             bar.isOpaque = true
         } else {
-            // Keep the system tab-bar material untouched. The bar itself must
-            // remain a native translucent surface; no color view is inserted
-            // behind it and no custom blur is stacked on top of it.
             appearance.configureWithDefaultBackground()
+            if scheme == .dark {
+                // Tint the native material itself. No backdrop view or second
+                // mask is inserted, so the system translucency remains intact.
+                appearance.backgroundEffect = UIBlurEffect(
+                    style: .systemChromeMaterialDark
+                )
+                appearance.backgroundColor = UIColor(
+                    hex: 0x111114
+                ).withAlphaComponent(0.68)
+            }
             bar.isOpaque = false
         }
         let normalTitle: [NSAttributedString.Key: Any] = [

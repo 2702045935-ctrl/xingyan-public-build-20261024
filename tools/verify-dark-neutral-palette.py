@@ -65,10 +65,14 @@ require(
     and "appearance.configureWithOpaqueBackground()" in TAB
     and "appearance.backgroundEffect = nil" in TAB
     and "appearance.backgroundColor = UIColor(themed)" in TAB
-    and "UIBlurEffect" not in TAB
-    and "systemUltraThinMaterialDark" not in TAB
-    and "TabGlassBackdrop" not in TAB,
-    "tab surfaces must use the native system glass with an accessibility-only opaque fallback",
+    and "appearance.backgroundEffect = UIBlurEffect(" in TAB
+    and "style: .systemChromeMaterialDark" in TAB
+    and "hex: 0x111114" in TAB
+    and ".withAlphaComponent(0.68)" in TAB
+    and "UIVisualEffectView" not in TAB
+    and "TabGlassBackdrop" not in TAB
+    and "systemUltraThinMaterialDark" not in TAB,
+    "dark tab surfaces must tint native chrome glass directly, without an extra mask",
 )
 require(
     "private enum NativeTabBarVisual" in TAB
