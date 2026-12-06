@@ -72,6 +72,17 @@ require(
     "push token registration must preserve alert, sound and badge delivery",
 )
 require(
+    "var bannerAllowed" in PUSH
+    and "s.alertStyle != .none" in PUSH
+    and "仅在通知中心" in (
+        ROOT / "Sources" / "PrivacyView.swift"
+    ).read_text(encoding="utf-8")
+    and "系统横幅已关闭" in (
+        ROOT / "Sources" / "PrivacyView.swift"
+    ).read_text(encoding="utf-8"),
+    "notification diagnostics must distinguish authorization from banner presentation",
+)
+require(
     ".onChange(of: scenePhase)" in APP
     and "if phase == .active && app.me != nil" in APP
     and "syncDeviceChats()" in APP

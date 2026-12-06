@@ -220,6 +220,9 @@ struct HealthCheckView: View {
         let p = PushCenter.shared
         var lines: [String] = []
         lines.append("通知权限 " + (p.authorized ? "已允许" : "没允许（去 iOS 设置里开）"))
+        if p.authorized {
+            lines.append("系统横幅 " + (p.bannerAllowed ? "已允许" : "仅通知中心（横幅样式关了）"))
+        }
         lines.append("推送令牌 " + (p.token.isEmpty ? "还没拿到" : String(p.token.prefix(10)) + "…"))
         if !p.registeredAt.isEmpty { lines.append("登记时间 " + p.registeredAt) }
         set("push", (p.authorized && !p.token.isEmpty) ? 1 : 2, lines.joined(separator: "\n"))

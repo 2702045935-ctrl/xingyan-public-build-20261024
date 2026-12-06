@@ -170,7 +170,10 @@ struct NotifyView: View {
     @State private var muteOn = false
     @ObservedObject private var push = PushCenter.shared
 
-    private var sysText: String { push.authorized ? Tr("已开启") : Tr("已关闭") }
+    private var sysText: String {
+        if !push.authorized { return Tr("已关闭") }
+        return push.bannerAllowed ? Tr("已开启") : Tr("仅在通知中心")
+    }
 
     var body: some View {
         List {
@@ -183,13 +186,16 @@ struct NotifyView: View {
                     HStack(spacing: 12) {
                         Image(systemName: "bell.badge.fill")
                             .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(push.authorized ? C.green : Color.secondary)
+                            .foregroundStyle(!push.authorized
+                                             ? Color.secondary
+                                             : (push.bannerAllowed ? C.green : .orange))
                             .frame(width: 28, height: 28)
                         Text(Tr("通知权限"))
                             .foregroundStyle(.primary)
                         Spacer()
                         Text(sysText)
-                            .foregroundStyle(push.authorized ? Color.secondary : Color.accentColor)
+                            .foregroundStyle(!push.authorized || !push.bannerAllowed
+                                             ? Color.orange : Color.secondary)
                         Image(systemName: "chevron.right")
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.tertiary)
@@ -210,9 +216,11 @@ struct NotifyView: View {
             } header: {
                 Text(Tr("提醒方式"))
             } footer: {
-                Text(push.authorized
-                     ? Tr("关闭预览后，通知只显示“你收到一条新消息”。")
-                     : Tr("系统通知还没开：点上面的“通知权限”去 iOS 设置里允许通知。"))
+                Text(!push.authorized
+                     ? Tr("系统通知还没开：点上面的“通知权限”去 iOS 设置里允许通知。")
+                     : (!push.bannerAllowed
+                        ? Tr("系统横幅已关闭：请在通知设置里把横幅样式改为“横幅”或“持续”，否则消息只会进入通知中心。")
+                        : Tr("关闭预览后，通知只显示“你收到一条新消息”。")))
             }
 
             Section {

@@ -10,6 +10,7 @@ final class PushCenter: NSObject, ObservableObject, UIApplicationDelegate, UNUse
     @Published private(set) var token = ""
 
     @Published private(set) var authorized = false
+    @Published private(set) var bannerAllowed = true
 
     @Published private(set) var lastError = "登记时间"
     @Published private(set) var registeredAt = ""
@@ -115,6 +116,10 @@ final class PushCenter: NSObject, ObservableObject, UIApplicationDelegate, UNUse
         let badgeOn = (s.badgeSetting != .disabled)
         let alertOn = (s.alertSetting != .disabled)
         let soundOn = (s.soundSetting != .disabled)
+        let canBanner = alertOn && s.alertStyle != .none
+        DispatchQueue.main.async {
+            self.bannerAllowed = canBanner
+        }
         Task {
             await API.shared.reportPushSettings(status: status, badge: badgeOn,
                                                 alert: alertOn, sound: soundOn,
