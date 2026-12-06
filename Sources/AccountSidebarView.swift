@@ -65,12 +65,16 @@ struct AccountSidebarOverlay: View {
 
     @GestureState private var dragTranslation: CGFloat = 0
 
+    private var accountScrim: Color {
+        scheme == .dark ? Color.black.opacity(0.18) : Color.clear
+    }
+
     var body: some View {
         GeometryReader { proxy in
             let width = AccountSidebarMetrics.panelWidth(for: proxy.size.width)
 
             ZStack(alignment: .leading) {
-                Color.clear
+                accountScrim
                     .ignoresSafeArea()
                     .contentShape(Rectangle())
                     .onTapGesture {

@@ -56,6 +56,9 @@ require(
     and ".listStyle(.insetGrouped)" in SWITCH
     and ".navigationBarTitleDisplayMode(.large)" in SWITCH
     and "scheme == .dark\n                    ? Color.black" in SWITCH
+    and "private var nativeRowFill: Color" in SWITCH
+    and "Color(uiColor: .secondarySystemGroupedBackground)" in SWITCH
+    and SWITCH.count(".listRowBackground(nativeRowFill)") >= 4
     and ".swipeActions(edge: .trailing, allowsFullSwipe: false)" in SWITCH
     and "Image(systemName: \"checkmark\")" in SWITCH
     and "Color.accentColor" in SWITCH

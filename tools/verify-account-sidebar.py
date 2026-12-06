@@ -52,8 +52,10 @@ require(
 require(
     "AccountSidebarConversationRail" not in SIDEBAR
     and "AccountSidebarAvatarRail" not in SIDEBAR
-    and "Color.clear\n                    .ignoresSafeArea()" in SIDEBAR,
-    "the trailing reveal must expose the real conversation page instead of a copied avatar rail",
+    and "private var accountScrim: Color" in SIDEBAR
+    and "scheme == .dark ? Color.black.opacity(0.18) : Color.clear" in SIDEBAR
+    and "accountScrim\n                    .ignoresSafeArea()" in SIDEBAR,
+    "the dark scrim must share the black canvas while the real conversation stays revealed",
 )
 require(
     "static func panelWidth(for containerWidth: CGFloat)" in SIDEBAR

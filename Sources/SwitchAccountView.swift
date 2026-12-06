@@ -34,6 +34,7 @@ struct SwitchAccountView: View {
                         nativeAccountRow(account)
                     }
                     .buttonStyle(.plain)
+                    .listRowBackground(nativeRowFill)
                     .disabled(!busy.isEmpty && busy != account.username)
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                         if !current {
@@ -67,6 +68,7 @@ struct SwitchAccountView: View {
                     addAccountRow
                 }
                 .buttonStyle(.plain)
+                .listRowBackground(nativeRowFill)
             }
 
             if !note.isEmpty {
@@ -74,6 +76,7 @@ struct SwitchAccountView: View {
                     Label(note, systemImage: "exclamationmark.circle.fill")
                         .font(.footnote)
                         .foregroundStyle(C.red)
+                        .listRowBackground(nativeRowFill)
                 }
             }
 
@@ -93,6 +96,7 @@ struct SwitchAccountView: View {
                     }
                 }
                 .padding(.vertical, 2)
+                .listRowBackground(nativeRowFill)
             }
         }
         .listStyle(.insetGrouped)
@@ -202,6 +206,10 @@ struct SwitchAccountView: View {
         }
         .padding(.vertical, 2)
         .contentShape(Rectangle())
+    }
+
+    private var nativeRowFill: Color {
+        Color(uiColor: .secondarySystemGroupedBackground)
     }
 
     private var legacyBody: some View {
