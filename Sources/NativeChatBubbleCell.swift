@@ -305,6 +305,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         systemLabel.font = .systemFont(ofSize: 12, weight: .medium)
         systemLabel.textAlignment = .center
         systemLabel.numberOfLines = 0
+        systemLabel.lineBreakMode = .byWordWrapping
         progressView.trackTintColor = UIColor.white.withAlphaComponent(0.22)
         statusLabel.font = UIFontMetrics(forTextStyle: .caption2).scaledFont(
             for: .systemFont(ofSize: 10.5, weight: .medium)
@@ -495,7 +496,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         systemLabel.isHidden = model.style != .system && !isPat
         systemLabel.text = model.title
         if model.style == .system || isPat {
-            systemLabel.attributedText = nativeSystemText(
+            systemLabel.attributedText = Self.nativeSystemText(
                 model.title,
                 pat: isPat
             )
@@ -1231,13 +1232,13 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                     : 118
             )
         case .pat:
-            let rect = (model.title as NSString).boundingRect(
-                with: CGSize(width: max(1, maxBubble - 24),
-                             height: .greatestFiniteMagnitude),
+            let attributed = nativeSystemText(model.title, pat: true)
+            let rect = attributed.boundingRect(
+                with: CGSize(
+                    width: max(1, maxBubble - 24),
+                    height: .greatestFiniteMagnitude
+                ),
                 options: [.usesLineFragmentOrigin, .usesFontLeading],
-                attributes: [
-                    .font: UIFont.systemFont(ofSize: 12, weight: .medium)
-                ],
                 context: nil
             )
             bubbleSize = CGSize(
@@ -1400,8 +1401,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         return output
     }
 
-    private func nativeSystemText(_ text: String,
-                                  pat: Bool) -> NSAttributedString {
+    private static func nativeSystemText(_ text: String,
+                                         pat: Bool) -> NSAttributedString {
         let baseFont = UIFontMetrics(forTextStyle: .footnote).scaledFont(
             for: .systemFont(ofSize: 12, weight: .medium)
         )
