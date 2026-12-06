@@ -113,8 +113,7 @@ enum LocalNotify {
         // banner. Keep the thread grouped by chat while every message gets its
         // own request identity.
         if !msgId.isEmpty { id = "msg-" + msgId }
-        else if !chatId.isEmpty { id = "chat-" + chatId }
-        else { id = UUID().uuidString }
+        else { id = "msg-" + UUID().uuidString }
         let req = UNNotificationRequest(identifier: id, content: c, trigger: nil)
         UNUserNotificationCenter.current().add(req, withCompletionHandler: nil)
     }
