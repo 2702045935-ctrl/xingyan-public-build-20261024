@@ -82,9 +82,7 @@ struct BotChatView: View {
         }
         .sheet(isPresented: $showVoice) { BotVoiceSettingsView() }
 
-        .fullScreenCover(item: $web) {
-            InAppBrowserView(initialURL: $0.url.absoluteString)
-        }
+        .sheet(item: $web) { SafariSheet(url: $0.url) }
         .environment(\.openURL, OpenURLAction { url in
             if url.scheme == "http" || url.scheme == "https" {
                 web = WebURL(url: url)

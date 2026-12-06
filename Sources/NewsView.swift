@@ -56,8 +56,7 @@ struct NewsFeedView: View {
         }
         .onChange(of: refreshToken) { _ in Task { await load(tab) } }
         .fullScreenCover(item: $web) { w in
-            InAppBrowserView(initialURL: w.url.absoluteString)
-                .ignoresSafeArea()
+            SafariSheet(url: w.url).ignoresSafeArea()
         }
     }
 
