@@ -106,20 +106,14 @@ enum LocalNotify {
             c.userInfo = ["chatId": chatId, "messageId": msgId]
         }
 
+        if !chatId.isEmpty { c.threadIdentifier = chatId }
         let id: String
         // Reusing the conversation id makes iOS replace the previous request.
         // The sound still plays, but repeated messages stop presenting a
-        // banner. Every message gets its own request identity.
+        // banner. Keep the thread grouped by chat while every message gets its
+        // own request identity.
         if !msgId.isEmpty { id = "msg-" + msgId }
         else { id = "msg-" + UUID().uuidString }
-        if !chatId.isEmpty {
-            // iOS serializes banners that share a thread identifier. Use a
-            // per-message thread while the app is active so a burst of new
-            // messages does not leave the visible banner stuck on the first
-            // item. Background notifications keep conversation-level grouping.
-            let active = UIApplication.shared.applicationState == .active
-            c.threadIdentifier = active ? chatId + ":" + id : chatId
-        }
         let req = UNNotificationRequest(identifier: id, content: c, trigger: nil)
         UNUserNotificationCenter.current().add(req, withCompletionHandler: nil)
     }
