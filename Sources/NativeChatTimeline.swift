@@ -144,6 +144,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
         collection.keyboardDismissMode = .interactive
         collection.delaysContentTouches = false
         collection.canCancelContentTouches = true
+        collection.allowsSelection = false
         collection.scrollsToTop = true
         collection.isPrefetchingEnabled = true
         collection.alpha = initiallyPinnedToBottom ? 0 : 1

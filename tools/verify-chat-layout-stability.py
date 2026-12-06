@@ -169,5 +169,11 @@ require(
     "python3 tools/verify-chat-layout-stability.py" in WORKFLOW,
     "chat layout stability regression must remain in the iOS gate",
 )
+require(
+    "selectionStyle = .none" in BUBBLE
+    and "backgroundConfiguration = .clear()" in BUBBLE
+    and "collection.allowsSelection = false" in NATIVE,
+    "scrolling over the bottom row must not commit UIKit's selected-cell flash",
+)
 
 print("chat-layout-stability: passed")

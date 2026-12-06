@@ -118,11 +118,13 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private var onOpenURL: ((URL) -> Void)?
     private var onOpenQuote: ((NativeChatQuoteModel) -> Void)?
 
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        clipsToBounds = true
-        contentView.clipsToBounds = true
-        backgroundColor = .clear
+      override init(frame: CGRect) {
+          super.init(frame: frame)
+          selectionStyle = .none
+          backgroundConfiguration = .clear()
+          clipsToBounds = true
+          contentView.clipsToBounds = true
+          backgroundColor = .clear
         contentView.backgroundColor = .clear
 
         timeLabel.font = Self.timeFont
@@ -423,6 +425,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         onOpenURL: @escaping (URL) -> Void,
         onOpenQuote: @escaping (NativeChatQuoteModel) -> Void
     ) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
         self.model = model
         linkToken = UUID()
         mapToken = UUID()
@@ -735,6 +740,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     }
 
     override func layoutSubviews() {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
         super.layoutSubviews()
         guard let model else { return }
         let layout = Self.layout(model, width: bounds.width)
