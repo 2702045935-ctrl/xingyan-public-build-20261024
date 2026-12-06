@@ -89,14 +89,12 @@ struct MeView: View {
         Button {
             path.append("profile")
         } label: {
-            VStack(spacing: 11) {
+            VStack(spacing: 10) {
                 Avatar(path: app.me?.avatarPath ?? "",
-                       size: 82,
-                       radius: 41,
+                       size: 76,
+                       radius: 38,
                        circle: true,
                        level: growth.shownLevel)
-                    .shadow(color: .black.opacity(scheme == .dark ? 0.28 : 0.12),
-                            radius: 12, y: 5)
 
                 HStack(spacing: 6) {
                     if teenOn {
@@ -122,8 +120,8 @@ struct MeView: View {
                 Text(bio.isEmpty ? Tr("点击编辑个人资料") : bio)
                     .font(systemTextFont(12, .regular, relativeTo: .caption1))
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .padding(.horizontal, 20)
+                    .lineLimit(2)
+                    .padding(.horizontal, 24)
 
                 Rectangle()
                     .fill(Color.primary.opacity(0.065))
@@ -152,41 +150,13 @@ struct MeView: View {
             }
             .frame(maxWidth: .infinity, alignment: .center)
             .multilineTextAlignment(.center)
-            .padding(.top, 22)
-            .padding(.bottom, 16)
-            .padding(.horizontal, 14)
-            .background {
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: scheme == .dark
-                                ? [Color(hex: 0x141414),
-                                   Color(hex: 0x0B0B0B)]
-                                : [Color.white,
-                                   Color(uiColor: .secondarySystemGroupedBackground)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 24,
-                                         style: .continuous)
-                            .stroke(Color.primary.opacity(
-                                scheme == .dark ? 0.08 : 0.055
-                            ), lineWidth: 0.6)
-                    }
-                    .shadow(
-                        color: .black.opacity(scheme == .dark ? 0.12 : 0.045),
-                        radius: 14,
-                        y: 5
-                    )
-            }
-            .padding(.horizontal, 4)
-            .padding(.vertical, 10)
+            .padding(.top, 24)
+            .padding(.bottom, 18)
+            .padding(.horizontal, 16)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .listRowInsets(EdgeInsets())
+        .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
 

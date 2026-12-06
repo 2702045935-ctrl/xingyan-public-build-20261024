@@ -57,13 +57,13 @@ require(
 )
 require(
     "Button {\n            path.append(\"profile\")" in ME
-    and "size: 82" in ME
-    and ".listRowInsets(EdgeInsets())" in ME
+    and "size: 76" in ME
+    and ".listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))" in ME
     and ".listRowBackground(Color.clear)" in ME
     and ".listRowSeparator(.hidden)" in ME
-    and "RoundedRectangle(cornerRadius: 24, style: .continuous)" in ME
+    and "RoundedRectangle(cornerRadius: 24, style: .continuous)" not in ME
     and "meStat(" in ME,
-    "my-profile hero must use one centered identity card and stats",
+    "my-profile hero must use one flat centered identity axis and stats",
 )
 require(
     "NicknameTypography.uiFont(.moment)" in NATIVE_MOMENT
