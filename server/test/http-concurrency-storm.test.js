@@ -148,7 +148,7 @@ async function callOnce(base, method, route, body, options = {}) {
       method,
       headers,
       agent: HTTP_AGENT,
-      timeout: 30000
+      timeout: 90000
     }, (incoming) => {
       const chunks = [];
       incoming.on('data', (chunk) => chunks.push(chunk));
