@@ -1786,7 +1786,6 @@ final class SecureURLSessionDelegate: NSObject, URLSessionDelegate {
             completionHandler(.performDefaultHandling, nil)
         }
     }
-
 }
 
 struct PaymentDeviceChallengePayload: Decodable {
@@ -6023,9 +6022,7 @@ private struct StarredPayload: Decodable {
             req.setValue(mime, forHTTPHeaderField: "Content-Type")
             req.httpBody = data
             do {
-                let (d, resp) = try await uploadWithRetry {
-                    try await uploadSession.data(for: req)
-                }
+                let (d, resp) = try await uploadSession.data(for: req)
                 guard let http = resp as? HTTPURLResponse,
                       (200...299).contains(http.statusCode) else {
                     let http = resp as? HTTPURLResponse
@@ -6058,13 +6055,11 @@ private struct StarredPayload: Decodable {
             }
             let delegate = UploadProgressDelegate(onProgress)
             do {
-                let (d, resp) = try await uploadWithRetry {
-                    try await uploadSession.upload(
-                        for: req,
-                        fromFile: file,
-                        delegate: delegate
-                    )
-                }
+                let (d, resp) = try await uploadSession.upload(
+                    for: req,
+                    fromFile: file,
+                    delegate: delegate
+                )
                 guard let http = resp as? HTTPURLResponse,
                       (200...299).contains(http.statusCode) else {
                     let http = resp as? HTTPURLResponse
@@ -6155,9 +6150,7 @@ private struct StarredPayload: Decodable {
             }
             req.httpBody = encoded
             do {
-                let (responseData, response) = try await uploadWithRetry {
-                    try await uploadSession.data(for: req)
-                }
+                let (responseData, response) = try await uploadSession.data(for: req)
                 guard let http = response as? HTTPURLResponse,
                       (200...299).contains(http.statusCode) else {
                     let http = response as? HTTPURLResponse
@@ -6210,17 +6203,13 @@ private struct StarredPayload: Decodable {
             do {
                 let (d, resp): (Data, URLResponse)
                 if let delegate {
-                    (d, resp) = try await uploadWithRetry {
-                        try await uploadSession.upload(
-                            for: req,
-                            from: data,
-                            delegate: delegate
-                        )
-                    }
+                    (d, resp) = try await uploadSession.upload(
+                        for: req,
+                        from: data,
+                        delegate: delegate
+                    )
                 } else {
-                    (d, resp) = try await uploadWithRetry {
-                        try await uploadSession.upload(for: req, from: data)
-                    }
+                    (d, resp) = try await uploadSession.upload(for: req, from: data)
                 }
                 guard let http = resp as? HTTPURLResponse,
                       (200...299).contains(http.statusCode) else {
@@ -6240,31 +6229,12 @@ private struct StarredPayload: Decodable {
         throw lastError
     }
 
-    /// Public ingress is fronted by a buffering reverse proxy. Large media
-    /// requests there can sit past its response limit and surface as HTTP 524,
-    /// even after the client has sent every byte. Media therefore stays on the
-    /// pinned direct origin; normal API traffic can still use public ingress.
     private var uploadBases: [String] {
-        API.directUploadBases
-    }
-
-    private func uploadWithRetry<T>(
-        _ operation: () async throws -> T
-    ) async throws -> T {
-        var attempt = 0
-        while true {
-            do {
-                return try await operation()
-            } catch {
-                guard attempt < 2, API.isConnectivity(error) else {
-                    throw error
-                }
-                attempt += 1
-                try? await Task.sleep(
-                    nanoseconds: UInt64(attempt) * 250_000_000
-                )
-            }
+        var result = API.directUploadBases
+        if !result.contains(base) {
+            result.append(base)
         }
+        return result
     }
 
     private func uploadFailureMessage(_ data: Data, status: Int) -> String {
