@@ -22,16 +22,22 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "private var uploadBases: [String]" in API
-    and "var result = API.directUploadBases" in API
-    and "if !result.contains(base)" in API
-    and "result.append(base)" in API,
-    "media uploads must use the 11/20 direct origin first and keep public ingress as fallback",
+    and "private var uploadBases: [String] {\n        API.directUploadBases\n    }" in API
+    and "result.append(base)" not in API,
+    "large media must stay on the direct origin instead of buffering through public ingress",
 )
 require(
     API.count("for base in uploadBases {") == 2
     and "req.httpBody = data" in API
     and "fromFile: file" in API,
-    "raw image/file uploads must retry through both upload origins",
+    "raw image/file uploads must keep the dedicated direct upload path",
+)
+require(
+    "private func uploadWithRetry<T>" in API
+    and "guard attempt < 2, API.isConnectivity(error)" in API
+    and "UInt64(attempt) * 250_000_000" in API
+    and API.count("uploadWithRetry {") >= 4,
+    "transient direct-upload disconnects must retry automatically without a 524 fallback",
 )
 require(
     API.count("var candidates = uploadBases") == 2

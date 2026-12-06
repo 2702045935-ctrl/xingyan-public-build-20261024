@@ -7890,7 +7890,11 @@ async function commitDeviceSession(user, req, type, selectedDeviceId) {
     ? { id: selectedDeviceId, ip: '', device: '', kind: 'phone' }
     : current;
   const event = deviceSessionEvent(targetDevice, type, selectedDeviceId);
-  const target = routeOwnerTarget('user', user.id);
+  /* Legacy/shared-data shards have no route plan. In that topology every
+     process sees the same authority file, so local commit is the only valid
+     owner path. Planned multi-shard deployments still relay exclusively to
+     the resolved owner. */
+  const target = chatRoutePlan ? routeOwnerTarget('user', user.id) : null;
   if (!target || isLocalClusterTarget(target)) {
     const result = transitionDeviceSession(user, event);
     saveUsers();
