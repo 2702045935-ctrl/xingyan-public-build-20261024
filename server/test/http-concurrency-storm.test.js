@@ -58,6 +58,7 @@ const HTTP_AGENT = new http.Agent({
   maxFreeSockets: MAX_STORM_SOCKETS,
   scheduling: 'lifo'
 });
+let transportRetryCount = 0;
 
 function freePort() {
   return new Promise((resolve, reject) => {
@@ -131,7 +132,12 @@ async function waitForHealth(base, child, logs) {
   throw new Error('server health timeout');
 }
 
-async function call(base, method, route, body, options = {}) {
+function transientTransportError(error) {
+  return error
+    && ['ECONNRESET', 'EPIPE', 'ECONNABORTED'].includes(error.code);
+}
+
+async function callOnce(base, method, route, body, options = {}) {
   const headers = options.headers || {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   const payload = body === undefined ? null : Buffer.from(JSON.stringify(body));
@@ -179,6 +185,22 @@ async function call(base, method, route, body, options = {}) {
       }
     }
   };
+}
+
+async function call(base, method, route, body, options = {}) {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      return await callOnce(base, method, route, body, options);
+    } catch (error) {
+      if (!transientTransportError(error) || attempt === 2) throw error;
+      /* The server's five-second keep-alive expiry can race a reused socket
+         on slower CI runners. Storm writes carry idempotency keys, so retry
+         only the transport, never an HTTP failure response. */
+      transportRetryCount += 1;
+      await new Promise((resolve) => setTimeout(resolve, 20 * (attempt + 1)));
+    }
+  }
+  throw new Error('unreachable transport retry state');
 }
 
 async function runPool(count, concurrency, callback) {
@@ -517,9 +539,14 @@ async function main() {
       storedMessages,
       messageOutbox,
       momentOutbox,
+      transportRetries: transportRetryCount,
       rssMb: processMemoryMb(child.pid),
       pass: true
     };
+    assert.ok(
+      transportRetryCount <= 32,
+      'transport retry budget exceeded: ' + transportRetryCount
+    );
     console.log(JSON.stringify(result));
     console.log('http-concurrency-storm: passed');
   } catch (error) {
