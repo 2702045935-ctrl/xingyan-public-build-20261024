@@ -19,7 +19,9 @@ final class OtherLogin: ObservableObject {
         else { self.at = Date() }
         open = true
 
-        Realtime.shared.stop()
+        SessionTokenState.shared.rejected(
+            .displaced(device: self.device.isEmpty ? "另一台设备" : self.device)
+        )
         AppLog.error("被顶下线", "账号在「" + (self.device.isEmpty ? "另一台设备" : self.device) + "」上登录")
     }
 

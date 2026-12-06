@@ -1997,6 +1997,10 @@ final class API {
             token = saved
             Keychain.set(saved, for: "token")
         }
+        let restoredToken = token
+        Task { @MainActor in
+            SessionTokenState.shared.restore(hasToken: !restoredToken.isEmpty)
+        }
     }
 
     var candidates: [String] {
@@ -2141,12 +2145,14 @@ final class API {
         token = value
         UserDefaults.standard.set(value, forKey: "chris.token")
         Keychain.set(value, for: "token")
+        Task { @MainActor in SessionTokenState.shared.tokenInstalled() }
     }
 
     func clearToken() {
         token = ""
         UserDefaults.standard.removeObject(forKey: "chris.token")
         Keychain.remove("token")
+        Task { @MainActor in SessionTokenState.shared.tokenCleared() }
     }
 
     func assetURL(_ path: String) -> URL? {
@@ -2305,6 +2311,9 @@ final class API {
                 return try await request(method, path, body: body, timeout: timeout, retried: true)
             }
             if API.isConnectivity(error) { offline = true }
+            if !requestToken.isEmpty {
+                Task { @MainActor in SessionTokenState.shared.networkDegraded() }
+            }
 
             throw APIError.message("连不上服务器，正在自动换线路…")
         }
@@ -2334,7 +2343,10 @@ final class API {
             if let det = dict["details"] as? [String: Any],
                (det["code"] as? String) == "other_login" {
                 let dev = (det["device"] as? String) ?? ""
-                Task { @MainActor in OtherLogin.shared.trigger(device: dev) }
+                Task { @MainActor in
+                    SessionTokenState.shared.rejected(.displaced(device: dev))
+                    OtherLogin.shared.trigger(device: dev)
+                }
                 throw APIError.otherLogin
             }
 
@@ -2347,8 +2359,23 @@ final class API {
             }
 
             let code = (response as? HTTPURLResponse)?.statusCode ?? -1
+            if code == 401, !requestToken.isEmpty {
+                Task { @MainActor in
+                    SessionTokenState.shared.rejected(.expired)
+                }
+            } else if code == 403,
+                      msg.contains("禁用") || msg.contains("冻结") {
+                Task { @MainActor in
+                    SessionTokenState.shared.rejected(.restricted(reason: msg))
+                }
+            } else if !requestToken.isEmpty {
+                Task { @MainActor in SessionTokenState.shared.authenticated() }
+            }
             AppLog.error("接口失败 " + path, "HTTP " + String(code) + "｜" + msg)
             throw APIError.message(msg)
+        }
+        if !requestToken.isEmpty {
+            Task { @MainActor in SessionTokenState.shared.authenticated() }
         }
         return dict["data"] ?? [String: Any]()
     }

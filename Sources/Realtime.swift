@@ -219,6 +219,9 @@ final class Realtime: ObservableObject {
             transition(to: .signedOut)
             return
         }
+        if SessionTokenState.shared.phase == .missing {
+            SessionTokenState.shared.tokenInstalled()
+        }
         socketToken = currentToken
         transition(to: .connecting(attempt: failCount + 1))
 
@@ -344,12 +347,17 @@ final class Realtime: ObservableObject {
                 sessionValid = try await API.shared.session().ok
             } catch APIError.otherLogin {
                 AppLog.info("实时通道校验发现账号已在别处登录，停止重连", net: true)
+                SessionTokenState.shared.rejected(.displaced(device: ""))
                 stop()
                 transition(to: .requiresLogin)
                 return
             } catch {
                 sessionValid = false
             }
+        }
+        if SessionTokenState.shared.phase == .validating
+            || SessionTokenState.shared.phase == .active {
+            SessionTokenState.shared.networkDegraded()
         }
 
         // HTTP 会话有效但实时握手持续快速失败，通常是被代理/服务端限流。
@@ -483,6 +491,7 @@ final class Realtime: ObservableObject {
         var ev = PushEvent()
         ev.type = (obj["type"] as? String) ?? ""
         if ev.type == "ready" {
+            SessionTokenState.shared.authenticated()
             transition(to: .ready)
             API.shared.markOnline()
         }

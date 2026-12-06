@@ -4,8 +4,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
+API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
 KERNEL = (ROOT / "Sources" / "ChatUnreadKernel.swift").read_text(encoding="utf-8")
 REALTIME = (ROOT / "Sources" / "Realtime.swift").read_text(encoding="utf-8")
+SESSION = (ROOT / "Sources" / "SessionTokenState.swift").read_text(encoding="utf-8")
 NATIVE_LIST = (ROOT / "Sources" / "NativeChatList.swift").read_text(encoding="utf-8")
 NATIVE_ROW = (ROOT / "Sources" / "NativeChatRowCell.swift").read_text(encoding="utf-8")
 LOCAL_NOTIFY = (ROOT / "Sources" / "LocalNotify.swift").read_text(encoding="utf-8")
@@ -124,6 +126,16 @@ require(
     and "task.cancel(with: .goingAway, reason: nil)" in REALTIME
     and "&nonce=" in REALTIME,
     "realtime recovery must use one bounded state machine instead of immediate reconnect loops",
+)
+require(
+    "enum SessionTokenPhase: Equatable" in SESSION
+    and "case rejected(SessionTokenRejection)" in SESSION
+    and "func networkDegraded()" in SESSION
+    and "func rejected(_ reason: SessionTokenRejection)" in SESSION
+    and "SessionTokenState.shared.tokenInstalled()" in API
+    and "SessionTokenState.shared.tokenCleared()" in API
+    and "SessionTokenState.shared.authenticated()" in REALTIME,
+    "login token validity must be separate from transient network failures",
 )
 require(
     "function hasUnreadMention(index, userId, lastReadSeq)" in MENTION_INDEX
