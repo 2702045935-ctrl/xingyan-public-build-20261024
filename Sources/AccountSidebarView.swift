@@ -120,7 +120,7 @@ struct AccountSidebarOverlay: View {
         .ignoresSafeArea()
         .allowsHitTesting(isOpen)
         .accessibilityHidden(!isOpen)
-        .animation(.spring(response: 0.26, dampingFraction: 0.88), value: isOpen)
+        .animation(.easeOut(duration: 0.20), value: isOpen)
     }
 
     private func close() {

@@ -653,7 +653,7 @@ private struct CameraControlPressStyle: ButtonStyle {
             .scaleEffect(configuration.isPressed ? 0.96 : 1)
             .opacity(configuration.isPressed ? 0.78 : 1)
             .animation(
-                .spring(response: 0.22, dampingFraction: 0.82),
+                .easeOut(duration: 0.14),
                 value: configuration.isPressed
             )
     }

@@ -73,7 +73,9 @@ require(
     and "Rectangle().fill(panelColorGlow)" in SIDEBAR
     and "panelTint" in SIDEBAR
     and "active: isOpen" in SIDEBAR
-    and "level: active ? max(0, app.me?.qqLevel ?? 0) : 0" in SIDEBAR,
+    and "level: active ? max(0, app.me?.qqLevel ?? 0) : 0" in SIDEBAR
+    and ".animation(.easeOut(duration: 0.20), value: isOpen)" in SIDEBAR
+    and ".spring" not in SIDEBAR,
     "dark sidebar must use pure black while light keeps the lightweight material",
 )
 require(

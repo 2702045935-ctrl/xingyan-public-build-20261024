@@ -34,6 +34,8 @@ require(
     and "interactive: true" in CAMERA
     and "private struct CameraControlPressStyle: ButtonStyle" in CAMERA
     and "scaleEffect(configuration.isPressed ? 0.96 : 1)" in CAMERA
+    and ".easeOut(duration: 0.14)" in CAMERA
+    and ".spring" not in CAMERA
     and "cameraControlGradient" not in CAMERA
     and "UISelectionFeedbackGenerator().selectionChanged()" in CAMERA
     and "Color(hex: 0xFFD60A)" in CAMERA
