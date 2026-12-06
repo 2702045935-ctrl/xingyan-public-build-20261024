@@ -25,15 +25,6 @@ final class PushCenter: NSObject, ObservableObject, UIApplicationDelegate, UNUse
     }
 
     func application(_ application: UIApplication,
-                     handleEventsForBackgroundURLSession identifier: String,
-                     completionHandler: @escaping () -> Void) {
-        API.shared.handleBackgroundUploadEvents(
-            identifier: identifier,
-            completionHandler: completionHandler
-        )
-    }
-
-    func application(_ application: UIApplication,
                      supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
         Self.supportedOrientations
     }

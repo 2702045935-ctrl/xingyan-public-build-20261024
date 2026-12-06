@@ -1772,23 +1772,6 @@ enum ServerTrustPolicy {
 }
 
 final class SecureURLSessionDelegate: NSObject, URLSessionDelegate {
-    private let backgroundCompletionLock = NSLock()
-    private var backgroundCompletionHandler: (() -> Void)?
-
-    func installBackgroundCompletion(_ handler: @escaping () -> Void) {
-        backgroundCompletionLock.lock()
-        backgroundCompletionHandler = handler
-        backgroundCompletionLock.unlock()
-    }
-
-    func finishBackgroundEvents() {
-        backgroundCompletionLock.lock()
-        let handler = backgroundCompletionHandler
-        backgroundCompletionHandler = nil
-        backgroundCompletionLock.unlock()
-        handler?()
-    }
-
     func urlSession(_ session: URLSession,
                     didReceive challenge: URLAuthenticationChallenge,
                     completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
@@ -1804,9 +1787,6 @@ final class SecureURLSessionDelegate: NSObject, URLSessionDelegate {
         }
     }
 
-    func urlSessionDidFinishEvents(forBackgroundURLSession session: URLSession) {
-        finishBackgroundEvents()
-    }
 }
 
 struct PaymentDeviceChallengePayload: Decodable {
@@ -1878,7 +1858,6 @@ final class API {
     private let uploadSession: URLSession
     private let trustDelegate = SecureURLSessionDelegate()
 
-    static let backgroundUploadIdentifier = "site.xingyan.chris.media-upload"
     static let publicIngressServer = "mail.xingyanmail.site:443"
     static let publicIngressPath = "/xy"
     private static let legacyDirectServer = "43.242.194.89:8443"
@@ -1967,9 +1946,7 @@ final class API {
         cfg.allowsConstrainedNetworkAccess = true
         session = URLSession(configuration: cfg, delegate: trustDelegate, delegateQueue: nil)
 
-        let uploadConfig = URLSessionConfiguration.background(
-            withIdentifier: API.backgroundUploadIdentifier
-        )
+        let uploadConfig = URLSessionConfiguration.default
         uploadConfig.timeoutIntervalForRequest = 180
         uploadConfig.timeoutIntervalForResource = 900
         uploadConfig.requestCachePolicy = .reloadIgnoringLocalCacheData
@@ -1981,8 +1958,6 @@ final class API {
         uploadConfig.networkServiceType = .responsiveData
         uploadConfig.allowsExpensiveNetworkAccess = true
         uploadConfig.allowsConstrainedNetworkAccess = true
-        uploadConfig.sessionSendsLaunchEvents = true
-        uploadConfig.isDiscretionary = false
         uploadSession = URLSession(
             configuration: uploadConfig,
             delegate: trustDelegate,
@@ -2026,22 +2001,6 @@ final class API {
         let restoredToken = token
         Task { @MainActor in
             SessionTokenState.shared.restore(hasToken: !restoredToken.isEmpty)
-        }
-    }
-
-    func handleBackgroundUploadEvents(
-        identifier: String,
-        completionHandler: @escaping () -> Void
-    ) {
-        guard identifier == uploadSession.configuration.identifier else {
-            completionHandler()
-            return
-        }
-        trustDelegate.installBackgroundCompletion(completionHandler)
-        uploadSession.getTasksWithCompletionHandler { [trustDelegate] tasks, _, _ in
-            if tasks.isEmpty {
-                trustDelegate.finishBackgroundEvents()
-            }
         }
     }
 
