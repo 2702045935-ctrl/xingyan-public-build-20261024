@@ -1734,7 +1734,6 @@ struct MomentsView: View {
 
     @State private var actionMoment: Moment?
     @State private var editingVisibilityMoment: Moment?
-    @State private var pendingDeleteMoment: Moment?
 
     @State private var viewerPaths: [String] = []
     @State private var viewerIndex: Int?
@@ -2214,7 +2213,7 @@ struct MomentsView: View {
                     }
                     Button(Tr("删除"), role: .destructive) {
                         actionMoment = nil
-                        pendingDeleteMoment = m
+                        remove(m)
                     }
                 }
             }
@@ -2225,22 +2224,6 @@ struct MomentsView: View {
                 Task { await reload() }
             }
             .environmentObject(app)
-        }
-        .overlay {
-            if let moment = pendingDeleteMoment {
-                PanelConfirmDialog(
-                    title: Tr("删除这条朋友圈？"),
-                    okText: Tr("删除"),
-                    danger: true,
-                    message: Tr("删除后无法恢复，点赞和评论也会一起移除。"),
-                    symbol: "trash.fill",
-                    onOk: {
-                        pendingDeleteMoment = nil
-                        remove(moment)
-                    },
-                    onCancel: { pendingDeleteMoment = nil }
-                )
-            }
         }
     }
 
@@ -4041,8 +4024,6 @@ struct MomentsView: View {
         Task {
             if let err = await API.shared.deleteMomentComment(momentId: momentId, commentId: commentId) {
                 app.show(err)
-            } else {
-                app.show(Tr("评论已删除"))
             }
             await reload()
         }
@@ -4052,7 +4033,6 @@ struct MomentsView: View {
         let id = moment.id
         guard !id.isEmpty else { return }
         forgetMomentLocally(id)
-        app.show(Tr("正在删除动态…"))
         Task {
             if let err = await API.shared.deleteMoment(id: id) {
                 locallyDeletedMomentIds.remove(id)
@@ -4060,7 +4040,6 @@ struct MomentsView: View {
                 app.show(err)
             } else {
                 await app.loadMoments()
-                app.show(Tr("动态已删除"))
             }
         }
     }

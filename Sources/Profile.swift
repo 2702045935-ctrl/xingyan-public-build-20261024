@@ -314,7 +314,6 @@ struct NewFriendsView: View {
     @State private var busy: Set<String> = []
     @State private var confirmClearFriends = false
     @State private var clearingFriends = false
-    @State private var pendingRemoveFriend: User?
     @State private var showAddFriend = false
     @State private var hiddenRequestIds: Set<String> = []
 
@@ -479,18 +478,6 @@ struct NewFriendsView: View {
             Button(Tr("取消"), role: .cancel) { }
         } message: {
             Text(Tr("将解除双方朋友关系，并移除当前账号的单聊入口和本机聊天记录。机器人、系统号和群聊会保留，此操作不可撤销。"))
-        }
-        .alert(Tr("删除联系人？"), isPresented: Binding(
-            get: { pendingRemoveFriend != nil },
-            set: { if !$0 { pendingRemoveFriend = nil } }
-        )) {
-            Button(Tr("取消"), role: .cancel) { pendingRemoveFriend = nil }
-            Button(Tr("删除联系人"), role: .destructive) {
-                if let user = pendingRemoveFriend { removeAddedFriend(user) }
-                pendingRemoveFriend = nil
-            }
-        } message: {
-            Text(Tr("将解除双方朋友关系，并清除当前账号本机的聊天记录。对方不会收到通知，此操作不可撤销。"))
         }
     }
 
@@ -840,7 +827,6 @@ struct NewFriendsView: View {
             await app.loadChats()
             await load()
             busy.remove(user.id)
-            app.show(Tr("已删除联系人"))
         }
     }
 

@@ -9,6 +9,8 @@ BACKGROUND = (ROOT / "Sources" / "ChatBackgroundSheet.swift").read_text(encoding
 COVER = (ROOT / "Sources" / "DiscoverView.swift").read_text(encoding="utf-8")
 PROFILE = (ROOT / "Sources" / "Profile.swift").read_text(encoding="utf-8")
 PROFILE_NEW = (ROOT / "Sources" / "ProfileEditNew.swift").read_text(encoding="utf-8")
+CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+CONTACTS = (ROOT / "Sources" / "ContactsView.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -57,6 +59,35 @@ for old in [
 ]:
     for source in [BACKGROUND, COVER, PROFILE, PROFILE_NEW]:
         require(old not in source, "legacy success copy must not remain in product flows")
+
+require(
+    "showMultiDeleteConfirm" not in CHAT
+    and 'Tr("删除所选消息？")' not in CHAT
+    and "onDelete: { multiDelete() }" in CHAT
+    and 'app.show(Tr("已删除"))' not in CHAT,
+    "ordinary message deletion must commit directly without confirmation or success toast",
+)
+require(
+    "confirmDelete" not in CONTACTS
+    and "closeMore { removeFriend() }" in CONTACTS
+    and 'app.show(Tr("已删除联系人"))' not in CONTACTS
+    and 'Tr("删除失败，已恢复：")' in CONTACTS,
+    "contact deletion must commit directly while preserving failure feedback",
+)
+require(
+    "pendingDeleteMoment" not in COVER
+    and 'Tr("删除这条朋友圈？")' not in COVER
+    and 'app.show(Tr("正在删除动态…"))' not in COVER
+    and 'app.show(Tr("动态已删除"))' not in COVER
+    and 'app.show(Tr("评论已删除"))' not in COVER,
+    "ordinary moment and comment deletion must not add confirmation or success toasts",
+)
+require(
+    "pendingRemoveFriend" not in PROFILE
+    and 'app.show(Tr("已删除联系人"))' not in PROFILE
+    and "confirmClearFriends = true" in PROFILE,
+    "friend removal must stay quiet while bulk friend clearing keeps its safeguard",
+)
 
 require(
     "python3 tools/verify-success-toast.py" in WORKFLOW,

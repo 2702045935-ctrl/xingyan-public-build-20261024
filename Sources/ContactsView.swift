@@ -1131,7 +1131,6 @@ struct ContactCardView: View {
     @State private var showRemark = false
     @State private var showPerm = false
     @State private var confirmBlock = false
-    @State private var confirmDelete = false
 
     @State private var showStatus = false
 
@@ -1219,24 +1218,6 @@ struct ContactCardView: View {
                 )
             }
         }
-        .overlay {
-            if confirmDelete {
-                PanelConfirmDialog(
-                    title: Tr("删除联系人？"),
-                    okText: Tr("删除联系人"),
-                    danger: true,
-                    message: Tr("将删除联系人“") + u.name
-                        + Tr("”，并清除本机的聊天记录。对方不会收到通知。"),
-                    symbol: "person.badge.minus",
-                    onOk: {
-                        confirmDelete = false
-                        removeFriend()
-                    },
-                    onCancel: { confirmDelete = false }
-                )
-            }
-        }
-
         .navigationDestination(isPresented: $showRemark) {
             FriendRemarkSheet(user: u, meta: meta) { await load() }
                 .environmentObject(app)
@@ -1488,7 +1469,7 @@ struct ContactCardView: View {
                         title: Tr("删除联系人"),
                         subtitle: Tr("删除联系人并清除本机聊天记录")
                     ) {
-                        closeMore { confirmDelete = true }
+                        closeMore { removeFriend() }
                     }
                 }
 
@@ -1930,7 +1911,6 @@ struct ContactCardView: View {
         app.applyFriendRemoved(userId: userId)
         app.returnToChatsList()
         dismiss()
-        app.show(Tr("已删除联系人"))
         Task {
             if let err = await API.shared.removeFriend(userId: userId) {
                 app.show(Tr("删除失败，已恢复：") + err)

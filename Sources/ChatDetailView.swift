@@ -1062,7 +1062,6 @@ struct ChatDetailView: View {
     @State private var showForward = false
     @State private var selectMode = false
     @State private var selected: Set<String> = []
-    @State private var showMultiDeleteConfirm = false
     @State private var quote: Message?
     @State private var quoteInspect: QuoteInspectItem?
 
@@ -1483,7 +1482,6 @@ struct ChatDetailView: View {
             persistDeletedMessageIds([m.id])
             messages.removeAll { $0.id == m.id }
             rebuildIndex()
-            app.show(Tr("已删除"))
         case "report":
             report(m)
         default:
@@ -1566,7 +1564,6 @@ struct ChatDetailView: View {
         persistDeletedMessageIds(ids)
         messages.removeAll { ids.contains($0.id) }
         rebuildIndex()
-        app.show(Tr("已删除") + " \(ids.count) " + Tr("条"))
         exitSelectMode()
     }
 
@@ -2676,7 +2673,7 @@ struct ChatDetailView: View {
                     MultiSelectBar(count: selected.count,
                                    onForward: { multiForward() },
                                    onFavorite: { multiFavorite() },
-                                   onDelete: { showMultiDeleteConfirm = true })
+                                   onDelete: { multiDelete() })
                 } else {
                     VStack(spacing: 0) {
                         if chat.sysTeam == true, !focused, panel == .none {
@@ -2763,14 +2760,6 @@ struct ChatDetailView: View {
             Button(Tr("语音通话")) { startRealCall(video: false) }
             Button(Tr("视频通话")) { startRealCall(video: true) }
             Button(Tr("取消"), role: .cancel) { }
-        }
-
-        .confirmationDialog(Tr("删除所选消息？"), isPresented: $showMultiDeleteConfirm,
-                            titleVisibility: .visible) {
-            Button(Tr("删除"), role: .destructive) { multiDelete() }
-            Button(Tr("取消"), role: .cancel) { }
-        } message: {
-            Text(Tr("删除后，将无法恢复。"))
         }
 
         .confirmationDialog(redialTitle, isPresented: Binding(
