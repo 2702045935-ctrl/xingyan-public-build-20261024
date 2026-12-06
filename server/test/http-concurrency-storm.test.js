@@ -134,7 +134,16 @@ async function waitForHealth(base, child, logs) {
 
 function transientTransportError(error) {
   return error
-    && ['ECONNRESET', 'ECONNREFUSED', 'EPIPE', 'ECONNABORTED'].includes(error.code);
+    && [
+      'ECONNRESET',
+      'ECONNREFUSED',
+      'EPIPE',
+      'ECONNABORTED',
+      'ETIMEDOUT',
+      'ENETUNREACH',
+      'EHOSTUNREACH',
+      'EAI_AGAIN'
+    ].includes(error.code);
 }
 
 async function callOnce(base, method, route, body, options = {}) {
