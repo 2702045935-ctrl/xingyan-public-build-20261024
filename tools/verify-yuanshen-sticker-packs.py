@@ -153,7 +153,7 @@ for pack in new_packs:
 require(
     'url.lowercased().hasSuffix(".gif")' in PANELS
     and "AnimatedStickerView(\n                        image: image," in PANELS
-    and "StickerThumb(url: list[i], fillsFrame: true)" in PANELS
+    and "StickerThumb(url: value, fillsFrame: false)" in PANELS
     and "private static func squareGifFrame(_ image: CGImage) -> UIImage" in PANELS
     and "let side: CGFloat = 128" in PANELS
     and "format.opaque = false" in PANELS,
@@ -179,11 +179,14 @@ require(
     "repeating: GridItem(.flexible(), spacing: 4),\n        count: 5" in PANELS
     and "private var stickerCellSide: CGFloat" in PANELS
     and "LazyVGrid(columns: stickerCols, spacing: 8)" in PANELS
-    and "frame(width: stickerCellSide - 12" in PANELS
-    and "frame(height: stickerCellHeight)" in PANELS
+    and "private func stickerTile(_ value: String)" in PANELS
+    and "frame(width: stickerCellSide - 10" in PANELS
+    and ".frame(width: stickerCellSide, height: stickerCellHeight)" in PANELS
     and "contentMode: fillsFrame ? .scaleAspectFill : .scaleAspectFit" in PANELS
-    and "StickerThumb(url: list[i], fillsFrame: true)" in PANELS,
-    "image and GIF stickers must use five equal square slots independent from emoji glyphs",
+    and "StickerThumb(url: value, fillsFrame: false)" in PANELS
+    and "private var activePanelPage: some View" in PANELS
+    and "TabView(selection: $tab)" not in PANELS,
+    "image and GIF stickers must use one active five-column square-slot page",
 )
 require(
     "private func tabChrome<Content: View>" in PANELS

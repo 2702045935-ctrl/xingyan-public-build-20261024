@@ -559,6 +559,14 @@ struct EmojiPanel: View {
         mine?.singleList ?? []
     }
 
+    private var extraMinePacks: [StickerPack] {
+        let known = Set(installed.map(\.id))
+        return mine?.packList.filter { pack in
+            guard let id = pack.id, !id.isEmpty else { return false }
+            return !known.contains(id)
+        } ?? []
+    }
+
     private var singleTabIndex: Int {
         4 + packTabs.count
     }
@@ -585,10 +593,10 @@ struct EmojiPanel: View {
         count: 5
     )
     private var stickerCellSide: CGFloat {
-        max(52, (L.width - 48) / 5)
+        floor(min(70, max(52, (L.width - 48) / 5)))
     }
     private var stickerCellHeight: CGFloat {
-        stickerCellSide + 8
+        stickerCellSide
     }
     private let panelTabWidth: CGFloat = 54
     private let panelTabHeight: CGFloat = 46
@@ -793,7 +801,8 @@ struct EmojiPanel: View {
                     }
                 }
 
-                if let packs = mine?.packList, !packs.isEmpty {
+                if !extraMinePacks.isEmpty {
+                    let packs = extraMinePacks
                     ForEach(packs.indices, id: \.self) { i in
                         packTitle(packs[i].icon ?? "😀", packs[i].name ?? Tr("表情包"))
                         stickerRow(packs[i].stickers ?? [])
@@ -876,19 +885,7 @@ struct EmojiPanel: View {
         LazyVGrid(columns: stickerCols, spacing: 8) {
             ForEach(list.indices, id: \.self) { i in
                 Button { tapSticker(list[i]) } label: {
-                    Group {
-                        if isImageSticker(list[i]) {
-                            StickerThumb(url: list[i], fillsFrame: true)
-                        } else {
-                            Text(list[i]).font(pf(L.v(23, 6.6, 28)))
-                        }
-                    }
-                    .frame(width: stickerCellSide - 12,
-                           height: stickerCellSide - 12)
-                    .padding(6)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: stickerCellHeight)
-                    .contentShape(Rectangle())
+                    stickerTile(list[i])
                 }
                 .buttonStyle(.plain)
             }
@@ -900,18 +897,34 @@ struct EmojiPanel: View {
         LazyVGrid(columns: stickerCols, spacing: 8) {
             ForEach(EmojiSet.ours.indices, id: \.self) { i in
                 Button { onSendSticker?(EmojiSet.url(i)) } label: {
-                    StickerThumb(url: EmojiSet.url(i), fillsFrame: true)
-                        .frame(width: stickerCellSide - 12,
-                               height: stickerCellSide - 12)
-                        .padding(6)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: stickerCellHeight)
-                        .contentShape(Rectangle())
+                    stickerTile(EmojiSet.url(i))
                 }
                 .buttonStyle(.plain)
             }
         }
         .padding(.horizontal, 14)
+    }
+
+    private func stickerTile(_ value: String) -> some View {
+        ZStack {
+            Color.clear
+
+            if isImageSticker(value) {
+                StickerThumb(url: value, fillsFrame: false)
+                    .frame(width: stickerCellSide - 10,
+                           height: stickerCellSide - 10)
+                    .clipped()
+            } else {
+                Text(value)
+                    .font(pf(L.v(23, 6.6, 28)))
+                    .frame(width: stickerCellSide - 10,
+                           height: stickerCellSide - 10)
+                    .minimumScaleFactor(0.82)
+                    .lineLimit(1)
+            }
+        }
+        .frame(width: stickerCellSide, height: stickerCellHeight)
+        .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 
     private func tapSticker(_ s: String) {
@@ -1032,6 +1045,28 @@ struct EmojiPanel: View {
         return out
     }
 
+    @ViewBuilder
+    private var activePanelPage: some View {
+        if tab == 0 {
+            emojiSearchPage
+        } else if tab == 1 {
+            classicPage
+        } else if tab == 2 {
+            emojiGrid(likeGlyphs)
+        } else if tab == 3 {
+            minePage
+        } else if tab >= 4, tab < 4 + packTabs.count {
+            packPage(packTabs[tab - 4])
+        } else if tab == singleTabIndex, !singleStickers.isEmpty {
+            ScrollView(showsIndicators: false) {
+                packTitle("⭐", Tr("我添加的表情"))
+                stickerRow(singleStickers)
+            }
+        } else {
+            classicPage
+        }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
@@ -1090,23 +1125,8 @@ struct EmojiPanel: View {
             }
             .frame(height: 48)
 
-            TabView(selection: $tab) {
-                emojiSearchPage.tag(0)
-                classicPage.tag(1)
-                emojiGrid(likeGlyphs).tag(2)
-                minePage.tag(3)
-                ForEach(packTabs.indices, id: \.self) { offset in
-                    packPage(packTabs[offset]).tag(4 + offset)
-                }
-                if !singleStickers.isEmpty {
-                    ScrollView(showsIndicators: false) {
-                        packTitle("⭐", Tr("我添加的表情"))
-                        stickerRow(singleStickers)
-                    }
-                    .tag(singleTabIndex)
-                }
-            }
-            .tabViewStyle(.page(indexDisplayMode: .never))
+            activePanelPage
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             .onAppear {
                 installed = buildInstalled()
                 if tab < 0 || tab > maximumTabIndex { tab = 1 }
