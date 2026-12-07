@@ -12,9 +12,10 @@ def require(condition: bool, message: str) -> None:
         raise SystemExit("emoji category swipe verification failed: " + message)
 
 
-require("TabView(selection: $tab)" in PANELS
-        and ".tabViewStyle(.page(indexDisplayMode: .never))" in PANELS,
-        "emoji pages must remain horizontally swipable")
+require("@ViewBuilder\n    private var activePanelPage: some View" in PANELS
+        and "activePanelPage\n                .frame(maxWidth: .infinity, maxHeight: .infinity)"
+            in PANELS,
+        "emoji categories must keep the active-page-only panel renderer")
 require("ScrollViewReader { tabProxy in" in PANELS
         and "tabProxy.scrollTo(value, anchor: .center)" in PANELS
         and ".id(singleTabIndex)" in PANELS,
