@@ -21,7 +21,10 @@ require("NativeTabGlyph.image(index: 2, selected: false)" in BAR
         and "NativeTabGlyph.image(index: 2, selected: true)" in BAR
         and 'UIImage(systemName: "play.rectangle")' not in BAR,
         "the video tab must use the shared native-weight Xingyan glyph")
-require("items.count == 5" in BAR, "the tab bar must expose five items")
+require("ForEach(0..<5, id: \\.self)" in BAR
+        and "[C.tabText0, C.tabText1, C.tabTextVideo, C.tabText2, C.tabText3]"
+        in BAR,
+        "the floating tab bar must expose five items")
 require("ChannelsView(embedded: true, active: active)" in VIDEO,
         "the video tab must mount the shared full-screen reel instead of a placeholder")
 require(

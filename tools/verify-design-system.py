@@ -68,9 +68,10 @@ require(
     and "let side = L.tabIcon" in tab
     and "static let standardHeight: CGFloat = 49" in tab
     and "static let floatingHeight: CGFloat = 58" in tab
-    and "NativeTabBar.standardHeight + L.safeBottom" in main
-    and ".offset(y: L.safeBottom)" in main
-    and ".ignoresSafeArea(edges: .bottom)" in main
+    and "static let height: CGFloat = 54" in tab
+    and "FloatingNativeTabBar.height" in main
+    and ".padding(.horizontal, XDesign.Space.sm)" in main
+    and ".padding(.bottom, 6)" in main
     and "context.scaleBy(" in tab
     and "withRenderingMode(.alwaysTemplate)" in tab
     and 'UIImage(systemName: "message")' in tab
