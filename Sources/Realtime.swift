@@ -395,6 +395,7 @@ final class Realtime: ObservableObject {
     ) async {
         guard generation == socketGeneration, socket != nil else { return }
         let currentToken = API.shared.token
+        let wasReady = ready
         heartbeat?.cancel()
         heartbeat = nil
         socket?.cancel(with: .goingAway, reason: nil)
@@ -411,7 +412,13 @@ final class Realtime: ObservableObject {
             net: true
         )
 
-        if Date().timeIntervalSince(socketUpAt) > 10 { failCount = 0 }
+        // A socket that stayed open for 12 seconds without `ready` is still a
+        // failed connection. Only a previously ready session earns a reset;
+        // otherwise the first-frame timeout would erase the streak forever
+        // and endpoint rotation could never run.
+        if wasReady, Date().timeIntervalSince(socketUpAt) > 10 {
+            failCount = 0
+        }
 
         failCount += 1
         if failCount % 3 == 0, lanOnly { plainFallback.toggle() }
