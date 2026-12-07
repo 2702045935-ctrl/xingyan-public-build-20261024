@@ -3215,7 +3215,7 @@ struct ChatsView: View {
     }
 
     private func chatHeaderAction() {
-        if !realtime.ready {
+        if chatHeaderState == .connecting || chatHeaderState == .offline {
             realtime.retryNow()
         }
         Task { await refreshChats() }
