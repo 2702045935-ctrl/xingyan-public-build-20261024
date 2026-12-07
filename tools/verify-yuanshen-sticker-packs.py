@@ -176,6 +176,14 @@ require(
     "sticker thumbnails must retry and never fail into an unexplained blank cell",
 )
 require(
+    "private actor StickerDecodeGate" in PANELS
+    and "private let limit = 2" in PANELS
+    and "nonisolated static func decodeAsync" in PANELS
+    and "await StickerImageCache.decodeAsync(" in PANELS
+    and "Task.detached(priority: .utility" in PANELS,
+    "GIF decoding and disk reads must stay off the main thread and be bounded",
+)
+require(
     "repeating: GridItem(.flexible(), spacing: 4),\n        count: 5" in PANELS
     and "private var stickerCellSide: CGFloat" in PANELS
     and "LazyVGrid(columns: stickerCols, spacing: 8)" in PANELS

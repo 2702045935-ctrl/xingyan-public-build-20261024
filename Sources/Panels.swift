@@ -73,6 +73,28 @@ enum EmojiSet {
     static func url(_ i: Int) -> String { "/uploads/emj2-" + names[max(0, min(i, names.count - 1))] + ".png" }
 }
 
+private actor StickerDecodeGate {
+    static let shared = StickerDecodeGate()
+    private let limit = 2
+    private var active = 0
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+
+    func acquire() async {
+        if active < limit {
+            active += 1
+            return
+        }
+        await withCheckedContinuation { waiters.append($0) }
+    }
+
+    func release() {
+        active = max(0, active - 1)
+        guard !waiters.isEmpty, active < limit else { return }
+        active += 1
+        waiters.removeFirst().resume()
+    }
+}
+
 @MainActor
 final class StickerImageCache {
     static let shared = StickerImageCache()
@@ -83,7 +105,19 @@ final class StickerImageCache {
     private let storeLimit = 32 * 1024 * 1024
     private let animatedLimit = 24 * 1024 * 1024
 
-    static func decode(_ data: Data, animated: Bool) -> UIImage? {
+    nonisolated static func decodeAsync(_ data: Data,
+                                        animated: Bool) async -> UIImage? {
+        await StickerDecodeGate.shared.acquire()
+        let image = await Task.detached(
+            priority: animated ? .userInitiated : .utility
+        ) {
+            decode(data, animated: animated)
+        }.value
+        await StickerDecodeGate.shared.release()
+        return image
+    }
+
+    nonisolated static func decode(_ data: Data, animated: Bool) -> UIImage? {
         guard animated,
               let source = CGImageSourceCreateWithData(data as CFData, nil) else {
             return UIImage(data: data)
@@ -112,7 +146,7 @@ final class StickerImageCache {
         return UIImage.animatedImage(with: frames, duration: max(0.2, duration)) ?? frames[0]
     }
 
-    private static func squareGifFrame(_ image: CGImage) -> UIImage {
+    nonisolated private static func squareGifFrame(_ image: CGImage) -> UIImage {
         let side: CGFloat = 128
         let source = UIImage(cgImage: image)
         let format = UIGraphicsImageRendererFormat()
@@ -167,7 +201,7 @@ final class StickerImageCache {
         }
     }
 
-    private static func cost(_ image: UIImage) -> Int {
+    nonisolated private static func cost(_ image: UIImage) -> Int {
         if let frames = image.images, !frames.isEmpty {
             return frames.reduce(0) { $0 + cost($1) }
         }
@@ -471,8 +505,13 @@ struct StickerThumb: View {
                 return
             }
             if !u.isFileURL,
-               let cachedData = StickerDiskCache.shared.data(for: url),
-               let cached = StickerImageCache.decode(cachedData, animated: isAnimated) {
+               let cachedData = await Task.detached(priority: .utility, operation: {
+                   StickerDiskCache.shared.data(for: url)
+               }).value,
+               let cached = await StickerImageCache.decodeAsync(
+                   cachedData,
+                   animated: isAnimated
+               ) {
                 StickerImageCache.shared.put(url, cached, animated: isAnimated)
                 image = cached
                 return
@@ -480,10 +519,15 @@ struct StickerThumb: View {
             for attempt in 0..<2 {
                 do {
                     let data = try await API.shared.assetData(u)
-                    if let img = StickerImageCache.decode(data, animated: isAnimated) {
+                    if let img = await StickerImageCache.decodeAsync(
+                        data,
+                        animated: isAnimated
+                    ) {
                         StickerImageCache.shared.put(url, img, animated: isAnimated)
                         if !u.isFileURL {
-                            StickerDiskCache.shared.store(data, for: url)
+                            Task.detached(priority: .utility) {
+                                StickerDiskCache.shared.store(data, for: url)
+                            }
                         }
                         image = img
                         failed = false
