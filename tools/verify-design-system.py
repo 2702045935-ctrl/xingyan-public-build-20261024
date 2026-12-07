@@ -66,6 +66,8 @@ require(
     and "radius: 10.2" in tab
     and "UIGraphicsImageRenderer(" in tab
     and "let side = L.tabIcon" in tab
+    and "static let standardHeight: CGFloat = 49" in tab
+    and "NativeTabBar.standardHeight + L.safeBottom" in main
     and "context.scaleBy(" in tab
     and "withRenderingMode(.alwaysTemplate)" in tab
     and 'UIImage(systemName: "message")' in tab

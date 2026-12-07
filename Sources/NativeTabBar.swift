@@ -312,6 +312,8 @@ fileprivate final class TabAvatarLoader: ObservableObject {
 
 /// 只替换底栏；页面、顶栏、导航和键盘布局继续使用 B2103 原实现。
 struct NativeTabBar: UIViewRepresentable {
+    static let standardHeight: CGFloat = 49
+
     @Binding var selection: Int
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -511,7 +513,7 @@ struct NativeTabBar: UIViewRepresentable {
         }
 
         private func circularAvatar(_ image: UIImage, selected: Bool) -> UIImage {
-            let side: CGFloat = 25
+            let side = L.tabIcon
             let size = CGSize(width: side, height: side)
             return UIGraphicsImageRenderer(size: size).image { context in
                 let inset: CGFloat = selected ? 1.4 : 0
