@@ -1906,6 +1906,8 @@ struct GroupCreateView: View {
 
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
+    var hidesRootTabBar = true
+    var onCancel: (() -> Void)? = nil
     var onCreated: (Chat) -> Void
 
     @State private var step: Step = .participants
@@ -1971,7 +1973,7 @@ struct GroupCreateView: View {
         .background(pageCanvas.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .swipeBack { goBack() }
-        .hidesTabBar()
+        .hidesTabBar(hidesRootTabBar)
         .navigationDestination(isPresented: $showFaceGroup) {
             FaceGroupView { chat in
                 onCreated(chat)
@@ -2604,7 +2606,11 @@ struct GroupCreateView: View {
             nameFocused = false
             withAnimation(.easeOut(duration: 0.2)) { step = .participants }
         } else {
-            dismiss()
+            if let onCancel {
+                onCancel()
+            } else {
+                dismiss()
+            }
         }
     }
 

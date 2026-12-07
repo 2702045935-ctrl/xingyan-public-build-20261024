@@ -28,12 +28,16 @@ require(
 )
 require(
     "@State private var showGroupCreate = false" in CHATS
-    and "showGroupCreate = true" in CHATS
-    and ".fullScreenCover(isPresented: $showGroupCreate)" in CHATS
-    and "GroupCreateView { chat in" in CHATS
+    and "private func presentGroupCreate()" in CHATS
+    and "private var groupCreateOverlay: some View" in CHATS
+    and "if showGroupCreate {" in CHATS
+    and "hidesRootTabBar: false" in CHATS
+    and "onCancel: {" in CHATS
+    and "closeGroupCreate()" in CHATS
+    and ".fullScreenCover(isPresented: $showGroupCreate)" not in CHATS
     and 'path.append("newGroup")' not in CHATS
     and "deadline: .now() + XDesign.Motion.page" in CHATS,
-    "the home-page group composer must be a standalone full-screen route",
+    "the home-page group composer must remain layered over the intact page",
 )
 require(
     "python3 tools/verify-group-preview.py" in WORKFLOW,

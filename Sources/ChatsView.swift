@@ -67,6 +67,85 @@ private enum OfficialRowVisual {
 private struct XingyanMainStarTitle: View {
     var size: CGFloat = 30
 
+    private var groupCreateOverlay: some View {
+        GeometryReader { proxy in
+            let safeTop = max(16, L.safeTop + 8)
+            let safeBottom = max(16, L.safeBottom + 8)
+            let cardWidth = min(max(320, proxy.size.width - 24), 560)
+            let cardHeight = max(
+                480,
+                min(760, proxy.size.height - safeTop - safeBottom)
+            )
+
+            ZStack {
+                Color.black
+                    .opacity(scheme == .dark ? 0.54 : 0.28)
+                    .ignoresSafeArea()
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        closeGroupCreate()
+                    }
+
+                NavigationStack {
+                    GroupCreateView(
+                        hidesRootTabBar: false,
+                        onCancel: {
+                            closeGroupCreate()
+                        },
+                        onCreated: { chat in
+                            closeGroupCreate()
+                            app.prepareChatForImmediatePresentation(chat)
+                            DispatchQueue.main.asyncAfter(
+                                deadline: .now() + XDesign.Motion.page
+                            ) {
+                                path.append(chat)
+                            }
+                        }
+                    )
+                    .environmentObject(app)
+                }
+                .frame(width: cardWidth, height: cardHeight)
+                .background(C.pageBg)
+                .clipShape(
+                    RoundedRectangle(
+                        cornerRadius: XDesign.Radius.sheet + 4,
+                        style: .continuous
+                    )
+                )
+                .overlay {
+                    RoundedRectangle(
+                        cornerRadius: XDesign.Radius.sheet + 4,
+                        style: .continuous
+                    )
+                    .stroke(
+                        Color.white.opacity(scheme == .dark ? 0.14 : 0.42),
+                        lineWidth: XDesign.Stroke.hairline
+                    )
+                }
+                .shadow(
+                    color: Color.black.opacity(scheme == .dark ? 0.42 : 0.20),
+                    radius: 28,
+                    x: 0,
+                    y: 12
+                )
+                .transition(.scale(scale: 0.96).combined(with: .opacity))
+            }
+        }
+        .ignoresSafeArea()
+    }
+
+    private func presentGroupCreate() {
+        withAnimation(.easeOut(duration: XDesign.Motion.control)) {
+            showGroupCreate = true
+        }
+    }
+
+    private func closeGroupCreate() {
+        withAnimation(.easeOut(duration: XDesign.Motion.control)) {
+            showGroupCreate = false
+        }
+    }
+
     var body: some View {
         ZStack {
             Circle()
@@ -1927,7 +2006,7 @@ struct ChatsView: View {
                             title: Tr("发起群聊"),
                             symbol: "person.2.fill"
                         ) {
-                            showGroupCreate = true
+                            presentGroupCreate()
                         },
                         NativeNavMenuAction(
                             id: "face-group",
@@ -2406,7 +2485,7 @@ struct ChatsView: View {
         case "scan": showScan = true
         case "pay": showPayCode = true
         case "search": showSearch = true
-        case "group": showGroupCreate = true
+        case "group": presentGroupCreate()
         default: app.show(Tr("这个入口还没接"))
         }
     }
@@ -3325,6 +3404,12 @@ struct ChatsView: View {
                 .opacity(navFadeForFloor)
                 .allowsHitTesting(!floorUp)
                 .zIndex(3)
+
+                if showGroupCreate {
+                    groupCreateOverlay
+                        .zIndex(120)
+                        .transition(.opacity)
+                }
             }
 
             .background(chatsTopFill.ignoresSafeArea())
@@ -3334,20 +3419,6 @@ struct ChatsView: View {
                     path.append(c)
                 })
                     .environmentObject(app)
-            }
-            .fullScreenCover(isPresented: $showGroupCreate) {
-                NavigationStack {
-                    GroupCreateView { chat in
-                        showGroupCreate = false
-                        app.prepareChatForImmediatePresentation(chat)
-                        DispatchQueue.main.asyncAfter(
-                            deadline: .now() + XDesign.Motion.page
-                        ) {
-                            path.append(chat)
-                        }
-                    }
-                    .environmentObject(app)
-                }
             }
             .sheet(isPresented: $showChatFilterSheet) {
                 chatFilterSheet
