@@ -59,7 +59,11 @@ require(
     and "25-unit optical grid" in tab
     and "private enum Spec" in tab
     and "static let stroke: CGFloat = 1.55" in tab
+    and "static let fineStroke: CGFloat = 1.35" in tab
     and "static let node: CGFloat = 2.1" in tab
+    and "frontBody.lineWidth = 4.1" in tab
+    and "backBody.lineWidth = 2.25" in tab
+    and "radius: 10.2" in tab
     and "UIGraphicsImageRenderer(" in tab
     and "let side = L.tabIcon" in tab
     and "context.scaleBy(" in tab

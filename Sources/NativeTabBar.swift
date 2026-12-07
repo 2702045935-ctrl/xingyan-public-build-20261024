@@ -114,7 +114,6 @@ private enum NativeTabGlyph {
             controlPoint1: CGPoint(x: 3.7, y: 13.7),
             controlPoint2: CGPoint(x: 14.2, y: 13.7)
         )
-        frontBody.close()
         let backBody = UIBezierPath()
         backBody.move(to: CGPoint(x: 13.8, y: 19.3))
         backBody.addCurve(
@@ -122,12 +121,13 @@ private enum NativeTabGlyph {
             controlPoint1: CGPoint(x: 15.2, y: 14.2),
             controlPoint2: CGPoint(x: 20.7, y: 14.4)
         )
-        backBody.lineWidth = Spec.fineStroke
         if selected {
             frontHead.fill()
             backHead.fill()
-            frontBody.fill()
-            backBody.fill()
+            frontBody.lineWidth = 4.1
+            frontBody.stroke()
+            backBody.lineWidth = 2.25
+            backBody.stroke()
         } else {
             for path in [frontHead, backHead, frontBody, backBody] {
                 path.lineWidth = Spec.stroke
@@ -196,6 +196,16 @@ private enum NativeTabGlyph {
     }
 
     private static func profile(_ context: CGContext, selected: Bool) {
+        let orbit = UIBezierPath()
+        orbit.addArc(
+            withCenter: CGPoint(x: 12, y: 12),
+            radius: 10.2,
+            startAngle: 198 * .pi / 180,
+            endAngle: 474 * .pi / 180,
+            clockwise: true
+        )
+        orbit.lineWidth = Spec.fineStroke
+        orbit.stroke()
         let head = UIBezierPath(
             ovalIn: CGRect(x: 8.4, y: 4.2, width: 8.2, height: 8.2)
         )
@@ -206,16 +216,19 @@ private enum NativeTabGlyph {
             controlPoint1: CGPoint(x: 5.1, y: 13.8),
             controlPoint2: CGPoint(x: 19.9, y: 13.8)
         )
-        body.close()
         if selected {
             head.fill()
-            body.fill()
+            body.lineWidth = 4.1
+            body.stroke()
         } else {
             head.lineWidth = Spec.stroke
             head.stroke()
             body.lineWidth = Spec.stroke
             body.stroke()
         }
+        UIBezierPath(
+            ovalIn: CGRect(x: 20, y: 4.8, width: 2.7, height: 2.7)
+        ).fill()
     }
 }
 
