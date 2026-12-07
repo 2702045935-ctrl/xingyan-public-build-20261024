@@ -14,10 +14,11 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "NativeNavMenuButton(" in VIEW
-    and 'symbol: "line.3.horizontal.decrease.circle"' in VIEW
+    and 'symbol: "line.3.horizontal"' in VIEW
     and "tint: UIColor(ChatListVisual.iconInk)" in VIEW
+    and "showsGlassBackground: false" in VIEW
     and ".navPlusOverlay($plusMenu" not in VIEW,
-    "the chats top-right action must use the native menu button",
+    "the chats top-right action must use a plain native menu button",
 )
 require(
     "struct NativeNavMenuButton: UIViewRepresentable" in NAV_PLUS

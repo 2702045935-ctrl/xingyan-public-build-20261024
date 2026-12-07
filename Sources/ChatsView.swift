@@ -1914,7 +1914,7 @@ struct ChatsView: View {
 
                 NativeNavMenuButton(
                     title: Tr("更多"),
-                    symbol: "line.3.horizontal.decrease.circle",
+                    symbol: "line.3.horizontal",
                     tint: UIColor(ChatListVisual.iconInk),
                     items: [
                         NativeNavMenuAction(
@@ -1959,7 +1959,8 @@ struct ChatsView: View {
                         ) {
                             showPayCode = true
                         }
-                    ]
+                    ],
+                    showsGlassBackground: false
                 )
                 .frame(width: 44, height: 44)
             }
