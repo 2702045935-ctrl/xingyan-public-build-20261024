@@ -20,7 +20,7 @@ require(
     "plus panel must use the shared native system glass surface",
 )
 require(
-    "else if panel == .plus" in CHAT
+    "if panel == .plus" in CHAT
     and "ChatPlusPanelMaterial()" in CHAT,
     "conversation plus panel must select the native material",
 )

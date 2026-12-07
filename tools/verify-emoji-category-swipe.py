@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PANELS = (ROOT / "Sources" / "Panels.swift").read_text(encoding="utf-8")
+CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 
 
 def require(condition: bool, message: str) -> None:
@@ -37,5 +38,15 @@ require("private final class StickerAnimationBudget" in PANELS
 require("max(52, (L.width - 48) / 5)" in PANELS
         and "min(64, max(52, (L.width - 48) / 5))" not in PANELS,
         "five sticker columns must fill the panel width without a bottom/right gap")
+require(
+    "struct ChatEmojiPanelMaterial" in PANELS
+    and "clear: true" in PANELS
+    and "private var composerPanelSurface" in CHAT
+    and "if panel == .emoji" in CHAT
+    and "ChatEmojiPanelMaterial(shape: AnyShape(shape))" in CHAT
+    and ".clipShape(shape)" in CHAT
+    and ".padding(.horizontal, XDesign.Space.sm)" in CHAT,
+    "the emoji panel must float on one clear liquid-glass sheet",
+)
 
 print("emoji-category-swipe: passed")

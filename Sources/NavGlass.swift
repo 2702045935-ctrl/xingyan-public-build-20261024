@@ -143,11 +143,19 @@ struct NativeComposerFrostedMaterial: UIViewRepresentable {
 
 #if canImport(UIKit)
 func nativeSystemGlassEffect(interactive: Bool,
-                             dark: Bool) -> UIVisualEffect {
+                             dark: Bool,
+                             clear: Bool = false,
+                             tint: UIColor? = nil) -> UIVisualEffect {
     if #available(iOS 26.0, *) {
-        let glass = UIGlassEffect(style: .regular)
+        let glass = UIGlassEffect(style: clear ? .clear : .regular)
         glass.isInteractive = interactive
+        glass.tintColor = tint
         return glass
+    }
+    if clear {
+        return UIBlurEffect(style: dark
+                            ? .systemUltraThinMaterialDark
+                            : .systemUltraThinMaterialLight)
     }
     return UIBlurEffect(style: dark
                         ? .systemThinMaterialDark
@@ -156,6 +164,8 @@ func nativeSystemGlassEffect(interactive: Bool,
 
 struct NativeMediaGlassMaterial: UIViewRepresentable {
     var interactive = false
+    var clear = false
+    var tint: Color? = nil
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -175,7 +185,9 @@ struct NativeMediaGlassMaterial: UIViewRepresentable {
     private var effect: UIVisualEffect? {
         guard !reduceTransparency else { return nil }
         return nativeSystemGlassEffect(interactive: interactive,
-                                       dark: scheme == .dark)
+                                       dark: scheme == .dark,
+                                       clear: clear,
+                                       tint: tint.map(UIColor.init))
     }
 }
 #endif
@@ -184,7 +196,10 @@ struct NativeMediaGlassSurface: View {
     var shape: AnyShape = AnyShape(Capsule(style: .continuous))
     var interactive = false
     var showsEdge = true
+    var clear = false
+    var tint: Color? = nil
 
+    @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
@@ -192,13 +207,49 @@ struct NativeMediaGlassSurface: View {
             if reduceTransparency {
                 shape.fill(C.controlSurface)
             } else {
-                NativeMediaGlassMaterial(interactive: interactive)
+                NativeMediaGlassMaterial(
+                    interactive: interactive,
+                    clear: clear,
+                    tint: tint
+                )
                     .clipShape(shape)
             }
         }
         .overlay {
             if showsEdge {
-                shape.stroke(Color.white.opacity(0.12), lineWidth: 0.6)
+                shape.stroke(
+                    LinearGradient(
+                        stops: [
+                            .init(
+                                color: Color.white.opacity(
+                                    clear
+                                        ? (scheme == .dark ? 0.34 : 0.82)
+                                        : 0.16
+                                ),
+                                location: 0
+                            ),
+                            .init(
+                                color: Color.white.opacity(
+                                    clear
+                                        ? (scheme == .dark ? 0.08 : 0.26)
+                                        : 0.08
+                                ),
+                                location: 0.58
+                            ),
+                            .init(
+                                color: Color.black.opacity(
+                                    clear
+                                        ? (scheme == .dark ? 0.20 : 0.07)
+                                        : 0.035
+                                ),
+                                location: 1
+                            )
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: clear ? 0.8 : 0.6
+                )
             }
         }
         .allowsHitTesting(false)

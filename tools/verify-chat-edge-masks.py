@@ -19,7 +19,7 @@ require(
     and "ChatFrostedEdgeMask" not in CHAT
     and "NativeTopGlassMask(active: true" in CHAT
     and "NativePlusPanel(items:" in CHAT
-    and "ChatEmojiPanelMaterial()" in CHAT
+    and "ChatEmojiPanelMaterial(shape: AnyShape(shape))" in CHAT
     and "ChatPanelNativeGlassMaterial()" in CHAT,
     "chat controls must use the shared page-native top mask",
 )
@@ -42,16 +42,17 @@ require(
     "color: base.opacity(scheme == .dark" in (
         ROOT / "Sources" / "NavGlass.swift"
     ).read_text(encoding="utf-8")
-    and "NativeComposerFrostedMaterial()" in CHAT
+    and "NativeMediaGlassSurface(" in CHAT
+    and "clear: true" in CHAT
     and "chatBottomMaskBase.opacity(" in CHAT
     and ".opacity(reduceTransparency ? 1 : 0.86)" in (
         ROOT / "Sources" / "NavGlass.swift"
     ).read_text(encoding="utf-8")
-    and ".opacity(0.92)" in CHAT
     and "color: .clear, location: 0" in CHAT
-    and ".clipShape(composerDockShape)" in CHAT
-    and "composerDockShape.stroke(" in CHAT,
-    "chat chrome must keep a translucent top mask and a self-contained floating composer dock",
+    and "shape: AnyShape(composerDockShape)" in CHAT
+    and "composerBarShape.stroke(" in CHAT
+    and "tint: composerGlassTint" in CHAT,
+    "chat chrome must keep a translucent top mask and a clear floating composer dock",
 )
 require(
     CHAT.count("NativeTopGlassMask(active: true") == 1

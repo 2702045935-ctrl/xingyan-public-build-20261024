@@ -24,24 +24,23 @@ require(
     and "ChatFrostedEdgeMask(edge: .bottom" not in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" in CHAT
     and "private struct ChatHeaderGlassGroup" in CHAT
-    and "Color(uiColor: .tertiarySystemFill)" in CHAT
-    and "capsule.stroke(C.hairline.opacity(0.72)" in CHAT
+    and "showsEdge: true,\n                    clear: true" in CHAT
+    and "tint: lightInk\n                        ? Color(hex: 0x111813).opacity(0.18)" in CHAT
     and "ChatTopGlassBackdrop" not in CHAT
     and "ChatImmersiveEdgeMask" not in CHAT
     and "ChatMaterialGrainOverlay()" not in CHAT,
-    "chat must use the Messages-style native header material",
+    "chat header controls must float on one native clear glass surface",
 )
 require(
-    "NativeComposerFrostedMaterial()" in CHAT
-    and "Color(uiColor: .tertiarySystemFill)" in CHAT
-    and "C.hairline.opacity(0.72)" in CHAT
+    "NativeMediaGlassSurface(\n                    shape: AnyShape(composerDockShape)" in CHAT
+    and "showsEdge: true,\n                    clear: true" in CHAT
+    and "tint: composerGlassTint" in CHAT
+    and "composerBarShape.stroke(" in CHAT
     and "composerUsesLightInk ? .dark : .light" in CHAT
-    and "struct NativeComposerFrostedMaterial" in (
-        ROOT / "Sources" / "NavGlass.swift"
-    ).read_text(encoding="utf-8")
+    and "NativeComposerFrostedMaterial()" not in CHAT
     and "if panel != .none && !(panel == .emoji && emojiPanelExpanded)"
     not in CHAT,
-    "composer controls must share one wallpaper-aware native material bar",
+    "the full composer row must float on one wallpaper-aware clear glass dock",
 )
 require(
     "NativeTopGlassMask(active: true" in CHAT
@@ -73,9 +72,10 @@ require(
     "Self.prefersLightInk(for: backgroundBottomLuminance)" in CHAT
     and "? Color.white.opacity(0.88)\n            : Color(hex: 0x343A3E)" in CHAT
     and "composerUsesLightInk ? .dark : .light" in CHAT
-    and "NativeComposerFrostedMaterial()" in CHAT
+    and "NativeMediaGlassSurface(" in CHAT
+    and "clear: true" in CHAT
     and "composerUtilityInk.opacity(0.82)" in CHAT,
-    "composer controls must use contrast-selected ink in one matching native material bar",
+    "composer controls must use contrast-selected ink on one clear native glass bar",
 )
 require(
     "python3 tools/verify-chat-chrome-contrast.py" in WORKFLOW,

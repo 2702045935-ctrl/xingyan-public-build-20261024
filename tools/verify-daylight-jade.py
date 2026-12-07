@@ -55,7 +55,7 @@ require(
 )
 require(
     "glassEffect(" not in NAV
-    and NAV.count("UIBlurEffect(") == 3
+    and NAV.count("UIBlurEffect(") == 4
     and NAV.count("UIGlassEffect(") == 1
     and "struct NativeComposerFrostedMaterial" in NAV
     and ".systemUltraThinMaterialDark" in NAV
@@ -65,12 +65,12 @@ require(
 require(
     "NativeGlassHeaderMaterial(forcedDark: lightInk)" not in CHAT
     and "private struct ChatHeaderGlassGroup" in CHAT
-    and "capsule.fill(Color(uiColor: .tertiarySystemFill))" in CHAT
-    and "capsule.stroke(C.hairline.opacity(0.72)" in CHAT
+    and "NativeMediaGlassSurface(" in CHAT
+    and "clear: true" in CHAT
     and "NativeTopGlassMask(active: true" in CHAT
     and "base: chatTopMaskBase" in CHAT
     and "messagesStyle: true" in CHAT
-    and "NativeComposerFrostedMaterial()" in NAV
+    and "NativeComposerFrostedMaterial()" not in CHAT
     and "ChatFrostedEdgeMask" not in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" in CHAT
     and "ChatFrostedEdgeMask(edge: .bottom, base: chatBottomMaskBase)" not in CHAT

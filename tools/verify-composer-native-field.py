@@ -20,13 +20,14 @@ def require(condition: bool, message: str) -> None:
 require(
     "private var composerBarShape: RoundedRectangle" in CHAT
     and "private var composerDockShape: RoundedRectangle" in CHAT
-    and "NativeComposerFrostedMaterial()" in COMPOSER
-    and "Color(uiColor: .tertiarySystemFill)" in COMPOSER
-    and "composerDockShape.stroke(" in COMPOSER
-    and ".clipShape(composerDockShape)" in COMPOSER
+    and "NativeMediaGlassSurface(" in COMPOSER
+    and "clear: true" in COMPOSER
+    and "showsEdge: true" in COMPOSER
+    and "tint: composerGlassTint" in COMPOSER
+    and "composerBarShape.stroke(" in COMPOSER
     and ".padding(.horizontal, XDesign.Space.sm)" in COMPOSER
     and "composerUsesLightInk ? .dark : .light" in CHAT,
-    "the full composer row must float as one native glass dock",
+    "the full composer row must float as one clear native glass dock",
 )
 require(
     "NativeMediaGlassSurface" not in INLINE_CONTROL_STYLE
@@ -34,13 +35,13 @@ require(
     "microphone, emoji and plus controls must not draw nested glass",
 )
 require(
-    "NativeMediaGlassSurface" not in COMPOSER
+    COMPOSER.count("NativeMediaGlassSurface(") == 1
     and "Color(hex: 0x1B1E20).opacity(0.42)" not in COMPOSER
     and ".saturation(0.72)" not in COMPOSER,
-    "the Messages-style composer surface must not stack custom glass or tint layers",
+    "the clear composer surface must use one tinted native glass layer",
 )
 require(
-    "composerDockShape.stroke(" in COMPOSER
+    "composerBarShape.stroke(" in COMPOSER
     and ".shadow(" in COMPOSER
     and ".padding(.bottom, XDesign.Space.xs)" in COMPOSER
     and ".overlay(alignment: .top) {\n                    Rectangle()" not in COMPOSER,

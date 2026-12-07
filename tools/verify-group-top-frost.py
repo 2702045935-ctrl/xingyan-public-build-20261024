@@ -30,11 +30,11 @@ require(
 require(
     "private struct ChatHeaderGlassGroup" in CHAT
     and "private var whatsAppChatHeader: some View" in CHAT
-    and "capsule.fill(Color(uiColor: .tertiarySystemFill))" in CHAT
-    and "capsule.stroke(C.hairline.opacity(0.72)" in CHAT
+    and "NativeMediaGlassSurface(" in CHAT
+    and "clear: true" in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" in CHAT
     and ".glassEffect(" not in CHAT,
-    "the restored header must use the Messages-style native capsule hierarchy",
+    "the restored header must use floating native clear glass capsules",
 )
 require(
     "chatBackdrop" in CHAT

@@ -76,7 +76,7 @@ require(
 )
 require(
     "struct NativeMediaGlassMaterial" in NAV
-    and "UIGlassEffect(style: .regular)" in NAV
+    and "UIGlassEffect(style: clear ? .clear : .regular)" in NAV
     and "UIBlurEffect(style: scheme == .dark" in NAV
     and "struct NativeMediaGlassSurface" in NAV,
     "media glass must be a native system component with a native fallback",

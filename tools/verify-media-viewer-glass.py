@@ -23,7 +23,7 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "struct NativeMediaGlassMaterial" in NAV
-    and "UIGlassEffect(style: .regular)" in NAV
+    and "UIGlassEffect(style: clear ? .clear : .regular)" in NAV
     and "struct NativeMediaGlassSurface: View" in NAV
     and "var shape: AnyShape = AnyShape(Capsule(style: .continuous))" in NAV
     and "glassEffect(" not in NAV
@@ -47,7 +47,8 @@ require(
     "video viewer scrubber, speed and message controls must use native system glass",
 )
 require(
-    "NativeComposerFrostedMaterial()" in CHAT
+    "NativeMediaGlassSurface(" in CHAT
+    and "clear: true" in CHAT
     and "NativeTopGlassMask(active: true" in CHAT
     and "messagesStyle: true" in CHAT,
     "chat chrome must use native material without duplicate glass controls",

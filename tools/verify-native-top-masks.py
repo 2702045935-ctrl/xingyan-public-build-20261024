@@ -116,7 +116,7 @@ require(
     and "NativeTopGlassMask(active: true" in CHAT
     and "base: chatTopMaskBase" in CHAT
     and "private struct ChatHeaderGlassGroup" in CHAT
-    and "ChatEmojiPanelMaterial()" in CHAT
+    and "ChatEmojiPanelMaterial(shape: AnyShape(shape))" in CHAT
     and "ChatPanelNativeGlassMaterial()" in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" in CHAT
     and "ChatImmersiveEdgeMask" not in CHAT

@@ -55,7 +55,8 @@ require(
 require(
     SOURCES.count("UIGlassEffect(") == 1
     and "struct NativeMediaGlassMaterial" in NAV
-    and "UIGlassEffect(style: .regular)" in NAV
+    and "UIGlassEffect(style: clear ? .clear : .regular)" in NAV
+    and "var clear = false" in NAV
     and "struct NativeMediaGlassSurface" in NAV
     and "NativeMediaGlassSurface(" in CHAT,
     "approved native glass must stay centralized in the reusable system surface",

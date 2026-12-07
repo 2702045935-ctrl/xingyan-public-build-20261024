@@ -806,10 +806,15 @@ private struct ChatHeaderGlassGroup<Content: View>: View {
         let capsule = Capsule(style: .continuous)
         content
             .background {
-                capsule.fill(Color(uiColor: .tertiarySystemFill))
-            }
-            .overlay {
-                capsule.stroke(C.hairline.opacity(0.72), lineWidth: 0.5)
+                NativeMediaGlassSurface(
+                    shape: AnyShape(capsule),
+                    interactive: true,
+                    showsEdge: true,
+                    clear: true,
+                    tint: lightInk
+                        ? Color(hex: 0x111813).opacity(0.18)
+                        : Color.white.opacity(0.20)
+                )
             }
             .environment(\.colorScheme, lightInk ? .dark : .light)
     }
@@ -5931,6 +5936,12 @@ struct ChatDetailView: View {
             : Color.black.opacity(0.075)
     }
 
+    private var composerGlassTint: Color {
+        composerUsesLightInk
+            ? Color(hex: 0x111813).opacity(0.18)
+            : Color.white.opacity(0.20)
+    }
+
     private var draftImagesBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
@@ -6345,9 +6356,17 @@ struct ChatDetailView: View {
                         recorder.recording
                             ? (recorder.willCancel
                                ? Color.red.opacity(0.12)
-                               : Color(uiColor: .tertiarySystemFill))
-                            : Color(uiColor: .tertiarySystemFill)
+                               : Color.primary.opacity(0.035))
+                            : Color.clear
                     )
+                }
+                .overlay {
+                    if !recorder.recording {
+                        composerBarShape.stroke(
+                            composerDockStroke.opacity(0.72),
+                            lineWidth: XDesign.Stroke.hairline
+                        )
+                    }
                 }
                 .overlay(alignment: .bottom) {
                     if let q = quote {
@@ -6510,39 +6529,16 @@ struct ChatDetailView: View {
                 .allowsHitTesting(false)
             }
             .background {
-                ZStack {
-                    NativeComposerFrostedMaterial()
-                        .opacity(0.92)
-                    LinearGradient(
-                        stops: [
-                            .init(color: .clear, location: 0),
-                            .init(
-                                color: chatBottomMaskBase.opacity(
-                                    scheme == .dark ? 0.035 : 0.025
-                                ),
-                                location: 0.55
-                            ),
-                            .init(
-                                color: chatBottomMaskBase.opacity(
-                                    scheme == .dark ? 0.07 : 0.05
-                                ),
-                                location: 1
-                            )
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                }
-                .clipShape(composerDockShape)
+                NativeMediaGlassSurface(
+                    shape: AnyShape(composerDockShape),
+                    interactive: false,
+                    showsEdge: true,
+                    clear: true,
+                    tint: composerGlassTint
+                )
                 .environment(
                     \.colorScheme,
                     composerUsesLightInk ? .dark : .light
-                )
-            }
-            .overlay {
-                composerDockShape.stroke(
-                    composerDockStroke,
-                    lineWidth: XDesign.Stroke.hairline
                 )
             }
             .shadow(
@@ -6557,13 +6553,37 @@ struct ChatDetailView: View {
             .animation(.easeOut(duration: 0.16),
                        value: input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && draftImages.isEmpty)
 
-            panelView
+            composerPanelSurface
+        }
+    }
 
+    @ViewBuilder
+    private var composerPanelSurface: some View {
+        if panel == .emoji {
+            let shape = RoundedRectangle(
+                cornerRadius: XDesign.Radius.sheet + 2,
+                style: .continuous
+            )
+            panelView
+                .background {
+                    ChatEmojiPanelMaterial(shape: AnyShape(shape))
+                }
+                .clipShape(shape)
+                .shadow(
+                    color: Color.black.opacity(
+                        composerUsesLightInk ? 0.20 : 0.10
+                    ),
+                    radius: 18,
+                    x: 0,
+                    y: 7
+                )
+                .padding(.horizontal, XDesign.Space.sm)
+                .padding(.bottom, XDesign.Space.xs)
+        } else {
+            panelView
                 .background {
                     Group {
-                        if panel == .emoji {
-                            ChatEmojiPanelMaterial()
-                        } else if panel == .plus {
+                        if panel == .plus {
                             ChatPlusPanelMaterial()
                         } else if panel != .none {
                             ChatPanelNativeGlassMaterial()

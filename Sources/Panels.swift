@@ -8,17 +8,26 @@ struct ChatPanelNativeGlassMaterial: View {
         NativeMediaGlassSurface(
             shape: AnyShape(Rectangle()),
             interactive: true,
-            showsEdge: false
+            showsEdge: false,
+            clear: true
         )
     }
 }
 
 struct ChatEmojiPanelMaterial: View {
+    var shape: AnyShape = AnyShape(Rectangle())
+
+    @Environment(\.colorScheme) private var scheme
+
     var body: some View {
         NativeMediaGlassSurface(
-            shape: AnyShape(Rectangle()),
+            shape: shape,
             interactive: true,
-            showsEdge: false
+            showsEdge: true,
+            clear: true,
+            tint: scheme == .dark
+                ? Color(hex: 0x111813).opacity(0.18)
+                : Color.white.opacity(0.20)
         )
     }
 }
