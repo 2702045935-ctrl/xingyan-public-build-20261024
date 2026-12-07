@@ -24,7 +24,7 @@ require(
     "NativeTabBar(selection: Binding(" in MAIN
     and "get: { tab }" in MAIN
     and "set: { selectTab($0) })" in MAIN,
-    "the native tab bar must use the atomic mount-and-select path",
+    "the restored tab bar must use the atomic mount-and-select path",
 )
 require(
     MAIN.count("selectTab(") >= 5

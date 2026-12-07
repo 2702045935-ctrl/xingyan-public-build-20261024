@@ -78,10 +78,11 @@ require(
 require(
     "C.floatingSurface" in SOURCES
     and "C.controlSurface" in SOURCES
-    and "appearance.configureWithTransparentBackground()" in SOURCES
-    and "bar.isTranslucent = true" in SOURCES
+    and "appearance.configureWithDefaultBackground()" in SOURCES
+    and "bar.isTranslucent = !reduceTransparency" in SOURCES
+    and "appearance.configureWithOpaqueBackground()" in SOURCES
     and "appearance.backgroundEffect = nil" in SOURCES,
-    "solid floating and control surfaces must remain, while the tab bar stays transparent under one native glass surface",
+    "solid floating and control surfaces must remain, while the tab bar keeps native system glass",
 )
 require(
     "python3 tools/verify-no-glass.py" in WORKFLOW,

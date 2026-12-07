@@ -5,7 +5,6 @@ struct MainTabView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.colorScheme) private var scheme
     @State private var tab = 0
     @State private var mountedTabs: Set<Int> = [0]
     @State private var shownCrash = false
@@ -101,27 +100,9 @@ struct MainTabView: View {
                              momentsDot: app.showDot("discover", auto: app.momentsUnread > 0),
                              meDot: app.showDot("me", auto: false),
                              avatarPath: tabAvatarPath)
-                    .frame(height: NativeTabBar.floatingHeight)
-                    .background {
-                        NativeMediaGlassSurface(
-                            shape: AnyShape(Capsule(style: .continuous)),
-                            interactive: false,
-                            showsEdge: true,
-                            clear: true,
-                            tint: scheme == .dark
-                                ? Color(hex: 0x111114).opacity(0.18)
-                                : Color.white.opacity(0.18)
-                        )
-                        .environment(\.colorScheme, scheme)
-                    }
-                    .shadow(
-                        color: Color.black.opacity(scheme == .dark ? 0.32 : 0.14),
-                        radius: 18,
-                        x: 0,
-                        y: 8
-                    )
-                    .padding(.horizontal, XDesign.Space.sm)
-                    .padding(.bottom, XDesign.Space.xs)
+                    .frame(height: NativeTabBar.standardHeight + L.safeBottom)
+                    .offset(y: L.safeBottom)
+                    .ignoresSafeArea(edges: .bottom)
                     .transition(.move(edge: .bottom))
             }
         }
