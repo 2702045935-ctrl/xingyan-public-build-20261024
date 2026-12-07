@@ -171,22 +171,6 @@ struct MeView: View {
             .textCase(nil)
     }
 
-    private func meStat(_ value: String, title: String) -> some View {
-        VStack(spacing: 2) {
-            Text(value)
-                .font(systemTextFont(16, .semibold, relativeTo: .body))
-                .foregroundStyle(C.label)
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-            Text(title)
-                .font(systemTextFont(10.5, .regular, relativeTo: .caption2))
-                .foregroundStyle(C.subLabel)
-                .lineLimit(1)
-        }
-        .frame(maxWidth: .infinity)
-    }
-
     private func meSectionTitle(_ items: [DiscoverItem]) -> String {
         switch meGroup(for: items.first ?? cardsItem(group: 5)) {
         case 1: return Tr("服务")
