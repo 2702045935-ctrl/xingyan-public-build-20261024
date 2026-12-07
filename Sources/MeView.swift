@@ -270,9 +270,9 @@ struct MeView: View {
                 .foregroundStyle(.primary)
                 .lineLimit(1)
         } icon: {
-            Image(systemName: symbol)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.97))
+            let action = items.first(where: { meEntryLabel($0) == title })?.action
+            XingyanMeGlyph(action: action, symbol: symbol)
+                .frame(width: 16, height: 16)
                 .frame(width: 29, height: 29)
                 .background(
                     RoundedRectangle(cornerRadius: 8, style: .continuous)

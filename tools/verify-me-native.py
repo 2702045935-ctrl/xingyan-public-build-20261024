@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ME = (ROOT / "Sources" / "MeView.swift").read_text(encoding="utf-8")
+ICONS = (ROOT / "Sources" / "XingyanMeIcons.swift").read_text(encoding="utf-8")
 
 
 def require(condition: bool, message: str) -> None:
@@ -54,6 +55,8 @@ require(
     "private func meSectionHeader" in ME
     and ".textCase(nil)" in ME
     and ".frame(width: 29, height: 29)" in ME
+    and "XingyanMeGlyph(action: action, symbol: symbol)" in ME
+    and "Image(systemName: symbol)" not in ME
     and "LinearGradient(" in ME
     and "private enum MeVisual" in ME
     and "static func colors(for action: String?) -> [Color]" in ME
@@ -62,6 +65,21 @@ require(
     and "Color(hexString: item.color" not in ME
     and ".stroke(Color.white.opacity(0.18), lineWidth: 0.5)" in ME,
     "me section labels and row symbols must use the refined native hierarchy",
+)
+require(
+    "struct XingyanMeGlyph: View" in ICONS
+    and "24" in ICONS
+    and "lineWidth: 1.55" in ICONS
+    and "lineWidth: 1.25" in ICONS
+    and "case pay" in ICONS
+    and "case service" in ICONS
+    and "case moments" in ICONS
+    and "case works" in ICONS
+    and "case wallet" in ICONS
+    and "case security" in ICONS
+    and "case settings" in ICONS
+    and "rect(20.0, 3.4, 1.7, 1.7)" in ICONS,
+    "Me rows must use Xingyan's own stroke and orbital-node icon family",
 )
 
 print("me-native: passed")
