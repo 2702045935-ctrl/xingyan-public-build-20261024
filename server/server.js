@@ -27495,15 +27495,6 @@ async function handleApi(req, res, pathname, query) {
   }
 
   if (parts[0] === 'moments' && method === 'POST' && parts.length === 1) {
-    if (!momentRateAllow(user.id)) {
-      return fail(res, 429, '发朋友圈太频繁了（1 分钟最多 20 条）');
-    }
-    /* 风控：被临时限制的账号先挡住 */
-    const moBlocked = riskBlocked(user);
-    if (moBlocked) return fail(res, 429, '账号功能被临时限制，还有 ' + moBlocked + ' 分钟（如有疑问请联系管理员）');
-    /* 违规账号（或风控分偏高）：朋友圈也不让发（含图片/视频那条动态） */
-    const moWhy = mediaBlockedReason(user);
-    if (moWhy) return fail(res, 403, moWhy);
     const body = await readBody(req);
     const requestId = str(body.requestId, 80);
     if (requestId) {
@@ -27517,6 +27508,15 @@ async function handleApi(req, res, pathname, query) {
         });
       }
     }
+    if (!momentRateAllow(user.id)) {
+      return fail(res, 429, '发朋友圈太频繁了（1 分钟最多 20 条）');
+    }
+    /* 风控：被临时限制的账号先挡住 */
+    const moBlocked = riskBlocked(user);
+    if (moBlocked) return fail(res, 429, '账号功能被临时限制，还有 ' + moBlocked + ' 分钟（如有疑问请联系管理员）');
+    /* 违规账号（或风控分偏高）：朋友圈也不让发（含图片/视频那条动态） */
+    const moWhy = mediaBlockedReason(user);
+    if (moWhy) return fail(res, 403, moWhy);
     const content = str(body.content, 1000);
     const images = (Array.isArray(body.images) ? body.images : [])
       .map((x) => safeImageRef(str(x, 2000))).filter(Boolean).slice(0, 9);

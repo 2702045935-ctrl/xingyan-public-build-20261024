@@ -15,8 +15,10 @@ def require(condition: bool, message: str) -> None:
 require(
     "MomentCreatePayload" in API
     and "async throws -> Moment?" in API
-    and "return (try? decode(raw, as: MomentCreatePayload.self))?.moment" in API,
-    "posting must return the canonical created moment",
+    and "for attempt in 0..<3" in API
+    and "return moment" in API
+    and "throw lastError" in API,
+    "posting must confirm the canonical created moment through idempotent retry",
 )
 require(
     "locallyPostedMoments" in VIEW

@@ -6442,8 +6442,34 @@ private struct StarredPayload: Decodable {
             body["videoW"] = videoW
             body["videoH"] = videoH
         }
-        let raw = try await request("POST", "/api/moments", body: body)
-        return (try? decode(raw, as: MomentCreatePayload.self))?.moment
+        /* Publishing is idempotent on createRequestId. A reply can be lost
+           after the server has committed the moment (slow cell replication,
+           endpoint rotation, or a transient proxy reset), so probe the same
+           operation instead of surfacing a false failure and then showing
+           the post a moment later. */
+        var lastError: Error = APIError.message("发表失败，请稍后再试")
+        for attempt in 0..<3 {
+            do {
+                let raw = try await request(
+                    "POST",
+                    "/api/moments",
+                    body: body,
+                    timeout: attempt == 0 ? 18 : 10
+                )
+                if let moment = (try? decode(raw, as: MomentCreatePayload.self))?.moment {
+                    return moment
+                }
+                lastError = APIError.message("服务器没有确认这条生活圈")
+            } catch {
+                lastError = error
+            }
+            if attempt < 2 {
+                try? await Task.sleep(
+                    nanoseconds: UInt64(300_000_000 * (attempt + 1))
+                )
+            }
+        }
+        throw lastError
     }
 
     func updateMe(_ fields: [String: Any]) async {
