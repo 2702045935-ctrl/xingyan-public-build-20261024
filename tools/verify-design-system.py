@@ -67,7 +67,9 @@ require(
     and "UIGraphicsImageRenderer(" in tab
     and "let side = L.tabIcon" in tab
     and "static let standardHeight: CGFloat = 49" in tab
-    and "NativeTabBar.standardHeight + L.safeBottom" in main
+    and "static let floatingHeight: CGFloat = 54" in tab
+    and "NativeTabBar.floatingHeight" in main
+    and ".clipShape(Capsule(style: .continuous))" in main
     and "context.scaleBy(" in tab
     and "withRenderingMode(.alwaysTemplate)" in tab
     and 'UIImage(systemName: "message")' in tab

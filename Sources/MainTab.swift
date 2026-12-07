@@ -100,9 +100,46 @@ struct MainTabView: View {
                              momentsDot: app.showDot("discover", auto: app.momentsUnread > 0),
                              meDot: app.showDot("me", auto: false),
                              avatarPath: tabAvatarPath)
-                    .frame(height: NativeTabBar.standardHeight + L.safeBottom)
-                    .offset(y: L.safeBottom)
-                    .ignoresSafeArea(edges: .bottom)
+                    .frame(height: NativeTabBar.floatingHeight)
+                    .clipShape(Capsule(style: .continuous))
+                    .overlay {
+                        Capsule(style: .continuous)
+                            .stroke(
+                                LinearGradient(
+                                    stops: [
+                                        .init(
+                                            color: .white.opacity(
+                                                scheme == .dark ? 0.30 : 0.78
+                                            ),
+                                            location: 0
+                                        ),
+                                        .init(
+                                            color: .white.opacity(
+                                                scheme == .dark ? 0.07 : 0.24
+                                            ),
+                                            location: 0.58
+                                        ),
+                                        .init(
+                                            color: .black.opacity(
+                                                scheme == .dark ? 0.18 : 0.07
+                                            ),
+                                            location: 1
+                                        )
+                                    ],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                ),
+                                lineWidth: 0.8
+                            )
+                    }
+                    .shadow(
+                        color: Color.black.opacity(scheme == .dark ? 0.32 : 0.14),
+                        radius: 18,
+                        x: 0,
+                        y: 8
+                    )
+                    .padding(.horizontal, XDesign.Space.sm)
+                    .padding(.bottom, XDesign.Space.xs)
                     .transition(.move(edge: .bottom))
             }
         }

@@ -68,7 +68,7 @@ require(
     and "appearance.backgroundEffect = UIBlurEffect(" in TAB
     and "style: .systemChromeMaterialDark" in TAB
     and "hex: 0x111114" in TAB
-    and ".withAlphaComponent(0.68)" in TAB
+    and ".withAlphaComponent(0.52)" in TAB
     and "UIVisualEffectView" not in TAB
     and "TabGlassBackdrop" not in TAB
     and "systemUltraThinMaterialDark" not in TAB,

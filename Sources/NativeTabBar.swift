@@ -313,6 +313,7 @@ fileprivate final class TabAvatarLoader: ObservableObject {
 /// 只替换底栏；页面、顶栏、导航和键盘布局继续使用 B2103 原实现。
 struct NativeTabBar: UIViewRepresentable {
     static let standardHeight: CGFloat = 49
+    static let floatingHeight: CGFloat = 54
 
     @Binding var selection: Int
     @Environment(\.colorScheme) private var scheme
@@ -404,7 +405,13 @@ struct NativeTabBar: UIViewRepresentable {
                 )
                 appearance.backgroundColor = UIColor(
                     hex: 0x111114
-                ).withAlphaComponent(0.68)
+                ).withAlphaComponent(0.52)
+            } else {
+                appearance.backgroundEffect = UIBlurEffect(
+                    style: .systemChromeMaterialLight
+                )
+                appearance.backgroundColor = UIColor.white
+                    .withAlphaComponent(0.18)
             }
             bar.isOpaque = false
         }
@@ -438,7 +445,7 @@ struct NativeTabBar: UIViewRepresentable {
         appearance.inlineLayoutAppearance.selected.badgeBackgroundColor = NativeTabBarVisual.badge
         appearance.compactInlineLayoutAppearance.normal.badgeBackgroundColor = NativeTabBarVisual.badge
         appearance.compactInlineLayoutAppearance.selected.badgeBackgroundColor = NativeTabBarVisual.badge
-        appearance.shadowColor = UIColor.separator.withAlphaComponent(0.28)
+        appearance.shadowColor = .clear
         if let items = bar.items, items.count == 5 {
             items[4].setTitleTextAttributes(normalTitle, for: .normal)
             items[4].setTitleTextAttributes(selectedMyTitle, for: .selected)
