@@ -49,10 +49,12 @@ require(
     "private let selectionFeedback = UISelectionFeedbackGenerator()" in NATIVE
     and "private let pageFeedback = UISelectionFeedbackGenerator()" in NATIVE
     and NATIVE.count(".selectionChanged()") >= 2
-    and "scrollView.delaysContentTouches = false" in NATIVE
+    and "scrollView.delaysContentTouches = true" in NATIVE
+    and "scrollView.decelerationRate = .fast" in NATIVE
+    and "scrollView.panGestureRecognizer.cancelsTouchesInView = true" in NATIVE
     and "scrollView.isDirectionalLockEnabled = true" in NATIVE
     and "func scrollViewDidEndDragging(" in NATIVE,
-    "plus panel interactions must use immediate native feedback and page haptics",
+    "plus panel paging must give the scroll gesture priority and keep native haptics",
 )
 
 print("plus-panel: passed")

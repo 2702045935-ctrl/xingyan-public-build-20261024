@@ -55,8 +55,12 @@ final class NativePlusPanelView: UIView, UIScrollViewDelegate {
         scrollView.alwaysBounceVertical = false
         scrollView.alwaysBounceHorizontal = true
         scrollView.isDirectionalLockEnabled = true
-        scrollView.delaysContentTouches = false
+        scrollView.delaysContentTouches = true
         scrollView.canCancelContentTouches = true
+        scrollView.panGestureRecognizer.minimumNumberOfTouches = 1
+        scrollView.panGestureRecognizer.maximumNumberOfTouches = 1
+        scrollView.panGestureRecognizer.cancelsTouchesInView = true
+        scrollView.decelerationRate = .fast
         scrollView.contentInsetAdjustmentBehavior = .never
         scrollView.delegate = self
         addSubview(scrollView)
