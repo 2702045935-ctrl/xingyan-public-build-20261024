@@ -84,15 +84,12 @@ require(
     "local conversation stress measurements must be isolated from live polling",
 )
 require(
-    CHATS.count(
-        "app.prepareChatForImmediatePresentation(chat)\n"
-        "                        path.append(chat)"
-    ) >= 2
-    and "app.prepareChatForImmediatePresentation(c)\n"
-        "            await Task.yield()\n"
-        "            guard !Task.isCancelled else { return }\n"
-        "            path.append(c)" in CHATS,
-    "created and deferred chats must enter with no fixed presentation delay",
+    "app.prepareChatForImmediatePresentation(chat)\n"
+    "        chatRouteStack.append(chat.id)\n"
+    "        path.append(chat)" in CHATS
+    and CHATS.count("pushChatRoute(chat)") >= 3
+    and "pushChatRoute(c)" in CHATS,
+    "every chat entry must use the same immediate, idempotent route",
 )
 require(
     "ChatThemeStore.shared.activate(chat.id)" in CHAT_DETAIL

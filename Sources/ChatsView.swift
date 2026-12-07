@@ -1351,6 +1351,7 @@ struct ChatsView: View {
         return 60 + CGFloat(pow(Double(tail), 0.82)) * 0.62 + tail * 0.38
     }
     @State private var path = NavigationPath()
+    @State private var chatRouteStack: [String] = []
     @State private var stressAutoOpened = false
     @State private var stressWindowStart = 0
     @State private var stressLoadedCount = StressChatWindow.initialWindow
@@ -1673,9 +1674,22 @@ struct ChatsView: View {
             showOAList = true
         } else {
             InteractionKernel.shared.begin(page: "chat", id: chat.id)
-            app.prepareChatForImmediatePresentation(chat)
-            path.append(chat)
+            pushChatRoute(chat)
         }
+    }
+
+    private func pushChatRoute(_ chat: Chat) {
+        guard chatRouteStack.last != chat.id else { return }
+        app.prepareChatForImmediatePresentation(chat)
+        chatRouteStack.append(chat.id)
+        path.append(chat)
+    }
+
+    private func popChatRoute(_ id: String) {
+        guard chatRouteStack.last == id else { return }
+        chatRouteStack.removeLast()
+        guard !path.isEmpty else { return }
+        path.removeLast()
     }
 
     private func setFilterHidden(_ hidden: Bool) {
@@ -3229,11 +3243,10 @@ struct ChatsView: View {
                         },
                         onCreated: { chat in
                             closeGroupCreate()
-                            app.prepareChatForImmediatePresentation(chat)
                             DispatchQueue.main.asyncAfter(
                                 deadline: .now() + XDesign.Motion.page
                             ) {
-                                path.append(chat)
+                                pushChatRoute(chat)
                             }
                         }
                     )
@@ -3418,8 +3431,7 @@ struct ChatsView: View {
             .background(chatsTopFill.ignoresSafeArea())
             .fullScreenCover(isPresented: $showSearch) {
                 SearchPage(onOpenChat: { c in
-                    app.prepareChatForImmediatePresentation(c)
-                    path.append(c)
+                    pushChatRoute(c)
                 })
                     .environmentObject(app)
             }
@@ -3431,7 +3443,10 @@ struct ChatsView: View {
             .toolbar(.hidden, for: .navigationBar)
 
             .onChange(of: path.count) { n in
-                if n == 0 { app.tabBarDepth = 0 }
+                if n == 0 {
+                    app.tabBarDepth = 0
+                    chatRouteStack.removeAll()
+                }
             }
 
             .onAppear {
@@ -3447,7 +3462,7 @@ struct ChatsView: View {
                    !stressAutoOpened,
                    let first = MessageStressFixture.firstChat {
                     stressAutoOpened = true
-                    path.append(first)
+                    pushChatRoute(first)
                 }
                 localOfficialRowAvatar = UserDefaults.standard.string(forKey: "chris.accountIcon.officialRowAvatar") ?? ""
                 localPayOfficialAvatar = UserDefaults.standard.string(forKey: "chris.accountIcon.payOfficialRowAvatar") ?? ""
@@ -3517,13 +3532,11 @@ struct ChatsView: View {
             .navigationDestination(for: String.self) { key in
                 if key == "newGroup" {
                     GroupCreateView { chat in
-                        app.prepareChatForImmediatePresentation(chat)
-                        path.append(chat)
+                        pushChatRoute(chat)
                     }
                 } else if key == "faceGroup" {
                     FaceGroupView { chat in
-                        app.prepareChatForImmediatePresentation(chat)
-                        path.append(chat)
+                        pushChatRoute(chat)
                     }
                 } else if key == "addFriend" {
                     AddFriendView()
@@ -3985,10 +3998,9 @@ struct ChatsView: View {
             app.pendingPushChatId = nil
             CrashCatcher.note("推送", "交给会话列表打开 " + id)
 
-            app.prepareChatForImmediatePresentation(c)
             await Task.yield()
             guard !Task.isCancelled else { return }
-            path.append(c)
+            pushChatRoute(c)
         }
     }
 }
@@ -4019,7 +4031,9 @@ private struct FloorPop: ViewModifier {
 
         CrashCatcher.note("聊天页", "8 准备打开 " + chat.id + memNote())
 
-        return DeferredChatView(chat: chat)
+        return DeferredChatView(chat: chat) {
+            popChatRoute(chat.id)
+        }
     }
 
     private func memNote() -> String {

@@ -1593,6 +1593,7 @@ struct ChatDetailView: View {
     @State private var pushTask: Task<Void, Never>?
 
     @State private var unreadHere = 0
+    @State private var exitConsumed = false
 
     @State private var scrollTick = 0
 
@@ -2100,16 +2101,22 @@ struct ChatDetailView: View {
 
     private var navBackAction: (() -> Void)? {
         guard !selectMode else { return nil }
-        return {
-            if let onFloatingBack {
-                onFloatingBack()
-            } else {
-                dismiss()
-            }
+        return consumeExit
+    }
+
+    private func consumeExit() {
+        guard !exitConsumed else { return }
+        exitConsumed = true
+        if let onFloatingBack {
+            onFloatingBack()
+        } else {
+            dismiss()
         }
     }
 
     private func exitChatNow() {
+        guard !exitConsumed else { return }
+        exitConsumed = true
         showGroupInfo = false
         showChatInfo = false
         app.returnToChatsList()

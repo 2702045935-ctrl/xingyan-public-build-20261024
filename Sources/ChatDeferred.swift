@@ -5,13 +5,15 @@ struct DeferredChatView: View {
 
     @ObservedObject private var burnFX = BurnFX.shared
     let chat: Chat
+    var onExit: (() -> Void)? = nil
 
     var body: some View {
         ZStack {
             defaultChatCanvasColor().ignoresSafeArea()
             ChatDetailView(
                 chat: chat,
-                initialMessages: app.prefetched[chat.id] ?? []
+                initialMessages: app.prefetched[chat.id] ?? [],
+                onFloatingBack: onExit
             )
 
             if burnFX.firing {
@@ -22,5 +24,8 @@ struct DeferredChatView: View {
         }
         .preferredColorScheme(app.preferredScheme)
         .background(defaultChatCanvasColor().ignoresSafeArea())
+        .onDisappear {
+            onExit?()
+        }
     }
 }
