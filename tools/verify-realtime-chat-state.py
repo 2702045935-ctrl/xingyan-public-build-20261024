@@ -122,10 +122,18 @@ require(
     "enum RealtimePhase: Equatable" in REALTIME
     and "case recovering(attempt: Int, retryAfter: TimeInterval)" in REALTIME
     and "private func transition(to next: RealtimePhase)" in REALTIME
+    and "private var socketSession: URLSession?" in REALTIME
+    and "private var socketGeneration = 0" in REALTIME
+    and "let transport = makeRealtimeSession()" in REALTIME
+    and "self.socketGeneration == generation" in REALTIME
+    and "noFirstFrame: true" in REALTIME
+    and "failedSession?.invalidateAndCancel()" in REALTIME
+    and "if wasReady, Date().timeIntervalSince(socketUpAt) > 10" in REALTIME
+    and "func retryNow()" in REALTIME
     and "if sessionValid && Date().timeIntervalSince(socketUpAt) < 3" in REALTIME
-    and "task.cancel(with: .goingAway, reason: nil)" in REALTIME
+    and "socket?.cancel(with: .goingAway, reason: nil)" in REALTIME
     and "&nonce=" in REALTIME,
-    "realtime recovery must use one bounded state machine instead of immediate reconnect loops",
+    "realtime recovery must replace its transport and preserve bounded retry state",
 )
 require(
     "enum SessionTokenPhase: Equatable" in SESSION
