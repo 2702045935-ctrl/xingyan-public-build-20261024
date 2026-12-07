@@ -1364,6 +1364,7 @@ struct ChatsView: View {
     @State private var showScan = false
 
     @State private var showPayCode = false
+    @State private var showGroupCreate = false
     @State private var openRow: String?
 
     @State private var showSearch = false
@@ -1926,7 +1927,7 @@ struct ChatsView: View {
                             title: Tr("发起群聊"),
                             symbol: "person.2.fill"
                         ) {
-                            path.append("newGroup")
+                            showGroupCreate = true
                         },
                         NativeNavMenuAction(
                             id: "face-group",
@@ -2405,7 +2406,7 @@ struct ChatsView: View {
         case "scan": showScan = true
         case "pay": showPayCode = true
         case "search": showSearch = true
-        case "group": path.append("newGroup")
+        case "group": showGroupCreate = true
         default: app.show(Tr("这个入口还没接"))
         }
     }
@@ -3333,6 +3334,20 @@ struct ChatsView: View {
                     path.append(c)
                 })
                     .environmentObject(app)
+            }
+            .fullScreenCover(isPresented: $showGroupCreate) {
+                NavigationStack {
+                    GroupCreateView { chat in
+                        showGroupCreate = false
+                        app.prepareChatForImmediatePresentation(chat)
+                        DispatchQueue.main.asyncAfter(
+                            deadline: .now() + XDesign.Motion.page
+                        ) {
+                            path.append(chat)
+                        }
+                    }
+                    .environmentObject(app)
+                }
             }
             .sheet(isPresented: $showChatFilterSheet) {
                 chatFilterSheet

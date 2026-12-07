@@ -27,6 +27,15 @@ require(
     "member-count copy is only valid when a group has no last message at all",
 )
 require(
+    "@State private var showGroupCreate = false" in CHATS
+    and "showGroupCreate = true" in CHATS
+    and ".fullScreenCover(isPresented: $showGroupCreate)" in CHATS
+    and "GroupCreateView { chat in" in CHATS
+    and 'path.append("newGroup")' not in CHATS
+    and "deadline: .now() + XDesign.Motion.page" in CHATS,
+    "the home-page group composer must be a standalone full-screen route",
+)
+require(
     "python3 tools/verify-group-preview.py" in WORKFLOW,
     "group preview regression must run in the iOS gate",
 )
