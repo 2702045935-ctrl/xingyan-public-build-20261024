@@ -200,16 +200,17 @@ async function callOnce(base, method, route, body, options = {}) {
 }
 
 async function call(base, method, route, body, options = {}) {
-  for (let attempt = 0; attempt < 3; attempt += 1) {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
     try {
       return await callOnce(base, method, route, body, options);
     } catch (error) {
-      if (!transientTransportError(error) || attempt === 2) throw error;
+      if (!transientTransportError(error) || attempt === 4) throw error;
       /* The server's five-second keep-alive expiry can race a reused socket
          on slower CI runners. Storm writes carry idempotency keys, so retry
          only the transport, never an HTTP failure response. */
       transportRetryCount += 1;
-      await new Promise((resolve) => setTimeout(resolve, 20 * (attempt + 1)));
+      const backoffMs = Math.min(640, 80 * 2 ** attempt);
+      await new Promise((resolve) => setTimeout(resolve, backoffMs));
     }
   }
   throw new Error('unreachable transport retry state');
