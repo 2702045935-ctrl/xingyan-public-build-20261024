@@ -1501,11 +1501,22 @@ private struct MomentCoverVideoView: View {
     @State private var player: AVQueuePlayer?
     @State private var looper: AVPlayerLooper?
     @State private var videoReady = false
+    @State private var generatedPoster: UIImage?
 
     var body: some View {
         ZStack {
-            if let posterImage {
-                Image(uiImage: posterImage)
+            LinearGradient(
+                colors: [
+                    Color(hex: 0x11243A),
+                    Color(hex: 0x173B5F),
+                    Color(hex: 0x0C1724)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+
+            if let still = posterImage ?? generatedPoster {
+                Image(uiImage: still)
                     .resizable()
                     .scaledToFill()
             } else if !poster.isEmpty {
@@ -1515,35 +1526,47 @@ private struct MomentCoverVideoView: View {
                     mode: .fill,
                     maxSide: 1600
                 )
-            } else {
-                Color.black
             }
 
-            MomentCoverPlayerLayerView(player: player) {
-                withAnimation(.easeOut(duration: 0.18)) {
-                    videoReady = true
+            MomentCoverPlayerLayerView(player: player) { ready in
+                guard videoReady != ready else { return }
+                withAnimation(.easeOut(duration: ready ? 0.16 : 0.08)) {
+                    videoReady = ready
                 }
             }
             .opacity(videoReady ? 1 : 0)
         }
-            .onAppear {
-                if active { startPlayback() }
-            }
-            .onChange(of: active) { value in
-                if value {
-                    startPlayback()
-                } else {
-                    releasePlayback()
-                }
-            }
-            .onDisappear {
+        .task(id: asset.url.absoluteString) {
+            guard posterImage == nil else { return }
+            let generator = AVAssetImageGenerator(asset: asset)
+            generator.appliesPreferredTrackTransform = true
+            generator.maximumSize = CGSize(width: 960, height: 1600)
+            generator.requestedTimeToleranceBefore = .positiveInfinity
+            generator.requestedTimeToleranceAfter = .positiveInfinity
+            guard let frame = try? await generator.image(
+                at: CMTime(seconds: 0.2, preferredTimescale: 600)
+            ).image else { return }
+            generatedPoster = UIImage(cgImage: frame)
+        }
+        .onAppear {
+            if active { startPlayback() }
+        }
+        .onChange(of: active) { value in
+            if value {
+                startPlayback()
+            } else {
                 releasePlayback()
             }
-            .onReceive(NotificationCenter.default.publisher(
-                for: UIApplication.didReceiveMemoryWarningNotification
-            )) { _ in
-                releasePlayback()
-            }
+        }
+        .onDisappear {
+            releasePlayback()
+        }
+        .onReceive(NotificationCenter.default.publisher(
+            for: UIApplication.didReceiveMemoryWarningNotification
+        )) { _ in
+            generatedPoster = nil
+            releasePlayback()
+        }
     }
 
     private func startPlayback() {
@@ -1578,7 +1601,7 @@ private final class MomentCoverPlayerHost: UIView {
 
 private struct MomentCoverPlayerLayerView: UIViewRepresentable {
     let player: AVPlayer?
-    let onReady: () -> Void
+    let onReady: (Bool) -> Void
 
     func makeCoordinator() -> Coordinator {
         Coordinator(onReady: onReady)
@@ -1586,11 +1609,12 @@ private struct MomentCoverPlayerLayerView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> MomentCoverPlayerHost {
         let view = MomentCoverPlayerHost()
-        view.backgroundColor = .black
+        view.backgroundColor = .clear
         guard let layer = view.layer as? AVPlayerLayer else { return view }
+        layer.backgroundColor = UIColor.clear.cgColor
         layer.player = player
         layer.videoGravity = .resizeAspectFill
-        context.coordinator.observe(layer)
+        context.coordinator.observe(layer, player: player)
         return view
     }
 
@@ -1598,8 +1622,10 @@ private struct MomentCoverPlayerLayerView: UIViewRepresentable {
                       context: Context) {
         context.coordinator.onReady = onReady
         guard let layer = view.layer as? AVPlayerLayer else { return }
-        if layer.player !== player { layer.player = player }
-        context.coordinator.observe(layer)
+        if layer.player !== player {
+            layer.player = player
+        }
+        context.coordinator.observe(layer, player: player)
     }
 
     static func dismantleUIView(_ view: MomentCoverPlayerHost,
@@ -1609,43 +1635,99 @@ private struct MomentCoverPlayerLayerView: UIViewRepresentable {
     }
 
     final class Coordinator {
-        var onReady: () -> Void
+        var onReady: (Bool) -> Void
         private weak var observedLayer: AVPlayerLayer?
-        private var observation: NSKeyValueObservation?
-        private var reported = false
+        private weak var observedPlayer: AVPlayer?
+        private var layerObservation: NSKeyValueObservation?
+        private var statusObservation: NSKeyValueObservation?
+        private var timeObservation: Any?
+        private var reportedReady = false
+        private var startedAt = Date.distantPast
 
-        init(onReady: @escaping () -> Void) {
+        init(onReady: @escaping (Bool) -> Void) {
             self.onReady = onReady
         }
 
-        func observe(_ layer: AVPlayerLayer) {
-            if observedLayer === layer {
-                reportIfReady(layer)
+        func observe(_ layer: AVPlayerLayer, player: AVPlayer?) {
+            defer { refresh(layer: layer, player: player) }
+            guard observedLayer !== layer || observedPlayer !== player else {
                 return
             }
             stopObserving()
             observedLayer = layer
-            observation = layer.observe(
+            observedPlayer = player
+            layerObservation = layer.observe(
                 \.isReadyForDisplay,
                 options: [.initial, .new]
-            ) { [weak self, weak layer] _, _ in
-                guard let layer else { return }
-                DispatchQueue.main.async {
-                    self?.reportIfReady(layer)
+            ) { [weak self] _, _ in
+                DispatchQueue.main.async { self?.refresh() }
+            }
+            statusObservation = player?.observe(
+                \.timeControlStatus,
+                options: [.initial, .new]
+            ) { [weak self] _, _ in
+                DispatchQueue.main.async { self?.refresh() }
+            }
+            guard let player else { return }
+            startedAt = Date()
+            timeObservation = player.addPeriodicTimeObserver(
+                forInterval: CMTime(seconds: 0.1, preferredTimescale: 600),
+                queue: .main
+            ) { [weak self, weak player] time in
+                guard let self, let player else { return }
+                if time.isValid, time.seconds.isFinite, time.seconds > 0.08 {
+                    self.startedAt = Date.distantPast
                 }
+                self.refresh(layer: self.observedLayer, player: player)
             }
         }
 
         func stopObserving() {
-            observation?.invalidate()
-            observation = nil
+            layerObservation?.invalidate()
+            layerObservation = nil
+            statusObservation?.invalidate()
+            statusObservation = nil
+            if let timeObservation, let player = observedPlayer {
+                player.removeTimeObserver(timeObservation)
+            }
+            timeObservation = nil
             observedLayer = nil
+            observedPlayer = nil
+            report(false)
         }
 
-        private func reportIfReady(_ layer: AVPlayerLayer) {
-            guard layer.isReadyForDisplay, !reported else { return }
-            reported = true
-            onReady()
+        private func refresh(layer: AVPlayerLayer? = nil,
+                             player: AVPlayer? = nil) {
+            guard let layer = layer ?? observedLayer,
+                  let player = player ?? observedPlayer else {
+                report(false)
+                return
+            }
+            guard player.timeControlStatus == .playing,
+                  player.currentItem?.status == .readyToPlay,
+                  layer.isReadyForDisplay else {
+                report(false)
+                return
+            }
+            let time = player.currentTime()
+            if time.isValid, time.seconds.isFinite, time.seconds > 0.08 {
+                startedAt = Date.distantPast
+                report(true)
+                return
+            }
+            if startedAt == .distantPast {
+                // AVPlayerLooper briefly returns to zero between copies. Keep
+                // the already-proven video layer visible through that handoff.
+                report(reportedReady)
+            } else if Date().timeIntervalSince(startedAt) > 1.2 {
+                report(false)
+            }
+        }
+
+        private func report(_ ready: Bool) {
+            guard ready != reportedReady else { return }
+            reportedReady = ready
+            onReady(ready)
         }
     }
 }
