@@ -44,13 +44,14 @@ require(
     ).read_text(encoding="utf-8")
     and "NativeComposerFrostedMaterial()" in CHAT
     and "chatBottomMaskBase.opacity(" in CHAT
-    and ".opacity(reduceTransparency ? 1 : 0.72)" in (
+    and ".opacity(reduceTransparency ? 1 : 0.86)" in (
         ROOT / "Sources" / "NavGlass.swift"
     ).read_text(encoding="utf-8")
-    and ".opacity(0.86)" in CHAT
+    and ".opacity(0.92)" in CHAT
     and "color: .clear, location: 0" in CHAT
-    and ".overlay(alignment: .top)" in CHAT,
-    "chat top and bottom masks must stay translucent and tint through the wallpaper",
+    and ".clipShape(composerDockShape)" in CHAT
+    and "composerDockShape.stroke(" in CHAT,
+    "chat chrome must keep a translucent top mask and a self-contained floating composer dock",
 )
 require(
     CHAT.count("NativeTopGlassMask(active: true") == 1

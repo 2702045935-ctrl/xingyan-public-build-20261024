@@ -37,7 +37,7 @@ require(
     "var base: Color = C.pageBg" in NAV
     and "var baseFrosted = false" in NAV
     and "if baseFrosted && !reduceTransparency" in NAV
-    and "(baseFrosted ? 0.82 : 0.88)" in NAV
+    and "(baseFrosted ? 0.90 : 0.94)" in NAV
     and ".init(color: base.opacity(0.64), location: 0)" in NAV
     and ".init(color: base.opacity(0.56), location: 0)" in NAV
     and ".init(color: base.opacity(0.20), location: 0.80)" in NAV,

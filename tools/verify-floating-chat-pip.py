@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
+MAIN = (ROOT / "Sources" / "MainTab.swift").read_text(encoding="utf-8")
+CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+FLOATING = (ROOT / "Sources" / "FloatingChatPiP.swift").read_text(
+    encoding="utf-8"
+)
+WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
+    encoding="utf-8"
+)
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise SystemExit("floating chat verification failed: " + message)
+
+
+require(
+    "@Published var floatingChat: Chat?" in APP
+    and "@Published var floatingChatExpanded = true" in APP
+    and "func presentFloatingChat(_ chat: Chat)" in APP
+    and "func minimizeFloatingChat()" in APP
+    and "func closeFloatingChat()" in APP
+    and "floatingChatExpanded = false" in APP
+    and "floatingChat = nil" in APP
+    and "if let floatingChat, floatingChatExpanded" in APP,
+    "floating chat lifecycle must stay owned by the app state",
+)
+push_start = MAIN.index(".onReceive(NotificationCenter.default.publisher(for: .chrisOpenChat))")
+push_end = MAIN.index(".onChange(of: app.wantChatsTab)", push_start)
+push_block = MAIN[push_start:push_end]
+require(
+    "app.presentFloatingChat(chat)" in push_block
+    and push_block.index("app.presentFloatingChat(chat)")
+    < push_block.index("selectTab(0)")
+    and "app.pendingPushChatId = chatId" in push_block,
+    "push taps must prefer the floating chat and only fall back for an unknown conversation",
+)
+require(
+    "FloatingChatPiP(isEnabled: floatingLayerOwnsRoot)" in MAIN
+    and "app.openChat == nil" in MAIN
+    and "app.openMiniApp == nil" in MAIN
+    and "app.scanWebURL == nil" in MAIN
+    and "app.nearbyDropInvite == nil" in MAIN
+    and "!mallSheet.open" in MAIN
+    and MAIN.count("FloatingChatPiP(") >= 6,
+    "the floating conversation must have one visible host across root and full-screen containers",
+)
+require(
+    "let onFloatingBack: (() -> Void)?" in CHAT
+    and "if let onFloatingBack" in CHAT
+    and "onFloatingBack()" in CHAT
+    and "onFloatingBack: { app.minimizeFloatingChat() }" in FLOATING,
+    "back from the floating conversation must minimize instead of dismissing the page below",
+)
+require(
+    "app.floatingChatExpanded = true" in FLOATING
+    and "app.minimizeFloatingChat()" in FLOATING
+    and "app.closeFloatingChat()" in FLOATING
+    and "highPriorityGesture(" in FLOATING
+    and "storedX" in FLOATING
+    and "storedY" in FLOATING,
+    "the minimized avatar must restore, move and close without a system PiP controller",
+)
+require(
+    "AVPictureInPictureController" not in FLOATING
+    and "isPictureInPictureButton" not in FLOATING
+    and "allowsHitTesting(false)" not in FLOATING,
+    "floating chat must be its own interactive layer with no system PiP button",
+)
+require(
+    "python3 tools/verify-floating-chat-pip.py" in WORKFLOW,
+    "floating chat regression must run in the iOS gate",
+)
+
+print("floating-chat-pip: passed")

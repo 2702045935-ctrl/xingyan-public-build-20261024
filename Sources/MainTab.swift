@@ -165,6 +165,11 @@ struct MainTabView: View {
             MiniPlayerBall()
                 .zIndex(150)
         }
+        .overlay {
+            FloatingChatPiP(isEnabled: floatingLayerOwnsRoot)
+                .environmentObject(app)
+                .zIndex(180)
+        }
         .overlay(CallOverlay())
         .onReceive(NotificationCenter.default.publisher(for: .chrisOpenAccountSidebar)) { _ in
             guard !showAccountSidebar else { return }
@@ -222,6 +227,11 @@ struct MainTabView: View {
                     }
                     .environmentObject(app)
                     .overlay(MiniPlayerBall())
+                    .overlay {
+                        FloatingChatPiP(isEnabled: app.floatingChat != nil)
+                            .environmentObject(app)
+                            .zIndex(180)
+                    }
                     .overlay(CallOverlay())
                     .ignoresSafeArea()
                 }
@@ -240,6 +250,11 @@ struct MainTabView: View {
                 FaceToFaceFileSheet(rows: [], avatar: "", name: invite.name, mode: .join(invite))
                     .environmentObject(app)
                     .overlay(MiniPlayerBall())
+                    .overlay {
+                        FloatingChatPiP(isEnabled: app.floatingChat != nil)
+                            .environmentObject(app)
+                            .zIndex(180)
+                    }
                     .overlay(CallOverlay())
             }
     }
@@ -265,6 +280,11 @@ struct MainTabView: View {
                     onDismiss: { mallSheet.close() }
                 )
                 .environmentObject(app)
+                .overlay {
+                    FloatingChatPiP(isEnabled: app.floatingChat != nil)
+                        .environmentObject(app)
+                        .zIndex(180)
+                }
                 .overlay(CallOverlay())
             }
     }
@@ -287,6 +307,14 @@ struct MainTabView: View {
                     }
                 }
                 .animation(.easeOut(duration: 0.22), value: musicSheet.open)
+                .overlay {
+                    FloatingChatPiP(
+                        isEnabled: app.floatingChat != nil
+                            && app.openMiniApp == nil
+                    )
+                    .environmentObject(app)
+                    .zIndex(180)
+                }
                 .overlay(CallOverlay())
             }
             .fullScreenCover(
@@ -295,8 +323,21 @@ struct MainTabView: View {
             ) { game in
                 GameWebPage(game: game).environmentObject(app)
                     .overlay(MiniPlayerBall())
+                    .overlay {
+                        FloatingChatPiP(isEnabled: app.floatingChat != nil)
+                            .environmentObject(app)
+                            .zIndex(180)
+                    }
                     .overlay(CallOverlay())
             }
+    }
+
+    private var floatingLayerOwnsRoot: Bool {
+        app.openChat == nil
+            && app.openMiniApp == nil
+            && app.scanWebURL == nil
+            && app.nearbyDropInvite == nil
+            && !mallSheet.open
     }
 
     private var eventShell: some View {
@@ -311,8 +352,12 @@ struct MainTabView: View {
                 }
                 await app.loadChats()
                 CrashCatcher.note("推送", "会话已加载 " + String(app.chats.count) + " 个")
-                selectTab(0)
-                app.pendingPushChatId = chatId
+                if let chat = app.chats.first(where: { $0.id == chatId }) {
+                    app.presentFloatingChat(chat)
+                } else {
+                    selectTab(0)
+                    app.pendingPushChatId = chatId
+                }
             }
         }
             .onChange(of: app.wantChatsTab) { value in

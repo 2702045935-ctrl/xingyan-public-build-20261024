@@ -19,11 +19,14 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "private var composerBarShape: RoundedRectangle" in CHAT
+    and "private var composerDockShape: RoundedRectangle" in CHAT
     and "NativeComposerFrostedMaterial()" in COMPOSER
     and "Color(uiColor: .tertiarySystemFill)" in COMPOSER
-    and "C.hairline.opacity(0.72)" in COMPOSER
+    and "composerDockShape.stroke(" in COMPOSER
+    and ".clipShape(composerDockShape)" in COMPOSER
+    and ".padding(.horizontal, XDesign.Space.sm)" in COMPOSER
     and "composerUsesLightInk ? .dark : .light" in CHAT,
-    "the complete composer bar must use native Messages-style material",
+    "the full composer row must float as one native glass dock",
 )
 require(
     "NativeMediaGlassSurface" not in INLINE_CONTROL_STYLE
@@ -37,10 +40,11 @@ require(
     "the Messages-style composer surface must not stack custom glass or tint layers",
 )
 require(
-    "Rectangle()" in COMPOSER
-    and ".fill(C.hairline.opacity(0.72))" in COMPOSER
-    and ".frame(height: 0.5)" in COMPOSER,
-    "the composer material needs the native top hairline used by Messages",
+    "composerDockShape.stroke(" in COMPOSER
+    and ".shadow(" in COMPOSER
+    and ".padding(.bottom, XDesign.Space.xs)" in COMPOSER
+    and ".overlay(alignment: .top) {\n                    Rectangle()" not in COMPOSER,
+    "the floating composer needs its own edge, shadow and inset instead of a full-width footer",
 )
 require(
     ".blendMode(.overlay)" not in CHAT

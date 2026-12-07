@@ -286,17 +286,52 @@ final class AppState: ObservableObject {
     /// the conversation the user was in immediately before leaving the app.
     private var notificationOpenChatId: String? {
         guard UIApplication.shared.applicationState == .active else { return nil }
+        if let floatingChat, floatingChatExpanded {
+            return floatingChat.id
+        }
         return openChat?.id
     }
 
     @Published var pendingPushChatId: String?
 
+    @Published var floatingChat: Chat?
+    @Published var floatingChatExpanded = true
+
     @Published var wantChatsTab = false
 
     func openChatViaList(_ c: Chat) {
         prepareChatForImmediatePresentation(c)
+        floatingChat = nil
         wantChatsTab = true
         pendingPushChatId = c.id
+    }
+
+    func presentFloatingChat(_ chat: Chat) {
+        prepareChatForImmediatePresentation(chat)
+        pendingPushChatId = nil
+        floatingChatExpanded = true
+        floatingChat = chat
+    }
+
+    func minimizeFloatingChat() {
+        floatingChatExpanded = false
+        UIApplication.shared.sendAction(
+            #selector(UIResponder.resignFirstResponder),
+            to: nil,
+            from: nil,
+            for: nil
+        )
+    }
+
+    func closeFloatingChat() {
+        floatingChatExpanded = true
+        floatingChat = nil
+        UIApplication.shared.sendAction(
+            #selector(UIResponder.resignFirstResponder),
+            to: nil,
+            from: nil,
+            for: nil
+        )
     }
 
     /// Navigation must have message pixels available on its first frame. Pull
@@ -508,6 +543,8 @@ final class AppState: ObservableObject {
         localOutgoingFriendRequests = []
         openChat = nil
         pendingPushChatId = nil
+        floatingChat = nil
+        floatingChatExpanded = true
         wantChatsTab = false
         resumeChatAfterMiniApp = nil
         miniAppReturnTask?.cancel()

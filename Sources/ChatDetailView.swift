@@ -966,9 +966,13 @@ struct ChatDetailView: View {
     @ObservedObject private var chatTheme = ChatThemeStore.shared
     @ObservedObject private var drafts = ChatDraftStore.shared
     let chat: Chat
+    let onFloatingBack: (() -> Void)?
 
-    init(chat: Chat, initialMessages: [Message] = []) {
+    init(chat: Chat,
+         initialMessages: [Message] = [],
+         onFloatingBack: (() -> Void)? = nil) {
         self.chat = chat
+        self.onFloatingBack = onFloatingBack
         ChatThemeStore.shared.activate(chat.id)
         let hidden = Set(
             UserDefaults.standard.stringArray(forKey: "chris.deleted." + chat.id) ?? []
@@ -2085,7 +2089,14 @@ struct ChatDetailView: View {
     }
 
     private var navBackAction: (() -> Void)? {
-        selectMode ? nil : { dismiss() }
+        guard !selectMode else { return nil }
+        return {
+            if let onFloatingBack {
+                onFloatingBack()
+            } else {
+                dismiss()
+            }
+        }
     }
 
     private func exitChatNow() {
@@ -5907,6 +5918,19 @@ struct ChatDetailView: View {
         )
     }
 
+    private var composerDockShape: RoundedRectangle {
+        RoundedRectangle(
+            cornerRadius: min(28, max(24, composerInputHeight / 2 + 8)),
+            style: .continuous
+        )
+    }
+
+    private var composerDockStroke: Color {
+        composerUsesLightInk
+            ? Color.white.opacity(0.16)
+            : Color.black.opacity(0.075)
+    }
+
     private var draftImagesBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
@@ -6449,24 +6473,58 @@ struct ChatDetailView: View {
                     }
                 }
             }
-            .padding(.horizontal, 6)
-            .padding(.vertical, 4)
+            .padding(.horizontal, XDesign.Space.xs)
+            .padding(.vertical, XDesign.Space.xxs)
+            .background(alignment: .bottom) {
+                LinearGradient(
+                    stops: [
+                        .init(color: .clear, location: 0),
+                        .init(
+                            color: chatBottomMaskBase.opacity(
+                                scheme == .dark ? 0.36 : 0.24
+                            ),
+                            location: 0.38
+                        ),
+                        .init(
+                            color: chatBottomMaskBase.opacity(
+                                scheme == .dark ? 0.72 : 0.56
+                            ),
+                            location: 0.76
+                        ),
+                        .init(
+                            color: chatBottomMaskBase.opacity(
+                                scheme == .dark ? 0.92 : 0.78
+                            ),
+                            location: 1
+                        )
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(
+                    height: composerInputHeight
+                        + max(22, L.safeBottom)
+                        + 44
+                )
+                .ignoresSafeArea(edges: .bottom)
+                .allowsHitTesting(false)
+            }
             .background {
                 ZStack {
                     NativeComposerFrostedMaterial()
-                        .opacity(0.86)
+                        .opacity(0.92)
                     LinearGradient(
                         stops: [
                             .init(color: .clear, location: 0),
                             .init(
                                 color: chatBottomMaskBase.opacity(
-                                    scheme == .dark ? 0.025 : 0.02
+                                    scheme == .dark ? 0.035 : 0.025
                                 ),
                                 location: 0.55
                             ),
                             .init(
                                 color: chatBottomMaskBase.opacity(
-                                    scheme == .dark ? 0.055 : 0.04
+                                    scheme == .dark ? 0.07 : 0.05
                                 ),
                                 location: 1
                             )
@@ -6475,17 +6533,27 @@ struct ChatDetailView: View {
                         endPoint: .bottom
                     )
                 }
-                .overlay(alignment: .top) {
-                    Rectangle()
-                        .fill(C.hairline.opacity(0.72))
-                        .frame(height: 0.5)
-                    }
+                .clipShape(composerDockShape)
                 .environment(
                     \.colorScheme,
                     composerUsesLightInk ? .dark : .light
                 )
-                .ignoresSafeArea(edges: .bottom)
             }
+            .overlay {
+                composerDockShape.stroke(
+                    composerDockStroke,
+                    lineWidth: XDesign.Stroke.hairline
+                )
+            }
+            .shadow(
+                color: Color.black.opacity(composerUsesLightInk ? 0.24 : 0.12),
+                radius: 14,
+                x: 0,
+                y: 5
+            )
+            .padding(.horizontal, XDesign.Space.sm)
+            .padding(.top, XDesign.Space.xs)
+            .padding(.bottom, XDesign.Space.xs)
             .animation(.easeOut(duration: 0.16),
                        value: input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && draftImages.isEmpty)
 
