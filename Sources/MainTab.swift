@@ -101,7 +101,7 @@ struct MainTabView: View {
                              meDot: app.showDot("me", auto: false),
                              avatarPath: tabAvatarPath)
                     .frame(height: FloatingNativeTabBar.height)
-                    .padding(.horizontal, XDesign.Space.sm)
+                    .padding(.horizontal, XDesign.Space.md)
                     .padding(.bottom, 0)
                     .transition(.move(edge: .bottom))
             }

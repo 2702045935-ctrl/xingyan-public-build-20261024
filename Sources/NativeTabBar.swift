@@ -313,7 +313,7 @@ fileprivate final class TabAvatarLoader: ObservableObject {
 /// 只替换底栏；页面、顶栏、导航和键盘布局继续使用 B2103 原实现。
 struct NativeTabBar: UIViewRepresentable {
     static let standardHeight: CGFloat = 49
-    static let floatingHeight: CGFloat = 50
+    static let floatingHeight: CGFloat = 49
 
     @Binding var selection: Int
     @Environment(\.colorScheme) private var scheme
@@ -545,7 +545,7 @@ struct NativeTabBar: UIViewRepresentable {
 }
 
 struct FloatingNativeTabBar: View {
-    static let height: CGFloat = 50
+    static let height: CGFloat = 49
 
     @Binding var selection: Int
     let badge: Int
