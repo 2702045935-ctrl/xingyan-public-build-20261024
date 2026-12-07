@@ -34,7 +34,7 @@ struct BottomChoiceSheet: View {
                         .foregroundStyle(C.green)
 
                     Text(title)
-                        .font(pf(17, .semibold))
+                        .font(XDesign.font(.pageTitle))
                         .foregroundColor(C.label)
 
                     Spacer(minLength: 0)
@@ -58,35 +58,63 @@ struct BottomChoiceSheet: View {
             }
             .background(
                 C.cardBg,
-                in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+                in: RoundedRectangle(
+                    cornerRadius: XDesign.Radius.sheet,
+                    style: .continuous
+                )
             )
             .overlay {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(C.hairline.opacity(0.58), lineWidth: 0.5)
+                RoundedRectangle(
+                    cornerRadius: XDesign.Radius.sheet,
+                    style: .continuous
+                )
+                .stroke(
+                    C.hairline.opacity(0.58),
+                    lineWidth: XDesign.Stroke.hairline
+                )
             }
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .padding(.horizontal, 16)
+            .clipShape(
+                RoundedRectangle(
+                    cornerRadius: XDesign.Radius.sheet,
+                    style: .continuous
+                )
+            )
+            .padding(.horizontal, XDesign.Layout.pageInset)
 
             Button {
                 dismiss()
             } label: {
                 Text(Tr("取消"))
-                    .font(pf(16, .medium))
+                    .font(XDesign.font(.body))
                     .foregroundColor(C.label)
                     .frame(maxWidth: .infinity)
                     .frame(height: 50)
                     .background(
                         C.cardBg,
-                        in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        in: RoundedRectangle(
+                            cornerRadius: XDesign.Radius.sheet,
+                            style: .continuous
+                        )
                     )
                     .overlay {
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .stroke(C.hairline.opacity(0.58), lineWidth: 0.5)
+                        RoundedRectangle(
+                            cornerRadius: XDesign.Radius.sheet,
+                            style: .continuous
+                        )
+                        .stroke(
+                            C.hairline.opacity(0.58),
+                            lineWidth: XDesign.Stroke.hairline
+                        )
                     }
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .clipShape(
+                        RoundedRectangle(
+                            cornerRadius: XDesign.Radius.sheet,
+                            style: .continuous
+                        )
+                    )
             }
             .buttonStyle(BottomChoicePressStyle())
-            .padding(.horizontal, 16)
+            .padding(.horizontal, XDesign.Layout.pageInset)
 
             Spacer(minLength: 4)
         }
@@ -96,7 +124,9 @@ struct BottomChoiceSheet: View {
     private func choiceRow(_ item: BottomChoiceItem) -> some View {
         Button {
             dismiss()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) {
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + XDesign.Motion.control
+            ) {
                 onSelect(item.id)
             }
         } label: {
@@ -108,11 +138,11 @@ struct BottomChoiceSheet: View {
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.title)
-                        .font(pf(16, .medium))
+                        .font(XDesign.font(.body))
                         .foregroundColor(C.label)
                     if !item.detail.isEmpty {
                         Text(item.detail)
-                            .font(pf(12))
+                            .font(XDesign.font(.meta))
                             .foregroundColor(C.subLabel)
                             .lineLimit(1)
                     }

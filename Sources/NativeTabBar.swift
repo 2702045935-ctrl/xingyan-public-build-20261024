@@ -191,15 +191,15 @@ struct NativeTabBar: UIViewRepresentable {
         }
         let normalTitle: [NSAttributedString.Key: Any] = [
             .foregroundColor: UIColor(NativeTabBarVisual.normalInk),
-            .font: pfUIFont(10, .medium)
+            .font: XDesign.uiFont(.tab)
         ]
         let selectedTitle: [NSAttributedString.Key: Any] = [
             .foregroundColor: UIColor(NativeTabBarVisual.selectedInk),
-            .font: pfUIFont(10, .semibold)
+            .font: XDesign.uiFont(.tab)
         ]
         let selectedMyTitle: [NSAttributedString.Key: Any] = [
             .foregroundColor: UIColor(NativeTabBarVisual.selectedInk),
-            .font: pfUIFont(10, .semibold)
+            .font: XDesign.uiFont(.tab)
         ]
         let normalIcon = UIColor(NativeTabBarVisual.normalInk)
         let selectedIcon = UIColor(NativeTabBarVisual.selectedInk)

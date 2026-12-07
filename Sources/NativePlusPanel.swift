@@ -8,10 +8,10 @@ struct NativePlusPanel: UIViewRepresentable {
 
     static func requiredHeight(for items: [PlusItem]) -> CGFloat {
         let rows = CGFloat(max(1, Int(ceil(Double(min(items.count, 8)) / 4.0))))
-        let tileHeight = L.v(48, 14, 52)
-        let tileGap = L.v(7, 2.4, 9)
-        let gridPad = L.v(14, 4.2, 18)
-        let gridGap = L.v(10, 3.2, 14)
+        let tileHeight = XDesign.Layout.plusTile
+        let tileGap = XDesign.Space.xs
+        let gridPad = XDesign.Space.md
+        let gridGap = XDesign.Space.sm
         let dotsHeight = L.v(22, 6, 26)
         let needed = gridPad * 2
             + rows * (tileHeight + tileGap + 28)
@@ -310,11 +310,11 @@ private final class NativePlusPagedGridLayout: UICollectionViewFlowLayout {
         guard let collectionView else { return nil }
         let attributes = UICollectionViewLayoutAttributes(forCellWith: indexPath)
         let width = max(1, collectionView.bounds.width)
-        let gridPad = L.v(14, 4.2, 18)
-        let gridGap = L.v(10, 3.2, 14)
-        let rowGap = L.v(10, 3.2, 14)
-        let tileGap = L.v(7, 2.4, 9)
-        let tileHeight = L.v(48, 14, 52)
+        let gridPad = XDesign.Space.md
+        let gridGap = XDesign.Space.sm
+        let rowGap = XDesign.Space.sm
+        let tileGap = XDesign.Space.xs
+        let tileHeight = XDesign.Layout.plusTile
         let rowHeight = tileHeight + tileGap + 28
         let usable = max(1, width - gridPad * 2 - gridGap * 3)
         let tileWidth = usable / 4
@@ -376,13 +376,13 @@ private final class NativePlusTileView: UIControl {
         super.init(frame: .zero)
         backgroundColor = .clear
 
-        let tileHeight = L.v(48, 14, 52)
+        let tileHeight = XDesign.Layout.plusTile
         box.isUserInteractionEnabled = false
         box.backgroundColor = .secondarySystemGroupedBackground
-        box.layer.cornerRadius = tileHeight * 0.25
+        box.layer.cornerRadius = XDesign.Radius.card
         box.layer.cornerCurve = .continuous
         box.layer.borderColor = UIColor.separator.withAlphaComponent(0.34).cgColor
-        box.layer.borderWidth = 0.5
+        box.layer.borderWidth = XDesign.Stroke.hairline
         addSubview(box)
 
         icon.contentMode = .scaleAspectFit
@@ -396,7 +396,7 @@ private final class NativePlusTileView: UIControl {
         addSubview(icon)
 
         label.text = chatEntryLabel(item.label, action: item.action)
-        label.font = pfUIFont(L.v(12, 3.5, 13), .regular)
+        label.font = XDesign.uiFont(.meta)
         label.textColor = .secondaryLabel
         label.textAlignment = .center
         label.lineBreakMode = .byTruncatingTail
@@ -422,8 +422,8 @@ private final class NativePlusTileView: UIControl {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let tileHeight = L.v(48, 14, 52)
-        let tileGap = L.v(7, 2.4, 9)
+        let tileHeight = XDesign.Layout.plusTile
+        let tileGap = XDesign.Space.xs
         box.frame = CGRect(
             x: (bounds.width - tileHeight) / 2,
             y: 6,
@@ -443,7 +443,9 @@ private final class NativePlusTileView: UIControl {
     override var isHighlighted: Bool {
         didSet {
             UIViewPropertyAnimator.runningPropertyAnimator(
-                withDuration: isHighlighted ? 0.10 : 0.20,
+                withDuration: isHighlighted
+                    ? XDesign.Motion.press
+                    : XDesign.Motion.control,
                 delay: 0,
                 options: [.beginFromCurrentState, .allowUserInteraction]
             ) {

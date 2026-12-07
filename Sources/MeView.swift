@@ -736,7 +736,12 @@ struct MeView: View {
         .frame(height: 96)
         .frame(maxWidth: .infinity)
         .background(C.meCardBg)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .clipShape(
+            RoundedRectangle(
+                cornerRadius: XDesign.Radius.card,
+                style: .continuous
+            )
+        )
     }
 
     private var meProfileCard: some View {
@@ -804,17 +809,28 @@ struct MeView: View {
         .frame(maxWidth: .infinity)
         .background {
             ZStack {
-                GlassBackground(shape: RoundedRectangle(cornerRadius: 20, style: .continuous),
+                GlassBackground(shape: RoundedRectangle(
+                    cornerRadius: XDesign.Radius.sheet,
+                    style: .continuous
+                ),
                                 opacity: UIConfig.num("meGlassAlpha", 0.62),
                                 edgeAlpha: UIConfig.num("meGlassEdge", 0.55),
                                 shadow: true,
                                 seed: 0.42,
                                 native: true)
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                RoundedRectangle(
+                    cornerRadius: XDesign.Radius.sheet,
+                    style: .continuous
+                )
                     .fill(C.meCardBg.opacity(0.42))
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .clipShape(
+            RoundedRectangle(
+                cornerRadius: XDesign.Radius.sheet,
+                style: .continuous
+            )
+        )
 
         .overlay(alignment: .top) {
             Button { path.append("profile") } label: {
@@ -1339,10 +1355,16 @@ struct SettingsView: View {
                 ZStack {
                     if scheme == .dark,
                        let themed = UIConfig.colorIfSet("searchBg") {
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        RoundedRectangle(
+                            cornerRadius: XDesign.Radius.card,
+                            style: .continuous
+                        )
                             .fill(themed)
                     }
-                    GlassBackground(shape: RoundedRectangle(cornerRadius: 12, style: .continuous),
+                    GlassBackground(shape: RoundedRectangle(
+                        cornerRadius: XDesign.Radius.card,
+                        style: .continuous
+                    ),
                                     opacity: 0.88,
                                     edgeAlpha: 0.55,
                                     shadow: false,

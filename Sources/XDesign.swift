@@ -1,0 +1,137 @@
+import SwiftUI
+import UIKit
+
+/// Shared visual and interaction tokens. Product surfaces should compose from
+/// these values instead of introducing page-specific spacing, radii or motion.
+enum XDesign {
+    enum Space {
+        static let xxs: CGFloat = 4
+        static let xs: CGFloat = 8
+        static let sm: CGFloat = 12
+        static let md: CGFloat = 16
+        static let lg: CGFloat = 20
+        static let xl: CGFloat = 24
+    }
+
+    enum Radius {
+        static let row: CGFloat = 8
+        static let card: CGFloat = 12
+        static let media: CGFloat = 18
+        static let sheet: CGFloat = 20
+    }
+
+    enum Hit {
+        static let minimum: CGFloat = 44
+        static let compact: CGFloat = 36
+    }
+
+    enum Motion {
+        static let press = 0.12
+        static let control = 0.18
+        static let page = 0.28
+    }
+
+    enum Stroke {
+        static let hairline: CGFloat = 0.5
+    }
+
+    enum Layout {
+        static let pageInset = Space.md
+        static let conversationRow: CGFloat = 72
+        static let contactRow: CGFloat = 56
+        static let compactBar: CGFloat = 44
+        static let plusTile: CGFloat = 48
+    }
+
+    enum Surface {
+        static var canvas: Color { C.pageBg }
+        static var raised: Color { C.cardBg }
+        static var field: Color { C.searchBg }
+        static var ink: Color { C.label }
+        static var secondaryInk: Color { C.subLabel }
+        static var tertiaryInk: Color { C.time }
+        static var divider: Color { C.hairline }
+    }
+
+    enum TextRole {
+        case pageTitle
+        case sectionTitle
+        case rowTitle
+        case body
+        case secondary
+        case meta
+        case caption
+        case tab
+
+        var size: CGFloat {
+            switch self {
+            case .pageTitle: return 17
+            case .sectionTitle: return 13
+            case .rowTitle: return 17
+            case .body: return 16
+            case .secondary: return 13
+            case .meta: return 12
+            case .caption: return 11
+            case .tab: return 10
+            }
+        }
+
+        var weight: Font.Weight {
+            switch self {
+            case .pageTitle, .sectionTitle: return .semibold
+            case .rowTitle: return .medium
+            default: return .regular
+            }
+        }
+
+        var uiStyle: UIFont.TextStyle {
+            switch self {
+            case .pageTitle, .rowTitle: return .headline
+            case .sectionTitle: return .subheadline
+            case .body: return .body
+            case .secondary: return .subheadline
+            case .meta: return .footnote
+            case .caption, .tab: return .caption2
+            }
+        }
+    }
+
+    static func font(_ role: TextRole) -> Font {
+        systemTextFont(role.size, role.weight, relativeTo: role.uiStyle)
+    }
+
+    static func uiFont(_ role: TextRole) -> UIFont {
+        let preferred = max(9, role.size * fontScale * CareMode.scale)
+        let metrics = UIFontMetrics(forTextStyle: role.uiStyle)
+        if !AppFontPrefs.family.isEmpty,
+           let name = pfName(role.weight),
+           let font = UIFont(name: name, size: preferred) {
+            return metrics.scaledFont(
+                for: font,
+                maximumPointSize: preferred * 1.35
+            )
+        }
+        return metrics.scaledFont(
+            for: .systemFont(
+                ofSize: preferred,
+                weight: role.weight == .semibold ? .semibold
+                    : (role.weight == .medium ? .medium : .regular)
+            ),
+            maximumPointSize: preferred * 1.35
+        )
+    }
+}
+
+struct XDesignPressStyle: ButtonStyle {
+    var scale: CGFloat = 0.98
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? scale : 1)
+            .opacity(configuration.isPressed ? 0.72 : 1)
+            .animation(
+                .easeOut(duration: XDesign.Motion.press),
+                value: configuration.isPressed
+            )
+    }
+}

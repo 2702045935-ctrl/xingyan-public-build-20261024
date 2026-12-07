@@ -1281,7 +1281,12 @@ struct DiscoverView: View {
                     .padding(.horizontal, 16)
             }
             .frame(height: 96)
-            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .clipShape(
+                RoundedRectangle(
+                    cornerRadius: XDesign.Radius.sheet,
+                    style: .continuous
+                )
+            )
             .contentShape(Rectangle())
         }
         .buttonStyle(MenuPressStyle())
@@ -2333,10 +2338,18 @@ struct MomentsView: View {
                 .padding(.horizontal, 20)
                 .padding(.vertical, 18)
                 .frame(maxWidth: 286)
-                .background(RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .fill(Color.black.opacity(0.58)))
+                .background(
+                    RoundedRectangle(
+                        cornerRadius: XDesign.Radius.sheet,
+                        style: .continuous
+                    )
+                    .fill(Color.black.opacity(0.58))
+                )
                 .overlay {
-                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    RoundedRectangle(
+                        cornerRadius: XDesign.Radius.sheet,
+                        style: .continuous
+                    )
                         .stroke(Color.white.opacity(0.24), lineWidth: 0.7)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

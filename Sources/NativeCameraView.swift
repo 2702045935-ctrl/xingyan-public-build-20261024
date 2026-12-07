@@ -653,7 +653,7 @@ private struct CameraControlPressStyle: ButtonStyle {
             .scaleEffect(configuration.isPressed ? 0.96 : 1)
             .opacity(configuration.isPressed ? 0.78 : 1)
             .animation(
-                .spring(response: 0.22, dampingFraction: 0.82),
+                .easeOut(duration: XDesign.Motion.control),
                 value: configuration.isPressed
             )
     }
@@ -856,7 +856,10 @@ struct NativeCameraView: View {
                     Image(systemName: "photo.on.rectangle")
                         .font(.system(size: 21, weight: .medium))
                         .foregroundStyle(.white)
-                    .frame(width: 50, height: 50)
+                    .frame(
+                        width: XDesign.Hit.minimum,
+                        height: XDesign.Hit.minimum
+                    )
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(CameraControlPressStyle())
@@ -905,7 +908,10 @@ struct NativeCameraView: View {
                     Image(systemName: "arrow.triangle.2.circlepath.camera")
                         .font(.system(size: 21, weight: .medium))
                         .foregroundStyle(.white)
-                        .frame(width: 50, height: 50)
+                        .frame(
+                            width: XDesign.Hit.minimum,
+                            height: XDesign.Hit.minimum
+                        )
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(CameraControlPressStyle())
@@ -918,7 +924,10 @@ struct NativeCameraView: View {
         }
         .padding(.top, 10)
         .padding(.bottom, 2)
-        .animation(.easeOut(duration: 0.18), value: camera.isRecording)
+        .animation(
+            .easeOut(duration: XDesign.Motion.control),
+            value: camera.isRecording
+        )
     }
 
     private var modeSwitcher: some View {
@@ -926,11 +935,13 @@ struct NativeCameraView: View {
             ForEach(NativeCameraMode.allCases) { item in
                 Button {
                     UISelectionFeedbackGenerator().selectionChanged()
-                    withAnimation(.easeOut(duration: 0.16)) { mode = item }
+                    withAnimation(.easeOut(duration: XDesign.Motion.control)) {
+                        mode = item
+                    }
                 } label: {
                     VStack(spacing: 6) {
                         Text(item.title)
-                            .font(.system(size: 13.5, weight: .semibold))
+                            .font(XDesign.font(.sectionTitle))
                             .foregroundStyle(mode == item
                                              ? Color.white
                                              : Color.white.opacity(0.56))
@@ -940,14 +951,17 @@ struct NativeCameraView: View {
                                   : Color.clear)
                             .frame(width: 22, height: 2.5)
                     }
-                    .frame(minWidth: 66, minHeight: 34)
+                    .frame(
+                        minWidth: 66,
+                        minHeight: XDesign.Hit.minimum
+                    )
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(CameraControlPressStyle())
                 .accessibilityAddTraits(mode == item ? .isSelected : [])
             }
         }
-        .frame(height: 34)
+        .frame(height: XDesign.Hit.minimum)
     }
 
     private var cameraChromeShade: some View {
@@ -1161,7 +1175,10 @@ struct NativeCameraView: View {
             Image(systemName: symbol)
                 .font(.system(size: 18, weight: .medium))
                 .foregroundStyle(.white)
-                .frame(width: 44, height: 44)
+                .frame(
+                    width: XDesign.Hit.minimum,
+                    height: XDesign.Hit.minimum
+                )
                 .contentShape(Rectangle())
         }
         .buttonStyle(CameraControlPressStyle())

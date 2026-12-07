@@ -14,13 +14,19 @@ enum OrbitTheme {
     static let jadeSoft = Color.dyn(0xDDF8EB, 0x123A2A)
     static let gold = Color.dyn(0xC18A32, 0xE3B464)
 
-    static let card = RoundedRectangle(cornerRadius: 20, style: .continuous)
-    static let control = RoundedRectangle(cornerRadius: 13, style: .continuous)
+    static let card = RoundedRectangle(
+        cornerRadius: XDesign.Radius.card,
+        style: .continuous
+    )
+    static let control = RoundedRectangle(
+        cornerRadius: XDesign.Radius.card,
+        style: .continuous
+    )
 
     static func cardBackground(_ fill: Color = raised) -> some View {
         card
             .fill(fill)
-            .overlay(card.stroke(divider, lineWidth: 0.7))
+            .overlay(card.stroke(divider, lineWidth: XDesign.Stroke.hairline))
     }
 }
 
@@ -31,12 +37,12 @@ struct OrbitSectionLabel: View {
     var body: some View {
         HStack(spacing: 8) {
             Text(text)
-                .font(pfStyled(size: 12, weight: .semibold))
+                .font(XDesign.font(.sectionTitle))
                 .foregroundStyle(OrbitTheme.secondary)
                 .tracking(0.6)
             if let count {
                 Text("\(count)")
-                    .font(pfStyled(size: 9.5, weight: .bold))
+                    .font(XDesign.font(.caption))
                     .foregroundStyle(OrbitTheme.jade)
                     .padding(.horizontal, 6)
                     .frame(height: 18)
@@ -53,7 +59,7 @@ struct OrbitUnreadBadge: View {
 
     var body: some View {
         Text(count > 99 ? "99+" : "\(count)")
-            .font(pfStyled(size: 9.5, weight: .bold))
+            .font(XDesign.font(.caption))
             .foregroundStyle(muted ? OrbitTheme.tertiary : .white)
             .lineLimit(1)
             .minimumScaleFactor(0.7)

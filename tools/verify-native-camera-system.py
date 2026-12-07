@@ -34,13 +34,16 @@ require(
     and "interactive: true" in CAMERA
     and "private struct CameraControlPressStyle: ButtonStyle" in CAMERA
     and "scaleEffect(configuration.isPressed ? 0.96 : 1)" in CAMERA
+    and ".easeOut(duration: XDesign.Motion.control)" in CAMERA
+    and ".spring" not in CAMERA
     and "cameraControlGradient" not in CAMERA
     and "UISelectionFeedbackGenerator().selectionChanged()" in CAMERA
     and "Color(hex: 0xFFD60A)" in CAMERA
     and "private var cameraModePill" not in CAMERA
     and 'Image(systemName: "photo.on.rectangle")' in CAMERA
     and 'Image(systemName: "arrow.triangle.2.circlepath.camera")' in CAMERA
-    and ".frame(width: 44, height: 44)\n                .contentShape(Rectangle())" in CAMERA
+    and CAMERA.count("width: XDesign.Hit.minimum") >= 3
+    and CAMERA.count("height: XDesign.Hit.minimum") >= 3
     and "NativeCameraPreview(session: camera.session)\n                        .ignoresSafeArea()\n                        .allowsHitTesting(false)" in CAMERA
     and "private func cameraInteractionLayer(_ geo: GeometryProxy)" in CAMERA
     and ".zIndex(10)" in CAMERA,
