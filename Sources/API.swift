@@ -6478,8 +6478,29 @@ private struct StarredPayload: Decodable {
 
     @discardableResult
     func updateMeChecked(_ fields: [String: Any]) async throws -> User? {
-        let any = try await request("PATCH", "/api/me", body: fields)
-        return (try? decode(any, as: LoginPayload.self))?.user
+        /* Profile writes are absolute field assignments, so replaying the
+           same PATCH is safe. Confirm the new row instead of letting a lost
+           response force the editor back to its old avatar or nickname. */
+        var lastError: Error = APIError.message("资料保存失败，请稍后再试")
+        for attempt in 0..<3 {
+            do {
+                let any = try await request(
+                    "PATCH",
+                    "/api/me",
+                    body: fields,
+                    timeout: attempt == 0 ? 14 : 9
+                )
+                return (try? decode(any, as: LoginPayload.self))?.user
+            } catch {
+                lastError = error
+            }
+            if attempt < 2 {
+                try? await Task.sleep(
+                    nanoseconds: UInt64(250_000_000 * (attempt + 1))
+                )
+            }
+        }
+        throw lastError
     }
 
     func completeOnboarding(avatar: String, interests: [String]) async throws -> User {

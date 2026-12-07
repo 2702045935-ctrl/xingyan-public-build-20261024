@@ -52,5 +52,17 @@ require(
     "python3 tools/verify-profile-fast-preview.py" in WORKFLOW,
     "profile first-frame responsiveness must run in the iOS gate",
 )
+require(
+    "func updateMeChecked(_ fields: [String: Any]) async throws -> User?" in (
+        ROOT / "Sources" / "API.swift"
+    ).read_text(encoding="utf-8")
+    and "for attempt in 0..<3" in (
+        ROOT / "Sources" / "API.swift"
+    ).read_text(encoding="utf-8")
+    and "throw lastError" in (
+        ROOT / "Sources" / "API.swift"
+    ).read_text(encoding="utf-8"),
+    "profile mutations must confirm idempotently before surfacing failure",
+)
 
 print("profile-fast-preview: passed")
