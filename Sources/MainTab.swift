@@ -5,6 +5,7 @@ struct MainTabView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var scheme
     @State private var tab = 0
     @State private var mountedTabs: Set<Int> = [0]
     @State private var shownCrash = false
