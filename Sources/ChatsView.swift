@@ -3503,7 +3503,9 @@ struct ChatsView: View {
             }
 
             .navigationDestination(for: Chat.self) { chat in
-                chatDest(chat)
+                chatDest(chat) {
+                    popChatRoute(chat.id)
+                }
             }
 
             .onAppear { openPendingPushChat(app.pendingPushChatId) }
@@ -4027,13 +4029,12 @@ private struct FloorPop: ViewModifier {
     }
 }
 
-    private func chatDest(_ chat: Chat) -> some View {
+    private func chatDest(_ chat: Chat,
+                          onExit: @escaping () -> Void) -> some View {
 
         CrashCatcher.note("聊天页", "8 准备打开 " + chat.id + memNote())
 
-        return DeferredChatView(chat: chat) {
-            popChatRoute(chat.id)
-        }
+        return DeferredChatView(chat: chat, onExit: onExit)
     }
 
     private func memNote() -> String {

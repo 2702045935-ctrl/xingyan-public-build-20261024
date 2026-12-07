@@ -25,12 +25,12 @@ require(
     "there must be no deferred blank-page gate before the chat page",
 )
 require(
-    "DeferredChatView(chat: chat)" in CHATS
+    "DeferredChatView(chat:" in CHATS
     and "chatRouteStack.last != chat.id" in CHATS
     and "private func pushChatRoute(_ chat: Chat)" in CHATS
     and "private func popChatRoute(_ id: String)" in CHATS
-    and "return DeferredChatView(chat: chat) {" in CHATS
-    and "popChatRoute(chat.id)" in CHATS,
+    and "chatDest(chat) {\n                    popChatRoute(chat.id)" in CHATS
+    and "DeferredChatView(chat: chat, onExit: onExit)" in CHATS,
     "chat navigation must keep a single destination wrapper",
 )
 require(
