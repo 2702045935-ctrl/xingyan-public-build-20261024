@@ -21,10 +21,10 @@ require(
     "the destination tab must be mounted before selection is published",
 )
 require(
-    "FloatingNativeTabBar(selection: Binding(" in MAIN
+    "NativeTabBar(selection: Binding(" in MAIN
     and "get: { tab }" in MAIN
     and "set: { selectTab($0) })" in MAIN,
-    "the floating tab bar must use the atomic mount-and-select path",
+    "the native tab bar must use the atomic mount-and-select path",
 )
 require(
     MAIN.count("selectTab(") >= 5

@@ -92,7 +92,7 @@ struct MainTabView: View {
         .ignoresSafeArea(edges: rootTabBarVisible ? [] : .bottom)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if rootTabBarVisible {
-                FloatingNativeTabBar(selection: Binding(
+                NativeTabBar(selection: Binding(
                              get: { tab },
                              set: { selectTab($0) }),
                              badge: app.showDot("chats", auto: unreadTotal > 0) ? unreadTotal : 0,
@@ -100,9 +100,9 @@ struct MainTabView: View {
                              momentsDot: app.showDot("discover", auto: app.momentsUnread > 0),
                              meDot: app.showDot("me", auto: false),
                              avatarPath: tabAvatarPath)
-                    .frame(height: FloatingNativeTabBar.height)
-                    .padding(.horizontal, XDesign.Space.sm)
-                    .padding(.bottom, 6)
+                    .frame(height: NativeTabBar.standardHeight + L.safeBottom)
+                    .offset(y: L.safeBottom)
+                    .ignoresSafeArea(edges: .bottom)
                     .transition(.move(edge: .bottom))
             }
         }
