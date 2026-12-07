@@ -87,13 +87,22 @@ struct MeView: View {
     @ViewBuilder
     private var currentMeRows: some View {
         Section {
-            NavigationLink(value: "profile") {
-                VStack(spacing: 8) {
+            Button {
+                path.append("profile")
+            } label: {
+                VStack(spacing: 0) {
+                    VStack(spacing: 9) {
                     Avatar(path: app.me?.avatarPath ?? "",
-                           size: 72,
-                           radius: 36,
+                           size: 78,
+                           radius: 39,
                            circle: true,
                            level: growth.shownLevel)
+                        .shadow(
+                            color: Color.black.opacity(scheme == .dark ? 0.24 : 0.10),
+                            radius: 12,
+                            x: 0,
+                            y: 5
+                        )
 
                     HStack(spacing: 6) {
                         if teenOn {
@@ -110,26 +119,61 @@ struct MeView: View {
                                     height: 13)
                             .fixedSize()
                     }
-                    Text(Tr("星言号") + "：" + (app.me?.username ?? "-"))
-                        .font(systemTextFont(13, .regular, relativeTo: .footnote))
-                        .foregroundStyle(.secondary)
+
+                        HStack(spacing: 4) {
+                            Text(Tr("星言号"))
+                                .font(systemTextFont(
+                                    11,
+                                    .medium,
+                                    relativeTo: .caption2
+                                ))
+                                .foregroundStyle(.tertiary)
+                            Text(app.me?.username ?? "-")
+                                .font(systemTextFont(
+                                    13,
+                                    .medium,
+                                    relativeTo: .footnote
+                                ))
+                                .foregroundStyle(.secondary)
+                                .monospacedDigit()
+                        }
                         .lineLimit(1)
-                        .monospacedDigit()
+
                     let bio = (app.me?.bio ?? "")
                         .trimmingCharacters(in: .whitespacesAndNewlines)
                     Text(bio.isEmpty ? Tr("点击编辑个人资料") : bio)
                         .font(systemTextFont(
-                            12,
+                            13,
                             .regular,
-                            relativeTo: .caption1
+                            relativeTo: .footnote
                         ))
                         .foregroundStyle(.tertiary)
-                        .lineLimit(1)
+                            .lineLimit(2)
+                            .padding(.horizontal, 24)
+                    }
+                    .padding(.top, 18)
+                    .padding(.horizontal, 18)
+
+                    Rectangle()
+                        .fill(Color.primary.opacity(0.065))
+                        .frame(height: 0.5)
+                        .padding(.leading, 16)
+                        .padding(.top, 16)
+
+                    HStack(spacing: 0) {
+                        meSummary(friendCount.formatted(), title: Tr("好友"))
+                        summaryDivider
+                        meSummary(app.moments.count.formatted(), title: Tr("动态"))
+                        summaryDivider
+                        meSummary(daysText, title: Tr("星龄"))
+                    }
+                    .padding(.vertical, 12)
+                    .padding(.horizontal, 8)
+                    .padding(.bottom, 2)
                 }
                 .frame(maxWidth: .infinity, alignment: .center)
                 .multilineTextAlignment(.center)
-                .padding(.vertical, 12)
-                .padding(.horizontal, 16)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
         }
@@ -169,6 +213,29 @@ struct MeView: View {
             .font(systemTextFont(13, .semibold, relativeTo: .footnote))
             .foregroundStyle(.secondary)
             .textCase(nil)
+    }
+
+    private var summaryDivider: some View {
+        Rectangle()
+            .fill(Color.primary.opacity(0.06))
+            .frame(width: 0.5, height: 26)
+    }
+
+    private func meSummary(_ value: String, title: String) -> some View {
+        VStack(spacing: 2) {
+            Text(value)
+                .font(systemTextFont(17, .semibold, relativeTo: .body))
+                .foregroundStyle(.primary)
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+            Text(title)
+                .font(systemTextFont(11, .regular, relativeTo: .caption2))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
     }
 
     private func meSectionTitle(_ items: [DiscoverItem]) -> String {

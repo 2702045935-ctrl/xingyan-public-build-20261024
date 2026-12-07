@@ -30,16 +30,18 @@ require(
     "native navigation, section and typography hierarchy are required",
 )
 require(
-    "NavigationLink(value: \"profile\")" in ME
-    and "size: 72" in ME
-    and "radius: 36" in ME
+    "path.append(\"profile\")" in ME
+    and "size: 78" in ME
+    and "radius: 39" in ME
     and ".nicknameStyle(.profile)" in ME
     and ".frame(maxWidth: .infinity, alignment: .center)" in ME
-    and ".multilineTextAlignment(.center)" in ME,
-    "the profile identity block must return to the December 2 centered grouped section",
+    and ".multilineTextAlignment(.center)" in ME
+    and "private func meSummary(" in ME
+    and "private var summaryDivider" in ME,
+    "the profile identity block must use one centered Apple hierarchy with a summary axis",
 )
 require(
-    "Section {\n            NavigationLink(value: \"profile\")" in ME
+    "Section {\n            Button {\n                path.append(\"profile\")" in ME
     and "RoundedRectangle(cornerRadius: 24, style: .continuous)" not in ME,
     "the profile identity block must sit directly in the native grouped card",
 )

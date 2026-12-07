@@ -282,34 +282,44 @@ struct NativeTopGlassMask: View {
                     ZStack {
                         if scheme == .dark {
                             ZStack {
-                                if baseFrosted && !reduceTransparency {
+                                if !reduceTransparency {
                                     NativeFrostedHeaderMaterial()
                                 }
-                                base.opacity(
-                                    reduceTransparency
-                                        ? 1
-                                        : (baseFrosted ? 0.90 : 0.94)
-                                )
+                                if reduceTransparency {
+                                    base
+                                } else if baseFrosted {
+                                    base.opacity(0.90)
+                                } else {
+                                    LinearGradient(
+                                        stops: [
+                                            .init(color: base.opacity(0.58),
+                                                  location: 0),
+                                            .init(color: base.opacity(0.24),
+                                                  location: 0.62),
+                                            .init(color: .clear, location: 1)
+                                        ],
+                                        startPoint: .top,
+                                        endPoint: .bottom
+                                    )
+                                }
                             }
                         } else {
                             NativeComposerFrostedMaterial()
                                 .opacity(
                                     reduceTransparency
                                         ? 1
-                                        : (baseFrosted ? 0.96 : 0.90)
+                                        : (baseFrosted ? 0.96 : 0.78)
                                 )
                         }
                         if scheme != .dark && !reduceTransparency {
                             LinearGradient(
                                 stops: [
                                     .init(
-                                        color: base.opacity(scheme == .dark
-                                                           ? 0.10 : 0.22),
+                                        color: base.opacity(baseFrosted ? 0.22 : 0.10),
                                         location: 0
                                     ),
                                     .init(
-                                        color: base.opacity(scheme == .dark
-                                                           ? 0.045 : 0.10),
+                                        color: base.opacity(baseFrosted ? 0.10 : 0.04),
                                         location: 0.62
                                     ),
                                     .init(color: .clear, location: 1)
@@ -320,9 +330,11 @@ struct NativeTopGlassMask: View {
                         }
                     }
                     .overlay(alignment: .bottom) {
-                        Rectangle()
-                            .fill(C.hairline.opacity(0.72))
-                            .frame(height: 0.5)
+                        if baseFrosted {
+                            Rectangle()
+                                .fill(C.hairline.opacity(0.72))
+                                .frame(height: 0.5)
+                        }
                     }
                 } else {
                     Color.clear

@@ -56,15 +56,15 @@ require(
     "contact rows, identity cards, profile heroes and the sidebar must not drift",
 )
 require(
-    "NavigationLink(value: \"profile\")" in ME
-    and "size: 72" in ME
-    and "radius: 36" in ME
-    and "Section {\n            NavigationLink(value: \"profile\")" in ME
+    "path.append(\"profile\")" in ME
+    and "size: 78" in ME
+    and "radius: 39" in ME
+    and "Section {\n            Button {\n                path.append(\"profile\")" in ME
     and ".listRowBackground(Color.clear)" not in ME
     and ".listRowSeparator(.hidden)" not in ME
     and "RoundedRectangle(cornerRadius: 24, style: .continuous)" not in ME
-    and "private func meStat(" not in ME,
-    "my-profile hero must use the December 2 centered identity inside a native grouped card",
+    and "private func meSummary(" in ME,
+    "my-profile hero must use the centered Apple identity and summary hierarchy",
 )
 require(
     "NicknameTypography.uiFont(.moment)" in NATIVE_MOMENT

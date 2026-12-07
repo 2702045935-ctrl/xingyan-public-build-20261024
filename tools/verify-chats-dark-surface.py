@@ -60,9 +60,9 @@ require(
 )
 require(
     "chatsIsDark\n            ? C.searchBg" in CHATS
-    and "Color(uiColor: .systemGray5)" in CHATS
+    and "red: 0.46,\n                    green: 0.46,\n                    blue: 0.49,\n                    alpha: 0.12" in CHATS
     and "Color(uiColor: .secondaryLabel)" in CHATS
-    and "chatsIsDark ? C.hairline.opacity(0.38) : Color.clear" in CHATS
+    and "chatsIsDark\n            ? C.hairline.opacity(0.38)\n            : Color.black.opacity(0.025)" in CHATS
     and "0x121212" not in CHATS
     and "darkSearchFill" not in CHATS
     and ".stroke(chatsSearchBorder, lineWidth: 0.5)" in CHATS,

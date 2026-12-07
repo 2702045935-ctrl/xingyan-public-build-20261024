@@ -1302,10 +1302,19 @@ struct ChatsView: View {
     private var chatsSearchFill: Color {
         chatsIsDark
             ? C.searchBg
-            : Color(uiColor: .systemGray5)
+            : Color(
+                uiColor: UIColor(
+                    red: 0.46,
+                    green: 0.46,
+                    blue: 0.49,
+                    alpha: 0.12
+                )
+            )
     }
     private var chatsSearchBorder: Color {
-        chatsIsDark ? C.hairline.opacity(0.38) : Color.clear
+        chatsIsDark
+            ? C.hairline.opacity(0.38)
+            : Color.black.opacity(0.025)
     }
     private var chatsSearchInk: Color {
         chatsIsDark ? Color(hex: 0x8E8E93) : Color(uiColor: .secondaryLabel)

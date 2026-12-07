@@ -44,7 +44,7 @@ require(
     ).read_text(encoding="utf-8")
     and "NativeMediaGlassSurface(" in CHAT
     and "clear: true" in CHAT
-    and "(baseFrosted ? 0.96 : 0.90)" in (
+    and "(baseFrosted ? 0.96 : 0.78)" in (
         ROOT / "Sources" / "NavGlass.swift"
     ).read_text(encoding="utf-8")
     and "shape: AnyShape(composerDockShape)" in CHAT
