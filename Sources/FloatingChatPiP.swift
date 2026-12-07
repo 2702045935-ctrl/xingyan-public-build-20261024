@@ -137,7 +137,10 @@ struct FloatingChatPiP: View {
                         .foregroundStyle(.white)
                         .padding(.horizontal, unread > 9 ? 4 : 0)
                         .frame(minWidth: 17, minHeight: 17)
-                        .background(ChatNotificationVisual.ui, in: Capsule())
+                        .background(
+                            Color(uiColor: ChatNotificationVisual.ui),
+                            in: Capsule()
+                        )
                         .overlay {
                             Capsule()
                                 .stroke(C.cardBg, lineWidth: 1.4)
