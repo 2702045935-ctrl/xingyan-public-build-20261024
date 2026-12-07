@@ -86,79 +86,53 @@ struct MeView: View {
 
     @ViewBuilder
     private var currentMeRows: some View {
-        Button {
-            path.append("profile")
-        } label: {
-            VStack(spacing: 10) {
-                Avatar(path: app.me?.avatarPath ?? "",
-                       size: 76,
-                       radius: 38,
-                       circle: true,
-                       level: growth.shownLevel)
+        Section {
+            NavigationLink(value: "profile") {
+                VStack(spacing: 8) {
+                    Avatar(path: app.me?.avatarPath ?? "",
+                           size: 72,
+                           radius: 36,
+                           circle: true,
+                           level: growth.shownLevel)
 
-                HStack(spacing: 6) {
-                    if teenOn {
-                        UmbrellaIcon(color: Color(hex: 0x3E9BF0), size: 14)
+                    HStack(spacing: 6) {
+                        if teenOn {
+                            UmbrellaIcon(color: Color(hex: 0x3E9BF0), size: 14)
+                        }
+                        Text(app.me?.name ?? Tr("星言用户"))
+                            .nicknameStyle(.profile)
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+                        MemberBadge(tier: app.me?.memberTier,
+                                    short: app.me?.memberShort,
+                                    color: app.me?.memberColor,
+                                    color2: app.me?.memberColor2,
+                                    height: 13)
+                            .fixedSize()
                     }
-                    Text(app.me?.name ?? Tr("星言用户"))
-                        .nicknameStyle(.profile)
-                        .foregroundStyle(.primary)
+                    Text(Tr("星言号") + "：" + (app.me?.username ?? "-"))
+                        .font(systemTextFont(13, .regular, relativeTo: .footnote))
+                        .foregroundStyle(.secondary)
                         .lineLimit(1)
-                    MemberBadge(tier: app.me?.memberTier,
-                                short: app.me?.memberShort,
-                                color: app.me?.memberColor,
-                                color2: app.me?.memberColor2,
-                                height: 13)
-                        .fixedSize()
+                        .monospacedDigit()
+                    let bio = (app.me?.bio ?? "")
+                        .trimmingCharacters(in: .whitespacesAndNewlines)
+                    Text(bio.isEmpty ? Tr("点击编辑个人资料") : bio)
+                        .font(systemTextFont(
+                            12,
+                            .regular,
+                            relativeTo: .caption1
+                        ))
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(1)
                 }
-                Text(Tr("星言号") + "：" + (app.me?.username ?? "-"))
-                    .font(systemTextFont(13, .regular, relativeTo: .footnote))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .monospacedDigit()
-                let bio = (app.me?.bio ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-                Text(bio.isEmpty ? Tr("点击编辑个人资料") : bio)
-                    .font(systemTextFont(12, .regular, relativeTo: .caption1))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                    .padding(.horizontal, 24)
-
-                Rectangle()
-                    .fill(Color.primary.opacity(0.065))
-                    .frame(height: 0.5)
-                    .padding(.horizontal, 18)
-                    .padding(.top, 2)
-
-                HStack(spacing: 0) {
-                    meStat(
-                        friendCount.formatted(),
-                        title: Tr("好友")
-                    )
-                    Rectangle()
-                        .fill(Color.primary.opacity(0.065))
-                        .frame(width: 0.5, height: 26)
-                    meStat(daysText, title: Tr("星龄"))
-                    Rectangle()
-                        .fill(Color.primary.opacity(0.065))
-                        .frame(width: 0.5, height: 26)
-                    meStat(
-                        app.moments.count.formatted(),
-                        title: Tr("动态")
-                    )
-                }
-                .padding(.horizontal, 10)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .multilineTextAlignment(.center)
+                .padding(.vertical, 12)
+                .padding(.horizontal, 16)
             }
-            .frame(maxWidth: .infinity, alignment: .center)
-            .multilineTextAlignment(.center)
-            .padding(.top, 24)
-            .padding(.bottom, 18)
-            .padding(.horizontal, 16)
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
         }
-        .buttonStyle(.plain)
-        .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
-        .listRowBackground(Color.clear)
-        .listRowSeparator(.hidden)
 
         ForEach(grouped.indices, id: \.self) { gi in
             Section {

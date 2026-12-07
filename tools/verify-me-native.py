@@ -30,18 +30,18 @@ require(
     "native navigation, section and typography hierarchy are required",
 )
 require(
-    "size: 76" in ME
-    and "radius: 38" in ME
+    "NavigationLink(value: \"profile\")" in ME
+    and "size: 72" in ME
+    and "radius: 36" in ME
     and ".nicknameStyle(.profile)" in ME
     and ".frame(maxWidth: .infinity, alignment: .center)" in ME
-    and ".multilineTextAlignment(.center)" in ME
-    and "private func meStat(" in ME,
-    "the profile identity block must use one centered avatar and stats axis",
+    and ".multilineTextAlignment(.center)" in ME,
+    "the profile identity block must return to the December 2 centered grouped section",
 )
 require(
-    ".listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))" in ME
+    "Section {\n            NavigationLink(value: \"profile\")" in ME
     and "RoundedRectangle(cornerRadius: 24, style: .continuous)" not in ME,
-    "the profile identity block must sit directly in the native grouped hierarchy",
+    "the profile identity block must sit directly in the native grouped card",
 )
 require(
     "@State private var items: [DiscoverItem] = DiscoverItem.builtinMe" in ME
