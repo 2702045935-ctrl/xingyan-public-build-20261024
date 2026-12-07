@@ -215,7 +215,13 @@ final class Realtime: ObservableObject {
         ensurePathMonitor()
 
         let currentToken = API.shared.token
-        if socket != nil, socketToken == currentToken { return }
+        if socket != nil, socketToken == currentToken {
+            let age = Date().timeIntervalSince(socketUpAt)
+            if ready || age < 12 { return }
+            AppLog.info("实时连接超过首包期限，丢弃旧 socket 后重建", net: true)
+            retryNow()
+            return
+        }
         discardTransport()
         if phase != .signedOut {
             transition(to: .signedOut)

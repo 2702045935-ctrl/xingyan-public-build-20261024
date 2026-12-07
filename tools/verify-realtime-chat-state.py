@@ -126,6 +126,7 @@ require(
     and "private var socketGeneration = 0" in REALTIME
     and "let transport = makeRealtimeSession()" in REALTIME
     and "self.socketGeneration == generation" in REALTIME
+    and "if ready || age < 12 { return }" in REALTIME
     and "noFirstFrame: true" in REALTIME
     and "failedSession?.invalidateAndCancel()" in REALTIME
     and "if wasReady, Date().timeIntervalSince(socketUpAt) > 10" in REALTIME
