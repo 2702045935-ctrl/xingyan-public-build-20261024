@@ -6494,40 +6494,6 @@ struct ChatDetailView: View {
             }
             .padding(.horizontal, XDesign.Space.xs)
             .padding(.vertical, XDesign.Space.xxs)
-            .background(alignment: .bottom) {
-                LinearGradient(
-                    stops: [
-                        .init(color: .clear, location: 0),
-                        .init(
-                            color: chatBottomMaskBase.opacity(
-                                scheme == .dark ? 0.36 : 0.24
-                            ),
-                            location: 0.38
-                        ),
-                        .init(
-                            color: chatBottomMaskBase.opacity(
-                                scheme == .dark ? 0.72 : 0.56
-                            ),
-                            location: 0.76
-                        ),
-                        .init(
-                            color: chatBottomMaskBase.opacity(
-                                scheme == .dark ? 0.92 : 0.78
-                            ),
-                            location: 1
-                        )
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .frame(
-                    height: composerInputHeight
-                        + max(22, L.safeBottom)
-                        + 44
-                )
-                .ignoresSafeArea(edges: .bottom)
-                .allowsHitTesting(false)
-            }
             .background {
                 NativeMediaGlassSurface(
                     shape: AnyShape(composerDockShape),
@@ -6541,6 +6507,7 @@ struct ChatDetailView: View {
                     composerUsesLightInk ? .dark : .light
                 )
             }
+            .clipShape(composerDockShape)
             .shadow(
                 color: Color.black.opacity(composerUsesLightInk ? 0.24 : 0.12),
                 radius: 14,
