@@ -2626,7 +2626,7 @@ struct HairLine: View {
     var body: some View {
         Rectangle()
             .fill(color)
-            .frame(height: 0.5)
+            .frame(height: XDesign.Stroke.hairline)
             .padding(.leading, inset)
             .padding(.trailing, trailingInset)
     }

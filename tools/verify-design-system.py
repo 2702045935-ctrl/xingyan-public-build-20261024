@@ -27,6 +27,8 @@ camera = read("NativeCameraView.swift")
 sidebar = read("AccountSidebarView.swift")
 me = read("MeView.swift")
 discover = read("DiscoverView.swift")
+core = read("Core.swift")
+main = read("MainTab.swift")
 
 require(
     "enum XDesign" in design
@@ -81,6 +83,11 @@ require(
     and "XDesign.Radius.card" in me
     and "XDesign.Radius.sheet" in discover,
     "identity cards and main-page panels must share the global sheet/card ladder",
+)
+require(
+    "frame(height: XDesign.Stroke.hairline)" in core
+    and ".easeOut(duration: XDesign.Motion.control)" in main,
+    "global hairlines and navigation chrome must share the system tokens",
 )
 require(
     "python3 tools/verify-design-system.py" in WORKFLOW,

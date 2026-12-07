@@ -1151,7 +1151,10 @@ struct NavBar<Right: View>: View {
                     }
                     .opacity(hideChromeExceptBack ? 0 : 1)
                     .allowsHitTesting(!hideChromeExceptBack)
-                    .animation(.easeOut(duration: 0.16), value: hideChromeExceptBack)
+                    .animation(
+                        .easeOut(duration: XDesign.Motion.control),
+                        value: hideChromeExceptBack
+                    )
                     .padding(.horizontal, 14)
                     .frame(height: 36)
                     .background {
