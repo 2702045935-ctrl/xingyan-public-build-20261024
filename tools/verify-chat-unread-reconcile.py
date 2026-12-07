@@ -86,10 +86,19 @@ require(
     "let incomingMessage = message.senderId != myId" in CHAT
     and "if incomingMessage && !atBottomNow" in CHAT
     and "unreadHere += 1" in CHAT
+    and "_unreadHere = State(initialValue: max(0, chat.unreadCount))" in CHAT
+    and "unreadHere = max(unreadHere, chat.unreadCount)" in CHAT
     and "else if incomingMessage" in CHAT
     and "private func markConversationReadSoon() {\n        guard atBottomNow else { return }"
     in CHAT,
-    "messages arriving above the bottom must accumulate the back-button unread badge",
+    "the back control must preserve the entry snapshot and accumulate newer unread messages",
+)
+require(
+    "ChatHeaderGlassGroup(lightInk: topBarUsesLightInk)" in CHAT
+    and "if let badge = leftUnreadBadge" in CHAT
+    and "Image(systemName: \"chevron.left\")" in CHAT
+    and ".fill(adaptiveTopInk.opacity(0.10))" in CHAT,
+    "the native back chevron and unread count must share one glass control",
 )
 
 print("chat-unread-reconcile: passed")

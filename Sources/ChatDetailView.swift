@@ -1017,6 +1017,7 @@ struct ChatDetailView: View {
         _input = State(initialValue: draft)
         _lastInputSnapshot = State(initialValue: draft)
         _plusItems = State(initialValue: Self.localPlusItems)
+        _unreadHere = State(initialValue: max(0, chat.unreadCount))
     }
 
     @EnvironmentObject var app: AppState
@@ -1851,20 +1852,24 @@ struct ChatDetailView: View {
             HStack(spacing: 8) {
                 if let back = navBackAction {
                     ChatHeaderGlassGroup(lightInk: topBarUsesLightInk) {
-                        HStack(spacing: 2) {
+                        HStack(spacing: 0) {
                             Button(action: back) {
                                 Image(systemName: "chevron.left")
                                     .font(.system(size: 18.5, weight: .semibold))
                                     .foregroundStyle(adaptiveTopInk)
-                                    .frame(width: 39, height: 39)
+                                    .frame(width: 38, height: 39)
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel(Tr("返回"))
 
                             if let badge = leftUnreadBadge {
+                                Rectangle()
+                                    .fill(adaptiveTopInk.opacity(0.10))
+                                    .frame(width: 0.5, height: 17)
                                 badge
-                                    .padding(.trailing, 8)
+                                    .padding(.leading, 3)
+                                    .padding(.trailing, 7)
                             }
                         }
                     }
@@ -5448,20 +5453,9 @@ struct ChatDetailView: View {
                                          relativeTo: .caption1))
                     .foregroundStyle(adaptiveTopInk.opacity(0.90))
                     .monospacedDigit()
-                    .padding(.horizontal, 6)
+                    .padding(.horizontal, 2)
                     .frame(minWidth: 20, minHeight: 20)
-                    .background(
-                        Capsule(style: .continuous)
-                            .fill(Color.primary.opacity(
-                                topBarUsesLightInk ? 0.10 : 0.065
-                            ))
-                    )
-                    .overlay(
-                        Capsule(style: .continuous)
-                            .stroke(adaptiveTopInk.opacity(0.10),
-                                    lineWidth: 0.5)
-                    )
-                    .shadow(color: Color.black.opacity(0.08), radius: 3, y: 1)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .padding(.trailing, 2)
@@ -8566,7 +8560,7 @@ struct ChatDetailView: View {
             if initial || !same {
 
                 if initial {
-                    unreadHere = chat.unreadCount
+                    unreadHere = max(unreadHere, chat.unreadCount)
                 } else if !messages.isEmpty {
 
                     let oldLastSeq = messages.last?.seq ?? 0
