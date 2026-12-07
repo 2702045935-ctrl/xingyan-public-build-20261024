@@ -123,7 +123,9 @@ final class Realtime: ObservableObject {
     }
 
     private var socket: URLSessionWebSocketTask?
+    private var socketSession: URLSession?
     private var socketToken = ""
+    private var socketGeneration = 0
     private var loop: Task<Void, Never>?
     private var tick = 0
 
@@ -214,7 +216,10 @@ final class Realtime: ObservableObject {
 
         let currentToken = API.shared.token
         if socket != nil, socketToken == currentToken { return }
-        stop()
+        discardTransport()
+        if phase != .signedOut {
+            transition(to: .signedOut)
+        }
         guard !currentToken.isEmpty else {
             transition(to: .signedOut)
             return
@@ -224,6 +229,8 @@ final class Realtime: ObservableObject {
         }
         socketToken = currentToken
         transition(to: .connecting(attempt: failCount + 1))
+        socketGeneration &+= 1
+        let generation = socketGeneration
 
         let host = API.shared.realtimeServer
 
@@ -240,7 +247,9 @@ final class Realtime: ObservableObject {
         req.setValue(AppInfo.deviceKind, forHTTPHeaderField: "X-Device-Kind")
         req.setValue(AppInfo.deviceId, forHTTPHeaderField: "X-Device-Id")
         req.setValue(AppInfo.deviceModel, forHTTPHeaderField: "X-Device-Model")
-        let task = API.shared.session.webSocketTask(with: req)
+        let transport = makeRealtimeSession()
+        let task = transport.webSocketTask(with: req)
+        socketSession = transport
         socket = task
         socketUpAt = Date()
         task.resume()
@@ -281,7 +290,11 @@ final class Realtime: ObservableObject {
 
                     if Task.isCancelled { break }
                     guard let self = self else { break }
-                    await self.onSocketDown(lanOnly: lanOnly)
+                    await self.onSocketDown(
+                        generation: generation,
+                        lanOnly: lanOnly,
+                        reason: error.localizedDescription
+                    )
                     return
                 }
             }
@@ -290,9 +303,18 @@ final class Realtime: ObservableObject {
 
         Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: 12_000_000_000)
-            guard let self, self.socket === task, !self.connected, !Task.isCancelled else { return }
+            guard let self,
+                  self.socketGeneration == generation,
+                  self.socket === task,
+                  !self.ready,
+                  !Task.isCancelled else { return }
             AppLog.info("实时连接 12 秒未收到首包，重新连接", net: true)
-            task.cancel(with: .goingAway, reason: nil)
+            await self.onSocketDown(
+                generation: generation,
+                lanOnly: lanOnly,
+                reason: "12 秒未收到首包",
+                noFirstFrame: true
+            )
         }
 
         heartbeat?.cancel()
@@ -308,6 +330,45 @@ final class Realtime: ObservableObject {
                 self.sendJSON(["type": "ping"])
             }
         }
+    }
+
+    /// 用户点“正在连接”或线路切换时调用。这里必须同时丢弃 WebSocket
+    /// 和承载它的 URLSession，不能只 cancel 单个 task：半开连接会留在
+    /// 连接池里，下一次重连仍可能复用同一条坏路径。
+    func retryNow() {
+        guard !API.shared.token.isEmpty else {
+            transition(to: .signedOut)
+            return
+        }
+        AppLog.info("手动重建实时连接", net: true)
+        discardTransport()
+        failCount = 0
+        plainFallback = false
+        if phase != .signedOut {
+            transition(to: .signedOut)
+        }
+        _ = API.shared.rotateEndpoint(force: true)
+        start()
+    }
+
+    private func makeRealtimeSession() -> URLSession {
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.timeoutIntervalForRequest = 30
+        cfg.requestCachePolicy = .reloadIgnoringLocalCacheData
+        cfg.urlCache = nil
+        cfg.httpShouldSetCookies = false
+        cfg.httpCookieAcceptPolicy = .never
+        cfg.waitsForConnectivity = false
+        cfg.httpMaximumConnectionsPerHost = 1
+        cfg.httpShouldUsePipelining = false
+        cfg.networkServiceType = .responsiveData
+        cfg.allowsExpensiveNetworkAccess = true
+        cfg.allowsConstrainedNetworkAccess = true
+        return URLSession(
+            configuration: cfg,
+            delegate: SecureURLSessionDelegate(),
+            delegateQueue: nil
+        )
     }
 
     private nonisolated static func consumeCallAudioIfAny(_ text: String) -> Bool {
@@ -326,13 +387,29 @@ final class Realtime: ObservableObject {
         return true
     }
 
-    private func onSocketDown(lanOnly: Bool) async {
+    private func onSocketDown(
+        generation: Int,
+        lanOnly: Bool,
+        reason: String = "",
+        noFirstFrame: Bool = false
+    ) async {
+        guard generation == socketGeneration, socket != nil else { return }
+        let currentToken = API.shared.token
         heartbeat?.cancel()
         heartbeat = nil
         socket?.cancel(with: .goingAway, reason: nil)
         socket = nil
         socketToken = ""
-        AppLog.info("实时长连接断了（第 " + String(failCount + 1) + " 次），准备重连", net: true)
+        let failedSession = socketSession
+        socketSession = nil
+        failedSession?.invalidateAndCancel()
+        socketGeneration &+= 1
+        let detail = reason.isEmpty ? "" : "｜" + reason
+        AppLog.info(
+            "实时长连接断了（第 " + String(failCount + 1) + " 次）"
+                + detail + "，准备重连",
+            net: true
+        )
 
         if Date().timeIntervalSince(socketUpAt) > 10 { failCount = 0 }
 
@@ -363,7 +440,9 @@ final class Realtime: ObservableObject {
         // HTTP 会话有效但实时握手持续快速失败，通常是被代理/服务端限流。
         // 这种情况必须拉长退避，不能每 12 秒继续制造连接风暴。
         let ceiling: Double
-        if sessionValid && Date().timeIntervalSince(socketUpAt) < 3 {
+        if noFirstFrame, failCount <= 2 {
+            ceiling = 1.2
+        } else if sessionValid && Date().timeIntervalSince(socketUpAt) < 3 {
             ceiling = min(60.0, 15.0 + Double(failCount) * 6.0)
         } else {
             ceiling = min(30.0, 1.0 + Double(failCount) * 1.8)
@@ -374,6 +453,9 @@ final class Realtime: ObservableObject {
         AppLog.info("实时重连 " + String(format: "%.2f", wait) + " 秒后开始", net: true)
         try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
         if Task.isCancelled { return }
+        guard socket == nil,
+              socketToken.isEmpty,
+              API.shared.token == currentToken else { return }
         start()
     }
 
@@ -397,6 +479,7 @@ final class Realtime: ObservableObject {
     }
 
     func stop() {
+        discardTransport()
         socketToken = ""
         heartbeat?.cancel()
         heartbeat = nil
@@ -411,9 +494,21 @@ final class Realtime: ObservableObject {
         ackTask = nil
         ackPending.removeAll()
         event = PushEvent()
+        transition(to: .signedOut)
+    }
+
+    private func discardTransport() {
+        socketGeneration &+= 1
+        loop?.cancel()
+        loop = nil
+        heartbeat?.cancel()
+        heartbeat = nil
+        socketToken = ""
         socket?.cancel(with: .goingAway, reason: nil)
         socket = nil
-        transition(to: .signedOut)
+        let transport = socketSession
+        socketSession = nil
+        transport?.invalidateAndCancel()
     }
 
     private func transition(to next: RealtimePhase) {
@@ -464,8 +559,7 @@ final class Realtime: ObservableObject {
                 if switched, !API.shared.token.isEmpty {
                     AppLog.info("网络线路已切换，重新探测并建立长连接", net: true)
                     self.failCount = 0
-                    self.socket?.cancel(with: .goingAway, reason: nil)
-                    self.socket = nil
+                    self.discardTransport()
                     let probe = await API.shared.probe("/api/version")
                     if !probe.hasPrefix("成功 HTTP 2") {
                         _ = API.shared.rotateEndpoint(force: true)
@@ -476,8 +570,7 @@ final class Realtime: ObservableObject {
                 if recovered, !API.shared.token.isEmpty, !self.connected {
                     AppLog.info("网络已恢复，立即重建实时连接", net: true)
                     self.failCount = 0
-                    self.socket?.cancel(with: .goingAway, reason: nil)
-                    self.socket = nil
+                    self.discardTransport()
                     self.start()
                 }
             }

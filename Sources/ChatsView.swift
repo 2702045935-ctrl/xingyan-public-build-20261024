@@ -1779,8 +1779,7 @@ struct ChatsView: View {
 
     private var chatHeaderStatus: some View {
         Button {
-            guard !chatHeaderState.isWorking else { return }
-            Task { await refreshChats() }
+            chatHeaderAction()
         } label: {
             HStack(spacing: 4) {
                 ZStack {
@@ -1854,8 +1853,7 @@ struct ChatsView: View {
     private var chatTopHeader: some View {
         ZStack {
             Button {
-                guard !chatHeaderState.isWorking else { return }
-                Task { await refreshChats() }
+                chatHeaderAction()
             } label: {
                 HStack(spacing: 6) {
                     if chatHeaderState.isWorking {
@@ -3214,6 +3212,13 @@ struct ChatsView: View {
         chatsJustUpdated = true
         try? await Task.sleep(nanoseconds: 1_600_000_000)
         chatsJustUpdated = false
+    }
+
+    private func chatHeaderAction() {
+        if !realtime.ready {
+            realtime.retryNow()
+        }
+        Task { await refreshChats() }
     }
 
     private var groupCreateOverlay: some View {
