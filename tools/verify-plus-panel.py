@@ -21,9 +21,11 @@ require(
 )
 require(
     "struct NativePlusPanel: UIViewRepresentable" in NATIVE
-    and "final class NativePlusPanelView: UIView, UIScrollViewDelegate" in NATIVE
+    and "final class NativePlusPanelView: UIView, UICollectionViewDataSource, UICollectionViewDelegate" in NATIVE
+    and "private final class NativePlusPagedGridLayout: UICollectionViewFlowLayout" in NATIVE
+    and "private final class NativePlusCollectionCell: UICollectionViewCell" in NATIVE
     and "private final class NativePlusTileView: UIControl" in NATIVE,
-    "plus panel implementation must exist as a native paged view",
+    "plus panel implementation must use the native collection view paging kernel",
 )
 require(
     "box.backgroundColor = .secondarySystemGroupedBackground" in NATIVE
@@ -49,10 +51,10 @@ require(
     "private let selectionFeedback = UISelectionFeedbackGenerator()" in NATIVE
     and "private let pageFeedback = UISelectionFeedbackGenerator()" in NATIVE
     and NATIVE.count(".selectionChanged()") >= 2
-    and "scrollView.delaysContentTouches = true" in NATIVE
-    and "scrollView.decelerationRate = .fast" in NATIVE
-    and "scrollView.panGestureRecognizer.cancelsTouchesInView = true" in NATIVE
-    and "scrollView.isDirectionalLockEnabled = true" in NATIVE
+    and "collectionView.isPagingEnabled = true" in NATIVE
+    and "collectionView.decelerationRate = .fast" in NATIVE
+    and "func scrollViewWillEndDragging(" in NATIVE
+    and "targetContentOffset.pointee.x = CGFloat(next) * bounds.width" in NATIVE
     and "func scrollViewDidEndDragging(" in NATIVE,
     "plus panel paging must give the scroll gesture priority and keep native haptics",
 )

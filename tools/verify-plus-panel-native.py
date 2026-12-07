@@ -26,14 +26,15 @@ require(
 )
 require(
     "struct NativePlusPanel: UIViewRepresentable" in NATIVE_PLUS
-    and "final class NativePlusPanelView: UIView, UIScrollViewDelegate" in NATIVE_PLUS
+    and "final class NativePlusPanelView: UIView, UICollectionViewDataSource, UICollectionViewDelegate" in NATIVE_PLUS
+    and "private final class NativePlusPagedGridLayout: UICollectionViewFlowLayout" in NATIVE_PLUS
     and "stride(from: 0, to: max(1, items.count), by: 8)" in NATIVE_PLUS
-    and "let usable = max(1, bounds.width - gridPad * 2 - gridGap * 3)" in NATIVE_PLUS
+    and "let usable = max(1, width - gridPad * 2 - gridGap * 3)" in NATIVE_PLUS
     and "box.backgroundColor = .secondarySystemGroupedBackground" in NATIVE_PLUS
     and "icon.tintColor = NativePlusTileView.color(for: item.action)" in NATIVE_PLUS
     and "label.textColor = .secondaryLabel" in NATIVE_PLUS
-    and "scrollView.delaysContentTouches = true" in NATIVE_PLUS
-    and "scrollView.decelerationRate = .fast" in NATIVE_PLUS
+    and "collectionView.isPagingEnabled = true" in NATIVE_PLUS
+    and "collectionView.decelerationRate = .fast" in NATIVE_PLUS
     and "UISelectionFeedbackGenerator()" in NATIVE_PLUS
     and "UIViewPropertyAnimator.runningPropertyAnimator(" in NATIVE_PLUS
     and "NativePlusPanel(items: plusItems" in CHAT

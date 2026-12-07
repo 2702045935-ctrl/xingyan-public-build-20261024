@@ -31,41 +31,41 @@ struct NativePlusPanel: UIViewRepresentable {
     }
 }
 
-final class NativePlusPanelView: UIView, UIScrollViewDelegate {
-    private let scrollView = UIScrollView()
-    private let pageHost = UIView()
+final class NativePlusPanelView: UIView, UICollectionViewDataSource, UICollectionViewDelegate {
+    private let collectionView: UICollectionView
     private let dots = UIStackView()
     private let hairline = UIView()
     private var items: [PlusItem] = []
     private var pages: [[PlusItem]] = []
-    private var pageViews: [NativePlusPageView] = []
     private var onTap: ((PlusItem) -> Void)?
     private var onLongPress: ((PlusItem) -> Bool)?
     private var currentPage = 0
     private let pageFeedback = UISelectionFeedbackGenerator()
 
     override init(frame: CGRect) {
+        collectionView = UICollectionView(
+            frame: .zero,
+            collectionViewLayout: NativePlusPagedGridLayout()
+        )
         super.init(frame: frame)
         backgroundColor = .clear
         clipsToBounds = true
 
-        scrollView.isPagingEnabled = true
-        scrollView.showsHorizontalScrollIndicator = false
-        scrollView.showsVerticalScrollIndicator = false
-        scrollView.alwaysBounceVertical = false
-        scrollView.alwaysBounceHorizontal = true
-        scrollView.isDirectionalLockEnabled = true
-        scrollView.delaysContentTouches = true
-        scrollView.canCancelContentTouches = true
-        scrollView.panGestureRecognizer.minimumNumberOfTouches = 1
-        scrollView.panGestureRecognizer.maximumNumberOfTouches = 1
-        scrollView.panGestureRecognizer.cancelsTouchesInView = true
-        scrollView.decelerationRate = .fast
-        scrollView.contentInsetAdjustmentBehavior = .never
-        scrollView.delegate = self
-        addSubview(scrollView)
-
-        scrollView.addSubview(pageHost)
+        collectionView.backgroundColor = .clear
+        collectionView.isPagingEnabled = true
+        collectionView.showsHorizontalScrollIndicator = false
+        collectionView.showsVerticalScrollIndicator = false
+        collectionView.alwaysBounceVertical = false
+        collectionView.alwaysBounceHorizontal = true
+        collectionView.decelerationRate = .fast
+        collectionView.contentInsetAdjustmentBehavior = .never
+        collectionView.dataSource = self
+        collectionView.delegate = self
+        collectionView.register(
+            NativePlusCollectionCell.self,
+            forCellWithReuseIdentifier: NativePlusCollectionCell.reuseIdentifier
+        )
+        addSubview(collectionView)
 
         dots.axis = .horizontal
         dots.alignment = .center
@@ -95,59 +95,62 @@ final class NativePlusPanelView: UIView, UIScrollViewDelegate {
         super.layoutSubviews()
         hairline.frame = CGRect(x: 0, y: 0, width: bounds.width, height: 0.5)
         let dotsHeight = L.v(22, 6, 26)
-        scrollView.frame = CGRect(
+        collectionView.frame = CGRect(
             x: 0,
             y: 0,
             width: bounds.width,
             height: max(0, bounds.height - dotsHeight)
         )
-        pageHost.frame = CGRect(
-            x: 0,
-            y: 0,
-            width: bounds.width * CGFloat(max(1, pages.count)),
-            height: scrollView.bounds.height
-        )
-        for (index, page) in pageViews.enumerated() {
-            page.frame = CGRect(
-                x: CGFloat(index) * bounds.width,
-                y: 0,
-                width: bounds.width,
-                height: scrollView.bounds.height
-            )
-        }
+        collectionView.collectionViewLayout.invalidateLayout()
         layoutDots(height: dotsHeight)
-        scrollView.contentSize = CGSize(
-            width: bounds.width * CGFloat(max(1, pages.count)),
-            height: scrollView.bounds.height
-        )
         if currentPage >= pages.count {
             currentPage = max(0, pages.count - 1)
         }
-        scrollView.contentOffset = CGPoint(
-            x: CGFloat(currentPage) * bounds.width,
-            y: 0
-        )
+        if !collectionView.isDragging, !collectionView.isDecelerating {
+            collectionView.contentOffset = CGPoint(
+                x: CGFloat(currentPage) * bounds.width,
+                y: 0
+            )
+        }
     }
 
     private func rebuildPages() {
         pages = stride(from: 0, to: max(1, items.count), by: 8).map { start in
             Array(items[start..<min(start + 8, items.count)])
         }
-        pageViews.forEach { $0.removeFromSuperview() }
-        pageViews.removeAll(keepingCapacity: true)
-        for page in pages {
-            let pageView = NativePlusPageView(items: page)
-            pageView.onTap = { [weak self] item in self?.onTap?(item) }
-            pageView.onLongPress = { [weak self] item in
-                if self?.onLongPress?(item) == true { return }
-                self?.onTap?(item)
-            }
-            pageHost.addSubview(pageView)
-            pageViews.append(pageView)
-        }
         currentPage = min(currentPage, max(0, pages.count - 1))
+        collectionView.reloadData()
+        collectionView.collectionViewLayout.invalidateLayout()
         rebuildDots()
         setNeedsLayout()
+    }
+
+    func numberOfSections(in collectionView: UICollectionView) -> Int { 1 }
+
+    func collectionView(_ collectionView: UICollectionView,
+                        numberOfItemsInSection section: Int) -> Int {
+        items.count
+    }
+
+    func collectionView(_ collectionView: UICollectionView,
+                        cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
+        guard let cell = collectionView.dequeueReusableCell(
+            withReuseIdentifier: NativePlusCollectionCell.reuseIdentifier,
+            for: indexPath
+        ) as? NativePlusCollectionCell,
+              items.indices.contains(indexPath.item) else {
+            return UICollectionViewCell()
+        }
+        let item = items[indexPath.item]
+        cell.configure(item: item) { [weak self] in
+            self?.onTap?(item)
+        } onLongPress: { [weak self] in
+            guard let self else { return }
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            if self.onLongPress?(item) == true { return }
+            self.onTap?(item)
+        }
+        return cell
     }
 
     private func rebuildDots() {
@@ -205,6 +208,21 @@ final class NativePlusPanelView: UIView, UIScrollViewDelegate {
         )
     }
 
+    func scrollViewWillEndDragging(_ scrollView: UIScrollView,
+                                   withVelocity velocity: CGPoint,
+                                   targetContentOffset: UnsafeMutablePointer<CGPoint>) {
+        guard bounds.width > 0, pages.count > 1 else { return }
+        let delta = targetContentOffset.pointee.x / bounds.width - CGFloat(currentPage)
+        var next = currentPage
+        if delta > 0.12 || velocity.x > 80 {
+            next += 1
+        } else if delta < -0.12 || velocity.x < -80 {
+            next -= 1
+        }
+        next = max(0, min(pages.count - 1, next))
+        targetContentOffset.pointee.x = CGFloat(next) * bounds.width
+    }
+
     func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
         settlePage()
     }
@@ -217,12 +235,114 @@ final class NativePlusPanelView: UIView, UIScrollViewDelegate {
     private func settlePage() {
         guard bounds.width > 0 else { return }
         let nextPage = max(0, min(pages.count - 1,
-                                  Int(round(scrollView.contentOffset.x / bounds.width))))
+                                  Int(round(collectionView.contentOffset.x / bounds.width))))
         guard nextPage != currentPage else { return }
         currentPage = nextPage
         pageFeedback.prepare()
         pageFeedback.selectionChanged()
         updateDotSizes()
+    }
+}
+
+private final class NativePlusCollectionCell: UICollectionViewCell {
+    static let reuseIdentifier = "NativePlusCollectionCell"
+    private var tile: NativePlusTileView?
+
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        tile?.removeFromSuperview()
+        tile = nil
+    }
+
+    func configure(item: PlusItem,
+                   onTap: @escaping () -> Void,
+                   onLongPress: @escaping () -> Void) {
+        tile?.removeFromSuperview()
+        let tile = NativePlusTileView(item: item)
+        tile.onTap = onTap
+        tile.onLongPress = onLongPress
+        tile.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(tile)
+        NSLayoutConstraint.activate([
+            tile.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
+            tile.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
+            tile.topAnchor.constraint(equalTo: contentView.topAnchor),
+            tile.bottomAnchor.constraint(equalTo: contentView.bottomAnchor)
+        ])
+        self.tile = tile
+    }
+}
+
+private final class NativePlusPagedGridLayout: UICollectionViewFlowLayout {
+    private let itemsPerPage = 8
+    private let columns = 4
+
+    override init() {
+        super.init()
+        scrollDirection = .horizontal
+        minimumLineSpacing = 0
+        minimumInteritemSpacing = 0
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func prepare() {
+        super.prepare()
+        minimumLineSpacing = 0
+        minimumInteritemSpacing = 0
+        sectionInset = .zero
+    }
+
+    override func layoutAttributesForElements(in rect: CGRect)
+        -> [UICollectionViewLayoutAttributes]? {
+        guard let collectionView else { return [] }
+        return (0..<collectionView.numberOfItems(inSection: 0))
+            .compactMap {
+                layoutAttributesForItem(at: IndexPath(item: $0, section: 0))
+            }
+            .filter { $0.frame.intersects(rect) }
+    }
+
+    override func layoutAttributesForItem(at indexPath: IndexPath)
+        -> UICollectionViewLayoutAttributes? {
+        guard let collectionView else { return nil }
+        let attributes = UICollectionViewLayoutAttributes(forCellWith: indexPath)
+        let width = max(1, collectionView.bounds.width)
+        let gridPad = L.v(14, 4.2, 18)
+        let gridGap = L.v(10, 3.2, 14)
+        let rowGap = L.v(10, 3.2, 14)
+        let tileGap = L.v(7, 2.4, 9)
+        let tileHeight = L.v(48, 14, 52)
+        let rowHeight = tileHeight + tileGap + 28
+        let usable = max(1, width - gridPad * 2 - gridGap * 3)
+        let tileWidth = usable / 4
+        let page = indexPath.item / itemsPerPage
+        let local = indexPath.item % itemsPerPage
+        let row = local / columns
+        let column = local % columns
+        attributes.frame = CGRect(
+            x: CGFloat(page) * width + gridPad
+                + CGFloat(column) * (tileWidth + gridGap),
+            y: gridPad + CGFloat(row) * (rowHeight + rowGap),
+            width: tileWidth,
+            height: rowHeight
+        )
+        return attributes
+    }
+
+    override var collectionViewContentSize: CGSize {
+        guard let collectionView else { return .zero }
+        let pageCount = max(
+            1,
+            Int(ceil(Double(collectionView.numberOfItems(inSection: 0))
+                / Double(itemsPerPage)))
+        )
+        return CGSize(
+            width: collectionView.bounds.width * CGFloat(pageCount),
+            height: collectionView.bounds.height
+        )
     }
 }
 
@@ -239,50 +359,6 @@ private final class NativePlusDotView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         layer.cornerRadius = bounds.height / 2
-    }
-}
-
-private final class NativePlusPageView: UIView {
-    var onTap: ((PlusItem) -> Void)?
-    var onLongPress: ((PlusItem) -> Void)?
-    private var tileViews: [NativePlusTileView] = []
-
-    init(items: [PlusItem]) {
-        super.init(frame: .zero)
-        backgroundColor = .clear
-        tileViews = items.map { item in
-            let tile = NativePlusTileView(item: item)
-            tile.onTap = { [weak self] in self?.onTap?(item) }
-            tile.onLongPress = { [weak self] in self?.onLongPress?(item) }
-            addSubview(tile)
-            return tile
-        }
-    }
-
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        let gridPad = L.v(14, 4.2, 18)
-        let gridGap = L.v(10, 3.2, 14)
-        let rowGap = L.v(10, 3.2, 14)
-        let tileGap = L.v(7, 2.4, 9)
-        let tileHeight = L.v(48, 14, 52)
-        let rowHeight = tileHeight + tileGap + 28
-        let usable = max(1, bounds.width - gridPad * 2 - gridGap * 3)
-        let tileWidth = usable / 4
-        for (index, tile) in tileViews.enumerated() {
-            let row = index / 4
-            let column = index % 4
-            tile.frame = CGRect(
-                x: gridPad + CGFloat(column) * (tileWidth + gridGap),
-                y: gridPad + CGFloat(row) * (rowHeight + rowGap),
-                width: tileWidth,
-                height: rowHeight
-            )
-        }
     }
 }
 
