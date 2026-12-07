@@ -86,7 +86,7 @@ require(
     and "messageIconWithEyes" not in TAB
     and "worldIconWithOrbit" not in TAB
     and "circularAvatar(avatar, selected: selected)" in TAB
-    and "ring.lineWidth = 1.5" in TAB,
+    and "ring.lineWidth = NativeTabGlyph.selectedRingStroke" in TAB,
     "tab icons must share one template tint hierarchy in every layout",
 )
 require(

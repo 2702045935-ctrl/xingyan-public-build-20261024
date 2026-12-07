@@ -55,6 +55,22 @@ require(
 )
 require(
     "XDesign.uiFont(.tab)" in tab
+    and "private enum NativeTabGlyph" in tab
+    and "25-unit optical grid" in tab
+    and "private enum Spec" in tab
+    and "static let stroke: CGFloat = 1.55" in tab
+    and "static let node: CGFloat = 2.1" in tab
+    and "UIGraphicsImageRenderer(" in tab
+    and "let side = L.tabIcon" in tab
+    and "context.scaleBy(" in tab
+    and "withRenderingMode(.alwaysTemplate)" in tab
+    and 'UIImage(systemName: "message")' in tab
+    and 'UIImage(systemName: "message.fill")' in tab
+    and "NativeTabGlyph.image(index: 1, selected: false)" in tab
+    and "NativeTabGlyph.image(index: 4, selected: true)" in tab
+    and 'UIImage(systemName: "person.2")' not in tab
+    and 'UIImage(systemName: "play.rectangle")' not in tab
+    and 'UIImage(systemName: "safari")' not in tab
     and "XDesign.Layout.plusTile" in plus
     and "XDesign.Space.md" in plus
     and "XDesign.Radius.card" in plus

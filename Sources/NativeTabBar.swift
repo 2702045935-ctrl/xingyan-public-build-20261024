@@ -7,6 +7,218 @@ private enum NativeTabBarVisual {
     static let badge = ChatNotificationVisual.ui
 }
 
+private enum NativeTabGlyph {
+    /// Xingyan's native tab language: 25-unit optical grid, one rounded
+    /// 1.55pt stroke family, circular nodes and solid selected silhouettes.
+    private enum Spec {
+        static let designSide: CGFloat = 25
+        static let stroke: CGFloat = 1.55
+        static let fineStroke: CGFloat = 1.35
+        static let node: CGFloat = 2.1
+        static let smallNode: CGFloat = 1.7
+    }
+
+    static let selectedRingStroke = Spec.stroke
+
+    static func image(index: Int, selected: Bool) -> UIImage? {
+        guard (0...4).contains(index) else { return nil }
+        let side = L.tabIcon
+        let format = UIGraphicsImageRendererFormat.default()
+        format.opaque = false
+        format.scale = UIScreen.main.scale
+        let image = UIGraphicsImageRenderer(
+            size: CGSize(width: side, height: side),
+            format: format
+        ).image { renderer in
+            let context = renderer.cgContext
+            context.setAllowsAntialiasing(true)
+            context.setShouldAntialias(true)
+            context.setLineCap(.round)
+            context.setLineJoin(.round)
+            context.saveGState()
+            context.scaleBy(
+                x: side / Spec.designSide,
+                y: side / Spec.designSide
+            )
+            let ink = UIColor.black
+            ink.setStroke()
+            ink.setFill()
+            switch index {
+            case 0:
+                conversation(context, selected: selected)
+            case 1:
+                contacts(context, selected: selected)
+            case 2:
+                video(context, selected: selected)
+            case 3:
+                world(context, selected: selected)
+            default:
+                profile(context, selected: selected)
+            }
+            context.restoreGState()
+        }
+        return image.withRenderingMode(.alwaysTemplate)
+    }
+
+    private static func conversation(_ context: CGContext, selected: Bool) {
+        let bubble = UIBezierPath(
+            roundedRect: CGRect(x: 2.4, y: 3.5, width: 20.2, height: 15),
+            cornerRadius: 4.8
+        )
+        let tail = UIBezierPath()
+        tail.move(to: CGPoint(x: 7.1, y: 18.1))
+        tail.addLine(to: CGPoint(x: 5.4, y: 21))
+        tail.addLine(to: CGPoint(x: 10.2, y: 18.4))
+        bubble.append(tail)
+        if selected {
+            bubble.fill()
+            context.setBlendMode(.clear)
+            for x in [7.7, 12.5, 17.3] {
+                UIBezierPath(
+                    ovalIn: CGRect(
+                        x: x - Spec.node / 2,
+                        y: 10 - Spec.node / 2,
+                        width: Spec.node,
+                        height: Spec.node
+                    )
+                ).fill()
+            }
+            context.setBlendMode(.normal)
+        } else {
+            bubble.lineWidth = Spec.stroke
+            bubble.stroke()
+            for x in [7.7, 12.5, 17.3] {
+                UIBezierPath(
+                    ovalIn: CGRect(
+                        x: x - 0.85,
+                        y: 10.1,
+                        width: Spec.smallNode,
+                        height: Spec.smallNode
+                    )
+                ).fill()
+            }
+        }
+    }
+
+    private static func contacts(_ context: CGContext, selected: Bool) {
+        let frontHead = UIBezierPath(
+            ovalIn: CGRect(x: 5.2, y: 4.2, width: 7.6, height: 7.6)
+        )
+        let backHead = UIBezierPath(
+            ovalIn: CGRect(x: 13.2, y: 5.2, width: 6.4, height: 6.4)
+        )
+        let frontBody = UIBezierPath()
+        frontBody.move(to: CGPoint(x: 2.8, y: 20.4))
+        frontBody.addCurve(
+            to: CGPoint(x: 15.2, y: 20.4),
+            controlPoint1: CGPoint(x: 3.7, y: 13.7),
+            controlPoint2: CGPoint(x: 14.2, y: 13.7)
+        )
+        frontBody.close()
+        let backBody = UIBezierPath()
+        backBody.move(to: CGPoint(x: 13.8, y: 19.3))
+        backBody.addCurve(
+            to: CGPoint(x: 21.2, y: 18.7),
+            controlPoint1: CGPoint(x: 15.2, y: 14.2),
+            controlPoint2: CGPoint(x: 20.7, y: 14.4)
+        )
+        backBody.lineWidth = Spec.fineStroke
+        if selected {
+            frontHead.fill()
+            backHead.fill()
+            frontBody.fill()
+            backBody.fill()
+        } else {
+            for path in [frontHead, backHead, frontBody, backBody] {
+                path.lineWidth = Spec.stroke
+                path.stroke()
+            }
+        }
+    }
+
+    private static func video(_ context: CGContext, selected: Bool) {
+        let frame = UIBezierPath(
+            roundedRect: CGRect(x: 2.5, y: 4.5, width: 20, height: 16),
+            cornerRadius: 5.1
+        )
+        let play = UIBezierPath()
+        play.move(to: CGPoint(x: 10.4, y: 9))
+        play.addLine(to: CGPoint(x: 10.4, y: 16))
+        play.addLine(to: CGPoint(x: 16.2, y: 12.5))
+        play.close()
+        if selected {
+            frame.fill()
+            context.setBlendMode(.clear)
+            play.fill()
+            context.setBlendMode(.normal)
+        } else {
+            frame.lineWidth = Spec.stroke
+            frame.stroke()
+            play.fill()
+        }
+    }
+
+    private static func world(_ context: CGContext, selected: Bool) {
+        let globe = UIBezierPath(
+            ovalIn: CGRect(x: 2.7, y: 2.7, width: 19.6, height: 19.6)
+        )
+        let meridian = UIBezierPath(
+            ovalIn: CGRect(x: 8.8, y: 2.8, width: 7.4, height: 19.4)
+        )
+        let equator = UIBezierPath()
+        equator.move(to: CGPoint(x: 3.3, y: 12.5))
+        equator.addCurve(
+            to: CGPoint(x: 21.7, y: 12.5),
+            controlPoint1: CGPoint(x: 7.1, y: 8.8),
+            controlPoint2: CGPoint(x: 17.9, y: 8.8)
+        )
+        if selected {
+            globe.fill()
+            context.setBlendMode(.clear)
+            meridian.lineWidth = Spec.fineStroke
+            meridian.stroke()
+            equator.lineWidth = Spec.fineStroke
+            equator.stroke()
+            context.setBlendMode(.normal)
+        } else {
+            for path in [globe, meridian, equator] {
+                path.lineWidth = Spec.fineStroke
+                path.stroke()
+            }
+        }
+        let spark = UIBezierPath(
+            ovalIn: CGRect(x: 10.7, y: 10.7, width: 3.6, height: 3.6)
+        )
+        if selected {
+            UIColor.black.setFill()
+        }
+        spark.fill()
+    }
+
+    private static func profile(_ context: CGContext, selected: Bool) {
+        let head = UIBezierPath(
+            ovalIn: CGRect(x: 8.4, y: 4.2, width: 8.2, height: 8.2)
+        )
+        let body = UIBezierPath()
+        body.move(to: CGPoint(x: 3.6, y: 21.1))
+        body.addCurve(
+            to: CGPoint(x: 21.4, y: 21.1),
+            controlPoint1: CGPoint(x: 5.1, y: 13.8),
+            controlPoint2: CGPoint(x: 19.9, y: 13.8)
+        )
+        body.close()
+        if selected {
+            head.fill()
+            body.fill()
+        } else {
+            head.lineWidth = Spec.stroke
+            head.stroke()
+            body.lineWidth = Spec.stroke
+            body.stroke()
+        }
+    }
+}
+
 private final class CompactDotTabBar: UITabBar {
     var clearsNativeBackdrop = false {
         didSet { updateNativeBackdropVisibility() }
@@ -112,25 +324,17 @@ struct NativeTabBar: UIViewRepresentable {
                          selectedImage: UIImage(systemName: "message.fill")?
                             .withRenderingMode(.alwaysTemplate)),
             UITabBarItem(title: C.tabText1,
-                         image: UIImage(systemName: "person.2")?
-                            .withRenderingMode(.alwaysTemplate),
-                         selectedImage: UIImage(systemName: "person.2.fill")?
-                            .withRenderingMode(.alwaysTemplate)),
+                         image: NativeTabGlyph.image(index: 1, selected: false),
+                         selectedImage: NativeTabGlyph.image(index: 1, selected: true)),
             UITabBarItem(title: C.tabTextVideo,
-                         image: UIImage(systemName: "play.rectangle")?
-                            .withRenderingMode(.alwaysTemplate),
-                         selectedImage: UIImage(systemName: "play.rectangle.fill")?
-                            .withRenderingMode(.alwaysTemplate)),
+                         image: NativeTabGlyph.image(index: 2, selected: false),
+                         selectedImage: NativeTabGlyph.image(index: 2, selected: true)),
             UITabBarItem(title: C.tabText2,
-                         image: UIImage(systemName: "safari")?
-                            .withRenderingMode(.alwaysTemplate),
-                         selectedImage: UIImage(systemName: "safari.fill")?
-                            .withRenderingMode(.alwaysTemplate)),
+                         image: NativeTabGlyph.image(index: 3, selected: false),
+                         selectedImage: NativeTabGlyph.image(index: 3, selected: true)),
             UITabBarItem(title: C.tabText3,
-                         image: UIImage(systemName: "person.crop.circle")?
-                            .withRenderingMode(.alwaysTemplate),
-                         selectedImage: UIImage(systemName: "person.crop.circle.fill")?
-                            .withRenderingMode(.alwaysTemplate))
+                         image: NativeTabGlyph.image(index: 4, selected: false),
+                         selectedImage: NativeTabGlyph.image(index: 4, selected: true))
         ]
         applyColors(bar)
         refresh(bar)
@@ -257,10 +461,8 @@ struct NativeTabBar: UIViewRepresentable {
         var selection: Binding<Int>
         private let selectionFeedback = UISelectionFeedbackGenerator()
         private var appliedAvatarKey = ""
-        private let systemMyImage = UIImage(systemName: "person.crop.circle")?
-            .withRenderingMode(.alwaysTemplate)
-        private let systemMySelected = UIImage(systemName: "person.crop.circle.fill")?
-            .withRenderingMode(.alwaysTemplate)
+        private let systemMyImage = NativeTabGlyph.image(index: 4, selected: false)
+        private let systemMySelected = NativeTabGlyph.image(index: 4, selected: true)
 
         init(selection: Binding<Int>) {
             self.selection = selection
@@ -320,7 +522,7 @@ struct NativeTabBar: UIViewRepresentable {
                             .insetBy(dx: 0.75, dy: 0.75)
                     )
                     UIColor(NativeTabBarVisual.selectedInk).setStroke()
-                    ring.lineWidth = 1.5
+                    ring.lineWidth = NativeTabGlyph.selectedRingStroke
                     ring.stroke()
                 }
             }

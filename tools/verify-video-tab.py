@@ -17,8 +17,10 @@ def require(condition: bool, message: str) -> None:
 require("VideoTabView(active: tab == 2)" in MAIN,
         "the video page must be mounted as an activity-aware main tab")
 require("(0..<5).contains(next)" in MAIN, "all five tab indexes must route")
-require('UIImage(systemName: "play.rectangle")' in BAR,
-        "the video tab must use the Apple play-rectangle icon")
+require("NativeTabGlyph.image(index: 2, selected: false)" in BAR
+        and "NativeTabGlyph.image(index: 2, selected: true)" in BAR
+        and 'UIImage(systemName: "play.rectangle")' not in BAR,
+        "the video tab must use the shared native-weight Xingyan glyph")
 require("items.count == 5" in BAR, "the tab bar must expose five items")
 require("ChannelsView(embedded: true, active: active)" in VIDEO,
         "the video tab must mount the shared full-screen reel instead of a placeholder")
