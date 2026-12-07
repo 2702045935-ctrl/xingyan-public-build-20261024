@@ -37,14 +37,16 @@ require(
     and ".nicknameStyle(.profile)" in ME
     and ".frame(maxWidth: .infinity, alignment: .center)" in ME
     and ".multilineTextAlignment(.center)" in ME
-    and "private func meSummary(" in ME
-    and "private var summaryDivider" in ME,
-    "the profile identity block must use one centered Apple hierarchy with a summary axis",
+    and 'Text(Tr("星言号") + "："' in ME
+    and ".lineLimit(1)\n            }\n            .frame(maxWidth: .infinity" in ME,
+    "the profile identity block must match the compact December 1 hierarchy",
 )
 require(
-    "Section {\n            Button {\n                path.append(\"profile\")" in ME
+    "private var currentMeRows: some View {\n        Button {\n            path.append(\"profile\")" in ME
+    and ".listRowInsets(EdgeInsets())" in ME
+    and ".listRowSeparator(.hidden)" in ME
     and "RoundedRectangle(cornerRadius: 24, style: .continuous)" not in ME,
-    "the profile identity block must sit directly in the native grouped card",
+    "the profile identity block must sit directly on the page like December 1",
 )
 require(
     "@State private var items: [DiscoverItem] = DiscoverItem.builtinMe" in ME
@@ -55,8 +57,7 @@ require(
     "private func meSectionHeader" in ME
     and ".textCase(nil)" in ME
     and ".frame(width: 29, height: 29)" in ME
-    and "XingyanMeGlyph(action: action, symbol: symbol)" in ME
-    and "Image(systemName: symbol)" not in ME
+    and "Image(systemName: symbol)" in ME
     and "LinearGradient(" in ME
     and "private enum MeVisual" in ME
     and "static func colors(for action: String?) -> [Color]" in ME
@@ -64,22 +65,7 @@ require(
     and "colors: MeVisual.violet" in ME
     and "Color(hexString: item.color" not in ME
     and ".stroke(Color.white.opacity(0.18), lineWidth: 0.5)" in ME,
-    "me section labels and row symbols must use the refined native hierarchy",
-)
-require(
-    "struct XingyanMeGlyph: View" in ICONS
-    and "24" in ICONS
-    and "lineWidth: 1.55" in ICONS
-    and "lineWidth: 1.25" in ICONS
-    and "case pay" in ICONS
-    and "case service" in ICONS
-    and "case moments" in ICONS
-    and "case works" in ICONS
-    and "case wallet" in ICONS
-    and "case security" in ICONS
-    and "case settings" in ICONS
-    and "rect(20.0, 3.4, 1.7, 1.7)" in ICONS,
-    "Me rows must use Xingyan's own stroke and orbital-node icon family",
+    "me section labels and row symbols must use the December 1 native hierarchy",
 )
 
 print("me-native: passed")
