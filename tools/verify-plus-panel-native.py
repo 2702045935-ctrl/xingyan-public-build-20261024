@@ -35,6 +35,9 @@ require(
     and "label.textColor = .secondaryLabel" in NATIVE_PLUS
     and "collectionView.isPagingEnabled = true" in NATIVE_PLUS
     and "collectionView.decelerationRate = .fast" in NATIVE_PLUS
+    and "collectionView.isPrefetchingEnabled = false" in NATIVE_PLUS
+    and "if abs(lastLayoutWidth - bounds.width) > 0.5" in NATIVE_PLUS
+    and "let firstPage = max(0, Int(floor(rect.minX / width)))" in NATIVE_PLUS
     and "UISelectionFeedbackGenerator()" in NATIVE_PLUS
     and "UIViewPropertyAnimator.runningPropertyAnimator(" in NATIVE_PLUS
     and "NativePlusPanel(items: plusItems" in CHAT
@@ -54,6 +57,13 @@ require(
     and "NativePlusPanel(items: plusItems" in CHAT
     and ".accessibilityHidden(panel != .plus)" in CHAT,
     "the plus panel must be prebuilt from local defaults and refreshed in the background",
+)
+require(
+    "recentPhotos.loadIfNeeded(force: true" not in CHAT
+    and ".task { await store.loadIfNeeded(requestAccess: true) }" in (
+        ROOT / "Sources" / "RecentPhotoRail.swift"
+    ).read_text(encoding="utf-8"),
+    "opening the plus panel must reuse the recent-photo cache without forcing a library reload",
 )
 
 print("plus-panel-native: passed")

@@ -40,6 +40,7 @@ final class NativePlusPanelView: UIView, UICollectionViewDataSource, UICollectio
     private var onTap: ((PlusItem) -> Void)?
     private var onLongPress: ((PlusItem) -> Bool)?
     private var currentPage = 0
+    private var lastLayoutWidth: CGFloat = 0
     private let pageFeedback = UISelectionFeedbackGenerator()
 
     override init(frame: CGRect) {
@@ -58,6 +59,7 @@ final class NativePlusPanelView: UIView, UICollectionViewDataSource, UICollectio
         collectionView.alwaysBounceVertical = false
         collectionView.alwaysBounceHorizontal = true
         collectionView.decelerationRate = .fast
+        collectionView.isPrefetchingEnabled = false
         collectionView.contentInsetAdjustmentBehavior = .never
         collectionView.dataSource = self
         collectionView.delegate = self
@@ -101,16 +103,22 @@ final class NativePlusPanelView: UIView, UICollectionViewDataSource, UICollectio
             width: bounds.width,
             height: max(0, bounds.height - dotsHeight)
         )
-        collectionView.collectionViewLayout.invalidateLayout()
+        if abs(lastLayoutWidth - bounds.width) > 0.5 {
+            lastLayoutWidth = bounds.width
+            collectionView.collectionViewLayout.invalidateLayout()
+        }
         layoutDots(height: dotsHeight)
         if currentPage >= pages.count {
             currentPage = max(0, pages.count - 1)
         }
         if !collectionView.isDragging, !collectionView.isDecelerating {
-            collectionView.contentOffset = CGPoint(
+            let target = CGPoint(
                 x: CGFloat(currentPage) * bounds.width,
                 y: 0
             )
+            if abs(collectionView.contentOffset.x - target.x) > 0.5 {
+                collectionView.contentOffset = target
+            }
         }
     }
 
@@ -119,6 +127,8 @@ final class NativePlusPanelView: UIView, UICollectionViewDataSource, UICollectio
             Array(items[start..<min(start + 8, items.count)])
         }
         currentPage = min(currentPage, max(0, pages.count - 1))
+        collectionView.isScrollEnabled = pages.count > 1
+        collectionView.alwaysBounceHorizontal = pages.count > 1
         collectionView.reloadData()
         collectionView.collectionViewLayout.invalidateLayout()
         rebuildDots()
@@ -298,7 +308,18 @@ private final class NativePlusPagedGridLayout: UICollectionViewFlowLayout {
     override func layoutAttributesForElements(in rect: CGRect)
         -> [UICollectionViewLayoutAttributes]? {
         guard let collectionView else { return [] }
-        return (0..<collectionView.numberOfItems(inSection: 0))
+        let count = collectionView.numberOfItems(inSection: 0)
+        guard count > 0, collectionView.bounds.width > 0 else { return [] }
+        let width = collectionView.bounds.width
+        let firstPage = max(0, Int(floor(rect.minX / width)))
+        let lastPage = max(
+            firstPage,
+            Int(floor(max(rect.minX, rect.maxX - 1) / width))
+        )
+        let first = min(count - 1, firstPage * itemsPerPage)
+        let last = min(count, (lastPage + 1) * itemsPerPage)
+        guard first < last else { return [] }
+        return (first..<last)
             .compactMap {
                 layoutAttributesForItem(at: IndexPath(item: $0, section: 0))
             }

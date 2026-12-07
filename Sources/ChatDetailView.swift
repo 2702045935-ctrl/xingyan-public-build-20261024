@@ -6420,12 +6420,6 @@ struct ChatDetailView: View {
                             UISelectionFeedbackGenerator().selectionChanged()
                             focused = false
                             panel = (panel == .plus) ? .none : .plus
-                            if panel == .plus {
-                                Task {
-                                    await recentPhotos.loadIfNeeded(force: true,
-                                                                    requestAccess: true)
-                                }
-                            }
                         } label: {
                             plusIcon
                                 .frame(width: 40, height: 40)
