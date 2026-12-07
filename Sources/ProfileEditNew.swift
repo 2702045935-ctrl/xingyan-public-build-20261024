@@ -7,6 +7,14 @@ struct ProfileEditView: View {
         case bio
     }
 
+    private enum AvatarMutationState: Equatable {
+        case idle(String)
+        case uploading(previous: String, local: String, revision: Int)
+        case confirming(previous: String, local: String, url: String, revision: Int)
+        case committed(previous: String, url: String, revision: Int)
+        case failed(previous: String, message: String, revision: Int)
+    }
+
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var growth = GrowthStore.shared
@@ -26,6 +34,8 @@ struct ProfileEditView: View {
     @State private var showPhone = false
     @State private var showPhoto = false
     @State private var busy = false
+    @State private var avatarState: AvatarMutationState = .idle("")
+    @State private var avatarRevision = 0
 
     @State private var patText = ""
     @State private var showMyQR = false
@@ -36,6 +46,33 @@ struct ProfileEditView: View {
     @FocusState private var focusedInput: InputField?
 
     private let gold = Color(hex: 0xF0C24B)
+
+    private var avatarDisplayPath: String {
+        switch avatarState {
+        case .idle(let path):
+            return path
+        case .uploading(_, let local, _):
+            return local
+        case .confirming(_, _, let url, _), .committed(_, let url, _):
+            return url
+        case .failed(let previous, _, _):
+            return previous
+        }
+    }
+
+    private var avatarBusy: Bool {
+        switch avatarState {
+        case .uploading, .confirming:
+            return true
+        case .idle, .committed, .failed:
+            return false
+        }
+    }
+
+    private var committedAvatar: String {
+        guard case .committed(_, let url, _) = avatarState else { return "" }
+        return url
+    }
 
     var body: some View {
         Form {
@@ -123,21 +160,27 @@ struct ProfileEditView: View {
                     focusedInput = nil
                     save()
                 } label: {
-                    if busy {
+                    if busy || avatarBusy {
                         ProgressView()
                             .controlSize(.small)
                     } else {
                         Text(Tr("保存"))
                     }
                 }
-                    .disabled(busy)
-                    .accessibilityLabel(busy ? Tr("保存中…") : Tr("保存"))
+                    .disabled(busy || avatarBusy)
+                    .accessibilityLabel(busy || avatarBusy ? Tr("保存中…") : Tr("保存"))
             }
         }
         .hidesTabBar()
-        .onAppear { fillFromMe(force: true) }
+        .onAppear {
+            avatarState = .idle(app.me?.avatarPath ?? "")
+            fillFromMe(force: true)
+        }
 
         .onChange(of: app.me) { _ in fillFromMe(force: false) }
+        .onChange(of: app.me?.avatar) { value in
+            acceptRemoteAvatar(value)
+        }
         .sheet(isPresented: $showPhoto) {
             NativeAvatarPicker { image in
                 changeAvatar(image)
@@ -181,7 +224,7 @@ struct ProfileEditView: View {
         Button { showPhoto = true } label: {
             VStack(spacing: 10) {
                 Avatar(
-                    path: app.me?.avatarPath ?? "",
+                    path: avatarDisplayPath,
                     size: 72,
                     radius: UIConfig.avatarCircle ? 36 : 14,
                     circle: UIConfig.avatarCircle,
@@ -255,11 +298,8 @@ struct ProfileEditView: View {
     private func saveNow(_ fields: [String: Any]) {
         Task {
             do {
-                if let updated = try await API.shared.updateMeChecked(fields) {
-                    app.applyMyProfileUser(updated)
-                } else {
-                    app.applyMyProfileFields(fields)
-                }
+                _ = try await API.shared.updateMeChecked(fields)
+                app.applyMyProfileFields(fields)
             } catch {
                 app.show(error.localizedDescription)
             }
@@ -270,7 +310,7 @@ struct ProfileEditView: View {
         VStack(spacing: 12) {
             ZStack(alignment: .bottomTrailing) {
                 Button { showPhoto = true } label: {
-                    Avatar(path: app.me?.avatarPath ?? "", size: 84, radius: 42, circle: true, level: growth.shownLevel)
+                    Avatar(path: avatarDisplayPath, size: 84, radius: 42, circle: true, level: growth.shownLevel)
                         .overlay(Circle().stroke(gold.opacity(0.9), lineWidth: 1.6))
                         .shadow(color: Color.black.opacity(0.35), radius: 10, y: 4)
                 }
@@ -449,7 +489,7 @@ struct ProfileEditView: View {
             HStack(spacing: 12) {
                 Text(Tr("头像")).font(pf(16)).foregroundColor(C.label)
                 Spacer(minLength: 8)
-                Avatar(path: app.me?.avatarPath ?? "", size: 48, radius: 6,
+                Avatar(path: avatarDisplayPath, size: 48, radius: 6,
                        circle: false, level: growth.shownLevel)
                 Chevron(size: 8, line: 1.5)
             }
@@ -548,29 +588,68 @@ struct ProfileEditView: View {
     }
 
     private func changeAvatar(_ image: UIImage) {
-        busy = true
+        guard !avatarBusy else { return }
+        avatarRevision += 1
+        let revision = avatarRevision
+        let previous = avatarDisplayPath.isEmpty
+            ? (app.me?.avatar ?? "")
+            : avatarDisplayPath
         let localPath = stageLocalImagePreview(image, prefix: "local-avatar")
+        avatarState = .uploading(
+            previous: previous,
+            local: localPath,
+            revision: revision
+        )
         app.applyMyProfileFields(["avatar": localPath])
-        busy = false
         Task {
-            if let url = try? await API.shared.upload(image: image) {
+            do {
+                let url = try await API.shared.upload(image: image)
+                guard revision == avatarRevision else { return }
                 await cacheUploadedImage(image, path: url)
+                guard revision == avatarRevision else { return }
+                avatarState = .confirming(
+                    previous: previous,
+                    local: localPath,
+                    url: url,
+                    revision: revision
+                )
                 app.applyMyProfileFields(["avatar": url])
-                do {
-                    let fields: [String: Any] = ["avatar": url]
-                    if let updated = try await API.shared.updateMeChecked(fields) {
-                        app.applyMyProfileUser(updated)
-                    } else {
-                        app.applyMyProfileFields(fields)
-                    }
-                } catch {
-                    return
+                let fields: [String: Any] = ["avatar": url]
+                if var updated = try await API.shared.updateMeChecked(fields) {
+                    guard revision == avatarRevision else { return }
+                    /* The upload URL is the value this request just committed.
+                       A stale profile read must not turn it back into the old
+                       avatar while the user is still on the editor. */
+                    updated.avatar = url
+                    app.applyMyProfileUser(updated)
+                } else {
+                    guard revision == avatarRevision else { return }
+                    app.applyMyProfileFields(fields)
                 }
+                guard revision == avatarRevision else { return }
+                avatarState = .committed(
+                    previous: previous,
+                    url: url,
+                    revision: revision
+                )
+            } catch {
+                guard revision == avatarRevision else { return }
+                let message = (error as? APIError)?.errorDescription
+                    ?? Tr("头像上传失败，请重试")
+                avatarState = .failed(
+                    previous: previous,
+                    message: message,
+                    revision: revision
+                )
+                app.applyMyProfileFields(["avatar": previous])
+                app.show(message)
             }
         }
     }
 
     private func save() {
+        guard !avatarBusy else { return }
+        let guardedAvatar = committedAvatar
         busy = true
         Task {
             var fields: [String: Any] = [
@@ -585,11 +664,20 @@ struct ProfileEditView: View {
             if !phone.isEmpty && phone != (app.me?.phone ?? "") { fields["phone"] = phone }
             do {
                 let updated = try await API.shared.updateMeChecked(fields)
-                if let updated {
+                if var updated {
+                    if !guardedAvatar.isEmpty,
+                       !guardedAvatar.hasPrefix("local-"),
+                       updated.avatar != guardedAvatar {
+                        updated.avatar = guardedAvatar
+                    }
                     app.applyMyProfileUser(updated)
                 } else {
                     app.applyMyProfileFields(fields)
                 }
+                let finalAvatar = guardedAvatar.isEmpty
+                    ? (app.me?.avatarPath ?? "")
+                    : guardedAvatar
+                avatarState = .idle(finalAvatar)
             } catch {
 
                 busy = false
@@ -600,6 +688,20 @@ struct ProfileEditView: View {
             busy = false
             app.show(Tr("已保存"))
             dismiss()
+        }
+    }
+
+    private func acceptRemoteAvatar(_ value: String?) {
+        switch avatarState {
+        case .idle:
+            avatarState = .idle(value ?? "")
+        case .failed:
+            avatarState = .idle(value ?? "")
+        case .uploading, .confirming:
+            return
+        case .committed(_, let url, _):
+            guard value == url else { return }
+            avatarState = .idle(url)
         }
     }
 }

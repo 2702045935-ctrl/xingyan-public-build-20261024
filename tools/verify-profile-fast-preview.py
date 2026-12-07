@@ -16,17 +16,30 @@ def require(condition: bool, message: str) -> None:
         raise SystemExit("profile fast-preview verification failed: " + message)
 
 
-for name, source in (("profile", PROFILE), ("profile-edit", EDIT)):
-    apply = source.index('app.applyMyProfileFields(["avatar": localPath])')
-    idle = source.index("busy = false", apply)
-    network = source.index("Task {", apply)
-    require(
-        'let localPath = stageLocalImagePreview(image, prefix: "local-avatar")'
-        in source
-        and 'app.applyMyProfileFields(["avatar": localPath])' in source
-        and idle < network,
-        f"{name} must clear busy immediately after the local avatar appears",
-    )
+apply = PROFILE.index('app.applyMyProfileFields(["avatar": localPath])')
+idle = PROFILE.index("busy = false", apply)
+network = PROFILE.index("Task {", apply)
+require(
+    'let localPath = stageLocalImagePreview(image, prefix: "local-avatar")'
+    in PROFILE
+    and 'app.applyMyProfileFields(["avatar": localPath])' in PROFILE
+    and idle < network,
+    "legacy profile must clear busy immediately after the local avatar appears",
+)
+
+apply = EDIT.index('app.applyMyProfileFields(["avatar": localPath])')
+network = EDIT.index("Task {", apply)
+require(
+    "private enum AvatarMutationState" in EDIT
+    and "avatarState = .uploading(" in EDIT[:network]
+    and "case .uploading, .confirming:" in EDIT
+    and "revision == avatarRevision" in EDIT
+    and "updated.avatar = url" in EDIT
+    and "avatarState = .committed(" in EDIT
+    and ".disabled(busy || avatarBusy)" in EDIT
+    and "guard !avatarBusy else { return }" in EDIT,
+    "profile editing must serialize avatar confirmation with profile saves",
+)
 
 require(
     "var changed = false" in APP
