@@ -57,22 +57,16 @@ require(
 )
 require(
     "bar.overrideUserInterfaceStyle = scheme == .dark ? .dark : .light" in TAB
-    and "appearance.configureWithDefaultBackground()" in TAB
+    and "appearance.configureWithTransparentBackground()" in TAB
     and "bar.isOpaque = false" in TAB
-    and "bar.isTranslucent = !reduceTransparency" in TAB
+    and "bar.isTranslucent = true" in TAB
     and "bar.backgroundColor = .clear" in TAB
-    and "if reduceTransparency {" in TAB
-    and "appearance.configureWithOpaqueBackground()" in TAB
     and "appearance.backgroundEffect = nil" in TAB
-    and "appearance.backgroundColor = UIColor(themed)" in TAB
-    and "appearance.backgroundEffect = UIBlurEffect(" in TAB
-    and "style: .systemChromeMaterialDark" in TAB
-    and "hex: 0x111114" in TAB
-    and ".withAlphaComponent(0.52)" in TAB
-    and "UIVisualEffectView" not in TAB
+    and "appearance.backgroundColor = .clear" in TAB
+    and "clearsNativeBackdrop = true" in TAB
     and "TabGlassBackdrop" not in TAB
     and "systemUltraThinMaterialDark" not in TAB,
-    "dark tab surfaces must tint native chrome glass directly, without an extra mask",
+    "the tab bar must keep its UIKit content transparent while the SwiftUI glass owns the floating surface",
 )
 require(
     "private enum NativeTabBarVisual" in TAB

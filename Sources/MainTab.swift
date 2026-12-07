@@ -102,36 +102,17 @@ struct MainTabView: View {
                              meDot: app.showDot("me", auto: false),
                              avatarPath: tabAvatarPath)
                     .frame(height: NativeTabBar.floatingHeight)
-                    .clipShape(Capsule(style: .continuous))
-                    .overlay {
-                        Capsule(style: .continuous)
-                            .stroke(
-                                LinearGradient(
-                                    stops: [
-                                        .init(
-                                            color: .white.opacity(
-                                                scheme == .dark ? 0.30 : 0.78
-                                            ),
-                                            location: 0
-                                        ),
-                                        .init(
-                                            color: .white.opacity(
-                                                scheme == .dark ? 0.07 : 0.24
-                                            ),
-                                            location: 0.58
-                                        ),
-                                        .init(
-                                            color: .black.opacity(
-                                                scheme == .dark ? 0.18 : 0.07
-                                            ),
-                                            location: 1
-                                        )
-                                    ],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                ),
-                                lineWidth: 0.8
-                            )
+                    .background {
+                        NativeMediaGlassSurface(
+                            shape: AnyShape(Capsule(style: .continuous)),
+                            interactive: false,
+                            showsEdge: true,
+                            clear: true,
+                            tint: scheme == .dark
+                                ? Color(hex: 0x111114).opacity(0.18)
+                                : Color.white.opacity(0.18)
+                        )
+                        .environment(\.colorScheme, scheme)
                     }
                     .shadow(
                         color: Color.black.opacity(scheme == .dark ? 0.32 : 0.14),

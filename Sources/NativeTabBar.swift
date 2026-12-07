@@ -313,11 +313,10 @@ fileprivate final class TabAvatarLoader: ObservableObject {
 /// 只替换底栏；页面、顶栏、导航和键盘布局继续使用 B2103 原实现。
 struct NativeTabBar: UIViewRepresentable {
     static let standardHeight: CGFloat = 49
-    static let floatingHeight: CGFloat = 54
+    static let floatingHeight: CGFloat = 58
 
     @Binding var selection: Int
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @StateObject private var avatarLoader = TabAvatarLoader.shared
     let badge: Int
     let contactsDot: Bool
@@ -387,34 +386,10 @@ struct NativeTabBar: UIViewRepresentable {
         bar.unselectedItemTintColor = UIColor(NativeTabBarVisual.normalInk)
 
         let appearance = UITabBarAppearance()
-        if reduceTransparency {
-            appearance.configureWithOpaqueBackground()
-            appearance.backgroundEffect = nil
-            let themed = UIConfig.colorIfSet("tabBarColor")
-                ?? UIConfig.colorIfSet("tabBg")
-                ?? C.tabBg
-            appearance.backgroundColor = UIColor(themed)
-            bar.isOpaque = true
-        } else {
-            appearance.configureWithDefaultBackground()
-            if scheme == .dark {
-                // Tint the native material itself. No backdrop view or second
-                // mask is inserted, so the system translucency remains intact.
-                appearance.backgroundEffect = UIBlurEffect(
-                    style: .systemChromeMaterialDark
-                )
-                appearance.backgroundColor = UIColor(
-                    hex: 0x111114
-                ).withAlphaComponent(0.52)
-            } else {
-                appearance.backgroundEffect = UIBlurEffect(
-                    style: .systemChromeMaterialLight
-                )
-                appearance.backgroundColor = UIColor.white
-                    .withAlphaComponent(0.18)
-            }
-            bar.isOpaque = false
-        }
+        appearance.configureWithTransparentBackground()
+        appearance.backgroundEffect = nil
+        appearance.backgroundColor = .clear
+        bar.isOpaque = false
         let normalTitle: [NSAttributedString.Key: Any] = [
             .foregroundColor: UIColor(NativeTabBarVisual.normalInk),
             .font: XDesign.uiFont(.tab)
@@ -464,9 +439,11 @@ struct NativeTabBar: UIViewRepresentable {
         }
         bar.standardAppearance = appearance
         bar.scrollEdgeAppearance = appearance
-        bar.isTranslucent = !reduceTransparency
+        bar.isTranslucent = true
         bar.backgroundColor = .clear
-        (bar as? CompactDotTabBar)?.clearsNativeBackdrop = false
+        bar.backgroundImage = UIImage()
+        bar.shadowImage = UIImage()
+        (bar as? CompactDotTabBar)?.clearsNativeBackdrop = true
     }
 
     private func refresh(_ bar: UITabBar) {
