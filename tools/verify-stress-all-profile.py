@@ -19,6 +19,7 @@ def require(condition: bool, message: str) -> None:
 require(
     'profile == "all-pressure"' in CONFIG
     and "allPressure ? 100_000 : 0" in CONFIG
+    and "allPressure ? 3_000_000 : nil" in CONFIG
     and "allPressure ? 10_000 : nil" in CONFIG
     and "allPressure ? 50_000 : nil" in CONFIG
     and "allPressure ? 100 : 1" in CONFIG

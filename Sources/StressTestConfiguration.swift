@@ -64,7 +64,7 @@ enum StressTestConfiguration {
         value("XINGYAN_MESSAGE_STRESS")
             ?? profileValue("messages-")
             ?? profileValue("chat-")
-            ?? (allPressure ? 100_000 : nil)
+            ?? (allPressure ? 3_000_000 : nil)
             ?? (turbulenceProfile ? 10_000 : nil)
             ?? (extremeGroupPressure ? 2_000_000
                 : largeGroupPressure ? 300_000
