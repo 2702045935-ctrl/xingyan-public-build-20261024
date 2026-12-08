@@ -68,9 +68,8 @@ require(
     "Contacts must retain the five-row WeChat utility rhythm",
 )
 require(
-    ".navigationDestination(item: $cardUser)" in CORE
-    and ".navigationDestination(item: $nextChat)" in CORE
-    and ".navigationDestination(item: $nextMoments)" in CORE
+    "TapAvatarCard: ViewModifier" in CORE
+    and ".navigationDestination(isPresented: Binding(" in CORE
     and "private func dismissContactCard()" in CONTACTS
     and "guard returnArmed else { return }" in CONTACTS
     and ".swipeBack { dismissContactCard() }" in CONTACTS,
