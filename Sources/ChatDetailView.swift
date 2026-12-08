@@ -2638,7 +2638,8 @@ struct ChatDetailView: View {
                     } else {
                         NativeTopGlassMask(active: true,
                                            base: chatTopMaskBase,
-                                           messagesStyle: true)
+                                           messagesStyle: true,
+                                           strength: 0.16)
                         .environment(
                             \.colorScheme,
                             topBarUsesLightInk ? .dark : .light
@@ -3333,6 +3334,13 @@ struct ChatDetailView: View {
     @ViewBuilder
     private var conversationSurface: some View {
         nativeMessageList
+            .overlay(alignment: .bottom) {
+                NativeBottomGlassMask(
+                    base: chatBottomMaskBase,
+                    strength: 0.10
+                )
+                .frame(height: 34)
+            }
     }
 
     /* Small conversations do not need the history prefetch/pinning kernel. On

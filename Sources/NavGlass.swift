@@ -270,10 +270,15 @@ struct NativeTopGlassMask: View {
     var base: Color = C.pageBg
     var messagesStyle = false
     var baseFrosted = false
+    var strength: Double = 1
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    private var featherOpacity: Double {
+        max(0.04, min(1, strength))
+    }
 
     var body: some View {
         Group {
@@ -374,9 +379,45 @@ struct NativeTopGlassMask: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .ignoresSafeArea(edges: .top)
+        .opacity(reduceTransparency ? 1 : featherOpacity)
         .allowsHitTesting(false)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.16),
                    value: active)
+    }
+}
+
+struct NativeBottomGlassMask: View {
+    var base: Color = C.pageBg
+    var strength: Double = 0.10
+
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    private var featherOpacity: Double {
+        max(0.03, min(1, strength))
+    }
+
+    var body: some View {
+        Group {
+            if reduceTransparency {
+                Color.clear
+            } else {
+                ZStack {
+                    NativeFrostedHeaderMaterial()
+                    LinearGradient(
+                        colors: [
+                            .clear,
+                            base.opacity(scheme == .dark ? 0.10 : 0.055)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                }
+            }
+        }
+        .opacity(reduceTransparency ? 1 : featherOpacity)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
