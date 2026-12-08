@@ -386,41 +386,6 @@ struct NativeTopGlassMask: View {
     }
 }
 
-struct NativeBottomGlassMask: View {
-    var base: Color = C.pageBg
-    var strength: Double = 0.10
-
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
-    private var featherOpacity: Double {
-        max(0.03, min(1, strength))
-    }
-
-    var body: some View {
-        Group {
-            if reduceTransparency {
-                Color.clear
-            } else {
-                ZStack {
-                    NativeFrostedHeaderMaterial()
-                    LinearGradient(
-                        colors: [
-                            .clear,
-                            base.opacity(scheme == .dark ? 0.10 : 0.055)
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                }
-            }
-        }
-        .opacity(reduceTransparency ? 1 : featherOpacity)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}
-
 final class NativeTopScrollRegistry {
     static let shared = NativeTopScrollRegistry()
     weak var contacts: UIScrollView?

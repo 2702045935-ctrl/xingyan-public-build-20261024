@@ -3334,13 +3334,6 @@ struct ChatDetailView: View {
     @ViewBuilder
     private var conversationSurface: some View {
         nativeMessageList
-            .overlay(alignment: .bottom) {
-                NativeBottomGlassMask(
-                    base: chatBottomMaskBase,
-                    strength: 0.10
-                )
-                .frame(height: 34)
-            }
     }
 
     /* Small conversations do not need the history prefetch/pinning kernel. On
