@@ -3030,11 +3030,11 @@ struct TapAvatarCard: ViewModifier {
             )) {
                 if let c = nextChat { DeferredChatView(chat: c) }
             }
-            .navigationDestination(isPresented: Binding(
-                get: { nextMoments != nil },
-                set: { if !$0 { nextMoments = nil } }
-            )) {
-                if let t = nextMoments { MomentsView(target: t) }
+            .fullScreenCover(item: $nextMoments) { target in
+                NavigationStack {
+                    MomentsView(target: target)
+                        .environmentObject(app)
+                }
             }
     }
 }
