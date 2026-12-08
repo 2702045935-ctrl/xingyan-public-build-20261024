@@ -459,6 +459,7 @@ final class NativeMomentRowCell: UITableViewCell {
     private let pinnedIcon = UIImageView(image: UIImage(systemName: "pin.fill"))
     private let timeLabel = UILabel()
     private let moreButton = UIButton(type: .system)
+    private let metaRow = UIStackView()
 
     private let bodyView = UITextView()
     private let expandHost = UIView()
@@ -478,9 +479,9 @@ final class NativeMomentRowCell: UITableViewCell {
     private let socialView = UIView()
     private let socialStack = UIStackView()
     private let likesButton = UIControl()
-    private let likeAvatars = UIView()
+    private let likeGlyph = UIImageView(image: UIImage(systemName: "heart.fill"))
     private let likeSummaryLabel = UILabel()
-    private let likesChevron = UIImageView(image: UIImage(systemName: "chevron.right"))
+    private let socialRule = UIView()
 
     private let footerView = UIView()
     private let footerSpinner = UIActivityIndicatorView(style: .medium)
@@ -490,7 +491,6 @@ final class NativeMomentRowCell: UITableViewCell {
     private var actions: NativeMomentActions?
     private var optimisticLiked: Bool?
     private var topInset: NSLayoutConstraint!
-    private var likeAvatarsWidth: NSLayoutConstraint?
     private var bodyIsLong = false
     private var bodyExpanded = false
     private var onToggleBodyExpanded: (() -> Void)?
@@ -523,7 +523,6 @@ final class NativeMomentRowCell: UITableViewCell {
             socialStack.removeArrangedSubview($0)
             $0.removeFromSuperview()
         }
-        likeAvatars.subviews.forEach { $0.removeFromSuperview() }
     }
 
     static func prefetch(_ moment: Moment) {
@@ -788,9 +787,23 @@ final class NativeMomentRowCell: UITableViewCell {
         nameRow.isUserInteractionEnabled = true
         nameRow.addGestureRecognizer(UITapGestureRecognizer(target: self,
                                                             action: #selector(openAuthor)))
-        timeLabel.font = momentUIFont(12.5, .regular, relativeTo: .caption1)
+        timeLabel.font = momentUIFont(12, .regular, relativeTo: .caption1)
         timeLabel.textColor = UIColor(C.subLabel)
         timeLabel.lineBreakMode = .byTruncatingTail
+        timeLabel.setContentCompressionResistancePriority(.defaultLow,
+                                                          for: .horizontal)
+
+        metaRow.axis = .horizontal
+        metaRow.alignment = .center
+        metaRow.spacing = 8
+        metaRow.translatesAutoresizingMaskIntoConstraints = false
+        metaRow.addArrangedSubview(timeLabel)
+        metaRow.addArrangedSubview(UIView())
+        metaRow.addArrangedSubview(actionHost)
+        NSLayoutConstraint.activate([
+            metaRow.heightAnchor.constraint(equalToConstant: 28),
+            actionHost.widthAnchor.constraint(equalToConstant: 74)
+        ])
 
         nameLine.addSubview(nameRow)
         NSLayoutConstraint.activate([
@@ -808,14 +821,11 @@ final class NativeMomentRowCell: UITableViewCell {
         detailStack.addArrangedSubview(bodyView)
         detailStack.addArrangedSubview(expandHost)
         detailStack.addArrangedSubview(mediaCanvas)
-        detailStack.addArrangedSubview(timeLabel)
-        detailStack.addArrangedSubview(actionHost)
+        detailStack.addArrangedSubview(metaRow)
         detailStack.addArrangedSubview(socialView)
-        detailStack.setCustomSpacing(4, after: nameLine)
-        detailStack.setCustomSpacing(8, after: bodyView)
-        detailStack.setCustomSpacing(8, after: mediaCanvas)
-        detailStack.setCustomSpacing(10, after: timeLabel)
-        detailStack.setCustomSpacing(10, after: actionHost)
+        detailStack.setCustomSpacing(3, after: nameLine)
+        detailStack.setCustomSpacing(7, after: bodyView)
+        detailStack.setCustomSpacing(7, after: mediaCanvas)
 
         let row = UIStackView(arrangedSubviews: [avatar, detailStack])
         row.axis = .horizontal
@@ -837,14 +847,13 @@ final class NativeMomentRowCell: UITableViewCell {
     }
 
     private func updateDetailRhythm() {
-        let nameToBody: CGFloat = bodyView.isHidden ? 8 : 4
-        let bodyToNext: CGFloat = mediaCanvas.isHidden ? 10 : 8
+        let nameToBody: CGFloat = bodyView.isHidden ? 7 : 3
+        let bodyToNext: CGFloat = mediaCanvas.isHidden ? 8 : 7
         detailStack.setCustomSpacing(nameToBody, after: nameLine)
-        detailStack.setCustomSpacing(bodyIsLong ? 2 : bodyToNext, after: bodyView)
+        detailStack.setCustomSpacing(bodyIsLong ? 1 : bodyToNext, after: bodyView)
         detailStack.setCustomSpacing(bodyToNext, after: expandHost)
-        detailStack.setCustomSpacing(8, after: mediaCanvas)
-        detailStack.setCustomSpacing(10, after: timeLabel)
-        detailStack.setCustomSpacing(socialView.isHidden ? 0 : 10, after: actionHost)
+        detailStack.setCustomSpacing(7, after: mediaCanvas)
+        detailStack.setCustomSpacing(socialView.isHidden ? 0 : 7, after: metaRow)
     }
 
     private func configureBodyView() {
@@ -889,13 +898,10 @@ final class NativeMomentRowCell: UITableViewCell {
 
     private func configureActionHost() {
         actionHost.backgroundColor = .clear
-        let actionSurface = UIColor(Color.dyn(0xF2F2F4, 0x1F1F22))
-        let actionBorder = UIColor(C.label).withAlphaComponent(0.045).cgColor
-        actionPill.backgroundColor = actionSurface
-        actionPill.layer.cornerRadius = 15
+        actionPill.backgroundColor = UIColor(Color.dyn(0xF2F2F2, 0x1F1F20))
+        actionPill.layer.cornerRadius = 14
         actionPill.layer.cornerCurve = .continuous
-        actionPill.layer.borderWidth = 0.4
-        actionPill.layer.borderColor = actionBorder
+        actionPill.layer.borderWidth = 0
         actionPill.translatesAutoresizingMaskIntoConstraints = false
         actionHost.addSubview(actionPill)
 
@@ -907,13 +913,13 @@ final class NativeMomentRowCell: UITableViewCell {
 
         configureIconButton(likeButton, action: #selector(toggleLike))
         configureIconButton(commentButton, action: #selector(openComments))
-        likeButton.widthAnchor.constraint(greaterThanOrEqualToConstant: 38).isActive = true
-        commentButton.widthAnchor.constraint(greaterThanOrEqualToConstant: 36).isActive = true
+        likeButton.widthAnchor.constraint(equalToConstant: 34).isActive = true
+        commentButton.widthAnchor.constraint(equalToConstant: 34).isActive = true
         actionStack.addArrangedSubview(likeButton)
         actionStack.addArrangedSubview(commentButton)
 
         NSLayoutConstraint.activate([
-            actionHost.heightAnchor.constraint(equalToConstant: 30),
+            actionHost.heightAnchor.constraint(equalToConstant: 28),
             actionPill.topAnchor.constraint(equalTo: actionHost.topAnchor),
             actionPill.bottomAnchor.constraint(equalTo: actionHost.bottomAnchor),
             actionPill.leadingAnchor.constraint(greaterThanOrEqualTo: actionHost.leadingAnchor),
@@ -926,16 +932,15 @@ final class NativeMomentRowCell: UITableViewCell {
     }
 
     private func configureSocialView() {
-        socialView.backgroundColor = UIColor(Color.dyn(0xF7F7F9, 0x121214))
-        socialView.layer.cornerRadius = 15
+        socialView.backgroundColor = UIColor(Color.dyn(0xF7F7F7, 0x1D1D1F))
+        socialView.layer.cornerRadius = 6
         socialView.layer.cornerCurve = .continuous
-        socialView.layer.borderWidth = 0.6
-        socialView.layer.borderColor = UIColor(C.label).withAlphaComponent(0.055).cgColor
+        socialView.layer.borderWidth = 0
         socialStack.axis = .vertical
         socialStack.alignment = .fill
-        socialStack.spacing = 8
+        socialStack.spacing = 7
         socialStack.isLayoutMarginsRelativeArrangement = true
-        socialStack.layoutMargins = UIEdgeInsets(top: 11, left: 12, bottom: 11, right: 12)
+        socialStack.layoutMargins = UIEdgeInsets(top: 8, left: 10, bottom: 8, right: 10)
         socialStack.translatesAutoresizingMaskIntoConstraints = false
         socialView.addSubview(socialStack)
         NSLayoutConstraint.activate([
@@ -945,31 +950,34 @@ final class NativeMomentRowCell: UITableViewCell {
             socialStack.bottomAnchor.constraint(equalTo: socialView.bottomAnchor)
         ])
 
-        likeAvatars.translatesAutoresizingMaskIntoConstraints = false
-        likeAvatars.heightAnchor.constraint(equalToConstant: 24).isActive = true
-        likeSummaryLabel.font = momentUIFont(13, .medium, relativeTo: .caption1)
-        likeSummaryLabel.textColor = UIColor(C.label)
+        likeGlyph.tintColor = UIColor(C.link)
+        likeGlyph.contentMode = .scaleAspectFit
+        likeGlyph.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            likeGlyph.widthAnchor.constraint(equalToConstant: 14),
+            likeGlyph.heightAnchor.constraint(equalToConstant: 14)
+        ])
+        likeSummaryLabel.font = momentUIFont(14, .regular, relativeTo: .subheadline)
+        likeSummaryLabel.textColor = UIColor(C.link)
         likeSummaryLabel.lineBreakMode = .byTruncatingTail
-        likesChevron.tintColor = UIColor(C.subLabel)
-        likesChevron.contentMode = .scaleAspectFit
-        likesChevron.translatesAutoresizingMaskIntoConstraints = false
-        likesChevron.widthAnchor.constraint(equalToConstant: 10).isActive = true
-        likesChevron.heightAnchor.constraint(equalToConstant: 10).isActive = true
-        let row = UIStackView(arrangedSubviews: [likeAvatars, likeSummaryLabel,
-                                                UIView(), likesChevron])
+        let row = UIStackView(arrangedSubviews: [likeGlyph, likeSummaryLabel, UIView()])
         row.axis = .horizontal
         row.alignment = .center
-        row.spacing = 8
+        row.spacing = 6
         row.translatesAutoresizingMaskIntoConstraints = false
         likesButton.addSubview(row)
         likesButton.addTarget(self, action: #selector(openLikes), for: .touchUpInside)
         NSLayoutConstraint.activate([
-            likesButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 32),
+            likesButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 24),
             row.leadingAnchor.constraint(equalTo: likesButton.leadingAnchor),
             row.trailingAnchor.constraint(equalTo: likesButton.trailingAnchor),
             row.topAnchor.constraint(equalTo: likesButton.topAnchor),
             row.bottomAnchor.constraint(equalTo: likesButton.bottomAnchor)
         ])
+
+        socialRule.backgroundColor = UIColor(C.hairline)
+        socialRule.translatesAutoresizingMaskIntoConstraints = false
+        socialRule.heightAnchor.constraint(equalToConstant: 0.5).isActive = true
     }
 
     private func configureFooter() {
@@ -1038,8 +1046,8 @@ final class NativeMomentRowCell: UITableViewCell {
         paragraph.baseWritingDirection = .natural
         paragraph.lineBreakMode = .byWordWrapping
         paragraph.lineBreakStrategy = .standard
-        paragraph.lineSpacing = 6
-        paragraph.paragraphSpacing = 3
+        paragraph.lineSpacing = 5
+        paragraph.paragraphSpacing = 4
         value.addAttributes([
             .font: momentUIFont(16.5, .regular, relativeTo: .body),
             .foregroundColor: UIColor(C.label),
@@ -1226,43 +1234,22 @@ final class NativeMomentRowCell: UITableViewCell {
 
     private func configureActions(_ moment: Moment, actions: NativeMomentActions) {
         let liked = optimisticLiked ?? (moment.likedByMe == true)
-        let likeCount = (moment.likes ?? []).count
-            + (optimisticLiked == nil || optimisticLiked == moment.likedByMe
-               ? 0 : (optimisticLiked == true ? 1 : -1))
         var likeConfig = UIButton.Configuration.plain()
         likeConfig.image = UIImage(systemName: liked ? "heart.fill" : "heart")
-        likeConfig.title = likeCount > 0 ? "\(likeCount)" : nil
-        likeConfig.imagePadding = 4.5
         likeConfig.baseForegroundColor = liked ? UIColor(hex: 0xFF3B4D)
                                                 : UIColor(C.subLabel)
-        likeConfig.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 8,
-                                                           bottom: 0, trailing: 8)
+        likeConfig.contentInsets = .zero
         likeConfig.preferredSymbolConfigurationForImage =
-            UIImage.SymbolConfiguration(pointSize: 17, weight: .medium)
-        likeConfig.titleTextAttributesTransformer =
-            UIConfigurationTextAttributesTransformer { incoming in
-                var out = incoming
-                out.font = self.momentUIFont(12, .semibold, relativeTo: .caption1)
-                return out
-            }
+            UIImage.SymbolConfiguration(pointSize: 16, weight: .medium)
         likeButton.configuration = likeConfig
 
         let comments = moment.comments ?? []
         var commentConfig = UIButton.Configuration.plain()
         commentConfig.image = UIImage(systemName: "bubble.right")
-        commentConfig.title = comments.isEmpty ? nil : "\(comments.count)"
-        commentConfig.imagePadding = 4.5
         commentConfig.baseForegroundColor = UIColor(C.subLabel)
-        commentConfig.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 8,
-                                                              bottom: 0, trailing: 8)
+        commentConfig.contentInsets = .zero
         commentConfig.preferredSymbolConfigurationForImage =
-            UIImage.SymbolConfiguration(pointSize: 16.5, weight: .medium)
-        commentConfig.titleTextAttributesTransformer =
-            UIConfigurationTextAttributesTransformer { incoming in
-                var out = incoming
-                out.font = self.momentUIFont(12, .semibold, relativeTo: .caption1)
-                return out
-            }
+            UIImage.SymbolConfiguration(pointSize: 15, weight: .medium)
         commentButton.configuration = commentConfig
 
         self.actions = actions
@@ -1280,64 +1267,12 @@ final class NativeMomentRowCell: UITableViewCell {
         guard !socialView.isHidden else { return }
 
         if !likes.isEmpty {
-            likeAvatars.subviews.forEach { $0.removeFromSuperview() }
-            let visible = Array(likes.prefix(6))
-            for (index, like) in visible.enumerated() {
-                let path = like.userId.map(actions.avatarPathFor) ?? ""
-                let avatar = NativeMomentAvatarView(size: 24)
-                avatar.layer.borderWidth = 2
-                avatar.layer.borderColor = UIColor(
-                    Color.dyn(0xF7F7F9, 0x121214)
-                ).cgColor
-                if path.isEmpty {
-                    avatar.setPlaceholder(like.nickname ?? Tr("星"))
-                } else {
-                    avatar.set(path: path, size: 24)
-                }
-                avatar.translatesAutoresizingMaskIntoConstraints = false
-                likeAvatars.addSubview(avatar)
-                NSLayoutConstraint.activate([
-                    avatar.leadingAnchor.constraint(equalTo: likeAvatars.leadingAnchor,
-                                                    constant: CGFloat(index) * 17),
-                    avatar.topAnchor.constraint(equalTo: likeAvatars.topAnchor)
-                ])
-            }
-            var avatarWidth = CGFloat(max(0, visible.count - 1)) * 17 + 24
-            if likes.count > 6 {
-                let more = PaddedLabel()
-                more.translatesAutoresizingMaskIntoConstraints = false
-                more.text = "+\(likes.count - 6)"
-                more.font = .systemFont(ofSize: 9.5, weight: .bold)
-                more.textAlignment = .center
-                more.textColor = UIColor(C.subLabel)
-                more.backgroundColor = UIColor(C.label).withAlphaComponent(0.07)
-                more.layer.cornerRadius = 12
-                more.clipsToBounds = true
-                more.layer.borderWidth = 2
-                more.layer.borderColor = UIColor(
-                    Color.dyn(0xF7F7F9, 0x121214)
-                ).cgColor
-                likeAvatars.addSubview(more)
-                NSLayoutConstraint.activate([
-                    more.leadingAnchor.constraint(equalTo: likeAvatars.leadingAnchor,
-                                                  constant: CGFloat(visible.count) * 17),
-                    more.topAnchor.constraint(equalTo: likeAvatars.topAnchor),
-                    more.widthAnchor.constraint(equalToConstant: 24),
-                    more.heightAnchor.constraint(equalToConstant: 24)
-                ])
-                avatarWidth = CGFloat(visible.count) * 17 + 24
-            }
-            if let likeAvatarsWidth {
-                likeAvatarsWidth.constant = avatarWidth
-            } else {
-                let constraint = likeAvatars.widthAnchor.constraint(
-                    equalToConstant: avatarWidth
-                )
-                constraint.isActive = true
-                likeAvatarsWidth = constraint
-            }
             likeSummaryLabel.text = likeSummary(likes, moment: moment)
             socialStack.addArrangedSubview(likesButton)
+        }
+
+        if !likes.isEmpty && !comments.isEmpty {
+            socialStack.addArrangedSubview(socialRule)
         }
 
         for comment in comments.prefix(2) {
@@ -1347,13 +1282,13 @@ final class NativeMomentRowCell: UITableViewCell {
             let name = comment.nickname ?? ""
             let reply = comment.replyToName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             let content = comment.content ?? ""
-            let bodyFont = momentUIFont(13.5, .regular, relativeTo: .caption1)
+            let bodyFont = momentUIFont(14, .regular, relativeTo: .subheadline)
             let nameFont = NicknameTypography.uiFont(.participant)
             let commentText = NSMutableAttributedString(
                 string: name,
                 attributes: [
                     .font: nameFont,
-                    .foregroundColor: UIColor(C.label)
+                    .foregroundColor: UIColor(C.link)
                 ]
             )
             if reply.isEmpty {
@@ -1376,7 +1311,7 @@ final class NativeMomentRowCell: UITableViewCell {
                     string: reply,
                     attributes: [
                         .font: nameFont,
-                        .foregroundColor: UIColor(C.label)
+                        .foregroundColor: UIColor(C.link)
                     ]
                 ))
                 commentText.append(NSAttributedString(
@@ -1402,7 +1337,7 @@ final class NativeMomentRowCell: UITableViewCell {
                             : "查看全部 \(comments.count) 条评论",
                             for: .normal)
             button.setTitleColor(UIColor(C.label).withAlphaComponent(0.72), for: .normal)
-            button.titleLabel?.font = momentUIFont(13, .medium, relativeTo: .caption1)
+            button.titleLabel?.font = momentUIFont(14, .medium, relativeTo: .subheadline)
             button.addTarget(self, action: #selector(openComments), for: .touchUpInside)
             socialStack.addArrangedSubview(button)
         }
@@ -1461,7 +1396,7 @@ final class NativeMomentRowCell: UITableViewCell {
         button.tintColor = UIColor(C.subLabel)
         button.addTarget(self, action: action, for: .touchUpInside)
         button.translatesAutoresizingMaskIntoConstraints = false
-        button.heightAnchor.constraint(equalToConstant: 30).isActive = true
+        button.heightAnchor.constraint(equalToConstant: 28).isActive = true
     }
 
     private func momentUIFont(_ size: CGFloat, _ weight: Font.Weight,

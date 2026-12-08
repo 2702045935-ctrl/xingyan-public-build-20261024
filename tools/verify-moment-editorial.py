@@ -50,13 +50,15 @@ require(
     and "UIStackView(arrangedSubviews: [avatar, detailStack])" in CARD
     and "detailStack.addArrangedSubview(bodyView)" in CARD
     and "detailStack.addArrangedSubview(mediaCanvas)" in CARD
-    and "detailStack.addArrangedSubview(timeLabel)" in CARD,
+    and "detailStack.addArrangedSubview(metaRow)" in CARD
+    and "metaRow.addArrangedSubview(timeLabel)" in CARD
+    and "metaRow.addArrangedSubview(actionHost)" in CARD,
     "the avatar and all right-column content must share WeChat's measured hierarchy",
 )
 require(
     "private func updateDetailRhythm()" in CARD
-    and "let nameToBody: CGFloat = bodyView.isHidden ? 8 : 4" in CARD
-    and "let bodyToNext: CGFloat = mediaCanvas.isHidden ? 10 : 8" in CARD,
+    and "let nameToBody: CGFloat = bodyView.isHidden ? 7 : 3" in CARD
+    and "let bodyToNext: CGFloat = mediaCanvas.isHidden ? 8 : 7" in CARD,
     "text, media and mixed posts must keep one vertical rhythm when modules are absent",
 )
 require(

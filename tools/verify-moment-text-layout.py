@@ -25,8 +25,8 @@ require(
     "momentUIFont(16.5, .regular, relativeTo: .body)" in CARD
     and "paragraph.lineBreakMode = .byWordWrapping" in CARD
     and "paragraph.lineBreakStrategy = .standard" in CARD
-    and "paragraph.lineSpacing = 6" in CARD
-    and "paragraph.paragraphSpacing = 3" in CARD
+    and "paragraph.lineSpacing = 5" in CARD
+    and "paragraph.paragraphSpacing = 4" in CARD
     and "bodyView.isScrollEnabled = false" in CARD,
     "moment copy must let native TextKit wrap lines with automatic paragraph rhythm",
 )
