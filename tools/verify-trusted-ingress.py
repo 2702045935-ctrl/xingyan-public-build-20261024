@@ -52,7 +52,7 @@ check(
 check(
     "API.shared.realtimePathPrefix" in REALTIME
     and 'directFallbackHost = "43.242.194.89:8443"' in REALTIME
-    and "API.shared.server == API.shared.publicIngressServer" in REALTIME
+    and "API.shared.server == API.publicIngressServer" in REALTIME
     and "preferDirectTransport" in REALTIME,
     "realtime must preserve the trusted ingress path and use its direct fallback "
     "only when the ingress handshake cannot be parsed",

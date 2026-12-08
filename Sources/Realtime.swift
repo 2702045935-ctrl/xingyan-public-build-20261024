@@ -242,7 +242,7 @@ final class Realtime: ObservableObject {
         let generation = socketGeneration
 
         let usesDirectFallback = preferDirectTransport
-            && API.shared.server == API.shared.publicIngressServer
+            && API.shared.server == API.publicIngressServer
         let host = usesDirectFallback
             ? Self.directFallbackHost
             : API.shared.realtimeServer
@@ -395,7 +395,7 @@ final class Realtime: ObservableObject {
     }
 
     private var isPublicIngressConnection: Bool {
-        API.shared.server == API.shared.publicIngressServer
+        API.shared.server == API.publicIngressServer
     }
 
     private nonisolated static func isWebSocketResponseParseFailure(_ error: Error) -> Bool {
