@@ -12,9 +12,12 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "Text(displayedChatHeaderTitle)\n                        .font(pf(17, .semibold))" in CHATS
+    "Text(displayedChatHeaderTitle)\n"
+    "                        .font(systemTextFont(17, .semibold, relativeTo: .headline))"
+    in CHATS
+    and ".tracking(-0.16)" in CHATS
     and ".foregroundStyle(C.label)" in CHATS,
-    "connection states must reuse the original 17pt semibold navigation title",
+    "connection states must reuse the Apple headline navigation title",
 )
 require(
     "Text(chatTopTitle)\n                    .font(pf(22, .bold))" not in CHATS,

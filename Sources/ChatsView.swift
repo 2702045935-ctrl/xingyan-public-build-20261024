@@ -1868,7 +1868,8 @@ struct ChatsView: View {
                             ))
                     }
                     Text(displayedChatHeaderTitle)
-                        .font(pf(17, .semibold))
+                        .font(systemTextFont(17, .semibold, relativeTo: .headline))
+                        .tracking(-0.16)
                         .foregroundStyle(C.label)
                         .lineLimit(1)
                         .minimumScaleFactor(0.76)
