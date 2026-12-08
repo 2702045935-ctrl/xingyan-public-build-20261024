@@ -249,6 +249,7 @@ final class Realtime: ObservableObject {
         let pathPrefix = usesDirectFallback
             ? ""
             : API.shared.realtimePathPrefix
+        let publicIngressConnection = isPublicIngressConnection
 
         let plainHost = host.replacingOccurrences(of: ":5443", with: ":5180")
         let lanOnly = Self.isLanHost(host)
@@ -311,7 +312,7 @@ final class Realtime: ObservableObject {
                         lanOnly: lanOnly,
                         reason: error.localizedDescription,
                         forceDirectFallback: !usesDirectFallback
-                            && self.isPublicIngressConnection
+                            && publicIngressConnection
                             && Self.isWebSocketResponseParseFailure(error)
                     )
                     return
