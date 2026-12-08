@@ -45,9 +45,15 @@ require(
     "NativeTopGlassMask" not in CHAT
     and "NativeScrollEdgeElementBridge" not in CHAT
     and "ChatFrostedEdgeMask(edge: .bottom" not in CHAT
+    and ".safeAreaInset(edge: .top, spacing: 0)" not in CHAT
+    and ".safeAreaInset(edge: .bottom, spacing: 0)" not in CHAT
+    and ".overlay(alignment: .top)" in CHAT
+    and ".overlay(alignment: .bottom)" in CHAT
+    and "reservedTopInset: chatHeaderOverlayHeight" in CHAT
+    and "chatComposerOverlayHeight" in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" in CHAT
     and ".ignoresSafeArea(edges: .bottom)" in CHAT,
-    "normal chat must have no top or bottom page mask",
+    "chat chrome must float over the timeline instead of reserving masked page edges",
 )
 require(
     "python3 tools/verify-chat-edge-masks.py" in WORKFLOW,

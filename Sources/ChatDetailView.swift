@@ -694,6 +694,20 @@ private struct ChatContentHeightKey: PreferenceKey {
     }
 }
 
+private struct ChatHeaderOverlayHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
+    }
+}
+
+private struct ChatComposerOverlayHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
+    }
+}
+
 func bubbleSeed(_ id: String) -> Double {
     var h = 5381
     for u in id.unicodeScalars { h = (h &* 33) &+ Int(u.value) }
@@ -1654,6 +1668,8 @@ struct ChatDetailView: View {
     @State private var sendingPreviews: [UIImage] = []
     @State private var sendingVideoURL: URL?
     @State private var pendingMediaPreviews: [String: [UIImage]] = [:]
+    @State private var chatHeaderOverlayHeight: CGFloat = L.navH
+    @State private var chatComposerOverlayHeight: CGFloat = 74
     @State private var pendingMediaProgress: [String: Double] = [:]
     @State private var sendProgress: Double = 0
     @State private var sendingFileName = ""
@@ -2613,7 +2629,7 @@ struct ChatDetailView: View {
         }
         .onChange(of: panel) { _ in pinToBottomSoon() }
 
-        .safeAreaInset(edge: .top, spacing: 0) {
+        .overlay(alignment: .top) {
             AnyView(VStack(spacing: 0) {
             VStack(spacing: 0) {
                 chatTopNavigation
@@ -2690,8 +2706,24 @@ struct ChatDetailView: View {
                 .buttonStyle(.plain)
             }
             })
+            .background {
+                GeometryReader { proxy in
+                    Color.clear.preference(
+                        key: ChatHeaderOverlayHeightKey.self,
+                        value: proxy.size.height
+                    )
+                }
+            }
+            .onPreferenceChange(ChatHeaderOverlayHeightKey.self) { height in
+                guard height > 1,
+                      abs(chatHeaderOverlayHeight - height) > 0.5 else {
+                    return
+                }
+                chatHeaderOverlayHeight = height
+            }
+            .zIndex(40)
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        .overlay(alignment: .bottom) {
             AnyView(Group {
                 if selectMode {
                     MultiSelectBar(count: selected.count,
@@ -2707,6 +2739,22 @@ struct ChatDetailView: View {
                     }
                 }
             })
+            .background {
+                GeometryReader { proxy in
+                    Color.clear.preference(
+                        key: ChatComposerOverlayHeightKey.self,
+                        value: proxy.size.height
+                    )
+                }
+            }
+            .onPreferenceChange(ChatComposerOverlayHeightKey.self) { height in
+                guard height > 1,
+                      abs(chatComposerOverlayHeight - height) > 0.5 else {
+                    return
+                }
+                chatComposerOverlayHeight = height
+            }
+            .zIndex(41)
         }
         .onChange(of: panel) { next in
             if next != .emoji { emojiPanelExpanded = false }
@@ -3326,6 +3374,7 @@ struct ChatDetailView: View {
             items: nativeGroupItems,
             controller: nativeMessageController,
             dark: scheme == .dark,
+            reservedTopInset: chatHeaderOverlayHeight,
             onScrollViewReady: { scrollView in
                 ChatScrollHandle.shared.scroll = scrollView
             },
@@ -3552,7 +3601,7 @@ struct ChatDetailView: View {
         case .bottom:
             return "bottom"
         case .spacer:
-            return "spacer:\(ChatFeedMetrics.outerInset)"
+            return "spacer:\(chatComposerOverlayHeight)"
         }
     }
 
@@ -3753,12 +3802,16 @@ struct ChatDetailView: View {
                 bottomGap: 1
             )
         case .spacer:
+            let composerClearance = min(
+                180,
+                max(72, chatComposerOverlayHeight + 8)
+            )
             return NativeChatBubbleModel(
                 id: "native-spacer",
                 style: .system,
                 mine: false,
                 title: "",
-                bottomGap: 8 + ChatFeedMetrics.outerInset
+                bottomGap: composerClearance
             )
         }
     }

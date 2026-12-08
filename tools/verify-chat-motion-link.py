@@ -49,7 +49,8 @@ require(
     "official account rows must use conversation time instead of chevrons",
 )
 require(
-    ".safeAreaInset(edge: .bottom, spacing: 0)" in DETAIL
+    ".overlay(alignment: .bottom)" in DETAIL
+    and "ChatComposerOverlayHeightKey" in DETAIL
     and "chatKeyboardAnimation" not in DETAIL
     and "chatKeyboardManual" not in DETAIL
     and "kbHeight" not in DETAIL

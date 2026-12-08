@@ -15,7 +15,8 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    ".safeAreaInset(edge: .bottom, spacing: 0)" in CHAT
+    ".overlay(alignment: .bottom)" in CHAT
+    and "ChatComposerOverlayHeightKey" in CHAT
     and "KeyboardLiftDisable" not in CHAT
     and "chatKeyboardManual" not in CHAT
     and "kbHeight" not in CHAT
