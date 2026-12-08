@@ -26,6 +26,14 @@ require(
     "friend requests must submit the resolved user ID before any username fallback",
 )
 require(
+    "Task { await app.loadChats() }\n"
+    "                    dismiss()" in sheet
+    and "Task { await app.loadChats() }\n"
+    "                    dismiss()\n"
+    "                } else {" in sheet,
+    "a committed friend request must dismiss immediately and refresh chats in the background",
+)
+require(
     "python3 tools/verify-add-friend-stable-identity.py" in WORKFLOW,
     "stable friend-request identity regression must run in the iOS gate",
 )

@@ -927,8 +927,6 @@ struct NewFriendsView: View {
             }
             if accept { UINotification.lightTap() }
 
-            await app.loadContacts()
-            await app.loadChats()
             if accept {
                 if let chat = res.chat {
                     app.ensureChatVisible(chat)
@@ -937,10 +935,18 @@ struct NewFriendsView: View {
                     app.wantChatsTab = true
                 }
                 dismiss()
+                Task {
+                    await app.loadContacts()
+                    await app.loadChats()
+                }
                 return
             }
 
-            await load()
+            Task {
+                await app.loadContacts()
+                await app.loadChats()
+                await load()
+            }
         }
     }
 }
@@ -1622,7 +1628,6 @@ struct FriendApplySheet: View {
                 }
                 if result.accepted {
                     app.applyFriendAccepted(result.friend ?? user)
-                    await app.loadChats()
                     app.show(Tr("你们已经是朋友了"))
                     if let chat = result.chat {
                         app.ensureChatVisible(chat)
@@ -1630,6 +1635,7 @@ struct FriendApplySheet: View {
                     } else {
                         app.wantChatsTab = true
                     }
+                    Task { await app.loadChats() }
                     dismiss()
                 } else {
                     app.noteFriendRequestSent(user, note: trimmed)
