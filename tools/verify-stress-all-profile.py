@@ -22,7 +22,7 @@ require(
     and "allPressure ? 3_000_000 : nil" in CONFIG
     and "allPressure ? 10_000 : nil" in CONFIG
     and "allPressure ? 50_000 : nil" in CONFIG
-    and "allPressure ? 100 : 1" in CONFIG
+    and "allPressure ? 20_000 : 1" in CONFIG
     and "allPressure ? 10_000 : 8" in CONFIG
     and "if allPressure { return true }" in CONFIG,
     "the all-pressure profile must activate conversations, messages, groups, moments, contacts, nearby, games and music",

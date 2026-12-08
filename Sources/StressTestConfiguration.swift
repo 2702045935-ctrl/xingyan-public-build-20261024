@@ -113,7 +113,7 @@ enum StressTestConfiguration {
 
     static let messageGroupCount: Int = {
         let raw = environment["XINGYAN_STRESS_GROUPS"].flatMap(Int.init)
-            ?? (allPressure ? 100 : 1)
+            ?? (allPressure ? 20_000 : 1)
         return messageCount > 0 ? max(1, min(maxStressGroups, raw)) : 0
     }()
 
