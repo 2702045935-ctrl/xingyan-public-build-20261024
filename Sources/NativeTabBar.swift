@@ -397,14 +397,10 @@ struct NativeTabBar: UIViewRepresentable {
             bar.isOpaque = true
         } else {
             appearance.configureWithDefaultBackground()
-            if scheme == .dark {
-                appearance.backgroundEffect = UIBlurEffect(
-                    style: .systemChromeMaterialDark
-                )
-                appearance.backgroundColor = UIColor(
-                    hex: 0x111114
-                ).withAlphaComponent(0.68)
-            }
+            // Keep UIKit's adaptive system material intact. The previous dark
+            // smoke fill sat on top of the native glass and made the dock read
+            // as an opaque slab instead of Apple's translucent chrome.
+            appearance.backgroundColor = .clear
             bar.isOpaque = false
         }
         let normalTitle: [NSAttributedString.Key: Any] = [
@@ -437,7 +433,9 @@ struct NativeTabBar: UIViewRepresentable {
         appearance.inlineLayoutAppearance.selected.badgeBackgroundColor = NativeTabBarVisual.badge
         appearance.compactInlineLayoutAppearance.normal.badgeBackgroundColor = NativeTabBarVisual.badge
         appearance.compactInlineLayoutAppearance.selected.badgeBackgroundColor = NativeTabBarVisual.badge
-        appearance.shadowColor = UIColor.separator.withAlphaComponent(0.28)
+        appearance.shadowColor = UIColor.separator.withAlphaComponent(
+            scheme == .dark ? 0.16 : 0.22
+        )
         if let items = bar.items, items.count == 5 {
             items[4].setTitleTextAttributes(normalTitle, for: .normal)
             items[4].setTitleTextAttributes(selectedMyTitle, for: .selected)

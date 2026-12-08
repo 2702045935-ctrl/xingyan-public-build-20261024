@@ -102,6 +102,7 @@ jobs:
           python3 tools/verify-video-kernel.py
           python3 tools/verify-music-kernel.py
           python3 tools/verify-tab-background-load.py
+          python3 tools/verify-tab-apple-transparency.py
           python3 tools/verify-module-isolation.py
           python3 tools/verify-game-runtime.py
           python3 tools/verify-star-map.py

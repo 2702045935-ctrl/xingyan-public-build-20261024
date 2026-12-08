@@ -5,6 +5,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ROW = (ROOT / "Sources" / "NativeChatRowCell.swift").read_text(encoding="utf-8")
 TAB = (ROOT / "Sources" / "NativeTabBar.swift").read_text(encoding="utf-8")
+APPEARANCE = TAB[
+    TAB.index("private func applyColors"):
+    TAB.index("private func refresh", TAB.index("private func applyColors"))
+]
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
 CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
 NAV = (ROOT / "Sources" / "NavGlass.swift").read_text(encoding="utf-8")
@@ -58,6 +62,7 @@ require(
 require(
     "bar.overrideUserInterfaceStyle = scheme == .dark ? .dark : .light" in TAB
     and "appearance.configureWithDefaultBackground()" in TAB
+    and "appearance.backgroundColor = .clear" in TAB
     and "bar.isOpaque = false" in TAB
     and "bar.isTranslucent = !reduceTransparency" in TAB
     and "bar.backgroundColor = .clear" in TAB
@@ -65,14 +70,12 @@ require(
     and "appearance.configureWithOpaqueBackground()" in TAB
     and "appearance.backgroundEffect = nil" in TAB
     and "appearance.backgroundColor = UIColor(themed)" in TAB
-    and "appearance.backgroundEffect = UIBlurEffect(" in TAB
-    and "style: .systemChromeMaterialDark" in TAB
-    and "hex: 0x111114" in TAB
-    and ".withAlphaComponent(0.68)" in TAB
+    and "systemChromeMaterialDark" not in APPEARANCE
+    and "hex: 0x111114" not in APPEARANCE
     and "UIVisualEffectView" not in TAB
     and "TabGlassBackdrop" not in TAB
-    and "systemUltraThinMaterialDark" not in TAB,
-    "the restored tab bar must tint native chrome glass directly",
+    and "systemUltraThinMaterialDark" not in APPEARANCE,
+    "the restored tab bar must preserve the adaptive Apple glass instead of overlaying an opaque smoke fill",
 )
 require(
     "private enum NativeTabBarVisual" in TAB
