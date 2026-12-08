@@ -13,47 +13,35 @@ private struct WorldGroupCard<Content: View>: View {
     }
 
     private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: 20, style: .continuous)
+        RoundedRectangle(cornerRadius: 18, style: .continuous)
     }
 
     var body: some View {
         content
-            .padding(10)
             .background {
                 shape.fill(C.cardBg)
             }
+            .clipShape(shape)
             .overlay {
                 shape.stroke(
-                    scheme == .dark ? C.hairline : Color.black.opacity(0.055),
-                    lineWidth: 0.7
+                    scheme == .dark ? C.hairline : Color.black.opacity(0.045),
+                    lineWidth: 0.6
                 )
             }
-            .shadow(color: Color.black.opacity(scheme == .dark ? 0.18 : 0.055),
-                    radius: 12, y: 4)
+            .shadow(color: Color.black.opacity(scheme == .dark ? 0.12 : 0.035),
+                    radius: 10, y: 3)
     }
 }
 
 private struct WorldSectionHeading: View {
     let title: String
-    let count: Int
 
     var body: some View {
-        HStack(alignment: .center, spacing: 8) {
-            Text(title)
-                .font(systemTextFont(13, .semibold, relativeTo: .subheadline))
-                .foregroundStyle(OrbitTheme.secondary)
-                .accessibilityAddTraits(.isHeader)
-
-            Spacer(minLength: 0)
-
-            if count > 0 {
-                Text("\(count)")
-                    .font(systemTextFont(11, .medium, relativeTo: .caption1))
-                    .foregroundStyle(OrbitTheme.tertiary)
-                    .monospacedDigit()
-            }
-        }
-        .padding(.horizontal, 4)
+        Text(title)
+            .font(systemTextFont(13, .semibold, relativeTo: .subheadline))
+            .foregroundStyle(OrbitTheme.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -499,16 +487,9 @@ struct DiscoverView: View {
             }
             .padding(.horizontal, 16)
             .frame(height: 72)
-            .background(worldRowFill)
             .contentShape(Rectangle())
         }
         .buttonStyle(MenuPressStyle())
-        .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(worldHairline)
-                .frame(height: 0.5)
-                .padding(.leading, 88)
-        }
         .accessibilityElement(children: .combine)
     }
 
@@ -717,22 +698,34 @@ struct DiscoverView: View {
         )
     }
 
-    private func worldEntryGroupCard(_ group: WorldEntryGroup) -> some View {
-        WorldGroupCard {
-            VStack(alignment: .leading, spacing: 12) {
-                WorldSectionHeading(
-                    title: group.title,
-                    count: group.items.count
-                )
+    private func worldEntryGroupSection(_ group: WorldEntryGroup) -> some View {
+        VStack(alignment: .leading, spacing: 13) {
+            WorldSectionHeading(title: group.title)
 
-                LazyVGrid(columns: worldColumns, spacing: 14) {
-                    ForEach(group.items) { item in
-                        worldEntryTile(item)
+            LazyVGrid(columns: worldColumns, spacing: 16) {
+                ForEach(group.items) { item in
+                    worldEntryTile(item)
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 16)
+    }
+
+    private func worldEntryGroupsCard(_ groups: [WorldEntryGroup]) -> some View {
+        WorldGroupCard {
+            VStack(spacing: 0) {
+                ForEach(groups.indices, id: \.self) { index in
+                    worldEntryGroupSection(groups[index])
+
+                    if index < groups.count - 1 {
+                        Rectangle()
+                            .fill(worldHairline)
+                            .frame(height: 0.5)
+                            .padding(.horizontal, 16)
                     }
                 }
             }
-            .padding(.horizontal, 6)
-            .padding(.vertical, 8)
         }
         .padding(.horizontal, 16)
     }
@@ -761,16 +754,9 @@ struct DiscoverView: View {
             }
             .padding(.horizontal, 16)
             .frame(height: 64)
-            .background(worldRowFill)
             .contentShape(Rectangle())
         }
         .buttonStyle(MenuPressStyle())
-        .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(worldHairline)
-                .frame(height: 0.5)
-                .padding(.leading, 80)
-        }
         .accessibilityElement(children: .combine)
     }
 
@@ -801,9 +787,8 @@ struct DiscoverView: View {
                                 Color.clear.frame(height: 10)
                             }
 
-                            ForEach(worldEntryGroups) { group in
-                                worldEntryGroupCard(group)
-                                Color.clear.frame(height: 8)
+                            if !worldEntryGroups.isEmpty {
+                                worldEntryGroupsCard(worldEntryGroups)
                             }
                         }
 

@@ -93,15 +93,19 @@ require(
     "world liquid icon regression must run in the iOS gate",
 )
 require(
-    "private func worldEntryGroupCard(" in DISCOVER
-    and "LazyVGrid(columns: worldColumns, spacing: 14)" in DISCOVER
+    "private func worldEntryGroupSection(" in DISCOVER
+    and "private func worldEntryGroupsCard(" in DISCOVER
+    and "LazyVGrid(columns: worldColumns, spacing: 16)" in DISCOVER
     and DISCOVER.count("GridItem(.flexible(), spacing: 8)") == 4
-    and "worldEntryGroupCard(group)" in DISCOVER
+    and "worldEntryGroupsCard(worldEntryGroups)" in DISCOVER
+    and "ForEach(groups.indices, id: \\.self)" in DISCOVER
+    and ".fill(worldHairline)" in DISCOVER
+    and ".padding(.horizontal, 16)" in DISCOVER
     and "worldFlatRow(item)" not in DISCOVER[
-        DISCOVER.index("ForEach(worldEntryGroups)"):
+        DISCOVER.index("worldEntryGroupsCard(worldEntryGroups)"):
         DISCOVER.index("Color.clear\n                            .frame(height: max(24")
     ],
-    "world entries must use four-column grouped app-grid cards",
+    "world entries must use one clean four-column grouped surface with quiet section rules",
 )
 
 print("world-icon-performance: passed")
