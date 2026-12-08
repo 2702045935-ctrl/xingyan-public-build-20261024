@@ -52,14 +52,14 @@ require(
     "private static func cachedTailCoversConversation" in CHAT
     and "rows.contains(where: { $0.id == expected.id })" in CHAT
     and "return cachedAt >= expectedAt" in CHAT
-    and "seed = ChatDetailView.cachedTailCoversConversation(" in CHAT
-    and "if cachedTailCoversConversation(chat, messages: rows)" in CHAT,
-    "cached rows must not open a chat before they cover the conversation tail",
+    and "let suppliedSeed = normalizedSeed(initialMessages)" in CHAT
+    and "var seed = suppliedSeed" in CHAT
+    and "if !rows.isEmpty {\n                messages =" in CHAT,
+    "any local tail must render the chat immediately while network reconciles",
 )
 require(
-    "let diskSeed = normalizedSeed(" in CHAT
-    and "if seed.isEmpty {" in CHAT
-    and "messages: diskSeed" in CHAT,
+    "if seed.isEmpty {\n            seed = normalizedSeed(" in CHAT
+    and "LocalStore.cachedChatTail(chat.id, limit: 200)" in CHAT,
     "the first chat frame must synchronously reuse the local message tail",
 )
 require(

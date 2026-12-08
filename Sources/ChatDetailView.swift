@@ -1026,20 +1026,11 @@ struct ChatDetailView: View {
             return Array(sorted.filter { !hidden.contains($0.id) }.suffix(200))
         }
         let suppliedSeed = normalizedSeed(initialMessages)
-        var seed = ChatDetailView.cachedTailCoversConversation(
-            chat,
-            messages: suppliedSeed
-        ) ? suppliedSeed : []
+        var seed = suppliedSeed
         if seed.isEmpty {
-            let diskSeed = normalizedSeed(
+            seed = normalizedSeed(
                 LocalStore.cachedChatTail(chat.id, limit: 200)
             )
-            if ChatDetailView.cachedTailCoversConversation(
-                chat,
-                messages: diskSeed
-            ) {
-                seed = diskSeed
-            }
         }
         let draft = ChatDraftStore.shared.text(for: chat.id)
         _messages = State(initialValue: seed)
@@ -8599,7 +8590,7 @@ struct ChatDetailView: View {
     private func load(initial: Bool) async {
         if initial, messages.isEmpty, let cached = app.prefetched[chat.id], !cached.isEmpty {
             let rows = visibleMessages(cached)
-            if cachedTailCoversConversation(chat, messages: rows) {
+            if !rows.isEmpty {
                 messages = Array(rows.suffix(activeInitialMessageWindow))
                 hasOlder = rows.count > messages.count
                 prefetchRecentFiles()
@@ -8616,7 +8607,7 @@ struct ChatDetailView: View {
             }.value
             if !local.messages.isEmpty {
                 let rows = visibleMessages(local.messages)
-                if cachedTailCoversConversation(chat, messages: rows) {
+                if !rows.isEmpty {
                     messages = Array(rows.suffix(activeInitialMessageWindow))
                     hasOlder = local.hasMore || rows.count > messages.count
                     prefetchRecentFiles()
