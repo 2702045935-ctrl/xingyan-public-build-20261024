@@ -2993,24 +2993,35 @@ struct TapAvatarCard: ViewModifier {
 
     @State private var nextChat: Chat?
     @State private var nextMoments: User?
+    @State private var pendingChat: Chat?
+    @State private var pendingMoments: User?
 
     func body(content: Content) -> some View {
         content
-            .navigationDestination(isPresented: Binding(
-                get: { cardUser != nil },
-                set: { if !$0 { cardUser = nil } }
-            )) {
-                if let u = cardUser {
+            .fullScreenCover(
+                item: $cardUser,
+                onDismiss: {
+                    if let chat = pendingChat {
+                        pendingChat = nil
+                        nextChat = chat
+                    } else if let moments = pendingMoments {
+                        pendingMoments = nil
+                        nextMoments = moments
+                    }
+                }
+            ) { u in
+                NavigationStack {
                     ContactCardView(user: u,
                                     onOpenChat: { chat in
-                                        cardUser = nil
                                         app.prepareChatForImmediatePresentation(chat)
-                                        nextChat = chat
+                                        pendingChat = chat
+                                        cardUser = nil
                                     },
                                     onOpenMoments: { _ in
-                                        nextMoments = u
+                                        pendingMoments = u
                                         cardUser = nil
                                     })
+                        .environmentObject(app)
                 }
             }
             .navigationDestination(isPresented: Binding(

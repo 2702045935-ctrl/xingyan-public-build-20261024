@@ -69,7 +69,10 @@ require(
 )
 require(
     "TapAvatarCard: ViewModifier" in CORE
-    and ".navigationDestination(isPresented: Binding(" in CORE
+    and ".fullScreenCover(" in CORE
+    and "item: $cardUser" in CORE
+    and "pendingChat" in CORE
+    and "pendingMoments" in CORE
     and "private func dismissContactCard()" in CONTACTS
     and "guard returnArmed else { return }" in CONTACTS
     and ".swipeBack { dismissContactCard() }" in CONTACTS,
