@@ -16,6 +16,56 @@ enum ChatMediaCardMetrics {
     static let shadowY: CGFloat = 3
 }
 
+// WeChat-style media thumbnails use different boxes for landscape, square and
+// portrait photos. Keeping this calculation in one place prevents pending,
+// confirmed, video and legacy bubbles from drifting into different geometries.
+enum ChatMediaBubbleSizing {
+    static let landscapeBounds = CGSize(width: 240, height: 180)
+    static let squareBounds = CGSize(width: 200, height: 200)
+    static let portraitBounds = CGSize(width: 180, height: 240)
+    static let maximumHeight: CGFloat = 240
+
+    static func size(for source: CGSize?,
+                     fallback: CGSize = squareBounds) -> CGSize {
+        guard let source,
+              source.width > 1,
+              source.height > 1 else { return fallback }
+        let aspect = source.width / source.height
+        let bounds: CGSize
+        if aspect > 1.08 {
+            bounds = landscapeBounds
+        } else if aspect < 0.92 {
+            bounds = portraitBounds
+        } else {
+            bounds = squareBounds
+        }
+        let scale = min(
+            bounds.width / source.width,
+            bounds.height / source.height
+        )
+        return CGSize(
+            width: max(1, (source.width * scale).rounded()),
+            height: max(1, (source.height * scale).rounded())
+        )
+    }
+
+    static func albumSize(for source: CGSize?) -> CGSize {
+        guard let source,
+              source.width > 1,
+              source.height > 1 else {
+            return CGSize(width: 220, height: 220)
+        }
+        let aspect = source.width / source.height
+        if aspect > 1.08 {
+            return CGSize(width: 236, height: 200)
+        }
+        if aspect < 0.92 {
+            return CGSize(width: 190, height: 240)
+        }
+        return CGSize(width: 220, height: 220)
+    }
+}
+
 private func jsonDict(_ s: String) -> [String: Any] {
     guard let d = s.data(using: .utf8),
           let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return [:] }
@@ -115,22 +165,10 @@ struct AnnounceBubble: View {
 }
 
 func videoBubbleSize(w: Int, h: Int) -> CGSize {
-    let fw = CGFloat(w), fh = CGFloat(h)
-    guard fw > 0, fh > 0 else { return CGSize(width: 160, height: 205) }
-    let aspect = fw / fh
-    let maxW: CGFloat = aspect >= 1 ? 250 : 190
-    let maxH: CGFloat = aspect >= 1 ? 170 : 250
-    var cw = maxW
-    var ch = cw / aspect
-    if ch > maxH { ch = maxH; cw = ch * aspect }
-
-    if min(cw, ch) < 110 {
-        let k = 110 / min(cw, ch)
-        cw *= k; ch *= k
-        if cw > maxW { let k2 = maxW / cw; cw *= k2; ch *= k2 }
-        if ch > maxH { let k2 = maxH / ch; cw *= k2; ch *= k2 }
-    }
-    return CGSize(width: cw.rounded(), height: ch.rounded())
+    ChatMediaBubbleSizing.size(
+        for: CGSize(width: max(0, w), height: max(0, h)),
+        fallback: ChatMediaBubbleSizing.portraitBounds
+    )
 }
 
 struct VideoBubble: View {

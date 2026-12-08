@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+MEDIA = (ROOT / "Sources" / "ChatMediaBubbles.swift").read_text(encoding="utf-8")
+CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+BUBBLE = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(encoding="utf-8")
+WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(encoding="utf-8")
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise SystemExit("chat media aspect verification failed: " + message)
+
+
+require(
+    "enum ChatMediaBubbleSizing" in MEDIA
+    and "landscapeBounds = CGSize(width: 240, height: 180)" in MEDIA
+    and "squareBounds = CGSize(width: 200, height: 200)" in MEDIA
+    and "portraitBounds = CGSize(width: 180, height: 240)" in MEDIA
+    and "if aspect > 1.08" in MEDIA
+    and "else if aspect < 0.92" in MEDIA
+    and "bounds.width / source.width" in MEDIA
+    and "bounds.height / source.height" in MEDIA,
+    "WeChat-style landscape, square and portrait media boxes must share one aspect calculation",
+)
+require(
+    "static func albumSize(for source: CGSize?)" in MEDIA
+    and "return CGSize(width: 236, height: 200)" in MEDIA
+    and "return CGSize(width: 190, height: 240)" in MEDIA
+    and "return CGSize(width: 220, height: 220)" in MEDIA,
+    "multi-image deck geometry must follow the first image orientation",
+)
+require(
+    "ChatMediaBubbleSizing.size(\n                for: sendingPreview?.size" in CHAT
+    and "ChatMediaBubbleSizing.albumSize(" in CHAT
+    and "ChatMediaBubbleSizing.size(\n                for: CGSize(width: width, height: height)" in CHAT
+    and "nativeMediaSize(pixel, sticker: model.sticker)" in CHAT
+    and "return sticker\n            ? ImageBubble.stickerSize(size)\n            : ChatMediaBubbleSizing.size(for: size)" in CHAT,
+    "pending, confirmed and legacy image bubbles must use the same sizing path",
+)
+require(
+    "ChatMediaBubbleSizing.maximumHeight / imageHeight" in BUBBLE
+    and "width: max(1, (model.imageSize.width * scale).rounded())" in BUBBLE
+    and "height: max(1, (model.imageSize.height * scale).rounded())" in BUBBLE
+    and "width: max(80," not in BUBBLE
+    and "height: max(80," not in BUBBLE,
+    "native layout must preserve the calculated aspect instead of forcing an 80-point square",
+)
+require(
+    "python3 tools/verify-chat-media-aspect.py" in WORKFLOW,
+    "chat media aspect regression must run in the iOS gate",
+)
+
+print("chat-media-aspect: passed")

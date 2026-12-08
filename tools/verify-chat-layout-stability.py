@@ -111,8 +111,8 @@ require(
 )
 require(
     "model.sticker = nativeLooksLikeSticker(path: path, pixel: pixel)" in CHAT
-    and "return sticker ? ImageBubble.stickerSize(size) : ImageBubble.thumb(size)"
-    in CHAT
+    and "return sticker\n            ? ImageBubble.stickerSize(size)\n"
+        "            : ChatMediaBubbleSizing.size(for: size)" in CHAT
     and "imageView.contentMode = model.sticker ? .scaleAspectFit : .scaleAspectFill"
     in BUBBLE
     and "StickerImageCache.decode(data, animated: animated)" in BUBBLE

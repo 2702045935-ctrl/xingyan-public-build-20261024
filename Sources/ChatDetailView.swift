@@ -3745,7 +3745,10 @@ struct ChatDetailView: View {
                 bottomGap: 12
             )
             model.image = sendingPreview
-            model.imageSize = sendingPreview?.size ?? CGSize(width: 180, height: 220)
+            model.imageSize = ChatMediaBubbleSizing.size(
+                for: sendingPreview?.size,
+                fallback: ChatMediaBubbleSizing.portraitBounds
+            )
             model.symbol = "play.fill"
             model.progress = sendProgress
             return model
@@ -3859,7 +3862,9 @@ struct ChatDetailView: View {
             model.imagePath = paths.first ?? ""
             model.galleryPaths = paths
             model.imageSize = paths.count > 1
-                ? CGSize(width: 220, height: 232)
+                ? ChatMediaBubbleSizing.albumSize(
+                    for: paths.first.flatMap { ImageSizeCache.get($0) }
+                )
                 : nativeMediaSize(
                     paths.isEmpty ? nil : ImageSizeCache.get(paths[0]),
                     sticker: false
@@ -4070,8 +4075,15 @@ struct ChatDetailView: View {
             model.style = .media
             model.image = pendingMediaPreviews[pending.id]?.first
             model.imagePath = media.coverPath ?? media.paths.first ?? ""
-            model.imageSize = model.image?.size
-                ?? CGSize(width: 180, height: 220)
+            let width = media.widths.first ?? Int(model.image?.size.width ?? 0)
+            let height = media.heights.first ?? Int(model.image?.size.height ?? 0)
+            model.imageSize = ChatMediaBubbleSizing.size(
+                for: CGSize(width: width, height: height),
+                fallback: ChatMediaBubbleSizing.size(
+                    for: model.image?.size,
+                    fallback: CGSize(width: 160, height: 200)
+                )
+            )
             model.symbol = media.kind == "video" ? "play.fill" : ""
             model.progress = pendingMediaProgress[pending.id]
         }
@@ -4195,7 +4207,9 @@ struct ChatDetailView: View {
                 ? CGSize(width: 112, height: 112)
                 : CGSize(width: 160, height: 200)
         }
-        return sticker ? ImageBubble.stickerSize(size) : ImageBubble.thumb(size)
+        return sticker
+            ? ImageBubble.stickerSize(size)
+            : ChatMediaBubbleSizing.size(for: size)
     }
 
     private func nativeLooksLikeSticker(path: String,
@@ -11829,17 +11843,7 @@ struct ImageBubble: View {
     }
 
     static func thumb(_ size: CGSize) -> CGSize {
-        let w = max(1, size.width)
-        let h = max(1, size.height)
-        let scale = min(1, 200 / max(w, h))
-        var tw = (w * scale).rounded()
-        var th = (h * scale).rounded()
-        if max(tw, th) < 60 {
-            let k = 60 / max(tw, th)
-            tw = (tw * k).rounded()
-            th = (th * k).rounded()
-        }
-        return CGSize(width: min(200, tw), height: min(200, th))
+        ChatMediaBubbleSizing.size(for: size)
     }
 
     static func stickerSize(_ size: CGSize) -> CGSize {

@@ -1217,11 +1217,12 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             let imageWidth = max(1, model.imageSize.width)
             let imageHeight = max(1, model.imageSize.height)
             let widthScale = maxBubble / imageWidth
-            let heightScale: CGFloat = 200 / imageHeight
+            let heightScale =
+                ChatMediaBubbleSizing.maximumHeight / imageHeight
             let scale = min(1, min(widthScale, heightScale))
             bubbleSize = CGSize(
-                width: max(80, (model.imageSize.width * scale).rounded()),
-                height: max(80, (model.imageSize.height * scale).rounded())
+                width: max(1, (model.imageSize.width * scale).rounded()),
+                height: max(1, (model.imageSize.height * scale).rounded())
             )
         case .audio:
             bubbleSize = CGSize(width: min(180, maxBubble), height: 42)
