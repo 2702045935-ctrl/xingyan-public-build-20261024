@@ -1128,8 +1128,15 @@ final class AppState: ObservableObject {
         let updated = try await API.shared.completeOnboarding(avatar: avatar, interests: interests)
         me = updated
         rememberLastUser()
-        await loadContacts()
-        await loadChats()
+        // The server commit is the onboarding boundary. Home must appear at
+        // once; network-heavy contact and conversation refreshes continue in
+        // the background and cannot hold the user on the onboarding screen.
+        Task {
+            await loadContacts()
+            await loadChats()
+            await syncRecentMessages()
+            await syncDeviceChats()
+        }
     }
 
     func login(phone: String, code: String, register: Bool = false) async throws {

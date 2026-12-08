@@ -17,14 +17,54 @@ private struct OnboardingFeature: Identifiable {
     ]
 }
 
+private enum NewUserOnboardingPhase: Equatable {
+    case needsAvatar
+    case uploading
+    case avatarReady(String)
+    case review(String)
+    case submitting(String)
+    case completed
+
+    var step: Int {
+        switch self {
+        case .review, .submitting, .completed: return 1
+        default: return 0
+        }
+    }
+
+    var avatarPath: String {
+        switch self {
+        case .avatarReady(let path), .review(let path), .submitting(let path):
+            return path
+        default:
+            return ""
+        }
+    }
+
+    var isUploading: Bool {
+        if case .uploading = self { return true }
+        return false
+    }
+
+    var isSubmitting: Bool {
+        if case .submitting = self { return true }
+        return false
+    }
+
+    var canContinue: Bool {
+        switch self {
+        case .avatarReady, .review: return true
+        default: return false
+        }
+    }
+}
+
 struct NewUserOnboardingView: View {
     @EnvironmentObject private var app: AppState
-    @State private var step = 0
+    @State private var phase: NewUserOnboardingPhase = .needsAvatar
     @State private var avatar: UIImage?
-    @State private var avatarPath = ""
     @State private var showPicker = false
-    @State private var uploading = false
-    @State private var saving = false
+    @State private var uploadGeneration = 0
     @State private var error = ""
     @State private var appeared = false
 
@@ -39,7 +79,7 @@ struct NewUserOnboardingView: View {
                 heading
 
                 Group {
-                    if step == 0 {
+                    if phase.step == 0 {
                         avatarStep
                             .transition(.asymmetric(
                                 insertion: .move(edge: .trailing).combined(with: .opacity),
@@ -94,13 +134,13 @@ struct NewUserOnboardingView: View {
             HStack(spacing: 7) {
                 ForEach(0..<2, id: \.self) { index in
                     Capsule()
-                        .fill(index <= step
+                        .fill(index <= phase.step
                               ? LinearGradient(colors: [onboardingGreen, onboardingGreenDeep],
                                                startPoint: .leading, endPoint: .trailing)
                               : LinearGradient(colors: [C.subLabel.opacity(0.18), C.subLabel.opacity(0.18)],
                                                startPoint: .leading, endPoint: .trailing))
-                        .frame(width: index == step ? 28 : 12, height: 5)
-                        .animation(.spring(response: 0.35, dampingFraction: 0.8), value: step)
+                        .frame(width: index == phase.step ? 28 : 12, height: 5)
+                        .animation(.spring(response: 0.35, dampingFraction: 0.8), value: phase.step)
                 }
             }
         }
@@ -148,7 +188,7 @@ struct NewUserOnboardingView: View {
                                 Image(systemName: "person.fill")
                                     .font(.system(size: 48, weight: .light))
                                     .foregroundColor(C.subLabel.opacity(0.62))
-                                if uploading {
+                                if phase.isUploading {
                                     ProgressView().tint(onboardingGreen)
                                 } else {
                                     Label(Tr("选择头像"), systemImage: "camera.fill")
@@ -158,7 +198,7 @@ struct NewUserOnboardingView: View {
                             }
                         }
 
-                        if avatar != nil && !uploading {
+                        if avatar != nil && !phase.isUploading {
                             VStack {
                                 Spacer()
                                 HStack {
@@ -178,11 +218,11 @@ struct NewUserOnboardingView: View {
                     .padding(.top, 48)
                 }
                 .buttonStyle(OnboardingPressStyle())
-                .disabled(uploading)
+                .disabled(phase.isUploading || phase.isSubmitting)
 
-                Text(avatar == nil ? Tr("点击上传你的专属头像") : Tr("头像已就绪，可以继续了"))
+                Text(avatarStatusText)
                     .font(pfStyled(size: 13.5, weight: .medium))
-                    .foregroundColor(avatar == nil ? C.subLabel : onboardingGreen)
+                    .foregroundColor(phase.avatarPath.isEmpty ? C.subLabel : onboardingGreen)
                     .padding(.top, 22)
 
                 if !error.isEmpty {
@@ -286,31 +326,22 @@ struct NewUserOnboardingView: View {
 
     private var bottomAction: some View {
         VStack(spacing: 13) {
-            if !error.isEmpty && step == 1 {
+            if !error.isEmpty && phase.step == 1 {
                 Text(error)
                     .font(pfStyled(size: 13))
                     .foregroundColor(C.red)
             }
 
             Button {
-                if step == 0 {
-                    guard !avatarPath.isEmpty else {
-                        error = uploading ? Tr("头像正在上传，请稍候") : Tr("请先选择一张头像")
-                        return
-                    }
-                    error = ""
-                    withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) { step = 1 }
-                } else {
-                    finish()
-                }
+                advance()
             } label: {
                 HStack(spacing: 8) {
-                    if saving {
+                    if phase.isSubmitting {
                         ProgressView().tint(.white)
                     }
-                    Text(step == 0 ? Tr("继续") : saving ? Tr("正在完成设置…") : Tr("完成，进入星言"))
+                    Text(primaryButtonTitle)
                         .font(pfStyled(size: 16, weight: .semibold))
-                    if step == 0 && !saving {
+                    if phase.step == 0 && !phase.isSubmitting {
                         Image(systemName: "arrow.right")
                             .font(.system(size: 13, weight: .bold))
                     }
@@ -329,12 +360,16 @@ struct NewUserOnboardingView: View {
                         radius: 12, y: 5)
             }
             .buttonStyle(OnboardingPressStyle())
-            .disabled(saving || uploading)
+            .disabled(phase.isUploading || phase.isSubmitting)
 
-            if step == 1 {
+            if case .review = phase {
                 Button {
                     error = ""
-                    withAnimation(.spring(response: 0.4, dampingFraction: 0.86)) { step = 0 }
+                    if case .review(let path) = phase {
+                        withAnimation(.spring(response: 0.4, dampingFraction: 0.86)) {
+                            phase = .avatarReady(path)
+                        }
+                    }
                 } label: {
                     Text(Tr("返回上一步"))
                         .font(pfStyled(size: 13))
@@ -347,46 +382,86 @@ struct NewUserOnboardingView: View {
     }
 
     private var canContinue: Bool {
-        if step == 0 { return !avatarPath.isEmpty && !uploading && !saving }
-        return !saving
+        phase.canContinue
+    }
+
+    private var avatarStatusText: String {
+        switch phase {
+        case .uploading:
+            return Tr("头像正在上传，请稍候")
+        case .avatarReady, .review, .submitting:
+            return Tr("头像已就绪，可以继续了")
+        case .needsAvatar, .completed:
+            return Tr("点击上传你的专属头像")
+        }
+    }
+
+    private var primaryButtonTitle: String {
+        switch phase {
+        case .review:
+            return Tr("完成，进入星言")
+        case .submitting:
+            return Tr("正在完成设置…")
+        default:
+            return Tr("继续")
+        }
+    }
+
+    private func advance() {
+        error = ""
+        switch phase {
+        case .needsAvatar:
+            error = Tr("请先选择一张头像")
+        case .uploading:
+            error = Tr("头像正在上传，请稍候")
+        case .avatarReady(let path):
+            withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+                phase = .review(path)
+            }
+        case .review(let path):
+            finish(path: path)
+        case .submitting, .completed:
+            break
+        }
     }
 
     private func uploadAvatar(_ image: UIImage) {
-        uploading = true
+        uploadGeneration += 1
+        let generation = uploadGeneration
+        phase = .uploading
         error = ""
         Task {
             do {
                 let path = try await API.shared.upload(image: image)
                 await MainActor.run {
-                    avatarPath = path
-                    uploading = false
+                    guard uploadGeneration == generation else { return }
+                    phase = .avatarReady(path)
                 }
             } catch {
                 await MainActor.run {
-                    avatar = nil
-                    avatarPath = ""
-                    uploading = false
+                    guard uploadGeneration == generation else { return }
+                    phase = .needsAvatar
                     self.error = (error as? APIError)?.errorDescription ?? Tr("头像上传失败，请重试")
                 }
             }
         }
     }
 
-    private func finish() {
-        guard !saving else { return }
-        saving = true
+    private func finish(path: String) {
+        guard case .review = phase else { return }
+        phase = .submitting(path)
         error = ""
         Task {
             do {
-                try await app.finishNewUserOnboarding(avatar: avatarPath, interests: [])
+                try await app.finishNewUserOnboarding(avatar: path, interests: [])
                 await MainActor.run {
                     let generator = UINotificationFeedbackGenerator()
                     generator.notificationOccurred(.success)
-                    saving = false
+                    phase = .completed
                 }
             } catch {
                 await MainActor.run {
-                    saving = false
+                    phase = .review(path)
                     self.error = (error as? APIError)?.errorDescription ?? Tr("保存失败，请重试")
                 }
             }

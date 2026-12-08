@@ -173,6 +173,7 @@ jobs:
           python3 tools/verify-registration-phone-only.py
           python3 tools/verify-line-registration.py
           python3 tools/verify-line-onboarding.py
+          python3 tools/verify-onboarding-state-machine.py
           python3 tools/verify-known-device-login.py
           python3 tools/verify-login-entry.py
           python3 tools/verify-chat-top-title.py
