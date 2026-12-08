@@ -41,7 +41,8 @@ require(
     "nickname typography must scale with Dynamic Type and carry optical tracking",
 )
 require(
-    "pfStyled(size: 17, weight: .semibold)" in CHATS
+    "systemTextFont(17, .semibold, relativeTo: .headline)" in CHATS
+    and "systemTextFont(15, .regular, relativeTo: .body)" in CHATS
     and "NativeChatRowMetrics.font(17, weight: .semibold, textStyle: .headline)"
     in NATIVE_CHAT
     and "NativeChatRowMetrics.font(15," in NATIVE_CHAT

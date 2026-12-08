@@ -58,7 +58,8 @@ enum NativeChatRowMetrics {
         let maximum = preferred * 1.35
         let metrics = UIFontMetrics(forTextStyle: textStyle)
         let swiftWeight = uiWeight(weight)
-        if let name = pfName(swiftWeight),
+        if !AppFontPrefs.family.isEmpty,
+           let name = appFontFaceName(in: AppFontPrefs.family, weight: swiftWeight),
            let base = UIFont(name: name, size: preferred) {
             return metrics.scaledFont(for: base, maximumPointSize: maximum)
         }
