@@ -2292,19 +2292,6 @@ struct ChatDetailView: View {
         Color(uiColor: .systemGroupedBackground)
     }
 
-    private var chatTopMaskBase: Color {
-        if isStarWorld && newsMode { return newsMaskColor }
-        if scheme == .dark { return ChatTheme.page }
-        if usesPlainDefaultChatChrome { return ChatTheme.page }
-        return topBarUsesLightInk ? Color.black : Color.white
-    }
-
-    private var chatBottomMaskBase: Color {
-        if isStarWorld && newsMode { return newsMaskColor }
-        if scheme == .dark { return ChatTheme.page }
-        return C.pageBg
-    }
-
     private static func prefersLightInk(for luminance: Double) -> Bool {
         let lightInkLuminance = 0.86
         let darkInkLuminance = 0.018
@@ -2635,22 +2622,8 @@ struct ChatDetailView: View {
                 Group {
                     if isStarWorld && newsMode {
                         newsMaskColor
-                    } else if #available(iOS 26.0, *) {
-                        NativeScrollEdgeElementBridge(
-                            scrollView: {
-                                NativeTopScrollRegistry.shared.chat
-                            }
-                        )
                     } else {
-                        NativeTopGlassMask(active: true,
-                                           base: chatTopMaskBase,
-                                           messagesStyle: true,
-                                           materialStrength: 0.34,
-                                           washStrength: 0.10)
-                        .environment(
-                            \.colorScheme,
-                            topBarUsesLightInk ? .dark : .light
-                        )
+                        Color.clear
                     }
                 }
                 .ignoresSafeArea(edges: .top)
@@ -3355,7 +3328,6 @@ struct ChatDetailView: View {
             dark: scheme == .dark,
             onScrollViewReady: { scrollView in
                 ChatScrollHandle.shared.scroll = scrollView
-                NativeTopScrollRegistry.shared.chat = scrollView
             },
             onScrollStateChange: { scrolling in
                 if scrolling {

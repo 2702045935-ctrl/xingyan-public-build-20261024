@@ -114,15 +114,15 @@ require("NativeTopGlassMask(active: navScrolled > 0," in DISCOVER
 require(
     "NativeChatFrostedEdgeMaterial" not in CHAT
     and "ChatFrostedEdgeMask" not in CHAT
-    and "NativeTopGlassMask(active: true" in CHAT
-    and "base: chatTopMaskBase" in CHAT
+    and "NativeTopGlassMask" not in CHAT
+    and "NativeScrollEdgeElementBridge" not in CHAT
     and "private struct ChatHeaderGlassGroup" in CHAT
     and "ChatEmojiPanelMaterial(shape: AnyShape(shape))" in CHAT
     and "ChatPanelNativeGlassMaterial()" in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" in CHAT
     and "ChatImmersiveEdgeMask" not in CHAT
     and "ChatTopGlassBackdrop" not in CHAT,
-    "the restored chat header must keep its frosted top mask and adaptive capsules",
+    "the chat page must keep adaptive capsules without any top or bottom page mask",
 )
 
 print("native-top-masks: passed")
