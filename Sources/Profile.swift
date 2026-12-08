@@ -1613,10 +1613,12 @@ struct FriendApplySheet: View {
         Task {
             do {
                 let result: (accepted: Bool, friend: User?, chat: Chat?)
-                if let un = user.username, !un.isEmpty {
+                if !user.id.isEmpty {
+                    result = try await API.shared.addFriend(userId: user.id, note: trimmed)
+                } else if let un = user.username, !un.isEmpty {
                     result = try await API.shared.addFriend(username: un, note: trimmed)
                 } else {
-                    result = try await API.shared.addFriend(userId: user.id, note: trimmed)
+                    throw APIError.message(Tr("用户信息不完整，请重新搜索"))
                 }
                 if result.accepted {
                     app.applyFriendAccepted(result.friend ?? user)

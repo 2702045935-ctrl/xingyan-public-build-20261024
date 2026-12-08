@@ -183,6 +183,7 @@ jobs:
           python3 tools/verify-contact-index.py
           python3 tools/verify-contact-flow-layout.py
           python3 tools/verify-new-friends-page.py
+          python3 tools/verify-add-friend-stable-identity.py
           python3 tools/verify-contacts-derived-cache.py
           python3 tools/verify-contacts-5000.py
           python3 tools/verify-miniapp-architecture.py
