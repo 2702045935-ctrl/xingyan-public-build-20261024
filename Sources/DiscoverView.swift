@@ -624,6 +624,124 @@ struct DiscoverView: View {
         .accessibilityElement(children: .combine)
     }
 
+    private func worldEntryIcon(_ item: DiscoverItem) -> some View {
+        let colors = WorldVisual.colors(
+            for: item.color,
+            action: item.action,
+            label: item.label
+        )
+        let keepsOriginalIcon = WorldVisual.keepsOriginalIcon(item.action)
+        let artwork = worldArtworkPath(item)
+
+        return ZStack {
+            if keepsOriginalIcon {
+                RoundedRectangle(cornerRadius: WorldVisual.iconRadius,
+                                 style: .continuous)
+                    .fill(colors[0])
+            } else {
+                RoundedRectangle(cornerRadius: WorldVisual.iconRadius,
+                                 style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: colors,
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+
+                RoundedRectangle(cornerRadius: WorldVisual.iconRadius,
+                                 style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [Color.white.opacity(0.18), .clear],
+                            startPoint: .top,
+                            endPoint: .center
+                        )
+                    )
+            }
+
+            if !artwork.isEmpty {
+                RemoteImage(path: artwork, mode: .fill, maxSide: 180)
+                    .frame(width: WorldVisual.iconSize,
+                           height: WorldVisual.iconSize)
+                    .clipShape(
+                        RoundedRectangle(
+                            cornerRadius: WorldVisual.iconRadius,
+                            style: .continuous
+                        )
+                    )
+            } else {
+                Image(systemName: RowIcon.sf(action: item.action,
+                                             label: item.label))
+                    .font(.system(size: keepsOriginalIcon ? 21 : 20,
+                                  weight: .semibold))
+                    .foregroundStyle(.white)
+                    .shadow(color: keepsOriginalIcon
+                            ? .clear
+                            : Color.black.opacity(0.16),
+                            radius: keepsOriginalIcon ? 0 : 0.8,
+                            y: keepsOriginalIcon ? 0 : 0.6)
+            }
+
+            if !keepsOriginalIcon {
+                RoundedRectangle(cornerRadius: WorldVisual.iconRadius,
+                                 style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.16), lineWidth: 0.7)
+            }
+        }
+        .frame(width: WorldVisual.iconSize,
+               height: WorldVisual.iconSize)
+        .shadow(color: keepsOriginalIcon
+                ? .clear
+                : colors[1].opacity(0.18),
+                radius: keepsOriginalIcon ? 0 : 4.5,
+                y: keepsOriginalIcon ? 0 : 2)
+    }
+
+    private func worldEntryTile(_ item: DiscoverItem) -> some View {
+        Button {
+            open(item)
+        } label: {
+            VStack(spacing: 7) {
+                worldEntryIcon(item)
+
+                Text(Tr(item.label))
+                    .font(systemTextFont(12, .medium, relativeTo: .caption1))
+                    .foregroundStyle(OrbitTheme.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.78)
+                    .frame(maxWidth: .infinity)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 78, alignment: .top)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(XDesignPressStyle(scale: 0.95))
+        .accessibilityLabel(
+            Tr(item.label) + "，" + worldSubtitle(item)
+        )
+    }
+
+    private func worldEntryGroupCard(_ group: WorldEntryGroup) -> some View {
+        WorldGroupCard {
+            VStack(alignment: .leading, spacing: 12) {
+                WorldSectionHeading(
+                    title: group.title,
+                    count: group.items.count
+                )
+
+                LazyVGrid(columns: worldColumns, spacing: 14) {
+                    ForEach(group.items) { item in
+                        worldEntryTile(item)
+                    }
+                }
+            }
+            .padding(.horizontal, 6)
+            .padding(.vertical, 8)
+        }
+        .padding(.horizontal, 16)
+    }
+
     private func worldShopRow(_ item: DiscoverItem) -> some View {
         Button {
             open(item)
@@ -683,12 +801,7 @@ struct DiscoverView: View {
                             }
 
                             ForEach(worldEntryGroups) { group in
-                                worldSectionHeader(group.title)
-                                VStack(spacing: 0) {
-                                    ForEach(group.items) { item in
-                                        worldFlatRow(item)
-                                    }
-                                }
+                                worldEntryGroupCard(group)
                                 Color.clear.frame(height: 8)
                             }
                         }
@@ -903,8 +1016,10 @@ struct DiscoverView: View {
 
     private var worldColumns: [GridItem] {
         [
-            GridItem(.flexible(), spacing: 12),
-            GridItem(.flexible(), spacing: 12)
+            GridItem(.flexible(), spacing: 8),
+            GridItem(.flexible(), spacing: 8),
+            GridItem(.flexible(), spacing: 8),
+            GridItem(.flexible(), spacing: 8)
         ]
     }
 

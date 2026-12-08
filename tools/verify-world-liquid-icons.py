@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 WORLD = (ROOT / "Sources" / "StarWorldSystemView.swift").read_text(encoding="utf-8")
+DISCOVER = (ROOT / "Sources" / "DiscoverView.swift").read_text(encoding="utf-8")
 MUSIC = (ROOT / "Sources" / "MusicShare.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
@@ -90,6 +91,17 @@ require(
 require(
     "python3 tools/verify-world-liquid-icons.py" in WORKFLOW,
     "world liquid icon regression must run in the iOS gate",
+)
+require(
+    "private func worldEntryGroupCard(" in DISCOVER
+    and "LazyVGrid(columns: worldColumns, spacing: 14)" in DISCOVER
+    and DISCOVER.count("GridItem(.flexible(), spacing: 8)") == 4
+    and "worldEntryGroupCard(group)" in DISCOVER
+    and "worldFlatRow(item)" not in DISCOVER[
+        DISCOVER.index("ForEach(worldEntryGroups)"):
+        DISCOVER.index("Color.clear\n                            .frame(height: max(24")
+    ],
+    "world entries must use four-column grouped app-grid cards",
 )
 
 print("world-icon-performance: passed")
