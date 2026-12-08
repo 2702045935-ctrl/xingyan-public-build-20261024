@@ -13,12 +13,12 @@ private struct WorldGroupCard<Content: View>: View {
     }
 
     private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: 22, style: .continuous)
+        RoundedRectangle(cornerRadius: 20, style: .continuous)
     }
 
     var body: some View {
         content
-            .padding(8)
+            .padding(10)
             .background {
                 shape.fill(C.cardBg)
             }
@@ -29,35 +29,31 @@ private struct WorldGroupCard<Content: View>: View {
                 )
             }
             .shadow(color: Color.black.opacity(scheme == .dark ? 0.18 : 0.055),
-                    radius: 10, y: 5)
+                    radius: 12, y: 4)
     }
 }
 
 private struct WorldSectionHeading: View {
     let title: String
     let count: Int
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         HStack(alignment: .center, spacing: 8) {
             Text(title)
-                .font(pfStyled(size: 13, weight: .semibold))
+                .font(systemTextFont(13, .semibold, relativeTo: .subheadline))
                 .foregroundStyle(OrbitTheme.secondary)
-                .tracking(0.15)
                 .accessibilityAddTraits(.isHeader)
 
             Spacer(minLength: 0)
 
-            Text("\(count)")
-                .font(pfStyled(size: 9.5, weight: .semibold))
-                .foregroundStyle(OrbitTheme.tertiary)
-                .frame(minWidth: 19, minHeight: 18)
-                .background {
-                    Capsule()
-                        .fill(OrbitTheme.field.opacity(scheme == .dark ? 0.62 : 0.78))
-                }
+            if count > 0 {
+                Text("\(count)")
+                    .font(systemTextFont(11, .medium, relativeTo: .caption1))
+                    .foregroundStyle(OrbitTheme.tertiary)
+                    .monospacedDigit()
+            }
         }
-        .padding(.horizontal, 2)
+        .padding(.horizontal, 4)
     }
 }
 
@@ -440,13 +436,12 @@ struct DiscoverView: View {
     private func worldSectionHeader(_ title: String) -> some View {
         HStack {
             Text(title)
-                .font(pfStyled(size: 12.5, weight: .semibold))
+                .font(systemTextFont(12.5, .semibold, relativeTo: .footnote))
                 .foregroundStyle(OrbitTheme.secondary)
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 16)
-        .frame(height: 30)
-        .background(worldSectionFill)
+        .padding(.horizontal, 20)
+        .frame(height: 26)
         .accessibilityAddTraits(.isHeader)
     }
 
@@ -788,16 +783,22 @@ struct DiscoverView: View {
 
                         if let hero = worldHeroItem {
                             worldSectionHeader(Tr("动态"))
-                            worldUpdatesRow(hero)
-                            Color.clear.frame(height: 8)
+                            WorldGroupCard {
+                                worldUpdatesRow(hero)
+                            }
+                            .padding(.horizontal, 16)
+                            Color.clear.frame(height: 12)
                         }
 
                         if worldShopItem != nil || !worldEntryGroups.isEmpty {
                             worldSectionHeader(Tr("探索"))
 
                             if let shop = worldShopItem {
-                                worldShopRow(shop)
-                                Color.clear.frame(height: 8)
+                                WorldGroupCard {
+                                    worldShopRow(shop)
+                                }
+                                .padding(.horizontal, 16)
+                                Color.clear.frame(height: 10)
                             }
 
                             ForEach(worldEntryGroups) { group in
