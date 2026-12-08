@@ -623,9 +623,9 @@ struct StarWorldSystemView: View {
                 badge: item == .bottle && bottleTotal > 0
                     ? (bottleTotal > 99 ? "99+" : "\(bottleTotal)")
                     : "",
+                size: 50,
                 circular: item == .music,
-                spinning: item == .music && musicPlayer.playing,
-                size: 50
+                spinning: item == .music && musicPlayer.playing
             )
 
             Text(item.title)
