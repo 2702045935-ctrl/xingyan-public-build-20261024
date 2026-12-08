@@ -1,4 +1,5 @@
 import UIKit
+import SwiftUI
 
 private func inlineAvatarData(_ path: String) -> Data? {
     guard path.hasPrefix("data:"),
