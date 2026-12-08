@@ -4,7 +4,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 WORLD = (ROOT / "Sources" / "StarWorldSystemView.swift").read_text(encoding="utf-8")
-DISCOVER = (ROOT / "Sources" / "DiscoverView.swift").read_text(encoding="utf-8")
 MUSIC = (ROOT / "Sources" / "MusicShare.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
@@ -82,7 +81,7 @@ require(
 )
 require(
     "if item == .music {" in WORLD
-    and "NavigationLink {\n                ListenView(onLeave: { dismiss() })" in WORLD
+    and "ListenView(onLeave: { dismiss() })" in WORLD
     and "if sendMode {\n            libraryBody" in MUSIC
     and "} else {\n            playerOnlyBody" in MUSIC
     and "sendMode || player.current == nil" not in MUSIC,
@@ -93,19 +92,14 @@ require(
     "world liquid icon regression must run in the iOS gate",
 )
 require(
-    "private func worldEntryGroupSection(" in DISCOVER
-    and "private func worldEntryGroupsCard(" in DISCOVER
-    and "LazyVGrid(columns: worldColumns, spacing: 16)" in DISCOVER
-    and DISCOVER.count("GridItem(.flexible(), spacing: 8)") == 4
-    and "worldEntryGroupsCard(worldEntryGroups)" in DISCOVER
-    and "ForEach(groups.indices, id: \\.self)" in DISCOVER
-    and ".fill(worldHairline)" in DISCOVER
-    and ".padding(.horizontal, 16)" in DISCOVER
-    and "worldFlatRow(item)" not in DISCOVER[
-        DISCOVER.index("worldEntryGroupsCard(worldEntryGroups)"):
-        DISCOVER.index("Color.clear\n                            .frame(height: max(24")
-    ],
-    "world entries must use one clean four-column grouped surface with quiet section rules",
+    "private struct StarWorldGroupSurface<Content: View>: View" in WORLD
+    and "worldGridSection(" in WORLD
+    and "worldGroupRule" in WORLD
+    and "LazyVGrid(columns: worldColumns, spacing: 16)" in WORLD
+    and WORLD.count("GridItem(.flexible(), spacing: 8)") == 4
+    and "worldGridLink(item)" in WORLD
+    and "private func worldGridTile(" in WORLD,
+    "the active world page must use one clean four-column grouped surface",
 )
 
 print("world-icon-performance: passed")

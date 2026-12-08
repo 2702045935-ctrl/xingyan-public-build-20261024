@@ -329,6 +329,38 @@ private enum StarWorldRoute: String, Identifiable, Hashable {
     }
 }
 
+private struct StarWorldGroupSurface<Content: View>: View {
+    @Environment(\.colorScheme) private var scheme
+    let content: Content
+
+    init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: 18, style: .continuous)
+    }
+
+    var body: some View {
+        content
+            .background(shape.fill(C.cardBg))
+            .clipShape(shape)
+            .overlay {
+                shape.stroke(
+                    scheme == .dark
+                        ? C.hairline
+                        : Color.black.opacity(0.045),
+                    lineWidth: 0.6
+                )
+            }
+            .shadow(
+                color: Color.black.opacity(scheme == .dark ? 0.12 : 0.035),
+                radius: 10,
+                y: 3
+            )
+    }
+}
+
 struct StarWorldSystemView: View {
     var embedded = true
     var active = true
@@ -344,46 +376,57 @@ struct StarWorldSystemView: View {
     @State private var bottleTotal = 0
     @State private var loadingPreviews = false
 
-    private let content: [StarWorldRoute] = [
-        .channels, .live, .games, .music, .look, .shop
+    private let contentRoutes: [StarWorldRoute] = [
+        .channels, .live, .news, .games, .music
     ]
-    private let tools: [StarWorldRoute] = [
-        .nearby, .miniApps, .search, .news, .bottle
+    private let discoveryRoutes: [StarWorldRoute] = [
+        .look, .nearby, .bottle, .search
+    ]
+    private let serviceRoutes: [StarWorldRoute] = [
+        .miniApps, .shop
+    ]
+    private let worldColumns: [GridItem] = [
+        GridItem(.flexible(), spacing: 8),
+        GridItem(.flexible(), spacing: 8),
+        GridItem(.flexible(), spacing: 8),
+        GridItem(.flexible(), spacing: 8)
     ]
 
     var body: some View {
         NavigationStack {
-            List {
-                Section {
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    worldSectionTitle(Tr("动态"))
                     momentsRow
-                } header: {
-                    sectionHeader(Tr("动态"))
-                }
+                        .padding(.horizontal, 16)
 
-                Section {
-                    ForEach(content) { item in
-                        worldRow(item)
-                    }
-                } header: {
-                    sectionHeader(Tr("内容"))
-                }
+                    Color.clear.frame(height: 14)
+                    worldSectionTitle(Tr("探索"))
 
-                Section {
-                    ForEach(tools) { item in
-                        worldRow(item)
+                    StarWorldGroupSurface {
+                        VStack(spacing: 0) {
+                            worldGridSection(
+                                title: Tr("内容与现场"),
+                                routes: contentRoutes
+                            )
+                            worldGroupRule
+                            worldGridSection(
+                                title: Tr("发现"),
+                                routes: discoveryRoutes
+                            )
+                            worldGroupRule
+                            worldGridSection(
+                                title: Tr("服务与工具"),
+                                routes: serviceRoutes
+                            )
+                        }
                     }
-                } header: {
-                    sectionHeader(Tr("工具"))
-                } footer: {
-                    Text(Tr("常用内容和服务会依据使用频率自动排序。"))
-                        .font(pf(12.5))
-                        .foregroundStyle(C.subLabel)
-                        .padding(.top, 4)
+                    .padding(.horizontal, 16)
+
+                    Color.clear.frame(height: 112)
                 }
             }
-            .listStyle(.insetGrouped)
-            .scrollContentBackground(.hidden)
-            .environment(\.defaultMinListRowHeight, 52)
+            .scrollIndicators(.hidden)
             .background(C.pageBg)
             .background(C.pageBg.ignoresSafeArea())
             .navigationTitle(Tr("世界"))
@@ -471,57 +514,107 @@ struct StarWorldSystemView: View {
         MusicSheet.shared.open(track)
     }
 
-    private func sectionHeader(_ title: String) -> some View {
+    private func worldSectionTitle(_ title: String) -> some View {
         Text(title)
             .font(systemTextFont(13, .semibold, relativeTo: .footnote))
             .foregroundStyle(C.subLabel)
-            .textCase(nil)
-            .padding(.leading, 2)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 20)
+            .frame(height: 28)
+            .accessibilityAddTraits(.isHeader)
     }
 
     private var momentsRow: some View {
-        NavigationLink(value: StarWorldRoute.moments) {
-            HStack(spacing: 12) {
-                StarWorldRouteIcon(
-                    symbol: StarWorldRoute.moments.symbol,
-                    tint: StarWorldRoute.moments.tint,
-                    preview: latestMomentImage,
-                    size: 36
-                )
+        StarWorldGroupSurface {
+            NavigationLink(value: StarWorldRoute.moments) {
+                HStack(spacing: 14) {
+                    StarWorldRouteIcon(
+                        symbol: StarWorldRoute.moments.symbol,
+                        tint: StarWorldRoute.moments.tint,
+                        preview: latestMomentImage,
+                        size: 58
+                    )
 
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(Tr("生活圈"))
-                        .font(systemTextFont(17, .regular, relativeTo: .body))
-                        .foregroundStyle(C.label)
-                    Text(momentSummary)
-                        .font(systemTextFont(13, .regular, relativeTo: .footnote))
-                        .foregroundStyle(C.subLabel)
-                        .lineLimit(1)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(Tr("生活圈"))
+                            .font(systemTextFont(
+                                17,
+                                .semibold,
+                                relativeTo: .headline
+                            ))
+                            .foregroundStyle(C.label)
+                        Text(momentSummary)
+                            .font(systemTextFont(
+                                13,
+                                .regular,
+                                relativeTo: .footnote
+                            ))
+                            .foregroundStyle(C.subLabel)
+                            .lineLimit(1)
+                    }
+
+                    Spacer(minLength: 8)
+
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(C.subLabel.opacity(0.55))
                 }
-
-                Spacer(minLength: 8)
+                .padding(.horizontal, 16)
+                .frame(height: 82)
+                .contentShape(Rectangle())
             }
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
         }
     }
 
-    @ViewBuilder private func worldRow(_ item: StarWorldRoute) -> some View {
+    private var worldGroupRule: some View {
+        Rectangle()
+            .fill(C.hairline)
+            .frame(height: 0.5)
+            .padding(.horizontal, 16)
+    }
+
+    private func worldGridSection(
+        title: String,
+        routes: [StarWorldRoute]
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(title)
+                .font(systemTextFont(13, .semibold, relativeTo: .subheadline))
+                .foregroundStyle(C.subLabel)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityAddTraits(.isHeader)
+
+            LazyVGrid(columns: worldColumns, spacing: 16) {
+                ForEach(routes) { item in
+                    worldGridLink(item)
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 16)
+    }
+
+    @ViewBuilder
+    private func worldGridLink(_ item: StarWorldRoute) -> some View {
         if item == .music {
             NavigationLink {
                 ListenView(onLeave: { dismiss() })
                     .environmentObject(app)
             } label: {
-                worldRowLabel(item)
+                worldGridTile(item)
             }
+            .buttonStyle(XDesignPressStyle(scale: 0.95))
         } else {
             NavigationLink(value: item) {
-                worldRowLabel(item)
+                worldGridTile(item)
             }
+            .buttonStyle(XDesignPressStyle(scale: 0.95))
         }
     }
 
-    private func worldRowLabel(_ item: StarWorldRoute) -> some View {
-        HStack(spacing: 12) {
+    private func worldGridTile(_ item: StarWorldRoute) -> some View {
+        VStack(spacing: 7) {
             StarWorldRouteIcon(
                 symbol: item.symbol,
                 tint: item.tint,
@@ -531,21 +624,22 @@ struct StarWorldSystemView: View {
                     ? (bottleTotal > 99 ? "99+" : "\(bottleTotal)")
                     : "",
                 circular: item == .music,
-                spinning: item == .music && musicPlayer.playing
+                spinning: item == .music && musicPlayer.playing,
+                size: 50
             )
 
-            VStack(alignment: .leading, spacing: 3) {
-                Text(item.title)
-                    .font(systemTextFont(17, .regular, relativeTo: .body))
-                    .foregroundStyle(C.label)
-                Text(previewSubtitle(item))
-                    .font(systemTextFont(13, .regular, relativeTo: .footnote))
-                    .foregroundStyle(C.subLabel)
-            }
-
-            Spacer(minLength: 8)
+            Text(item.title)
+                .font(systemTextFont(12, .medium, relativeTo: .caption1))
+                .foregroundStyle(C.label)
+                .lineLimit(1)
+                .minimumScaleFactor(0.78)
+                .frame(maxWidth: .infinity)
         }
+        .frame(maxWidth: .infinity)
+        .frame(height: 76, alignment: .top)
         .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(item.title + "，" + previewSubtitle(item))
     }
 
     private var momentSummary: String {
