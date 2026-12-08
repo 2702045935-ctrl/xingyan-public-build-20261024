@@ -11843,7 +11843,17 @@ struct ImageBubble: View {
     }
 
     static func thumb(_ size: CGSize) -> CGSize {
-        ChatMediaBubbleSizing.size(for: size)
+        let w = max(1, size.width)
+        let h = max(1, size.height)
+        let scale = min(1, 200 / max(w, h))
+        var tw = (w * scale).rounded()
+        var th = (h * scale).rounded()
+        if max(tw, th) < 60 {
+            let k = 60 / max(tw, th)
+            tw = (tw * k).rounded()
+            th = (th * k).rounded()
+        }
+        return CGSize(width: min(200, tw), height: min(200, th))
     }
 
     static func stickerSize(_ size: CGSize) -> CGSize {
