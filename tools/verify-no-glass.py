@@ -63,10 +63,11 @@ require(
 )
 require(
     "private struct NativeChatFrostedEdgeMaterial" not in CHAT
-    and "NativeTopGlassMask(active: true" in CHAT
+    and "NativeTopGlassMask" not in CHAT
+    and "NativeScrollEdgeElementBridge" not in CHAT
     and "NativeFrostedHeaderMaterial()" in NAV
     and "glass.isInteractive = interactive" in NAV,
-    "the chat masks must use the shared native non-interactive frost path",
+    "chat must have no page mask while other pages keep the shared native frost",
 )
 require(
     (NAV + CHAT).count(

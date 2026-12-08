@@ -100,27 +100,9 @@ struct MainTabView: View {
                              momentsDot: app.showDot("discover", auto: app.momentsUnread > 0),
                              meDot: app.showDot("me", auto: false),
                              avatarPath: tabAvatarPath)
-                    .frame(height: NativeTabBar.floatingHeight)
-                    .clipShape(Capsule(style: .continuous))
-                    .overlay {
-                        Capsule(style: .continuous)
-                            .stroke(
-                                LinearGradient(
-                                    colors: [
-                                        Color.white.opacity(0.28),
-                                        C.hairline.opacity(0.58)
-                                    ],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                ),
-                                lineWidth: 0.65
-                            )
-                    }
-                    .shadow(color: Color.black.opacity(0.16),
-                            radius: 14, x: 0, y: 6)
-                    .padding(.horizontal, 18)
-                    .padding(.top, 8)
-                    .padding(.bottom, 6)
+                    .frame(height: NativeTabBar.standardHeight + L.safeBottom)
+                    .offset(y: L.safeBottom)
+                    .ignoresSafeArea(edges: .bottom)
                     .transition(.move(edge: .bottom))
             }
         }

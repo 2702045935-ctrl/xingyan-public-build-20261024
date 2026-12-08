@@ -5,6 +5,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 NATIVE = (ROOT / "Sources" / "NativeTabBar.swift").read_text(encoding="utf-8")
 MAIN = (ROOT / "Sources" / "MainTab.swift").read_text(encoding="utf-8")
+DOCK_START = MAIN.index("NativeTabBar(selection: Binding(")
+DOCK = MAIN[
+    DOCK_START:
+    MAIN.index(".transition(.move(edge: .bottom))", DOCK_START)
+]
 APPEARANCE = NATIVE[
     NATIVE.index("private func applyColors"):
     NATIVE.index("private func refresh", NATIVE.index("private func applyColors"))
@@ -43,13 +48,12 @@ require(
     "the dock separator must stay lighter than the native glass edge",
 )
 require(
-    ".frame(height: NativeTabBar.floatingHeight)" in MAIN
-    and ".clipShape(Capsule(style: .continuous))" in MAIN
-    and ".padding(.horizontal, 18)" in MAIN
-    and ".padding(.top, 8)" in MAIN
-    and ".padding(.bottom, 6)" in MAIN
-    and ".offset(y: L.safeBottom)" not in MAIN,
-    "the native material must float as an inset capsule instead of a full-width slab",
+    ".frame(height: NativeTabBar.standardHeight + L.safeBottom)" in DOCK
+    and ".offset(y: L.safeBottom)" in DOCK
+    and ".ignoresSafeArea(edges: .bottom)" in DOCK
+    and ".clipShape(Capsule(style: .continuous))" not in DOCK
+    and ".padding(.horizontal, 18)" not in DOCK,
+    "the dock must preserve its original full width and height without capsule cropping",
 )
 require(
     "python3 tools/verify-tab-apple-transparency.py" in WORKFLOW,
