@@ -170,16 +170,40 @@ struct NativeMediaGlassMaterial: UIViewRepresentable {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+
     func makeUIView(context: Context) -> UIVisualEffectView {
-        let view = UIVisualEffectView(effect: effect)
+        let view = UIVisualEffectView(effect: nil)
         view.isUserInteractionEnabled = false
-        view.overrideUserInterfaceStyle = scheme == .dark ? .dark : .light
+        updateUIView(view, context: context)
         return view
     }
 
     func updateUIView(_ view: UIVisualEffectView, context: Context) {
-        view.effect = effect
-        view.overrideUserInterfaceStyle = scheme == .dark ? .dark : .light
+        let dark = scheme == .dark
+        let nextTint = tint.map(UIColor.init)
+        if context.coordinator.needsUpdate(
+            dark: dark,
+            clear: clear,
+            interactive: interactive,
+            reduced: reduceTransparency,
+            tint: nextTint
+        ) {
+            view.effect = effect
+            context.coordinator.record(
+                dark: dark,
+                clear: clear,
+                interactive: interactive,
+                reduced: reduceTransparency,
+                tint: nextTint
+            )
+        }
+        let style: UIUserInterfaceStyle = dark ? .dark : .light
+        if view.overrideUserInterfaceStyle != style {
+            view.overrideUserInterfaceStyle = style
+        }
     }
 
     private var effect: UIVisualEffect? {
@@ -188,6 +212,49 @@ struct NativeMediaGlassMaterial: UIViewRepresentable {
                                        dark: scheme == .dark,
                                        clear: clear,
                                        tint: tint.map(UIColor.init))
+    }
+
+    final class Coordinator {
+        private var dark: Bool?
+        private var clear: Bool?
+        private var interactive: Bool?
+        private var reduced: Bool?
+        private var tint: UIColor?
+
+        func needsUpdate(dark: Bool,
+                         clear: Bool,
+                         interactive: Bool,
+                         reduced: Bool,
+                         tint: UIColor?) -> Bool {
+            self.dark != dark
+                || self.clear != clear
+                || self.interactive != interactive
+                || self.reduced != reduced
+                || !sameColor(self.tint, tint)
+        }
+
+        func record(dark: Bool,
+                    clear: Bool,
+                    interactive: Bool,
+                    reduced: Bool,
+                    tint: UIColor?) {
+            self.dark = dark
+            self.clear = clear
+            self.interactive = interactive
+            self.reduced = reduced
+            self.tint = tint
+        }
+
+        private func sameColor(_ lhs: UIColor?, _ rhs: UIColor?) -> Bool {
+            switch (lhs, rhs) {
+            case (nil, nil):
+                return true
+            case let (lhs?, rhs?):
+                return lhs.isEqual(rhs)
+            default:
+                return false
+            }
+        }
     }
 }
 #endif

@@ -7,7 +7,7 @@ struct ChatPanelNativeGlassMaterial: View {
     var body: some View {
         NativeMediaGlassSurface(
             shape: AnyShape(Rectangle()),
-            interactive: true,
+            interactive: false,
             showsEdge: false,
             clear: true
         )
@@ -22,7 +22,7 @@ struct ChatEmojiPanelMaterial: View {
     var body: some View {
         NativeMediaGlassSurface(
             shape: shape,
-            interactive: true,
+            interactive: false,
             showsEdge: true,
             clear: true,
             tint: scheme == .dark
@@ -36,7 +36,7 @@ struct ChatPlusPanelMaterial: View {
     var body: some View {
         NativeMediaGlassSurface(
             shape: AnyShape(Rectangle()),
-            interactive: true,
+            interactive: false,
             showsEdge: false
         )
     }

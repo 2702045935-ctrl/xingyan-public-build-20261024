@@ -832,7 +832,7 @@ private struct ChatHeaderGlassGroup<Content: View>: View {
             .background {
                 NativeMediaGlassSurface(
                     shape: AnyShape(capsule),
-                    interactive: true,
+                    interactive: false,
                     showsEdge: true,
                     clear: true,
                     tint: lightInk
