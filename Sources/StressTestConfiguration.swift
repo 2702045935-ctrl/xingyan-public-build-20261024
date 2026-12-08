@@ -4,7 +4,14 @@ import Foundation
 /// change synthetic, local data and never alter the backend or normal caches.
 enum StressTestConfiguration {
     private static let environment = ProcessInfo.processInfo.environment
-    private static let profile = (environment["XINGYAN_STRESS_PROFILE"] ?? "").lowercased()
+    private static let profile = (
+        environment["XINGYAN_STRESS_PROFILE"]
+            ?? (Bundle.main.object(
+                forInfoDictionaryKey: "XINGYAN_STRESS_PROFILE"
+            ) as? String)
+            ?? ""
+    ).lowercased()
+    private static let allPressure = profile == "all-pressure"
     private static let eagerMessages100K = profile == "messages-100000-eager"
     private static let turbulenceProfile = profile == "messages-turbulence"
     private static let largeGroupPressure = profile == "group-300000-members-10000"
@@ -38,7 +45,7 @@ enum StressTestConfiguration {
     static let chatCount: Int = {
         value("XINGYAN_CHAT_STRESS")
             ?? profileValue("chats-")
-            ?? (profile == "full-100000" ? 100_000 : 0)
+            ?? (profile == "full-100000" || allPressure ? 100_000 : 0)
     }()
 
     static let chatLayoutChaos: Bool = {
@@ -48,7 +55,8 @@ enum StressTestConfiguration {
 
     static let messageTurbulence: Bool = {
         let raw = environment["XINGYAN_MESSAGE_TURBULENCE"] ?? ""
-        return turbulenceProfile
+        return allPressure
+            || turbulenceProfile
             || ["1", "true", "yes", "on"].contains(raw.lowercased())
     }()
 
@@ -56,6 +64,7 @@ enum StressTestConfiguration {
         value("XINGYAN_MESSAGE_STRESS")
             ?? profileValue("messages-")
             ?? profileValue("chat-")
+            ?? (allPressure ? 100_000 : nil)
             ?? (turbulenceProfile ? 10_000 : nil)
             ?? (extremeGroupPressure ? 2_000_000
                 : largeGroupPressure ? 300_000
@@ -65,7 +74,7 @@ enum StressTestConfiguration {
     static let momentCount: Int = {
         value("XINGYAN_MOMENT_STRESS")
             ?? profileValue("moments-")
-            ?? (profile == "full-100000" ? 100_000 : 0)
+            ?? (profile == "full-100000" || allPressure ? 100_000 : 0)
     }()
 
     static let momentStressInitialCount: Int = {
@@ -77,40 +86,47 @@ enum StressTestConfiguration {
     static let contactCount: Int = {
         value("XINGYAN_CONTACT_STRESS")
             ?? profileValue("contacts-")
+            ?? (allPressure ? 100_000 : 0)
             ?? 0
     }()
 
     static let nearbyCount: Int = {
         value("XINGYAN_NEARBY_STRESS")
             ?? profileValue("nearby-")
+            ?? (allPressure ? 10_000 : nil)
             ?? (profile == "full-100000" ? 1_000 : 0)
     }()
 
     static let gameCount: Int = {
         value("XINGYAN_GAME_STRESS")
             ?? profileValue("games-")
+            ?? (allPressure ? 50_000 : nil)
             ?? (profile == "full-100000" || mediaCatalogPressure ? 100_000 : 0)
     }()
 
     static let musicTrackCount: Int = {
         value("XINGYAN_MUSIC_STRESS")
             ?? profileValue("music-")
+            ?? (allPressure ? 100_000 : nil)
             ?? (profile == "full-100000" || mediaCatalogPressure ? 100_000 : 0)
     }()
 
     static let messageGroupCount: Int = {
-        let raw = environment["XINGYAN_STRESS_GROUPS"].flatMap(Int.init) ?? 1
+        let raw = environment["XINGYAN_STRESS_GROUPS"].flatMap(Int.init)
+            ?? (allPressure ? 100 : 1)
         return messageCount > 0 ? max(1, min(maxStressGroups, raw)) : 0
     }()
 
     static let memberCount: Int = {
         if largeGroupPressure { return 10_000 }
-        let raw = environment["XINGYAN_STRESS_MEMBERS"].flatMap(Int.init) ?? 8
+        let raw = environment["XINGYAN_STRESS_MEMBERS"].flatMap(Int.init)
+            ?? (allPressure ? 10_000 : 8)
         return max(1, min(10_000, raw))
     }()
 
     static let autoOpenMessageChat: Bool = {
         if eagerMessages100K { return false }
+        if allPressure { return true }
         if let raw = environment["XINGYAN_STRESS_AUTO_OPEN"] {
             return ["1", "true", "yes", "on"].contains(raw.lowercased())
         }
