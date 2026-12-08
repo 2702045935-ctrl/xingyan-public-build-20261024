@@ -33,13 +33,15 @@ require(
 )
 require(
     "base: chatTopMaskBase" in CHAT
-    and "materialStrength: 0.46" in CHAT
-    and "washStrength: 0.14" in CHAT
+    and "materialStrength: 0.34" in CHAT
+    and "washStrength: 0.10" in CHAT
+    and "NativeScrollEdgeElementBridge(" in CHAT
+    and "NativeTopScrollRegistry.shared.chat = scrollView" in CHAT
     and "NativeBottomGlassMask" not in CHAT
     and "struct NativeTopGlassMask" in (
         ROOT / "Sources" / "NavGlass.swift"
     ).read_text(encoding="utf-8"),
-    "only the chat header may use barely visible native feathering",
+    "the chat header must use the system scroll edge effect with a thin legacy fallback",
 )
 require(
     "color: base.opacity(scheme == .dark" in (
@@ -75,8 +77,10 @@ require(
     and "private var materialOpacity: Double" in NAV
     and "private var washOpacity: Double" in NAV
     and "NativeFrostedHeaderMaterial()\n                                        .opacity(materialOpacity)" in NAV
+    and "weak var chat: UIScrollView?" in NAV
+    and "} else if #available(iOS 26.0, *) {\n                        NativeScrollEdgeElementBridge(" in CHAT
     and "struct NativeBottomGlassMask" not in NAV,
-    "the chat header must keep a thin frosted blur with only a whisper of color wash",
+    "iOS 26 must use Apple's native scroll-edge glass with a thin legacy fallback",
 )
 
 print("chat-edge-masks: passed")

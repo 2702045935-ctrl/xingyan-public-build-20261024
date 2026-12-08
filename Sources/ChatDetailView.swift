@@ -2635,12 +2635,18 @@ struct ChatDetailView: View {
                 Group {
                     if isStarWorld && newsMode {
                         newsMaskColor
+                    } else if #available(iOS 26.0, *) {
+                        NativeScrollEdgeElementBridge(
+                            scrollView: {
+                                NativeTopScrollRegistry.shared.chat
+                            }
+                        )
                     } else {
                         NativeTopGlassMask(active: true,
                                            base: chatTopMaskBase,
                                            messagesStyle: true,
-                                           materialStrength: 0.46,
-                                           washStrength: 0.14)
+                                           materialStrength: 0.34,
+                                           washStrength: 0.10)
                         .environment(
                             \.colorScheme,
                             topBarUsesLightInk ? .dark : .light
@@ -3349,6 +3355,7 @@ struct ChatDetailView: View {
             dark: scheme == .dark,
             onScrollViewReady: { scrollView in
                 ChatScrollHandle.shared.scroll = scrollView
+                NativeTopScrollRegistry.shared.chat = scrollView
             },
             onScrollStateChange: { scrolling in
                 if scrolling {

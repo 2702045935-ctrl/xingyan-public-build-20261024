@@ -401,6 +401,7 @@ final class NativeTopScrollRegistry {
     static let shared = NativeTopScrollRegistry()
     weak var contacts: UIScrollView?
     weak var discover: UIScrollView?
+    weak var chat: UIScrollView?
 }
 
 #if canImport(UIKit)
