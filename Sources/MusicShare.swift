@@ -4369,10 +4369,21 @@ private struct FullPlayerAmbient: View {
 private struct MusicPrimaryTransportStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.93 : 1)
             .brightness(configuration.isPressed ? -0.035 : 0)
-            .animation(.spring(response: 0.22, dampingFraction: 0.76),
-                       value: configuration.isPressed)
+            .xPressFeedback(
+                configuration.isPressed,
+                scale: 0.93,
+                opacity: 0.94
+            )
+            .animation(
+                configuration.isPressed
+                    ? .easeOut(duration: XDesign.Motion.press)
+                    : .spring(
+                        response: XDesign.Motion.release,
+                        dampingFraction: 0.82
+                    ),
+                value: configuration.isPressed
+            )
     }
 }
 
@@ -4381,10 +4392,11 @@ private struct MusicControlPressStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? pressedScale : 1)
-            .opacity(configuration.isPressed ? 0.82 : 1)
-            .animation(.spring(response: 0.20, dampingFraction: 0.78),
-                       value: configuration.isPressed)
+            .xPressFeedback(
+                configuration.isPressed,
+                scale: pressedScale,
+                opacity: 0.82
+            )
     }
 }
 

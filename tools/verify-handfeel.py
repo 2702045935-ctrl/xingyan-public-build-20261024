@@ -27,14 +27,14 @@ require(
 )
 require(
     "SystemNavBackPressStyle" in MAIN
-    and ".interactiveSpring(response: 0.20, dampingFraction: 0.86)" in MAIN
-    and "UISelectionFeedbackGenerator().selectionChanged()" in MAIN,
+    and ".xPressFeedback(" in MAIN
+    and "SystemHaptics.selection()" in MAIN,
     "navigation back must provide immediate press and selection feedback",
 )
 require(
     "opacity(configuration.isPressed ? 0.045 : 0)" in MAIN
-    and ".scaleEffect(configuration.isPressed ? 0.992 : 1)" in MAIN
-    and ".easeOut(duration: 0.08)" in MAIN,
+    and ".xPressFeedback(" in MAIN
+    and "scale: 0.993" in MAIN,
     "shared menu rows must use restrained, immediate press feedback",
 )
 require(

@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE = ROOT / "Sources"
+WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
+    encoding="utf-8"
+)
+
+
+def read(name: str) -> str:
+    return (SOURCE / name).read_text(encoding="utf-8")
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise SystemExit("system handfeel verification failed: " + message)
+
+
+design = read("XDesign.swift")
+chats = read("ChatsView.swift")
+main = read("MainTab.swift")
+chat = read("ChatDetailView.swift")
+tab = read("NativeTabBar.swift")
+
+require(
+    "static let press = 0.075" in design
+    and "static let release = 0.20" in design
+    and "enum SystemHaptics" in design
+    and "selectionGenerator.prepare()" in design
+    and "impactOccurred(intensity:" in design,
+    "press timing and prepared haptics must stay centralized",
+)
+require(
+    "struct XPressFeedbackModifier: ViewModifier" in design
+    and "@Environment(\\.accessibilityReduceMotion) private var reduceMotion" in design
+    and "reduceMotion ? 1 : (pressed ? scale : 1)" in design
+    and ".easeOut(duration: XDesign.Motion.press)" in design
+    and ".spring(" in design
+    and "dampingFraction: 0.86" in design,
+    "all shared press feedback must use the same accessible press/release curve",
+)
+require(
+    design.count(".xPressFeedback(") >= 1
+    and chats.count(".xPressFeedback(") >= 4
+    and chat.count(".xPressFeedback(") >= 3
+    and main.count(".xPressFeedback(") >= 2
+    and tab.count("SystemHaptics.selection()") >= 2,
+    "core navigation, menus, composer and tabs must consume the shared feedback kernel",
+)
+require(
+    "private func openRow(_ chat: Chat) {\n        SystemHaptics.selection()" in chats,
+    "conversation rows must fire one low-latency selection haptic before navigation",
+)
+require(
+    "python3 tools/verify-system-handfeel.py" in WORKFLOW,
+    "system handfeel regressions must run in the iOS build gate",
+)
+
+print("system-handfeel: passed")

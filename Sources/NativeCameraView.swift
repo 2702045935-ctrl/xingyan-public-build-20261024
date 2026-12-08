@@ -650,11 +650,10 @@ private struct NativeZoomCompass: View {
 private struct CameraControlPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.96 : 1)
-            .opacity(configuration.isPressed ? 0.78 : 1)
-            .animation(
-                .easeOut(duration: XDesign.Motion.control),
-                value: configuration.isPressed
+            .xPressFeedback(
+                configuration.isPressed,
+                scale: 0.96,
+                opacity: 0.82
             )
     }
 }

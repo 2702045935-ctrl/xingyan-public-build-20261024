@@ -356,14 +356,14 @@ struct ShareActionTile: View {
 }
 
 private struct ShareGlassPressStyle: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(reduceMotion ? 1 : (configuration.isPressed ? 0.95 : 1))
             .brightness(configuration.isPressed ? 0.025 : 0)
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.11),
-                       value: configuration.isPressed)
+            .xPressFeedback(
+                configuration.isPressed,
+                scale: 0.95,
+                opacity: 0.88
+            )
     }
 }
 

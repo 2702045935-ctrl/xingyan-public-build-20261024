@@ -473,7 +473,6 @@ struct NativeTabBar: UIViewRepresentable {
 
     final class Coordinator: NSObject, UITabBarDelegate {
         var selection: Binding<Int>
-        private let selectionFeedback = UISelectionFeedbackGenerator()
         private var appliedAvatarKey = ""
         private let systemMyImage = NativeTabGlyph.image(index: 4, selected: false)
         private let systemMySelected = NativeTabGlyph.image(index: 4, selected: true)
@@ -484,8 +483,7 @@ struct NativeTabBar: UIViewRepresentable {
 
         func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {
             guard let index = tabBar.items?.firstIndex(where: { $0 === item }) else { return }
-            selectionFeedback.prepare()
-            selectionFeedback.selectionChanged()
+            SystemHaptics.selection()
             selection.wrappedValue = index
         }
 
@@ -572,7 +570,7 @@ struct FloatingNativeTabBar: View {
         HStack(spacing: 0) {
             ForEach(0..<5, id: \.self) { index in
                 Button {
-                    UISelectionFeedbackGenerator().selectionChanged()
+                    SystemHaptics.selection()
                     selection = index
                 } label: {
                     VStack(spacing: 2) {

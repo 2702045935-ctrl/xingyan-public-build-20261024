@@ -39,7 +39,8 @@ require(
     and "static let media: CGFloat = 18" in design
     and "static let sheet: CGFloat = 20" in design
     and "static let minimum: CGFloat = 44" in design
-    and "static let press = 0.12" in design
+    and "static let press = 0.075" in design
+    and "static let release = 0.20" in design
     and "static let control = 0.18" in design
     and "static let page = 0.28" in design
     and "static let conversationRow: CGFloat = 72" in design

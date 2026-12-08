@@ -829,9 +829,11 @@ private struct QuickIconButtonStyle: ButtonStyle {
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .fill(configuration.isPressed ? ink.opacity(0.10) : Color.clear)
             }
-            .scaleEffect(configuration.isPressed ? 0.92 : 1)
-            .opacity(configuration.isPressed ? 0.88 : 1)
-            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+            .xPressFeedback(
+                configuration.isPressed,
+                scale: 0.93,
+                opacity: 0.90
+            )
     }
 }
 
@@ -849,9 +851,11 @@ private struct ComposerIconButtonStyle: ButtonStyle {
                             : (active ? ink.opacity(0.11) : Color.clear)
                     )
             }
-            .opacity(configuration.isPressed ? 0.68 : 1)
-            .animation(.easeOut(duration: 0.14),
-                       value: configuration.isPressed)
+            .xPressFeedback(
+                configuration.isPressed,
+                scale: 0.96,
+                opacity: 0.76
+            )
             .animation(.easeOut(duration: 0.14),
                        value: active)
     }
@@ -860,10 +864,21 @@ private struct ComposerIconButtonStyle: ButtonStyle {
 private struct ComposerSendButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.90 : 1)
             .brightness(configuration.isPressed ? -0.06 : 0)
-            .animation(.spring(response: 0.18, dampingFraction: 0.76),
-                       value: configuration.isPressed)
+            .xPressFeedback(
+                configuration.isPressed,
+                scale: 0.91,
+                opacity: 0.96
+            )
+            .animation(
+                configuration.isPressed
+                    ? .easeOut(duration: XDesign.Motion.press)
+                    : .spring(
+                        response: XDesign.Motion.release,
+                        dampingFraction: 0.82
+                    ),
+                value: configuration.isPressed
+            )
     }
 }
 

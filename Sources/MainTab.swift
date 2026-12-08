@@ -382,7 +382,7 @@ struct MainTabView: View {
                 guard let next = note.userInfo?["tab"] as? Int,
                       (0..<5).contains(next),
                       next != tab else { return }
-                UISelectionFeedbackGenerator().selectionChanged()
+                SystemHaptics.selection()
                 selectTab(next)
             }
             .onReceive(NotificationCenter.default.publisher(for: .chrisOpenPair)) { note in
@@ -434,7 +434,7 @@ private struct StatusBarTapScrollTop: UIViewRepresentable {
         @objc func handleTap(_ gesture: UITapGestureRecognizer) {
             guard gesture.state == .ended,
                   let window = gesture.view?.window else { return }
-            UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+            SystemHaptics.soft()
             let viewport = window.bounds
             let minimumHeight = viewport.height * 0.42
             var candidates: [(view: UIScrollView, visibleArea: CGFloat)] = []
@@ -1228,7 +1228,7 @@ struct NavBar<Right: View>: View {
             HStack(spacing: 0) {
                 if let back = back {
                     Button {
-                        UISelectionFeedbackGenerator().selectionChanged()
+                        SystemHaptics.selection()
                         back()
                     } label: {
                         Image(systemName: "chevron.left")
@@ -1513,8 +1513,6 @@ struct MenuRow: View {
 }
 
 struct MenuPressStyle: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .contentShape(Rectangle())
@@ -1523,22 +1521,21 @@ struct MenuPressStyle: ButtonStyle {
                     .opacity(configuration.isPressed ? 0.045 : 0)
                     .allowsHitTesting(false)
             }
-            .scaleEffect(configuration.isPressed ? 0.992 : 1)
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.08),
-                       value: configuration.isPressed)
+            .xPressFeedback(
+                configuration.isPressed,
+                scale: 0.993,
+                opacity: 0.94
+            )
     }
 }
 
 private struct SystemNavBackPressStyle: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.92 : 1)
-            .opacity(configuration.isPressed ? 0.68 : 1)
-            .animation(
-                reduceMotion ? nil : .interactiveSpring(response: 0.20, dampingFraction: 0.86),
-                value: configuration.isPressed
+            .xPressFeedback(
+                configuration.isPressed,
+                scale: 0.94,
+                opacity: 0.78
             )
     }
 }

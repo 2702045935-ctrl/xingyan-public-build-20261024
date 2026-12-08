@@ -167,5 +167,10 @@ private struct BottomChoicePressStyle: ButtonStyle {
         configuration.label
             .background(configuration.isPressed ? C.label.opacity(0.055) : Color.clear)
             .contentShape(Rectangle())
+            .xPressFeedback(
+                configuration.isPressed,
+                scale: 0.994,
+                opacity: 0.94
+            )
     }
 }

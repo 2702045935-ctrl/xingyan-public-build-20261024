@@ -1193,10 +1193,11 @@ struct TransferView: View {
 private struct AppleCheckoutButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.975 : 1)
-            .opacity(configuration.isPressed ? 0.88 : 1)
-            .animation(.spring(response: 0.24, dampingFraction: 0.82),
-                       value: configuration.isPressed)
+            .xPressFeedback(
+                configuration.isPressed,
+                scale: 0.975,
+                opacity: 0.88
+            )
     }
 }
 

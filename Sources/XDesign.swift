@@ -26,7 +26,8 @@ enum XDesign {
     }
 
     enum Motion {
-        static let press = 0.12
+        static let press = 0.075
+        static let release = 0.20
         static let control = 0.18
         static let page = 0.28
     }
@@ -122,16 +123,93 @@ enum XDesign {
     }
 }
 
+enum SystemHaptics {
+    private static let selectionGenerator = UISelectionFeedbackGenerator()
+    private static let softGenerator = UIImpactFeedbackGenerator(style: .soft)
+    private static let lightGenerator = UIImpactFeedbackGenerator(style: .light)
+    private static let mediumGenerator = UIImpactFeedbackGenerator(style: .medium)
+
+    static func prepare() {
+        selectionGenerator.prepare()
+        softGenerator.prepare()
+        lightGenerator.prepare()
+        mediumGenerator.prepare()
+    }
+
+    static func selection() {
+        selectionGenerator.selectionChanged()
+        selectionGenerator.prepare()
+    }
+
+    static func soft() {
+        softGenerator.impactOccurred(intensity: 0.72)
+        softGenerator.prepare()
+    }
+
+    static func light() {
+        lightGenerator.impactOccurred(intensity: 0.78)
+        lightGenerator.prepare()
+    }
+
+    static func medium() {
+        mediumGenerator.impactOccurred(intensity: 0.84)
+        mediumGenerator.prepare()
+    }
+}
+
+private struct XPressFeedbackModifier: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    let pressed: Bool
+    let scale: CGFloat
+    let opacity: Double
+
+    private var animation: Animation? {
+        guard !reduceMotion else { return nil }
+        return pressed
+            ? .easeOut(duration: XDesign.Motion.press)
+            : .spring(
+                response: XDesign.Motion.release,
+                dampingFraction: 0.86
+            )
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(
+                reduceMotion ? 1 : (pressed ? scale : 1),
+                anchor: .center
+            )
+            .opacity(pressed ? opacity : 1)
+            .animation(animation, value: pressed)
+    }
+}
+
+extension View {
+    func xPressFeedback(
+        _ pressed: Bool,
+        scale: CGFloat = 0.97,
+        opacity: Double = 0.82
+    ) -> some View {
+        modifier(
+            XPressFeedbackModifier(
+                pressed: pressed,
+                scale: scale,
+                opacity: opacity
+            )
+        )
+    }
+}
+
 struct XDesignPressStyle: ButtonStyle {
     var scale: CGFloat = 0.98
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? scale : 1)
-            .opacity(configuration.isPressed ? 0.72 : 1)
-            .animation(
-                .easeOut(duration: XDesign.Motion.press),
-                value: configuration.isPressed
+            .xPressFeedback(
+                configuration.isPressed,
+                scale: scale,
+                opacity: 0.78
             )
     }
 }

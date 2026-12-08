@@ -1065,29 +1065,28 @@ private struct RowSwipeActionButtonStyle: ButtonStyle {
 }
 
 private struct ChatChromeIconPressStyle: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .background {
                 Circle()
                     .fill(Color.primary.opacity(configuration.isPressed ? 0.06 : 0))
             }
-            .scaleEffect(configuration.isPressed ? 0.94 : 1)
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.10),
-                       value: configuration.isPressed)
+            .xPressFeedback(
+                configuration.isPressed,
+                scale: 0.94,
+                opacity: 0.92
+            )
     }
 }
 
 private struct ChatFilterChipPressStyle: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .opacity(configuration.isPressed ? 0.82 : 1)
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.09),
-                       value: configuration.isPressed)
+            .xPressFeedback(
+                configuration.isPressed,
+                scale: 0.97,
+                opacity: 0.82
+            )
     }
 }
 
@@ -1099,7 +1098,11 @@ private struct ChatSearchPressStyle: ButtonStyle {
                     .fill(Color.primary.opacity(configuration.isPressed ? 0.055 : 0))
                     .allowsHitTesting(false)
             }
-            .animation(.easeOut(duration: 0.09), value: configuration.isPressed)
+            .xPressFeedback(
+                configuration.isPressed,
+                scale: 1,
+                opacity: 0.96
+            )
     }
 }
 
@@ -1667,6 +1670,7 @@ struct ChatsView: View {
     }
 
     private func openRow(_ chat: Chat) {
+        SystemHaptics.selection()
         if let oa = chat.oaId, !oa.isEmpty {
             oaOpenId = oa
             showOA = true
@@ -4019,8 +4023,11 @@ struct NavPlusPressStyle: ButtonStyle {
                 Circle()
                     .fill(Color.primary.opacity(configuration.isPressed ? 0.055 : 0))
             }
-            .scaleEffect(configuration.isPressed ? 0.94 : 1)
-            .animation(.easeOut(duration: 0.10), value: configuration.isPressed)
+            .xPressFeedback(
+                configuration.isPressed,
+                scale: 0.94,
+                opacity: 0.92
+            )
     }
 }
 

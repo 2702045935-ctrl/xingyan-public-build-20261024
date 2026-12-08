@@ -676,8 +676,10 @@ struct SwitchAccountView: View {
 private struct StarAccountPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.985 : 1)
-            .opacity(configuration.isPressed ? 0.90 : 1)
-            .animation(.easeOut(duration: 0.14), value: configuration.isPressed)
+            .xPressFeedback(
+                configuration.isPressed,
+                scale: 0.985,
+                opacity: 0.90
+            )
     }
 }
