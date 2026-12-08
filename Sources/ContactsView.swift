@@ -1144,6 +1144,8 @@ struct ContactCardView: View {
 
     @State private var relationOverride: String?
 
+    @State private var returnArmed = false
+
     private var avatarPath: String { u.avatarPath }
 
     private var u: User { full ?? user }
@@ -1200,7 +1202,7 @@ struct ContactCardView: View {
         }
         .systemAnimation(.easeOut(duration: 0.18), value: showMore)
         .toolbar(.hidden, for: .navigationBar)
-        .swipeBack { dismiss() }
+        .swipeBack { dismissContactCard() }
         .hidesTabBar()
         .overlay {
             if confirmBlock {
@@ -1264,6 +1266,13 @@ struct ContactCardView: View {
             Button(Tr("取消"), role: .cancel) { }
         }
         .task { await load() }
+        .onAppear {
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 350_000_000)
+                guard !Task.isCancelled else { return }
+                returnArmed = true
+            }
+        }
         .fullScreenCover(item: $aiCall) { c in
             AICallView(chat: c).environmentObject(app)
         }
@@ -1301,7 +1310,7 @@ struct ContactCardView: View {
                           relation: relation,
                           networkProvince: networkProvinceText,
                           deviceModel: deviceModelText,
-                          onClose: { dismiss() },
+                          onClose: { dismissContactCard() },
                           onAvatar: { if !avatarPath.isEmpty { showBigAvatar = true } },
                           onMessage: { openChat() },
                           onVoice: { startCall(video: false) },
@@ -1321,6 +1330,11 @@ struct ContactCardView: View {
 
     private var regionText: String {
         (u.region?.isEmpty == false) ? u.region! : Tr("未知")
+    }
+
+    private func dismissContactCard() {
+        guard returnArmed else { return }
+        dismiss()
     }
 
     private var momentsHint: String {

@@ -4,6 +4,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PROFILE = (ROOT / "Sources" / "Profile.swift").read_text(encoding="utf-8")
+CONTACTS = (ROOT / "Sources" / "ContactsView.swift").read_text(encoding="utf-8")
+CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
 
 NEW_HEADER = PROFILE.index("var body", PROFILE.index("struct NewFriendsView"))
 NEW_HEADER_END = PROFILE.index("private func requestDate", NEW_HEADER)
@@ -62,8 +64,17 @@ require(
 )
 require(
     '"newFriends", "tags", "groups", "chatOnly", "officialAccounts"' in
-    (ROOT / "Sources" / "ContactsView.swift").read_text(encoding="utf-8"),
+    CONTACTS,
     "Contacts must retain the five-row WeChat utility rhythm",
+)
+require(
+    ".navigationDestination(item: $cardUser)" in CORE
+    and ".navigationDestination(item: $nextChat)" in CORE
+    and ".navigationDestination(item: $nextMoments)" in CORE
+    and "private func dismissContactCard()" in CONTACTS
+    and "guard returnArmed else { return }" in CONTACTS
+    and ".swipeBack { dismissContactCard() }" in CONTACTS,
+    "opening a contact card must push once and never auto-dismiss during entry",
 )
 
 print("contact-flow-layout: passed")

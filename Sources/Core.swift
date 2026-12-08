@@ -2996,34 +2996,23 @@ struct TapAvatarCard: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .navigationDestination(isPresented: Binding(
-                get: { cardUser != nil },
-                set: { if !$0 { cardUser = nil } }
-            )) {
-                if let u = cardUser {
-                    ContactCardView(user: u,
-                                    onOpenChat: { chat in
-                                        cardUser = nil
-                                        app.prepareChatForImmediatePresentation(chat)
-                                        nextChat = chat
-                                    },
-                                    onOpenMoments: { _ in
-                                        nextMoments = u
-                                        cardUser = nil
-                                    })
-                }
+            .navigationDestination(item: $cardUser) { u in
+                ContactCardView(user: u,
+                                onOpenChat: { chat in
+                                    app.prepareChatForImmediatePresentation(chat)
+                                    cardUser = nil
+                                    nextChat = chat
+                                },
+                                onOpenMoments: { _ in
+                                    cardUser = nil
+                                    nextMoments = u
+                                })
             }
-            .navigationDestination(isPresented: Binding(
-                get: { nextChat != nil },
-                set: { if !$0 { nextChat = nil } }
-            )) {
-                if let c = nextChat { DeferredChatView(chat: c) }
+            .navigationDestination(item: $nextChat) { c in
+                DeferredChatView(chat: c)
             }
-            .navigationDestination(isPresented: Binding(
-                get: { nextMoments != nil },
-                set: { if !$0 { nextMoments = nil } }
-            )) {
-                if let t = nextMoments { MomentsView(target: t) }
+            .navigationDestination(item: $nextMoments) { t in
+                MomentsView(target: t)
             }
     }
 }
