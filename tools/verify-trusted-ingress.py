@@ -50,8 +50,12 @@ check(
     "Moments publishing must never silently convert a failed image upload into a text-only post",
 )
 check(
-    "API.shared.realtimePathPrefix" in REALTIME,
-    "realtime WebSocket URLs must preserve the trusted ingress path",
+    "API.shared.realtimePathPrefix" in REALTIME
+    and 'directFallbackHost = "43.242.194.89:8443"' in REALTIME
+    and "API.shared.server == API.shared.publicIngressServer" in REALTIME
+    and "preferDirectTransport" in REALTIME,
+    "realtime must preserve the trusted ingress path and use its direct fallback "
+    "only when the ingress handshake cannot be parsed",
 )
 check(
     "NSAllowsArbitraryLoads</key><false/>" in INFO,

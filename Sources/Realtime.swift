@@ -130,6 +130,9 @@ final class Realtime: ObservableObject {
     private var tick = 0
 
     private var plainFallback = false
+    private static let directFallbackHost = "43.242.194.89:8443"
+    private var preferDirectTransport = false
+    private var directTransportFailures = 0
 
     static func isLanHost(_ host: String) -> Bool {
         let h = (host.split(separator: ":").first.map(String.init) ?? host).lowercased()
@@ -238,12 +241,19 @@ final class Realtime: ObservableObject {
         socketGeneration &+= 1
         let generation = socketGeneration
 
-        let host = API.shared.realtimeServer
+        let usesDirectFallback = preferDirectTransport
+            && API.shared.server == API.shared.publicIngressServer
+        let host = usesDirectFallback
+            ? Self.directFallbackHost
+            : API.shared.realtimeServer
+        let pathPrefix = usesDirectFallback
+            ? ""
+            : API.shared.realtimePathPrefix
 
         let plainHost = host.replacingOccurrences(of: ":5443", with: ":5180")
         let lanOnly = Self.isLanHost(host)
         let raw = ((plainFallback && lanOnly) ? "ws://\(plainHost)" : "wss://\(host)")
-            + API.shared.realtimePathPrefix
+            + pathPrefix
         let nonce = UUID().uuidString
         guard let url = URL(string: "\(raw)/?token=\(API.shared.token)&nonce=\(nonce)") else { return }
 
@@ -299,7 +309,10 @@ final class Realtime: ObservableObject {
                     await self.onSocketDown(
                         generation: generation,
                         lanOnly: lanOnly,
-                        reason: error.localizedDescription
+                        reason: error.localizedDescription,
+                        forceDirectFallback: !usesDirectFallback
+                            && self.isPublicIngressConnection
+                            && Self.isWebSocketResponseParseFailure(error)
                     )
                     return
                 }
@@ -319,7 +332,9 @@ final class Realtime: ObservableObject {
                 generation: generation,
                 lanOnly: lanOnly,
                 reason: "12 秒未收到首包",
-                noFirstFrame: true
+                noFirstFrame: true,
+                forceDirectFallback: !usesDirectFallback
+                    && self.isPublicIngressConnection
             )
         }
 
@@ -350,6 +365,8 @@ final class Realtime: ObservableObject {
         discardTransport()
         failCount = 0
         plainFallback = false
+        preferDirectTransport = isPublicIngressConnection
+        directTransportFailures = 0
         if phase != .signedOut {
             transition(to: .signedOut)
         }
@@ -377,6 +394,15 @@ final class Realtime: ObservableObject {
         )
     }
 
+    private var isPublicIngressConnection: Bool {
+        API.shared.server == API.shared.publicIngressServer
+    }
+
+    private nonisolated static func isWebSocketResponseParseFailure(_ error: Error) -> Bool {
+        guard let error = error as? URLError else { return false }
+        return error.code == .cannotParseResponse || error.code == .badServerResponse
+    }
+
     private nonisolated static func consumeCallAudioIfAny(_ text: String) -> Bool {
         guard text.contains("audio") else { return false }
         guard let d = text.data(using: .utf8),
@@ -397,7 +423,8 @@ final class Realtime: ObservableObject {
         generation: Int,
         lanOnly: Bool,
         reason: String = "",
-        noFirstFrame: Bool = false
+        noFirstFrame: Bool = false,
+        forceDirectFallback: Bool = false
     ) async {
         guard generation == socketGeneration, socket != nil else { return }
         let currentToken = API.shared.token
@@ -430,6 +457,19 @@ final class Realtime: ObservableObject {
         if failCount % 3 == 0, lanOnly { plainFallback.toggle() }
 
         if failCount % 3 == 0 { _ = API.shared.rotateEndpoint() }
+
+        if preferDirectTransport {
+            directTransportFailures += 1
+            if directTransportFailures >= 2 {
+                preferDirectTransport = false
+                directTransportFailures = 0
+                AppLog.info("实时源站直连连续失败，回到公网入口", net: true)
+            }
+        } else if forceDirectFallback {
+            preferDirectTransport = true
+            directTransportFailures = 0
+            AppLog.info("实时握手失败，切换到源站直连", net: true)
+        }
 
         var sessionValid = false
         if failCount >= 2, failCount % 2 == 0 {
@@ -498,6 +538,8 @@ final class Realtime: ObservableObject {
         heartbeat = nil
         loop?.cancel()
         loop = nil
+        preferDirectTransport = false
+        directTransportFailures = 0
         publishTask?.cancel()
         publishTask = nil
         pending = nil
@@ -597,6 +639,7 @@ final class Realtime: ObservableObject {
         var ev = PushEvent()
         ev.type = (obj["type"] as? String) ?? ""
         if ev.type == "ready" {
+            directTransportFailures = 0
             SessionTokenState.shared.authenticated()
             transition(to: .ready)
             API.shared.markOnline()

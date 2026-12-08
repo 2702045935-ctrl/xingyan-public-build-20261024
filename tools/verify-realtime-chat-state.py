@@ -131,10 +131,15 @@ require(
     and "failedSession?.invalidateAndCancel()" in REALTIME
     and "if wasReady, Date().timeIntervalSince(socketUpAt) > 10" in REALTIME
     and "func retryNow()" in REALTIME
+    and "directFallbackHost = \"43.242.194.89:8443\"" in REALTIME
+    and "preferDirectTransport" in REALTIME
+    and "error.code == .cannotParseResponse" in REALTIME
+    and "forceDirectFallback" in REALTIME
     and "if sessionValid && Date().timeIntervalSince(socketUpAt) < 3" in REALTIME
     and "socket?.cancel(with: .goingAway, reason: nil)" in REALTIME
     and "&nonce=" in REALTIME,
-    "realtime recovery must replace its transport and preserve bounded retry state",
+    "realtime recovery must replace its transport, fall back from a failed public "
+    "handshake, and preserve bounded retry state",
 )
 require(
     "enum SessionTokenPhase: Equatable" in SESSION
