@@ -2639,7 +2639,8 @@ struct ChatDetailView: View {
                         NativeTopGlassMask(active: true,
                                            base: chatTopMaskBase,
                                            messagesStyle: true,
-                                           strength: 0.16)
+                                           materialStrength: 0.46,
+                                           washStrength: 0.14)
                         .environment(
                             \.colorScheme,
                             topBarUsesLightInk ? .dark : .light

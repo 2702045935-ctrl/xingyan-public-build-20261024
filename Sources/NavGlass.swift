@@ -270,14 +270,19 @@ struct NativeTopGlassMask: View {
     var base: Color = C.pageBg
     var messagesStyle = false
     var baseFrosted = false
-    var strength: Double = 1
+    var materialStrength: Double = 1
+    var washStrength: Double = 1
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
-    private var featherOpacity: Double {
-        max(0.04, min(1, strength))
+    private var materialOpacity: Double {
+        max(0.04, min(1, materialStrength))
+    }
+
+    private var washOpacity: Double {
+        max(0.02, min(1, washStrength))
     }
 
     var body: some View {
@@ -289,11 +294,13 @@ struct NativeTopGlassMask: View {
                             ZStack {
                                 if !reduceTransparency {
                                     NativeFrostedHeaderMaterial()
+                                        .opacity(materialOpacity)
                                 }
                                 if reduceTransparency {
                                     base
                                 } else if baseFrosted {
                                     base.opacity(0.90)
+                                        .opacity(washOpacity)
                                 } else {
                                     LinearGradient(
                                         stops: [
@@ -306,6 +313,7 @@ struct NativeTopGlassMask: View {
                                         startPoint: .top,
                                         endPoint: .bottom
                                     )
+                                    .opacity(washOpacity)
                                 }
                             }
                         } else {
@@ -314,6 +322,7 @@ struct NativeTopGlassMask: View {
                                     reduceTransparency
                                         ? 1
                                         : (baseFrosted ? 0.96 : 0.78)
+                                            * materialOpacity
                                 )
                         }
                         if scheme != .dark && !reduceTransparency {
@@ -332,6 +341,7 @@ struct NativeTopGlassMask: View {
                                 startPoint: .top,
                                 endPoint: .bottom
                             )
+                            .opacity(washOpacity)
                         }
                     }
                     .overlay(alignment: .bottom) {
@@ -351,6 +361,7 @@ struct NativeTopGlassMask: View {
                     ZStack {
                         if !reduceTransparency {
                             NativeFrostedHeaderMaterial()
+                                .opacity(materialOpacity)
                         }
                         if reduceTransparency {
                             base
@@ -372,6 +383,7 @@ struct NativeTopGlassMask: View {
                                 startPoint: .top,
                                 endPoint: .bottom
                             )
+                            .opacity(washOpacity)
                         }
                     }
                 }
@@ -379,7 +391,6 @@ struct NativeTopGlassMask: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .ignoresSafeArea(edges: .top)
-        .opacity(reduceTransparency ? 1 : featherOpacity)
         .allowsHitTesting(false)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.16),
                    value: active)

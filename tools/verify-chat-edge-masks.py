@@ -33,7 +33,8 @@ require(
 )
 require(
     "base: chatTopMaskBase" in CHAT
-    and "strength: 0.16" in CHAT
+    and "materialStrength: 0.46" in CHAT
+    and "washStrength: 0.14" in CHAT
     and "NativeBottomGlassMask" not in CHAT
     and "struct NativeTopGlassMask" in (
         ROOT / "Sources" / "NavGlass.swift"
@@ -69,11 +70,13 @@ require(
 
 NAV = (ROOT / "Sources" / "NavGlass.swift").read_text(encoding="utf-8")
 require(
-    "var strength: Double = 1" in NAV
-    and "private var featherOpacity: Double" in NAV
-    and ".opacity(reduceTransparency ? 1 : featherOpacity)" in NAV
+    "var materialStrength: Double = 1" in NAV
+    and "var washStrength: Double = 1" in NAV
+    and "private var materialOpacity: Double" in NAV
+    and "private var washOpacity: Double" in NAV
+    and "NativeFrostedHeaderMaterial()\n                                        .opacity(materialOpacity)" in NAV
     and "struct NativeBottomGlassMask" not in NAV,
-    "chat header feathering must stay nearly invisible while preserving Reduce Transparency",
+    "the chat header must keep a thin frosted blur with only a whisper of color wash",
 )
 
 print("chat-edge-masks: passed")
