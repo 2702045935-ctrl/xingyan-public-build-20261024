@@ -38,11 +38,11 @@ enum NativeChatRowMetrics {
     }
 
     static var titleBaseline: CGFloat {
-        (26 + (combinedScale - 1) * 17).rounded()
+        (25 + (combinedScale - 1) * 18).rounded()
     }
 
     static var previewBaseline: CGFloat {
-        (49 + (combinedScale - 1) * 22).rounded()
+        (50 + (combinedScale - 1) * 23).rounded()
     }
 
     static func invalidateScaleCache() {
@@ -53,9 +53,26 @@ enum NativeChatRowMetrics {
     static func font(_ size: CGFloat,
                      weight: UIFont.Weight,
                      textStyle: UIFont.TextStyle) -> UIFont {
-        let preferred = size * CareMode.scale
-        let scaled = UIFontMetrics(forTextStyle: textStyle).scaledValue(for: preferred)
-        return .systemFont(ofSize: min(size * combinedScale, scaled), weight: weight)
+        let preferred = max(9, size * CareMode.scale)
+        let maximum = preferred * 1.35
+        let metrics = UIFontMetrics(forTextStyle: textStyle)
+        let swiftWeight = uiWeight(weight)
+        if let name = pfName(swiftWeight),
+           let base = UIFont(name: name, size: preferred) {
+            return metrics.scaledFont(for: base, maximumPointSize: maximum)
+        }
+        return metrics.scaledFont(
+            for: .systemFont(ofSize: preferred, weight: weight),
+            maximumPointSize: maximum
+        )
+    }
+
+    private static func uiWeight(_ weight: UIFont.Weight) -> Font.Weight {
+        if weight == .medium { return .medium }
+        if weight == .semibold { return .semibold }
+        if weight == .bold || weight == .heavy || weight == .black { return .bold }
+        if weight == .light || weight == .thin || weight == .ultraLight { return .light }
+        return .regular
     }
 }
 
@@ -247,8 +264,8 @@ final class NativeChatRowCell: UITableViewCell {
         contentView.isOpaque = true
         titleLabel.text = configuration.title
         titleLabel.textColor = configuration.titleColor
-        titleLabel.font = NativeChatRowMetrics.font(16.5, weight: .medium, textStyle: .headline)
-        previewLabel.font = NativeChatRowMetrics.font(14,
+        titleLabel.font = NativeChatRowMetrics.font(17, weight: .semibold, textStyle: .headline)
+        previewLabel.font = NativeChatRowMetrics.font(15,
                                                      weight: .regular,
                                                      textStyle: .body)
         timeLabel.font = NativeChatRowMetrics.font(12,
@@ -376,7 +393,7 @@ final class NativeChatRowCell: UITableViewCell {
         )
         if prefixLength > 0 {
             result.addAttributes([
-                .font: NativeChatRowMetrics.font(14,
+                .font: NativeChatRowMetrics.font(15,
                                                 weight: .medium,
                                                 textStyle: .body),
                 .foregroundColor: Self.previewAccentInk
@@ -427,7 +444,7 @@ final class NativeChatRowCell: UITableViewCell {
             if let color = Self.previewTokenColor(token,
                                                   isLight: configuration.isLight) {
                 result.addAttributes([
-                    .font: NativeChatRowMetrics.font(14,
+                    .font: NativeChatRowMetrics.font(15,
                                                     weight: .medium,
                                                     textStyle: .body),
                     .foregroundColor: color
@@ -443,7 +460,7 @@ final class NativeChatRowCell: UITableViewCell {
             let range = NSRange(location: 0, length: bodyText.length)
             for match in Self.mentionRegex.matches(in: body, range: range) {
                 result.addAttributes([
-                    .font: NativeChatRowMetrics.font(14,
+                    .font: NativeChatRowMetrics.font(15,
                                                     weight: .medium,
                                                     textStyle: .body),
                     .foregroundColor: Self.previewAccentInk
@@ -484,7 +501,6 @@ final class NativeChatRowCell: UITableViewCell {
         titleRow.axis = .horizontal
         titleRow.alignment = .center
         titleRow.spacing = 5
-        titleRow.transform = CGAffineTransform(translationX: 0, y: -1)
         titleRow.addArrangedSubview(titleLabel)
         titleRow.addArrangedSubview(levelLabel)
         titleRow.addArrangedSubview(memberLabel)
@@ -605,13 +621,13 @@ final class NativeChatRowCell: UITableViewCell {
             pressOverlay.bottomAnchor.constraint(equalTo: foreground.bottomAnchor)
         ])
 
-        titleLabel.font = .systemFont(ofSize: 16.5, weight: .medium)
+        titleLabel.font = .systemFont(ofSize: 17, weight: .semibold)
         titleLabel.lineBreakMode = .byTruncatingTail
         titleLabel.numberOfLines = 1
         titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         levelLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
         memberLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
-        previewLabel.font = .systemFont(ofSize: 14, weight: .regular)
+        previewLabel.font = .systemFont(ofSize: 15, weight: .regular)
         previewLabel.lineBreakMode = .byTruncatingTail
         previewLabel.numberOfLines = 1
         previewLabel.clipsToBounds = true

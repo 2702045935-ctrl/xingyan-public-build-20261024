@@ -41,11 +41,14 @@ require(
     "nickname typography must scale with Dynamic Type and carry optical tracking",
 )
 require(
-    "pfStyled(size: 16.5, weight: .medium)" in CHATS
-    and "NativeChatRowMetrics.font(16.5, weight: .medium, textStyle: .headline)"
+    "pfStyled(size: 17, weight: .semibold)" in CHATS
+    and "NativeChatRowMetrics.font(17, weight: .semibold, textStyle: .headline)"
     in NATIVE_CHAT
+    and "NativeChatRowMetrics.font(15," in NATIVE_CHAT
+    and "static var titleBaseline: CGFloat" in NATIVE_CHAT
+    and "static var previewBaseline: CGFloat" in NATIVE_CHAT
     and ".font(pf(12, .medium))" in CHAT,
-    "SwiftUI and native conversation titles must share point size and weight",
+    "SwiftUI and native conversation rows must share the title/preview hierarchy",
 )
 require(
     ".nicknameStyle(.contact)" in CONTACTS

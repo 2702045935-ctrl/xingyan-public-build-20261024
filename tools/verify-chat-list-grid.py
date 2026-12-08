@@ -49,7 +49,8 @@ require(
     "conversation metadata must be laid out by Auto Layout, not manual frames",
 )
 require(
-    "NativeChatRowMetrics.font(16.5, weight: .medium, textStyle: .headline)" in NATIVE
+    "NativeChatRowMetrics.font(17, weight: .semibold, textStyle: .headline)" in NATIVE
+    and "NativeChatRowMetrics.font(15," in NATIVE
     and "max(72, (72 + (combinedScale - 1) * 34).rounded())" in NATIVE
     and "titleLabel.firstBaselineAnchor.constraint(" in NATIVE
     and "previewLabel.firstBaselineAnchor.constraint(" in NATIVE

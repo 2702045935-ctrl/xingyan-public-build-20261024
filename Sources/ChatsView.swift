@@ -389,7 +389,7 @@ struct ChatRow: View, Equatable {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 5) {
                     Text(displayTitle)
-                        .font(pfStyled(size: 16.5, weight: .medium))
+                        .font(pfStyled(size: 17, weight: .semibold))
                         .foregroundStyle(chat.showsOfficialMark
                                          ? AnyShapeStyle(OfficialAccountVisual.name)
                                          : AnyShapeStyle(ChatListVisual.ink))
@@ -411,7 +411,7 @@ struct ChatRow: View, Equatable {
                 }
 
                 mentionPreview
-                    .font(pfStyled(size: 14,
+                    .font(pfStyled(size: 15,
                                    weight: .regular))
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -2526,15 +2526,15 @@ struct ChatsView: View {
                                circle: true)
                     }
 
-                    VStack(alignment: .leading, spacing: scheme == .dark ? 4 : 6) {
+                    VStack(alignment: .leading, spacing: 5) {
                         HStack(spacing: 5) {
                             Text(officialRowName)
-                                .font(pfStyled(size: 16.5, weight: .medium))
+                                .font(pfStyled(size: 17, weight: .semibold))
                                 .foregroundStyle(ChatListVisual.ink)
                                 .lineLimit(1)
                         }
                         Text(officialRowSubtitle)
-                            .font(pfStyled(size: 14,
+                            .font(pfStyled(size: 15,
                                            weight: .regular))
                             .foregroundStyle(ChatListVisual.conversationPreviewInk)
                             .lineLimit(1)
@@ -2678,10 +2678,10 @@ struct ChatsView: View {
                                radius: 14, circle: true)
                     }
 
-                    VStack(alignment: .leading, spacing: scheme == .dark ? 4 : 6) {
+                    VStack(alignment: .leading, spacing: 5) {
                         HStack(spacing: 5) {
                             Text(payOfficialRowName)
-                                .font(pfStyled(size: 16.5, weight: .medium))
+                                .font(pfStyled(size: 17, weight: .semibold))
                                 .foregroundStyle(ChatListVisual.ink)
                                 .lineLimit(1)
                             Image(systemName: "checkmark.seal.fill")
@@ -2689,7 +2689,7 @@ struct ChatsView: View {
                                 .foregroundStyle(PayVisual.tint)
                         }
                         Text(payOfficialConversationPreview)
-                            .font(pfStyled(size: 14,
+                            .font(pfStyled(size: 15,
                                            weight: .regular))
                             .foregroundStyle(ChatListVisual.conversationPreviewInk)
                             .lineLimit(1)
@@ -2778,16 +2778,15 @@ struct ChatsView: View {
                                radius: 14, circle: true)
                     }
 
-                    VStack(alignment: .leading, spacing: scheme == .dark ? 4 : 6) {
+                    VStack(alignment: .leading, spacing: 5) {
                         HStack(spacing: 5) {
                             Text(weatherRowName)
-                                .font(pfStyled(size: scheme == .dark ? 16.5 : 17,
-                                               weight: .semibold))
+                                .font(pfStyled(size: 17, weight: .semibold))
                                 .foregroundStyle(ChatListVisual.ink)
                                 .lineLimit(1)
                         }
                         Text(weatherRowSubtitle)
-                            .font(pfStyled(size: 14,
+                            .font(pfStyled(size: 15,
                                            weight: .regular))
                             .foregroundStyle(ChatListVisual.conversationPreviewInk)
                             .lineLimit(1)
