@@ -26,7 +26,7 @@ require(
     and "tint: composerGlassTint" in COMPOSER
     and "composerBarShape.stroke(" in COMPOSER
     and ".clipShape(composerDockShape)" in COMPOSER
-    and ".padding(.horizontal, XDesign.Space.sm)" in COMPOSER
+    and ".padding(.horizontal, ChatComposerMetrics.outerHorizontalPadding)" in COMPOSER
     and "composerUsesLightInk ? .dark : .light" in CHAT,
     "the full composer row must float as one clear native glass dock",
 )
@@ -44,7 +44,7 @@ require(
 require(
     "composerBarShape.stroke(" in COMPOSER
     and ".shadow(" in COMPOSER
-    and ".padding(.bottom, XDesign.Space.xs)" in COMPOSER
+    and ".padding(.bottom, ChatComposerMetrics.outerVerticalPadding)" in COMPOSER
     and "background(alignment: .bottom)" not in COMPOSER
     and ".overlay(alignment: .top) {\n                    Rectangle()" not in COMPOSER,
     "the floating composer needs its own edge, shadow and inset instead of a full-width footer",

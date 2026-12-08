@@ -126,6 +126,16 @@ enum ChatFeedMetrics {
     static let paragraphSpacing: CGFloat = 5
 }
 
+private enum ChatComposerMetrics {
+    static let textFieldMinHeight: CGFloat = 36
+    static let controlSide: CGFloat = 34
+    static let rowSpacing: CGFloat = 6
+    static let innerHorizontalPadding: CGFloat = 6
+    static let innerVerticalPadding: CGFloat = 4
+    static let outerHorizontalPadding: CGFloat = 8
+    static let outerVerticalPadding: CGFloat = 6
+}
+
 private func normalizedChatParagraphs(_ raw: String) -> String {
     let normalized = raw
         .replacingOccurrences(of: "\r\n", with: "\n")
@@ -896,26 +906,20 @@ private struct ComposerSendButtonStyle: ButtonStyle {
     }
 }
 
-private struct ThreeWaveMicGlyph: View {
+private struct FiveBarVoiceGlyph: View {
     let ink: Color
 
     var body: some View {
-        HStack(alignment: .center, spacing: 1.8) {
-            Image(systemName: "mic.fill")
-                .font(.system(size: 14.5, weight: .semibold))
-
-            HStack(alignment: .center, spacing: 1.55) {
+        HStack(alignment: .center, spacing: 2) {
+            ForEach(Array([8.0, 15.0, 22.0, 13.0, 7.0].enumerated()),
+                    id: \.offset) { _, height in
                 Capsule(style: .continuous)
-                    .frame(width: 1.65, height: 6)
-                Capsule(style: .continuous)
-                    .frame(width: 1.65, height: 11)
-                Capsule(style: .continuous)
-                    .frame(width: 1.65, height: 8)
+                    .fill(ink)
+                    .frame(width: 2, height: height)
             }
-            .frame(height: 18, alignment: .center)
         }
-        .foregroundStyle(ink)
-        .frame(width: 24, height: 22)
+        .frame(width: 18, height: 22)
+        .accessibilityHidden(true)
     }
 }
 
@@ -5950,7 +5954,7 @@ struct ChatDetailView: View {
                 .minimumScaleFactor(0.85)
         }
         .frame(maxWidth: .infinity)
-        .frame(height: L.inputH)
+        .frame(height: ChatComposerMetrics.textFieldMinHeight)
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
         .background {
@@ -5967,7 +5971,9 @@ struct ChatDetailView: View {
     }
 
     private var composerInputHeight: CGFloat {
-        (voiceMode || recorder.recording) ? 42 : max(42, inputBoxHeight)
+        (voiceMode || recorder.recording)
+            ? ChatComposerMetrics.textFieldMinHeight
+            : max(ChatComposerMetrics.textFieldMinHeight, inputBoxHeight)
     }
 
     private var composerCanExpand: Bool {
@@ -6114,7 +6120,8 @@ struct ChatDetailView: View {
                 .zIndex(3)
             }
 
-            HStack(alignment: .top, spacing: 7) {
+            HStack(alignment: .top,
+                   spacing: ChatComposerMetrics.rowSpacing) {
 
                 Button {
                     if recorder.recording { return }
@@ -6142,15 +6149,16 @@ struct ChatDetailView: View {
                                 .foregroundStyle(recorder.willCancel ? C.red : OrbitTheme.jadeDeep)
                         } else if voiceMode {
                             Image(systemName: "keyboard")
-                                .font(.system(size: 18.5, weight: .semibold))
+                                .font(.system(size: 17.5, weight: .semibold))
                                 .foregroundStyle(composerUtilityInk)
                         } else {
-                            Image(systemName: "mic.fill")
-                                .font(.system(size: 19, weight: .semibold))
-                                .foregroundStyle(composerUtilityInk)
+                            FiveBarVoiceGlyph(ink: composerUtilityInk)
                         }
                     }
-                    .frame(width: 40, height: 40)
+                    .frame(
+                        width: ChatComposerMetrics.controlSide,
+                        height: ChatComposerMetrics.controlSide
+                    )
                     .contentShape(Circle())
                 }
                 .buttonStyle(ComposerIconButtonStyle(
@@ -6262,11 +6270,19 @@ struct ChatDetailView: View {
                                     ZStack {
                                         Circle()
                                             .fill(OrbitTheme.jadeDeep.opacity(0.11))
-                                        Image(systemName: voiceStarting ? "waveform" : "mic.fill")
-                                            .font(.system(size: 12.5, weight: .semibold))
-                                            .foregroundStyle(OrbitTheme.jadeDeep)
+                                        if voiceStarting {
+                                            Image(systemName: "waveform")
+                                                .font(.system(size: 12.5,
+                                                              weight: .semibold))
+                                                .foregroundStyle(OrbitTheme.jadeDeep)
+                                        } else {
+                                            FiveBarVoiceGlyph(
+                                                ink: OrbitTheme.jadeDeep
+                                            )
+                                            .scaleEffect(0.70)
+                                        }
                                     }
-                                    .frame(width: 28, height: 28)
+                                    .frame(width: 26, height: 26)
 
                                     Text(voiceStarting ? Tr("正在开始录音…") : Tr("按住 说话"))
                                         .font(pf(15.5, .medium))
@@ -6382,7 +6398,7 @@ struct ChatDetailView: View {
                                               font: chatComposerUIFont(),
                                               tintColor: UIColor(hex: 0x2F7FD8),
                                               textColor: UIColor(composerTextInk),
-                                              minHeight: L.inputH,
+                                              minHeight: ChatComposerMetrics.textFieldMinHeight,
                                               maxHeight: composerMaxHeight,
                                               onHeightChange: { height in
                                                   guard abs(inputBoxHeight - height) > 0.5 else { return }
@@ -6411,8 +6427,8 @@ struct ChatDetailView: View {
                         }
                     }
                 }
-                .padding(.horizontal, 8)
-                .padding(.trailing, composerCanExpand ? 28 : 0)
+                .padding(.horizontal, ChatComposerMetrics.innerHorizontalPadding)
+                .padding(.trailing, composerCanExpand ? 24 : 0)
                 .frame(height: composerInputHeight)
                 .padding(.bottom, quote == nil ? 0 : 58)
                 .background {
@@ -6471,7 +6487,10 @@ struct ChatDetailView: View {
                                 .font(.system(size: 20, weight: .semibold))
                                 .symbolRenderingMode(.monochrome)
                                 .foregroundStyle(panel == .emoji ? C.green : adaptiveEmojiInk)
-                                .frame(width: 40, height: 40)
+                                .frame(
+                                    width: ChatComposerMetrics.controlSide,
+                                    height: ChatComposerMetrics.controlSide
+                                )
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(ComposerIconButtonStyle(
@@ -6486,7 +6505,10 @@ struct ChatDetailView: View {
                             panel = (panel == .plus) ? .none : .plus
                         } label: {
                             plusIcon
-                                .frame(width: 40, height: 40)
+                                .frame(
+                                    width: ChatComposerMetrics.controlSide,
+                                    height: ChatComposerMetrics.controlSide
+                                )
                         }
                         .buttonStyle(ComposerIconButtonStyle(
                             ink: panel == .plus ? C.green : composerUtilityInk,
@@ -6494,8 +6516,8 @@ struct ChatDetailView: View {
                         ))
                         .accessibilityLabel(Tr("更多功能"))
                     }
-                    .padding(.horizontal, 2)
-                    .frame(height: 44)
+                    .padding(.horizontal, 1)
+                    .frame(height: ChatComposerMetrics.textFieldMinHeight)
                 } else {
                     HStack(spacing: 2) {
                         if !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -6508,7 +6530,10 @@ struct ChatDetailView: View {
                                     .font(.system(size: 20, weight: .semibold))
                                     .symbolRenderingMode(.monochrome)
                                     .foregroundStyle(panel == .emoji ? C.green : adaptiveEmojiInk)
-                                    .frame(width: 40, height: 40)
+                                    .frame(
+                                        width: ChatComposerMetrics.controlSide,
+                                        height: ChatComposerMetrics.controlSide
+                                    )
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(ComposerIconButtonStyle(
@@ -6537,7 +6562,10 @@ struct ChatDetailView: View {
                                     .foregroundStyle(.white)
                                     .offset(x: -0.5, y: 0.5)
                             }
-                                .frame(width: 40, height: 40)
+                                .frame(
+                                    width: ChatComposerMetrics.controlSide,
+                                    height: ChatComposerMetrics.controlSide
+                                )
                                 .overlay {
                                     Circle()
                                         .stroke(Color.white.opacity(0.16), lineWidth: 0.7)
@@ -6550,8 +6578,8 @@ struct ChatDetailView: View {
                     }
                 }
             }
-            .padding(.horizontal, XDesign.Space.xs)
-            .padding(.vertical, XDesign.Space.xxs)
+            .padding(.horizontal, ChatComposerMetrics.innerHorizontalPadding)
+            .padding(.vertical, ChatComposerMetrics.innerVerticalPadding)
             .background {
                 NativeMediaGlassSurface(
                     shape: AnyShape(composerDockShape),
@@ -6572,9 +6600,9 @@ struct ChatDetailView: View {
                 x: 0,
                 y: 5
             )
-            .padding(.horizontal, XDesign.Space.sm)
-            .padding(.top, XDesign.Space.xs)
-            .padding(.bottom, XDesign.Space.xs)
+            .padding(.horizontal, ChatComposerMetrics.outerHorizontalPadding)
+            .padding(.top, ChatComposerMetrics.outerVerticalPadding)
+            .padding(.bottom, ChatComposerMetrics.outerVerticalPadding)
             .animation(.easeOut(duration: 0.16),
                        value: input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && draftImages.isEmpty)
 
