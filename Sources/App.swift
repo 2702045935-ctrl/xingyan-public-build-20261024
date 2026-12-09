@@ -924,6 +924,11 @@ final class AppState: ObservableObject {
             booting = false
             return
         }
+        if !API.shared.token.isEmpty {
+            // The cached account and token are enough to begin the realtime
+            // handshake. Profile and conversation refreshes run beside it.
+            Realtime.shared.start()
+        }
 
             let watchdog = Task { @MainActor in
             try? await Task.sleep(nanoseconds: 6_000_000_000)
@@ -956,9 +961,8 @@ final class AppState: ObservableObject {
                 needConfirmLogin = false
                 booting = false
                 Task {
-                await refreshAll()
-                Realtime.shared.start()
-            }
+                    await refreshAll()
+                }
         } else {
             API.shared.clearToken()
             me = nil
@@ -2843,8 +2847,8 @@ final class AppState: ObservableObject {
             }
             return true
         }
-        await refreshAll()
         Realtime.shared.start()
+        await refreshAll()
         GrowthStore.shared.start()
         Task { await syncRecentMessages(); await syncDeviceChats() }
         return true
@@ -3181,6 +3185,7 @@ struct RootView: View {
             }
             if phase == .active && app.me != nil {
                 KeepAlive.shared.stop()
+                Realtime.shared.start()
                 Task {
                     GrowthStore.shared.start()
                     Task { await app.touchCurrentDevice() }
@@ -3192,8 +3197,6 @@ struct RootView: View {
                     await app.syncRecentMessages()
                     await app.syncDeviceChats()
                     await app.syncMessageEvents()
-                    Realtime.shared.start()
-
                     CallCenter.shared.restorePendingAfterActivation()
                 }
             } else if phase == .background {
@@ -5072,7 +5075,7 @@ struct PairSheet: View {
             case "approved":
                 stop()
                 if let t = r.token, !t.isEmpty { API.shared.setToken(t) }
-                await app.refreshAll(); Realtime.shared.start(); dismiss()
+                Realtime.shared.start(); await app.refreshAll(); dismiss()
             case "expired":
                 stop(); fail = true
             default:

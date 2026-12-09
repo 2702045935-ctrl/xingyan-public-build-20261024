@@ -144,6 +144,21 @@ require(
     "realtime recovery must replace its transport, fall back from a failed public "
     "handshake, and preserve bounded retry state",
 )
+boot_start = APP.index("func boot() async")
+boot_end = APP.index("static func cachedUser(username:", boot_start)
+boot = APP[boot_start:boot_end]
+require(
+    "Realtime.shared.start()" in boot
+    and boot.index("Realtime.shared.start()") < boot.index("await refreshUI(force: true)"),
+    "startup must begin the realtime handshake before profile and UI refresh work",
+)
+scene_start = APP.index(".onChange(of: scenePhase)")
+scene = APP[scene_start:APP.index(".onReceive(NotificationCenter.default.publisher", scene_start)]
+require(
+    "KeepAlive.shared.stop()\n                Realtime.shared.start()\n                Task {"
+    in scene,
+    "foreground recovery must start realtime before the refresh queue",
+)
 require(
     "enum SessionTokenPhase: Equatable" in SESSION
     and "case rejected(SessionTokenRejection)" in SESSION
