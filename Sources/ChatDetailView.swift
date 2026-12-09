@@ -1200,8 +1200,14 @@ struct ChatDetailView: View {
         )
     }
 
-    private func openActions(_ m: Message) {
+    private func openActions(_ m: Message, anchor: CGRect? = nil) {
         if selectMode { toggleSelect(m); return }
+        if let anchor, anchor.width > 1, anchor.height > 1 {
+            menuRect = anchor
+            actionMessage = m
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            return
+        }
         let contentRect = frameBox.frames[m.id] ?? .zero
         if isGroup, contentRect.width > 1 {
             // Group rows include an avatar and a full-width spacer. Anchoring
@@ -3753,9 +3759,9 @@ struct ChatDetailView: View {
                     Task { await flushOutbox() }
                 }
             },
-            onLongPress: { [self] id in
+            onLongPress: { [self] id, anchor in
                 if let message = messages.first(where: { $0.id == id }) {
-                    openActions(message)
+                    openActions(message, anchor: anchor)
                 } else if let pending = outbox.first(where: { $0.id == id }),
                           pending.failed {
                     discardFailedPending(pending)

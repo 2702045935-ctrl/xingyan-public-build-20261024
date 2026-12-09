@@ -48,6 +48,14 @@ require(
     "forwarding from the long-press menu must reveal blue selection circles on every row",
 )
 require(
+    "private var onLongPress: ((String, CGRect) -> Void)?" in BUBBLE
+    and "source.convert(\n            source.bounds,\n            to: window ?? source\n        )" in BUBBLE
+    and "openActions(message, anchor: anchor)" in CHAT
+    and "private func openActions(_ m: Message, anchor: CGRect? = nil)" in CHAT
+    and "if let anchor, anchor.width > 1, anchor.height > 1" in CHAT,
+    "native long-press menus must anchor to the current bubble or card frame",
+)
+require(
     'case "chat_record": return Tr("聊天记录")' in PICKER
     and "ChatRecordSnapshot(json: items[0].content)" in PICKER,
     "the forward picker must describe merged records instead of raw JSON",

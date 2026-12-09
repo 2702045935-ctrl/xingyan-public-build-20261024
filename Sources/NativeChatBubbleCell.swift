@@ -113,7 +113,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private var mapToken = UUID()
     private var requestedImage = ""
     private var onTap: ((String) -> Void)?
-    private var onLongPress: ((String) -> Void)?
+    private var onLongPress: ((String, CGRect) -> Void)?
     private var onAvatarTap: ((String) -> Void)?
     private var onAvatarDoubleTap: ((String) -> Void)?
     private var onOpenURL: ((URL) -> Void)?
@@ -430,7 +430,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         _ model: NativeChatBubbleModel,
         dark: Bool,
         onTap: @escaping (String) -> Void,
-        onLongPress: @escaping (String) -> Void,
+        onLongPress: @escaping (String, CGRect) -> Void,
         onAvatarTap: @escaping (String) -> Void,
         onAvatarDoubleTap: @escaping (String) -> Void,
         onOpenURL: @escaping (URL) -> Void,
@@ -1785,7 +1785,12 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     @objc private func handleLongPress(_ gesture: UILongPressGestureRecognizer) {
         guard gesture.state == .began, let id = model?.id else { return }
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-        onLongPress?(id)
+        let source: UIView = model?.style == .system ? systemLabel : bubbleView
+        let rect = source.convert(
+            source.bounds,
+            to: window ?? source
+        )
+        onLongPress?(id, rect)
     }
 
     @objc private func handleAvatarTap() {
