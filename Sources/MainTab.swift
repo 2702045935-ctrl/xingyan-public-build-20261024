@@ -310,14 +310,6 @@ struct MainTabView: View {
                     }
                 }
                 .animation(.easeOut(duration: 0.22), value: musicSheet.open)
-                .overlay {
-                    FloatingChatPiP(
-                        isEnabled: app.floatingChat != nil
-                            && app.openMiniApp == nil
-                    )
-                    .environmentObject(app)
-                    .zIndex(180)
-                }
                 .overlay(CallOverlay())
             }
             .fullScreenCover(

@@ -8,3 +8,5 @@
 - Floating conversation ball idle rotation, breathing and wake states.
 - Supported system video PiP snapshot for outside-app viewing; full interactive chat
   cannot be presented as a system PiP window on iOS.
+- Rebuild the complete World icon family from one Apple-grade app-icon master:
+  optical sizes, corner geometry, material depth, light direction and selected state.

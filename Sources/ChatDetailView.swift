@@ -2988,6 +2988,15 @@ struct ChatDetailView: View {
 
     private var chatDetailPanels: some View {
         AnyView(chatDetailMain)
+        .overlay {
+            if onFloatingBack == nil,
+               let floating = app.floatingChat,
+               floating.id != chat.id {
+                FloatingChatPiP(isEnabled: true)
+                    .environmentObject(app)
+                    .zIndex(180)
+            }
+        }
         .sheet(isPresented: $showForward) {
             ForwardPickerView(items: forwardItems) { }
                 .environmentObject(app)

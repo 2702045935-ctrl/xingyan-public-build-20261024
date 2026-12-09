@@ -47,8 +47,13 @@ require(
     and "app.scanWebURL == nil" in MAIN
     and "app.nearbyDropInvite == nil" in MAIN
     and "!mallSheet.open" in MAIN
-    and MAIN.count("FloatingChatPiP(") >= 6,
+    and MAIN.count("FloatingChatPiP(") >= 5,
     "the floating conversation must have one visible host across root and full-screen containers",
+)
+require(
+    "onFloatingBack == nil,\n               let floating = app.floatingChat,\n               floating.id != chat.id" in CHAT
+    and "FloatingChatPiP(isEnabled: true)" in CHAT,
+    "a different floating conversation must remain visible while another chat page is open",
 )
 require(
     "let onFloatingBack: (() -> Void)?" in CHAT
