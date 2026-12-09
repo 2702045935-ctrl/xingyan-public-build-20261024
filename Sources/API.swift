@@ -1863,6 +1863,7 @@ final class API {
     private static let legacyDirectServer = "43.242.194.89:8443"
     /// Keep the exact direct upload origin used by build 2611200641.
     static let directUploadBases = [
+        "https://u.598218.xyz:8443",
         "https://43.242.194.89:8443"
     ]
 

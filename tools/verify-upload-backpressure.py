@@ -22,5 +22,12 @@ require(
     "Task.sleep(nanoseconds: delays[attempt])" not in API,
     "upload admission control must queue on the server, not retry at the client",
 )
+require(
+    API.index('"https://u.598218.xyz:8443"')
+    < API.index('"https://43.242.194.89:8443"')
+    and '"u.598218.xyz"' in API[API.index("static let trustedHosts"):
+                               API.index("static func trustedHost")],
+    "media uploads must prefer the trusted direct domain over a raw IP fallback",
+)
 
 print("upload-backpressure: passed")
