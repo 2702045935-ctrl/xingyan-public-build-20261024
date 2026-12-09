@@ -71,7 +71,10 @@ struct BotVoiceSettingsView: View {
                 Text(sub).font(pfStyled(size: 12)).foregroundColor(C.subLabel)
             }
             Spacer()
-            if on { Image(systemName: "checkmark").foregroundColor(C.green) }
+            if on {
+                Image(systemName: "checkmark")
+                    .foregroundColor(CheckmarkVisual.blue)
+            }
         }
     }
 

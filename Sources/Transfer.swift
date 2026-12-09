@@ -44,7 +44,8 @@ struct TransferSheet: View {
                                 .font(pfMoney(14))
                                 .foregroundColor(C.subLabel)
                             if method == "balance" {
-                                Image(systemName: "checkmark").foregroundColor(C.green)
+                                Image(systemName: "checkmark")
+                                    .foregroundColor(CheckmarkVisual.blue)
                             }
                         }
                     }
@@ -55,7 +56,8 @@ struct TransferSheet: View {
                             Text(Tr("建设银行储蓄卡（2125）")).foregroundColor(C.label)
                             Spacer()
                             if method == "card" {
-                                Image(systemName: "checkmark").foregroundColor(C.green)
+                                Image(systemName: "checkmark")
+                                    .foregroundColor(CheckmarkVisual.blue)
                             }
                         }
                     }

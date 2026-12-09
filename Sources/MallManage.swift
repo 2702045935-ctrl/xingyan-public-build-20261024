@@ -1007,7 +1007,7 @@ struct MallAdSheet: View {
                                     if action == pair.0 {
                                         Image(systemName: "checkmark")
                                             .font(.system(size: 13, weight: .semibold))
-                                            .foregroundColor(C.green)
+                                            .foregroundColor(CheckmarkVisual.blue)
                                     }
                                 }
                                 .padding(.horizontal, 16).frame(height: 48)

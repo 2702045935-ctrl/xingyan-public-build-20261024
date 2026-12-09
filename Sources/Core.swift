@@ -2905,10 +2905,14 @@ struct UnreadDot: View {
     }
 }
 
+enum CheckmarkVisual {
+    static let blue = Color(uiColor: .systemBlue)
+}
+
 struct SelectionCheck: View {
     let selected: Bool
     var size: CGFloat = 20
-    var tint: Color = C.green
+    var tint: Color = CheckmarkVisual.blue
     var idleInk: Color = C.subLabel
 
     var body: some View {

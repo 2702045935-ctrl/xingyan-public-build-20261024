@@ -378,7 +378,8 @@ struct SendLocationView: View {
                 }
                 Spacer(minLength: 8)
                 if i == picked {
-                    Image(systemName: "checkmark").foregroundColor(C.green)
+                    Image(systemName: "checkmark")
+                        .foregroundColor(CheckmarkVisual.blue)
                 }
             }
             .padding(.horizontal, 16)

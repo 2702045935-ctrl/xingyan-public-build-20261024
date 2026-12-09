@@ -491,7 +491,7 @@ struct ContactCardWechat: View {
                         title: followingUser ? Tr("已关注") : Tr("关注"),
                         symbol: followingUser ? "checkmark" : "person.badge.plus",
                         active: followingUser,
-                        activeTint: green
+                        activeTint: CheckmarkVisual.blue
                     ) {
                         toggleProfileFollow()
                     }

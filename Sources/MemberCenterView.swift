@@ -327,7 +327,10 @@ struct MemberCenterView: View {
                             }
                         }
                         Spacer(minLength: 0)
-                        if store.active { Image(systemName: "checkmark").foregroundColor(gold) }
+                        if store.active {
+                            Image(systemName: "checkmark")
+                                .foregroundColor(CheckmarkVisual.blue)
+                        }
                     }
                     .padding(.horizontal, 14)
                     .frame(minHeight: 56)

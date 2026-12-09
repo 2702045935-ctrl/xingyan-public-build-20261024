@@ -315,7 +315,9 @@ struct WalletUpgradeView: View {
             HStack(spacing: 12) {
                 Image(systemName: done ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 17))
-                    .foregroundColor(done ? C.green : C.subLabel)
+                    .foregroundColor(
+                        done ? CheckmarkVisual.blue : C.subLabel
+                    )
                 VStack(alignment: .leading, spacing: 3) {
                     Text(st.name ?? "").font(pf(16)).foregroundColor(C.label)
                     Text(st.hint ?? "").font(pf(12)).foregroundColor(C.subLabel)

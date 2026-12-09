@@ -354,7 +354,11 @@ struct HarmonyLoginView: View {
             } label: {
                 Image(systemName: agreed ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 20))
-                    .foregroundStyle(agreed ? accent : Color.secondary.opacity(0.65))
+                    .foregroundStyle(
+                        agreed
+                            ? CheckmarkVisual.blue
+                            : Color.secondary.opacity(0.65)
+                    )
                     .frame(width: 32, height: 32)
                     .contentShape(Rectangle())
             }

@@ -36,6 +36,9 @@ require(
 )
 require(
     "struct SelectionCheck: View" in CORE
+    and "enum CheckmarkVisual" in CORE
+    and "static let blue = Color(uiColor: .systemBlue)" in CORE
+    and "var tint: Color = CheckmarkVisual.blue" in CORE
     and "selected ? tint : Color.clear" in CORE
     and "Image(systemName: \"checkmark\")" in CORE
     and "SelectionCheck(" in GROUP

@@ -3476,7 +3476,11 @@ struct LoginViewOld: View {
                 HStack(spacing: 6) {
                     Image(systemName: syncHistory ? "checkmark.circle.fill" : "circle")
                         .font(pf(15))
-                        .foregroundColor(syncHistory ? LoginTheme.accent : LoginTheme.onBgSub(scheme))
+                        .foregroundColor(
+                            syncHistory
+                                ? CheckmarkVisual.blue
+                                : LoginTheme.onBgSub(scheme)
+                        )
                     Text(Tr("登录后同步最近的聊天记录"))
                         .font(pf(13.5))
                         .foregroundColor(LoginTheme.onBgSub(scheme))
@@ -3788,9 +3792,18 @@ struct LoginView: View {
                     HStack(alignment: .top, spacing: 8) {
                         Button { isAgree.toggle() } label: {
                             RoundedRectangle(cornerRadius: 3)
-                                .stroke(isAgree ? LoginTheme.accent : LoginTheme.disabledGray, lineWidth: 1.4)
+                                .stroke(
+                                    isAgree
+                                        ? CheckmarkVisual.blue
+                                        : LoginTheme.disabledGray,
+                                    lineWidth: 1.4
+                                )
                                 .background(RoundedRectangle(cornerRadius: 3)
-                                    .fill(isAgree ? LoginTheme.accent : Color.clear))
+                                    .fill(
+                                        isAgree
+                                            ? CheckmarkVisual.blue
+                                            : Color.clear
+                                    ))
                                 .frame(width: 16, height: 16)
                                 .overlay(isAgree
                                          ? Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).foregroundColor(.white)
@@ -5159,7 +5172,8 @@ struct CountryPickerView: View {
                             Spacer(minLength: 0)
                             Text("+" + r.dial).foregroundColor(C.subLabel)
                             if i == index {
-                                Image(systemName: "checkmark").foregroundColor(C.green)
+                                Image(systemName: "checkmark")
+                                    .foregroundColor(CheckmarkVisual.blue)
                             }
                         }
                     }
@@ -5285,9 +5299,18 @@ struct PhoneLoginView: View {
                     HStack(alignment: .top, spacing: 8) {
                         Button { isAgree.toggle() } label: {
                             RoundedRectangle(cornerRadius: 3)
-                                .stroke(isAgree ? LoginTheme.accent2 : LoginTheme.disabledGray, lineWidth: 1.4)
+                                .stroke(
+                                    isAgree
+                                        ? CheckmarkVisual.blue
+                                        : LoginTheme.disabledGray,
+                                    lineWidth: 1.4
+                                )
                                 .background(RoundedRectangle(cornerRadius: 3)
-                                    .fill(isAgree ? LoginTheme.accent2 : Color.clear))
+                                    .fill(
+                                        isAgree
+                                            ? CheckmarkVisual.blue
+                                            : Color.clear
+                                    ))
                                 .frame(width: 16, height: 16)
                                 .overlay(isAgree
                                          ? Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).foregroundColor(.white)

@@ -159,7 +159,7 @@ struct SwitchAccountView: View {
 
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 25, weight: .semibold))
-                .foregroundStyle(switchAccent)
+                .foregroundStyle(CheckmarkVisual.blue)
                 .accessibilityHidden(true)
         }
         .padding(18)
@@ -335,7 +335,7 @@ struct SwitchAccountView: View {
             } else if current {
                 Image(systemName: "checkmark")
                     .font(.body.weight(.semibold))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(CheckmarkVisual.blue)
             } else {
                 Image(systemName: "chevron.right")
                     .font(.footnote.weight(.semibold))
@@ -641,7 +641,7 @@ struct SwitchAccountView: View {
                     } else {
                         ZStack {
                             Circle()
-                                .fill(current ? OrbitTheme.jade : OrbitTheme.field)
+                                .fill(current ? CheckmarkVisual.blue : OrbitTheme.field)
                                 .frame(width: 31, height: 31)
                             Image(systemName: current ? "checkmark" : "arrow.up.right")
                                 .font(.system(size: 10.5, weight: .bold))

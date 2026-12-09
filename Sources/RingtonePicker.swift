@@ -31,7 +31,7 @@ struct RingtonePicker: View {
                                 if ring.current == tone.id {
                                     Image(systemName: "checkmark")
                                         .font(.system(size: 14, weight: .semibold))
-                                        .foregroundColor(C.green)
+                                        .foregroundColor(CheckmarkVisual.blue)
                                 }
                             }
                             .contentShape(Rectangle())

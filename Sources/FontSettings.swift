@@ -272,7 +272,7 @@ struct FontFamilyPickerView: View {
                 if store.family == family {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 19, weight: .semibold))
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(CheckmarkVisual.blue)
                 }
             }
             .padding(.vertical, 4)

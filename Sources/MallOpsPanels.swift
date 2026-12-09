@@ -268,7 +268,10 @@ struct PushTrackSheet: View {
                             HStack {
                                 Text(p).font(pf(14)).foregroundColor(C.label)
                                 Spacer(minLength: 0)
-                                if text == p { Image(systemName: "checkmark").foregroundColor(C.green) }
+                                if text == p {
+                                    Image(systemName: "checkmark")
+                                        .foregroundColor(CheckmarkVisual.blue)
+                                }
                             }
                             .padding(.horizontal, 14).frame(height: 46)
                             .background(C.cardBg)
