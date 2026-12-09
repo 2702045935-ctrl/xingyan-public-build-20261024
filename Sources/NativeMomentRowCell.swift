@@ -1387,7 +1387,6 @@ final class NativeMomentRowCell: UITableViewCell {
         let serverLiked = moment.likedByMe == true
         let liked = optimisticLiked ?? serverLiked
         var likes = stableOrderedLikes(moment.likes ?? [], actions: actions)
-        guard liked != serverLiked else { return likes }
         let myId = actions.currentUser()?.id ?? ""
         guard !myId.isEmpty else { return likes }
         if liked {
