@@ -1274,6 +1274,7 @@ struct ContactCardView: View {
         }
         .task { await load() }
         .onAppear {
+            seedMomentPreview()
             Task { @MainActor in
                 try? await Task.sleep(nanoseconds: 350_000_000)
                 guard !Task.isCancelled else { return }
@@ -1880,12 +1881,13 @@ struct ContactCardView: View {
     }
 
     private func load() async {
-        if let fresh = try? await API.shared.user(id: user.id) { full = fresh }
+        async let freshUser = try? API.shared.user(id: user.id)
+        async let freshMeta = loadFriendMeta()
+        async let momentList = try? API.shared.moments(limit: 6, userId: user.id)
 
-        if relation == "friend" || relation == "self" {
-            if let m = try? await API.shared.friendMeta(userId: user.id) { meta = m }
-        }
-        if let list = try? await API.shared.moments(limit: 6, userId: user.id) {
+        if let fresh = await freshUser { full = fresh }
+        if let m = await freshMeta { meta = m }
+        if let list = await momentList {
             var images: [String] = []
             for m in list {
                 for src in (m.images ?? []) where images.count < 5 {
@@ -1898,6 +1900,35 @@ struct ContactCardView: View {
             }
             thumbs = images
             hasMoments = !list.isEmpty
+        }
+    }
+
+    private func loadFriendMeta() async -> API.FriendMeta? {
+        guard relation == "friend" || relation == "self" else { return nil }
+        return try? await API.shared.friendMeta(userId: user.id)
+    }
+
+    private func seedMomentPreview() {
+        var images: [String] = []
+        for moment in app.moments
+            where moment.authorId == user.id || moment.author?.id == user.id {
+            images.append(contentsOf: moment.images ?? [])
+            if let cover = moment.videoCover, !cover.isEmpty {
+                images.insert(cover, at: 0)
+            }
+            if images.count >= 5 { break }
+        }
+        if images.isEmpty, let cover = u.momentCover?.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        ), !cover.isEmpty {
+            images = [cover]
+        }
+        if !images.isEmpty {
+            thumbs = Array(images.prefix(5))
+            hasMoments = true
+        }
+        if let cover = u.momentCover, !cover.isEmpty {
+            ImageStore.shared.prefetchImage(cover, maxSide: 720)
         }
     }
 

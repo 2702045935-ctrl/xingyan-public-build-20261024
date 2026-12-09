@@ -155,6 +155,7 @@ jobs:
           python3 tools/verify-natural-speech.py
           python3 tools/verify-moment-like-avatars.py
           python3 tools/verify-moment-local-first.py
+          python3 tools/verify-moment-profile-fast-preview.py
           python3 tools/verify-chat-record-forward.py
           python3 tools/verify-chat-card-system.py
           python3 tools/verify-chat-feed-skeleton.py

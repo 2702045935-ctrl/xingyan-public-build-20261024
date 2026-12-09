@@ -3152,7 +3152,6 @@ struct TapAvatarCard: ViewModifier {
     @State private var nextChat: Chat?
     @State private var nextMoments: User?
     @State private var pendingChat: Chat?
-    @State private var pendingMoments: User?
 
     func body(content: Content) -> some View {
         content
@@ -3162,9 +3161,6 @@ struct TapAvatarCard: ViewModifier {
                     if let chat = pendingChat {
                         pendingChat = nil
                         nextChat = chat
-                    } else if let moments = pendingMoments {
-                        pendingMoments = nil
-                        nextMoments = moments
                     }
                 }
             ) { u in
@@ -3176,10 +3172,18 @@ struct TapAvatarCard: ViewModifier {
                                         cardUser = nil
                                     },
                                     onOpenMoments: { _ in
-                                        pendingMoments = u
-                                        cardUser = nil
+                                        nextMoments = u
                                     })
                         .environmentObject(app)
+                        .navigationDestination(isPresented: Binding(
+                            get: { nextMoments != nil },
+                            set: { if !$0 { nextMoments = nil } }
+                        )) {
+                            if let target = nextMoments {
+                                MomentsView(target: target)
+                                    .environmentObject(app)
+                            }
+                        }
                 }
             }
             .navigationDestination(isPresented: Binding(
@@ -3187,12 +3191,6 @@ struct TapAvatarCard: ViewModifier {
                 set: { if !$0 { nextChat = nil } }
             )) {
                 if let c = nextChat { DeferredChatView(chat: c) }
-            }
-            .fullScreenCover(item: $nextMoments) { target in
-                NavigationStack {
-                    MomentsView(target: target)
-                        .environmentObject(app)
-                }
             }
     }
 }
