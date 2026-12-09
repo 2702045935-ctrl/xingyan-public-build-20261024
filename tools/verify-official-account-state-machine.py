@@ -43,12 +43,20 @@ for token in (
     require(token in STATE, "official account destination is missing: " + token)
 require(
     "struct OfficialAccountState: Identifiable, Equatable" in STATE
+    and "struct OfficialAccountLifecycle: Equatable" in STATE
+    and "case follow(OfficialAccountDelivery)" in STATE
+    and "case unfollow" in STATE
+    and "case receive(Int)" in STATE
+    and "case readAll" in STATE
+    and "case hideConversation" in STATE
     and "static func chat(_ chat: Chat) -> OfficialAccountState?" in STATE
     and "chat.sysTeam == true" in STATE
     and "chat.oaDigest == true" in STATE
     and "struct OfficialAccountMachine: Equatable" in STATE
     and "final class OfficialAccountStore: ObservableObject" in STATE
-    and "Task.sleep(nanoseconds: 250_000_000)" in STATE,
+    and "Task.sleep(nanoseconds: 250_000_000)" in STATE
+    and "func updateSubscription(accountId: String" in STATE
+    and "current?.lifecycle.send(.readAll)" in STATE,
     "all official account identities and actions must share one state and reducer",
 )
 require(
@@ -67,6 +75,10 @@ require(
     and "openOfficial(.account(a))" in OFFICIAL
     and "openOfficial(.announcements(" in OFFICIAL,
     "official-account list entries must use the same state machine",
+)
+require(
+    OFFICIAL.count("OfficialAccountStore.shared.updateSubscription(") >= 2,
+    "both account and article subscription toggles must update the unified lifecycle",
 )
 require(
     "OfficialAccountState.chat(self)?.verified == true" in MARK,

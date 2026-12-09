@@ -21,18 +21,81 @@ enum OfficialAccountDestination: Equatable {
     case officialList
 }
 
+enum OfficialAccountDelivery: Equatable {
+    case direct
+    case digest
+}
+
+enum OfficialAccountLifecycleEvent: Equatable {
+    case follow(OfficialAccountDelivery)
+    case unfollow
+    case receive(Int)
+    case readAll
+    case mute(Bool)
+    case hideConversation
+    case revealConversation
+}
+
+struct OfficialAccountLifecycle: Equatable {
+    var following: Bool
+    var conversationVisible: Bool
+    var notificationsEnabled: Bool
+    var delivery: OfficialAccountDelivery
+    var unread: Int
+
+    static func system(unread: Int = 0) -> OfficialAccountLifecycle {
+        OfficialAccountLifecycle(
+            following: true,
+            conversationVisible: true,
+            notificationsEnabled: true,
+            delivery: .direct,
+            unread: max(0, unread)
+        )
+    }
+
+    mutating func send(_ event: OfficialAccountLifecycleEvent) {
+        switch event {
+        case .follow(let channel):
+            following = true
+            conversationVisible = true
+            delivery = channel
+        case .unfollow:
+            following = false
+            conversationVisible = false
+            unread = 0
+        case .receive(let count):
+            guard following else { return }
+            conversationVisible = true
+            if notificationsEnabled {
+                unread = min(999, unread + max(0, count))
+            }
+        case .readAll:
+            unread = 0
+        case .mute(let muted):
+            notificationsEnabled = !muted
+            if muted { unread = 0 }
+        case .hideConversation:
+            conversationVisible = false
+        case .revealConversation:
+            if following { conversationVisible = true }
+        }
+    }
+}
+
 struct OfficialAccountState: Identifiable, Equatable {
     var id: String
     var kind: OfficialAccountKind
     var title: String
     var subtitle: String
     var avatar: String
-    var unread: Int
     var activityAt: String?
     var verified: Bool
-    var following: Bool
-    var canUnsubscribe: Bool
+    var lifecycle: OfficialAccountLifecycle
     var destination: OfficialAccountDestination
+
+    var unread: Int { lifecycle.unread }
+    var following: Bool { lifecycle.following }
+    var canUnsubscribe: Bool { lifecycle.following && kind != .systemTeam }
 
     init(id: String,
          kind: OfficialAccountKind,
@@ -43,18 +106,21 @@ struct OfficialAccountState: Identifiable, Equatable {
          activityAt: String? = nil,
          verified: Bool = true,
          following: Bool = false,
-         canUnsubscribe: Bool = false,
          destination: OfficialAccountDestination) {
         self.id = id
         self.kind = kind
         self.title = title
         self.subtitle = subtitle
         self.avatar = avatar
-        self.unread = max(0, unread)
         self.activityAt = activityAt
         self.verified = verified
-        self.following = following
-        self.canUnsubscribe = canUnsubscribe
+        self.lifecycle = OfficialAccountLifecycle(
+            following: following,
+            conversationVisible: following,
+            notificationsEnabled: true,
+            delivery: (kind == .subscription || kind == .digest) ? .digest : .direct,
+            unread: max(0, unread)
+        )
         self.destination = destination
     }
 
@@ -72,6 +138,7 @@ struct OfficialAccountState: Identifiable, Equatable {
             avatar: avatar,
             unread: unread,
             activityAt: activityAt,
+            following: true,
             destination: .chat(chatId)
         )
     }
@@ -87,6 +154,7 @@ struct OfficialAccountState: Identifiable, Equatable {
             subtitle: subtitle,
             avatar: avatar,
             activityAt: activityAt,
+            following: true,
             destination: .announcements
         )
     }
@@ -104,6 +172,7 @@ struct OfficialAccountState: Identifiable, Equatable {
             avatar: avatar,
             unread: unread,
             activityAt: activityAt,
+            following: true,
             destination: .pay
         )
     }
@@ -119,6 +188,7 @@ struct OfficialAccountState: Identifiable, Equatable {
             subtitle: subtitle,
             avatar: avatar,
             activityAt: activityAt,
+            following: true,
             destination: .weather
         )
     }
@@ -132,7 +202,6 @@ struct OfficialAccountState: Identifiable, Equatable {
             avatar: account.avatarPath,
             activityAt: account.lastAt,
             following: account.followed,
-            canUnsubscribe: account.followed,
             destination: .officialAccount(account.id)
         )
     }
@@ -156,7 +225,7 @@ struct OfficialAccountState: Identifiable, Equatable {
         } else {
             return nil
         }
-        return OfficialAccountState(
+        var state = OfficialAccountState(
             id: "chat:\(chat.id)",
             kind: kind,
             title: chat.name,
@@ -164,8 +233,13 @@ struct OfficialAccountState: Identifiable, Equatable {
             avatar: chat.avatar ?? "",
             unread: chat.unreadCount,
             activityAt: chat.listTimestamp,
+            following: true,
             destination: destination
         )
+        if chat.muted == true {
+            state.lifecycle.send(.mute(true))
+        }
+        return state
     }
 }
 
@@ -223,6 +297,7 @@ final class OfficialAccountStore: ObservableObject {
         machine.send(.open(account.id))
         phase = machine.phase
         current = account
+        current?.lifecycle.send(.readAll)
         Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: 250_000_000)
             guard let self, self.current?.id == account.id else { return }
@@ -230,6 +305,16 @@ final class OfficialAccountStore: ObservableObject {
             self.phase = self.machine.phase
         }
         return account.destination
+    }
+
+    func updateSubscription(accountId: String,
+                            following: Bool,
+                            delivery: OfficialAccountDelivery) {
+        guard var account = current,
+              case .officialAccount(let activeId) = account.destination,
+              activeId == accountId else { return }
+        account.lifecycle.send(following ? .follow(delivery) : .unfollow)
+        current = account
     }
 
     func fail(_ account: OfficialAccountState, message: String) {

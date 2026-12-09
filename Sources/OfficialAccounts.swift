@@ -455,6 +455,11 @@ struct OfficialAccountPage: View {
         let want = !a.followed
         _ = try? await API.shared.oaFollow(accountId: a.id, follow: want)
         account?.following = want
+        OfficialAccountStore.shared.updateSubscription(
+            accountId: a.id,
+            following: want,
+            delivery: a.isService ? .direct : .digest
+        )
         busy = false
         await app.loadChats()
         app.show(want ? Tr("已订阅，文章会推到会话里") : Tr("已取消订阅"))
@@ -587,6 +592,11 @@ struct ArticleView: View {
         let want = !acc.followed
         _ = try? await API.shared.oaFollow(accountId: acc.id, follow: want)
         account?.following = want
+        OfficialAccountStore.shared.updateSubscription(
+            accountId: acc.id,
+            following: want,
+            delivery: acc.isService ? .direct : .digest
+        )
         busy = false
         await app.loadChats()
     }
