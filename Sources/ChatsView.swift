@@ -1248,6 +1248,7 @@ struct ChatsView: View {
     @ObservedObject private var lang = LangStore.shared
     @ObservedObject private var musicPresence = MusicPresenceStore.shared
     @ObservedObject private var realtime = Realtime.shared
+    @ObservedObject private var officialAccounts = OfficialAccountStore.shared
 
     @ObservedObject private var eyes = EyesStore.shared
     @EnvironmentObject var app: AppState
@@ -1670,14 +1671,33 @@ struct ChatsView: View {
 
     private func openRow(_ chat: Chat) {
         SystemHaptics.selection()
-        if let oa = chat.oaId, !oa.isEmpty {
-            oaOpenId = oa
+        if let official = OfficialAccountState.chat(chat) {
+            openOfficial(official)
+            return
+        }
+        InteractionKernel.shared.begin(page: "chat", id: chat.id)
+        pushChatRoute(chat)
+    }
+
+    private func openOfficial(_ account: OfficialAccountState) {
+        guard let destination = officialAccounts.open(account) else { return }
+        switch destination {
+        case .chat(let chatId):
+            if let chat = activeChatSource.first(where: { $0.id == chatId }) {
+                InteractionKernel.shared.begin(page: "chat", id: chat.id)
+                pushChatRoute(chat)
+            }
+        case .announcements:
+            showOfficialConversation = true
+        case .pay:
+            showPayOfficial = true
+        case .weather:
+            showWeatherConversation = true
+        case .officialAccount(let accountId):
+            oaOpenId = accountId
             showOA = true
-        } else if chat.oaDigest == true {
+        case .officialList:
             showOAList = true
-        } else {
-            InteractionKernel.shared.begin(page: "chat", id: chat.id)
-            pushChatRoute(chat)
         }
     }
 
@@ -2493,7 +2513,12 @@ struct ChatsView: View {
         ZStack(alignment: .trailing) {
             Button {
                 markOfficialRowTime("official")
-                showOfficialConversation = true
+                openOfficial(.announcements(
+                    title: officialRowName,
+                    subtitle: officialRowSubtitle,
+                    avatar: officialRowAvatar,
+                    activityAt: officialRowStamp("official")
+                ))
             } label: {
                 HStack(spacing: ChatListVisual.avatarGap) {
                     if officialRowAvatar.isEmpty {
@@ -2650,7 +2675,14 @@ struct ChatsView: View {
         ZStack(alignment: .trailing) {
             Button {
                 markOfficialRowTime("pay")
-                showPayOfficial = true
+                openOfficial(.pay(
+                    title: payOfficialRowName,
+                    subtitle: payOfficialConversationPreview,
+                    avatar: payOfficialRowAvatar,
+                    unread: 0,
+                    activityAt: payOfficialPreviewEntry?.at
+                        ?? officialRowStamp("pay")
+                ))
             } label: {
                 HStack(spacing: ChatListVisual.avatarGap) {
                     if payOfficialRowAvatar.isEmpty {
@@ -2742,7 +2774,12 @@ struct ChatsView: View {
         ZStack(alignment: .trailing) {
             Button {
                 markOfficialRowTime("weather")
-                showWeatherConversation = true
+                openOfficial(.weather(
+                    title: weatherRowName,
+                    subtitle: weatherRowSubtitle,
+                    avatar: weatherRowAvatar,
+                    activityAt: officialRowStamp("weather")
+                ))
             } label: {
                 HStack(spacing: ChatListVisual.avatarGap) {
                     if weatherRowAvatar.isEmpty {

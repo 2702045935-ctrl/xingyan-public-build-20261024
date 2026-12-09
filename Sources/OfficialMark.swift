@@ -130,8 +130,6 @@ struct OfficialVerifiedV: View {
 
 extension Chat {
     var showsOfficialMark: Bool {
-        !(oaId ?? "").isEmpty
-            || oaDigest == true
-            || !(bot ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        OfficialAccountState.chat(self)?.verified == true
     }
 }

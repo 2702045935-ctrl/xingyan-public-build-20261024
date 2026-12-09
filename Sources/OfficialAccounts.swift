@@ -48,6 +48,7 @@ struct OAArticlePage: Decodable {
 struct OfficialAccountsView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var officialAccounts = OfficialAccountStore.shared
 
     @State private var accounts: [OAAccount] = []
     @State private var loading = true
@@ -84,7 +85,12 @@ struct OfficialAccountsView: View {
                             symbol: "checkmark.seal.fill",
                             tint: OrbitTheme.jade
                         ) {
-                            showOfficialNotice = true
+                            openOfficial(.announcements(
+                                title: Tr("官方公告"),
+                                subtitle: Tr("版本 / 服务 / 平台通知"),
+                                avatar: "",
+                                activityAt: nil
+                            ))
                         }
                         platformEntry(
                             title: Tr("安全学院"),
@@ -190,7 +196,7 @@ struct OfficialAccountsView: View {
     }
 
     private func row(_ a: OAAccount) -> some View {
-        Button { openAccountId = a.id; showAccount = true } label: {
+        Button { openOfficial(.account(a)) } label: {
             StarOrbitCard {
                 HStack(spacing: 13) {
                     Avatar(path: a.avatarPath, size: 46, radius: 23, circle: true)
@@ -269,6 +275,19 @@ struct OfficialAccountsView: View {
             loading = false
         }
         loading = false
+    }
+
+    private func openOfficial(_ account: OfficialAccountState) {
+        guard let destination = officialAccounts.open(account) else { return }
+        switch destination {
+        case .officialAccount(let accountId):
+            openAccountId = accountId
+            showAccount = true
+        case .announcements:
+            showOfficialNotice = true
+        case .pay, .weather, .officialList, .chat(_):
+            break
+        }
     }
 }
 

@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+STATE = (ROOT / "Sources" / "OfficialAccountState.swift").read_text(
+    encoding="utf-8"
+)
+CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
+OFFICIAL = (ROOT / "Sources" / "OfficialAccounts.swift").read_text(
+    encoding="utf-8"
+)
+MARK = (ROOT / "Sources" / "OfficialMark.swift").read_text(encoding="utf-8")
+WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
+    encoding="utf-8"
+)
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise SystemExit("official account state-machine verification failed: " + message)
+
+
+for token in (
+    "case systemTeam",
+    "case announcements",
+    "case pay",
+    "case weather",
+    "case service",
+    "case subscription",
+    "case digest",
+    "case bot",
+):
+    require(token in STATE, "official account kind is missing: " + token)
+for token in (
+    "case chat(String)",
+    "case announcements",
+    "case pay",
+    "case weather",
+    "case officialAccount(String)",
+    "case officialList",
+):
+    require(token in STATE, "official account destination is missing: " + token)
+require(
+    "struct OfficialAccountState: Identifiable, Equatable" in STATE
+    and "static func chat(_ chat: Chat) -> OfficialAccountState?" in STATE
+    and "chat.sysTeam == true" in STATE
+    and "chat.oaDigest == true" in STATE
+    and "struct OfficialAccountMachine: Equatable" in STATE
+    and "final class OfficialAccountStore: ObservableObject" in STATE,
+    "all official account identities and actions must share one state and reducer",
+)
+require(
+    "@ObservedObject private var officialAccounts = OfficialAccountStore.shared"
+    in CHATS
+    and "private func openOfficial(_ account: OfficialAccountState)" in CHATS
+    and "OfficialAccountState.chat(chat)" in CHATS
+    and "openOfficial(.announcements(" in CHATS
+    and "openOfficial(.pay(" in CHATS
+    and "openOfficial(.weather(" in CHATS,
+    "conversation-list official entries must route through the unified state machine",
+)
+require(
+    "@ObservedObject private var officialAccounts = OfficialAccountStore.shared"
+    in OFFICIAL
+    and "openOfficial(.account(a))" in OFFICIAL
+    and "openOfficial(.announcements(" in OFFICIAL,
+    "official-account list entries must use the same state machine",
+)
+require(
+    "OfficialAccountState.chat(self)?.verified == true" in MARK,
+    "official verification must derive from the unified state",
+)
+require(
+    "python3 tools/verify-official-account-state-machine.py" in WORKFLOW,
+    "official account state-machine regression must run in the iOS gate",
+)
+
+print("official-account-state-machine: passed")
