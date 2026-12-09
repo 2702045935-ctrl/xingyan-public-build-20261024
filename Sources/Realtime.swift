@@ -131,7 +131,7 @@ final class Realtime: ObservableObject {
 
     private var plainFallback = false
     private static let directFallbackHost = "43.242.194.89:8443"
-    private var preferDirectTransport = false
+    private var preferDirectTransport = true
     private var directTransportFailures = 0
 
     static func isLanHost(_ host: String) -> Bool {
@@ -461,10 +461,10 @@ final class Realtime: ObservableObject {
 
         if preferDirectTransport {
             directTransportFailures += 1
-            if directTransportFailures >= 2 {
-                preferDirectTransport = false
+            if directTransportFailures >= 1 {
                 directTransportFailures = 0
-                AppLog.info("实时源站直连连续失败，回到公网入口", net: true)
+                preferDirectTransport = false
+                AppLog.info("实时源站连接未建立，立即回到公网入口", net: true)
             }
         } else if forceDirectFallback {
             preferDirectTransport = true
@@ -539,7 +539,7 @@ final class Realtime: ObservableObject {
         heartbeat = nil
         loop?.cancel()
         loop = nil
-        preferDirectTransport = false
+        preferDirectTransport = true
         directTransportFailures = 0
         publishTask?.cancel()
         publishTask = nil

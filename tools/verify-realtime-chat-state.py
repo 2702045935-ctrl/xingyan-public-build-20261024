@@ -133,6 +133,8 @@ require(
     and "func retryNow()" in REALTIME
     and "directFallbackHost = \"43.242.194.89:8443\"" in REALTIME
     and "preferDirectTransport" in REALTIME
+    and "private var preferDirectTransport = true" in REALTIME
+    and "if directTransportFailures >= 1" in REALTIME
     and "let publicIngressConnection = isPublicIngressConnection" in REALTIME
     and "error.code == .cannotParseResponse" in REALTIME
     and "forceDirectFallback" in REALTIME
