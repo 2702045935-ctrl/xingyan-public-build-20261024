@@ -161,6 +161,7 @@ struct Chat: Codable, Identifiable, Hashable {
     var type: String?
     var title: String?
     var avatar: String?
+    var dismissed: Bool?
 
     var moodIcon: String?
     var moodText: String?

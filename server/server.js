@@ -8612,6 +8612,7 @@ const chatsOf = (userId) => {
   refreshChatAccessStateFromDisk(false);
   const directoryGroups = groupIdsForUser(userId);
   return db.chats.filter((c) => {
+  if (c.dismissed === true) return false;
   const hasMember = isDirectoryBackedGroup(c) && directoryGroups
     ? directoryGroups.has(c.id)
     : chatIncludesMember(c, userId);
@@ -8977,6 +8978,7 @@ function chatSummary(chat, forUserId, lastHint, summaryContext) {
   return {
     id: chat.id,
     type: chat.type,
+    dismissed: !!chat.dismissed,
     title,
     avatar,
     moodIcon,
@@ -9072,6 +9074,7 @@ function fanoutGroupSummary(chat, userId, message, summaryContext,
   summary = {
     id: chat.id,
     type: chat.type,
+    dismissed: !!chat.dismissed,
     title: chat.name,
     avatar: chat.avatar || '',
     moodIcon: '',
@@ -26973,7 +26976,9 @@ async function handleApi(req, res, pathname, query) {
     if (!others.length) {
       chat.memberIds = [];
       chat.dismissed = true;
+      try { groupMembershipStore().removeGroup(chat.id); } catch (_) {}
       saveChats();
+      sendTo(user.id, { type: 'chat', action: 'removed', chatId: chat.id });
       ok(res, { left: true, dismissed: true });
       return;
     }
@@ -27003,6 +27008,7 @@ async function handleApi(req, res, pathname, query) {
     const sys = pushSystemMessage(chat, '群主解散了该群聊');
     chat.memberIds = [];
     chat.dismissed = true;
+    try { groupMembershipStore().removeGroup(chat.id); } catch (_) {}
     saveChats();
     observeShardShadow('chats.dismiss', {
       chatId: chat.id,
@@ -33479,6 +33485,7 @@ async function handleOps(req, res, parts, query) {
     const sys = pushSystemMessage(chat, '管理员解散了该群聊');
     chat.memberIds = [];
     chat.dismissed = true;
+    try { groupMembershipStore().removeGroup(chat.id); } catch (_) {}
     saveChats();
     members.forEach((id) => sendTo(id, { type: 'message', message: sys, chat: chatSummary(chat, id), clientId: null }));
     members.forEach((id) => sendTo(id, { type: 'chat', action: 'removed', chatId: chat.id }));

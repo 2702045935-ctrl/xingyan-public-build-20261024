@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
+APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
+SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise SystemExit("group dismiss state verification failed: " + message)
+
+
+require(
+    "var dismissed: Bool?" in API,
+    "the client must decode the server's authoritative dismissed flag",
+)
+require(
+    "func removeChatLocally(_ chatId: String)" in APP
+    and "if openChat?.id == chatId" in APP
+    and "if floatingChat?.id == chatId" in APP
+    and ".chrisChatUnavailable" in APP
+    and 'userInfo: ["clearPending": true]' in APP,
+    "server removal must close every live surface and stop pending sends",
+)
+require(
+    "chat.dismissed == true" in APP,
+    "the client must treat an explicit dismissed flag as terminal",
+)
+require(
+    "if (c.dismissed === true) return false;" in SERVER
+    and "dismissed: !!chat.dismissed" in SERVER
+    and SERVER.count("groupMembershipStore().removeGroup(chat.id)") >= 3,
+    "the server must remove dismissed groups from lists and membership storage",
+)
+require(
+    "case \"message\", \"chat\":" in APP
+    and "removeChatLocally(ev.chatId)" in APP
+    and "removeChatLocally(chatId)" in APP
+    and "removeChatLocally(incomingChat.id)" in APP,
+    "realtime and resync removal paths must use the same terminal reducer",
+)
+
+print("group-dismiss-state: passed")

@@ -655,7 +655,7 @@ final class AppState: ObservableObject {
         switch ev.type {
         case "message", "chat":
             if ev.type == "chat", ev.action == "removed" || ev.action == "deleted" {
-                hideChatLocally(ev.chatId)
+                removeChatLocally(ev.chatId)
             }
 
             if let message = ev.message {
@@ -1600,7 +1600,7 @@ final class AppState: ObservableObject {
                         markChatReadLocally(chatId)
                     case "chat.removed":
                         guard payload.ownerId == userId else { continue }
-                        hideChatLocally(chatId)
+                        removeChatLocally(chatId)
                     case "friend.removed":
                         guard payload.ownerId == userId,
                               let removedId = payload.targetId,
@@ -1991,8 +1991,10 @@ final class AppState: ObservableObject {
     }
 
     private func isDismissedGroup(_ chat: Chat) -> Bool {
-        chat.type == "group"
+        chat.dismissed == true
+            || (chat.type == "group"
             && ((chat.memberIds ?? []).isEmpty || chat.memberCount == 0)
+            )
     }
 
     func setChatUnreadLocally(_ chatId: String, unread: Int?, flagged: Bool?) {
@@ -2060,6 +2062,28 @@ final class AppState: ObservableObject {
         syncIconBadge()
     }
 
+    /// Server removal is stronger than a local hide: no surface may keep a
+    /// stale conversation alive after a member leaves or a group is dismissed.
+    func removeChatLocally(_ chatId: String) {
+        hideChatLocally(chatId)
+        locallyHiddenChats.insert(chatId)
+        if openChat?.id == chatId {
+            openChat = nil
+        }
+        if floatingChat?.id == chatId {
+            floatingChat = nil
+            floatingChatExpanded = true
+        }
+        if pendingPushChatId == chatId {
+            pendingPushChatId = nil
+        }
+        NotificationCenter.default.post(
+            name: .chrisChatUnavailable,
+            object: chatId,
+            userInfo: ["clearPending": true]
+        )
+    }
+
     func revealChatLocally(_ chatId: String) {
         locallyHiddenChats.remove(chatId)
         locallyHiddenAt.removeValue(forKey: chatId)
@@ -2089,7 +2113,7 @@ final class AppState: ObservableObject {
         guard let myId = me?.id, !myId.isEmpty else { return }
         invalidateChatSnapshots()
         guard !isDismissedGroup(chat) else {
-            hideChatLocally(chat.id)
+            removeChatLocally(chat.id)
             return
         }
         if let members = chat.memberIds, !members.isEmpty, !members.contains(myId) {
@@ -2521,7 +2545,7 @@ final class AppState: ObservableObject {
         let ids = [incomingChat?.id ?? "", message?.chatId ?? "", chatId]
         guard let id = ids.first(where: { !$0.isEmpty }) else { return false }
         if let incomingChat, isDismissedGroup(incomingChat) {
-            hideChatLocally(incomingChat.id)
+            removeChatLocally(incomingChat.id)
             return true
         }
 
