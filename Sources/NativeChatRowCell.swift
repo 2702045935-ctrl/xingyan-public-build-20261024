@@ -97,7 +97,6 @@ struct NativeChatRowConfiguration {
     var avatarPaths: [String]
     var groupMemberIds: [String]
     var groupPreviewTotal: Int
-    var groupMemberCount: Int
     var avatarIsGroup: Bool
     var showOnline: Bool
     var musicListening: Bool
@@ -200,7 +199,6 @@ final class NativeChatRowCell: UITableViewCell {
     private let foreground = UIView()
     private let avatarView = NativeChatAvatarView()
     private let titleLabel = UILabel()
-    private let groupCountLabel = UILabel()
     private let levelLabel = PaddingLabel(insets: UIEdgeInsets(top: 1, left: 4, bottom: 1, right: 4))
     private let memberLabel = PaddingLabel(insets: UIEdgeInsets(top: 1, left: 4, bottom: 1, right: 4))
     private let titleRow = UIStackView()
@@ -244,14 +242,12 @@ final class NativeChatRowCell: UITableViewCell {
         foreground.layer.removeAllAnimations()
         configuration = nil
         titleLabel.text = nil
-        groupCountLabel.text = nil
         previewLabel.attributedText = nil
         timeLabel.text = nil
         levelLabel.text = nil
         memberLabel.text = nil
         unreadLabel.text = nil
         levelLabel.isHidden = true
-        groupCountLabel.isHidden = true
         memberLabel.isHidden = true
         unreadLabel.isHidden = true
         unreadFill.isHidden = true
@@ -276,18 +272,6 @@ final class NativeChatRowCell: UITableViewCell {
         titleLabel.text = configuration.title
         titleLabel.textColor = configuration.titleColor
         titleLabel.font = NativeChatRowMetrics.font(17, weight: .medium, textStyle: .headline)
-        groupCountLabel.text = configuration.groupMemberCount > 0
-            ? "(\(configuration.groupMemberCount))"
-            : nil
-        groupCountLabel.isHidden = configuration.groupMemberCount <= 0
-        groupCountLabel.font = NativeChatRowMetrics.font(
-            12.5,
-            weight: .regular,
-            textStyle: .footnote
-        )
-        groupCountLabel.textColor = configuration.titleColor.withAlphaComponent(
-            configuration.isLight ? 0.48 : 0.58
-        )
         previewLabel.font = NativeChatRowMetrics.font(14,
                                                      weight: .regular,
                                                      textStyle: .body)
@@ -529,7 +513,6 @@ final class NativeChatRowCell: UITableViewCell {
         titleRow.alignment = .center
         titleRow.spacing = 5
         titleRow.addArrangedSubview(titleLabel)
-        titleRow.addArrangedSubview(groupCountLabel)
         titleRow.addArrangedSubview(levelLabel)
         titleRow.addArrangedSubview(memberLabel)
 
@@ -550,7 +533,6 @@ final class NativeChatRowCell: UITableViewCell {
             avatarView,
             titleRow,
             titleLabel,
-            groupCountLabel,
             levelLabel,
             memberLabel,
             previewLabel,
@@ -654,10 +636,6 @@ final class NativeChatRowCell: UITableViewCell {
         titleLabel.lineBreakMode = .byTruncatingTail
         titleLabel.numberOfLines = 1
         titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        groupCountLabel.setContentCompressionResistancePriority(
-            .required,
-            for: .horizontal
-        )
         levelLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
         memberLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
         previewLabel.font = .systemFont(ofSize: 14, weight: .regular)
@@ -734,7 +712,6 @@ final class NativeChatRowCell: UITableViewCell {
     private func configureAccessibility(_ configuration: NativeChatRowConfiguration) {
         let signature = [
             configuration.title,
-            String(configuration.groupMemberCount),
             configuration.preview,
             configuration.mentionPrefix,
             configuration.time,
@@ -753,11 +730,6 @@ final class NativeChatRowCell: UITableViewCell {
             : ""
         accessibilityLabel = [
             configuration.title,
-            configuration.groupMemberCount > 0
-                ? localized("\(configuration.groupMemberCount) 位成员",
-                            "\(configuration.groupMemberCount) members",
-                            "\(configuration.groupMemberCount) участников")
-                : "",
             unread,
             configuration.time,
             configuration.mentionPrefix + configuration.preview

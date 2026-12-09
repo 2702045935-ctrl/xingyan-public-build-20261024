@@ -3260,9 +3260,6 @@ struct ChatsView: View {
             groupPreviewTotal: mosaic
                 ? max(chat.memberIds?.count ?? 0, chat.memberCount ?? 0)
                 : 1,
-            groupMemberCount: isGroup
-                ? max(chat.memberIds?.count ?? 0, chat.memberCount ?? 0)
-                : 0,
             avatarIsGroup: mosaic,
             showOnline: !isGroup && peer?.online == true || groupHasOnline,
             musicListening: musicListening,

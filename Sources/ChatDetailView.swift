@@ -1820,8 +1820,9 @@ struct ChatDetailView: View {
             return "第 \(page) 页 · 窗口 \(messages.count) · \(first)–\(last) / \(MessageStressFixture.count)"
         }
         if isGroup {
-            let online = liveChat.onlineMemberIds?.count ?? 0
-            return online > 0 ? "\(online) 人在线" : ""
+            return liveGroupMemberCount > 0
+                ? "\(liveGroupMemberCount) 位成员"
+                : ""
         }
         if let peer = peerUserId, let user = app.contact(for: peer) {
             return user.online == true ? "在线" : "离线"
@@ -2052,23 +2053,11 @@ struct ChatDetailView: View {
                             .frame(width: 29, height: 29)
 
                         VStack(alignment: .leading, spacing: 0.5) {
-                            HStack(spacing: 3) {
-                                Text(title)
-                                    .font(pf(15.5, .semibold))
-                                    .foregroundStyle(adaptiveTopInk)
-                                    .lineLimit(1)
-                                    .truncationMode(.tail)
-                                    .layoutPriority(0)
-
-                                if isGroup, liveGroupMemberCount > 0 {
-                                    Text("(\(liveGroupMemberCount))")
-                                        .font(pf(11.5, .medium))
-                                        .foregroundStyle(adaptiveTopInk.opacity(0.58))
-                                        .monospacedDigit()
-                                        .fixedSize()
-                                        .layoutPriority(1)
-                                }
-                            }
+                            Text(title)
+                                .font(pf(15.5, .semibold))
+                                .foregroundStyle(adaptiveTopInk)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
 
                             if isPeerTyping {
                                 chatTypingIndicator
@@ -2095,9 +2084,7 @@ struct ChatDetailView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(title)
             }
-            .frame(maxWidth: isGroup
-                   ? min(162, max(112, L.width - 220))
-                   : 126)
+            .frame(maxWidth: 126)
         }
         .shadow(color: adaptiveTopGlyphShadow, radius: 0.9, x: 0, y: 0.35)
         .padding(.horizontal, 4)

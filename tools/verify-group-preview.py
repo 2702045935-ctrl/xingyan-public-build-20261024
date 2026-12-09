@@ -50,13 +50,11 @@ require(
     "conversation rows must pass nine preview members and render overflow",
 )
 require(
-    "var groupMemberCount: Int" in NATIVE
-    and "private let groupCountLabel = UILabel()" in NATIVE
-    and r'? "(\(configuration.groupMemberCount))"' in NATIVE
-    and "groupMemberCount: isGroup" in CHATS
-    and 'Text("(\\(liveGroupMemberCount))")' in DETAIL
-    and "layoutPriority(1)" in DETAIL,
-    "WeChat group titles must keep the count as a secondary suffix while the name truncates first",
+    "groupMemberCount" not in NATIVE
+    and "groupMemberCount" not in CHATS
+    and 'Text("(\\(liveGroupMemberCount))")' not in DETAIL
+    and '"\\(liveGroupMemberCount) 位成员"' in DETAIL,
+    "WeChat group titles stay plain while the member count remains secondary",
 )
 require(
     'avatarPath.contains("/uploads/group-")' in GROUP_INFO
