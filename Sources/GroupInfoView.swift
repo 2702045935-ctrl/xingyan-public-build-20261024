@@ -40,7 +40,10 @@ private struct GroupInfoSyncSnapshot: Equatable {
             announce = (chat.announce ?? "")
                 .trimmingCharacters(in: .whitespacesAndNewlines)
         }
-        if let count = chat.memberCount, count > 0 {
+        let membersPending = pending.contains {
+            $0.hasPrefix("kick:")
+        }
+        if !membersPending, let count = chat.memberCount, count > 0 {
             memberCount = count
         }
     }
@@ -713,12 +716,42 @@ struct GroupInfoView: View {
     }
 
     private func kick(_ target: User) {
-        Task {
-            if let err = await API.shared.kickMember(chatId: chat.id, userId: target.id) {
+        guard !removing else { return }
+        let previousIndex = members.firstIndex { $0.id == target.id }
+        let previousCount = snapshot.memberCount
+        let token = syncState.beginOperation("kick:\(target.id)")
+        removing = true
+        members.removeAll { $0.id == target.id }
+        syncState.reduce(.members(max(0, previousCount - 1)))
+        Task { @MainActor in
+            let error = await API.shared.kickMember(
+                chatId: chat.id,
+                userId: target.id
+            )
+            if let err = error {
+                if let previousIndex,
+                   !members.contains(where: { $0.id == target.id }) {
+                    members.insert(
+                        target,
+                        at: min(previousIndex, members.count)
+                    )
+                }
+                syncState.reduce(.members(previousCount))
+                syncState.finishOperation("kick:\(target.id)", token: token)
+                removing = false
                 app.show(err)
             } else {
+                app.applyGroupMemberRemovalLocally(
+                    chatId: chat.id,
+                    userId: target.id
+                )
                 app.show("已把 \(target.name) 移出群聊")
-                if let r = try? await API.shared.chatMembers(chatId: chat.id) { members = r.members }
+                if let r = try? await API.shared.chatMembers(chatId: chat.id) {
+                    members = r.members
+                    syncState.reduce(.members(r.members.count))
+                }
+                syncState.finishOperation("kick:\(target.id)", token: token)
+                removing = false
                 await app.loadChats()
             }
         }

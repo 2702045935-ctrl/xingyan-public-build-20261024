@@ -2193,6 +2193,35 @@ final class AppState: ObservableObject {
         }
     }
 
+    func applyGroupMemberRemovalLocally(chatId: String, userId: String) {
+        guard let index = chats.firstIndex(where: { $0.id == chatId }) else {
+            return
+        }
+        var updated = chats[index]
+        let before = updated.memberIds ?? []
+        updated.memberIds = before.filter { $0 != userId }
+        updated.onlineMemberIds = updated.onlineMemberIds?.filter {
+            $0 != userId
+        }
+        if updated.memberIds?.count != before.count
+            || (updated.memberCount ?? 0) > 0 {
+            updated.memberCount = max(
+                0,
+                (updated.memberCount ?? before.count) - 1
+            )
+        }
+        chats[index] = updated
+        if openChat?.id == chatId {
+            openChat = updated
+        }
+        if floatingChat?.id == chatId {
+            floatingChat = updated
+        }
+        if let currentUserId = me?.id, !currentUserId.isEmpty {
+            LocalStore.saveChatList(chats, userId: currentUserId)
+        }
+    }
+
     func applyMutedLocally(chatId: String, muted: Bool) {
         guard let i = chats.firstIndex(where: { $0.id == chatId }) else { return }
         let before = chats[i]
