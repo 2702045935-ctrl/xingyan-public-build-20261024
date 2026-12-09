@@ -2024,94 +2024,7 @@ struct MomentsView: View {
 
             C.pageBg.ignoresSafeArea()
 
-            NativeMomentFeed(
-                moments: displayedMoments,
-                revision: momentFeedRevision,
-                dark: scheme == .dark,
-                mineOnly: mineOnly,
-                dayKey: "\(Lang.code)-\(scheme)-\(app.contacts.count)",
-                headerHeight: L.coverH + (coverLocked ? coverLockPull : 0),
-                collapseOffset: L.coverH - 52,
-                onScrollActive: { active in
-                    guard momentsScrollActive != active else { return }
-                    withSystemAnimation(.easeOut(duration: active ? 0.12 : 0.20)) {
-                        momentsScrollActive = active
-                    }
-                    if active {
-                        guard !scrollGateActive else { return }
-                        scrollGateActive = true
-                        ScrollGate.shared.setScrolling(true)
-                    } else {
-                        tapLockUntil = Date().addingTimeInterval(0.35)
-                        guard scrollGateActive else { return }
-                        scrollGateActive = false
-                        ScrollGate.shared.setScrolling(false)
-                    }
-                },
-                onCollapseChange: { collapsed in
-                    if solid != collapsed { solid = collapsed }
-                    if sentinelGone != collapsed { sentinelGone = collapsed }
-                },
-                onPullChange: { pull in
-                    guard !sentinelGone, !pulling else { return }
-                    let next = min(140, max(0, pull))
-                    guard abs(next - pullY) >= 2 else { return }
-                    dragClock.lastDragAt = Date()
-                    pullY = next
-                },
-                onPullEnd: { pull in
-                    dragClock.lastDragAt = Date()
-                    if pull > 60 && !pulling {
-                        startPullRefresh()
-                    } else if !pulling {
-                        pullY = 0
-                    }
-                },
-                onApproachingEnd: {
-                    Task { await loadMoreMoments() }
-                },
-                actions: nativeMomentActions,
-                stressText: momentStressStatus,
-                footerText: momentFooterText,
-                footerWaiting: loadingMore,
-                virtualMomentCount: MomentStressFixture.isActive
-                    ? MomentStressFixture.count
-                    : nil,
-                virtualMomentAt: MomentStressFixture.isActive
-                    ? { MomentStressFixture.moment(at: $0) }
-                    : nil,
-                dayLabel: { moment in
-                    mineOnly
-                        ? fullDateLabel(moment.createdAt)
-                        : dayLabel(moment.createdAt)
-                },
-                header: { extra in
-                    coverView(coverLocked ? coverLockPull : extra)
-                }
-            )
-            .background(C.pageBg)
-            .ignoresSafeArea(edges: .top)
-
-            .task(id: pullY > 0 || pulling) {
-                while !Task.isCancelled {
-                    try? await Task.sleep(nanoseconds: 300_000_000)
-                    if Task.isCancelled { return }
-                    if pulling {
-
-                        if Date().timeIntervalSince(dragClock.lastDragAt) > 10 {
-                            CrashCatcher.note("朋友圈", "下拉刷新超过 10 秒没回来，先收球")
-                        pulling = false
-                        pullY = 0
-                        }
-                        continue
-                    }
-                    if pullY > 0 && Date().timeIntervalSince(dragClock.lastDragAt) > 0.4 {
-                        pullY = 0
-                        return
-                    }
-                    if pullY <= 0 { return }
-                }
-            }
+            momentsTimeline
 
             navBar
 
@@ -2417,6 +2330,109 @@ struct MomentsView: View {
                 Task { await reload() }
             }
             .environmentObject(app)
+        }
+    }
+
+    private var momentsTimeline: some View {
+        NativeMomentFeed(
+            moments: displayedMoments,
+            revision: momentFeedRevision,
+            dark: scheme == .dark,
+            mineOnly: mineOnly,
+            dayKey: "\(Lang.code)-\(scheme)-\(app.contacts.count)",
+            headerHeight: L.coverH + (coverLocked ? coverLockPull : 0),
+            collapseOffset: L.coverH - 52,
+            onScrollActive: handleMomentScrollActive,
+            onCollapseChange: handleMomentCollapse,
+            onPullChange: handleMomentPullChange,
+            onPullEnd: handleMomentPullEnd,
+            onApproachingEnd: {
+                Task { await loadMoreMoments() }
+            },
+            actions: nativeMomentActions,
+            stressText: momentStressStatus,
+            footerText: momentFooterText,
+            footerWaiting: loadingMore,
+            virtualMomentCount: MomentStressFixture.isActive
+                ? MomentStressFixture.count
+                : nil,
+            virtualMomentAt: MomentStressFixture.isActive
+                ? { MomentStressFixture.moment(at: $0) }
+                : nil,
+            dayLabel: { moment in
+                momentDayLabel(moment.createdAt)
+            },
+            header: { extra in
+                coverView(coverLocked ? coverLockPull : extra)
+            }
+        )
+        .background(C.pageBg)
+        .ignoresSafeArea(edges: .top)
+        .task(id: pullY > 0 || pulling) {
+            await monitorMomentPull()
+        }
+    }
+
+    private func handleMomentScrollActive(_ active: Bool) {
+        guard momentsScrollActive != active else { return }
+        withSystemAnimation(.easeOut(duration: active ? 0.12 : 0.20)) {
+            momentsScrollActive = active
+        }
+        if active {
+            guard !scrollGateActive else { return }
+            scrollGateActive = true
+            ScrollGate.shared.setScrolling(true)
+        } else {
+            tapLockUntil = Date().addingTimeInterval(0.35)
+            guard scrollGateActive else { return }
+            scrollGateActive = false
+            ScrollGate.shared.setScrolling(false)
+        }
+    }
+
+    private func handleMomentCollapse(_ collapsed: Bool) {
+        if solid != collapsed { solid = collapsed }
+        if sentinelGone != collapsed { sentinelGone = collapsed }
+    }
+
+    private func handleMomentPullChange(_ pull: CGFloat) {
+        guard !sentinelGone, !pulling else { return }
+        let next = min(140, max(0, pull))
+        guard abs(next - pullY) >= 2 else { return }
+        dragClock.lastDragAt = Date()
+        pullY = next
+    }
+
+    private func handleMomentPullEnd(_ pull: CGFloat) {
+        dragClock.lastDragAt = Date()
+        if pull > 60 && !pulling {
+            startPullRefresh()
+        } else if !pulling {
+            pullY = 0
+        }
+    }
+
+    private func momentDayLabel(_ raw: String?) -> String {
+        mineOnly ? fullDateLabel(raw) : dayLabel(raw)
+    }
+
+    private func monitorMomentPull() async {
+        while !Task.isCancelled {
+            try? await Task.sleep(nanoseconds: 300_000_000)
+            if Task.isCancelled { return }
+            if pulling {
+                if Date().timeIntervalSince(dragClock.lastDragAt) > 10 {
+                    CrashCatcher.note("朋友圈", "下拉刷新超过 10 秒没回来，先收球")
+                }
+                pulling = false
+                pullY = 0
+                continue
+            }
+            if pullY > 0 && Date().timeIntervalSince(dragClock.lastDragAt) > 0.4 {
+                pullY = 0
+                return
+            }
+            if pullY <= 0 { return }
         }
     }
 
