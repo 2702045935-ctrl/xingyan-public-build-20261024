@@ -3793,7 +3793,15 @@ struct MomentsView: View {
                     var cp = ""
                     let coverImg: UIImage?
                     if let c = postingCover { coverImg = c } else { coverImg = await MediaTool.firstFrame(file) }
-                    if let c = coverImg { cp = (try? await API.shared.uploadCover(image: c)) ?? "" }
+                    if let c = coverImg {
+                        cp = (try? await API.shared.uploadCover(image: c)) ?? ""
+                        if !cp.isEmpty {
+                            NativeMomentImageStore.shared.prime(
+                                path: cp,
+                                image: c
+                            )
+                        }
+                    }
                     await MainActor.run {
                         publishProgress = 0.96
                         publishStatus = Tr("正在发布…")
@@ -3923,7 +3931,7 @@ struct MomentsView: View {
 
                 sizes[r.url] = [r.w, r.h]
                 let img = postingImages[r.idx]
-                ImageStore.shared.put(r.url, img)
+                NativeMomentImageStore.shared.prime(path: r.url, image: img)
                 ImageSizeCache.put(r.url, ImageBubble.thumb(img.size))
                 if !r.data.isEmpty {
                     let bytes = r.data

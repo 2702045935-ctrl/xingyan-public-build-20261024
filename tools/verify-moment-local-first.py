@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+DISCOVER = (ROOT / "Sources" / "DiscoverView.swift").read_text(
+    encoding="utf-8"
+)
+CELL = (ROOT / "Sources" / "NativeMomentRowCell.swift").read_text(
+    encoding="utf-8"
+)
+WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
+    encoding="utf-8"
+)
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise SystemExit("moment local-first verification failed: " + message)
+
+
+require(
+    "if let cached = NativeMomentImageStore.shared.cached(" in CELL
+    and "image = cached\n            placeholder.isHidden = true\n            return" in CELL
+    and "func prime(path: String, image: UIImage, maxSide: CGFloat = 1440)" in CELL,
+    "moment images must paint a cached local frame before changing the remote path",
+)
+require(
+    "NativeMomentImageStore.shared.prime(path: r.url, image: img)" in DISCOVER
+    and "NativeMomentImageStore.shared.prime(\n                                path: cp" in DISCOVER,
+    "published image and video-cover paths must be primed before replacing the optimistic card",
+)
+require(
+    "python3 tools/verify-moment-local-first.py" in WORKFLOW,
+    "moment local-first rendering regression must stay in the iOS gate",
+)
+
+print("moment-local-first: passed")

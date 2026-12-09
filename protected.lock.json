@@ -68,8 +68,8 @@
     },
     {
       "path": "Sources/DiscoverView.swift",
-      "size": 205369,
-      "sha256": "efb56236d81191c3a2dbe1c49abb4252d2ddc46be7acf10d8061e04aded57f53"
+      "size": 205685,
+      "sha256": "76a067a6cbab63ae85fec7e93d1f4e13f340a3257c968f5d8431a29f2cf5a618"
     },
     {
       "path": "Sources/MomentMediaLayout.swift",
@@ -108,8 +108,8 @@
     },
     {
       "path": "Sources/NativeMomentRowCell.swift",
-      "size": 65555,
-      "sha256": "655b0f8943874bd3514b2cf4472ff05e441c5d51c04d765417a1796b8cdb9632"
+      "size": 66216,
+      "sha256": "9c2b47d971e0ace24237efa025ccda6abaabdf336c4648e43fccd87919351c30"
     }
   ]
 }

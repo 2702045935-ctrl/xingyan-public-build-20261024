@@ -15,7 +15,7 @@ struct NativeMomentActions {
     let more: (Moment) -> Void
 }
 
-private final class NativeMomentImageStore {
+final class NativeMomentImageStore {
     static let shared = NativeMomentImageStore()
 
     func cached(path: String, maxSide: CGFloat) -> UIImage? {
@@ -62,6 +62,17 @@ private final class NativeMomentImageStore {
 
     private func cacheKey(_ path: String, maxSide: CGFloat) -> String {
         ImageCacheKey.stablePath(path) + "#moment-\(Int(maxSide.rounded()))"
+    }
+
+    func prime(path: String, image: UIImage, maxSide: CGFloat = 1440) {
+        let normalized = path.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !normalized.isEmpty else { return }
+        let display = image.momentResized(maxSide: maxSide) ?? image
+        ImageStore.shared.put(
+            cacheKey(normalized, maxSide: maxSide),
+            display
+        )
+        ImageStore.shared.put(normalized, display)
     }
 }
 
@@ -110,6 +121,14 @@ private final class NativeMomentImageView: UIImageView {
         currentPath = normalized
         requestID = UUID()
         let current = requestID
+        if let cached = NativeMomentImageStore.shared.cached(
+            path: normalized,
+            maxSide: maxSide
+        ) {
+            image = cached
+            placeholder.isHidden = true
+            return
+        }
         UIView.performWithoutAnimation {
             image = nil
             placeholder.image = symbol.flatMap { UIImage(systemName: $0) }
