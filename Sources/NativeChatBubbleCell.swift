@@ -64,12 +64,6 @@ struct NativeChatQuoteModel {
 final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     static let reuseIdentifier = "NativeChatBubbleCell"
     private static let mapCache = NSCache<NSString, UIImage>()
-    private static let outgoingLinkInk = UIColor(hex: 0x9FE4FF)
-    private static let standardLinkInk = UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(hex: 0x64D2FF)
-            : UIColor(hex: 0x0068D9)
-    }
 
     private let timeLabel = UILabel()
     private let avatarView = NativeChatAvatarView()
@@ -567,15 +561,21 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         case .text:
             titleLabel.isHidden = true
             bodyTextView.isHidden = false
+            let bubbleColor = UIColor(
+                model.mine ? ChatTheme.bubbleMine : ChatTheme.bubbleOther
+            ).resolvedColor(with: traitCollection)
+            let linkInk = AdaptiveLinkColor.best(on: bubbleColor)
             bodyTextView.dataDetectorTypes = RichText
                 .allowsInlineLinkification(model.title)
                 ? [.link]
                 : []
-            bodyTextView.attributedText = nativeBodyText(model, color: primary)
+            bodyTextView.attributedText = nativeBodyText(
+                model,
+                color: primary,
+                linkColor: linkInk
+            )
             bodyTextView.linkTextAttributes = [
-                .foregroundColor: model.mine
-                    ? Self.outgoingLinkInk
-                    : Self.standardLinkInk,
+                .foregroundColor: linkInk,
                 .underlineStyle: NSUnderlineStyle.single.rawValue
             ]
             if let quote = model.quote {
@@ -588,13 +588,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                         ? UIColor.white.withAlphaComponent(0.13)
                         : UIColor.separator.withAlphaComponent(0.22)
                 ).cgColor
-                quoteAccent.backgroundColor = UIColor(
-                    model.mentionsCurrentUser
-                        ? ChatTheme.mentionMeOnMine
-                        : (model.mine
-                            ? Self.outgoingLinkInk
-                            : Self.standardLinkInk)
-                )
+                quoteAccent.backgroundColor = model.mentionsCurrentUser
+                    ? UIColor(ChatTheme.mentionMeOnMine)
+                    : linkInk
                 quoteGlyph.tintColor = model.mine
                     ? UIColor.white.withAlphaComponent(0.64)
                     : UIColor(ChatTheme.link).withAlphaComponent(0.76)
@@ -1334,7 +1330,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     }
 
     private func nativeBodyText(_ model: NativeChatBubbleModel,
-                                color: UIColor) -> NSAttributedString {
+                                color: UIColor,
+                                linkColor: UIColor) -> NSAttributedString {
         let baseFont = UIFontMetrics(forTextStyle: .body).scaledFont(
             for: .systemFont(ofSize: 16, weight: .regular)
         )
@@ -1355,17 +1352,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             .foregroundColor: color,
             .paragraphStyle: paragraph
         ]
-        let mineLinkColor = Self.outgoingLinkInk
-        let mentionColor = UIColor(
-            model.mentionsCurrentUser
-                ? ChatTheme.mentionMeOnMine
-                : (model.mine
-                    ? mineLinkColor
-                    : Self.standardLinkInk)
-        )
-        let linkColor = model.mine
-            ? mineLinkColor
-            : Self.standardLinkInk
+        let mentionColor = model.mentionsCurrentUser
+            ? UIColor(ChatTheme.mentionMeOnMine)
+            : linkColor
         let output = NSMutableAttributedString()
         let lines = model.title.split(separator: "\n",
                                       omittingEmptySubsequences: false)

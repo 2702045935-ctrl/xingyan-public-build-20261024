@@ -6,6 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
+THEMES = (ROOT / "Sources" / "ChatThemes.swift").read_text(encoding="utf-8")
 SHOP = (ROOT / "Sources" / "ShopLink.swift").read_text(encoding="utf-8")
 BUBBLE = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(
     encoding="utf-8"
@@ -74,16 +75,16 @@ require(
 )
 require(
     "private var bubbleLinkInk: Color" in CHAT
-    and "Color(hex: 0x9FE4FF)" in CHAT
-    and "private static let outgoingLinkInk = UIColor(hex: 0x9FE4FF)" in BUBBLE
-    and "let mineLinkColor = Self.outgoingLinkInk" in BUBBLE
-    and "private static let standardLinkInk = UIColor" in BUBBLE
-    and "UIColor(hex: 0x0068D9)" in BUBBLE
-    and "UIColor(hex: 0x64D2FF)" in BUBBLE
-    and "let linkColor = model.mine" in BUBBLE
+    and "enum AdaptiveLinkColor" in THEMES
+    and "static let onDarkBubble = UIColor.white" in THEMES
+    and "static let onLightBubble = UIColor(hex: 0x001133)" in THEMES
+    and "return lightContrast >= darkContrast ? onDarkBubble : onLightBubble" in THEMES
+    and "AdaptiveLinkColor.best(on: resolved)" in CHAT
+    and "let linkInk = AdaptiveLinkColor.best(on: bubbleColor)" in BUBBLE
+    and "linkColor: linkInk" in BUBBLE
     and "bodyTextView.linkTextAttributes" in BUBBLE
     and ".underlineStyle: NSUnderlineStyle.single.rawValue" in BUBBLE,
-    "links in outgoing dark bubbles must use a high-contrast light blue",
+    "links must choose high contrast from the actual themed bubble color",
 )
 require(
     "primaryInk: ChatTheme.ink" in CHAT

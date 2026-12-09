@@ -10339,9 +10339,11 @@ struct MessageRow: View {
     }
 
     private var bubbleLinkInk: Color {
-        mine
-            ? Color(hex: 0x9FE4FF)
-            : Color.dyn(0x0068D9, 0x64D2FF)
+        let style: UIUserInterfaceStyle = scheme == .dark ? .dark : .light
+        let resolved = UIColor(bubbleFill).resolvedColor(
+            with: UITraitCollection(userInterfaceStyle: style)
+        )
+        return Color(uiColor: AdaptiveLinkColor.best(on: resolved))
     }
 
     private var quoteSurface: Color {

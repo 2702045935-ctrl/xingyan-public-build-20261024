@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 enum ChatAppearancePreset: String, CaseIterable, Identifiable {
     case whatsapp
@@ -168,6 +169,49 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
         case .mint: return Color(hex: 0xE8F5F0)
         case .sand: return Color(hex: 0xF4EDE2)
         }
+    }
+}
+
+enum AdaptiveLinkColor {
+    static let onDarkBubble = UIColor.white
+    static let onLightBubble = UIColor(hex: 0x001133)
+
+    static func best(on background: UIColor) -> UIColor {
+        let lightContrast = contrast(onDarkBubble, background)
+        let darkContrast = contrast(onLightBubble, background)
+        return lightContrast >= darkContrast ? onDarkBubble : onLightBubble
+    }
+
+    private static func contrast(_ foreground: UIColor,
+                                 _ background: UIColor) -> CGFloat {
+        let first = relativeLuminance(foreground)
+        let second = relativeLuminance(background)
+        let high = max(first, second)
+        let low = min(first, second)
+        return (high + 0.05) / (low + 0.05)
+    }
+
+    private static func relativeLuminance(_ color: UIColor) -> CGFloat {
+        var red: CGFloat = 0
+        var green: CGFloat = 0
+        var blue: CGFloat = 0
+        var alpha: CGFloat = 0
+        guard color.getRed(
+            &red,
+            green: &green,
+            blue: &blue,
+            alpha: &alpha
+        ) else {
+            return 0
+        }
+        func linear(_ value: CGFloat) -> CGFloat {
+            value <= 0.04045
+                ? value / 12.92
+                : pow((value + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * linear(red)
+            + 0.7152 * linear(green)
+            + 0.0722 * linear(blue)
     }
 }
 
