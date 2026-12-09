@@ -2020,6 +2020,10 @@ struct MomentsView: View {
     }
 
     var body: some View {
+        momentsPresented
+    }
+
+    private var momentsCanvas: some View {
         ZStack(alignment: .top) {
 
             C.pageBg.ignoresSafeArea()
@@ -2074,6 +2078,10 @@ struct MomentsView: View {
         }
         .modifier(MomentLikesPresenter(likes: likesSnapshot,
                                        isPresented: $showLikes))
+    }
+
+    private var momentsLifecycle: some View {
+        momentsCanvas
         .onAppear {
             sentinelGone = false
             solid = false
@@ -2153,7 +2161,10 @@ struct MomentsView: View {
                 await pollNewMoments()
             }
         }
+    }
 
+    private var momentsPresented: some View {
+        momentsLifecycle
         .sheet(item: $coverSheet) { sheet in
             momentCoverSheetView(sheet)
         }
