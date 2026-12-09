@@ -47,7 +47,8 @@ require(
     and "chat.sysTeam == true" in STATE
     and "chat.oaDigest == true" in STATE
     and "struct OfficialAccountMachine: Equatable" in STATE
-    and "final class OfficialAccountStore: ObservableObject" in STATE,
+    and "final class OfficialAccountStore: ObservableObject" in STATE
+    and "Task.sleep(nanoseconds: 250_000_000)" in STATE,
     "all official account identities and actions must share one state and reducer",
 )
 require(

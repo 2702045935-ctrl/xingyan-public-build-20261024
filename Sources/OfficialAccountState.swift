@@ -223,8 +223,12 @@ final class OfficialAccountStore: ObservableObject {
         machine.send(.open(account.id))
         phase = machine.phase
         current = account
-        machine.send(.opened(account.id))
-        phase = machine.phase
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 250_000_000)
+            guard let self, self.current?.id == account.id else { return }
+            self.machine.send(.opened(account.id))
+            self.phase = self.machine.phase
+        }
         return account.destination
     }
 
