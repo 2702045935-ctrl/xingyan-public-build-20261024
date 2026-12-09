@@ -2196,6 +2196,14 @@ final class AppState: ObservableObject {
         syncIconBadge()
     }
 
+    func applyMuteAllLocally(chatId: String, on: Bool) {
+        guard let i = chats.firstIndex(where: { $0.id == chatId }) else { return }
+        chats[i].muteAll = on
+        if let userId = me?.id, !userId.isEmpty {
+            LocalStore.saveChatList(chats, userId: userId)
+        }
+    }
+
     func applyFriendRemarkLocally(userId: String, displayName: String, remark: String? = nil) {
         let name = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { return }

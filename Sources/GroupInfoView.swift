@@ -25,12 +25,21 @@ private struct GroupInfoSyncSnapshot: Equatable {
         memberCount = chat.memberCount ?? 0
     }
 
-    mutating func merge(_ chat: Chat) {
-        pinned = chat.pinned == true
-        muted = chat.muted == true
-        muteAll = chat.muteAll == true
-        announce = (chat.announce ?? "")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+    mutating func merge(_ chat: Chat,
+                        excluding pending: Set<String> = []) {
+        if !pending.contains("pin") {
+            pinned = chat.pinned == true
+        }
+        if !pending.contains("muted") {
+            muted = chat.muted == true
+        }
+        if !pending.contains("muteAll") {
+            muteAll = chat.muteAll == true
+        }
+        if !pending.contains("announce") {
+            announce = (chat.announce ?? "")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+        }
         if let count = chat.memberCount, count > 0 {
             memberCount = count
         }
@@ -61,6 +70,8 @@ private struct GroupInfoSyncState: Equatable {
     var snapshot: GroupInfoSyncSnapshot
     var phase: GroupInfoSyncPhase
     var generation = 0
+    var operationGeneration = 0
+    var pendingOperations: [String: Int] = [:]
 
     static func seeded(_ chat: Chat) -> GroupInfoSyncState {
         GroupInfoSyncState(
@@ -76,7 +87,10 @@ private struct GroupInfoSyncState: Equatable {
         case .seed(let chat):
             snapshot.merge(chat)
         case .remote(let chat):
-            snapshot.merge(chat)
+            snapshot.merge(
+                chat,
+                excluding: Set(pendingOperations.keys)
+            )
         case .members(let count):
             snapshot.memberCount = max(0, count)
             phase = .synced
@@ -99,6 +113,17 @@ private struct GroupInfoSyncState: Equatable {
             snapshot.announce = value
         }
         return snapshot.memberCount != previousCount
+    }
+
+    mutating func beginOperation(_ name: String) -> Int {
+        operationGeneration += 1
+        pendingOperations[name] = operationGeneration
+        return operationGeneration
+    }
+
+    mutating func finishOperation(_ name: String, token: Int) {
+        guard pendingOperations[name] == token else { return }
+        pendingOperations.removeValue(forKey: name)
     }
 }
 
@@ -380,11 +405,23 @@ struct GroupInfoView: View {
     }
 
     private func muteMember(_ target: User) {
+        setMemberMute(target, muted: true)
+    }
+
+    private func setMemberMute(_ target: User, muted: Bool) {
         Task {
-            if let err = await API.shared.setMemberMuted(chatId: chat.id, userId: target.id, muted: true) {
+            if let err = await API.shared.setMemberMuted(
+                chatId: chat.id,
+                userId: target.id,
+                muted: muted
+            ) {
                 app.show(err)
             } else {
-                app.show("已禁言 \(target.name)")
+                app.show(
+                    muted
+                        ? Tr("已禁言") + target.name
+                        : Tr("已解除禁言") + target.name
+                )
             }
         }
     }
@@ -898,7 +935,7 @@ struct GroupInfoView: View {
                                     muteMember(u)
                                 } label: { Label(Tr("禁言"), systemImage: "speaker.slash") }
                                 Button {
-                                    Task { _ = await API.shared.setMemberMuted(chatId: chat.id, userId: u.id, muted: false) }
+                                    setMemberMute(u, muted: false)
                                 } label: { Label(Tr("取消禁言"), systemImage: "speaker.wave.2") }
                             } else {
                                 Button { } label: { Label(Tr("只有群主能管理成员"), systemImage: "info.circle") }
@@ -991,12 +1028,14 @@ struct GroupInfoView: View {
         GroupCard {
             ChatInfoToggleRow(title: Tr("置顶聊天"),
                               subtitle: pinned ? Tr("已置顶，会排在会话列表最上面") : nil,
-                              isOn: pinned,
-                              symbol: "pin.fill",
-                              symbolTint: Color(hex: 0x0A84FF)) { v in
+                               isOn: pinned,
+                               symbol: "pin.fill",
+                               symbolTint: Color(hex: 0x0A84FF)) { v in
+                let token = syncState.beginOperation("pin")
                 pinned = v
                 app.applyPinnedLocally(chatId: chat.id, pinned: v)
                 Task {
+                    defer { syncState.finishOperation("pin", token: token) }
                     guard let now = await API.shared.setPinned(chatId: chat.id, pinned: v) else {
                         pinned = !v
                         app.applyPinnedLocally(chatId: chat.id, pinned: !v)
@@ -1012,14 +1051,23 @@ struct GroupInfoView: View {
                 ChatInfoDivider()
                 ChatInfoToggleRow(title: Tr("全员禁言"),
                                   subtitle: muteAll ? Tr("已开启，群里只有你能发言") : nil,
-                                  isOn: muteAll,
+                                   isOn: muteAll,
                                   symbol: "speaker.slash.fill",
-                                  symbolTint: Color(hex: 0xFF9F0A)) { v in
+                                   symbolTint: Color(hex: 0xFF9F0A)) { v in
+                    let token = syncState.beginOperation("muteAll")
                     muteAll = v
+                    app.applyMuteAllLocally(chatId: chat.id, on: v)
                     Task {
+                        defer {
+                            syncState.finishOperation(
+                                "muteAll",
+                                token: token
+                            )
+                        }
                         if let err = await API.shared.setMuteAll(chatId: chat.id, on: v) {
                             app.show(err)
                             muteAll = !v
+                            app.applyMuteAllLocally(chatId: chat.id, on: !v)
                         }
                     }
                 }
@@ -1027,12 +1075,14 @@ struct GroupInfoView: View {
             ChatInfoDivider()
             ChatInfoToggleRow(title: Tr("消息免打扰"),
                               subtitle: muted ? Tr("这个群来消息不响也不弹") : nil,
-                              isOn: muted,
+                               isOn: muted,
                               symbol: "bell.slash.fill",
-                              symbolTint: Color(hex: 0x8E8E93)) { v in
+                               symbolTint: Color(hex: 0x8E8E93)) { v in
+                let token = syncState.beginOperation("muted")
                 muted = v
                 app.applyMutedLocally(chatId: chat.id, muted: v)
                 Task {
+                    defer { syncState.finishOperation("muted", token: token) }
                     guard let now = await API.shared.setMuted(chatId: chat.id, muted: v) else {
                         muted = !v
                         app.applyMutedLocally(chatId: chat.id, muted: !v)

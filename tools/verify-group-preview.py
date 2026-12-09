@@ -93,6 +93,7 @@ require(
 require(
     "app.ensureChatVisible(chat)\n                    onCreated(chat)\n                    dismiss()"
     in PROFILE
+    and 'app.show(Tr("群建好了"))' not in PROFILE
     and "Task { await app.loadChats() }" in PROFILE,
     "a created group must enter immediately and refresh the list in the background",
 )

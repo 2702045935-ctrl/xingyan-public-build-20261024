@@ -22,6 +22,12 @@ require(
     and "mutating func reduce(_ event: GroupInfoSyncEvent) -> Bool" in GROUP
     and "private func syncLiveGroupState(_ live: Chat)" in GROUP
     and "let countChanged = syncState.reduce(.remote(live))" in GROUP
+    and "var pendingOperations: [String: Int] = [:]" in GROUP
+    and "mutating func beginOperation(_ name: String) -> Int" in GROUP
+    and "mutating func finishOperation(_ name: String, token: Int)" in GROUP
+    and "app.applyMuteAllLocally(chatId: chat.id, on: v)" in GROUP
+    and "private func setMemberMute(_ target: User, muted: Bool)" in GROUP
+    and 'Tr("已解除禁言")' in GROUP
     and "syncState.reduce(.begin)" in GROUP
     and "syncState.reduce(.succeed(generation))" in GROUP
     and "syncState.reduce(.fail(generation" in GROUP

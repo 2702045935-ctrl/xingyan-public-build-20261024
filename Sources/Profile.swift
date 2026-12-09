@@ -2645,7 +2645,6 @@ struct GroupCreateView: View {
                     app.ensureChatVisible(chat)
                     onCreated(chat)
                     dismiss()
-                    app.show(Tr("群建好了"))
                     Task { await app.loadChats() }
                 }
             } catch {
