@@ -2756,6 +2756,7 @@ struct MomentsView: View {
                 showLikes = true
             },
             avatarPathFor: { app.contact(for: $0)?.avatarPath ?? "" },
+            currentUser: { app.me },
             isFriend: { app.contact(for: $0) != nil },
             like: { like($0) },
             more: { actionMoment = $0 }
@@ -4547,6 +4548,7 @@ struct MomentGroupPage: View {
             avatarPathFor: { id in
                 app.contact(for: id)?.avatarPath ?? ""
             },
+            currentUser: { app.me },
             isFriend: { id in
                 app.contact(for: id) != nil
             },

@@ -9,6 +9,7 @@ struct NativeMomentActions {
     let openAvatar: (User) -> Void
     let openLikes: ([MomentLike]) -> Void
     let avatarPathFor: (String) -> String
+    let currentUser: () -> User?
     let isFriend: (String) -> Bool
     let like: (Moment) -> Void
     let more: (Moment) -> Void
@@ -212,12 +213,14 @@ private final class NativeMomentLikeParticleBurst: UIView {
 private final class NativeMomentAvatarView: UIImageView {
     private var requestID = UUID()
 
-    init(size: CGFloat) {
+    init(size: CGFloat, ringColor: UIColor? = nil) {
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
         widthAnchor.constraint(equalToConstant: size).isActive = true
         heightAnchor.constraint(equalToConstant: size).isActive = true
         layer.cornerRadius = size / 2
+        layer.borderWidth = ringColor == nil ? 0 : 1.5
+        layer.borderColor = ringColor?.cgColor
         clipsToBounds = true
         contentMode = .scaleAspectFill
         backgroundColor = UIColor(C.searchBg)
@@ -479,7 +482,10 @@ final class NativeMomentRowCell: UITableViewCell {
     private let socialView = UIView()
     private let socialStack = UIStackView()
     private let likesButton = UIControl()
-    private let likeGlyph = UIImageView(image: UIImage(systemName: "heart.fill"))
+    private let likeAvatarStack = UIStackView()
+    private let likeAvatarViews = (0..<3).map { _ in
+        NativeMomentAvatarView(size: 18, ringColor: UIColor(C.cardBg))
+    }
     private let likeSummaryLabel = UILabel()
     private let socialRule = UIView()
 
@@ -950,17 +956,22 @@ final class NativeMomentRowCell: UITableViewCell {
             socialStack.bottomAnchor.constraint(equalTo: socialView.bottomAnchor)
         ])
 
-        likeGlyph.tintColor = UIColor(C.link)
-        likeGlyph.contentMode = .scaleAspectFit
-        likeGlyph.translatesAutoresizingMaskIntoConstraints = false
-        NSLayoutConstraint.activate([
-            likeGlyph.widthAnchor.constraint(equalToConstant: 14),
-            likeGlyph.heightAnchor.constraint(equalToConstant: 14)
-        ])
+        likeAvatarStack.axis = .horizontal
+        likeAvatarStack.alignment = .center
+        likeAvatarStack.spacing = -6
+        likeAvatarStack.translatesAutoresizingMaskIntoConstraints = false
+        likeAvatarViews.forEach {
+            $0.isHidden = true
+            likeAvatarStack.addArrangedSubview($0)
+        }
         likeSummaryLabel.font = momentUIFont(14, .regular, relativeTo: .subheadline)
         likeSummaryLabel.textColor = UIColor(C.link)
         likeSummaryLabel.lineBreakMode = .byTruncatingTail
-        let row = UIStackView(arrangedSubviews: [likeGlyph, likeSummaryLabel, UIView()])
+        let row = UIStackView(arrangedSubviews: [
+            likeAvatarStack,
+            likeSummaryLabel,
+            UIView()
+        ])
         row.axis = .horizontal
         row.alignment = .center
         row.spacing = 6
@@ -1260,14 +1271,14 @@ final class NativeMomentRowCell: UITableViewCell {
             socialStack.removeArrangedSubview($0)
             $0.removeFromSuperview()
         }
-        let likes = stableOrderedLikes(moment.likes ?? [],
-                                       actions: actions)
+        let likes = displayedLikes(moment, actions: actions)
         let comments = moment.comments ?? []
         socialView.isHidden = likes.isEmpty && comments.isEmpty
         guard !socialView.isHidden else { return }
 
         if !likes.isEmpty {
             likeSummaryLabel.text = likeSummary(likes, moment: moment)
+            configureLikeAvatars(likes, actions: actions)
             socialStack.addArrangedSubview(likesButton)
         }
 
@@ -1371,6 +1382,31 @@ final class NativeMomentRowCell: UITableViewCell {
             + unique.filter { !actions.isFriend($0.userId ?? "") }
     }
 
+    private func displayedLikes(_ moment: Moment,
+                                actions: NativeMomentActions) -> [MomentLike] {
+        let serverLiked = moment.likedByMe == true
+        let liked = optimisticLiked ?? serverLiked
+        var likes = stableOrderedLikes(moment.likes ?? [], actions: actions)
+        guard liked != serverLiked else { return likes }
+        let myId = actions.currentUser()?.id ?? ""
+        guard !myId.isEmpty else { return likes }
+        if liked {
+            if !likes.contains(where: { $0.userId == myId }) {
+                likes.insert(
+                    MomentLike(
+                        userId: myId,
+                        nickname: actions.currentUser()?.name ?? Tr("我"),
+                        at: nil
+                    ),
+                    at: 0
+                )
+            }
+        } else {
+            likes.removeAll { $0.userId == myId }
+        }
+        return likes
+    }
+
     private func likeSummary(_ likes: [MomentLike], moment: Moment) -> String {
         let names = likes.compactMap(\.nickname).filter { !$0.isEmpty }
         let count = likes.count
@@ -1389,6 +1425,27 @@ final class NativeMomentRowCell: UITableViewCell {
         case 2: return count > 2 ? "\(names[0])、\(names[1])等 \(count) 人"
             : "\(names[0])、\(names[1])"
         default: return "\(names[0])、\(names[1])等 \(count) 人"
+        }
+    }
+
+    private func configureLikeAvatars(_ likes: [MomentLike],
+                                      actions: NativeMomentActions) {
+        let visible = Array(likes.prefix(likeAvatarViews.count))
+        for (index, avatar) in likeAvatarViews.enumerated() {
+            guard index < visible.count else {
+                avatar.isHidden = true
+                avatar.image = nil
+                continue
+            }
+            avatar.isHidden = false
+            let like = visible[index]
+            let userId = like.userId ?? ""
+            let path = actions.avatarPathFor(userId)
+            if path.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                avatar.setPlaceholder(like.nickname ?? Tr("星"))
+            } else {
+                avatar.set(path: path, size: 18)
+            }
         }
     }
 
@@ -1432,12 +1489,15 @@ final class NativeMomentRowCell: UITableViewCell {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
             likeBurst.burst()
         }
-        configureActions(moment, actions: actions!)
+        if let actions {
+            configureActions(moment, actions: actions)
+            configureSocial(moment, actions: actions)
+        }
     }
 
     @objc private func openLikes() {
         guard let moment, let actions else { return }
-        actions.openLikes(stableOrderedLikes(moment.likes ?? [], actions: actions))
+        actions.openLikes(displayedLikes(moment, actions: actions))
     }
 }
 
