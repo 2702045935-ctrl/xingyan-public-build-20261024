@@ -5,6 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 PROFILE = (ROOT / "Sources" / "ProfileEditNew.swift").read_text(encoding="utf-8")
+API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
 BUBBLE = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(
     encoding="utf-8"
 )
@@ -28,12 +29,15 @@ require(
     "quote taps must open the original message without the bubble tap stealing the gesture",
 )
 require(
-    "@State private var avatarMutationTask: Task<Void, Never>?" in PROFILE
-    and "40_000_000_000" in PROFILE
-    and "avatarMutationTask?.cancel()" in PROFILE
+    "func uploadAvatar(_ image: UIImage) async throws -> String" in API
+    and "func updateMyAvatar(_ url: String) async throws -> User?" in API
+    and "timeout: 12" in API
+    and ".prefix(2)" in API
+    and "API.shared.uploadAvatar(image)" in PROFILE
+    and "API.shared.updateMyAvatar(url)" in PROFILE
     and "avatarState = .failed(" in PROFILE
-    and ".onDisappear {\n            avatarMutationTask?.cancel()" in PROFILE,
-    "avatar saving must keep a bounded mutation state and never leave the toolbar spinning",
+    and "avatarMutationTask" not in PROFILE,
+    "avatar saving must use a dedicated bounded upload and confirmation path",
 )
 require(
     "python3 tools/verify-quote-and-avatar-save.py" in WORKFLOW,

@@ -5976,6 +5976,51 @@ private struct StarredPayload: Decodable {
         return try await uploadData(data)
     }
 
+    func uploadAvatar(_ image: UIImage) async throws -> String {
+        let data = await Task.detached(priority: .userInitiated) {
+            image.resizedJPEG(maxSide: 1024, quality: 0.82)
+        }.value
+        guard let data else { throw APIError.message("头像处理失败") }
+
+        var seen = Set<String>()
+        let candidates = uploadBases
+            .filter { seen.insert($0).inserted }
+            .prefix(2)
+        var lastError: Error = APIError.message("头像上传失败，请重试")
+
+        for candidate in candidates {
+            do {
+                return try await uploadRawJPEG(
+                    data,
+                    base: candidate,
+                    timeout: 12
+                )
+            } catch {
+                lastError = error
+            }
+        }
+
+        let body: [String: Any] = [
+            "dataUrl": "data:image/jpeg;base64," + data.base64EncodedString(),
+            "filename": "avatar.jpg"
+        ]
+        for candidate in candidates {
+            do {
+                let payload: UploadPayload = try await postDirectUpload(
+                    body,
+                    base: candidate,
+                    timeout: 12
+                )
+                if let path = payload.url, !path.isEmpty {
+                    return Self.canonicalUploadReference(path)
+                }
+            } catch {
+                lastError = error
+            }
+        }
+        throw lastError
+    }
+
     func uploadImageForSend(_ image: UIImage, original: Bool,
                             maxSide: CGFloat? = nil,
                             quality: CGFloat? = nil,
@@ -6197,6 +6242,7 @@ private struct StarredPayload: Decodable {
                                base: String = "",
                                path: String = "/api/upload/raw",
                                uploadGroup: String? = nil,
+                               timeout: TimeInterval = 120,
                                onProgress: ((Double) -> Void)? = nil) async throws -> String {
         var lastError: Error = APIError.message("上传失败，请检查网络后再试")
         var candidates = uploadBases
@@ -6207,7 +6253,7 @@ private struct StarredPayload: Decodable {
             guard let url = URL(string: candidate + path) else { continue }
             var req = URLRequest(url: url)
             req.httpMethod = "POST"
-            req.timeoutInterval = 120
+            req.timeoutInterval = timeout
             req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
             req.setValue("image/jpeg", forHTTPHeaderField: "Content-Type")
             req.setValue("1", forHTTPHeaderField: "x-chris-compressed")
@@ -6521,6 +6567,27 @@ private struct StarredPayload: Decodable {
                 try? await Task.sleep(
                     nanoseconds: UInt64(250_000_000 * (attempt + 1))
                 )
+            }
+        }
+        throw lastError
+    }
+
+    func updateMyAvatar(_ url: String) async throws -> User? {
+        var lastError: Error = APIError.message("头像保存失败，请重试")
+        for attempt in 0..<2 {
+            do {
+                let any = try await request(
+                    "PATCH",
+                    "/api/me",
+                    body: ["avatar": url],
+                    timeout: attempt == 0 ? 10 : 8
+                )
+                return (try? decode(any, as: LoginPayload.self))?.user
+            } catch {
+                lastError = error
+            }
+            if attempt == 0 {
+                try? await Task.sleep(nanoseconds: 150_000_000)
             }
         }
         throw lastError

@@ -36,7 +36,6 @@ struct ProfileEditView: View {
     @State private var busy = false
     @State private var avatarState: AvatarMutationState = .idle("")
     @State private var avatarRevision = 0
-    @State private var avatarMutationTask: Task<Void, Never>?
 
     @State private var patText = ""
     @State private var showMyQR = false
@@ -181,9 +180,6 @@ struct ProfileEditView: View {
         .onChange(of: app.me) { _ in fillFromMe(force: false) }
         .onChange(of: app.me?.avatar) { value in
             acceptRemoteAvatar(value)
-        }
-        .onDisappear {
-            avatarMutationTask?.cancel()
         }
         .sheet(isPresented: $showPhoto) {
             NativeAvatarPicker { image in
@@ -593,7 +589,6 @@ struct ProfileEditView: View {
 
     private func changeAvatar(_ image: UIImage) {
         guard !avatarBusy else { return }
-        avatarMutationTask?.cancel()
         avatarRevision += 1
         let revision = avatarRevision
         let previous = avatarDisplayPath.isEmpty
@@ -606,25 +601,9 @@ struct ProfileEditView: View {
             revision: revision
         )
         app.applyMyProfileFields(["avatar": localPath])
-        avatarMutationTask = Task {
-            let watchdog = Task { @MainActor in
-                try? await Task.sleep(nanoseconds: 40_000_000_000)
-                guard !Task.isCancelled,
-                      revision == avatarRevision,
-                      avatarBusy else { return }
-                avatarMutationTask?.cancel()
-                let message = Tr("头像保存超时，请重试")
-                avatarState = .failed(
-                    previous: previous,
-                    message: message,
-                    revision: revision
-                )
-                app.applyMyProfileFields(["avatar": previous])
-                app.show(message)
-            }
-            defer { watchdog.cancel() }
+        Task { @MainActor in
             do {
-                let url = try await API.shared.upload(image: image)
+                let url = try await API.shared.uploadAvatar(image)
                 guard revision == avatarRevision, avatarBusy else { return }
                 await cacheUploadedImage(image, path: url)
                 guard revision == avatarRevision, avatarBusy else { return }
@@ -635,8 +614,7 @@ struct ProfileEditView: View {
                     revision: revision
                 )
                 app.applyMyProfileFields(["avatar": url])
-                let fields: [String: Any] = ["avatar": url]
-                if var updated = try await API.shared.updateMeChecked(fields) {
+                if var updated = try await API.shared.updateMyAvatar(url) {
                     guard revision == avatarRevision, avatarBusy else { return }
                     /* The upload URL is the value this request just committed.
                        A stale profile read must not turn it back into the old
@@ -645,7 +623,7 @@ struct ProfileEditView: View {
                     app.applyMyProfileUser(updated)
                 } else {
                     guard revision == avatarRevision, avatarBusy else { return }
-                    app.applyMyProfileFields(fields)
+                    app.applyMyProfileFields(["avatar": url])
                 }
                 guard revision == avatarRevision, avatarBusy else { return }
                 avatarState = .committed(
