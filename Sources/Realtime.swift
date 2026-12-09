@@ -259,6 +259,10 @@ final class Realtime: ObservableObject {
         guard let url = URL(string: "\(raw)/?token=\(API.shared.token)&nonce=\(nonce)") else { return }
 
         var req = URLRequest(url: url)
+        // URLSession is allowed to probe QUIC by default. The WebSocket
+        // service is a TCP upgrade endpoint, so an HTTP/3 probe can consume
+        // the first-frame deadline while never producing a ready event.
+        req.assumesHTTP3Capable = false
         req.setValue(AppInfo.build, forHTTPHeaderField: "X-App-Build")
 
         req.setValue(AppInfo.deviceKind, forHTTPHeaderField: "X-Device-Kind")
