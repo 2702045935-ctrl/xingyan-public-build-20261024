@@ -79,6 +79,15 @@ require(
     "upload bytes may report at most 97% until the server confirms success",
 )
 require(
+    "private static func canonicalUploadReference" in API
+    and "return canonicalUploadReference(url)" in API
+    and "return Self.canonicalUploadReference(path)" in API
+    and "components.path.range(of: \"/uploads/\")" in API
+    and "const configured = mediaBaseUrl()" in SERVER
+    and "return '/uploads/' + m[1]" in SERVER,
+    "signed media-origin upload replies must be canonicalized before send",
+)
+require(
     "let value = min(0.97, max(0, p))" in FEED
     and 'Tr("服务器确认中…")' in FEED
     and "uploadProgress = 1\n"

@@ -6131,7 +6131,7 @@ private struct StarredPayload: Decodable {
         )
         guard let path = payload.url else { throw APIError.message("上传失败") }
         onProgress?(1)
-        return path
+        return Self.canonicalUploadReference(path)
     }
 
     private func postDirectUpload<T: Decodable>(_ body: [String: Any],
@@ -6258,7 +6258,7 @@ private struct StarredPayload: Decodable {
         struct RawUpload: Decodable { var url: String? }
         if let parsed = try? JSONDecoder().decode(RawUpload.self, from: d),
            let url = parsed.url, !url.isEmpty {
-            return url
+            return canonicalUploadReference(url)
         }
         struct Wrapper: Decodable {
             struct D: Decodable { var url: String? }
@@ -6266,9 +6266,24 @@ private struct StarredPayload: Decodable {
         }
         if let wrapper = try? JSONDecoder().decode(Wrapper.self, from: d),
            let url = wrapper.data?.url, !url.isEmpty {
-            return url
+            return canonicalUploadReference(url)
         }
         throw APIError.message("上传返回异常")
+    }
+
+    /// The media origin can wrap an upload reply in an absolute, signed URL.
+    /// Message records always keep the canonical local media reference.
+    private static func canonicalUploadReference(_ raw: String) -> String {
+        let value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty else { return value }
+        if value.hasPrefix("/uploads/") {
+            return String(value.split(separator: "?", maxSplits: 1).first ?? "")
+        }
+        guard let components = URLComponents(string: value),
+              let range = components.path.range(of: "/uploads/") else {
+            return value
+        }
+        return String(components.path[range.lowerBound...])
     }
 
     func send(chatId: String, kind: String, content: String, mentions: [String] = [],

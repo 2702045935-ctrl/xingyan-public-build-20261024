@@ -1405,6 +1405,20 @@ function safeImageRef(v) {
   if (!s) return '';
   if (s === 'auto') return 'auto';
   if (/^\/uploads\/[A-Za-z0-9._-]+(\?[^\s"']*)?$/.test(s)) return s.split('?')[0];
+  /* Older clients can echo the signed absolute URL returned by the outbound
+     media-origin rewrite. Accept only that configured origin's canonical
+     /uploads path; arbitrary external image hosts still stay blocked. */
+  if (/^https?:\/\//i.test(s)) {
+    const configured = mediaBaseUrl();
+    if (configured) {
+      try {
+        const wanted = new URL(configured);
+        const incoming = new URL(s);
+        const m = /^\/uploads\/([A-Za-z0-9._-]+)$/.exec(incoming.pathname);
+        if (m && incoming.host === wanted.host) return '/uploads/' + m[1];
+      } catch (err) { /* Invalid absolute URL is rejected below. */ }
+    }
+  }
   /* 客户端内置/后台下发的聊天壁纸。只允许扁平文件名，不接受目录穿越。 */
   if (/^\/bg\/[A-Za-z0-9._-]+$/.test(s) && s.indexOf('..') < 0) return s;
   /* 表情商店的表情图（本站 /emoji/ 那套公开图库）：也允许当图片消息发出去。
