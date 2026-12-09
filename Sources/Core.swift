@@ -2905,6 +2905,42 @@ struct UnreadDot: View {
     }
 }
 
+struct SelectionCheck: View {
+    let selected: Bool
+    var size: CGFloat = 20
+    var tint: Color = C.green
+    var idleInk: Color = C.subLabel
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(selected ? tint : Color.clear)
+            Circle()
+                .strokeBorder(
+                    selected ? tint : idleInk.opacity(0.58),
+                    lineWidth: selected ? 0 : 1.3
+                )
+            if selected {
+                Image(systemName: "checkmark")
+                    .font(.system(
+                        size: size * 0.48,
+                        weight: .bold
+                    ))
+                    .foregroundStyle(.white)
+            }
+        }
+        .frame(width: size, height: size)
+        .overlay {
+            Circle()
+                .strokeBorder(
+                    Color.white.opacity(selected ? 0.24 : 0),
+                    lineWidth: 0.6
+                )
+        }
+        .accessibilityHidden(true)
+    }
+}
+
 enum VoicePlayed {
     private static let key = "chris.voice.played"
     private static let cap = 500

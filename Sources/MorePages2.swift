@@ -55,16 +55,20 @@ struct GroupQRView: View {
     @State private var rows: [String] = []
     @State private var loading = true
     @State private var saved = false
+    @State private var showShare = false
+
+    private let whatsappGreen = Color(hex: 0x25D366)
+    private let whatsappDeep = Color(hex: 0x128C7E)
 
     var body: some View {
         VStack(spacing: 0) {
-            NavBar(title: Tr("群二维码"), back: { dismiss() }) {
+            NavBar(title: Tr("邀请加入"), back: { dismiss() }) {
                 Button {
                     saveToAlbum()
                 } label: {
                     Text(saved ? "已存" : "保存")
-                        .font(pf(16, .medium))
-                        .foregroundColor(C.green)
+                        .font(pf(15.5, .semibold))
+                        .foregroundColor(whatsappDeep)
                         .frame(height: L.navH)
                         .padding(.trailing, 16)
                 }
@@ -73,46 +77,21 @@ struct GroupQRView: View {
             }
 
             ScrollView {
-                VStack(spacing: 14) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 12).fill(Color.white)
-                        if loading {
-                            ProgressView()
-                        } else if rows.isEmpty {
-                            Text(Tr("二维码生成失败，稍后再试"))
-                                .font(pf(13.5))
-                                .foregroundColor(C.subLabel)
-                        } else {
-                            QRCanvas(rows: rows, avatar: chat.avatar ?? "")
-                                .frame(width: 228, height: 228)
-                        }
-                    }
-                    .frame(width: 256, height: 256)
-                    .shadow(color: Color.black.opacity(0.08), radius: 12, y: 4)
+                VStack(spacing: 16) {
+                    inviteHeader
+                    qrInviteCard
+                    inviteActions
+                    inviteLinkCard
 
-                    HStack(spacing: 10) {
-                        Avatar(path: chat.avatar ?? "", size: 40, radius: 6)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(chat.name).font(pf(15.5, .medium)).foregroundColor(C.label)
-                            Text(Lang.isEnglish ? "\(chat.memberCount ?? 0) members"
-                                                : "\(chat.memberCount ?? 0) 位成员")
-                                .font(pf(12.5)).foregroundColor(C.subLabel)
-                        }
-                        Spacer(minLength: 0)
-                    }
-                    .padding(.horizontal, 16)
-                    .frame(height: 60)
-                    .background { CardGlassBox(radius: 7) }
-                    .padding(.horizontal, 24)
-
-                    Text(Tr("用手机扫码打开链接就能进群；没登录会先跳到登录页，登录完自动进群"))
-                        .font(pf(12.5))
+                    Text(Tr("二维码和邀请链接都会加入这个群"))
+                        .font(pf(12))
                         .foregroundColor(C.subLabel)
                         .multilineTextAlignment(.center)
-                        .padding(.horizontal, 36)
-                    Spacer().frame(height: 30)
+                        .padding(.top, 1)
                 }
-                .padding(.top, 20)
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
+                .padding(.bottom, max(28, L.safeBottom))
             }
             .background(C.pageBg)
         }
@@ -122,6 +101,9 @@ struct GroupQRView: View {
         .hidesTabBar()
 
         .modifier(BrightenScreen())
+        .sheet(isPresented: $showShare) {
+            ShareSheet(items: [url])
+        }
         .task {
             let r = await API.shared.groupInvite(chatId: chat.id)
             code = r.code
@@ -129,6 +111,214 @@ struct GroupQRView: View {
             rows = r.rows
             loading = false
         }
+    }
+
+    private var inviteHeader: some View {
+        HStack(spacing: 14) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 17, style: .continuous)
+                    .fill(C.cardBg)
+                Avatar(
+                    path: chat.avatar ?? "",
+                    size: 58,
+                    radius: 15,
+                    group: chat.type == "group"
+                )
+            }
+            .frame(width: 62, height: 62)
+            .overlay {
+                RoundedRectangle(cornerRadius: 17, style: .continuous)
+                    .stroke(C.hairline, lineWidth: 0.6)
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(chat.name)
+                    .font(pf(18, .semibold))
+                    .foregroundColor(C.label)
+                    .lineLimit(1)
+                HStack(spacing: 6) {
+                    Image(systemName: "person.2.fill")
+                        .font(.system(size: 10.5, weight: .semibold))
+                    Text(Lang.isEnglish
+                         ? "\(chat.memberCount ?? 0) members"
+                         : "\(chat.memberCount ?? 0) 位成员")
+                        .font(pf(12.5))
+                }
+                .foregroundColor(C.subLabel)
+            }
+
+            Spacer(minLength: 8)
+
+            VStack(alignment: .trailing, spacing: 4) {
+                Text(Tr("群聊邀请"))
+                    .font(pf(11.5, .semibold))
+                    .foregroundColor(whatsappDeep)
+                Text(code.isEmpty ? "—" : code)
+                    .font(pfStyled(size: 10.5, weight: .medium, design: .monospaced))
+                    .foregroundColor(C.subLabel)
+                    .lineLimit(1)
+            }
+        }
+        .padding(15)
+        .background {
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .fill(C.cardBg)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .stroke(C.hairline, lineWidth: 0.6)
+                }
+        }
+    }
+
+    private var qrInviteCard: some View {
+        VStack(spacing: 14) {
+            HStack(spacing: 7) {
+                Image(systemName: "qrcode")
+                    .font(.system(size: 13, weight: .semibold))
+                Text(Tr("扫码加入群聊"))
+                    .font(pf(12.5, .semibold))
+                Spacer(minLength: 0)
+            }
+            .foregroundColor(whatsappDeep)
+            .padding(.horizontal, 18)
+
+            ZStack {
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(Color.white)
+                if loading {
+                    ProgressView()
+                        .tint(whatsappDeep)
+                } else if rows.isEmpty {
+                    Text(Tr("二维码生成失败，稍后再试"))
+                        .font(pf(13.5))
+                        .foregroundColor(Color.gray)
+                } else {
+                    QRCanvas(rows: rows, avatar: chat.avatar ?? "")
+                        .frame(width: 224, height: 224)
+                }
+            }
+            .frame(width: 252, height: 252)
+            .shadow(color: Color.black.opacity(0.08), radius: 14, y: 6)
+
+            Text(Tr("让朋友用星言扫一扫"))
+                .font(pf(11.5))
+                .foregroundColor(C.subLabel)
+        }
+        .padding(.vertical, 17)
+        .frame(maxWidth: .infinity)
+        .background {
+            RoundedRectangle(cornerRadius: 26, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            C.cardBg,
+                            whatsappGreen.opacity(0.055)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .overlay {
+                    RoundedRectangle(cornerRadius: 26, style: .continuous)
+                        .stroke(whatsappGreen.opacity(0.16), lineWidth: 0.8)
+                }
+        }
+    }
+
+    private var inviteActions: some View {
+        HStack(spacing: 10) {
+            Button {
+                copyInviteLink()
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "link")
+                        .font(.system(size: 14, weight: .semibold))
+                    Text(Tr("复制链接"))
+                        .font(pf(14.5, .semibold))
+                }
+                .foregroundColor(.white)
+                .frame(maxWidth: .infinity)
+                .frame(height: 48)
+                .background(whatsappGreen, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .disabled(url.isEmpty)
+
+            Button {
+                showShare = true
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "square.and.arrow.up")
+                        .font(.system(size: 14.5, weight: .semibold))
+                    Text(Tr("分享"))
+                        .font(pf(14.5, .semibold))
+                }
+                .foregroundColor(whatsappDeep)
+                .frame(maxWidth: .infinity)
+                .frame(height: 48)
+                .background(C.cardBg, in: Capsule())
+                .overlay {
+                    Capsule().stroke(whatsappGreen.opacity(0.28), lineWidth: 0.8)
+                }
+            }
+            .buttonStyle(.plain)
+            .disabled(url.isEmpty)
+        }
+    }
+
+    private var inviteLinkCard: some View {
+        HStack(spacing: 11) {
+            ZStack {
+                Circle()
+                    .fill(whatsappGreen.opacity(0.11))
+                Image(systemName: "link")
+                    .font(.system(size: 13.5, weight: .semibold))
+                    .foregroundColor(whatsappDeep)
+            }
+            .frame(width: 34, height: 34)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(Tr("邀请链接"))
+                    .font(pf(11.5, .semibold))
+                    .foregroundColor(C.subLabel)
+                Text(url.isEmpty ? Tr("正在生成…") : url)
+                    .font(pfStyled(size: 11.5, weight: .medium, design: .monospaced))
+                    .foregroundColor(C.label)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+
+            Spacer(minLength: 0)
+
+            Button {
+                copyInviteLink()
+            } label: {
+                Image(systemName: "doc.on.doc")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(whatsappDeep)
+                    .frame(width: 36, height: 36)
+                    .background(whatsappGreen.opacity(0.10), in: Circle())
+            }
+            .buttonStyle(.plain)
+            .disabled(url.isEmpty)
+            .accessibilityLabel(Tr("复制邀请链接"))
+        }
+        .padding(.horizontal, 13)
+        .frame(minHeight: 62)
+        .background {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(C.cardBg)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .stroke(C.hairline, lineWidth: 0.6)
+                }
+        }
+    }
+
+    private func copyInviteLink() {
+        guard !url.isEmpty else { return }
+        UIPasteboard.general.string = url
+        app.show(Tr("邀请链接已复制"))
     }
 
     private func saveToAlbum() {

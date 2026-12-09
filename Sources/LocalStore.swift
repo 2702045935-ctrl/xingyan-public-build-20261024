@@ -543,9 +543,10 @@ struct ChatStorageManageView: View {
             if selected.contains(c.id) { selected.remove(c.id) } else { selected.insert(c.id) }
         } label: {
             HStack(spacing: 12) {
-                Image(systemName: selected.contains(c.id) ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 19))
-                    .foregroundColor(selected.contains(c.id) ? C.green : C.subLabel)
+                SelectionCheck(
+                    selected: selected.contains(c.id),
+                    size: 20
+                )
                 Avatar(path: c.avatar ?? "", size: 42, radius: 6)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(c.title).font(pf(16)).foregroundColor(C.label).lineLimit(1)
@@ -568,9 +569,7 @@ struct ChatStorageManageView: View {
                 if allSelected { selected.removeAll() } else { selected = Set(list.map { $0.id }) }
             } label: {
                 HStack(spacing: 6) {
-                    Image(systemName: allSelected ? "checkmark.circle.fill" : "circle")
-                        .font(.system(size: 19))
-                        .foregroundColor(allSelected ? C.green : C.subLabel)
+                    SelectionCheck(selected: allSelected, size: 20)
                     Text(Tr("全选")).font(pf(15)).foregroundColor(C.label)
                 }
                 .contentShape(Rectangle())

@@ -149,10 +149,7 @@ struct CardShareView: View {
                 Avatar(path: c.avatar ?? "", size: 40, radius: c.type == "group" ? 8 : 20)
                 Text(c.name).font(pf(16)).foregroundColor(C.label).lineLimit(1)
                 Spacer(minLength: 8)
-                if on {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 19)).foregroundColor(C.green)
-                }
+                SelectionCheck(selected: on, size: 21)
             }
             .padding(.horizontal, 16).frame(height: 60)
             .background(C.cardBg).contentShape(Rectangle())
@@ -176,10 +173,7 @@ struct CardShareView: View {
                     }
                 }
                 Spacer(minLength: 8)
-                if on {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 19)).foregroundColor(C.green)
-                }
+                SelectionCheck(selected: on, size: 21)
             }
             .padding(.horizontal, 16).frame(height: 60)
             .background(C.cardBg).contentShape(Rectangle())

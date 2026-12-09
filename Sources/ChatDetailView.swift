@@ -5245,10 +5245,11 @@ struct ChatDetailView: View {
         .padding(.leading, selectMode ? 34 : 0)
         .overlay(alignment: .leading) {
             if selectMode {
-                Image(systemName: selected.contains(message.id)
-                      ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 21))
-                    .foregroundColor(selected.contains(message.id) ? C.green : ChatTheme.secondary)
+                SelectionCheck(
+                    selected: selected.contains(message.id),
+                    size: 22,
+                    idleInk: ChatTheme.secondary
+                )
                     .padding(.leading, 10)
             }
         }

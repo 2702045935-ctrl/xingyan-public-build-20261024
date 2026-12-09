@@ -2381,9 +2381,10 @@ struct GroupAddMembersView: View {
                                     Avatar(path: u.avatarPath, size: 40, radius: 4)
                                     Text(u.name).nicknameStyle(.contact).foregroundColor(C.label).lineLimit(1)
                                     Spacer(minLength: 0)
-                                    Image(systemName: picked.contains(u.id) ? "checkmark.circle.fill" : "circle")
-                                        .font(.system(size: 20))
-                                        .foregroundColor(picked.contains(u.id) ? C.green : C.subLabel)
+                                    SelectionCheck(
+                                        selected: picked.contains(u.id),
+                                        size: 21
+                                    )
                                 }
                                 .padding(.horizontal, 16)
                                 .frame(height: 60)
