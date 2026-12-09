@@ -1881,9 +1881,12 @@ struct ContactCardView: View {
     }
 
     private func load() async {
-        async let freshUser = try? API.shared.user(id: user.id)
+        async let freshUser: User? = try? await API.shared.user(id: user.id)
         async let freshMeta = loadFriendMeta()
-        async let momentList = try? API.shared.moments(limit: 6, userId: user.id)
+        async let momentList: [Moment]? = try? await API.shared.moments(
+            limit: 6,
+            userId: user.id
+        )
 
         if let fresh = await freshUser { full = fresh }
         if let m = await freshMeta { meta = m }

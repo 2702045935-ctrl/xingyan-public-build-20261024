@@ -31,7 +31,7 @@ require(
     "onAppear {\n            seedMomentPreview()" in CONTACTS
     and "private func seedMomentPreview()" in CONTACTS
     and "thumbs = Array(images.prefix(5))" in CONTACTS
-    and "async let momentList = try? API.shared.moments(" in CONTACTS
+    and "async let momentList: [Moment]? = try? await API.shared.moments(" in CONTACTS
     and "ImageStore.shared.prefetchImage(cover, maxSide: 720)" in CONTACTS,
     "contact cards must seed and prefetch the moments preview before remote completion",
 )
