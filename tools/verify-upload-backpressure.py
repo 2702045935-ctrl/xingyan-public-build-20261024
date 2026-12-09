@@ -29,5 +29,17 @@ require(
                                API.index("static func trustedHost")],
     "media uploads must prefer the trusted direct domain over a raw IP fallback",
 )
+require(
+    "private var uploadBases: [String] {" in API
+    and API[
+        API.index("private var uploadBases: [String] {"):
+        API.index("private func uploadFailureMessage", API.index("private var uploadBases"))
+    ].count("API.directUploadBases") == 1
+    and "result.append(base)" not in API[
+        API.index("private var uploadBases: [String] {"):
+        API.index("private func uploadFailureMessage", API.index("private var uploadBases"))
+    ],
+    "media must not fall back through the public control ingress",
+)
 
 print("upload-backpressure: passed")

@@ -6293,11 +6293,9 @@ private struct StarredPayload: Decodable {
     }
 
     private var uploadBases: [String] {
-        var result = API.directUploadBases
-        if !result.contains(base) {
-            result.append(base)
-        }
-        return result
+        // Media is data-plane traffic. Keep it on dedicated direct origins;
+        // the public ingress remains the control-plane fallback only.
+        API.directUploadBases
     }
 
     private func uploadFailureMessage(_ data: Data, status: Int) -> String {
