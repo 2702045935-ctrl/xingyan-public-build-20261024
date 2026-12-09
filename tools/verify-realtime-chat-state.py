@@ -188,5 +188,14 @@ require(
     and "node server/test/mention-index.test.js" in WORKFLOW,
     "realtime conversation-state regressions must run in the build gate",
 )
+header_start = APP.index("private var chatHeaderState: ChatHeaderState")
+header = APP[header_start:APP.index("private var chatHeaderTint:", header_start)]
+require(
+    header.index("realtime.connected && realtime.ready")
+    < header.index("if app.loadingChats")
+    and header.index("realtime.connected && realtime.ready")
+    < header.index("if app.syncing"),
+    "a ready realtime transport must display connected before background refresh states",
+)
 
 print("realtime-chat-state: passed")

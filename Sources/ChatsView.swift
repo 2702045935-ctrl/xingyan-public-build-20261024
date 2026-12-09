@@ -1781,11 +1781,11 @@ struct ChatsView: View {
 
     private var chatHeaderState: ChatHeaderState {
         if app.offline { return .offline }
+        if realtime.connected && realtime.ready { return .live }
         if refreshingChats { return .refreshing }
         if chatsJustUpdated { return .updated }
         if app.loadingChats { return .collecting }
         if app.syncing { return .updating }
-        if realtime.connected && realtime.ready { return .live }
         return .connecting
     }
 
