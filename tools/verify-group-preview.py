@@ -64,6 +64,14 @@ require(
     "generated group-avatar placeholders must stay on the member mosaic fallback",
 )
 require(
+    "private var liveChat: Chat" in GROUP_INFO
+    and 'value: liveChat.name' in GROUP_INFO
+    and 'signature: "\\(liveChat.name)' in GROUP_INFO
+    and "GroupQRView(chat: liveChat)" in GROUP_INFO
+    and "name: liveChat.name, announce: text" in GROUP_INFO,
+    "group info must follow renamed chats from the live conversation store",
+)
+require(
     "@State private var showGroupCreate = false" in CHATS
     and "private func presentGroupCreate()" in CHATS
     and "groupCreateOverlay" not in CHATS

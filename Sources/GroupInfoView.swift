@@ -56,6 +56,10 @@ struct GroupInfoView: View {
 
     @State private var cardUser: User?
 
+    private var liveChat: Chat {
+        app.chats.first { $0.id == chat.id } ?? chat
+    }
+
     private var isOwner: Bool { !ownerId.isEmpty && ownerId == app.me?.id }
 
     private var myAlias: String {
@@ -135,10 +139,10 @@ struct GroupInfoView: View {
             ChatThemePickerView(chatId: chat.id)
         }
         .sheet(isPresented: $showComplaint) {
-            GroupComplaintView(chatId: chat.id, groupName: chat.name)
+            GroupComplaintView(chatId: chat.id, groupName: liveChat.name)
                 .environmentObject(app)
         }
-        .navigationDestination(isPresented: $showQR) { GroupQRView(chat: chat) }
+        .navigationDestination(isPresented: $showQR) { GroupQRView(chat: liveChat) }
         .navigationDestination(isPresented: $showAdd) {
             GroupAddMembersView(chat: chat, existing: members.map { $0.id }) { names in
                 app.show(names.isEmpty ? Tr("没有新增成员") : (Tr("已邀请 ") + names.joined(separator: "、") + Tr(" 进群")))
@@ -281,12 +285,12 @@ struct GroupInfoView: View {
         }
     }
 
-    private func chatAnnounceFromList() -> String { chat.announce ?? "" }
+    private func chatAnnounceFromList() -> String { liveChat.announce ?? "" }
 
     private var announceEditor: some View {
         GroupAnnounceView(
             text: announce,
-            groupName: chat.name,
+            groupName: liveChat.name,
             editable: isOwner,
             onSave: { value in
                 announceDraft = value
@@ -456,7 +460,7 @@ struct GroupInfoView: View {
         let text = announceDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         if text.isEmpty { app.show(Tr("群公告不能为空")); return }
         Task {
-            if let err = await API.shared.updateChatInfo(chatId: chat.id, name: chat.name, announce: text) {
+            if let err = await API.shared.updateChatInfo(chatId: chat.id, name: liveChat.name, announce: text) {
                 app.show(err)
             } else {
                 announce = text
@@ -477,7 +481,7 @@ struct GroupInfoView: View {
 
     private func deleteAnnounce() {
         Task {
-            if let err = await API.shared.updateChatInfo(chatId: chat.id, name: chat.name, announce: "") {
+            if let err = await API.shared.updateChatInfo(chatId: chat.id, name: liveChat.name, announce: "") {
                 app.show(err)
             } else {
                 announce = ""
@@ -588,7 +592,7 @@ struct GroupInfoView: View {
         return [
             NativeStaticItem(
                 id: "head",
-                signature: "\(chat.name)|\(chat.avatar ?? "")|\(memberKey)|\(createdText)"
+                signature: "\(liveChat.name)|\(liveChat.avatar ?? "")|\(memberKey)|\(createdText)"
             ),
             NativeStaticItem(
                 id: "members",
@@ -597,7 +601,7 @@ struct GroupInfoView: View {
             NativeStaticItem(id: "settings-title", signature: Tr("群聊设置") + Lang.code),
             NativeStaticItem(
                 id: "info",
-                signature: "\(chat.name)|\(announce)|\(myAlias)|\(ownerName)"
+                signature: "\(liveChat.name)|\(announce)|\(myAlias)|\(ownerName)"
             ),
             NativeStaticItem(id: "chat-settings-title", signature: Tr("聊天设置") + Lang.code),
             NativeStaticItem(
@@ -686,7 +690,7 @@ struct GroupInfoView: View {
                     .stroke(Color.primary.opacity(0.07), lineWidth: 0.6))
 
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(chat.name)
+                    Text(liveChat.name)
                         .font(pf(19, .semibold))
                         .foregroundColor(C.label)
                         .lineLimit(2)
@@ -854,10 +858,10 @@ struct GroupInfoView: View {
 
     private var infoCard: some View {
         GroupCard {
-            ChatInfoTextRow(title: Tr("群聊名称"), value: chat.name,
+            ChatInfoTextRow(title: Tr("群聊名称"), value: liveChat.name,
                             symbol: "person.3.fill",
                             symbolTint: Color(hex: 0x34C759)) {
-                nameDraft = chat.name
+                nameDraft = liveChat.name
                 if isOwner { showRename = true }
                 else { app.show(Tr("只有群主能改群名称")) }
             }
@@ -955,14 +959,14 @@ struct GroupInfoView: View {
             ChatInfoTextRow(title: Tr("群语音通话"),
                             symbol: "phone.fill",
                             symbolTint: Color(hex: 0x34C759)) {
-                CallCenter.shared.startGroupCall(chatId: chat.id, title: chat.name)
+                CallCenter.shared.startGroupCall(chatId: chat.id, title: liveChat.name)
                 dismiss()
             }
             ChatInfoDivider()
             ChatInfoTextRow(title: Tr("群视频通话"),
                             symbol: "video.fill",
                             symbolTint: Color(hex: 0x0A84FF)) {
-                CallCenter.shared.startGroupCall(chatId: chat.id, title: chat.name, video: true)
+                CallCenter.shared.startGroupCall(chatId: chat.id, title: liveChat.name, video: true)
                 dismiss()
             }
             ChatInfoDivider()
