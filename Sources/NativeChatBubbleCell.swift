@@ -64,6 +64,12 @@ struct NativeChatQuoteModel {
 final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     static let reuseIdentifier = "NativeChatBubbleCell"
     private static let mapCache = NSCache<NSString, UIImage>()
+    private static let outgoingLinkInk = UIColor(hex: 0x9FE4FF)
+    private static let standardLinkInk = UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(hex: 0x64D2FF)
+            : UIColor(hex: 0x0068D9)
+    }
 
     private let timeLabel = UILabel()
     private let avatarView = NativeChatAvatarView()
@@ -562,6 +568,12 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             titleLabel.isHidden = true
             bodyTextView.isHidden = false
             bodyTextView.attributedText = nativeBodyText(model, color: primary)
+            bodyTextView.linkTextAttributes = [
+                .foregroundColor: model.mine
+                    ? Self.outgoingLinkInk
+                    : Self.standardLinkInk,
+                .underlineStyle: NSUnderlineStyle.single.rawValue
+            ]
             if let quote = model.quote {
                 quoteContainer.isHidden = false
                 quoteContainer.backgroundColor = model.mine
@@ -575,7 +587,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 quoteAccent.backgroundColor = UIColor(
                     model.mentionsCurrentUser
                         ? ChatTheme.mentionMeOnMine
-                        : ChatTheme.link
+                        : (model.mine
+                            ? Self.outgoingLinkInk
+                            : Self.standardLinkInk)
                 )
                 quoteGlyph.tintColor = model.mine
                     ? UIColor.white.withAlphaComponent(0.64)
@@ -1337,12 +1351,17 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             .foregroundColor: color,
             .paragraphStyle: paragraph
         ]
+        let mineLinkColor = Self.outgoingLinkInk
         let mentionColor = UIColor(
             model.mentionsCurrentUser
                 ? ChatTheme.mentionMeOnMine
-                : ChatTheme.link
+                : (model.mine
+                    ? mineLinkColor
+                    : Self.standardLinkInk)
         )
-        let linkColor = UIColor(ChatTheme.link)
+        let linkColor = model.mine
+            ? mineLinkColor
+            : Self.standardLinkInk
         let output = NSMutableAttributedString()
         let lines = model.title.split(separator: "\n",
                                       omittingEmptySubsequences: false)

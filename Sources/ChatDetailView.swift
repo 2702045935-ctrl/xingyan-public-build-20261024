@@ -10338,7 +10338,7 @@ struct MessageRow: View {
 
     private var bubbleLinkInk: Color {
         mine
-            ? Color.white.opacity(0.98)
+            ? Color(hex: 0x9FE4FF)
             : Color.dyn(0x0068D9, 0x64D2FF)
     }
 

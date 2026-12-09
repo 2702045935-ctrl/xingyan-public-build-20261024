@@ -63,6 +63,19 @@ require(
     "link cards must preserve message chrome while inline text links remain inline",
 )
 require(
+    "private var bubbleLinkInk: Color" in CHAT
+    and "Color(hex: 0x9FE4FF)" in CHAT
+    and "private static let outgoingLinkInk = UIColor(hex: 0x9FE4FF)" in BUBBLE
+    and "let mineLinkColor = Self.outgoingLinkInk" in BUBBLE
+    and "private static let standardLinkInk = UIColor" in BUBBLE
+    and "UIColor(hex: 0x0068D9)" in BUBBLE
+    and "UIColor(hex: 0x64D2FF)" in BUBBLE
+    and "let linkColor = model.mine" in BUBBLE
+    and "bodyTextView.linkTextAttributes" in BUBBLE
+    and ".underlineStyle: NSUnderlineStyle.single.rawValue" in BUBBLE,
+    "links in outgoing dark bubbles must use a high-contrast light blue",
+)
+require(
     "primaryInk: ChatTheme.ink" in CHAT
     and "secondaryInk: ChatTheme.secondary" in CHAT
     and "linkInk: ChatTheme.link" in CHAT
