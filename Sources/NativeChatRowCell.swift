@@ -953,7 +953,7 @@ final class NativeChatAvatarView: UIView {
     func configure(paths: [String],
                    chatId: String,
                    memberIds: [String],
-                   totalGroupMembers: Int,
+                   totalGroupMembers: Int = 1,
                    group: Bool,
                    online: Bool,
                    listening: Bool,
