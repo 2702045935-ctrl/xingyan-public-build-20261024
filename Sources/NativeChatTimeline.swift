@@ -10,6 +10,7 @@ final class NativeChatTimelineController {
     fileprivate var olderFinishedHandler: ((Int) -> Void)?
     fileprivate var newerFinishedHandler: ((Int) -> Void)?
     fileprivate var invalidateSizeHandler: ((String) -> Void)?
+    fileprivate var selectionHandler: ((String, Bool) -> Void)?
 
     @discardableResult
     func scrollToID(_ id: String,
@@ -39,6 +40,10 @@ final class NativeChatTimelineController {
         invalidateSizeHandler?(id)
     }
 
+    func updateSelection(id: String, selected: Bool) {
+        selectionHandler?(id, selected)
+    }
+
     fileprivate func bind(
         scrollToID: @escaping (String, UICollectionView.ScrollPosition,
                                Bool) -> Bool,
@@ -46,7 +51,8 @@ final class NativeChatTimelineController {
         outgoingTail: @escaping (String) -> Void,
         olderFinished: @escaping (Int) -> Void,
         newerFinished: @escaping (Int) -> Void,
-        invalidateSize: @escaping (String) -> Void
+        invalidateSize: @escaping (String) -> Void,
+        updateSelection: @escaping (String, Bool) -> Void
     ) {
         scrollToIDHandler = scrollToID
         scrollToBottomHandler = scrollToBottom
@@ -54,6 +60,7 @@ final class NativeChatTimelineController {
         olderFinishedHandler = olderFinished
         newerFinishedHandler = newerFinished
         invalidateSizeHandler = invalidateSize
+        selectionHandler = updateSelection
     }
 }
 
@@ -258,6 +265,9 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                 },
                 invalidateSize: { [weak self] id in
                     self?.invalidateSize(for: id)
+                },
+                updateSelection: { [weak self] id, selected in
+                    self?.reflectSelection(id: id, selected: selected)
                 }
             )
         }
@@ -304,6 +314,17 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                 animated: animated
             )
             return true
+        }
+
+        private func reflectSelection(id: String, selected: Bool) {
+            guard let collection, let dataSource else { return }
+            for path in collection.indexPathsForVisibleItems {
+                guard let itemID = dataSource.itemIdentifier(for: path),
+                      String(describing: itemID) == id,
+                      let cell = collection.cellForItem(at: path)
+                        as? NativeChatBubbleCell else { continue }
+                cell.updateSelection(selected)
+            }
         }
 
         func scrollToBottom(animated: Bool) -> Bool {

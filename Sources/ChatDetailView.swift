@@ -1532,7 +1532,16 @@ struct ChatDetailView: View {
     }
 
     private func toggleSelect(_ m: Message) {
-        if selected.contains(m.id) { selected.remove(m.id) } else { selected.insert(m.id) }
+        let isSelected: Bool
+        if selected.contains(m.id) {
+            selected.remove(m.id)
+            isSelected = false
+        } else {
+            selected.insert(m.id)
+            isSelected = true
+        }
+        nativeMessageController.updateSelection(id: m.id, selected: isSelected)
+        UISelectionFeedbackGenerator().selectionChanged()
     }
 
     private func exitSelectMode() {

@@ -1796,18 +1796,14 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
 
     @objc private func handleTap() {
         guard let id = model?.id else { return }
-        if model?.selectionMode == true {
-            model?.selected.toggle()
-            updateSelectionVisual()
-            UISelectionFeedbackGenerator().selectionChanged()
-        }
         onTap?(id)
     }
 
-    private func updateSelectionVisual() {
+    func updateSelection(_ selected: Bool) {
+        model?.selected = selected
         UIView.performWithoutAnimation {
             selectionView.image = UIImage(
-                systemName: model?.selected == true
+                systemName: selected
                     ? "checkmark.circle.fill"
                     : "circle"
             )
