@@ -159,6 +159,7 @@ private struct AccountSidebarPanel: View {
     @State private var showFeedback = false
     @State private var loggingOut = false
     @State private var social: API.FeedSocialStats?
+    @State private var socialRefreshTask: Task<Void, Never>?
 
     private var primaryInk: Color { Color.dyn(0x17191C, 0xF3F4F4) }
     private var secondaryInk: Color { Color.dyn(0x737980, 0xA0A6AB) }
@@ -324,14 +325,24 @@ private struct AccountSidebarPanel: View {
                 .environmentObject(app)
         }
         .task(id: active) {
-            guard active, social == nil else { return }
-            social = try? await API.shared.feedSocial()
+            guard active else {
+                socialRefreshTask?.cancel()
+                return
+            }
+            scheduleSocialRefresh(immediate: true)
         }
         .onChange(of: app.me?.id) { _ in
             social = nil
             guard active else { return }
-            Task {
-                social = try? await API.shared.feedSocial()
+            scheduleSocialRefresh(immediate: true)
+        }
+        .onChange(of: realtime.event) { event in
+            guard active else { return }
+            switch event.type {
+            case "social", "moment", "statusLike", "profile":
+                scheduleSocialRefresh()
+            default:
+                break
             }
         }
     }
@@ -369,6 +380,19 @@ private struct AccountSidebarPanel: View {
         .padding(.horizontal, AccountSidebarMetrics.horizontal)
         .padding(.top, 2)
         .frame(height: 48)
+    }
+
+    private func scheduleSocialRefresh(immediate: Bool = false) {
+        socialRefreshTask?.cancel()
+        socialRefreshTask = Task { @MainActor in
+            if !immediate {
+                try? await Task.sleep(nanoseconds: 120_000_000)
+            }
+            guard !Task.isCancelled, active else { return }
+            if let next = try? await API.shared.feedSocial() {
+                social = next
+            }
+        }
     }
 
     private var profileButton: some View {

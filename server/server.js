@@ -19286,6 +19286,10 @@ async function handleApi(req, res, pathname, query) {
       row.fromId === user.id && row.toId === targetId);
     const profileLikes = Array.isArray(target.moodLikes)
       ? target.moodLikes.length : 0;
+    const momentLikes = (Array.isArray(db.moments) ? db.moments : [])
+      .filter((item) => item && item.authorId === targetId)
+      .reduce((sum, item) =>
+        sum + (Array.isArray(item.likes) ? item.likes.length : 0), 0);
     const liked = Array.isArray(target.moodLikes)
       && target.moodLikes.includes(user.id);
     ok(res, {
@@ -19294,7 +19298,8 @@ async function handleApi(req, res, pathname, query) {
       mutual,
       following: following.size,
       followers: followers.size,
-      likes,
+      likes: likes + profileLikes + momentLikes,
+      feedLikes: likes,
       isFollowing,
       liked,
       profileLikes
@@ -19317,6 +19322,20 @@ async function handleApi(req, res, pathname, query) {
     if (!on && idx >= 0) dbm.follows.splice(idx, 1);
     feedFollowCache = dbm;
     saveFeedFollows();
+    sendTo(target.id, {
+      type: 'social',
+      action: 'followers',
+      userId: user.id,
+      nickname: user.nickname || user.username || '',
+      following: on
+    });
+    sendTo(user.id, {
+      type: 'social',
+      action: 'following',
+      userId: target.id,
+      nickname: target.nickname || target.username || '',
+      following: on
+    });
     ok(res, { following: on, count: myFeedFollows(user.id).length });
     return;
   }
@@ -19336,7 +19355,18 @@ async function handleApi(req, res, pathname, query) {
     if (i >= 0) likedBy.splice(i, 1); else likedBy.push(user.id);
     it.likedBy = likedBy;
     writeJson(file, f);
-    ok(res, { liked: i < 0, likes: likedBy.length + (Number(it.baseLikes) || 0) });
+    const liked = i < 0;
+    if (it.authorId && it.authorId !== user.id) {
+      sendTo(it.authorId, {
+        type: 'social',
+        action: 'like',
+        userId: user.id,
+        nickname: user.nickname || user.username || '',
+        itemId: id,
+        liked
+      });
+    }
+    ok(res, { liked, likes: likedBy.length + (Number(it.baseLikes) || 0) });
     return;
   }
 
