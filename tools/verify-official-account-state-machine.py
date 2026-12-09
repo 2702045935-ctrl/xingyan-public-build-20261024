@@ -49,6 +49,7 @@ require(
     and "case receive(Int)" in STATE
     and "case readAll" in STATE
     and "case hideConversation" in STATE
+    and "(kind == .service || kind == .subscription)" in STATE
     and "static func chat(_ chat: Chat) -> OfficialAccountState?" in STATE
     and "chat.sysTeam == true" in STATE
     and "chat.oaDigest == true" in STATE

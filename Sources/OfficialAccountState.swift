@@ -95,7 +95,9 @@ struct OfficialAccountState: Identifiable, Equatable {
 
     var unread: Int { lifecycle.unread }
     var following: Bool { lifecycle.following }
-    var canUnsubscribe: Bool { lifecycle.following && kind != .systemTeam }
+    var canUnsubscribe: Bool {
+        lifecycle.following && (kind == .service || kind == .subscription)
+    }
 
     init(id: String,
          kind: OfficialAccountKind,
