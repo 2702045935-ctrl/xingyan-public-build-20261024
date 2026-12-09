@@ -321,18 +321,24 @@ final class Realtime: ObservableObject {
         }
         rxClock.touch()
 
+        let firstFrameTimeout: UInt64 = usesDirectFallback ? 5 : 12
         Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: 12_000_000_000)
+            try? await Task.sleep(
+                nanoseconds: firstFrameTimeout * 1_000_000_000
+            )
             guard let self,
                   self.socketGeneration == generation,
                   self.socket === task,
                   !self.ready,
                   !Task.isCancelled else { return }
-            AppLog.info("实时连接 12 秒未收到首包，重新连接", net: true)
+            AppLog.info(
+                "实时连接 \(firstFrameTimeout) 秒未收到首包，重新连接",
+                net: true
+            )
             await self.onSocketDown(
                 generation: generation,
                 lanOnly: lanOnly,
-                reason: "12 秒未收到首包",
+                reason: "\(firstFrameTimeout) 秒未收到首包",
                 noFirstFrame: true,
                 forceDirectFallback: !usesDirectFallback
                     && self.isPublicIngressConnection

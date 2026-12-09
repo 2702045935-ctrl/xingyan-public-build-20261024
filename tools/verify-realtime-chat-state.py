@@ -136,6 +136,7 @@ require(
     and "preferDirectTransport" in REALTIME
     and "private var preferDirectTransport = true" in REALTIME
     and "if directTransportFailures >= 1" in REALTIME
+    and "let firstFrameTimeout: UInt64 = usesDirectFallback ? 5 : 12" in REALTIME
     and "let publicIngressConnection = isPublicIngressConnection" in REALTIME
     and "error.code == .cannotParseResponse" in REALTIME
     and "forceDirectFallback" in REALTIME
