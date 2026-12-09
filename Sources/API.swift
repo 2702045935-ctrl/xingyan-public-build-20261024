@@ -3164,6 +3164,9 @@ final class API {
         var following: Int?
         var followers: Int?
         var likes: Int?
+        var isFollowing: Bool?
+        var liked: Bool?
+        var profileLikes: Int?
     }
 
     func feedSocial(userId: String = "") async throws -> FeedSocialStats {

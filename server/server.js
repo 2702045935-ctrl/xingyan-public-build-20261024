@@ -19230,13 +19230,22 @@ async function handleApi(req, res, pathname, query) {
     const likes = posts.reduce((sum, item) =>
       sum + (Array.isArray(item.likedBy) ? item.likedBy.length : 0)
       + (Number(item.baseLikes) || 0), 0);
+    const isFollowing = follows.some((row) =>
+      row.fromId === user.id && row.toId === targetId);
+    const profileLikes = Array.isArray(target.moodLikes)
+      ? target.moodLikes.length : 0;
+    const liked = Array.isArray(target.moodLikes)
+      && target.moodLikes.includes(user.id);
     ok(res, {
       userId: targetId,
       works: posts.length,
       mutual,
       following: following.size,
       followers: followers.size,
-      likes
+      likes,
+      isFollowing,
+      liked,
+      profileLikes
     });
     return;
   }

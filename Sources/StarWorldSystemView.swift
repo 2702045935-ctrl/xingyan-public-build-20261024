@@ -515,13 +515,18 @@ struct StarWorldSystemView: View {
     }
 
     private func worldSectionTitle(_ title: String) -> some View {
-        Text(title)
-            .font(systemTextFont(13, .semibold, relativeTo: .footnote))
-            .foregroundStyle(C.subLabel)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 20)
-            .frame(height: 28)
-            .accessibilityAddTraits(.isHeader)
+        HStack(spacing: 9) {
+            Text(title)
+                .font(systemTextFont(13, .semibold, relativeTo: .footnote))
+                .foregroundStyle(C.subLabel)
+                .tracking(0.18)
+            Rectangle()
+                .fill(C.hairline.opacity(0.72))
+                .frame(height: 0.5)
+        }
+        .padding(.horizontal, 20)
+        .frame(height: 32)
+        .accessibilityAddTraits(.isHeader)
     }
 
     private var momentsRow: some View {
@@ -550,17 +555,59 @@ struct StarWorldSystemView: View {
                                 relativeTo: .footnote
                             ))
                             .foregroundStyle(C.subLabel)
-                            .lineLimit(1)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
 
                     Spacer(minLength: 8)
 
+                    if !latestMomentPreviews.isEmpty {
+                        HStack(spacing: -8) {
+                            ForEach(
+                                Array(latestMomentPreviews.prefix(3).enumerated()),
+                                id: \.offset
+                            ) { _, path in
+                                RemoteImage(path: path, mode: .fill, maxSide: 120)
+                                    .frame(width: 31, height: 40)
+                                    .clipShape(
+                                        RoundedRectangle(
+                                            cornerRadius: 8,
+                                            style: .continuous
+                                        )
+                                    )
+                                    .overlay {
+                                        RoundedRectangle(
+                                            cornerRadius: 8,
+                                            style: .continuous
+                                        )
+                                        .strokeBorder(
+                                            Color.white.opacity(0.34),
+                                            lineWidth: 0.7
+                                        )
+                                    }
+                            }
+                        }
+                        .padding(.trailing, 4)
+                    }
+
+                    if app.moments.count > 0 {
+                        Text(app.moments.count > 99 ? "99+" : "\(app.moments.count)")
+                            .font(systemTextFont(10, .bold, relativeTo: .caption2))
+                            .foregroundStyle(.white)
+                            .monospacedDigit()
+                            .padding(.horizontal, app.moments.count > 9 ? 5 : 0)
+                            .frame(minWidth: 20, minHeight: 20)
+                            .background(
+                                Capsule().fill(ChatNotificationVisual.color)
+                            )
+                    }
+
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(C.subLabel.opacity(0.55))
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundStyle(C.subLabel.opacity(0.50))
                 }
                 .padding(.horizontal, 16)
-                .frame(height: 82)
+                .frame(height: 92)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -571,17 +618,18 @@ struct StarWorldSystemView: View {
         Rectangle()
             .fill(C.hairline)
             .frame(height: 0.5)
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 18)
     }
 
     private func worldGridSection(
         title: String,
         routes: [StarWorldRoute]
     ) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 16) {
             Text(title)
                 .font(systemTextFont(13, .semibold, relativeTo: .subheadline))
                 .foregroundStyle(C.subLabel)
+                .tracking(0.14)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
 
@@ -591,8 +639,8 @@ struct StarWorldSystemView: View {
                 }
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 16)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 18)
     }
 
     @ViewBuilder
@@ -614,7 +662,7 @@ struct StarWorldSystemView: View {
     }
 
     private func worldGridTile(_ item: StarWorldRoute) -> some View {
-        VStack(spacing: 7) {
+        VStack(spacing: 8) {
             StarWorldRouteIcon(
                 symbol: item.symbol,
                 tint: item.tint,
@@ -629,14 +677,14 @@ struct StarWorldSystemView: View {
             )
 
             Text(item.title)
-                .font(systemTextFont(12, .medium, relativeTo: .caption1))
+                .font(systemTextFont(12.5, .medium, relativeTo: .caption1))
                 .foregroundStyle(C.label)
                 .lineLimit(1)
                 .minimumScaleFactor(0.78)
                 .frame(maxWidth: .infinity)
         }
         .frame(maxWidth: .infinity)
-        .frame(height: 76, alignment: .top)
+        .frame(height: 78, alignment: .top)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityLabel(item.title + "，" + previewSubtitle(item))
@@ -723,6 +771,26 @@ struct StarWorldSystemView: View {
             }
         }
         return ""
+    }
+
+    private var latestMomentPreviews: [String] {
+        var result: [String] = []
+        var seen = Set<String>()
+        for moment in app.moments {
+            let path: String
+            if let image = moment.images?.first, !image.isEmpty {
+                path = image
+            } else if let cover = moment.videoCover, !cover.isEmpty {
+                path = cover
+            } else {
+                continue
+            }
+            if seen.insert(path).inserted {
+                result.append(path)
+            }
+            if result.count == 3 { break }
+        }
+        return result
     }
 
     private var latestVideoImage: String {

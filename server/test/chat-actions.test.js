@@ -673,6 +673,21 @@ async function main() {
     assert.equal(response.data.followers, 1);
     assert.equal(response.data.mutual, 1);
     assert.ok(response.data.works >= 1);
+    response = await call(base, alice.cookie, 'GET',
+      '/api/feed/social?userId=' + encodeURIComponent(bob.user.id));
+    assert.equal(response.status, 200, JSON.stringify(response.data));
+    assert.equal(response.data.isFollowing, true,
+      'identity card must expose the viewer follow state');
+    response = await call(base, alice.cookie, 'POST', '/api/status/like', {
+      id: bob.user.id
+    });
+    assert.equal(response.status, 200, JSON.stringify(response.data));
+    assert.equal(response.data.liked, true);
+    response = await call(base, alice.cookie, 'GET',
+      '/api/feed/social?userId=' + encodeURIComponent(bob.user.id));
+    assert.equal(response.data.liked, true,
+      'identity card must expose the viewer like state');
+    assert.ok(response.data.profileLikes >= 1);
 
     response = await call(base, alice.cookie, 'POST', '/api/friends/clear', {});
     assert.equal(response.status, 200, JSON.stringify(response.data));

@@ -1,8 +1,10 @@
 import SwiftUI
 
 struct ContactCardWechat: View {
+    let userId: String
     let name: String
     let wxId: String
+    let bio: String
     let region: String
     let avatarPath: String
     let isEyes: Bool
@@ -36,12 +38,18 @@ struct ContactCardWechat: View {
     let onAgree: () -> Void
 
     @Environment(\.colorScheme) private var scheme
+    @EnvironmentObject private var app: AppState
 
     @State private var askCall = false
 
     @State private var appeared = false
 
     @State private var copied: String? = nil
+    @State private var social: API.FeedSocialStats?
+    @State private var likedByMe = false
+    @State private var profileLikeCount = 0
+    @State private var followingUser = false
+    @State private var socialActionBusy = false
 
     private var green: Color { OrbitTheme.jade }
     private var pageBg: Color { OrbitTheme.canvas }
@@ -112,6 +120,14 @@ struct ContactCardWechat: View {
         }
         .background(contactBackdrop)
         .onAppear { withAnimation(.easeOut(duration: 0.30)) { appeared = true } }
+        .task(id: userId) {
+            guard !isBot, !userId.isEmpty else { return }
+            let result = try? await API.shared.feedSocial(userId: userId)
+            social = result
+            likedByMe = result?.liked ?? false
+            profileLikeCount = result?.profileLikes ?? 0
+            followingUser = result?.isFollowing ?? false
+        }
 
         .overlay(alignment: .bottom) {
             if let c = copied {
@@ -182,6 +198,131 @@ struct ContactCardWechat: View {
         }
     }
 
+    private var cleanUsername: String {
+        let trimmed = wxId.trimmingCharacters(in: .whitespacesAndNewlines)
+        for prefix in ["微信号：", "微信号:", "星言号：", "星言号:"] {
+            if trimmed.hasPrefix(prefix) {
+                return String(trimmed.dropFirst(prefix.count))
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+        }
+        return trimmed.isEmpty ? "—" : trimmed
+    }
+
+    private var bioLine: String {
+        let value = bio.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !value.isEmpty { return value }
+        return momentsHint.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private func socialMetric(_ value: Int?, title: String) -> some View {
+        VStack(spacing: 2) {
+            Text(shortMetric(value))
+                .font(pf(16, .bold))
+                .foregroundColor(ink)
+                .monospacedDigit()
+                .lineLimit(1)
+            Text(title)
+                .font(pf(10.5, .medium))
+                .foregroundColor(gray)
+                .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func shortMetric(_ value: Int?) -> String {
+        guard let value else { return "—" }
+        let n = max(0, value)
+        if n < 10_000 { return "\(n)" }
+        let wan = Double(n) / 10_000
+        return (wan >= 10
+                ? String(Int(wan.rounded()))
+                : String(format: "%.1f", wan)) + "万"
+    }
+
+    private var isSelf: Bool { relation == "self" }
+
+    private func identitySocialButton(
+        title: String,
+        symbol: String,
+        active: Bool,
+        activeTint: Color,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: symbol)
+                    .font(.system(size: 13.5, weight: .semibold))
+                Text(title)
+                    .font(pf(13, .semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.78)
+            }
+            .foregroundColor(active ? activeTint : ink)
+            .frame(maxWidth: .infinity)
+            .frame(height: 38)
+            .background {
+                Capsule().fill(
+                    active
+                        ? activeTint.opacity(scheme == .dark ? 0.15 : 0.09)
+                        : XingyanIdentityVisual.chipFill
+                )
+            }
+            .overlay {
+                Capsule().stroke(
+                    active ? activeTint.opacity(0.28) : hair,
+                    lineWidth: 0.7
+                )
+            }
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func toggleProfileLike() {
+        guard !socialActionBusy, !isSelf, !isBot else { return }
+        let next = !likedByMe
+        socialActionBusy = true
+        likedByMe = next
+        profileLikeCount = max(0, profileLikeCount + (next ? 1 : -1))
+        if next { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+        Task { @MainActor in
+            if let result = await API.shared.statusLike(userId) {
+                likedByMe = result.liked
+                profileLikeCount = result.count
+            } else {
+                likedByMe.toggle()
+                profileLikeCount = max(
+                    0,
+                    profileLikeCount + (next ? -1 : 1)
+                )
+                app.show(Tr("网络不可用，点赞没有保存"))
+            }
+            socialActionBusy = false
+        }
+    }
+
+    private func toggleProfileFollow() {
+        guard !socialActionBusy, !isSelf, !isBot else { return }
+        let next = !followingUser
+        socialActionBusy = true
+        followingUser = next
+        UISelectionFeedbackGenerator().selectionChanged()
+        Task { @MainActor in
+            let ok = await API.shared.feedFollow(
+                userId: userId,
+                follow: next
+            )
+            if ok != next {
+                followingUser = next ? false : true
+                app.show(Tr("网络不可用，关注没有保存"))
+            } else {
+                app.show(next ? Tr("已关注") : Tr("已取消关注"))
+            }
+            socialActionBusy = false
+        }
+    }
+
     private func identityChip(icon: String, text: String) -> some View {
         HStack(spacing: 4) {
             Image(systemName: icon)
@@ -219,72 +360,147 @@ struct ContactCardWechat: View {
     }
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 15) {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 7) {
-                    XingyanIdentityGlyph(size: 23)
-                    Text(isBot ? Tr("星言助手") : "XINGYAN · ORBIT ID")
-                        .font(pf(10, .semibold))
-                        .tracking(1.3)
+        VStack(alignment: .leading, spacing: 17) {
+            HStack(spacing: 7) {
+                XingyanIdentityGlyph(size: 23)
+                Text(isBot ? Tr("星言助手") : "XINGYAN · PERSONAL CARD")
+                    .font(pf(9.5, .semibold))
+                    .tracking(1.15)
+                Spacer(minLength: 8)
+                Text(relationLabel)
+                    .font(pf(10, .semibold))
+                    .padding(.horizontal, 8)
+                    .frame(height: 23)
+                    .background(Capsule().fill(XingyanIdentityVisual.chipFill))
+            }
+            .foregroundColor(XingyanIdentityVisual.secondaryInk)
+
+            HStack(alignment: .center, spacing: 15) {
+                ZStack {
+                    Circle()
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    green.opacity(scheme == .dark ? 0.18 : 0.12),
+                                    cardBg
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                    Group {
+                        if isEyes {
+                            JarvisEyesAvatar(size: avatarSize)
+                                .frame(width: avatarSize, height: avatarSize)
+                                .clipShape(Circle())
+                        } else {
+                            Avatar(
+                                path: avatarPath,
+                                size: avatarSize,
+                                radius: avatarSize / 2,
+                                circle: true
+                            )
+                        }
+                    }
+                    .padding(3)
                 }
-                .foregroundColor(XingyanIdentityVisual.secondaryInk)
-                Text(name)
-                    .font(pf(max(22, nameSize + 1), .semibold))
-                    .foregroundColor(ink)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.82)
-                HStack(spacing: 6) {
-                    Text(Tr("星言号"))
-                        .font(pf(11.5, .medium))
-                        .foregroundColor(
-                            XingyanIdentityVisual.secondaryInk
+                .frame(width: avatarSize + 10, height: avatarSize + 10)
+                .overlay {
+                    Circle()
+                        .stroke(
+                            LinearGradient(
+                                colors: [
+                                    Color.white.opacity(scheme == .dark ? 0.34 : 0.94),
+                                    green.opacity(0.32)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 1.2
                         )
-                    Text(wxId)
-                        .font(pfStyled(size: 11.5, weight: .medium, design: .monospaced))
-                        .tracking(0.42)
-                        .foregroundColor(
-                            XingyanIdentityVisual.secondaryInk
-                        )
+                }
+                .shadow(
+                    color: .black.opacity(scheme == .dark ? 0.34 : 0.10),
+                    radius: 12,
+                    y: 5
+                )
+                .contentShape(Circle())
+                .onTapGesture { onAvatar() }
+
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(name)
+                        .nicknameStyle(.identity)
+                        .font(pf(max(23, nameSize + 3), .bold))
+                        .foregroundColor(ink)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.78)
+                    Text(cleanUsername)
+                        .font(pfStyled(size: 11.5, weight: .medium,
+                                       design: .monospaced))
+                        .tracking(0.36)
+                        .foregroundColor(XingyanIdentityVisual.secondaryInk)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-                        .copyOnLongPress(wxId) { msg in
+                        .minimumScaleFactor(0.72)
+                        .copyOnLongPress(cleanUsername) { msg in
                             withAnimation(.easeOut(duration: 0.15)) { copied = msg }
                         }
-                }
-                if !region.isEmpty {
-                    identityChip(icon: "location", text: region)
-                }
-                HStack(spacing: 6) {
-                    identityChip(icon: "network", text: networkProvince)
-                    identityChip(icon: "iphone", text: deviceModel)
-                }
-            }
-            Spacer(minLength: 0)
-            ZStack {
-                RoundedRectangle(cornerRadius: avatarRadius + 6, style: .continuous)
-                    .fill(LinearGradient(colors: [green.opacity(scheme == .dark ? 0.15 : 0.18),
-                                                  cardBg],
-                                         startPoint: .topLeading,
-                                         endPoint: .bottomTrailing))
-                Group {
-                    if isEyes {
-                        JarvisEyesAvatar(size: avatarSize)
-                            .frame(width: avatarSize, height: avatarSize)
-                    } else {
-                        Avatar(path: avatarPath, size: avatarSize, radius: avatarRadius)
+                    HStack(spacing: 6) {
+                        if !region.isEmpty {
+                            identityChip(icon: "location", text: region)
+                        }
+                        identityChip(icon: "network", text: networkProvince)
                     }
                 }
-                .padding(4)
+                Spacer(minLength: 0)
             }
-            .frame(width: avatarSize + 14, height: avatarSize + 14)
-            .overlay(RoundedRectangle(cornerRadius: avatarRadius + 6, style: .continuous)
-                .stroke(green.opacity(0.30), lineWidth: 0.8))
-            .shadow(color: .black.opacity(scheme == .dark ? 0.34 : 0.10), radius: 10, y: 4)
-            .contentShape(Rectangle())
-            .onTapGesture { onAvatar() }
+
+            if !bioLine.isEmpty {
+                Text(bioLine)
+                    .font(pf(13.5))
+                    .foregroundColor(XingyanIdentityVisual.secondaryInk)
+                    .lineSpacing(3)
+                    .lineLimit(4)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            HStack(spacing: 0) {
+                socialMetric(social?.following, title: Tr("关注"))
+                socialMetric(social?.followers, title: Tr("粉丝"))
+                socialMetric(social?.likes, title: Tr("获赞"))
+            }
+            .padding(.vertical, 2)
+
+            if !isSelf, !isBot {
+                HStack(spacing: 9) {
+                    identitySocialButton(
+                        title: likedByMe
+                            ? (profileLikeCount > 0
+                                ? shortMetric(profileLikeCount)
+                                : Tr("已点赞"))
+                            : Tr("点赞"),
+                        symbol: likedByMe ? "heart.fill" : "heart",
+                        active: likedByMe,
+                        activeTint: Color(hex: 0xFF4868)
+                    ) {
+                        toggleProfileLike()
+                    }
+                    identitySocialButton(
+                        title: followingUser ? Tr("已关注") : Tr("关注"),
+                        symbol: followingUser ? "checkmark" : "person.badge.plus",
+                        active: followingUser,
+                        activeTint: green
+                    ) {
+                        toggleProfileFollow()
+                    }
+                }
+                .disabled(socialActionBusy)
+            }
+
+            identityChip(icon: "iphone", text: deviceModel)
         }
         .padding(.horizontal, 18)
-        .padding(.vertical, 20)
+        .padding(.top, 18)
+        .padding(.bottom, 16)
     }
 
     private var friendInfoCard: some View {

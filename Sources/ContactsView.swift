@@ -1303,8 +1303,12 @@ struct ContactCardView: View {
     }
 
     private var wechatCard: some View {
-        ContactCardWechat(name: displayName,
-                          wxId: "微信号：" + ((u.username?.isEmpty == false) ? u.username! : "—"),
+        ContactCardWechat(userId: u.id,
+                          name: displayName,
+                          wxId: (u.username?.isEmpty == false) ? u.username! : "—",
+                          bio: (u.bio?.isEmpty == false)
+                            ? (u.bio ?? "")
+                            : (u.moodText ?? ""),
                           region: regionText,
                           avatarPath: avatarPath,
                           isEyes: isEyesBot,

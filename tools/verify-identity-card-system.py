@@ -53,6 +53,23 @@ require(
     "identity cards must not fall back to unrelated card geometry",
 )
 require(
+    "private func identitySocialButton(" in PROFILE
+    and "API.shared.statusLike(userId)" in PROFILE
+    and "API.shared.feedFollow(" in PROFILE
+    and "isFollowing" in PROFILE
+    and "profileLikes" in PROFILE,
+    "identity cards must expose real persisted like and follow actions",
+)
+require(
+    "var isFollowing: Bool?" in (ROOT / "Sources" / "API.swift").read_text(
+        encoding="utf-8"
+    )
+    and "profileLikes" in (ROOT / "server" / "server.js").read_text(
+        encoding="utf-8"
+    ),
+    "identity card actions must be backed by social state from the server",
+)
+require(
     "python3 tools/verify-identity-card-system.py" in WORKFLOW,
     "identity card system must stay in the iOS build gate",
 )
