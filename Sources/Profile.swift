@@ -2251,33 +2251,11 @@ struct GroupCreateView: View {
 
             Spacer(minLength: 0)
 
-            Button(action: create) {
-                HStack(spacing: 7) {
-                    if busy {
-                        ProgressView().tint(.white).scaleEffect(0.72)
-                    } else {
-                        Image(systemName: "person.3.fill")
-                            .font(.system(size: 14, weight: .semibold))
-                    }
-                    Text(busy ? Tr("创建中…") : Tr("创建群聊"))
-                        .font(pf(15, .semibold))
-                }
-                .foregroundColor(.white)
-                .padding(.horizontal, 17)
-                .frame(height: 44)
-                .background(
-                    LinearGradient(
-                        colors: canContinue
-                            ? [Color(hex: 0x45D483), C.green]
-                            : [C.subLabel.opacity(0.42), C.subLabel.opacity(0.30)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    in: Capsule(style: .continuous)
-                )
-            }
-            .buttonStyle(.plain)
-            .disabled(!canContinue || busy)
+            groupCreatePrimaryButton(
+                fillsWidth: false,
+                height: 44,
+                compact: true
+            )
         }
         .padding(.horizontal, 15)
         .padding(.vertical, 11)
@@ -2556,27 +2534,11 @@ struct GroupCreateView: View {
                 .buttonStyle(.plain)
                 .padding(.horizontal, 18)
 
-                Button { create() } label: {
-                    HStack(spacing: 9) {
-                        if busy {
-                            ProgressView().tint(.white).scaleEffect(0.8)
-                        } else {
-                            Image(systemName: "person.3.fill")
-                                .font(.system(size: 16, weight: .semibold))
-                        }
-                        Text(busy ? Tr("创建中…") : Tr("创建群聊"))
-                            .font(pf(17, .semibold))
-                    }
-                    .foregroundColor(.white)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 52)
-                    .background(
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .fill(canContinue ? C.green : C.subLabel.opacity(0.28))
-                    )
-                }
-                .buttonStyle(.plain)
-                .disabled(!canContinue || busy)
+                groupCreatePrimaryButton(
+                    fillsWidth: true,
+                    height: 52,
+                    compact: false
+                )
                 .padding(.horizontal, 18)
                 .padding(.top, 4)
             }
@@ -2601,6 +2563,79 @@ struct GroupCreateView: View {
         } else {
             create()
         }
+    }
+
+    private func groupCreatePrimaryButton(
+        fillsWidth: Bool,
+        height: CGFloat,
+        compact: Bool
+    ) -> some View {
+        let enabled = canContinue && !busy
+        return Button(action: create) {
+            HStack(spacing: compact ? 7 : 9) {
+                if busy {
+                    ProgressView()
+                        .tint(.white)
+                        .scaleEffect(compact ? 0.72 : 0.80)
+                } else {
+                    Image(systemName: "person.3.fill")
+                        .font(.system(
+                            size: compact ? 14 : 16,
+                            weight: .semibold
+                        ))
+                }
+                Text(busy ? Tr("创建中…") : Tr("创建群聊"))
+                    .font(pf(compact ? 15 : 17, .semibold))
+            }
+            .foregroundStyle(.white.opacity(enabled ? 1 : 0.72))
+            .padding(.horizontal, compact ? 18 : 0)
+            .frame(maxWidth: fillsWidth ? .infinity : nil)
+            .frame(height: height)
+            .background {
+                RoundedRectangle(
+                    cornerRadius: compact ? height / 2 : 16,
+                    style: .continuous
+                )
+                .fill(
+                    enabled
+                        ? LinearGradient(
+                            colors: [
+                                Color(hex: 0x2FD39C),
+                                Color(hex: 0x0E956D),
+                                Color(hex: 0x08664F)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                          )
+                        : LinearGradient(
+                            colors: [
+                                Color.dyn(0x9AA09C, 0x4A4F4C),
+                                Color.dyn(0x7E8580, 0x353936)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                          )
+                )
+                .overlay {
+                    RoundedRectangle(
+                        cornerRadius: compact ? height / 2 : 16,
+                        style: .continuous
+                    )
+                    .stroke(Color.white.opacity(enabled ? 0.22 : 0.10),
+                            lineWidth: 0.8)
+                }
+                .shadow(
+                    color: enabled
+                        ? Color(hex: 0x087A58).opacity(0.24)
+                        : Color.clear,
+                    radius: 12,
+                    y: 6
+                )
+            }
+        }
+        .buttonStyle(GroupCreatePrimaryButtonStyle(enabled: enabled))
+        .disabled(!enabled)
+        .accessibilityLabel(busy ? Tr("创建中…") : Tr("创建群聊"))
     }
 
     private func defaultGroupName() -> String {
@@ -2652,6 +2687,21 @@ struct GroupCreateView: View {
             }
             busy = false
         }
+    }
+}
+
+private struct GroupCreatePrimaryButtonStyle: ButtonStyle {
+    let enabled: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && enabled ? 0.982 : 1)
+            .brightness(configuration.isPressed && enabled ? 0.025 : 0)
+            .opacity(configuration.isPressed && enabled ? 0.96 : 1)
+            .animation(
+                .spring(response: 0.20, dampingFraction: 0.82),
+                value: configuration.isPressed
+            )
     }
 }
 

@@ -98,6 +98,15 @@ require(
     "a created group must enter immediately and refresh the list in the background",
 )
 require(
+    "private func groupCreatePrimaryButton(" in PROFILE
+    and "Color(hex: 0x2FD39C)" in PROFILE
+    and "Color(hex: 0x0E956D)" in PROFILE
+    and "Color(hex: 0x08664F)" in PROFILE
+    and "GroupCreatePrimaryButtonStyle" in PROFILE
+    and "configuration.isPressed && enabled ? 0.982 : 1" in PROFILE,
+    "the group action must use the premium jade system button and explicit disabled state",
+)
+require(
     "python3 tools/verify-group-preview.py" in WORKFLOW,
     "group preview regression must run in the iOS gate",
 )
