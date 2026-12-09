@@ -31,6 +31,13 @@ apply = EDIT.index('app.applyMyProfileFields(["avatar": localPath])')
 network = EDIT.index("Task {", apply)
 require(
     "private enum AvatarMutationState" in EDIT
+    and "private struct ProfileEditState: Equatable" in EDIT
+    and "case loading" in EDIT
+    and "case saving(Set<String>)" in EDIT
+    and "mutating func beginSave(_ fields: Set<String>) -> Int" in EDIT
+    and "mutating func finishSave(" in EDIT
+    and "mutating func failSave(" in EDIT
+    and "saveGeneration" in EDIT
     and "avatarState = .uploading(" in EDIT[:network]
     and "case .uploading, .confirming:" in EDIT
     and "revision == avatarRevision" in EDIT
@@ -38,7 +45,7 @@ require(
     and "avatarState = .committed(" in EDIT
     and ".disabled(busy || avatarBusy)" in EDIT
     and "guard !avatarBusy else { return }" in EDIT,
-    "profile editing must serialize avatar confirmation with profile saves",
+    "profile editing must serialize avatar and field mutations through one page state machine",
 )
 
 require(

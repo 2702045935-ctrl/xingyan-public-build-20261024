@@ -15,37 +15,162 @@ struct ProfileEditView: View {
         case failed(previous: String, message: String, revision: Int)
     }
 
+    private struct ProfileForm: Equatable {
+        var nickname = ""
+        var bio = ""
+        var region = ""
+        var gender = "male"
+        var phone = ""
+        var birthday = ""
+        var patText = ""
+
+        init() {}
+
+        init(_ user: User?) {
+            nickname = user?.nickname ?? ""
+            bio = user?.bio ?? ""
+            region = user?.region ?? ""
+            gender = user?.gender == "female" ? "female" : "male"
+            phone = user?.phone ?? ""
+            birthday = user?.birthday ?? ""
+            patText = user?.patText ?? ""
+        }
+    }
+
+    private struct ProfileEditState: Equatable {
+        enum Phase: Equatable {
+            case loading
+            case ready
+            case saving(Set<String>)
+            case failed(String)
+        }
+
+        var form = ProfileForm()
+        var baseline: ProfileForm?
+        var phase: Phase = .loading
+        var avatar: AvatarMutationState = .idle("")
+        var avatarRevision = 0
+        var saveGeneration = 0
+
+        mutating func hydrate(_ user: User?, force: Bool) {
+            let remote = ProfileForm(user)
+            if !force, let baseline, form != baseline {
+                return
+            }
+            form = remote
+            baseline = remote
+            phase = .ready
+        }
+
+        mutating func beginSave(_ fields: Set<String>) -> Int {
+            saveGeneration += 1
+            phase = .saving(fields)
+            return saveGeneration
+        }
+
+        mutating func finishSave(
+            generation: Int,
+            user: User?,
+            fields: [String: Any]
+        ) {
+            guard generation == saveGeneration else { return }
+            if let user {
+                form = ProfileForm(user)
+            } else {
+                for key in fields.keys {
+                    guard let value = fields[key] as? String else { continue }
+                    switch key {
+                    case "nickname": form.nickname = value
+                    case "bio": form.bio = value
+                    case "region": form.region = value
+                    case "gender": form.gender = value
+                    case "phone": form.phone = value
+                    case "birthday": form.birthday = value
+                    case "patText": form.patText = value
+                    default: break
+                    }
+                }
+            }
+            baseline = form
+            phase = .ready
+        }
+
+        mutating func failSave(generation: Int, message: String) {
+            guard generation == saveGeneration else { return }
+            phase = .failed(message)
+        }
+    }
+
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var growth = GrowthStore.shared
 
-    @State private var nickname = ""
     @ObservedObject private var ring = Ringtone.shared
     @State private var showRingtone = false
-    @State private var bio = ""
-    @State private var region = ""
-    @State private var gender = "male"
-    @State private var phone = ""
-    @State private var birthday = ""
     @State private var showBirthday = false
     @State private var showRegion = false
 
     @State private var showGender = false
     @State private var showPhone = false
     @State private var showPhoto = false
-    @State private var busy = false
-    @State private var avatarState: AvatarMutationState = .idle("")
-    @State private var avatarRevision = 0
-
-    @State private var patText = ""
+    @State private var profile = ProfileEditState()
     @State private var showMyQR = false
 
     @State private var showUsername = false
 
-    @State private var baselineProfile: [String: String] = [:]
     @FocusState private var focusedInput: InputField?
 
     private let gold = Color(hex: 0xF0C24B)
+
+    private var nickname: String {
+        get { profile.form.nickname }
+        nonmutating set { profile.form.nickname = newValue }
+    }
+
+    private var bio: String {
+        get { profile.form.bio }
+        nonmutating set { profile.form.bio = newValue }
+    }
+
+    private var region: String {
+        get { profile.form.region }
+        nonmutating set { profile.form.region = newValue }
+    }
+
+    private var gender: String {
+        get { profile.form.gender }
+        nonmutating set { profile.form.gender = newValue }
+    }
+
+    private var phone: String {
+        get { profile.form.phone }
+        nonmutating set { profile.form.phone = newValue }
+    }
+
+    private var birthday: String {
+        get { profile.form.birthday }
+        nonmutating set { profile.form.birthday = newValue }
+    }
+
+    private var patText: String {
+        get { profile.form.patText }
+        nonmutating set { profile.form.patText = newValue }
+    }
+
+    private var busy: Bool {
+        if case .saving = profile.phase { return true }
+        return false
+    }
+
+    private var avatarState: AvatarMutationState {
+        get { profile.avatar }
+        nonmutating set { profile.avatar = newValue }
+    }
+
+    private var avatarRevision: Int {
+        get { profile.avatarRevision }
+        nonmutating set { profile.avatarRevision = newValue }
+    }
 
     private var avatarDisplayPath: String {
         switch avatarState {
@@ -83,7 +208,7 @@ struct ProfileEditView: View {
 
             Section {
                 LabeledContent(Tr("昵称")) {
-                    TextField("", text: $nickname)
+                    TextField("", text: $profile.form.nickname)
                         .multilineTextAlignment(.trailing)
                         .textInputAutocapitalization(.never)
                         .textContentType(.name)
@@ -113,7 +238,7 @@ struct ProfileEditView: View {
 
             Section {
                 LabeledContent(Tr("星语提示")) {
-                    TextField(Tr("收到一束星光"), text: $patText)
+                    TextField(Tr("收到一束星光"), text: $profile.form.patText)
                         .multilineTextAlignment(.trailing)
                         .submitLabel(.done)
                         .focused($focusedInput, equals: .patText)
@@ -124,7 +249,7 @@ struct ProfileEditView: View {
                 }
 
                 LabeledContent(Tr("个性签名")) {
-                    TextField(Tr("写一句介绍自己"), text: $bio)
+                    TextField(Tr("写一句介绍自己"), text: $profile.form.bio)
                         .multilineTextAlignment(.trailing)
                         .submitLabel(.done)
                         .focused($focusedInput, equals: .bio)
@@ -191,7 +316,7 @@ struct ProfileEditView: View {
             RegionPickerSheet { r in region = r }
         }
         .navigationDestination(isPresented: $showBirthday) {
-            BirthdayPickerSheet(birthday: $birthday)
+            BirthdayPickerSheet(birthday: $profile.form.birthday)
         }
         .navigationDestination(isPresented: $showPhone) {
             PhoneChangeSheet().environmentObject(app)
@@ -266,41 +391,28 @@ struct ProfileEditView: View {
 
     private func fillFromMe(force: Bool) {
         guard let me = app.me else { return }
-        let remote = [
-            "nickname": me.nickname ?? "",
-            "bio": me.bio ?? "",
-            "region": me.region ?? "",
-            "gender": me.gender == "female" ? "female" : "male",
-            "phone": me.phone ?? "",
-            "birthday": me.birthday ?? "",
-            "patText": me.patText ?? ""
-        ]
-        if !force, !baselineProfile.isEmpty {
-            let untouched = nickname == (baselineProfile["nickname"] ?? "")
-                && bio == (baselineProfile["bio"] ?? "")
-                && region == (baselineProfile["region"] ?? "")
-                && gender == (baselineProfile["gender"] ?? "")
-                && phone == (baselineProfile["phone"] ?? "")
-                && birthday == (baselineProfile["birthday"] ?? "")
-                && patText == (baselineProfile["patText"] ?? "")
-            guard untouched else { return }
-        }
-        baselineProfile = remote
-        nickname = remote["nickname"] ?? ""
-        bio = remote["bio"] ?? ""
-        region = remote["region"] ?? ""
-        gender = remote["gender"] ?? "male"
-        phone = remote["phone"] ?? ""
-        birthday = remote["birthday"] ?? ""
-        patText = remote["patText"] ?? ""
+        profile.hydrate(me, force: force)
     }
 
     private func saveNow(_ fields: [String: Any]) {
+        let generation = profile.beginSave(Set(fields.keys))
         Task {
             do {
-                _ = try await API.shared.updateMeChecked(fields)
+                let updated = try await API.shared.updateMeChecked(fields)
                 app.applyMyProfileFields(fields)
+                if let updated {
+                    app.applyMyProfileUser(updated)
+                }
+                profile.finishSave(
+                    generation: generation,
+                    user: updated,
+                    fields: fields
+                )
             } catch {
+                profile.failSave(
+                    generation: generation,
+                    message: error.localizedDescription
+                )
                 app.show(error.localizedDescription)
             }
         }
@@ -374,7 +486,7 @@ struct ProfileEditView: View {
 
     private var infoCard: some View {
         VStack(spacing: 0) {
-            field(Tr("昵称"), $nickname)
+            field(Tr("昵称"), $profile.form.nickname)
             HStack(spacing: 8) {
                 Text(Tr("最多 16 个字符；不能用 < > \" ' / \\ 等符号，不能冒用官方或客服"))
                     .font(pf(11.5))
@@ -394,7 +506,7 @@ struct ProfileEditView: View {
             divider
             tapRow(Tr("生日"), birthday.isEmpty ? Tr("未设置") : birthday) { showBirthday = true }
             divider
-            field(Tr("个性签名"), $bio)
+            field(Tr("个性签名"), $profile.form.bio)
             divider
 
             HStack(spacing: 8) {
@@ -403,7 +515,7 @@ struct ProfileEditView: View {
                     .frame(width: 82, alignment: .leading)
 
                 Spacer(minLength: 8)
-                TextField(Tr("收到一束星光"), text: $patText)
+                TextField(Tr("收到一束星光"), text: $profile.form.patText)
                     .font(pf(16)).foregroundColor(C.label)
                     .multilineTextAlignment(.trailing)
                     .onChange(of: patText) { v in
@@ -504,7 +616,7 @@ struct ProfileEditView: View {
         HStack(spacing: 8) {
             Text(Tr("星语提示")).font(pf(16)).foregroundColor(C.label)
                 .frame(width: 82, alignment: .leading)
-            TextField(Tr("收到一束星光"), text: $patText)
+            TextField(Tr("收到一束星光"), text: $profile.form.patText)
                 .font(pf(16)).foregroundColor(C.label)
                 .multilineTextAlignment(.trailing)
                 .onChange(of: patText) { v in
@@ -649,18 +761,19 @@ struct ProfileEditView: View {
     private func save() {
         guard !avatarBusy else { return }
         let guardedAvatar = committedAvatar
-        busy = true
+        var fields: [String: Any] = [
+            "nickname": nickname,
+            "bio": bio,
+            "region": region,
+            "gender": gender,
+            "birthday": birthday,
+            "patText": patText
+        ]
+        if !phone.isEmpty && phone != (app.me?.phone ?? "") {
+            fields["phone"] = phone
+        }
+        let generation = profile.beginSave(Set(fields.keys))
         Task {
-            var fields: [String: Any] = [
-                "nickname": nickname,
-                "bio": bio,
-                "region": region,
-                "gender": gender,
-                "birthday": birthday,
-
-                "patText": patText
-            ]
-            if !phone.isEmpty && phone != (app.me?.phone ?? "") { fields["phone"] = phone }
             do {
                 let updated = try await API.shared.updateMeChecked(fields)
                 if var updated {
@@ -677,14 +790,20 @@ struct ProfileEditView: View {
                     ? (app.me?.avatarPath ?? "")
                     : guardedAvatar
                 avatarState = .idle(finalAvatar)
+                profile.finishSave(
+                    generation: generation,
+                    user: updated,
+                    fields: fields
+                )
             } catch {
-
-                busy = false
+                profile.failSave(
+                    generation: generation,
+                    message: error.localizedDescription
+                )
                 app.show(error.localizedDescription)
                 return
             }
             await app.loadContacts()
-            busy = false
             app.show(Tr("已保存"))
             dismiss()
         }
