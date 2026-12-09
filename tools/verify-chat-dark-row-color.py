@@ -18,9 +18,9 @@ require(
     "dark conversation rows must use the fixed #191919 surface",
 )
 require(
-    "? Color(hex: 0x0D0D0F)" in CHATS
+    "? C.pageBg" in CHATS
     and "? Color(hex: 0x242426)" in CHATS,
-    "conversation canvas, row and search controls need distinct dark layers",
+    "conversation chrome, row and search controls need distinct dark layers",
 )
 
 print("chat-dark-row-color: passed")
