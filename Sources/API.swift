@@ -6052,24 +6052,11 @@ private struct StarredPayload: Decodable {
         uploadGroup: String? = nil,
         onProgress: ((Double) -> Void)? = nil
     ) async throws -> String {
-        var lastError: Error = APIError.message("图片上传失败")
-        let delays: [UInt64] = [250_000_000, 600_000_000, 1_200_000_000]
-        for attempt in 0...delays.count {
-            do {
-                return try await uploadData(
-                    data,
-                    uploadGroup: uploadGroup,
-                    onProgress: onProgress
-                )
-            } catch {
-                lastError = error
-                let message = (error as? APIError)?.errorDescription ?? ""
-                guard message.contains("媒体处理繁忙"),
-                      attempt < delays.count else { throw error }
-                try? await Task.sleep(nanoseconds: delays[attempt])
-            }
-        }
-        throw lastError
+        try await uploadData(
+            data,
+            uploadGroup: uploadGroup,
+            onProgress: onProgress
+        )
     }
 
     func streamingAsset(_ path: String) -> AVURLAsset? {

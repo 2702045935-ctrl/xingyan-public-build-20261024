@@ -19,11 +19,8 @@ require(
     "multi-image uploads must stay below the owner-shard media limit",
 )
 require(
-    "message.contains(\"\u5a92\u4f53\u5904\u7406\u7e41\u5fd9\")" in API
-    and "Task.sleep(nanoseconds: delays[attempt])" in API
-    and "let delays: [UInt64] = [250_000_000, 600_000_000, 1_200_000_000]"
-    in API,
-    "transient media backpressure must retry with bounded backoff",
+    "Task.sleep(nanoseconds: delays[attempt])" not in API,
+    "upload admission control must queue on the server, not retry at the client",
 )
 
 print("upload-backpressure: passed")

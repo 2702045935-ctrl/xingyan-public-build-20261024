@@ -566,7 +566,7 @@ function syncFriendMetaToChatOwner(chatId, ownerId, friendId, row) {
   return true;
 }
 """
-        upload_slot_new = """const MAX_UPLOAD_SLOT_MS = Math.max(
+        upload_slot_previous = """const MAX_UPLOAD_SLOT_MS = Math.max(
   15000,
   Number(process.env.MAX_UPLOAD_SLOT_MS || 120000)
 );
@@ -593,6 +593,67 @@ function acquireUploadSlot(res) {
     res.req.once('error', release);
   }
   return true;
+}
+"""
+        upload_slot_new = """const MAX_UPLOAD_SLOT_MS = Math.max(
+  15000,
+  Number(process.env.MAX_UPLOAD_SLOT_MS || 120000)
+);
+const uploadWaiters = [];
+function takeUploadSlot(res) {
+  OPS.uploadActive += 1;
+  let released = false;
+  const release = () => {
+    if (released) return;
+    released = true;
+    clearTimeout(slotTimer);
+    OPS.uploadActive = Math.max(0, OPS.uploadActive - 1);
+    while (uploadWaiters.length && OPS.uploadActive < MAX_UPLOAD_CONCURRENCY) {
+      const waiter = uploadWaiters.shift();
+      if (waiter && waiter.grant()) break;
+    }
+  };
+  const slotTimer = setTimeout(release, MAX_UPLOAD_SLOT_MS);
+  if (slotTimer.unref) slotTimer.unref();
+  res.once('finish', release);
+  res.once('close', release);
+  res.once('error', release);
+  if (res.req && typeof res.req.once === 'function') {
+    res.req.once('aborted', release);
+    res.req.once('error', release);
+  }
+  return true;
+}
+async function acquireUploadSlot(res) {
+  if (OPS.uploadActive < MAX_UPLOAD_CONCURRENCY) return takeUploadSlot(res);
+  if (uploadWaiters.length >= 512) {
+    OPS.uploadRejected += 1;
+    return false;
+  }
+  return new Promise((resolve) => {
+    let settled = false;
+    const waiter = {
+      grant() {
+        if (settled) return false;
+        settled = true;
+        clearTimeout(timer);
+        resolve(takeUploadSlot(res));
+        return true;
+      },
+      cancel() {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        const index = uploadWaiters.indexOf(waiter);
+        if (index >= 0) uploadWaiters.splice(index, 1);
+        resolve(false);
+      }
+    };
+    const timer = setTimeout(waiter.cancel, 120000);
+    if (timer.unref) timer.unref();
+    uploadWaiters.push(waiter);
+    res.once('close', waiter.cancel);
+  });
 }
 """
 
@@ -667,9 +728,16 @@ function acquireUploadSlot(res) {
         if bad_removals in source:
             source = source.replace(bad_removals, safe_removals, 1)
         if upload_slot_new not in source:
-            if upload_slot_old not in source:
+            if upload_slot_previous in source:
+                source = source.replace(upload_slot_previous, upload_slot_new, 1)
+            elif upload_slot_old in source:
+                source = source.replace(upload_slot_old, upload_slot_new, 1)
+            else:
                 raise RuntimeError("upload slot allocator is not available")
-            source = source.replace(upload_slot_old, upload_slot_new, 1)
+        source = source.replace(
+            "if (!acquireUploadSlot(res))",
+            "if (!await acquireUploadSlot(res))"
+        )
         source = source.replace(
             "    if (!messageReliability) {\n"
             "      return ok(res, { events: [], sequence: 0, hasMore: false });\n",
