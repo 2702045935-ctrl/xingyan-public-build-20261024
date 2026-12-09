@@ -1056,7 +1056,7 @@ final class NativeChatAvatarView: UIView {
             for: frame,
             count: count
         )
-        overflowLabel.text = "+\(memberCount - 8)"
+        overflowLabel.text = GroupMosaicGeometry.overflowText(for: memberCount)
     }
 
     private func startMusicOrbit() {

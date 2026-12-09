@@ -43,7 +43,7 @@ require(
     and "groupPreviewTotal: mosaic" in CHATS
     and "(0..<GroupMosaicGeometry.previewMemberLimit).map" in NATIVE
     and "memberCount > GroupMosaicGeometry.previewMemberLimit" in NATIVE
-    and 'overflowLabel.text = "+\\(memberCount - 8)"' in NATIVE,
+    and "GroupMosaicGeometry.overflowText(for: memberCount)" in NATIVE,
     "conversation rows must pass nine preview members and render overflow",
 )
 require(

@@ -1654,6 +1654,25 @@ enum GroupMosaicGeometry {
         max(1, min(previewMemberLimit, memberCount))
     }
 
+    static func overflowText(for memberCount: Int) -> String {
+        let hidden = max(0, memberCount - (previewMemberLimit - 1))
+        guard hidden > 0 else { return "" }
+        if hidden >= 1_000_000 { return "999k+" }
+        if hidden >= 1_000 {
+            let thousands = Double(hidden) / 1_000
+            if thousands >= 10 {
+                return "\(Int(thousands.rounded()))k+"
+            }
+            let rounded = (thousands * 10).rounded() / 10
+            if rounded == rounded.rounded() {
+                return "\(Int(rounded))k"
+            }
+            return String(format: "%.1fk", rounded)
+        }
+        if hidden >= 100 { return "99+" }
+        return "+\(hidden)"
+    }
+
     static func frames(in bounds: CGRect, count: Int, gap: CGFloat) -> [CGRect] {
         let third = CGFloat(1) / 3
         let boxes: [CGRect]
@@ -1858,9 +1877,11 @@ struct GroupAvatarMosaic: View {
     @ViewBuilder
     private func tile(_ user: User?, index: Int, count: Int) -> some View {
         if memberIds.count > 9, index == 8 {
-            Text("+\(memberIds.count - 8)")
-                .font(pfStyled(size: max(9, size * 0.12), weight: .semibold))
+            Text(GroupMosaicGeometry.overflowText(for: memberIds.count))
+                .font(pfStyled(size: max(7.2, size * 0.105), weight: .semibold))
                 .foregroundColor(C.subLabel)
+                .lineLimit(1)
+                .minimumScaleFactor(0.55)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.dyn(0xE9E9EC, 0x292D32))
         } else if let path = user?.avatarPath, !path.isEmpty {
