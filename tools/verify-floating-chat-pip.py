@@ -67,6 +67,14 @@ require(
     "the minimized avatar must restore, move and close without a system PiP controller",
 )
 require(
+    "floatingChatExpanded = false\n        floatingChat = chat" in APP
+    and 'floatingChat.anchorVersion' in FLOATING
+    and "let size = CGSize(width: 56, height: 56)" in FLOATING
+    and "proxy.size.height * 0.54" in FLOATING
+    and "storedY = 0.30" in FLOATING,
+    "notification PiP must start minimized, avoid the content center and keep a compact expanded size",
+)
+require(
     "AVPictureInPictureController" not in FLOATING
     and "isPictureInPictureButton" not in FLOATING
     and "allowsHitTesting(false)" not in FLOATING,

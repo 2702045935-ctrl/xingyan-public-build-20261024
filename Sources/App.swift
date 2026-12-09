@@ -309,7 +309,7 @@ final class AppState: ObservableObject {
     func presentFloatingChat(_ chat: Chat) {
         prepareChatForImmediatePresentation(chat)
         pendingPushChatId = nil
-        floatingChatExpanded = true
+        floatingChatExpanded = false
         floatingChat = chat
     }
 

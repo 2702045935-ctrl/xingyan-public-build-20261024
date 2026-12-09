@@ -7,7 +7,8 @@ struct FloatingChatPiP: View {
     @EnvironmentObject private var app: AppState
     var isEnabled = true
     @AppStorage("floatingChat.nx") private var storedX = 0.80
-    @AppStorage("floatingChat.ny") private var storedY = 0.70
+    @AppStorage("floatingChat.ny") private var storedY = 0.30
+    @AppStorage("floatingChat.anchorVersion") private var anchorVersion = 0
     @State private var dragOffset: CGSize = .zero
 
     private var chat: Chat? {
@@ -31,6 +32,12 @@ struct FloatingChatPiP: View {
                 .easeOut(duration: XDesign.Motion.control),
                 value: app.floatingChatExpanded
             )
+            .onAppear {
+                guard anchorVersion < 1 else { return }
+                storedX = 0.86
+                storedY = 0.30
+                anchorVersion = 1
+            }
         }
     }
 
@@ -106,7 +113,7 @@ struct FloatingChatPiP: View {
     }
 
     private func minimized(chat: Chat, in proxy: GeometryProxy) -> some View {
-        let size = CGSize(width: 68, height: 68)
+        let size = CGSize(width: 56, height: 56)
         let center = resolvedCenter(
             size: size,
             in: proxy,
@@ -119,11 +126,11 @@ struct FloatingChatPiP: View {
         } label: {
             Avatar(
                 path: chat.avatar ?? "",
-                size: 58,
-                radius: 29,
+                size: 46,
+                radius: 23,
                 circle: true
             )
-            .frame(width: 58, height: 58)
+            .frame(width: 46, height: 46)
             .padding(5)
             .background(C.cardBg, in: Circle())
             .overlay {
@@ -148,10 +155,10 @@ struct FloatingChatPiP: View {
                 }
             }
             .shadow(
-                color: Color.black.opacity(0.30),
-                radius: 16,
+                color: Color.black.opacity(0.24),
+                radius: 12,
                 x: 0,
-                y: 8
+                y: 6
             )
         }
         .buttonStyle(.plain)
@@ -193,8 +200,8 @@ struct FloatingChatPiP: View {
 
     private func expandedSize(in proxy: GeometryProxy) -> CGSize {
         CGSize(
-            width: min(max(300, proxy.size.width - 24), 440),
-            height: min(max(420, proxy.size.height * 0.66), 640)
+            width: min(max(300, proxy.size.width - 32), 360),
+            height: min(max(400, proxy.size.height * 0.54), 560)
         )
     }
 
