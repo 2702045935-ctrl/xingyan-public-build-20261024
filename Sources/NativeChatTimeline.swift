@@ -148,6 +148,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
         collection.alwaysBounceHorizontal = false
         collection.isDirectionalLockEnabled = true
         collection.showsVerticalScrollIndicator = true
+        collection.indicatorStyle = dark == true ? .white : .black
         collection.contentInsetAdjustmentBehavior = .never
         collection.contentInset.top = reservedTopInset
         collection.verticalScrollIndicatorInsets.top = reservedTopInset
@@ -189,6 +190,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             controller.collectionView?.overrideUserInterfaceStyle = style
         }
         if let collection = controller.collectionView {
+            collection.indicatorStyle = dark == true ? .white : .black
             collection.contentInset.top = reservedTopInset
             collection.verticalScrollIndicatorInsets.top = reservedTopInset
             context.coordinator.attachScroll(collection)
@@ -659,6 +661,9 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             updateBouncePolicy(scrollView)
             let active = scrollView.isDragging
                 || scrollView.isTracking || scrollView.isDecelerating
+            if active, lastScrollState != true {
+                scrollView.flashScrollIndicators()
+            }
             if active { ChatScrollHandle.shared.noteUserMotion() }
             parent.onScrollOffset?(scrollView.contentOffset.y)
             publishScrollState(active)
