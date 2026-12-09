@@ -110,7 +110,10 @@ require(
     and "onVisibleRange: { firstID, lastID in" in CHAT
     and "unreadMessageIds.subtract(consumed)" in CHAT
     and "unreadHere = min(unreadHere, unreadMessageIds.count)" in CHAT
-    and "Button(action: jumpToFirstUnread)" in CHAT
+    and "@State private var userScrolledSinceEntry = false" in CHAT
+    and "if userScrolledSinceEntry," in CHAT
+    and "if next, userScrolledSinceEntry" in CHAT
+    and "jumpToFirstUnread()" in CHAT
     and "private func jumpToFirstUnread()" in CHAT
     and "clearVisibleUnreadProgress()" in CHAT,
     "visible item ranges and both arrow controls must drive unread consumption",

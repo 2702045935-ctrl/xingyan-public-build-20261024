@@ -1661,6 +1661,7 @@ struct ChatDetailView: View {
     @State private var pushTask: Task<Void, Never>?
 
     @State private var unreadHere = 0
+    @State private var userScrolledSinceEntry = false
     @State private var unreadMessageIds: Set<String> = []
     @State private var visibleTopItemID: String?
     @State private var visibleBottomItemID: String?
@@ -2632,7 +2633,10 @@ struct ChatDetailView: View {
                         Spacer(minLength: 0)
                         VStack(spacing: 8) {
 
-                            Button(action: jumpToFirstUnread) {
+                            Button {
+                                userScrolledSinceEntry = true
+                                jumpToFirstUnread()
+                            } label: {
                                 ZStack {
                                     Circle()
                                         .fill(.ultraThinMaterial)
@@ -2667,6 +2671,7 @@ struct ChatDetailView: View {
 
                             if messages.last != nil {
                                 Button {
+                                    userScrolledSinceEntry = true
                                     nativeMessageController.scrollToBottom(animated: true)
                                 } label: {
                                     ZStack(alignment: .topTrailing) {
@@ -3580,6 +3585,7 @@ struct ChatDetailView: View {
             },
             onScrollStateChange: { scrolling in
                 if scrolling {
+                    userScrolledSinceEntry = true
                     if actionMessage != nil { actionMessage = nil }
                     if atBottom { atBottom = false }
                     if wasAtBottom { wasAtBottom = false }
@@ -3599,7 +3605,9 @@ struct ChatDetailView: View {
                         let next = gap <= 16
                         if atBottom != next { atBottom = next }
                         if wasAtBottom != next { wasAtBottom = next }
-                        if next { clearVisibleUnreadProgress() }
+                        if next, userScrolledSinceEntry {
+                            clearVisibleUnreadProgress()
+                        }
                     }
                     ScrollGate.shared.setScrolling(false)
                     frameCaptureTick &+= 1
@@ -4961,7 +4969,9 @@ struct ChatDetailView: View {
 
         let currentBottom = visibleMessageIndex(for: lastID)
 
-        if let currentBottom, !unreadMessageIds.isEmpty {
+        if userScrolledSinceEntry,
+           let currentBottom,
+           !unreadMessageIds.isEmpty {
             let consumed = unreadMessageIds.filter { id in
                 guard let index = msgIndex[id] else { return false }
                 return index <= currentBottom
@@ -4978,6 +4988,7 @@ struct ChatDetailView: View {
     }
 
     private func jumpToFirstUnread() {
+        userScrolledSinceEntry = true
         let first = unreadMessageIds.compactMap { id -> (Int, String)? in
             guard let index = msgIndex[id] else { return nil }
             return (index, id)
@@ -5914,6 +5925,8 @@ struct ChatDetailView: View {
         guard unreadHere > 0 else { return nil }
         return AnyView(
             Button {
+                userScrolledSinceEntry = true
+                clearVisibleUnreadProgress()
                 scrollTick += 1
             } label: {
                 Text(unreadHere > 99 ? "99+" : "\(unreadHere)")
