@@ -77,6 +77,16 @@ require(
     "profile first-frame responsiveness must run in the iOS gate",
 )
 require(
+    "private func hydrateAvatarOnAppear()" in EDIT
+    and "avatarState = .idle(app.me?.avatarPath ?? \"\")"
+        in EDIT[
+            EDIT.index("private func hydrateAvatarOnAppear()"):
+            EDIT.index("private func saveNow", EDIT.index("private func hydrateAvatarOnAppear()"))
+        ]
+    and ".onAppear {\n            hydrateAvatarOnAppear()" in EDIT,
+    "avatar picker lifecycle changes must not cancel in-flight uploads",
+)
+require(
     "func updateMeChecked(_ fields: [String: Any]) async throws -> User?" in (
         ROOT / "Sources" / "API.swift"
     ).read_text(encoding="utf-8")

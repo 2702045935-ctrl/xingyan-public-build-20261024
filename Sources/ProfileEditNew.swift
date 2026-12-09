@@ -298,7 +298,7 @@ struct ProfileEditView: View {
         }
         .hidesTabBar()
         .onAppear {
-            avatarState = .idle(app.me?.avatarPath ?? "")
+            hydrateAvatarOnAppear()
             fillFromMe(force: true)
         }
 
@@ -392,6 +392,20 @@ struct ProfileEditView: View {
     private func fillFromMe(force: Bool) {
         guard let me = app.me else { return }
         profile.hydrate(me, force: force)
+    }
+
+    /// Presenting and dismissing the avatar picker can trigger onAppear again.
+    /// Never let that lifecycle callback cancel an in-flight upload or replace
+    /// a just-committed avatar with a stale profile snapshot.
+    private func hydrateAvatarOnAppear() {
+        switch avatarState {
+        case .idle:
+            avatarState = .idle(app.me?.avatarPath ?? "")
+        case .uploading, .confirming, .committed:
+            return
+        case .failed:
+            return
+        }
     }
 
     private func saveNow(_ fields: [String: Any]) {
