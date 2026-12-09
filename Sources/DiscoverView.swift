@@ -2029,54 +2029,11 @@ struct MomentsView: View {
             navBar
 
             if pullY > 0 || pulling {
-                HStack(spacing: 8) {
-                    ZStack {
-                        Circle()
-                            .stroke(C.hairline, lineWidth: 1)
-                            .frame(width: 24, height: 24)
-
-                        if pulling {
-                            ProgressView()
-                                .tint(C.label.opacity(0.72))
-                                .scaleEffect(0.72)
-                        } else {
-                            Circle()
-                                .trim(from: 0, to: min(1, pullY / 72))
-                                .stroke(C.label.opacity(0.72),
-                                        style: StrokeStyle(lineWidth: 1.6,
-                                                           lineCap: .round))
-                                .rotationEffect(.degrees(-90))
-                                .frame(width: 24, height: 24)
-                            Image(systemName: "arrow.down")
-                                .font(.system(size: 9.5, weight: .bold))
-                                .foregroundColor(C.subLabel)
-                                .rotationEffect(.degrees(pullY > 60 ? 180 : 0))
-                        }
-                    }
-
-                    Text(pulling ? Tr("正在刷新")
-                         : (pullY > 60 ? Tr("松开刷新") : Tr("下拉刷新")))
-                        .font(pf(11.5, .medium))
-                        .foregroundColor(C.subLabel)
-                }
-                    .padding(.horizontal, 12)
-                    .frame(height: 36)
-                    .background(C.controlSurface, in: Capsule())
-                    .overlay(Capsule().stroke(C.hairline, lineWidth: 0.6))
-                    .scaleEffect(0.86 + min(1, pullY / 90) * 0.14)
-                    .offset(y: min(96, pullY * 0.8) + L.safeTop + 6)
-                    .systemAnimation(.easeOut(duration: 0.12), value: pullY)
-                    .allowsHitTesting(false)
-                    .zIndex(30)
+                pullRefreshIndicator
             }
 
             if let i = viewerIndex, !viewerPaths.isEmpty {
-
-                PhotoPager(paths: viewerPaths, startIndex: i, showActions: true) {
-                    viewerIndex = nil
-                    tapLockUntil = Date().addingTimeInterval(0.6)
-                }
-                    .zIndex(40)
+                momentViewerOverlay(startIndex: i)
             }
 
         }
@@ -2198,91 +2155,7 @@ struct MomentsView: View {
         }
 
         .sheet(item: $coverSheet) { sheet in
-            switch sheet {
-            case .source:
-                BottomChoiceSheet(
-                    title: Tr("更换相册封面"),
-                    headerSymbol: "photo.on.rectangle.angled",
-                    items: [
-                        BottomChoiceItem(
-                            id: "photo",
-                            title: Tr("从手机相册选择"),
-                            detail: Tr("选一张照片作为生活圈封面"),
-                            symbol: "photo.on.rectangle",
-                            tint: C.green
-                        ),
-                        BottomChoiceItem(
-                            id: "video",
-                            title: Tr("从相册选视频"),
-                            detail: Tr("原视频本机直接播放，后台上传"),
-                            symbol: "play.rectangle.fill",
-                            tint: Color(hex: 0x4DAAFF)
-                        ),
-                        BottomChoiceItem(
-                            id: "camera",
-                            title: Tr("拍一张"),
-                            detail: Tr("打开相机拍摄封面"),
-                            symbol: "camera.fill",
-                            tint: C.link
-                        ),
-                        BottomChoiceItem(
-                            id: "videoCamera",
-                            title: Tr("拍视频封面"),
-                            detail: Tr("原视频本机直出"),
-                            symbol: "video.fill",
-                            tint: Color(hex: 0x5ED2E8)
-                        )
-                    ]
-                ) { selected in
-                    switch selected {
-                    case "photo": queueCoverSheet(.photo)
-                    case "video": queueCoverSheet(.video)
-                    case "videoCamera": queueCoverSheet(.videoCamera)
-                    default: queueCoverSheet(.camera)
-                    }
-                }
-                .presentationDetents([
-                    .height(BottomChoiceSheet.preferredHeight(itemCount: 4))
-                ])
-                .presentationDragIndicator(.hidden)
-
-            case .photo:
-                PhotoPicker { image in
-                    queueCoverSheet(.crop(image))
-                }
-                .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
-
-            case .camera:
-                CameraPicker { image in
-                    queueCoverSheet(.crop(image))
-                }
-                .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
-
-            case .video:
-                MomentPicker(limit: 1) { result in
-                    if case .video(let url) = result {
-                        selectCoverVideo(url)
-                    }
-                }
-                .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
-
-            case .videoCamera:
-                CameraVideoPicker { url in
-                    selectCoverVideo(url)
-                }
-
-            case .crop(let img):
-                CoverAdjustSheet(image: img,
-                                 frameSize: CGSize(width: L.width, height: L.coverH)) { out in
-                    changeCover(out)
-                    coverSheet = nil
-                }
-                .presentationDetents([.fraction(0.78), .large])
-                .presentationDragIndicator(.visible)
-            }
+            momentCoverSheetView(sheet)
         }
 
         .sheet(isPresented: $showVideoShoot, onDismiss: { showVideoShoot = false }) {
@@ -2330,6 +2203,155 @@ struct MomentsView: View {
                 Task { await reload() }
             }
             .environmentObject(app)
+        }
+    }
+
+    @ViewBuilder
+    private var pullRefreshIndicator: some View {
+        HStack(spacing: 8) {
+            ZStack {
+                Circle()
+                    .stroke(C.hairline, lineWidth: 1)
+                    .frame(width: 24, height: 24)
+
+                if pulling {
+                    ProgressView()
+                        .tint(C.label.opacity(0.72))
+                        .scaleEffect(0.72)
+                } else {
+                    Circle()
+                        .trim(from: 0, to: min(1, pullY / 72))
+                        .stroke(
+                            C.label.opacity(0.72),
+                            style: StrokeStyle(lineWidth: 1.6, lineCap: .round)
+                        )
+                        .rotationEffect(.degrees(-90))
+                        .frame(width: 24, height: 24)
+                    Image(systemName: "arrow.down")
+                        .font(.system(size: 9.5, weight: .bold))
+                        .foregroundColor(C.subLabel)
+                        .rotationEffect(.degrees(pullY > 60 ? 180 : 0))
+                }
+            }
+
+            Text(pulling
+                 ? Tr("正在刷新")
+                 : (pullY > 60 ? Tr("松开刷新") : Tr("下拉刷新")))
+                .font(pf(11.5, .medium))
+                .foregroundColor(C.subLabel)
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 36)
+        .background(C.controlSurface, in: Capsule())
+        .overlay(Capsule().stroke(C.hairline, lineWidth: 0.6))
+        .scaleEffect(0.86 + min(1, pullY / 90) * 0.14)
+        .offset(y: min(96, pullY * 0.8) + L.safeTop + 6)
+        .systemAnimation(.easeOut(duration: 0.12), value: pullY)
+        .allowsHitTesting(false)
+        .zIndex(30)
+    }
+
+    @ViewBuilder
+    private func momentViewerOverlay(startIndex: Int) -> some View {
+        PhotoPager(
+            paths: viewerPaths,
+            startIndex: startIndex,
+            showActions: true
+        ) {
+            viewerIndex = nil
+            tapLockUntil = Date().addingTimeInterval(0.6)
+        }
+        .zIndex(40)
+    }
+
+    @ViewBuilder
+    private func momentCoverSheetView(_ sheet: MomentCoverSheet) -> some View {
+        switch sheet {
+        case .source:
+            BottomChoiceSheet(
+                title: Tr("更换相册封面"),
+                headerSymbol: "photo.on.rectangle.angled",
+                items: [
+                    BottomChoiceItem(
+                        id: "photo",
+                        title: Tr("从手机相册选择"),
+                        detail: Tr("选一张照片作为生活圈封面"),
+                        symbol: "photo.on.rectangle",
+                        tint: C.green
+                    ),
+                    BottomChoiceItem(
+                        id: "video",
+                        title: Tr("从相册选视频"),
+                        detail: Tr("原视频本机直接播放，后台上传"),
+                        symbol: "play.rectangle.fill",
+                        tint: Color(hex: 0x4DAAFF)
+                    ),
+                    BottomChoiceItem(
+                        id: "camera",
+                        title: Tr("拍一张"),
+                        detail: Tr("打开相机拍摄封面"),
+                        symbol: "camera.fill",
+                        tint: C.link
+                    ),
+                    BottomChoiceItem(
+                        id: "videoCamera",
+                        title: Tr("拍视频封面"),
+                        detail: Tr("原视频本机直出"),
+                        symbol: "video.fill",
+                        tint: Color(hex: 0x5ED2E8)
+                    )
+                ]
+            ) { selected in
+                switch selected {
+                case "photo": queueCoverSheet(.photo)
+                case "video": queueCoverSheet(.video)
+                case "videoCamera": queueCoverSheet(.videoCamera)
+                default: queueCoverSheet(.camera)
+                }
+            }
+            .presentationDetents([
+                .height(BottomChoiceSheet.preferredHeight(itemCount: 4))
+            ])
+            .presentationDragIndicator(.hidden)
+
+        case .photo:
+            PhotoPicker { image in
+                queueCoverSheet(.crop(image))
+            }
+            .presentationDetents([.large])
+            .presentationDragIndicator(.visible)
+
+        case .camera:
+            CameraPicker { image in
+                queueCoverSheet(.crop(image))
+            }
+            .presentationDetents([.large])
+            .presentationDragIndicator(.visible)
+
+        case .video:
+            MomentPicker(limit: 1) { result in
+                if case .video(let url) = result {
+                    selectCoverVideo(url)
+                }
+            }
+            .presentationDetents([.large])
+            .presentationDragIndicator(.visible)
+
+        case .videoCamera:
+            CameraVideoPicker { url in
+                selectCoverVideo(url)
+            }
+
+        case .crop(let img):
+            CoverAdjustSheet(
+                image: img,
+                frameSize: CGSize(width: L.width, height: L.coverH)
+            ) { out in
+                changeCover(out)
+                coverSheet = nil
+            }
+            .presentationDetents([.fraction(0.78), .large])
+            .presentationDragIndicator(.visible)
         }
     }
 
