@@ -7,6 +7,9 @@ CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
 NATIVE_CHAT = (ROOT / "Sources" / "NativeChatRowCell.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+NATIVE_BUBBLE = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(
+    encoding="utf-8"
+)
 CONTACTS = (ROOT / "Sources" / "ContactsView.swift").read_text(encoding="utf-8")
 NATIVE_MOMENT = (ROOT / "Sources" / "NativeMomentRowCell.swift").read_text(
     encoding="utf-8"
@@ -75,6 +78,14 @@ require(
     and "NicknameTypography.uiFont(.participant)" in NATIVE_MOMENT
     and "label.attributedText = commentText" in NATIVE_MOMENT,
     "moment authors and comment participants must use Apple name hierarchy",
+)
+require(
+    "nameLabel.numberOfLines = 0" in NATIVE_BUBBLE
+    and "nameLabel.lineBreakMode = .byCharWrapping" in NATIVE_BUBBLE
+    and "let nameWidth = max(1, maxBubble)" in NATIVE_BUBBLE
+    and "nameHeight = max(18, ceil(measured.height))" in NATIVE_BUBBLE
+    and "width: max(1, nameWidth)" in NATIVE_BUBBLE,
+    "group sender names must wrap to their complete text and grow the native row",
 )
 require(
     "python3 tools/verify-nickname-typography.py" in WORKFLOW,

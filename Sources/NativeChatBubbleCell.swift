@@ -148,7 +148,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         timeLabel.clipsToBounds = true
 
         nameLabel.font = .systemFont(ofSize: 12, weight: .medium)
-        nameLabel.lineBreakMode = .byTruncatingTail
+        nameLabel.numberOfLines = 0
+        nameLabel.lineBreakMode = .byCharWrapping
 
         bubbleView.layer.addSublayer(bubbleLayer)
         bubbleView.clipsToBounds = false
@@ -1220,7 +1221,25 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             ChatFeedMetrics.maxBubbleWidth,
             max(1, availableBubbleWidth)
         )
-        let nameHeight: CGFloat = model.senderName.isEmpty ? 0 : 18
+        let nameWidth = max(1, maxBubble)
+        let nameHeight: CGFloat
+        if model.senderName.isEmpty {
+            nameHeight = 0
+        } else {
+            let measured = (model.senderName as NSString).boundingRect(
+                with: CGSize(
+                    width: nameWidth,
+                    height: .greatestFiniteMagnitude
+                ),
+                options: [.usesLineFragmentOrigin, .usesFontLeading],
+                attributes: [.font: UIFont.systemFont(
+                    ofSize: 12,
+                    weight: .medium
+                )],
+                context: nil
+            )
+            nameHeight = max(18, ceil(measured.height))
+        }
         let bubbleY = y + nameHeight
         let bubbleSize: CGSize
         switch model.style {
@@ -1303,7 +1322,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         let nameFrame = CGRect(
             x: bubbleX + 2,
             y: y,
-            width: max(1, bubbleSize.width),
+            width: max(1, nameWidth),
             height: nameHeight
         )
         let bubbleFrame = CGRect(
