@@ -2186,9 +2186,13 @@ struct MomentsView: View {
         ), titleVisibility: .visible) {
             if let m = actionMoment {
                 if m.likedByMe == true {
-                    Button(Tr("取消赞")) { like(m) }
+                    Button(Tr("取消赞")) {
+                        like(m, desired: false, completion: { _ in })
+                    }
                 } else {
-                    Button(Tr("赞")) { like(m) }
+                    Button(Tr("赞")) {
+                        like(m, desired: true, completion: { _ in })
+                    }
                 }
                 Button(Tr("评论")) {
                     commentsSheet = m
