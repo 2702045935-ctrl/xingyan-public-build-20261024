@@ -19,98 +19,78 @@ struct SwitchAccountView: View {
         nativeBody
     }
 
+    private var accountCanvas: Color {
+        scheme == .dark
+            ? .black
+            : Color(uiColor: .systemGroupedBackground)
+    }
+
+    private var accountCardFill: Color {
+        scheme == .dark
+            ? Color(hex: 0x1C1C1E)
+            : Color(uiColor: .secondarySystemGroupedBackground)
+    }
+
+    private var currentAccount: SavedAccount? {
+        app.accounts.first { $0.username == me }
+    }
+
+    private var otherAccounts: [SavedAccount] {
+        app.accounts.filter { $0.username != me }
+    }
+
     private var nativeBody: some View {
-        Form {
-            Section {
-                ForEach(Array(app.accounts.enumerated()), id: \.element.id) { _, account in
-                    let current = account.username == me
-                    Button {
-                        guard !current else {
-                            UIImpactFeedbackGenerator(style: .soft).impactOccurred()
-                            return
-                        }
-                        tap(account, current: current)
-                    } label: {
-                        nativeAccountRow(account)
-                    }
-                    .buttonStyle(.plain)
-                    .listRowBackground(nativeRowFill)
-                    .disabled(!busy.isEmpty && busy != account.username)
-                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                        if !current {
-                            Button(role: .destructive) {
-                                remove(account)
-                            } label: {
-                                Label(Tr("移除"), systemImage: "trash")
-                            }
-                        }
-                    }
-                    .contextMenu {
-                        if !current {
-                            Button(role: .destructive) {
-                                remove(account)
-                            } label: {
-                                Label(Tr("从本机移除"), systemImage: "trash")
-                            }
-                        }
-                    }
+        ScrollView(showsIndicators: false) {
+            LazyVStack(alignment: .leading, spacing: 16) {
+                if let currentAccount {
+                    currentAccountHero(currentAccount)
                 }
-            } header: {
-                Text(Tr("已登录账号"))
-            } footer: {
-                Text(Tr("每个账号的聊天、联系人和资料互相独立。"))
-            }
 
-            Section {
-                Button {
-                    adding = true
-                } label: {
-                    addAccountRow
+                HStack(alignment: .firstTextBaseline) {
+                    Text(Tr("账号"))
+                        .font(.title3.weight(.bold))
+                    Text("\(app.accounts.count)/\(AccountStore.maxCount)")
+                        .font(.footnote.weight(.medium))
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                    Spacer(minLength: 0)
                 }
-                .buttonStyle(.plain)
-                .listRowBackground(nativeRowFill)
-            }
+                .padding(.top, currentAccount == nil ? 2 : 6)
 
-            if !note.isEmpty {
-                Section {
-                    Label(note, systemImage: "exclamationmark.circle.fill")
-                        .font(.footnote)
-                        .foregroundStyle(C.red)
-                        .listRowBackground(nativeRowFill)
+                ForEach(otherAccounts) { account in
+                    xhsAccountCard(account)
                 }
-            }
 
-            Section {
-                HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: "lock.shield.fill")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(switchAccent)
-                        .frame(width: 20)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(Tr("账号只保存在这台设备"))
-                            .font(.subheadline.weight(.semibold))
-                        Text(Tr("登录凭证放入本机钥匙串；切换账号前会结束当前账号的通话。"))
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
+                if app.accounts.count < AccountStore.maxCount {
+                    xhsAddAccountRow
+                }
+
+                if !note.isEmpty {
+                    Label {
+                        Text(note)
                             .fixedSize(horizontal: false, vertical: true)
+                    } icon: {
+                        Image(systemName: "exclamationmark.circle.fill")
                     }
+                    .font(.footnote)
+                    .foregroundStyle(C.red)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(14)
+                    .background(C.red.opacity(scheme == .dark ? 0.14 : 0.07))
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .transition(.opacity.combined(with: .move(edge: .top)))
                 }
-                .padding(.vertical, 2)
-                .listRowBackground(nativeRowFill)
             }
+            .padding(.horizontal, 16)
+            .padding(.top, 4)
+            .padding(.bottom, max(30, L.safeBottom))
         }
-        .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
-        .background(scheme == .dark
-                    ? Color.black
-                    : Color(uiColor: .systemGroupedBackground))
+        .background(accountCanvas.ignoresSafeArea())
         .navigationTitle(Tr("切换账号"))
         .navigationBarTitleDisplayMode(.large)
         .toolbarBackground(.visible, for: .navigationBar)
-        .toolbarBackground(scheme == .dark
-                           ? Color.black
-                           : Color(uiColor: .systemGroupedBackground),
-                           for: .navigationBar)
+        .toolbarBackground(accountCanvas, for: .navigationBar)
         .toolbar {
             if standalonePresentation {
                 ToolbarItem(placement: .topBarLeading) {
@@ -118,11 +98,19 @@ struct SwitchAccountView: View {
                         .fontWeight(.semibold)
                 }
             }
-            ToolbarItem(placement: .topBarTrailing) {
-                Text("\(app.accounts.count)/\(AccountStore.maxCount)")
-                    .font(.footnote.weight(.medium))
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
+            if app.accounts.count < AccountStore.maxCount {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        adding = true
+                    } label: {
+                        Image(systemName: "plus")
+                            .font(.body.weight(.semibold))
+                            .frame(width: 34, height: 34)
+                            .background(Circle().fill(accountCardFill))
+                    }
+                    .accessibilityLabel(Tr("添加新账号"))
+                }
             }
         }
         .hidesTabBar()
@@ -133,6 +121,183 @@ struct SwitchAccountView: View {
         .onChange(of: app.accounts.count) { _ in
             if !note.isEmpty { note = "" }
         }
+    }
+
+    private func currentAccountHero(_ account: SavedAccount) -> some View {
+        HStack(spacing: 16) {
+            Avatar(path: account.avatar,
+                   size: 76,
+                   radius: UIConfig.avatarCircle ? 38 : 20,
+                   circle: UIConfig.avatarCircle,
+                   level: levelOf(account))
+                .overlay {
+                    Circle()
+                        .stroke(Color.primary.opacity(0.08), lineWidth: 0.7)
+                }
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text(displayName(account))
+                    .font(.system(size: 22, weight: .bold))
+                    .tracking(-0.25)
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+
+                Text(account.username)
+                    .font(.system(size: 13, weight: .medium, design: .monospaced))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+
+                Text(Tr("当前账号"))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(switchAccent)
+                    .padding(.horizontal, 9)
+                    .frame(height: 24)
+                    .background(switchAccent.opacity(0.11), in: Capsule())
+            }
+
+            Spacer(minLength: 0)
+
+            Image(systemName: "checkmark.circle.fill")
+                .font(.system(size: 25, weight: .semibold))
+                .foregroundStyle(switchAccent)
+                .accessibilityHidden(true)
+        }
+        .padding(18)
+        .background {
+            ZStack(alignment: .topTrailing) {
+                accountCardFill
+                RadialGradient(
+                    colors: [switchAccent.opacity(0.10), .clear],
+                    center: .topTrailing,
+                    startRadius: 0,
+                    endRadius: 180
+                )
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(Color.primary.opacity(0.065), lineWidth: 0.7)
+        }
+    }
+
+    private func xhsAccountCard(_ account: SavedAccount) -> some View {
+        let loading = busy == account.username
+        let tokenReady = !AccountStore.token(for: account.username).isEmpty
+
+        return Button {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            tap(account, current: false)
+        } label: {
+            HStack(spacing: 14) {
+                Avatar(path: account.avatar,
+                       size: 56,
+                       radius: UIConfig.avatarCircle ? 28 : 16,
+                       circle: UIConfig.avatarCircle,
+                       level: levelOf(account))
+
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(displayName(account))
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+
+                    Text(account.username)
+                        .font(.system(size: 12.5, weight: .medium, design: .monospaced))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+
+                    if !tokenReady {
+                        Text(Tr("需要重新登录"))
+                            .font(.caption2.weight(.medium))
+                            .foregroundStyle(C.red.opacity(0.85))
+                    }
+                }
+
+                Spacer(minLength: 8)
+
+                if loading {
+                    ProgressView()
+                        .controlSize(.small)
+                        .tint(switchAccent)
+                } else {
+                    HStack(spacing: 5) {
+                        Text(Tr("切换"))
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 9, weight: .bold))
+                    }
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(switchAccent)
+                    .padding(.horizontal, 11)
+                    .frame(height: 30)
+                    .background(switchAccent.opacity(0.10), in: Capsule())
+                }
+            }
+            .padding(.horizontal, 15)
+            .frame(minHeight: 86)
+            .background(accountCardFill)
+            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .stroke(Color.primary.opacity(0.06), lineWidth: 0.7)
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        }
+        .buttonStyle(StarAccountPressStyle())
+        .disabled(!busy.isEmpty)
+        .contextMenu {
+            Button(role: .destructive) {
+                remove(account)
+            } label: {
+                Label(Tr("从这台设备移除"), systemImage: "trash")
+            }
+        }
+        .opacity(busy.isEmpty || loading ? 1 : 0.58)
+    }
+
+    private var xhsAddAccountRow: some View {
+        Button {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            adding = true
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "plus")
+                    .font(.system(size: 20, weight: .medium))
+                    .foregroundStyle(switchAccent)
+                    .frame(width: 56, height: 56)
+                    .background(switchAccent.opacity(0.09), in: Circle())
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(Tr("添加账号"))
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(.primary)
+                    Text(addSubtitle)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 8)
+
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(.horizontal, 15)
+            .frame(minHeight: 80)
+            .background(accountCardFill.opacity(0.62))
+            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .stroke(
+                        switchAccent.opacity(0.30),
+                        style: StrokeStyle(lineWidth: 1, dash: [5, 5])
+                    )
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        }
+        .buttonStyle(StarAccountPressStyle())
+        .disabled(!busy.isEmpty)
     }
 
     private func nativeAccountRow(_ account: SavedAccount) -> some View {

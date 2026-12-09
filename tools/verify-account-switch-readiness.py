@@ -52,19 +52,20 @@ require(
     "the account picker must dismiss as soon as the target identity is ready",
 )
 require(
-    "private var nativeBody: some View {\n        Form {" in SWITCH
-    and ".listStyle(.insetGrouped)" in SWITCH
+    "private var nativeBody: some View {\n        ScrollView" in SWITCH
+    and "LazyVStack(alignment: .leading, spacing: 16)" in SWITCH
+    and "private func currentAccountHero(_ account: SavedAccount)" in SWITCH
+    and "private func xhsAccountCard(_ account: SavedAccount)" in SWITCH
     and ".navigationBarTitleDisplayMode(.large)" in SWITCH
-    and "scheme == .dark\n                    ? Color.black" in SWITCH
-    and "private var nativeRowFill: Color" in SWITCH
+    and "private var accountCanvas: Color" in SWITCH
+    and "private var accountCardFill: Color" in SWITCH
     and "Color(uiColor: .secondarySystemGroupedBackground)" in SWITCH
-    and SWITCH.count(".listRowBackground(nativeRowFill)") >= 4
-    and ".swipeActions(edge: .trailing, allowsFullSwipe: false)" in SWITCH
+    and ".contextMenu {" in SWITCH
     and "Image(systemName: \"checkmark\")" in SWITCH
-    and "Color.accentColor" in SWITCH
-    and "private var addAccountRow: some View" in SWITCH
+    and "switchAccent" in SWITCH
+    and "private var xhsAddAccountRow: some View" in SWITCH
     and 'app.show(Tr("已移除")' not in SWITCH,
-    "the account picker must use a quiet native grouped full-screen hierarchy",
+    "the account picker must use the quality account-switcher card hierarchy",
 )
 require(
     ".fullScreenCover(isPresented: $showAccounts)" in SIDEBAR
