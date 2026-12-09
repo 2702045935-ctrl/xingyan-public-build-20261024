@@ -1881,16 +1881,19 @@ struct ContactCardView: View {
     }
 
     private func load() async {
-        async let freshUser: User? = try? await API.shared.user(id: user.id)
-        async let freshMeta = loadFriendMeta()
-        async let momentList: [Moment]? = try? await API.shared.moments(
+        /* Concurrent child-task teardown currently aborts in Swift concurrency
+           on the supported iOS runtime when this card closes. Keep the cached
+           identity on screen and load the three sections serially. */
+        if let fresh = try? await API.shared.user(id: user.id) {
+            full = fresh
+        }
+        if let m = await loadFriendMeta() {
+            meta = m
+        }
+        if let list = try? await API.shared.moments(
             limit: 6,
             userId: user.id
-        )
-
-        if let fresh = await freshUser { full = fresh }
-        if let m = await freshMeta { meta = m }
-        if let list = await momentList {
+        ) {
             var images: [String] = []
             for m in list {
                 for src in (m.images ?? []) where images.count < 5 {
