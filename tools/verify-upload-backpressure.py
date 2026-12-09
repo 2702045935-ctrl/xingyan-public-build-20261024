@@ -53,5 +53,14 @@ require(
     ],
     "avatar and media uploads must have only one raw upload path",
 )
+require(
+    "try await API.shared.sendDirect(" in CHAT
+    and "try await API.shared.sendDirect(" in CHAT[
+        CHAT.index("private func sendPendingMediaMessage"):
+        CHAT.index("private func cleanupOptimisticMedia", CHAT.index("private func sendPendingMediaMessage"))
+    ]
+    and "imgW: Int = 0" in API[API.index("func sendDirect"):API.index("func recall", API.index("func sendDirect"))],
+    "media message commit must use the same direct data-plane origin",
+)
 
 print("upload-backpressure: passed")

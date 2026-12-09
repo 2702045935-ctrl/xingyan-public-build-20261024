@@ -8179,12 +8179,12 @@ struct ChatDetailView: View {
                                          imgW: Int = 0,
                                          imgH: Int = 0) async throws -> Message? {
         let operation = Task {
-            try await API.shared.send(
+            try await API.shared.sendDirect(
                 chatId: chat.id,
                 kind: kind,
                 content: content,
-                mentions: pending.mentions,
                 clientId: pending.id,
+                mentions: pending.mentions,
                 imgW: imgW,
                 imgH: imgH,
                 quote: Self.quoteDict(pending.quoteJSON)

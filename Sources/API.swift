@@ -6319,13 +6319,21 @@ private struct StarredPayload: Decodable {
                     kind: String,
                     content: String,
                     clientId: String,
-                    mentions: [String] = []) async throws -> Message? {
-        let body: [String: Any] = [
+                    mentions: [String] = [],
+                    imgW: Int = 0,
+                    imgH: Int = 0,
+                    quote: [String: Any]? = nil) async throws -> Message? {
+        var body: [String: Any] = [
             "kind": kind,
             "content": content,
             "clientId": clientId,
             "mentions": mentions
         ]
+        if imgW > 1, imgH > 1 {
+            body["imgW"] = imgW
+            body["imgH"] = imgH
+        }
+        if let quote, !quote.isEmpty { body["quote"] = quote }
         let payload: MessagePayload = try await postDirectUpload(
             body,
             path: "/api/chats/\(chatId)/messages",
