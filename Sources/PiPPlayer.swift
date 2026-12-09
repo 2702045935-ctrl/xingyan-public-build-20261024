@@ -22,6 +22,8 @@ final class PiPBox: NSObject, ObservableObject, AVPictureInPictureControllerDele
         self.layer = layer
         let c = AVPictureInPictureController(playerLayer: layer)
         c?.delegate = self
+        c?.canStartPictureInPictureAutomaticallyFromInline = true
+        c?.requiresLinearPlayback = false
         pip = c
         watch = c?.observe(\.isPictureInPicturePossible, options: [.new, .initial]) { [weak self] obj, _ in
             let v = obj.isPictureInPicturePossible
@@ -64,6 +66,17 @@ final class PiPBox: NSObject, ObservableObject, AVPictureInPictureControllerDele
 
     func pictureInPictureControllerDidStopPictureInPicture(_ c: AVPictureInPictureController) {
         DispatchQueue.main.async { self.active = false; self.possible = c.isPictureInPicturePossible }
+    }
+
+    func pictureInPictureController(
+        _ c: AVPictureInPictureController,
+        restoreUserInterfaceForPictureInPictureStopWithCompletionHandler
+        completionHandler: @escaping (Bool) -> Void
+    ) {
+        DispatchQueue.main.async {
+            self.active = false
+            completionHandler(true)
+        }
     }
 
     func pictureInPictureController(_ c: AVPictureInPictureController,

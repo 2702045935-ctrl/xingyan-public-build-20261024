@@ -154,7 +154,9 @@ require(
     "FullPlayerAmbient(track: player.current ?? t)" in queue
     and ".scrollContentBackground(.hidden)" in queue
     and "chromeButtonFill" in queue
-    and "Slider(" in PLAYER
+    and "MusicArtTimeline(" in PLAYER
+    and "Canvas(opaque: false, rendersAsynchronously: true)" in PLAYER
+    and "onCommit: { value in\n                    MusicPlayer.shared.seek(value)" in PLAYER
     and 'Image(systemName: player.playing\n                              ? "pause.fill" : "play.fill")' in PLAYER
     and 'Image(systemName: "backward.end.fill")' in PLAYER
     and 'Image(systemName: "forward.end.fill")' in PLAYER,
@@ -181,10 +183,11 @@ require(
     "private var playerChromeBase: Color { Color(uiColor: .systemBackground) }" in PLAYER
     and "playerChromeBase.opacity(scheme == .dark ? 0.54 : 0.22)" in PLAYER
     and "playerChromeBase.opacity(scheme == .dark ? 0.16 : 0.05)" in PLAYER
-    and "Slider(" in PLAYER
-    and ".tint(chromeInk.opacity(0.82))" in PLAYER
+    and "private struct MusicArtTimeline: View" in PLAYER
+    and "Gradient(colors: [" in PLAYER
+    and ".shadow(color: glow.opacity(0.72)" in PLAYER
     and ".accessibilityLabel(Tr(\"播放进度\"))" in PLAYER,
-    "dark chrome masks and progress must use the native system slider",
+    "dark chrome masks and progress must use the interactive artwork timeline",
 )
 require(
     "private struct MusicTransportOrbit: View" in PLAYER
@@ -202,7 +205,8 @@ dock = PLAYER[dock_start:dock_end]
 require(
     "HStack(alignment: .top, spacing: compact ? 5 : 10)" in actions
     and ".offset(y: compact ? 3 : 5)" in actions
-    and "Circle()\n                        .fill(chromeButtonFill)" in actions
+    and "NativeMediaGlassSurface(\n                            shape: AnyShape(Circle())" in actions
+    and "chromeButtonFill.opacity(0.30)" in actions
     and "Image(systemName: icon)" in actions
     and "playerActions(compact: landscape)" in PLAYER
     and "playerActions(" not in dock,

@@ -74,12 +74,16 @@ require(
 require(
     "floatingChatExpanded = false\n        floatingChat = chat" in APP
     and 'floatingChat.anchorVersion' in FLOATING
-    and "let size = CGSize(width: 184, height: 78)" in FLOATING
-    and "Text(chat.name)" in FLOATING
-    and "chat.lastMessage?.preview" in FLOATING
+    and "let size = CGSize(width: 66, height: 66)" in FLOATING
+    and "TimelineView(" in FLOATING
+    and "AngularGradient(" in FLOATING
+    and "let wake = dragOffset != .zero || unread > 0" in FLOATING
+    and "let breath = motionAllowed" in FLOATING
+    and "RollingValueText(" in FLOATING
+    and ".accessibilityValue(chat.name)" in FLOATING
     and "proxy.size.height * 0.54" in FLOATING
     and "storedY = 0.30" in FLOATING,
-    "notification PiP must start as a compact conversation card outside the content center",
+    "notification PiP must start as a breathing orbital conversation ball",
 )
 require(
     "if let cached = app.chats.first(where: { $0.id == chatId })" in MAIN

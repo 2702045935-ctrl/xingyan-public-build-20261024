@@ -1300,7 +1300,21 @@ final class NativeMomentRowCell: UITableViewCell {
         guard !socialView.isHidden else { return }
 
         if !likes.isEmpty {
-            likeSummaryLabel.text = likeSummary(likes, moment: moment)
+            let previousSummary = likeSummaryLabel.text
+            let nextSummary = likeSummary(likes, moment: moment)
+            likeSummaryLabel.text = nextSummary
+            if let previousSummary,
+               previousSummary != nextSummary,
+               !UIAccessibility.isReduceMotionEnabled {
+                let transition = CATransition()
+                transition.type = .push
+                transition.subtype = likes.count >= (moment.likes?.count ?? 0)
+                    ? .fromTop : .fromBottom
+                transition.duration = 0.24
+                transition.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                likeSummaryLabel.layer.add(transition,
+                                           forKey: "moment.likeRoll")
+            }
             configureLikeAvatars(likes, actions: actions)
             socialStack.addArrangedSubview(likesButton)
         }

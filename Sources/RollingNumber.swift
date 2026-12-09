@@ -12,44 +12,64 @@ struct RollingNumber: View {
     }
 
     var body: some View {
-        HStack(spacing: 0) {
-            ForEach(Array(digits.enumerated()), id: \.offset) { _, d in
-                RollingDigit(value: d, font: font, color: color, height: height)
-            }
-        }
+        RollingValueText(
+            text: digits.map(String.init).joined(),
+            font: font,
+            color: color,
+            height: height
+        )
     }
 }
 
-private struct RollingDigit: View {
-    let value: Int
+struct RollingValueText: View {
+    let text: String
     let font: Font
     let color: Color
     let height: CGFloat
 
-    @State private var prev = 0
-    @State private var cur = 0
-
-    @State private var settled = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var previous = ""
+    @State private var current = ""
+    @State private var rolled = true
 
     var body: some View {
         ZStack {
-            Text(String(prev))
-                .offset(y: settled ? -height : 0)
-            Text(String(cur))
-                .offset(y: settled ? 0 : height)
+            Text(previous)
+                .offset(y: rolled ? -height : 0)
+                .opacity(rolled ? 0 : 1)
+            Text(current)
+                .offset(y: rolled ? 0 : height)
+                .opacity(rolled ? 1 : 0.45)
         }
         .font(font)
         .monospacedDigit()
         .foregroundColor(color)
+        .frame(minWidth: 0)
         .frame(height: height)
         .clipped()
-        .onAppear { cur = value; prev = value; settled = true }
-        .onChange(of: value) { v in
-            prev = cur
-            cur = v
-            settled = false
+        .accessibilityLabel(text)
+        .onAppear {
+            current = text
+            previous = text
+            rolled = true
+        }
+        .onChange(of: text) { next in
+            guard next != current else { return }
+            previous = current
+            current = next
+            guard !reduceMotion else {
+                rolled = true
+                return
+            }
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                rolled = false
+            }
             DispatchQueue.main.async {
-                withAnimation(.easeOut(duration: 0.30)) { settled = true }
+                withAnimation(.spring(response: 0.30, dampingFraction: 0.86)) {
+                    rolled = true
+                }
             }
         }
     }

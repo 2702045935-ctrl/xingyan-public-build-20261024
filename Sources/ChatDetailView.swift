@@ -2699,16 +2699,18 @@ struct ChatDetailView: View {
                                             .frame(width: 38, height: 38)
 
                                         if unreadHere > 0 {
-                                            Text(unreadHere > 99
-                                                 ? "99+"
-                                                 : "\(unreadHere)")
-                                                .font(systemTextFont(
+                                            RollingValueText(
+                                                text: unreadHere > 99
+                                                    ? "99+"
+                                                    : "\(unreadHere)",
+                                                font: systemTextFont(
                                                     10,
                                                     .semibold,
                                                     relativeTo: .caption2
-                                                ))
-                                                .foregroundStyle(.white)
-                                                .monospacedDigit()
+                                                ),
+                                                color: .white,
+                                                height: 13
+                                            )
                                                 .padding(.horizontal, unreadHere > 9 ? 5 : 0)
                                                 .frame(minWidth: 18, minHeight: 18)
                                                 .background {
@@ -4988,7 +4990,7 @@ struct ChatDetailView: View {
             if !consumed.isEmpty {
                 unreadMessageIds.subtract(consumed)
                 unreadHere = min(unreadHere, unreadMessageIds.count)
-                ChatSwipeFeedback.selection.selectionChanged()
+                UISelectionFeedbackGenerator().selectionChanged()
             }
         }
 
@@ -5938,11 +5940,13 @@ struct ChatDetailView: View {
                 clearVisibleUnreadProgress()
                 scrollTick += 1
             } label: {
-                Text(unreadHere > 99 ? "99+" : "\(unreadHere)")
-                    .font(systemTextFont(11.5, .semibold,
-                                         relativeTo: .caption1))
-                    .foregroundStyle(adaptiveTopInk.opacity(0.90))
-                    .monospacedDigit()
+                RollingValueText(
+                    text: unreadHere > 99 ? "99+" : "\(unreadHere)",
+                    font: systemTextFont(11.5, .semibold,
+                                         relativeTo: .caption1),
+                    color: adaptiveTopInk.opacity(0.90),
+                    height: 15
+                )
                     .padding(.horizontal, 2)
                     .frame(minWidth: 20, minHeight: 20)
                     .contentShape(Rectangle())
@@ -9857,19 +9861,24 @@ struct CallRecordBubble: View {
     let message: Message
     let mine: Bool
 
+    @Environment(\.colorScheme) private var scheme
+
     private var accent: Color {
-        message.isBadCallRecord ? Color(hex: 0xE36A63) : OrbitTheme.jade
+        message.isBadCallRecord
+            ? Color(hex: scheme == .dark ? 0xFF8F88 : 0xD95650)
+            : OrbitTheme.jade
     }
 
     var body: some View {
-        HStack(spacing: 11) {
+        HStack(alignment: .center, spacing: 12) {
             ZStack {
-                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                RoundedRectangle(cornerRadius: 15, style: .continuous)
                     .fill(
                         LinearGradient(
-                            colors: mine
-                                ? [Color.white.opacity(0.22), Color.white.opacity(0.10)]
-                                : [accent.opacity(0.18), accent.opacity(0.08)],
+                            colors: [
+                                accent.opacity(scheme == .dark ? 0.30 : 0.20),
+                                accent.opacity(0.08)
+                            ],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )
@@ -9877,53 +9886,112 @@ struct CallRecordBubble: View {
                 CallIcon(key: callIconKey,
                          symbol: message.isVideoCall ? "video.fill" : "phone.fill",
                          builtin: callIconMarkup,
-                         size: 18,
-                         color: mine ? .white : accent)
+                         size: 21,
+                         color: accent)
             }
-            .frame(width: 36, height: 36)
+            .frame(width: 46, height: 46)
             .overlay {
-                RoundedRectangle(cornerRadius: 11, style: .continuous)
-                    .stroke(mine ? Color.white.opacity(0.18) : accent.opacity(0.16),
-                            lineWidth: 0.7)
+                RoundedRectangle(cornerRadius: 15, style: .continuous)
+                    .strokeBorder(accent.opacity(0.18), lineWidth: 0.7)
             }
 
-            VStack(alignment: .leading, spacing: 3) {
-                Text(message.isVideoCall ? Tr("视频通话") : Tr("语音通话"))
-                    .font(pf(14.5, .semibold))
-                    .foregroundColor(primaryInk)
-                HStack(spacing: 4) {
-                    Image(systemName: statusSymbol)
-                        .font(.system(size: 9.5, weight: .semibold))
-                    Text(detailText)
-                        .font(pf(12.5, .medium))
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 6) {
+                    Text(message.isVideoCall ? Tr("视频通话") : Tr("语音通话"))
+                        .font(pf(15.5, .semibold))
+                        .foregroundColor(primaryInk)
                         .lineLimit(1)
+
+                    HStack(spacing: 3) {
+                        Image(systemName: directionSymbol)
+                            .font(.system(size: 8.5, weight: .bold))
+                        Text(mine ? Tr("呼出") : Tr("呼入"))
+                            .font(pf(9.5, .semibold))
+                    }
+                    .foregroundColor(secondaryInk)
+                    .padding(.horizontal, 6)
+                    .frame(height: 18)
+                    .background(
+                        Capsule(style: .continuous)
+                            .fill(C.controlSurface.opacity(0.72))
+                    )
                 }
-                .foregroundColor(message.isBadCallRecord
-                                 ? (mine ? Color.white.opacity(0.82) : accent)
-                                 : secondaryInk)
+
+                Text(resultText)
+                    .font(pf(12.5, .medium))
+                    .foregroundColor(
+                        message.isBadCallRecord ? accent : secondaryInk
+                    )
+                    .lineLimit(1)
+
+                if let durationText {
+                    HStack(spacing: 4) {
+                        Image(systemName: "timer")
+                            .font(.system(size: 9.5, weight: .semibold))
+                        Text(durationText)
+                            .font(pfStyled(size: 11.5,
+                                           weight: .medium,
+                                           design: .monospaced))
+                    }
+                    .foregroundColor(secondaryInk)
+                }
             }
 
-            Spacer(minLength: 10)
+            Spacer(minLength: 8)
 
-            Image(systemName: "phone.arrow.up.right.fill")
-                .font(.system(size: 12.5, weight: .semibold))
-                .foregroundColor(secondaryInk)
-                .frame(width: 28, height: 28)
-                .background(
-                    Circle().fill(mine ? Color.white.opacity(0.12) : C.controlSurface)
-                )
+            VStack(spacing: 5) {
+                Image(systemName: message.isVideoCall
+                      ? "video.fill" : "phone.arrow.up.right.fill")
+                    .font(.system(size: 13.5, weight: .semibold))
+                    .foregroundColor(accent)
+                    .frame(width: 34, height: 34)
+                    .background(
+                        Circle().fill(accent.opacity(scheme == .dark ? 0.16 : 0.10))
+                    )
+                    .overlay {
+                        Circle().strokeBorder(accent.opacity(0.16), lineWidth: 0.6)
+                    }
+                Text(Tr("回拨"))
+                    .font(pf(9.5, .semibold))
+                    .foregroundColor(secondaryInk)
+            }
         }
         .padding(.horizontal, ChatMessageSurface.cardPadding)
-        .padding(.vertical, 12)
+        .padding(.vertical, 13)
         .background {
-            RoundedRectangle(cornerRadius: ChatMessageSurface.cardRadius,
-                             style: .continuous)
-                .fill(C.cardBg)
-                .overlay {
-                    RoundedRectangle(cornerRadius: ChatMessageSurface.cardRadius,
-                                     style: .continuous)
-                        .stroke(ChatMessageSurface.cardBorder.opacity(0.82),
-                                lineWidth: 0.6)
+            ZStack {
+                RoundedRectangle(cornerRadius: ChatMessageSurface.cardRadius,
+                                 style: .continuous)
+                    .fill(C.cardBg)
+                RoundedRectangle(cornerRadius: ChatMessageSurface.cardRadius,
+                                 style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                accent.opacity(scheme == .dark ? 0.075 : 0.045),
+                                Color.clear
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                RoundedRectangle(cornerRadius: ChatMessageSurface.cardRadius,
+                                 style: .continuous)
+                    .strokeBorder(ChatMessageSurface.cardBorder.opacity(0.82),
+                                  lineWidth: 0.6)
+                RoundedRectangle(cornerRadius: ChatMessageSurface.cardRadius,
+                                 style: .continuous)
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(scheme == .dark ? 0.08 : 0.34),
+                                Color.clear
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .center
+                        ),
+                        lineWidth: 0.6
+                    )
                 }
         }
         .frame(width: min(ChatFeedMetrics.maxBubbleWidth,
@@ -9931,17 +9999,18 @@ struct CallRecordBubble: View {
                alignment: mine ? .trailing : .leading)
         .accessibilityElement(children: .combine)
         .accessibilityHint(Tr("点按回拨"))
+        .accessibilityValue(
+            durationText.map { Tr("通话时长 ") + $0 } ?? resultText
+        )
     }
 
-    private var detailText: String {
+    private var resultText: String {
         let raw = message.callText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !raw.isEmpty else {
             return message.isBadCallRecord ? Tr("未接通") : Tr("通话已结束")
         }
         if raw.contains("通话时长") {
-            let duration = raw.replacingOccurrences(of: "通话时长", with: "")
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-            return duration.isEmpty ? Tr("通话已结束") : Tr("通话时长 ") + duration
+            return message.isBadCallRecord ? Tr("未接通") : Tr("通话已结束")
         }
         if raw.contains("已取消") || raw.localizedCaseInsensitiveContains("cancel") {
             return mine ? Tr("你已取消") : Tr("对方已取消")
@@ -9963,6 +10032,29 @@ struct CallRecordBubble: View {
             return Tr("无人接听")
         }
         return raw
+    }
+
+    private var durationText: String? {
+        guard !message.isBadCallRecord else { return nil }
+        if let seconds = message.call?.secs, seconds > 0 {
+            if seconds >= 3_600 {
+                return String(
+                    format: "%d:%02d:%02d",
+                    seconds / 3_600,
+                    (seconds % 3_600) / 60,
+                    seconds % 60
+                )
+            }
+            return String(format: "%02d:%02d", seconds / 60, seconds % 60)
+        }
+        let raw = message.callText
+        if let range = raw.range(
+            of: #"\d{1,2}:\d{2}(?::\d{2})?"#,
+            options: .regularExpression
+        ) {
+            return String(raw[range])
+        }
+        return nil
     }
 
     private var callIconKey: String {
@@ -9993,15 +10085,16 @@ struct CallRecordBubble: View {
         return message.isVideoCall ? I.callRecordVideo : I.callRecord
     }
 
-    private var primaryInk: Color {
-        mine ? Color.white.opacity(0.98) : ChatTheme.ink
-    }
+    private var primaryInk: Color { ChatTheme.ink }
 
     private var secondaryInk: Color {
-        if mine { return Color.white.opacity(0.68) }
         return message.isBadCallRecord
-            ? Color(hex: 0xC75A54)
+            ? accent.opacity(0.86)
             : ChatTheme.secondary
+    }
+
+    private var directionSymbol: String {
+        mine ? "arrow.up.right" : "arrow.down.left"
     }
 }
 

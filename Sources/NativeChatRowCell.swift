@@ -261,6 +261,8 @@ final class NativeChatRowCell: UITableViewCell {
     }
 
     func configure(_ configuration: NativeChatRowConfiguration) {
+        let previousUnreadText = unreadLabel.text
+        let previousUnreadVisible = !unreadLabel.isHidden
         self.configuration = configuration
         backgroundColor = configuration.rowBackground
         foreground.backgroundColor = configuration.rowBackground
@@ -325,6 +327,22 @@ final class NativeChatRowCell: UITableViewCell {
             unreadLabel.clipsToBounds = true
             unreadLabel.textAlignment = .center
             unreadFill.setNeedsLayout()
+
+            if previousUnreadVisible,
+               let previousUnreadText,
+               previousUnreadText != unreadLabel.text,
+               !UIAccessibility.isReduceMotionEnabled {
+                let transition = CATransition()
+                transition.type = .push
+                transition.subtype = (
+                    configuration.unread > (Int(previousUnreadText) ?? 0)
+                ) ? .fromTop : .fromBottom
+                transition.duration = 0.24
+                transition.timingFunction = CAMediaTimingFunction(
+                    name: .easeOut
+                )
+                unreadLabel.layer.add(transition, forKey: "unread.roll")
+            }
         }
         let unread = configuration.unread
         let badgeScale = min(1.4, max(1, unreadLabel.font.pointSize / 10))

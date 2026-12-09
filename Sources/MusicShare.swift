@@ -1215,6 +1215,7 @@ struct ListenView: View {
     @State private var loading = API.shared.cachedMusicTracks().isEmpty
     @State private var query = ""
     @State private var lastTracksRefresh = Date.distantPast
+    @FocusState private var musicSearchFocused: Bool
 
     @State private var tab = 0
 
@@ -1230,6 +1231,7 @@ struct ListenView: View {
     @State private var iconPickFor = ""
     @State private var showIconPick = false
     @State private var showKTVSearch = false
+    @State private var showMusicLibrary = false
 
     @State private var manageMode = false
     @State private var pickedTracks: Set<String> = []
@@ -1251,9 +1253,17 @@ struct ListenView: View {
         if !cat.isEmpty { list = list.filter { musicCategory($0) == cat } }
         guard !q.isEmpty else { return list }
 
-        return list.filter { $0.title.localizedCaseInsensitiveContains(q)
-            || ($0.artist ?? "").localizedCaseInsensitiveContains(q)
-            || musicCategory($0).localizedCaseInsensitiveContains(q) }
+        let tokens = q.split(whereSeparator: { $0.isWhitespace }).map(String.init)
+        return list.filter { track in
+            let haystack = [
+                track.title,
+                track.artistText,
+                musicCategory(track)
+            ].joined(separator: " ")
+            return tokens.allSatisfy {
+                haystack.localizedCaseInsensitiveContains($0)
+            }
+        }
     }
 
     private var cats: [String] {
@@ -1297,6 +1307,8 @@ struct ListenView: View {
 
     var body: some View {
         if sendMode {
+            libraryBody
+        } else if showMusicLibrary {
             libraryBody
         } else {
             playerOnlyBody
@@ -1350,7 +1362,8 @@ struct ListenView: View {
                 }
             } else {
                 MusicPlayingView(onExit: leaveListen,
-                                 onModeChange: selectCopyMode)
+                                 onModeChange: selectCopyMode,
+                                 onSearch: openMusicLibrarySearch)
                     .transition(.opacity)
             }
 
@@ -1391,10 +1404,11 @@ struct ListenView: View {
         .background((tab == 0 && !sendMode
                      ? Color.black
                      : Color(uiColor: .systemGroupedBackground)).ignoresSafeArea())
-        .navigationTitle(Tr(sendMode ? "选择音乐" : "听一听"))
+        .navigationTitle(Tr(sendMode
+                            ? "选择音乐"
+                            : (showMusicLibrary ? "音乐" : "听一听")))
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
-        .modifier(MusicAdminSearchModifier(enabled: isAdmin, text: $query))
         .toolbar(.visible, for: .navigationBar)
         .toolbarBackground(.hidden, for: .navigationBar)
         .toolbarColorScheme(tab == 0 && !sendMode ? .dark : nil, for: .navigationBar)
@@ -1407,7 +1421,7 @@ struct ListenView: View {
             }
         }
         .hidesTabBar()
-        .swipeBack { leaveListen() }
+        .swipeBack { leaveLibrary() }
         .task {
             await refreshTracks(force: true)
         }
@@ -1493,10 +1507,32 @@ struct ListenView: View {
 
     private func leaveListen() {
         MusicSheet.shared.close()
+        showMusicLibrary = false
         if let onLeave {
             onLeave()
         } else {
             dismiss()
+        }
+    }
+
+    private func leaveLibrary() {
+        if !sendMode, showMusicLibrary {
+            musicSearchFocused = false
+            withAnimation(.easeOut(duration: 0.20)) {
+                showMusicLibrary = false
+            }
+            return
+        }
+        leaveListen()
+    }
+
+    private func openMusicLibrarySearch() {
+        withAnimation(.easeOut(duration: 0.20)) {
+            tab = 1
+            showMusicLibrary = true
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) {
+            musicSearchFocused = true
         }
     }
 
@@ -1635,8 +1671,15 @@ struct ListenView: View {
             } else {
                 ScrollView(showsIndicators: false) {
                     LazyVStack(spacing: 0) {
+                        if !manageMode {
+                            musicSearchBar
+                                .padding(.horizontal, 16)
+                                .padding(.top, query.isEmpty ? 6 : 10)
+                                .padding(.bottom, query.isEmpty ? 8 : 12)
+                        }
+
                         if !sendMode {
-                            if tab != 0 {
+                            if tab != 0, query.isEmpty {
                                 musicTabRail
                                     .padding(.top, 8)
                                     .padding(.bottom, 18)
@@ -1652,9 +1695,15 @@ struct ListenView: View {
                                 premiumTrackRow(track)
                             }
                         } else if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                            musicSectionHeader(Tr("搜索结果"))
-                            ForEach(matched) { track in
-                                premiumTrackRow(track)
+                            if matched.isEmpty {
+                                musicSearchEmpty
+                            } else {
+                                musicSectionHeader(
+                                    "\(matched.count) " + Tr("首歌曲")
+                                )
+                                ForEach(matched) { track in
+                                    premiumTrackRow(track)
+                                }
                             }
                         } else if sendMode {
                             musicSectionHeader(Tr("全部歌曲"))
@@ -1678,6 +1727,105 @@ struct ListenView: View {
                 }
             }
         }
+    }
+
+    private var musicSearchBar: some View {
+        let immersive = !sendMode && tab == 0
+        let ink = immersive ? Color.white : C.label
+        let secondaryInk = immersive
+            ? Color.white.opacity(0.48)
+            : C.subLabel
+        let shape = RoundedRectangle(cornerRadius: 15, style: .continuous)
+
+        return HStack(spacing: 9) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 15.5, weight: .semibold))
+                .foregroundStyle(secondaryInk)
+                .frame(width: 21)
+
+            TextField(
+                "",
+                text: $query,
+                prompt: Text(Tr("搜索歌曲、歌手或分类"))
+                    .foregroundColor(secondaryInk)
+            )
+            .focused($musicSearchFocused)
+            .font(pfStyled(size: 15.5, weight: .regular))
+            .foregroundStyle(ink)
+            .tint(immersive ? .white : OrbitTheme.jade)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .submitLabel(.search)
+            .onSubmit {
+                musicSearchFocused = false
+                if let first = matched.first {
+                    RecommendationEventStore.shared.record(first.id, .search)
+                }
+            }
+
+            if !query.isEmpty {
+                Button {
+                    query = ""
+                    UISelectionFeedbackGenerator().selectionChanged()
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 15.5, weight: .semibold))
+                        .foregroundStyle(secondaryInk)
+                        .frame(width: 24, height: 32)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Tr("清空搜索"))
+            }
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 46)
+        .background {
+            ZStack {
+                NativeMediaGlassSurface(
+                    shape: AnyShape(shape),
+                    interactive: true,
+                    showsEdge: true
+                )
+                shape.fill(
+                    immersive
+                        ? Color.white.opacity(0.075)
+                        : Color.white.opacity(scheme == .dark ? 0.045 : 0.24)
+                )
+            }
+        }
+        .overlay {
+            shape.strokeBorder(
+                immersive
+                    ? Color.white.opacity(0.13)
+                    : C.hairline.opacity(scheme == .dark ? 0.82 : 0.48),
+                lineWidth: 0.7
+            )
+        }
+        .contentShape(shape)
+        .onTapGesture { musicSearchFocused = true }
+        .accessibilityElement(children: .contain)
+    }
+
+    private var musicSearchEmpty: some View {
+        VStack(spacing: 10) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 30, weight: .light))
+                .foregroundStyle(OrbitTheme.jade.opacity(0.82))
+            Text(Tr("没有找到歌曲"))
+                .font(pfStyled(size: 17, weight: .semibold))
+                .foregroundStyle(tab == 0 && !sendMode ? .white : C.label)
+            Text(Tr("试试歌名、歌手、分类或更短的关键词"))
+                .font(pfStyled(size: 13))
+                .foregroundStyle(
+                    tab == 0 && !sendMode
+                        ? Color.white.opacity(0.48)
+                        : C.subLabel
+                )
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 86)
+        .padding(.bottom, 40)
     }
 
     private var musicTabRail: some View {
@@ -3037,7 +3185,7 @@ struct ListenView: View {
         ToolbarItem(placement: .navigationBarLeading) {
             HStack(spacing: 2) {
                 Button {
-                    leaveListen()
+                    leaveLibrary()
                 } label: {
                     Image(systemName: "chevron.left")
                         .font(.system(size: 17, weight: .semibold))
@@ -3536,24 +3684,6 @@ struct ListenView: View {
         .padding(.horizontal, 16).padding(.vertical, 5)
     }
 
-}
-
-private struct MusicAdminSearchModifier: ViewModifier {
-    let enabled: Bool
-    @Binding var text: String
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if enabled {
-            content.searchable(
-                text: $text,
-                placement: .navigationBarDrawer(displayMode: .automatic),
-                prompt: Text(Tr("搜索歌名 / 歌手 / 分类"))
-            )
-        } else {
-            content
-        }
-    }
 }
 
 private struct HeroAtmosphere: View {
@@ -4453,6 +4583,152 @@ private struct MusicTransportGlyph: View {
     }
 }
 
+private struct MusicArtTimeline: View {
+    let progress: Double
+    let tint: Color
+    let glow: Color
+    let ink: Color
+    let onPreview: (Double) -> Void
+    let onCommit: (Double) -> Void
+
+    @State private var localProgress: Double?
+    @State private var scrubbing = false
+    @State private var lastHapticStep = -1
+
+    private var shownProgress: Double {
+        min(max(localProgress ?? progress, 0), 1)
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            let width = max(1, proxy.size.width)
+            let value = shownProgress
+
+            ZStack(alignment: .leading) {
+                Canvas(opaque: false, rendersAsynchronously: true) { context, size in
+                    let count = max(28, min(72, Int(size.width / 4.2)))
+                    let gap = max(1.35, size.width / CGFloat(count) * 0.34)
+                    let barWidth = max(
+                        1.2,
+                        (size.width - gap * CGFloat(count - 1)) / CGFloat(count)
+                    )
+                    var waveform = Path()
+
+                    for index in 0..<count {
+                        let phase = Double(index)
+                        let broad = 0.5 + 0.5 * sin(phase * 0.47 + 0.8)
+                        let detail = 0.5 + 0.5 * sin(phase * 1.73 + 1.2)
+                        let level = 0.18 + 0.82 * broad * (0.62 + detail * 0.38)
+                        let height = max(
+                            barWidth,
+                            min(size.height - 3, size.height * CGFloat(level))
+                        )
+                        let x = CGFloat(index) * (barWidth + gap)
+                        let rect = CGRect(
+                            x: x,
+                            y: (size.height - height) / 2,
+                            width: barWidth,
+                            height: height
+                        )
+                        waveform.addPath(
+                            Path(
+                                roundedRect: rect,
+                                cornerRadius: barWidth / 2
+                            )
+                        )
+                    }
+
+                    context.fill(
+                        waveform,
+                        with: .color(ink.opacity(0.14))
+                    )
+
+                    context.drawLayer { layer in
+                        layer.clip(
+                            to: Path(
+                                CGRect(
+                                    x: 0,
+                                    y: 0,
+                                    width: size.width * value,
+                                    height: size.height
+                                )
+                            )
+                        )
+                        layer.fill(
+                            waveform,
+                            with: .linearGradient(
+                                Gradient(colors: [
+                                    glow.opacity(0.92),
+                                    tint,
+                                    Color.white.opacity(0.94)
+                                ]),
+                                startPoint: CGPoint(x: 0, y: size.height / 2),
+                                endPoint: CGPoint(x: size.width, y: size.height / 2)
+                            )
+                        )
+                    }
+                }
+                .allowsHitTesting(false)
+
+                if value > 0.001 {
+                    Circle()
+                        .fill(Color.white)
+                        .frame(width: 8, height: 8)
+                        .overlay {
+                            Circle()
+                                .stroke(tint.opacity(0.34), lineWidth: 0.7)
+                        }
+                        .shadow(color: glow.opacity(0.72), radius: scrubbing ? 9 : 5)
+                        .offset(x: max(0, min(width - 8, width * value - 4)))
+                        .allowsHitTesting(false)
+                }
+            }
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { gesture in
+                        let next = min(max(gesture.location.x / width, 0), 1)
+                        let step = Int(next * 20)
+                        if !scrubbing {
+                            scrubbing = true
+                            UISelectionFeedbackGenerator().selectionChanged()
+                        } else if step != lastHapticStep {
+                            UISelectionFeedbackGenerator().selectionChanged()
+                        }
+                        lastHapticStep = step
+                        localProgress = next
+                        onPreview(next)
+                    }
+                    .onEnded { gesture in
+                        let next = min(max(gesture.location.x / width, 0), 1)
+                        localProgress = nil
+                        scrubbing = false
+                        lastHapticStep = -1
+                        onCommit(next)
+                    }
+            )
+            .accessibilityElement()
+            .accessibilityLabel(Tr("播放进度"))
+            .accessibilityValue("\(Int(value * 100))%")
+            .accessibilityAdjustableAction { direction in
+                let delta = 0.05
+                let next: Double
+                switch direction {
+                case .increment:
+                    next = min(1, shownProgress + delta)
+                case .decrement:
+                    next = max(0, shownProgress - delta)
+                @unknown default:
+                    return
+                }
+                onPreview(next)
+                onCommit(next)
+            }
+        }
+        .frame(height: 38)
+    }
+}
+
 struct MusicPlayingView: View {
     @EnvironmentObject private var app: AppState
     @ObservedObject private var player = MusicPlayer.shared
@@ -4463,6 +4739,7 @@ struct MusicPlayingView: View {
     @Environment(\.colorScheme) private var scheme
     var onExit: (() -> Void)? = nil
     var onModeChange: ((CopyMode) -> Void)? = nil
+    var onSearch: (() -> Void)? = nil
     @State private var dragging = false
     @State private var dragValue: Double = 0
     @State private var songSwipeY: CGFloat = 0
@@ -4536,8 +4813,15 @@ struct MusicPlayingView: View {
         Button { tap() } label: {
             VStack(spacing: compact ? 3 : 5) {
                 ZStack(alignment: .topTrailing) {
-                    Circle()
-                        .fill(chromeButtonFill)
+                    ZStack {
+                        NativeMediaGlassSurface(
+                            shape: AnyShape(Circle()),
+                            interactive: true,
+                            showsEdge: true
+                        )
+                        Circle()
+                            .fill(chromeButtonFill.opacity(0.30))
+                    }
                         .frame(width: compact ? 38 : 42,
                                height: compact ? 38 : 42)
                         .overlay {
@@ -5146,6 +5430,16 @@ struct MusicPlayingView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
+            if let onSearch {
+                Button(action: onSearch) {
+                    chromeCircle {
+                        Image(systemName: "magnifyingglass")
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Tr("搜索音乐"))
+            }
+
             if landscape {
                 Button {
                     PushCenter.forceMusicPortrait()
@@ -5212,6 +5506,16 @@ struct MusicPlayingView: View {
             Spacer(minLength: 8)
 
             playerModeMenu
+
+            if let onSearch {
+                Button(action: onSearch) {
+                    chromeCircle {
+                        Image(systemName: "magnifyingglass")
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Tr("搜索音乐"))
+            }
 
             Button {
                 PushCenter.forceMusicLandscape()
@@ -5329,34 +5633,26 @@ struct MusicPlayingView: View {
     }
 
     private func progressBlock(compact: Bool) -> some View {
-        VStack(spacing: compact ? 0 : 2) {
-            Slider(
-                value: Binding(
-                    get: {
-                        min(max(dragging ? dragValue : player.progress, 0), 1)
-                    },
-                    set: {
-                        dragValue = min(max($0, 0), 1)
-                    }
-                ),
-                in: 0...1,
-                onEditingChanged: { editing in
-                    if editing {
+        VStack(spacing: compact ? 2 : 4) {
+            MusicArtTimeline(
+                progress: player.progress,
+                tint: palette.highlight,
+                glow: palette.primary,
+                ink: chromeInk,
+                onPreview: { value in
+                    if !dragging {
                         dragValue = player.progress
                         dragging = true
-                        UISelectionFeedbackGenerator().selectionChanged()
-                    } else {
-                        MusicPlayer.shared.seek(dragValue)
-                        dragging = false
                     }
+                    dragValue = value
+                },
+                onCommit: { value in
+                    MusicPlayer.shared.seek(value)
+                    dragging = false
                 }
             )
-            .tint(chromeInk.opacity(0.82))
-            .controlSize(.regular)
-            .accessibilityLabel(Tr("播放进度"))
-            .accessibilityValue(
-                "\(Int((dragging ? dragValue : player.progress) * 100))%"
-            )
+            .frame(height: compact ? 31 : 38)
+            .padding(.horizontal, 2)
 
             HStack {
                 Text(musicTime(dragging ? dragValue * player.total : player.seconds))
@@ -5370,7 +5666,7 @@ struct MusicPlayingView: View {
                           design: .monospaced))
             .padding(.horizontal, 1)
         }
-        .animation(.linear(duration: 0.24), value: player.progress)
+        .animation(.linear(duration: 0.22), value: player.progress)
     }
 
     private func transportControls(playSize: CGFloat) -> some View {

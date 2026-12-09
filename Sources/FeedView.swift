@@ -647,9 +647,12 @@ struct ChannelsView: View {
 
                     HStack(spacing: 10) {
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(listCommentCount)
-                                .font(pf(16, .semibold))
-                                .foregroundColor(.white)
+                            RollingValueText(
+                                text: listCommentCount,
+                                font: pf(16, .semibold),
+                                color: .white,
+                                height: 20
+                            )
                             Text(item.desc ?? "")
                                 .font(pf(12.5))
                                 .foregroundColor(.white.opacity(0.56))
@@ -1662,11 +1665,14 @@ struct FeedCell: View {
                                 .frame(width: 4, height: 4)
                                 .offset(x: -3, y: 2)
                         }
-                    }
+                }
                 if !count.isEmpty {
-                    Text(count)
-                        .font(pf(12.5, .semibold))
-                        .foregroundColor(.white)
+                    RollingValueText(
+                        text: count,
+                        font: pf(12.5, .semibold),
+                        color: .white,
+                        height: 18
+                    )
                         .shadow(color: .black.opacity(0.72), radius: 3, y: 1)
                 }
             }

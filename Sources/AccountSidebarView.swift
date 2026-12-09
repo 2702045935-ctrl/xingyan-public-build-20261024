@@ -465,11 +465,20 @@ private struct AccountSidebarPanel: View {
 
     private func profileMetric(_ value: Int?, title: String) -> some View {
         VStack(spacing: 2) {
-            Text(metric(value))
-                .font(pf(16, .bold))
-                .foregroundStyle(primaryInk)
-                .monospacedDigit()
+            if let value {
+                RollingValueText(
+                    text: metric(value),
+                    font: pf(16, .bold),
+                    color: primaryInk,
+                    height: 20
+                )
                 .lineLimit(1)
+            } else {
+                Text("—")
+                    .font(pf(16, .bold))
+                    .foregroundStyle(primaryInk)
+                    .monospacedDigit()
+            }
             Text(title)
                 .font(pf(10.5, .medium))
                 .foregroundStyle(tertiaryInk)

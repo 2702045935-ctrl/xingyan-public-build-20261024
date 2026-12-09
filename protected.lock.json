@@ -3,8 +3,8 @@
   "files": [
     {
       "path": "Sources/ChatDetailView.swift",
-      "size": 525392,
-      "sha256": "b1db1d288356b1e57fd3ebb3e8995e5c3e9e38b9b77b6e5997b946f89ae7bfc4"
+      "size": 528805,
+      "sha256": "0f8251862626f2badf244609366f49c18d05f8bf79ae0296d9c06268f47a53f8"
     },
     {
       "path": "Sources/ChatDeferred.swift",
@@ -68,8 +68,8 @@
     },
     {
       "path": "Sources/DiscoverView.swift",
-      "size": 206804,
-      "sha256": "5c02f6f9daf79ed27870d775634ed53c8bcc98a7e122f397912d4026c24c8820"
+      "size": 206618,
+      "sha256": "58fbdea77fbcd2057802f71ec9caa22ae57a28244e8520d190c399ce0570fc37"
     },
     {
       "path": "Sources/MomentMediaLayout.swift",
@@ -108,8 +108,8 @@
     },
     {
       "path": "Sources/NativeMomentRowCell.swift",
-      "size": 66997,
-      "sha256": "7fd7a97e8fc7a63f916e73cfc9ffff7f0dc614bd5dfc1bea8e336d51b2a68e03"
+      "size": 67710,
+      "sha256": "182c559be16b32d2308592891de5a97034d1abc7985822ffc6ac6c6a848522d8"
     }
   ]
 }

@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+MUSIC = (ROOT / "Sources" / "MusicShare.swift").read_text(encoding="utf-8")
+CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+FLOATING = (ROOT / "Sources" / "FloatingChatPiP.swift").read_text(
+    encoding="utf-8"
+)
+ROLLING = (ROOT / "Sources" / "RollingNumber.swift").read_text(encoding="utf-8")
+PIP = (ROOT / "Sources" / "PiPPlayer.swift").read_text(encoding="utf-8")
+WORLD = (ROOT / "Sources" / "StarWorldSystemView.swift").read_text(
+    encoding="utf-8"
+)
+WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
+    encoding="utf-8"
+)
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise SystemExit("next-version verification failed: " + message)
+
+
+require(
+    "@FocusState private var musicSearchFocused: Bool" in MUSIC
+    and "private var musicSearchBar: some View" in MUSIC
+    and 'prompt: Text(Tr("搜索歌曲、歌手或分类"))' in MUSIC
+    and "tokens.allSatisfy" in MUSIC
+    and "private var musicSearchEmpty: some View" in MUSIC
+    and "var onSearch: (() -> Void)? = nil" in MUSIC
+    and "onSearch: openMusicLibrarySearch" in MUSIC
+    and "MusicAdminSearchModifier" not in MUSIC,
+    "music search must be a first-class search field for every user",
+)
+require(
+    "private struct MusicArtTimeline: View" in MUSIC
+    and "Canvas(opaque: false, rendersAsynchronously: true)" in MUSIC
+    and "context.drawLayer" in MUSIC
+    and ".shadow(color: glow.opacity(0.72)" in MUSIC
+    and "onCommit: { value in\n                    MusicPlayer.shared.seek(value)" in MUSIC
+    and "NativeMediaGlassSurface(\n                            shape: AnyShape(Circle())"
+    in MUSIC,
+    "music progress and actions must use the artwork timeline and real glass controls",
+)
+require(
+    "private var resultText: String" in CHAT
+    and "private var durationText: String?" in CHAT
+    and "private var directionSymbol: String" in CHAT
+    and "phone.arrow.up.right.fill" in CHAT
+    and '.accessibilityValue(\n            durationText.map { Tr("通话时长 ") + $0 } ?? resultText'
+    in CHAT,
+    "call records must preserve type, direction, duration, outcome and redial",
+)
+require(
+    "struct RollingValueText: View" in ROLLING
+    and "withAnimation(.spring(response: 0.30, dampingFraction: 0.86))" in ROLLING
+    and (
+        "RollingValueText(" in (
+            ROOT / "Sources" / "AccountSidebarView.swift"
+        ).read_text(encoding="utf-8")
+        or "unread.roll" in (
+            ROOT / "Sources" / "NativeChatRowCell.swift"
+        ).read_text(encoding="utf-8")
+    )
+    and "RollingValueText(" in (ROOT / "Sources" / "FeedView.swift").read_text(
+        encoding="utf-8"
+    ),
+    "unread and social counters must keep one rolling-number language",
+)
+require(
+    "let size = CGSize(width: 66, height: 66)" in FLOATING
+    and "TimelineView(" in FLOATING
+    and "AngularGradient(" in FLOATING
+    and "let wake = dragOffset != .zero || unread > 0" in FLOATING
+    and "RollingValueText(" in FLOATING,
+    "the floating conversation ball must rotate, breathe and wake for unread",
+)
+require(
+    "canStartPictureInPictureAutomaticallyFromInline = true" in PIP
+    and "restoreUserInterfaceForPictureInPictureStopWithCompletionHandler" in PIP
+    and "AVPictureInPictureController(playerLayer:" in PIP,
+    "supported video content must retain a native system PiP path",
+)
+require(
+    "RoundedRectangle(cornerRadius: size * 0.225, style: .continuous)" in WORLD
+    and "center: UnitPoint(x: 0.24, y: 0.16)" in WORLD
+    and "glyphScale: item.glyphScale" in WORLD
+    and "RemoteImage(path: preview, mode: .fill, maxSide: 180)" in WORLD,
+    "the World app-icon family must stay unified while retaining live previews",
+)
+require(
+    "python3 tools/verify-next-version-bundle.py" in WORKFLOW,
+    "the complete next-version bundle must be checked in the iOS gate",
+)
+
+print("next-version-bundle: passed")

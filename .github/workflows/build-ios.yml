@@ -118,6 +118,7 @@ jobs:
           python3 tools/verify-experience-stress.py
           python3 tools/verify-world-liquid-icons.py
           python3 tools/verify-world-group-hierarchy.py
+          python3 tools/verify-next-version-bundle.py
           python3 tools/verify-weather-accuracy.py
           python3 tools/verify-search-recommendation.py
           python3 tools/verify-search-all.py
