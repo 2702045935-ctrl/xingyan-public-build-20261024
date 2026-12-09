@@ -7,6 +7,7 @@ SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
 CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
 NATIVE = (ROOT / "Sources" / "NativeChatRowCell.swift").read_text(encoding="utf-8")
+DETAIL = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 GROUP_INFO = (ROOT / "Sources" / "GroupInfoView.swift").read_text(encoding="utf-8")
 MORE_PAGES = (ROOT / "Sources" / "MorePages.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
@@ -47,6 +48,15 @@ require(
     and "memberCount > GroupMosaicGeometry.previewMemberLimit" in NATIVE
     and "GroupMosaicGeometry.overflowText(for: memberCount)" in NATIVE,
     "conversation rows must pass nine preview members and render overflow",
+)
+require(
+    "var groupMemberCount: Int" in NATIVE
+    and "private let groupCountLabel = UILabel()" in NATIVE
+    and r'? "(\(configuration.groupMemberCount))"' in NATIVE
+    and "groupMemberCount: isGroup" in CHATS
+    and 'Text("(\\(liveGroupMemberCount))")' in DETAIL
+    and "layoutPriority(1)" in DETAIL,
+    "WeChat group titles must keep the count as a secondary suffix while the name truncates first",
 )
 require(
     'avatarPath.contains("/uploads/group-")' in GROUP_INFO

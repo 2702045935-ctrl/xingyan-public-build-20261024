@@ -1752,6 +1752,10 @@ struct ChatDetailView: View {
         return liveChat.name
     }
 
+    private var liveGroupMemberCount: Int {
+        max(liveChat.memberCount ?? 0, liveChat.memberIds?.count ?? 0)
+    }
+
     private var navTitleShown: String {
         if selectMode { return Tr("已选择") + " \(selected.count) " + Tr("项") }
         if loadingAllGroupHistory { return Tr("正在同步全部消息…") }
@@ -1782,8 +1786,8 @@ struct ChatDetailView: View {
             return "第 \(page) 页 · 窗口 \(messages.count) · \(first)–\(last) / \(MessageStressFixture.count)"
         }
         if isGroup {
-            let count = liveChat.memberCount ?? (liveChat.memberIds?.count ?? 0)
-            return count > 0 ? "\(count) 位成员" : ""
+            let online = liveChat.onlineMemberIds?.count ?? 0
+            return online > 0 ? "\(online) 人在线" : ""
         }
         if let peer = peerUserId, let user = app.contact(for: peer) {
             return user.online == true ? "在线" : "离线"
@@ -2014,11 +2018,23 @@ struct ChatDetailView: View {
                             .frame(width: 29, height: 29)
 
                         VStack(alignment: .leading, spacing: 0.5) {
-                            Text(title)
-                                .font(pf(15.5, .semibold))
-                                .foregroundStyle(adaptiveTopInk)
-                                .lineLimit(1)
-                                .truncationMode(.tail)
+                            HStack(spacing: 3) {
+                                Text(title)
+                                    .font(pf(15.5, .semibold))
+                                    .foregroundStyle(adaptiveTopInk)
+                                    .lineLimit(1)
+                                    .truncationMode(.tail)
+                                    .layoutPriority(0)
+
+                                if isGroup, liveGroupMemberCount > 0 {
+                                    Text("(\(liveGroupMemberCount))")
+                                        .font(pf(11.5, .medium))
+                                        .foregroundStyle(adaptiveTopInk.opacity(0.58))
+                                        .monospacedDigit()
+                                        .fixedSize()
+                                        .layoutPriority(1)
+                                }
+                            }
 
                             if isPeerTyping {
                                 chatTypingIndicator
@@ -2045,7 +2061,9 @@ struct ChatDetailView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(title)
             }
-            .frame(maxWidth: 126)
+            .frame(maxWidth: isGroup
+                   ? min(162, max(112, L.width - 220))
+                   : 126)
         }
         .shadow(color: adaptiveTopGlyphShadow, radius: 0.9, x: 0, y: 0.35)
         .padding(.horizontal, 4)
