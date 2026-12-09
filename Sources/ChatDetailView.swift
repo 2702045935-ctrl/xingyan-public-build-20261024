@@ -3766,15 +3766,7 @@ struct ChatDetailView: View {
                 web = WebURL(url: url)
             },
             onOpenQuote: { [self] quote in
-                quoteInspect = QuoteInspectItem(
-                    quote: QuoteRef(
-                        id: quote.refId,
-                        who: quote.sender,
-                        text: quote.summary,
-                        kind: quote.kind,
-                        thumb: quote.thumbPath
-                    )
-                )
+                quoteInspect = quoteInspectItem(for: quote)
             }
         )
         return cell
@@ -4327,6 +4319,57 @@ struct ChatDetailView: View {
             thumbPath: thumb,
             kind: kind
         )
+    }
+
+    private func quoteInspectItem(for quote: QuoteRef) -> QuoteInspectItem {
+        let source = messages.first { $0.id == quote.refId }
+        let kind = (quote.kind?.isEmpty == false ? quote.kind : source?.kindName) ?? ""
+        let thumb: String
+        if !quote.thumbPath.isEmpty {
+            thumb = quote.thumbPath
+        } else {
+            thumb = nativeQuoteModel(quote).thumbPath
+        }
+        var expanded = quote
+        if expanded.kind?.isEmpty != false {
+            expanded.kind = kind
+        }
+        if expanded.thumb?.isEmpty != false, !thumb.isEmpty {
+            expanded.thumb = thumb
+        }
+        if let source {
+            let fullText: String
+            switch kind {
+            case "text", "link":
+                fullText = source.body
+            case "file", "location", "music", "mall", "miniapp",
+                 "oa", "announce", "sysnotice", "chat_record":
+                fullText = nativeReadableText(
+                    source.body,
+                    fallback: quote.summary
+                )
+            case "image", "images":
+                fullText = Tr("图片")
+            case "video":
+                fullText = Tr("视频")
+            case "livephoto":
+                fullText = Tr("实况")
+            case "audio":
+                fullText = Tr("语音")
+            default:
+                fullText = quote.summary.isEmpty
+                    ? nativeReadableText(source.body, fallback: "")
+                    : quote.summary
+            }
+            if !fullText.trimmingCharacters(
+                in: .whitespacesAndNewlines
+            ).isEmpty {
+                expanded.text = fullText
+                expanded.content = nil
+                expanded.preview = nil
+            }
+        }
+        return QuoteInspectItem(quote: expanded)
     }
 
     private func quoteSourceSummary(_ source: Message, kind: String) -> String {
@@ -5449,7 +5492,7 @@ struct ChatDetailView: View {
                        scheduleSettledBottom()
                    },
 
-                   onOpenQuote: { ref in quoteInspect = QuoteInspectItem(quote: ref) },
+                   onOpenQuote: { ref in quoteInspect = quoteInspectItem(for: ref) },
                    onShowToast: { text in app.show(text) }))
             .padding(.bottom, gapAfter(message))
 

@@ -357,7 +357,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             target: self,
             action: #selector(handleQuoteTap)
         )
+        quoteTap.cancelsTouchesInView = true
         quoteContainer.addGestureRecognizer(quoteTap)
+        tap.require(toFail: quoteTap)
         let hold = UILongPressGestureRecognizer(
             target: self,
             action: #selector(handleLongPress(_:))
@@ -1794,7 +1796,22 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
 
     @objc private func handleTap() {
         guard let id = model?.id else { return }
+        if model?.selectionMode == true {
+            model?.selected.toggle()
+            updateSelectionVisual()
+            UISelectionFeedbackGenerator().selectionChanged()
+        }
         onTap?(id)
+    }
+
+    private func updateSelectionVisual() {
+        UIView.performWithoutAnimation {
+            selectionView.image = UIImage(
+                systemName: model?.selected == true
+                    ? "checkmark.circle.fill"
+                    : "circle"
+            )
+        }
     }
 
     @objc private func handleLongPress(_ gesture: UILongPressGestureRecognizer) {

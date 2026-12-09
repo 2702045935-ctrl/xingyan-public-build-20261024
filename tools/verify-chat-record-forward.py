@@ -48,6 +48,9 @@ require(
     and "selectionHitView.frame = contentView.bounds" in BUBBLE
     and "selectionHitView.isUserInteractionEnabled = model.selectionMode" in BUBBLE
     and "selectionHitView.addGestureRecognizer(selectionTap)" in BUBBLE
+    and "model?.selected.toggle()" in BUBBLE
+    and "updateSelectionVisual()" in BUBBLE
+    and "UIView.performWithoutAnimation" in BUBBLE
     and "selectionView.tintColor = .systemBlue" in BUBBLE
     and "let selectionGutter: CGFloat = model.selectionMode ? 28 : 0" in BUBBLE,
     "multi-select must reveal and tap selection circles across the whole message row",

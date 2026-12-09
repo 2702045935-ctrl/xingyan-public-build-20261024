@@ -151,6 +151,7 @@ jobs:
           python3 tools/verify-chat-local-media.py
           python3 tools/verify-chat-native-time.py
           python3 tools/verify-chat-link-card.py
+          python3 tools/verify-quote-and-avatar-save.py
           python3 tools/verify-chat-record-forward.py
           python3 tools/verify-chat-card-system.py
           python3 tools/verify-chat-feed-skeleton.py
