@@ -5,6 +5,8 @@ struct ContactCardWechat: View {
     let name: String
     let wxId: String
     let bio: String
+    let initialLikedByMe: Bool
+    let initialProfileLikeCount: Int
     let region: String
     let avatarPath: String
     let isEyes: Bool
@@ -124,8 +126,9 @@ struct ContactCardWechat: View {
             guard !isBot, !userId.isEmpty else { return }
             let result = try? await API.shared.feedSocial(userId: userId)
             social = result
-            likedByMe = result?.liked ?? false
-            profileLikeCount = result?.profileLikes ?? 0
+            likedByMe = result?.liked ?? initialLikedByMe
+            profileLikeCount = result?.profileLikes
+                ?? initialProfileLikeCount
             followingUser = result?.isFollowing ?? false
         }
 

@@ -1309,6 +1309,11 @@ struct ContactCardView: View {
                           bio: (u.bio?.isEmpty == false)
                             ? (u.bio ?? "")
                             : (u.moodText ?? ""),
+                          initialLikedByMe: (u.moodLikes ?? []).contains(
+                            app.me?.id ?? ""
+                          ),
+                          initialProfileLikeCount: u.moodLikeCount
+                            ?? (u.moodLikes ?? []).count,
                           region: regionText,
                           avatarPath: avatarPath,
                           isEyes: isEyesBot,
