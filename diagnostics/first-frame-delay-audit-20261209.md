@@ -22,6 +22,11 @@ current frame, but must not own navigation, touch feedback, or the first image.
 | Long paragraph links | Detecting every link as a card prevented inline interaction | URL tokens stay inline and clickable; only short standalone share copy becomes a card |
 | Read-aloud | Default system voice and low pitch | Premium, then enhanced, then standard Chinese voice; natural pitch |
 | Moments likes | No avatar stack and no local insertion after tapping like | Three overlapping avatars; current user appears immediately and remains when the server omits self from the array |
+| Sidebar social counts | Followed only the first read and never subscribed to updates | Immediate refresh on open plus debounced realtime refresh for follows, moments, status likes and profile events |
+| Personal profile | Avatar had a state machine, while fields independently changed busy/error state | One page reducer now owns form snapshot, baseline, save generation, phase and avatar mutation |
+| Group information | Live chat was read, but page-owned fields were only initialized once | One reducer now owns group settings, member count, sync generation and pending operation tokens |
+| Group create | Waited for a full conversation-list reload after the server created the group | Writes the returned group into the local list, enters it immediately, and refreshes the list in the background |
+| Group announcement | Only reachable from menus | Persistent announcement bar below the group header, opening the full announcement page |
 
 ## Deliberately unchanged
 
