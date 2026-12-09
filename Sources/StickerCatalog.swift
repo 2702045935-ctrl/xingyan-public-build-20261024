@@ -190,7 +190,7 @@ final class StickerPackDownloader: ObservableObject {
         var completed = paths.count - missing.count
         onProgress(Double(completed) / Double(paths.count))
 
-        let batchSize = 6
+        let batchSize = 8
         var failed = false
         for start in stride(from: 0, to: missing.count, by: batchSize) {
             let end = min(missing.count, start + batchSize)
@@ -198,14 +198,16 @@ final class StickerPackDownloader: ObservableObject {
             await withTaskGroup(of: Bool.self) { group in
                 for path in batch {
                     group.addTask {
-                        guard let url = API.shared.assetURL(path),
-                              let data = try? await API.shared.assetData(url),
-                              !data.isEmpty,
-                              UIImage(data: data) != nil else {
-                            return false
+                        let direct = URL(string: "https://43.242.194.89:8443" + path)
+                        let publicURL = API.shared.assetURL(path)
+                        for url in [direct, publicURL].compactMap({ $0 }) {
+                            if let data = try? await API.shared.assetData(url),
+                               !data.isEmpty {
+                                StickerDiskCache.shared.store(data, for: path)
+                                return true
+                            }
                         }
-                        StickerDiskCache.shared.store(data, for: path)
-                        return true
+                        return false
                     }
                 }
                 for await ok in group {
