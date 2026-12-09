@@ -2246,21 +2246,7 @@ struct MomentsView: View {
         }
         .task {
 
-            if moments.isEmpty, let target {
-                let cached = LocalStore.cachedMoments(userId: target.id)
-                let available = app.moments.filter {
-                    $0.authorId == target.id || $0.author?.id == target.id
-                }
-                var seen = Set<String>()
-                let initial = (available + cached).filter {
-                    seen.insert($0.id).inserted
-                }
-                if !initial.isEmpty {
-                    setMomentsWithoutAnimation(
-                        Array(initial.prefix(Self.momentPageSize))
-                    )
-                }
-            }
+            seedTargetMomentsIfNeeded()
             if moments.isEmpty, target == nil, !mineOnly {
                 let cached = LocalStore.cachedMoments(userId: app.me?.id ?? "")
                 if !cached.isEmpty {
@@ -2432,6 +2418,22 @@ struct MomentsView: View {
             }
             .environmentObject(app)
         }
+    }
+
+    private func seedTargetMomentsIfNeeded() {
+        guard moments.isEmpty, let target else { return }
+        let cached = LocalStore.cachedMoments(userId: target.id)
+        let available = app.moments.filter {
+            $0.authorId == target.id || $0.author?.id == target.id
+        }
+        var seen = Set<String>()
+        let initial = (available + cached).filter {
+            seen.insert($0.id).inserted
+        }
+        guard !initial.isEmpty else { return }
+        setMomentsWithoutAnimation(
+            Array(initial.prefix(Self.momentPageSize))
+        )
     }
 
     private func queueCoverSheet(_ next: MomentCoverSheet) {

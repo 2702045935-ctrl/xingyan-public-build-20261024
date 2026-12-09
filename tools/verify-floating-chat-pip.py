@@ -69,10 +69,19 @@ require(
 require(
     "floatingChatExpanded = false\n        floatingChat = chat" in APP
     and 'floatingChat.anchorVersion' in FLOATING
-    and "let size = CGSize(width: 56, height: 56)" in FLOATING
+    and "let size = CGSize(width: 184, height: 78)" in FLOATING
+    and "Text(chat.name)" in FLOATING
+    and "chat.lastMessage?.preview" in FLOATING
     and "proxy.size.height * 0.54" in FLOATING
     and "storedY = 0.30" in FLOATING,
-    "notification PiP must start minimized, avoid the content center and keep a compact expanded size",
+    "notification PiP must start as a compact conversation card outside the content center",
+)
+require(
+    "if let cached = app.chats.first(where: { $0.id == chatId })" in MAIN
+    and "app.presentFloatingChat(cached)\n                    return" in MAIN
+    and MAIN.index("app.presentFloatingChat(cached)")
+        < MAIN.index("await app.loadChats()", MAIN.index("chrisOpenChat")),
+    "a notification tap must open an already-cached chat before any network refresh",
 )
 require(
     "AVPictureInPictureController" not in FLOATING

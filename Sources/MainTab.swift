@@ -353,6 +353,10 @@ struct MainTabView: View {
                     if UIApplication.shared.applicationState == .active { break }
                     try? await Task.sleep(nanoseconds: 200_000_000)
                 }
+                if let cached = app.chats.first(where: { $0.id == chatId }) {
+                    app.presentFloatingChat(cached)
+                    return
+                }
                 await app.loadChats()
                 CrashCatcher.note("推送", "会话已加载 " + String(app.chats.count) + " 个")
                 if let chat = app.chats.first(where: { $0.id == chatId }) {

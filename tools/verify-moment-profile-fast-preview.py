@@ -36,7 +36,8 @@ require(
     "contact cards must seed and prefetch the moments preview before remote completion",
 )
 require(
-    "if moments.isEmpty, let target {" in DISCOVER
+    "private func seedTargetMomentsIfNeeded()" in DISCOVER
+    and "guard moments.isEmpty, let target else { return }" in DISCOVER
     and "let cached = LocalStore.cachedMoments(userId: target.id)" in DISCOVER
     and "let available = app.moments.filter {" in DISCOVER,
     "target moments must seed from app and local cache before the network reload",

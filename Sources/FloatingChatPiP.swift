@@ -113,7 +113,7 @@ struct FloatingChatPiP: View {
     }
 
     private func minimized(chat: Chat, in proxy: GeometryProxy) -> some View {
-        let size = CGSize(width: 56, height: 56)
+        let size = CGSize(width: 184, height: 78)
         let center = resolvedCenter(
             size: size,
             in: proxy,
@@ -124,17 +124,38 @@ struct FloatingChatPiP: View {
         return Button {
             app.floatingChatExpanded = true
         } label: {
-            Avatar(
-                path: chat.avatar ?? "",
-                size: 46,
-                radius: 23,
-                circle: true
-            )
-            .frame(width: 46, height: 46)
-            .padding(5)
-            .background(C.cardBg, in: Circle())
+            HStack(spacing: 10) {
+                Avatar(
+                    path: chat.avatar ?? "",
+                    size: 42,
+                    radius: 21,
+                    circle: true
+                )
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(chat.name)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(C.label)
+                        .lineLimit(1)
+                    Text(chat.lastMessage?.preview?.isEmpty == false
+                         ? (chat.lastMessage?.preview ?? "")
+                         : Tr("新的消息"))
+                        .font(.system(size: 11.5, weight: .regular))
+                        .foregroundStyle(C.subLabel)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 2)
+                Image(systemName: "rectangle.on.rectangle")
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .foregroundStyle(C.subLabel.opacity(0.55))
+            }
+            .padding(.horizontal, 10)
+            .frame(width: size.width, height: size.height)
+            .background(.ultraThinMaterial, in: RoundedRectangle(
+                cornerRadius: 20,
+                style: .continuous
+            ))
             .overlay {
-                Circle()
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
                     .stroke(C.hairline, lineWidth: XDesign.Stroke.hairline)
             }
             .overlay(alignment: .topTrailing) {
@@ -152,13 +173,14 @@ struct FloatingChatPiP: View {
                             Capsule()
                                 .stroke(C.cardBg, lineWidth: 1.4)
                         }
+                        .offset(x: 4, y: -4)
                 }
             }
             .shadow(
                 color: Color.black.opacity(0.24),
-                radius: 12,
+                radius: 14,
                 x: 0,
-                y: 6
+                y: 7
             )
         }
         .buttonStyle(.plain)
