@@ -66,6 +66,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
     let onScrollViewReady: ((UIScrollView) -> Void)?
     let onScrollStateChange: ((Bool) -> Void)?
     let onScrollOffset: ((CGFloat) -> Void)?
+    let onVisibleRange: ((Item.ID, Item.ID) -> Void)?
     let onApproachingStart: (() -> Void)?
     let onApproachingEnd: (() -> Void)?
     let onSizeChange: (() -> Void)?
@@ -85,6 +86,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
          onScrollViewReady: ((UIScrollView) -> Void)? = nil,
          onScrollStateChange: ((Bool) -> Void)? = nil,
          onScrollOffset: ((CGFloat) -> Void)? = nil,
+         onVisibleRange: ((Item.ID, Item.ID) -> Void)? = nil,
          onApproachingStart: (() -> Void)? = nil,
          onApproachingEnd: (() -> Void)? = nil,
          onSizeChange: (() -> Void)? = nil,
@@ -103,6 +105,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
         self.onScrollViewReady = onScrollViewReady
         self.onScrollStateChange = onScrollStateChange
         self.onScrollOffset = onScrollOffset
+        self.onVisibleRange = onVisibleRange
         self.onApproachingStart = onApproachingStart
         self.onApproachingEnd = onApproachingEnd
         self.onSizeChange = onSizeChange
@@ -206,6 +209,8 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
         private var sizeChangeScheduled = false
         private var waitsForInitialBottom = false
         private var lastScrollState: Bool?
+        private var lastVisibleFirstID: Item.ID?
+        private var lastVisibleLastID: Item.ID?
         private var olderInFlight = false
         private var newerInFlight = false
         private var olderAwaitingApply = false
@@ -527,6 +532,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                 [weak self] in
                 guard let self, generation == self.applyGeneration,
                       self.collection === collection else { return }
+                defer { self.publishVisibleRange(collection) }
                 collection.layoutIfNeeded()
                 if let tail = self.pendingTailID,
                    self.order.contains(where: {
@@ -635,6 +641,9 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             if active { ChatScrollHandle.shared.noteUserMotion() }
             parent.onScrollOffset?(scrollView.contentOffset.y)
             publishScrollState(active)
+            if let collection = scrollView as? UICollectionView {
+                publishVisibleRange(collection)
+            }
             if active { requestOlderIfNearStart() }
         }
 
@@ -684,6 +693,30 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             guard lastScrollState != active else { return }
             lastScrollState = active
             parent.onScrollStateChange?(active)
+        }
+
+        private func publishVisibleRange(_ collection: UICollectionView) {
+            guard parent.onVisibleRange != nil,
+                  let dataSource,
+                  !collection.indexPathsForVisibleItems.isEmpty else {
+                return
+            }
+            let paths = collection.indexPathsForVisibleItems
+            guard let firstPath = paths.min(
+                    by: { $0.item < $1.item }
+                  ),
+                  let lastPath = paths.max(
+                    by: { $0.item < $1.item }
+                  ),
+                  let firstID = dataSource.itemIdentifier(for: firstPath),
+                  let lastID = dataSource.itemIdentifier(for: lastPath) else {
+                return
+            }
+            guard firstID != lastVisibleFirstID
+                    || lastID != lastVisibleLastID else { return }
+            lastVisibleFirstID = firstID
+            lastVisibleLastID = lastID
+            parent.onVisibleRange?(firstID, lastID)
         }
 
         private func updateBouncePolicy(_ scroll: UIScrollView) {

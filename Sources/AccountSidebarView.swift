@@ -145,6 +145,7 @@ private struct AccountSidebarPanel: View {
     @EnvironmentObject private var app: AppState
     @Environment(\.colorScheme) private var scheme
     @ObservedObject private var lang = LangStore.shared
+    @ObservedObject private var realtime = Realtime.shared
 
     let active: Bool
     let onClose: () -> Void
@@ -158,6 +159,7 @@ private struct AccountSidebarPanel: View {
     @State private var showFeedback = false
     @State private var confirmLogout = false
     @State private var loggingOut = false
+    @State private var social: API.FeedSocialStats?
 
     private var primaryInk: Color { Color.dyn(0x17191C, 0xF3F4F4) }
     private var secondaryInk: Color { Color.dyn(0x737980, 0xA0A6AB) }
@@ -169,6 +171,16 @@ private struct AccountSidebarPanel: View {
         scheme == .dark
             ? Color.black.opacity(0.42)
             : Color.white.opacity(0.62)
+    }
+    private var cardFill: Color {
+        scheme == .dark
+            ? Color.white.opacity(0.055)
+            : Color.black.opacity(0.035)
+    }
+    private var cardStroke: Color {
+        scheme == .dark
+            ? Color.white.opacity(0.075)
+            : Color.black.opacity(0.055)
     }
     private var panelColorGlow: LinearGradient {
         LinearGradient(
@@ -196,7 +208,7 @@ private struct AccountSidebarPanel: View {
     }
 
     private var statusText: String {
-        if app.offline { return Tr("离线") }
+        if app.offline || !realtime.networkAvailable { return Tr("离线") }
         if app.syncing { return Tr("同步中") }
         return Tr("在线")
     }
@@ -208,48 +220,52 @@ private struct AccountSidebarPanel: View {
             if app.accounts.count > 1 {
                 accountSwitchRow
             }
-            sidebarRule
-                .padding(.horizontal, AccountSidebarMetrics.horizontal)
 
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 0) {
                     sectionTitle(Tr("快捷"))
-                    actionRow(
-                        title: Tr("我的二维码"),
-                        symbol: "qrcode"
-                    ) {
-                        route {
-                            showQR = true
+                    actionGroup {
+                        actionRow(
+                            title: Tr("我的二维码"),
+                            symbol: "qrcode"
+                        ) {
+                            route {
+                                showQR = true
+                            }
                         }
-                    }
-                    actionRow(
-                        title: Tr("收藏"),
-                        symbol: "star"
-                    ) {
-                        route {
-                            showFavorites = true
+                        insetRule
+                        actionRow(
+                            title: Tr("收藏"),
+                            symbol: "star"
+                        ) {
+                            route {
+                                showFavorites = true
+                            }
                         }
                     }
 
                     sectionTitle(Tr("管理"))
-                    actionRow(
-                        title: Tr("设备与同步"),
-                        symbol: "iphone.gen3"
-                    ) {
-                        route {
-                            showDevices = true
+                    actionGroup {
+                        actionRow(
+                            title: Tr("设备与同步"),
+                            symbol: "iphone.gen3"
+                        ) {
+                            route {
+                                showDevices = true
+                            }
                         }
-                    }
-                    actionRow(
-                        title: Tr("设置"),
-                        symbol: "gearshape"
-                    ) {
-                        route {
-                            showSettings = true
+                        insetRule
+                        actionRow(
+                            title: Tr("设置"),
+                            symbol: "gearshape"
+                        ) {
+                            route {
+                                showSettings = true
+                            }
                         }
                     }
                 }
-                .padding(.bottom, 18)
+                .padding(.bottom, 22)
             }
             .frame(maxHeight: .infinity)
 
@@ -319,22 +335,43 @@ private struct AccountSidebarPanel: View {
                 }
             }
         }
+        .task(id: active) {
+            guard active, social == nil else { return }
+            social = try? await API.shared.feedSocial()
+        }
+        .onChange(of: app.me?.id) { _ in
+            social = nil
+            guard active else { return }
+            Task {
+                social = try? await API.shared.feedSocial()
+            }
+        }
     }
 
     private var topBar: some View {
-        HStack(spacing: 10) {
-            Text("星言")
-                .font(pf(17, .semibold))
-                .foregroundStyle(primaryInk)
+        HStack(alignment: .center, spacing: 10) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text("星言")
+                    .font(pf(17, .semibold))
+                    .foregroundStyle(primaryInk)
+                Text(Tr("账号与设置"))
+                    .font(pf(10.5, .medium))
+                    .foregroundStyle(tertiaryInk)
+                    .tracking(0.2)
+            }
             Spacer(minLength: 8)
             Button(action: onClose) {
                 Image(systemName: "xmark")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: 12.5, weight: .semibold))
                     .foregroundStyle(secondaryInk)
-                    .frame(width: 36, height: 36)
+                    .frame(width: 34, height: 34)
                     .background(
                         Circle().fill(primaryInk.opacity(scheme == .dark ? 0.075 : 0.05))
                     )
+                    .overlay {
+                        Circle()
+                            .strokeBorder(cardStroke, lineWidth: 0.5)
+                    }
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
@@ -342,116 +379,162 @@ private struct AccountSidebarPanel: View {
             .accessibilityLabel(Tr("关闭"))
         }
         .padding(.horizontal, AccountSidebarMetrics.horizontal)
-        .frame(height: 44)
+        .padding(.top, 2)
+        .frame(height: 48)
     }
 
     private var profileButton: some View {
         Button(action: onOpenProfile) {
-            HStack(spacing: 12) {
-                Avatar(
-                    path: app.me?.avatarPath ?? "",
-                    size: AccountSidebarMetrics.avatarSize,
-                    radius: AccountSidebarMetrics.avatarSize / 2,
-                    circle: true,
-                    level: active ? max(0, app.me?.qqLevel ?? 0) : 0
-                )
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 13) {
+                    Avatar(
+                        path: app.me?.avatarPath ?? "",
+                        size: AccountSidebarMetrics.avatarSize,
+                        radius: AccountSidebarMetrics.avatarSize / 2,
+                        circle: true,
+                        level: active ? max(0, app.me?.qqLevel ?? 0) : 0
+                    )
 
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(app.me?.name ?? Tr("星言用户"))
-                        .nicknameStyle(.identity)
-                        .foregroundStyle(primaryInk)
-                        .lineLimit(1)
-                    if let username = app.me?.username, !username.isEmpty {
-                        HStack(spacing: 4) {
-                            Text(Tr("星言号"))
-                                .font(pf(12.5))
-                            Text(username)
-                                .font(pfStyled(size: 11.5, weight: .medium,
-                                               design: .monospaced))
-                                .tracking(0.42)
-                        }
-                        .foregroundStyle(tertiaryInk)
-                        .lineLimit(1)
-                    } else {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(app.me?.name ?? Tr("星言用户"))
+                            .nicknameStyle(.identity)
+                            .font(pf(21, .bold))
+                            .foregroundStyle(primaryInk)
+                            .lineLimit(1)
                         Text(accountLine)
-                            .font(pf(12.5))
+                            .font(pfStyled(size: 11.5, weight: .medium,
+                                           design: .monospaced))
+                            .tracking(0.32)
                             .foregroundStyle(tertiaryInk)
                             .lineLimit(1)
+                        HStack(spacing: 5.5) {
+                            Circle()
+                                .fill(app.offline || !realtime.networkAvailable
+                                      ? tertiaryInk
+                                      : accent)
+                                .frame(width: 5.5, height: 5.5)
+                            Text(statusText)
+                                .font(pf(11.5, .medium))
+                                .foregroundStyle(secondaryInk)
+                                .lineLimit(1)
+                        }
                     }
-                    HStack(spacing: 5) {
-                        Circle()
-                            .fill(app.offline ? tertiaryInk : accent)
-                            .frame(width: 6, height: 6)
-                        Text(statusText)
-                            .font(pf(12.5))
-                            .foregroundStyle(secondaryInk)
-                            .lineLimit(1)
-                    }
+
+                    Spacer(minLength: 4)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundStyle(tertiaryInk.opacity(0.78))
                 }
 
-                Spacer(minLength: 6)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(tertiaryInk.opacity(0.72))
+                HStack(spacing: 0) {
+                    profileMetric(social?.following, title: Tr("关注"))
+                    profileMetric(social?.followers, title: Tr("粉丝"))
+                    profileMetric(social?.likes, title: Tr("获赞"))
+                }
             }
-            .padding(.horizontal, AccountSidebarMetrics.horizontal)
-            .frame(height: AccountSidebarMetrics.profileHeight)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+            .background {
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(cardFill)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 20, style: .continuous)
+                            .strokeBorder(cardStroke, lineWidth: 0.6)
+                    }
+            }
             .contentShape(Rectangle())
         }
-        .buttonStyle(AccountSidebarPressStyle())
+        .buttonStyle(AccountSidebarCardPressStyle())
+        .padding(.horizontal, 12)
+        .padding(.top, 4)
+        .padding(.bottom, 7)
         .accessibilityLabel(Tr("打开个人资料"))
     }
 
+    private func profileMetric(_ value: Int?, title: String) -> some View {
+        VStack(spacing: 2) {
+            Text(metric(value))
+                .font(pf(16, .bold))
+                .foregroundStyle(primaryInk)
+                .monospacedDigit()
+                .lineLimit(1)
+            Text(title)
+                .font(pf(10.5, .medium))
+                .foregroundStyle(tertiaryInk)
+                .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func metric(_ value: Int?) -> String {
+        guard let value else { return "—" }
+        let n = max(0, value)
+        if n < 10_000 { return "\(n)" }
+        let wan = Double(n) / 10_000
+        return (wan >= 10
+                ? String(Int(wan.rounded()))
+                : String(format: "%.1f", wan)) + "万"
+    }
+
     private var accountSwitchRow: some View {
-        actionRow(
-            title: Tr("切换账号"),
-            symbol: "arrow.left.arrow.right.circle",
-            trailing: "\(app.accounts.count)"
-        ) {
-            route {
-                showAccounts = true
+        actionGroup {
+            actionRow(
+                title: Tr("切换账号"),
+                symbol: "arrow.left.arrow.right.circle",
+                trailing: "\(app.accounts.count)"
+            ) {
+                route {
+                    showAccounts = true
+                }
             }
         }
-        .padding(.horizontal, 0)
+        .padding(.bottom, 3)
     }
 
     private var footer: some View {
-        VStack(spacing: 0) {
+        VStack(spacing: 8) {
             sidebarRule
                 .padding(.horizontal, AccountSidebarMetrics.horizontal)
-            actionRow(
-                title: Tr("帮助与反馈"),
-                symbol: "questionmark.circle"
-            ) {
-                route {
-                    showFeedback = true
+            actionGroup {
+                actionRow(
+                    title: Tr("帮助与反馈"),
+                    symbol: "questionmark.circle"
+                ) {
+                    route {
+                        showFeedback = true
+                    }
+                }
+                insetRule
+                actionRow(
+                    title: loggingOut ? Tr("正在退出…") : Tr("退出登录"),
+                    symbol: "rectangle.portrait.and.arrow.right",
+                    destructive: true,
+                    showsChevron: false,
+                    busy: loggingOut
+                ) {
+                    guard !loggingOut else { return }
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    confirmLogout = true
                 }
             }
-            sidebarRule
-                .padding(.leading, 52)
-                .padding(.trailing, AccountSidebarMetrics.horizontal)
-            actionRow(
-                title: loggingOut ? Tr("正在退出…") : Tr("退出登录"),
-                symbol: "rectangle.portrait.and.arrow.right",
-                destructive: true,
-                showsChevron: false,
-                busy: loggingOut
-            ) {
-                guard !loggingOut else { return }
-                UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                confirmLogout = true
-            }
+            .padding(.bottom, 6)
         }
     }
 
     private func sectionTitle(_ title: String) -> some View {
-        Text(title)
-            .font(pf(12, .semibold))
-            .foregroundStyle(secondaryInk)
-            .padding(.leading, AccountSidebarMetrics.horizontal)
-            .padding(.top, 20)
-            .padding(.bottom, 8)
-            .frame(height: AccountSidebarMetrics.sectionTitleHeight + 28, alignment: .bottomLeading)
+        HStack(spacing: 9) {
+            Text(title)
+                .font(pf(11.5, .semibold))
+                .foregroundStyle(secondaryInk)
+                .tracking(0.35)
+            Rectangle()
+                .fill(rule.opacity(0.7))
+                .frame(height: 0.5)
+        }
+        .padding(.horizontal, AccountSidebarMetrics.horizontal)
+        .padding(.top, 17)
+        .padding(.bottom, 7)
+        .frame(height: AccountSidebarMetrics.sectionTitleHeight + 24, alignment: .bottomLeading)
     }
 
     private func actionRow(
@@ -464,7 +547,7 @@ private struct AccountSidebarPanel: View {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            HStack(spacing: 16) {
+            HStack(spacing: 14) {
                 Image(systemName: symbol)
                     .font(.system(size: 17, weight: .medium))
                     .foregroundStyle(destructive ? danger : secondaryInk)
@@ -479,7 +562,7 @@ private struct AccountSidebarPanel: View {
                     )
 
                 Text(title)
-                    .font(pf(15))
+                    .font(pf(15, .medium))
                     .foregroundStyle(destructive ? danger : primaryInk)
                     .lineLimit(1)
 
@@ -494,19 +577,48 @@ private struct AccountSidebarPanel: View {
                         .font(pf(12.5, .medium))
                         .foregroundStyle(tertiaryInk)
                         .monospacedDigit()
+                        .padding(.horizontal, 7)
+                        .frame(minWidth: 22, minHeight: 20)
+                        .background(Capsule().fill(primaryInk.opacity(scheme == .dark ? 0.065 : 0.045)))
                 }
 
                 if showsChevron {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(size: 11.5, weight: .semibold))
                         .foregroundStyle(tertiaryInk.opacity(0.72))
                 }
             }
-            .padding(.horizontal, AccountSidebarMetrics.horizontal)
+            .padding(.horizontal, 14)
             .frame(height: AccountSidebarMetrics.rowHeight)
             .contentShape(Rectangle())
         }
         .buttonStyle(AccountSidebarPressStyle())
+    }
+
+    private func actionGroup<Content: View>(
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack(spacing: 0) {
+            content()
+        }
+        .background {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(cardFill)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .strokeBorder(cardStroke, lineWidth: 0.6)
+                }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(.horizontal, 12)
+    }
+
+    private var insetRule: some View {
+        Rectangle()
+            .fill(rule.opacity(0.82))
+            .frame(height: 0.5)
+            .padding(.leading, 56)
+            .padding(.trailing, 14)
     }
 
     private var sidebarRule: some View {
@@ -536,6 +648,26 @@ private struct AccountSidebarPressStyle: ButtonStyle {
                     )
                 )
             )
+            .animation(.easeOut(duration: 0.09), value: configuration.isPressed)
+    }
+}
+
+private struct AccountSidebarCardPressStyle: ButtonStyle {
+    @Environment(\.colorScheme) private var scheme
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background {
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(
+                        Color.primary.opacity(
+                            configuration.isPressed
+                                ? (scheme == .dark ? 0.075 : 0.045)
+                                : 0
+                        )
+                    )
+            }
+            .scaleEffect(configuration.isPressed ? 0.992 : 1)
             .animation(.easeOut(duration: 0.09), value: configuration.isPressed)
     }
 }

@@ -82,6 +82,8 @@ require(
     "dot polling must calibrate immediately before waiting for the next interval",
 )
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+LIST = (ROOT / "Sources" / "NativeChatTimeline.swift").read_text(encoding="utf-8")
+REALTIME = (ROOT / "Sources" / "Realtime.swift").read_text(encoding="utf-8")
 require(
     "let incomingMessage = message.senderId != myId" in CHAT
     and "if incomingMessage && !atBottomNow" in CHAT
@@ -99,6 +101,26 @@ require(
     and "Image(systemName: \"chevron.left\")" in CHAT
     and ".fill(adaptiveTopInk.opacity(0.10))" in CHAT,
     "the native back chevron and unread count must share one glass control",
+)
+require(
+    "let onVisibleRange: ((Item.ID, Item.ID) -> Void)?" in LIST
+    and "private func publishVisibleRange(_ collection: UICollectionView)" in LIST
+    and "firstID != lastVisibleFirstID" in LIST
+    and "parent.onVisibleRange?(firstID, lastID)" in LIST
+    and "onVisibleRange: { firstID, lastID in" in CHAT
+    and "currentTop < previousTop" in CHAT
+    and "remaining < unreadHere" in CHAT
+    and "clearVisibleUnreadProgress()" in CHAT,
+    "visible item ranges must drive a monotonic unread count while scrolling upward",
+)
+require(
+    "@Published private(set) var networkAvailable = true" in REALTIME
+    and "app.offline || !realtime.networkAvailable" in CHAT
+    and "Tr(\"离线 · 本机消息\")" in CHAT
+    and "model.deliveryText = Tr(\"等待网络\")" in CHAT
+    and "!chatOffline else { return }" in CHAT
+    and "outbox[current].failed = false" in CHAT,
+    "offline delivery must remain queued and quiet instead of becoming an error card",
 )
 
 print("chat-unread-reconcile: passed")

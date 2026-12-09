@@ -109,6 +109,7 @@ final class Realtime: ObservableObject {
 
     @Published private(set) var event = PushEvent()
     @Published private(set) var phase: RealtimePhase = .signedOut
+    @Published private(set) var networkAvailable = true
 
     var connected: Bool {
         switch phase {
@@ -620,6 +621,9 @@ final class Realtime: ObservableObject {
                 guard let self = self else { return }
                 let recovered = ok && !self.pathSatisfied
                 let switched = ok && !self.lastPathKind.isEmpty && kind != self.lastPathKind
+                if self.networkAvailable != ok {
+                    self.networkAvailable = ok
+                }
                 self.pathSatisfied = ok
                 self.lastPathKind = kind
                 if switched, !API.shared.token.isEmpty {

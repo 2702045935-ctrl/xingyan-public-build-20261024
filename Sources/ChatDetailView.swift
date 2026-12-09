@@ -1369,6 +1369,7 @@ struct ChatDetailView: View {
                 if row.senderId != myId, row.kindName != "system" {
                     if !atBottomNow ||
                         (burst % 4 == 0 && (row.seq ?? 0) % 17 == 0) {
+                        unreadMessageIds.insert(row.id)
                         unreadHere = min(999, unreadHere + 1)
                     }
                 }
@@ -1617,6 +1618,9 @@ struct ChatDetailView: View {
     @State private var pushTask: Task<Void, Never>?
 
     @State private var unreadHere = 0
+    @State private var unreadMessageIds: Set<String> = []
+    @State private var visibleTopItemID: String?
+    @State private var visibleBottomItemID: String?
     @State private var exitConsumed = false
 
     @State private var scrollTick = 0
@@ -1748,6 +1752,9 @@ struct ChatDetailView: View {
 
     private var chatNavigationStatus: String {
         guard !selectMode else { return "" }
+        if chatOffline {
+            return Tr("离线 · 本机消息")
+        }
         if isPeerTyping {
             return isGroup ? typingIndicatorText : "对方正在输入…"
         }
@@ -1773,6 +1780,10 @@ struct ChatDetailView: View {
             return user.online == true ? "在线" : "离线"
         }
         return ""
+    }
+
+    private var chatOffline: Bool {
+        app.offline || !realtime.networkAvailable
     }
 
     private var whatsAppChatSubtitle: String {
@@ -2004,10 +2015,17 @@ struct ChatDetailView: View {
                                 chatTypingIndicator
                                     .transition(.opacity.combined(with: .move(edge: .top)))
                             } else if !whatsAppChatSubtitle.isEmpty {
-                                Text(whatsAppChatSubtitle)
-                                    .font(pf(10.5, .regular))
-                                    .foregroundStyle(adaptiveTopInk.opacity(0.72))
-                                    .lineLimit(1)
+                                HStack(spacing: 3.5) {
+                                    if chatOffline {
+                                        Circle()
+                                            .fill(Color(hex: 0xE7A23B))
+                                            .frame(width: 4, height: 4)
+                                    }
+                                    Text(whatsAppChatSubtitle)
+                                        .lineLimit(1)
+                                }
+                                .font(pf(10.5, .regular))
+                                .foregroundStyle(adaptiveTopInk.opacity(0.72))
                             }
                         }
                     }
@@ -2558,29 +2576,69 @@ struct ChatDetailView: View {
                             if messages.last != nil {
                                 Button {
                                     nativeMessageController.scrollToBottom(animated: true)
-                                    unreadHere = 0
+                                    clearVisibleUnreadProgress()
                                 } label: {
-                                    HStack(spacing: 5) {
-                                        if unreadHere > 0 {
-                                            Text(Lang.isRussian
-                                                 ? "\(unreadHere) новых сообщений"
-                                                 : (Lang.isEnglish
-                                                    ? "\(unreadHere) new messages"
-                                                    : "\(unreadHere) 条新消息"))
-                                                .font(pf(11.5, .medium))
-                                                .foregroundColor(C.label)
-                                        }
+                                    ZStack(alignment: .topTrailing) {
+                                        Circle()
+                                            .fill(.ultraThinMaterial)
+                                            .frame(width: 38, height: 38)
+                                            .overlay {
+                                                Circle()
+                                                    .strokeBorder(
+                                                        Color.white.opacity(
+                                                            scheme == .dark ? 0.16 : 0.66
+                                                        ),
+                                                        lineWidth: 0.6
+                                                    )
+                                            }
+                                            .shadow(
+                                                color: Color.black.opacity(0.18),
+                                                radius: 9,
+                                                y: 3
+                                            )
+
                                         Image(systemName: "chevron.down")
-                                            .font(.system(size: 15, weight: .semibold))
-                                            .foregroundColor(C.label)
+                                            .font(.system(size: 15.5, weight: .semibold))
+                                            .foregroundStyle(C.label)
+                                            .frame(width: 38, height: 38)
+
+                                        if unreadHere > 0 {
+                                            Text(unreadHere > 99
+                                                 ? "99+"
+                                                 : "\(unreadHere)")
+                                                .font(systemTextFont(
+                                                    10,
+                                                    .semibold,
+                                                    relativeTo: .caption2
+                                                ))
+                                                .foregroundStyle(.white)
+                                                .monospacedDigit()
+                                                .padding(.horizontal, unreadHere > 9 ? 5 : 0)
+                                                .frame(minWidth: 18, minHeight: 18)
+                                                .background {
+                                                    Capsule()
+                                                        .fill(ChatNotificationVisual.color)
+                                                }
+                                                .overlay {
+                                                    Capsule()
+                                                        .stroke(
+                                                            scheme == .dark
+                                                                ? Color.black.opacity(0.88)
+                                                                : Color.white.opacity(0.96),
+                                                            lineWidth: 1.5
+                                                        )
+                                                }
+                                                .offset(x: 6, y: -5)
+                                        }
                                     }
-                                    .padding(.horizontal, unreadHere > 0 ? 11 : 0)
-                                    .frame(minWidth: 34, minHeight: 34)
-                                    .background(Capsule().fill(C.floatingSurface))
-                                    .overlay(Capsule().stroke(Color.white.opacity(0.16), lineWidth: 0.5))
-                                    .shadow(color: Color.black.opacity(0.18), radius: 8, y: 3)
+                                    .frame(width: 38, height: 38)
                                 }
                                 .buttonStyle(.plain)
+                                .accessibilityLabel(
+                                    unreadHere > 0
+                                        ? "\(unreadHere) \(Tr("条新消息"))"
+                                        : Tr("回到最新消息")
+                                )
                             }
                         }
                         .padding(.trailing, 12)
@@ -3220,6 +3278,7 @@ struct ChatDetailView: View {
             app.markChatReadLocally(chat.id)
             loadDeletedMessageIds()
             loadOutbox()
+            quietOfflineOutboxFailures()
             await load(initial: true)
             await refreshReceipts()
             historySyncTask?.cancel()
@@ -3277,8 +3336,12 @@ struct ChatDetailView: View {
             }
         }
 
-        .onChange(of: app.offline) { off in
-            if !off { Task { await flushOutbox() } }
+        .onChange(of: chatOffline) { off in
+            if off {
+                quietOfflineOutboxFailures()
+            } else {
+                Task { await flushOutbox() }
+            }
         }
         .onChange(of: realtime.event) { _ in
             handleRealtimeEvent(realtime.event)
@@ -3394,10 +3457,14 @@ struct ChatDetailView: View {
                         let next = gap <= 16
                         if atBottom != next { atBottom = next }
                         if wasAtBottom != next { wasAtBottom = next }
+                        if next { clearVisibleUnreadProgress() }
                     }
                     ScrollGate.shared.setScrolling(false)
                     frameCaptureTick &+= 1
                 }
+            },
+            onVisibleRange: { firstID, lastID in
+                trackVisibleUnreadProgress(firstID: firstID, lastID: lastID)
             },
             onApproachingStart: { autoLoadOlder() },
             onApproachingEnd: { autoLoadNewer() },
@@ -3451,6 +3518,7 @@ struct ChatDetailView: View {
             }
         )
         .onChange(of: messages.count) { _ in
+            seedUnreadMessageIDsIfNeeded()
             backfillVoiceText()
             if initialOpenSettling {
                 return
@@ -3496,6 +3564,7 @@ struct ChatDetailView: View {
             if atBottomNow { nativeMessageController.scrollToBottom(animated: false) }
         }
         .onAppear {
+            seedUnreadMessageIDsIfNeeded()
             if let target = ChatSearchJump.consume(chatId: chat.id) {
                 handleSearchJump(target)
             }
@@ -3511,6 +3580,7 @@ struct ChatDetailView: View {
         }
         .onChange(of: initialCacheReady) { ready in
             if ready {
+                seedUnreadMessageIDsIfNeeded()
                 initialOpenSettling = true
                 settleInitialNativeScroll()
                 allowSettledBottom = true
@@ -3586,6 +3656,7 @@ struct ChatDetailView: View {
                 pending.failed ? "failed" : "ok",
                 pending.failureReason ?? "",
                 "gap:\(pendingGapAfter(pending))",
+                chatOffline ? "offline" : "online",
                 ChatTheme.preset.rawValue,
                 "font:\(AppFontPrefs.family):\(String(format: "%.2f", AppFontPrefs.scale)):\(chatTypographyRevision)"
             ].joined(separator: "|")
@@ -4049,6 +4120,9 @@ struct ChatDetailView: View {
         model.failed = pending.failed
         model.failureText = pending.failureReason ?? ""
         model.progress = pendingMediaProgress[pending.id]
+        if chatOffline && !pending.failed {
+            model.deliveryText = Tr("等待网络")
+        }
         if let progress = model.progress, progress >= 0.999 {
             model.deliveryText = Tr("已上传 · 正在确认")
         }
@@ -4077,9 +4151,14 @@ struct ChatDetailView: View {
             model.failed = pending.failed
             model.failureText = pending.failureReason ?? ""
             model.progress = pendingMediaProgress[pending.id]
-            model.deliveryText = ""
+            model.deliveryText = chatOffline && !pending.failed
+                ? Tr("等待网络")
+                : ""
             if let progress = model.progress, progress >= 0.999 {
                 model.deliveryText = Tr("已上传 · 正在确认")
+            }
+            if chatOffline && !pending.failed {
+                model.deliveryText = Tr("等待网络")
             }
             return model
         }
@@ -4111,6 +4190,9 @@ struct ChatDetailView: View {
             )
             model.symbol = media.kind == "video" ? "play.fill" : ""
             model.progress = pendingMediaProgress[pending.id]
+        }
+        if chatOffline && !pending.failed {
+            model.deliveryText = Tr("等待网络")
         }
         return model
     }
@@ -4450,7 +4532,7 @@ struct ChatDetailView: View {
         }
 
         if ev.type == "sync", ev.action == "read", ev.chatId == chat.id {
-            unreadHere = 0
+            clearVisibleUnreadProgress()
         }
 
         if (ev.type == "receipt" || ev.type == "read"),
@@ -4477,6 +4559,7 @@ struct ChatDetailView: View {
             let incomingMessage = message.senderId != myId
                 && message.kindName != "system"
             if incomingMessage && !atBottomNow {
+                unreadMessageIds.insert(message.id)
                 unreadHere += 1
             } else if incomingMessage {
                 markConversationReadSoon()
@@ -4618,6 +4701,65 @@ struct ChatDetailView: View {
             await app.loadChats()
             app.markChatReadLocally(chat.id)
         }
+    }
+
+    private func seedUnreadMessageIDsIfNeeded() {
+        guard unreadMessageIds.isEmpty, unreadHere > 0 else { return }
+        let incoming = messages.filter {
+            $0.senderId != myId && $0.kindName != "system"
+        }
+        guard !incoming.isEmpty else { return }
+        let count = min(unreadHere, incoming.count)
+        unreadMessageIds = Set(incoming.suffix(count).map(\.id))
+    }
+
+    private func visibleMessageIndex(for itemID: String) -> Int? {
+        if itemID == "__bottom" || itemID == "native-spacer" {
+            return messages.count
+        }
+        if let index = msgIndex[itemID],
+           index < messages.count,
+           messages[index].id == itemID {
+            return index
+        }
+        return messages.lastIndex {
+            nativeMessageItemID($0) == itemID
+        }
+    }
+
+    private func trackVisibleUnreadProgress(firstID: String,
+                                            lastID: String) {
+        seedUnreadMessageIDsIfNeeded()
+
+        let currentTop = visibleMessageIndex(for: firstID)
+        let previousTop = visibleTopItemID.flatMap {
+            visibleMessageIndex(for: $0)
+        }
+        let currentBottom = visibleMessageIndex(for: lastID)
+
+        if let previousTop, let currentTop,
+           currentTop < previousTop,
+           unreadHere > 0,
+           let currentBottom {
+            let remaining = unreadMessageIds.reduce(into: 0) { count, id in
+                if let index = msgIndex[id], index <= currentBottom {
+                    count += 1
+                }
+            }
+            if remaining < unreadHere {
+                unreadHere = remaining
+            }
+        }
+
+        visibleTopItemID = firstID
+        visibleBottomItemID = lastID
+    }
+
+    private func clearVisibleUnreadProgress() {
+        if unreadHere != 0 { unreadHere = 0 }
+        if !unreadMessageIds.isEmpty { unreadMessageIds.removeAll() }
+        visibleTopItemID = nil
+        visibleBottomItemID = nil
     }
 
     private func scheduleSettledBottom() {
@@ -4919,6 +5061,20 @@ struct ChatDetailView: View {
 
     private func loadOutbox() {
         outbox = LocalPersistence.loadOutbox(chat.id)
+    }
+
+    private func quietOfflineOutboxFailures() {
+        guard chatOffline, !outbox.isEmpty else { return }
+        var changed = false
+        for index in outbox.indices where outbox[index].failed {
+            let reason = outbox[index].failureReason ?? ""
+            guard reason.contains("连不上服务器")
+                    || reason.contains("自动换线路") else { continue }
+            outbox[index].failed = false
+            outbox[index].failureReason = nil
+            changed = true
+        }
+        if changed { persistOutboxAfterFrame() }
     }
 
     private static func quoteDict(_ json: String?) -> [String: Any]? {
@@ -5506,7 +5662,7 @@ struct ChatDetailView: View {
         guard unreadHere > 0 else { return nil }
         return AnyView(
             Button {
-                unreadHere = 0
+                clearVisibleUnreadProgress()
                 scrollTick += 1
             } label: {
                 Text(unreadHere > 99 ? "99+" : "\(unreadHere)")
@@ -7271,7 +7427,8 @@ struct ChatDetailView: View {
 
     @MainActor
     private func flushOutbox() async {
-        guard !chatUnavailable, !flushing, !outbox.isEmpty else { return }
+        guard !chatUnavailable, !flushing, !outbox.isEmpty,
+              !chatOffline else { return }
         flushing = true
         defer { flushing = false }
         while !Task.isCancelled {
@@ -7310,13 +7467,23 @@ struct ChatDetailView: View {
                     }
                 } else if let i2 = outbox.firstIndex(where: { $0.id == p.id }) {
                     outbox[i2].sending = false
-                    outbox[i2].failed = true
-                    outbox[i2].failureReason = "还没有发出去，点重试"
+                    outbox[i2].failed = !(chatOffline || API.shared.offline)
+                    outbox[i2].failureReason = outbox[i2].failed
+                        ? "还没有发出去，点重试"
+                        : nil
                     break
                 }
             } catch {
                 let reason = (error as? APIError)?.errorDescription ?? "发送失败"
-                if reason.contains("群聊已解散") || reason.contains("你不在这个会话里") {
+                if chatOffline || API.shared.offline {
+                    if let current = outbox.firstIndex(where: { $0.id == p.id }) {
+                        outbox[current].sending = false
+                        outbox[current].failed = false
+                        outbox[current].failureReason = nil
+                    }
+                    break
+                } else if reason.contains("群聊已解散")
+                    || reason.contains("你不在这个会话里") {
                     outbox.removeAll { $0.id == p.id }
                     chatUnavailable = true
                     LocalPersistence.saveOutbox(chat.id, [])
@@ -7367,8 +7534,9 @@ struct ChatDetailView: View {
                     ?? Tr("媒体没有发出去")
                 if let index = outbox.firstIndex(where: { $0.id == pending.id }) {
                     outbox[index].sending = false
-                    outbox[index].failed = true
-                    outbox[index].failureReason = reason
+                    let offline = chatOffline || API.shared.offline
+                    outbox[index].failed = !offline
+                    outbox[index].failureReason = offline ? nil : reason
                 }
                 pendingMediaProgress[pending.id] = 0.02
             }
@@ -8657,10 +8825,13 @@ struct ChatDetailView: View {
                 } else if !messages.isEmpty {
 
                     let oldLastSeq = messages.last?.seq ?? 0
-                    let incoming = result.messages.filter {
+                    let incomingRows = result.messages.filter {
                         ($0.seq ?? 0) > oldLastSeq && $0.senderId != myId && $0.kindName != "system"
-                    }.count
-                    if incoming > 0 { unreadHere += incoming }
+                    }
+                    if !incomingRows.isEmpty {
+                        unreadMessageIds.formUnion(incomingRows.map(\.id))
+                        unreadHere += incomingRows.count
+                    }
                 }
                 messages = nextMessages
                 if initial {
@@ -8689,6 +8860,7 @@ struct ChatDetailView: View {
         initialRetryTask = nil
         }
         rebuildIndex()
+        seedUnreadMessageIDsIfNeeded()
         prefetchRecentFiles()
         loading = false
         autoOpenShopCard()
