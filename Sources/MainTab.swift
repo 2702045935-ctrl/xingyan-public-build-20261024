@@ -48,7 +48,10 @@ struct MainTabView: View {
     }
 
     private var rootTabBarVisible: Bool {
-        !app.tabBarHidden && app.openChat == nil && app.openMiniApp == nil
+        !app.tabBarHidden
+            && app.openChat == nil
+            && app.openMiniApp == nil
+            && !musicSheet.open
     }
 
     private var ambientMotionAllowed: Bool {

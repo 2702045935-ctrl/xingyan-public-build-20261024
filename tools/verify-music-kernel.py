@@ -108,6 +108,10 @@ require(
     MAIN_TAB.count("MusicPlayingView(onExit: { musicSheet.close() })") >= 2,
     "overlay players must close through an explicit exit action",
 )
+require(
+    "&& !musicSheet.open" in MAIN_TAB,
+    "the root tab dock must hide while the full music player is presented",
+)
 portrait_start = PLAYER.index("private func portraitPlayer")
 portrait_end = PLAYER.index("private func landscapePlayer", portrait_start)
 portrait = PLAYER[portrait_start:portrait_end]
