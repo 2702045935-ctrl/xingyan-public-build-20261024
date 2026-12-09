@@ -624,7 +624,6 @@ struct StickerViewOld: View {
 
     @State private var installedIds: [String] = StickerLib.ids
     @State private var openPackId: String?
-    @State private var confirmRemove: String?
     @State private var addingPhoto = false
     @State private var loading = true
 
@@ -687,7 +686,7 @@ struct StickerViewOld: View {
                         if !mine.singleList.isEmpty {
                             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 5), spacing: 8) {
                                 ForEach(mine.singleList, id: \.self) { s in
-                                    Button { confirmRemove = s } label: {
+                                    Button { removeSingle(s) } label: {
                                         Group {
                                             if s.hasPrefix("http") || s.hasPrefix("/uploads") {
                                                 RemoteImage(path: s, maxSide: 400)
@@ -772,16 +771,6 @@ struct StickerViewOld: View {
         }
         .sheet(isPresented: $addingPhoto) {
             PhotoPicker { image in addSingle(image) }
-        }
-        .confirmationDialog(Tr("删除这个表情？"), isPresented: Binding(
-            get: { confirmRemove != nil },
-            set: { if !$0 { confirmRemove = nil } }
-        ), titleVisibility: .visible) {
-            Button(Tr("删除"), role: .destructive) {
-                if let s = confirmRemove { removeSingle(s) }
-                confirmRemove = nil
-            }
-            Button(Tr("取消"), role: .cancel) { confirmRemove = nil }
         }
     }
 

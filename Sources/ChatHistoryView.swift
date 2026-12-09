@@ -7,9 +7,6 @@ struct ChatHistoryView: View {
     @State private var info: API.StorageInfo?
     @State private var loading = true
     @State private var busy = false
-    @State private var confirmAll = false
-    @State private var confirmChat: API.StorageChat?
-    @State private var doneTip = ""
 
 
     private func mb(_ bytes: Int) -> String {
@@ -67,11 +64,6 @@ struct ChatHistoryView: View {
                     }
                     .font(pfStyled(size: 12))
                     .foregroundStyle(.secondary)
-                    if !doneTip.isEmpty {
-                        Label(doneTip, systemImage: "checkmark.circle.fill")
-                            .font(pfStyled(size: 12))
-                            .foregroundStyle(.green)
-                    }
                 }
                 .padding(.vertical, 5)
             }
@@ -104,7 +96,7 @@ struct ChatHistoryView: View {
                         chatRow(chat)
                             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                 Button(role: .destructive) {
-                                    confirmChat = chat
+                                    clear(chat.id)
                                 } label: {
                                     Label(Tr("清空"), systemImage: "trash")
                                 }
@@ -127,7 +119,7 @@ struct ChatHistoryView: View {
 
             Section {
                 Button(role: .destructive) {
-                    confirmAll = true
+                    clearAll()
                 } label: {
                     HStack {
                         Label(Tr("清空全部聊天记录"), systemImage: "trash")
@@ -148,26 +140,6 @@ struct ChatHistoryView: View {
         .navigationBarTitleDisplayMode(.large)
         .hidesTabBar()
         .task { await load() }
-        .confirmationDialog(Tr("清空这个会话的聊天记录？"),
-                            isPresented: Binding(
-                                get: { confirmChat != nil },
-                                set: { if !$0 { confirmChat = nil } }
-                            ),
-                            titleVisibility: .visible) {
-            Button(Tr("清空"), role: .destructive) {
-                if let chat = confirmChat { clear(chat.id) }
-                confirmChat = nil
-            }
-            Button(Tr("取消"), role: .cancel) { confirmChat = nil }
-        }
-        .confirmationDialog(Tr("清空全部聊天记录？"),
-                            isPresented: $confirmAll,
-                            titleVisibility: .visible) {
-            Button(Tr("清空"), role: .destructive) { clearAll() }
-            Button(Tr("取消"), role: .cancel) { }
-        } message: {
-            Text(Tr("只清你自己这边，对方那边的记录不受影响。清掉以后不能恢复。"))
-        }
     }
 
     private func chatRow(_ chat: API.StorageChat) -> some View {
@@ -202,7 +174,6 @@ struct ChatHistoryView: View {
                 app.show(error)
             } else {
                 app.forgetChatHistory(chatId, notify: false)
-                doneTip = Tr("已清空一个会话")
             }
             await load()
             await app.loadChats()
@@ -223,9 +194,9 @@ struct ChatHistoryView: View {
                 }
                 await Task.yield()
             }
-            doneTip = failed == 0
-                ? Tr("已清空全部聊天记录（已清 ") + "\(ids.count)" + Tr(" 个会话）")
-                : Tr("部分会话清空失败，请稍后重试")
+            if failed > 0 {
+                app.show(Tr("部分会话清空失败，请稍后重试"))
+            }
             await load()
             await app.loadChats()
             busy = false

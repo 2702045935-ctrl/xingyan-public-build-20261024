@@ -378,7 +378,6 @@ struct MusicRecentsPage: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var lib = MusicLibrary.shared
     @State private var addFor: MusicTrack? = nil
-    @State private var confirmClear = false
 
     private var list: [MusicTrack] { lib.recents.map { $0.asTrack } }
 
@@ -398,15 +397,11 @@ struct MusicRecentsPage: View {
         .toolbar {
             if !lib.recents.isEmpty {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button(Tr("清空")) { confirmClear = true }
+                    Button(Tr("清空")) { lib.clearRecents() }
                 }
             }
         }
         .sheet(item: $addFor) { t in AddToPlaylistSheet(track: t) }
-        .alert(Tr("清空最近播放？"), isPresented: $confirmClear) {
-            Button(Tr("取消"), role: .cancel) { }
-            Button(Tr("清空"), role: .destructive) { lib.clearRecents() }
-        }
         .swipeBack { dismiss() }
     }
 

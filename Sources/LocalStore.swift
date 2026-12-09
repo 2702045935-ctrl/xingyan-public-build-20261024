@@ -274,9 +274,6 @@ struct StorageSpaceView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
     @State private var rows: [(String, Int)] = []
-    @State private var showClearAll = false
-    @State private var showClearCache = false
-    @State private var showClearChat = false
     @State private var showManageChats = false
 
     private let chatColor = Color(hex: 0x4A90D9)
@@ -372,7 +369,12 @@ struct StorageSpaceView: View {
                             Text(Tr("缓存")).font(pf(16)).foregroundColor(C.label)
                             Spacer(minLength: 8)
                             Text(LocalStore.text(cacheBytes)).font(pf(14)).foregroundColor(C.subLabel)
-                            Button { showClearCache = true } label: {
+                            Button {
+                                for k in ["image", "video", "voice", "file"] {
+                                    LocalStore.clear(k)
+                                }
+                                rows = LocalStore.usage()
+                            } label: {
                                 Text(Tr("前往清理")).font(pf(14)).foregroundColor(C.green)
                             }
                             .buttonStyle(.plain)
@@ -424,7 +426,12 @@ struct StorageSpaceView: View {
                     }
 
                     Section {
-                        Button(role: .destructive) { showClearAll = true } label: {
+                        Button(role: .destructive) {
+                            for k in ["video", "image", "voice", "file", "chat"] {
+                                LocalStore.clear(k)
+                            }
+                            rows = LocalStore.usage()
+                        } label: {
                             Text(Tr("全部清理（本机媒体 + 聊天底稿）"))
                         }
                         .listRowBackground(C.cardBg)
@@ -435,29 +442,6 @@ struct StorageSpaceView: View {
                 .background(C.pageBg)
             }
             .background(C.pageBg.ignoresSafeArea())
-            .confirmationDialog(Tr("确定清理本机留的媒体和聊天底稿？"), isPresented: $showClearAll, titleVisibility: .visible) {
-                Button(Tr("全部清理"), role: .destructive) {
-                    for k in ["video", "image", "voice", "file", "chat"] { LocalStore.clear(k) }
-                    rows = LocalStore.usage()
-                }
-                Button(Tr("取消"), role: .cancel) { }
-            }
-
-            .confirmationDialog(Tr("确定清理缓存？"), isPresented: $showClearCache, titleVisibility: .visible) {
-                Button(Tr("前往清理"), role: .destructive) {
-                    for k in ["image", "video", "voice", "file"] { LocalStore.clear(k) }
-                    rows = LocalStore.usage()
-                }
-                Button(Tr("取消"), role: .cancel) { }
-            }
-
-            .confirmationDialog(Tr("确定清空本机的聊天记录底稿？"), isPresented: $showClearChat, titleVisibility: .visible) {
-                Button(Tr("清空"), role: .destructive) {
-                    LocalStore.clear("chat")
-                    rows = LocalStore.usage()
-                }
-                Button(Tr("取消"), role: .cancel) { }
-            }
         }
         .toolbar(.hidden, for: .navigationBar)
         .swipeBack { dismiss() }
@@ -477,7 +461,6 @@ struct ChatStorageManageView: View {
     @State private var loading = true
     @State private var selected: Set<String> = []
     @State private var bySize = true
-    @State private var confirm = false
     @State private var busy = false
 
     private var list: [API.StorageChat] {
@@ -531,11 +514,6 @@ struct ChatStorageManageView: View {
         .swipeBack { dismiss() }
         .hidesTabBar()
         .task { await load() }
-        .confirmationDialog(Tr("删除选中的 \(selected.count) 个会话记录？"),
-                            isPresented: $confirm, titleVisibility: .visible) {
-            Button(Tr("删除"), role: .destructive) { Task { await removeSelected() } }
-            Button(Tr("取消"), role: .cancel) { }
-        }
     }
 
     private func row(_ c: API.StorageChat) -> some View {
@@ -576,7 +554,7 @@ struct ChatStorageManageView: View {
             }
             .buttonStyle(.plain)
             Spacer(minLength: 0)
-            Button { confirm = true } label: {
+            Button { Task { await removeSelected() } } label: {
                 Text(busy ? Tr("删除中…") : (selected.isEmpty ? Tr("删除") : Tr("删除") + "（\(selected.count)）"))
                     .font(pf(15, .medium))
                     .foregroundColor(selected.isEmpty ? C.subLabel : .white)

@@ -20667,16 +20667,32 @@ async function handleApi(req, res, pathname, query) {
     };
 
     if (want('people')) {
-      const candidates = friendIds(me.id).map(findUser).filter(Boolean)
-        .map((u) => ({
-          id: u.id,
-          name: displayNameFor(me.id, u),
-          username: u.username || '',
-          avatar: u.avatar || '',
-          createdAt: u.createdAt || ''
-        }));
+      const friendSet = new Set(friendIds(me.id));
+      const candidates = db.users
+        .filter((u) => u && u.id !== me.id && !u.banned
+          && !blockedByUser(me.id, u.id)
+          && !blockedByUser(u.id, me.id))
+        .map((u) => {
+          const friend = friendSet.has(u.id);
+          const remark = metaOf(me.id, u.id).remark || '';
+          const phone = (friend || userPrivacy(u).addByPhone)
+            ? normalizePhone(u.phone || '')
+            : '';
+          return {
+            id: u.id,
+            name: displayNameFor(me.id, u),
+            realNickname: u.nickname || '',
+            remark,
+            username: u.username || '',
+            phone,
+            avatar: u.avatar || '',
+            friend,
+            createdAt: u.createdAt || ''
+          };
+        });
       const result = rank('people', candidates,
-        (row) => [row.name, row.username],
+        (row) => [row.name, row.realNickname, row.remark,
+          row.username, row.phone],
         (row) => row.id, (row) => row.createdAt);
       output.people = result.rows;
       totals.people = result.total;

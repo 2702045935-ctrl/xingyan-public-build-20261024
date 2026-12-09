@@ -99,7 +99,6 @@ struct StickerStore: View {
     @State private var keyword = ""
     @State private var preview: StickerStorePack?
     @State private var addingPhoto = false
-    @State private var confirmRemove: String?
     @State private var loading = true
     @State private var busyPackIds: Set<String> = []
     @State private var storeMode = 0
@@ -171,24 +170,6 @@ struct StickerStore: View {
         }
         .sheet(isPresented: $addingPhoto) {
             PhotoPicker { image in addSingle(image) }
-        }
-        .confirmationDialog(
-            Tr("删除这个表情？"),
-            isPresented: Binding(
-                get: { confirmRemove != nil },
-                set: { if !$0 { confirmRemove = nil } }
-            ),
-            titleVisibility: .visible
-        ) {
-            Button(Tr("删除"), role: .destructive) {
-                if let sticker = confirmRemove {
-                    removeSingle(sticker)
-                }
-                confirmRemove = nil
-            }
-            Button(Tr("取消"), role: .cancel) {
-                confirmRemove = nil
-            }
         }
     }
 
@@ -461,7 +442,7 @@ struct StickerStore: View {
                 ) {
                     ForEach(mineServer.singleList, id: \.self) { sticker in
                         Button {
-                            confirmRemove = sticker
+                            removeSingle(sticker)
                         } label: {
                             stickerAsset(sticker)
                                 .frame(maxWidth: .infinity)

@@ -958,7 +958,6 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
 
-    @State private var confirmLogout = false
     @State private var busy = false
     @State private var showBg = false
     @State private var showBgPick = false
@@ -1099,7 +1098,11 @@ struct SettingsView: View {
                     .padding(.top, 8)
 
                     Button {
-                        confirmLogout = true
+                        busy = true
+                        Task {
+                            await app.logout()
+                            busy = false
+                        }
                     } label: {
                         Text(busy ? "退出中…" : "退出登录")
                             .font(pf(17))
@@ -1160,16 +1163,6 @@ struct SettingsView: View {
         .onReceive(NotificationCenter.default.publisher(for: .chrisUIPrefsChanged)) { _ in
             momentsOn = MomentsPref.isOn
             careOn = CareMode.on
-        }
-        .confirmationDialog(Tr("确定退出登录？"), isPresented: $confirmLogout, titleVisibility: .visible) {
-            Button(Tr("退出登录"), role: .destructive) {
-                busy = true
-                Task {
-                    await app.logout()
-                    busy = false
-                }
-            }
-            Button(Tr("取消"), role: .cancel) { }
         }
     }
 
@@ -1258,7 +1251,13 @@ struct SettingsView: View {
             SettingSearchItem(title: Tr("切换账号"), sub: "",
                               keywords: "切换账号 换号 登录 账号", key: "switch"),
             SettingSearchItem(title: Tr("退出登录"), sub: "",
-                              keywords: "退出登录 退出 注销 登出", run: { confirmLogout = true })
+                              keywords: "退出登录 退出 注销 登出", run: {
+                                  busy = true
+                                  Task {
+                                      await app.logout()
+                                      busy = false
+                                  }
+                              })
         ]
 
         return UIConfig.num("growthShow", 1) > 0 ? items : items.filter { $0.key != "level" }

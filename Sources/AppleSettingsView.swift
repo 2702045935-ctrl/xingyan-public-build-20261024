@@ -303,7 +303,6 @@ private struct SettingsAdminSection: View {
 
 private struct SettingsAccountFooter: View {
     @EnvironmentObject private var app: AppState
-    @State private var confirmLogout = false
     @State private var busy = false
 
     var body: some View {
@@ -317,7 +316,11 @@ private struct SettingsAccountFooter: View {
             }
 
             Button(role: .destructive) {
-                confirmLogout = true
+                busy = true
+                Task {
+                    await app.logout()
+                    busy = false
+                }
             } label: {
                 HStack {
                     Spacer()
@@ -330,16 +333,6 @@ private struct SettingsAccountFooter: View {
                 }
             }
             .disabled(busy)
-        }
-        .alert(Tr("确定退出登录？"), isPresented: $confirmLogout) {
-            Button(Tr("取消"), role: .cancel) { }
-            Button(Tr("退出登录"), role: .destructive) {
-                busy = true
-                Task {
-                    await app.logout()
-                    busy = false
-                }
-            }
         }
     }
 }

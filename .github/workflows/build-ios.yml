@@ -121,6 +121,7 @@ jobs:
           python3 tools/verify-weather-accuracy.py
           python3 tools/verify-search-recommendation.py
           python3 tools/verify-search-all.py
+          python3 tools/verify-search-contacts-full.py
           python3 tools/verify-transfer-checkout.py
           python3 tools/verify-critical-state-machines.py
           python3 tools/verify-payment-gold-card.py
@@ -210,6 +211,7 @@ jobs:
           python3 tools/verify-video-publish-douyin.py
           python3 tools/verify-works-douyin.py
           python3 tools/verify-note-performance.py
+          python3 tools/verify-direct-content-actions.py
           python3 tools/verify-phone-theme-previews.py
           python3 tools/verify-photo-picker-performance.py
           python3 tools/verify-native-camera-system.py

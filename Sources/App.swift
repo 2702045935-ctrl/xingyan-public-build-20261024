@@ -890,6 +890,9 @@ final class AppState: ObservableObject {
     func show(_ text: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
+        guard !Self.suppressesContentAcknowledgement(trimmed) else {
+            return
+        }
         let notice = AppToastNotice(text: trimmed)
         // Commit the visual state immediately. The task only removes the toast
         // after it has been readable; it never delays first presentation.
@@ -902,6 +905,23 @@ final class AppState: ObservableObject {
             )
             guard !Task.isCancelled, self?.toast?.id == notice.id else { return }
             self?.toast = nil
+        }
+    }
+
+    private static func suppressesContentAcknowledgement(_ text: String) -> Bool {
+        let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let prefixes = [
+            "已删除", "已清空", "已移除", "已退出", "正在删除",
+            "群已解散", "已加入黑名单", "已移出黑名单",
+            "聊天记录已清空", "这个会话的记录已清空", "消息列表已清空",
+            "群公告已删除", "动态已删除", "评论已删除",
+            "Deleted", "Removed", "Cleared", "Deleting",
+            "Post deleted", "Chat deleted", "Group announcement deleted",
+            "Удалён", "Удалены", "Очищен", "Очищено",
+            "Заблокировано", "Разблокировано"
+        ]
+        return prefixes.contains {
+            value.hasPrefix($0)
         }
     }
 

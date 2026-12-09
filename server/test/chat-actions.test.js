@@ -139,7 +139,8 @@ async function main() {
     fs.writeFileSync(path.join(dataDir, 'users.json'), JSON.stringify({
       users: [
         user('u_alice_smoke', 'alice_smoke', 'Alice'),
-        user('u_bob_smoke', 'bob_smoke', 'Bob')
+        user('u_bob_smoke', 'bob_smoke', 'Bob'),
+        user('u_carol_search', 'carol_search', 'Carol Searchable')
       ]
     }, null, 2));
     fs.writeFileSync(path.join(dataDir, 'security.json'),
@@ -166,6 +167,13 @@ async function main() {
 
     const alice = await login(base, 'alice_smoke');
     const bob = await login(base, 'bob_smoke');
+
+    let searchResponse = await call(base, alice.cookie, 'GET',
+      '/api/search?q=carol_search&scope=people&limit=30');
+    assert.equal(searchResponse.status, 200, JSON.stringify(searchResponse.data));
+    assert.ok((searchResponse.data.people || [])
+      .some((person) => person.id === 'u_carol_search'),
+    'unified search must find accounts beyond the friend list');
 
     let response = await call(base, alice.cookie, 'PATCH', '/api/me', {
       username: 'alice_renamed'

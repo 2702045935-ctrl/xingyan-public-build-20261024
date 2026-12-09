@@ -5,7 +5,6 @@ struct LoginDevicesView: View {
 
     @State private var list: [API.LoginDevice] = []
     @State private var loading = true
-    @State private var askDelete: API.LoginDevice?
     @State private var busy = false
 
     var body: some View {
@@ -44,7 +43,7 @@ struct LoginDevicesView: View {
                         deviceRow(device)
                             .swipeActions {
                                 Button(role: .destructive) {
-                                    askDelete = device
+                                    Task { await remove(device) }
                                 } label: {
                                     Label(Tr("移除"), systemImage: "trash")
                                 }
@@ -61,7 +60,7 @@ struct LoginDevicesView: View {
                         deviceRow(device)
                             .swipeActions {
                                 Button(role: .destructive) {
-                                    askDelete = device
+                                    Task { await remove(device) }
                                 } label: {
                                     Label(Tr("移除"), systemImage: "trash")
                                 }
@@ -98,17 +97,6 @@ struct LoginDevicesView: View {
         .refreshable { await load() }
         .hidesTabBar()
         .task { await load() }
-        .confirmationDialog(Tr("移除这台设备？"),
-                            isPresented: Binding(get: { askDelete != nil },
-                                                 set: { if !$0 { askDelete = nil } }),
-                            titleVisibility: .visible) {
-            Button(Tr("移除"), role: .destructive) {
-                if let d = askDelete { Task { await remove(d) } }
-            }
-            Button(Tr("取消"), role: .cancel) { askDelete = nil }
-        } message: {
-            Text(Tr("移除后，该设备下次登录需要进行安全验证。"))
-        }
         .disabled(busy)
     }
 
@@ -247,7 +235,6 @@ struct LoginDevicesView: View {
 
     private func remove(_ d: API.LoginDevice) async {
         busy = true
-        askDelete = nil
         if let err = await API.shared.removeDevice(id: d.id) {
             app.show(err)
         } else {

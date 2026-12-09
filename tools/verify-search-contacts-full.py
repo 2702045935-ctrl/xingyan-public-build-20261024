@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+PAGE = (ROOT / "Sources" / "SearchPage.swift").read_text(encoding="utf-8")
+SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
+WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
+    encoding="utf-8"
+)
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise SystemExit("full contact search verification failed: " + message)
+
+
+require(
+    "user.remark ?? \"\"" in PAGE
+    and "user.username ?? \"\"" in PAGE
+    and "user.phone ?? \"\"" in PAGE
+    and "pinyinInitial(user.name)" in PAGE
+    and "remotePeople" in PAGE,
+    "search must match remark, nickname, account, phone and pinyin locally",
+)
+require(
+    "const friendSet = new Set(friendIds(me.id));" in SERVER
+    and "db.users" in SERVER
+    and "realNickname: u.nickname || ''" in SERVER
+    and "remark," in SERVER
+    and "phone," in SERVER
+    and "(row) => [row.name, row.realNickname, row.remark," in SERVER,
+    "server people search must rank all visible accounts instead of only friends",
+)
+require(
+    "python3 tools/verify-search-contacts-full.py" in WORKFLOW,
+    "full contact search regression must stay in the iOS gate",
+)
+
+print("search-contacts-full: passed")

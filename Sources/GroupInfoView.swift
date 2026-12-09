@@ -39,12 +39,8 @@ struct GroupInfoView: View {
     @State private var showComplaint = false
 
     @State private var showGroupTheme = false
-    @State private var confirmClear = false
-    @State private var confirmQuit = false
-    @State private var kickTarget: User?
     @State private var showQR = false
     @State private var muteAll = false
-    @State private var kickMode = "kick"
 
     @State private var showAdd = false
     @State private var removing = false
@@ -177,37 +173,6 @@ struct GroupInfoView: View {
             dismiss()
         }
 
-        .overlay {
-            if confirmClear {
-                PanelConfirmDialog(title: Tr("确定要清空这个聊天的记录吗？"),
-                                   okText: Tr("清空"), danger: true,
-                                   onOk: { confirmClear = false; clearHistory() },
-                                   onCancel: { confirmClear = false })
-            }
-        }
-
-        .overlay {
-            if confirmQuit {
-                PanelConfirmDialog(title: isOwner ? "解散并退出该群聊？" : "退出该群聊？",
-                                   okText: isOwner ? Tr("解散并退出") : Tr("退出"),
-                                   danger: true,
-                                   onOk: { confirmQuit = false; quitGroup() },
-                                   onCancel: { confirmQuit = false })
-            }
-        }
-
-        .overlay {
-            if let target = kickTarget {
-                PanelConfirmDialog(
-                    title: kickMode == "kick"
-                        ? ("确定要将「" + target.name + "」移出群聊吗？")
-                        : ("确定要将「" + target.name + "」禁言吗？"),
-                    okText: kickMode == "kick" ? Tr("移出群聊") : Tr("禁言"),
-                    danger: true,
-                    onOk: { if kickMode == "kick" { kick() } else { muteMember() } },
-                    onCancel: { kickTarget = nil })
-            }
-        }
     }
 
     private func loadInitialMembers() async {
@@ -273,15 +238,13 @@ struct GroupInfoView: View {
         }
     }
 
-    private func muteMember() {
-        guard let target = kickTarget else { return }
+    private func muteMember(_ target: User) {
         Task {
             if let err = await API.shared.setMemberMuted(chatId: chat.id, userId: target.id, muted: true) {
                 app.show(err)
             } else {
                 app.show("已禁言 \(target.name)")
             }
-            kickTarget = nil
         }
     }
 
@@ -571,14 +534,12 @@ struct GroupInfoView: View {
         }
     }
 
-    private func kick() {
-        guard let target = kickTarget else { return }
+    private func kick(_ target: User) {
         Task {
             if let err = await API.shared.kickMember(chatId: chat.id, userId: target.id) {
                 app.show(err)
             } else {
                 app.show("已把 \(target.name) 移出群聊")
-                kickTarget = nil
                 if let r = try? await API.shared.chatMembers(chatId: chat.id) { members = r.members }
                 await app.loadChats()
             }
@@ -749,8 +710,7 @@ struct GroupInfoView: View {
 
                                 if removing && isOwner && u.id != app.me?.id {
                                     Button {
-                                        kickMode = "kick"
-                                        kickTarget = u
+                                        kick(u)
                                     } label: {
                                         Text(Tr("移出"))
                                             .font(pf(9.5, .medium))
@@ -791,12 +751,10 @@ struct GroupInfoView: View {
                             if isOwner && u.id != app.me?.id {
 
                                 Button(role: .destructive) {
-                                    kickMode = "kick"
-                                    kickTarget = u
+                                    kick(u)
                                 } label: { Label(Tr("移出群聊"), systemImage: "person.badge.minus") }
                                 Button {
-                                    kickMode = "mute"
-                                    kickTarget = u
+                                    muteMember(u)
                                 } label: { Label(Tr("禁言"), systemImage: "speaker.slash") }
                                 Button {
                                     Task { _ = await API.shared.setMemberMuted(chatId: chat.id, userId: u.id, muted: false) }
@@ -980,12 +938,12 @@ struct GroupInfoView: View {
 
     private var dangerCard: some View {
         GroupCard {
-            ChatInfoDangerRow(title: Tr("清空聊天记录")) { confirmClear = true }
+            ChatInfoDangerRow(title: Tr("清空聊天记录")) { clearHistory() }
             ChatInfoDivider()
             ChatInfoDangerRow(title: Tr("删除该聊天")) { deleteChat() }
             ChatInfoDivider()
             ChatInfoDangerRow(title: isOwner ? "解散并退出群聊" : "退出群聊") {
-                confirmQuit = true
+                quitGroup()
             }
         }
     }
@@ -1534,7 +1492,6 @@ struct GroupAnnounceView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var editing = false
     @State private var draft = ""
-    @State private var confirmDelete = false
 
     private var trimmed: String {
         text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1648,7 +1605,8 @@ struct GroupAnnounceView: View {
 
                     if editable, !trimmed.isEmpty, onDelete != nil {
                         Button(role: .destructive) {
-                            confirmDelete = true
+                            onDelete?()
+                            dismiss()
                         } label: {
                             HStack(spacing: 10) {
                                 Image(systemName: "trash")
@@ -1691,19 +1649,6 @@ struct GroupAnnounceView: View {
         .toolbar(.hidden, for: .navigationBar)
         .swipeBack { dismiss() }
         .hidesTabBar()
-        .confirmationDialog(
-            Tr("删除群公告？"),
-            isPresented: $confirmDelete,
-            titleVisibility: .visible
-        ) {
-            Button(Tr("删除公告"), role: .destructive) {
-                onDelete?()
-                dismiss()
-            }
-            Button(Tr("取消"), role: .cancel) {}
-        } message: {
-            Text(Tr("删除后群成员将看不到这条公告"))
-        }
         .fullScreenCover(isPresented: $editing) {
             GroupAnnounceEditor(
                 text: $draft,
@@ -1736,10 +1681,6 @@ struct DirectChatInfoView: View {
     @State private var showCard = false
 
     @State private var showChatTheme = false
-    @State private var confirmClear = false
-    @State private var confirmDelete = false
-    @State private var confirmBlock = false
-    @State private var confirmDeleteFriend = false
     @State private var friendMeta: API.FriendMeta?
 
     @State private var sysPage: SysPage? = nil
@@ -1836,54 +1777,6 @@ struct DirectChatInfoView: View {
             }
         }
 
-        .overlay {
-            if confirmClear {
-                PanelConfirmDialog(title: Tr("确定要清空这个聊天的记录吗？"),
-                                   okText: Tr("清空"), danger: true,
-                                   onOk: { confirmClear = false; clearHistory() },
-                                   onCancel: { confirmClear = false })
-            }
-        }
-        .overlay {
-            if confirmDelete {
-                PanelConfirmDialog(title: Tr("确定要删除这个聊天吗？"),
-                                   okText: Tr("删除"), danger: true,
-                                   onOk: { confirmDelete = false; deleteChat() },
-                                   onCancel: { confirmDelete = false })
-            }
-        }
-        .overlay {
-            if confirmBlock {
-                PanelConfirmDialog(
-                    title: Tr("将联系人加入黑名单"),
-                    okText: Tr("加入黑名单"),
-                    danger: true,
-                    message: Tr("你将不再收到对方的消息，并且对方无法查看你的朋友圈。聊天记录会保留。"),
-                    symbol: "hand.raised.fill",
-                    onOk: {
-                        confirmBlock = false
-                        setBlocked(true)
-                    },
-                    onCancel: { confirmBlock = false }
-                )
-            }
-        }
-        .overlay {
-            if confirmDeleteFriend {
-                PanelConfirmDialog(
-                    title: Tr("删除联系人？"),
-                    okText: Tr("删除联系人"),
-                    danger: true,
-                    message: Tr("将解除双方朋友关系，并从通讯录中删除联系人。本机聊天记录会保留。"),
-                    symbol: "person.badge.minus",
-                    onOk: {
-                        confirmDeleteFriend = false
-                        removeFriend()
-                    },
-                    onCancel: { confirmDeleteFriend = false }
-                )
-            }
-        }
     }
 
     private var directInfoNativeItems: [NativeStaticItem] {
@@ -2193,7 +2086,7 @@ struct DirectChatInfoView: View {
                             title: Tr("加入黑名单"),
                             subtitle: Tr("不再接收对方消息，对方也无法查看你的朋友圈"),
                             destructive: true
-                        ) { confirmBlock = true }
+                        ) { setBlocked(true) }
                     }
                     if peer?.relation == "friend" {
                         ChatInfoDivider()
@@ -2202,19 +2095,14 @@ struct DirectChatInfoView: View {
                             title: Tr("删除联系人"),
                             subtitle: Tr("解除朋友关系并从通讯录中删除"),
                             destructive: true
-                        ) { confirmDeleteFriend = true }
+                        ) { removeFriend() }
                     }
                     ChatInfoDivider()
                 }
-                ChatInfoDangerRow(title: Tr("清空聊天记录")) { confirmClear = true }
+                ChatInfoDangerRow(title: Tr("清空聊天记录")) { clearHistory() }
                 ChatInfoDivider()
-                ChatInfoDangerRow(title: Tr("删除该聊天")) { confirmDelete = true }
+                ChatInfoDangerRow(title: Tr("删除该聊天")) { deleteChat() }
             }
-            Text(Tr("危险操作会立即影响你和对方的联系。删除聊天只会移除本地会话，不会解除双方的朋友关系。"))
-                .font(pf(12))
-                .foregroundColor(C.subLabel)
-                .lineSpacing(2)
-                .padding(.horizontal, 4)
         }
     }
 

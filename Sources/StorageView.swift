@@ -8,7 +8,6 @@ struct StorageView: View {
     @State private var cacheBytes = 0
     @State private var loading = true
     @State private var clearing = false
-    @State private var confirmChat: API.StorageChat?
     @State private var deviceFreeBytes: Int64 = 0
 
     private func mb(_ b: Int) -> String {
@@ -143,7 +142,7 @@ struct StorageView: View {
                 } else {
                     ForEach(sortedChats) { chat in
                         Button {
-                            confirmChat = chat
+                            clearChat(chat)
                         } label: {
                             HStack(spacing: 12) {
                                 Avatar(path: chat.avatar ?? "", size: 40, radius: 12)
@@ -184,16 +183,6 @@ struct StorageView: View {
         .navigationBarTitleDisplayMode(.large)
         .hidesTabBar()
         .task { await load() }
-        .confirmationDialog(Tr("清空这个会话的聊天记录？"),
-                            isPresented: Binding(get: { confirmChat != nil },
-                                                 set: { if !$0 { confirmChat = nil } }),
-                            titleVisibility: .visible) {
-            Button(Tr("清空"), role: .destructive) {
-                if let c = confirmChat { clearChat(c) }
-                confirmChat = nil
-            }
-            Button(Tr("取消"), role: .cancel) { confirmChat = nil }
-        }
     }
 
     private func storageIcon(_ symbol: String, color: Color) -> some View {

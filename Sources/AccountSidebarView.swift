@@ -157,7 +157,6 @@ private struct AccountSidebarPanel: View {
     @State private var showDevices = false
     @State private var showSettings = false
     @State private var showFeedback = false
-    @State private var confirmLogout = false
     @State private var loggingOut = false
     @State private var social: API.FeedSocialStats?
 
@@ -323,17 +322,6 @@ private struct AccountSidebarPanel: View {
         .fullScreenCover(isPresented: $showFeedback) {
             SupportView()
                 .environmentObject(app)
-        }
-        .alert(Tr("确定退出登录？"), isPresented: $confirmLogout) {
-            Button(Tr("取消"), role: .cancel) { }
-            Button(Tr("退出登录"), role: .destructive) {
-                loggingOut = true
-                Task { @MainActor in
-                    await app.logout()
-                    loggingOut = false
-                    onClose()
-                }
-            }
         }
         .task(id: active) {
             guard active, social == nil else { return }
@@ -514,7 +502,12 @@ private struct AccountSidebarPanel: View {
                 ) {
                     guard !loggingOut else { return }
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                    confirmLogout = true
+                    loggingOut = true
+                    Task { @MainActor in
+                        await app.logout()
+                        loggingOut = false
+                        onClose()
+                    }
                 }
             }
             .padding(.bottom, 6)

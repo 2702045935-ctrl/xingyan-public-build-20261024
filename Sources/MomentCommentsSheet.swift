@@ -31,7 +31,6 @@ struct MomentCommentsSheet: View {
     @State private var heartBurst = false
     @State private var commentHeartBurst = ""
     @State private var commentLikeBusy: Set<String> = []
-    @State private var deleting: MomentComment?
     @State private var openCommentSwipeId = ""
     @State private var previewIndex = 0
     @State private var fullViewerIndex: Int?
@@ -91,7 +90,11 @@ struct MomentCommentsSheet: View {
                             SwipeDeleteCommentRow(
                                 rowID: key,
                                 openID: $openCommentSwipeId,
-                                onDelete: { deleting = comment }
+                                onDelete: {
+                                    if let id = comment.id {
+                                        deleteComment(id)
+                                    }
+                                }
                             ) {
                                 commentRow(comment, index: index)
                             }
@@ -118,18 +121,6 @@ struct MomentCommentsSheet: View {
 
                 composer
             }
-        }
-        .confirmationDialog(Tr("删除这条评论？"),
-                            isPresented: Binding(get: { deleting != nil },
-                                                 set: { if !$0 { deleting = nil } }),
-                            titleVisibility: .visible) {
-            Button(Tr("删除"), role: .destructive) {
-                if let item = deleting, let id = item.id {
-                    deleteComment(id)
-                }
-                deleting = nil
-            }
-            Button(Tr("取消"), role: .cancel) { deleting = nil }
         }
         .sheet(isPresented: $imageActions) {
             if !actionPath.isEmpty {
@@ -578,7 +569,9 @@ struct MomentCommentsSheet: View {
         .onTapGesture { beginReply(item) }
         .simultaneousGesture(
             LongPressGesture(minimumDuration: 0.45).onEnded { _ in
-                if canDelete { deleting = item }
+                if canDelete, let id = item.id {
+                    deleteComment(id)
+                }
             }
         )
     }

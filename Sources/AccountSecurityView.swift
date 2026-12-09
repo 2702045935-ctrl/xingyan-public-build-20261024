@@ -12,7 +12,6 @@ struct AccountSecurityView: View {
     @State private var voiceOn = VoiceLockStore.enabled
     @State private var showChangePwd = false
     @State private var showPhoneChange = false
-    @State private var confirmLogoutOthers = false
 
     @State private var showSafety = false
 
@@ -184,7 +183,11 @@ struct AccountSecurityView: View {
                         .buttonStyle(MenuPressStyle())
                         rowDivider
                         Button(role: .destructive) {
-                            confirmLogoutOthers = true
+                            Task {
+                                if let err = await API.shared.logoutOtherDevices() {
+                                    app.show(err)
+                                }
+                            }
                         } label: {
                             securityRow(
                                 title: Tr("退出其他设备"),
@@ -241,18 +244,6 @@ struct AccountSecurityView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .chrisUIPrefsChanged)) { _ in
             refreshLocalStatus()
-        }
-        .confirmationDialog(Tr("退出其他设备？"), isPresented: $confirmLogoutOthers, titleVisibility: .visible) {
-            Button(Tr("退出"), role: .destructive) {
-                Task {
-                    if let err = await API.shared.logoutOtherDevices() {
-                        app.show(err)
-                    } else {
-                        app.show(Tr("已退出其他设备"))
-                    }
-                }
-            }
-            Button(Tr("取消"), role: .cancel) { }
         }
     }
 
