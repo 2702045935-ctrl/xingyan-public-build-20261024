@@ -96,6 +96,7 @@ struct NativeChatRowConfiguration {
     var chatId: String
     var avatarPaths: [String]
     var groupMemberIds: [String]
+    var groupPreviewTotal: Int
     var avatarIsGroup: Bool
     var showOnline: Bool
     var musicListening: Bool
@@ -171,8 +172,12 @@ private final class NativeChatAvatarPrefetchLoader {
 enum NativeChatAvatarPrefetcher {
     static func prefetch(_ configuration: NativeChatRowConfiguration) {
         NativeChatAvatarPrefetchLoader.shared.prefetch(paths: configuration.avatarPaths)
+        let expectedGroupTiles = GroupMosaicGeometry.previewCount(
+            configuration.groupPreviewTotal
+        )
         if configuration.avatarIsGroup,
-           configuration.avatarPaths.filter({ !$0.isEmpty }).count < 4 {
+           configuration.avatarPaths.filter({ !$0.isEmpty }).count
+                < expectedGroupTiles {
             let chatId = configuration.chatId
             let memberIds = configuration.groupMemberIds
             Task { @MainActor in
@@ -352,7 +357,10 @@ final class NativeChatRowCell: UITableViewCell {
         memberLabel.backgroundColor = configuration.memberColor
         let nextAvatarSignature = [
             configuration.avatarPaths.joined(separator: "\u{1F}"),
-            configuration.groupMemberIds.prefix(4).joined(separator: "\u{1F}"),
+            configuration.groupMemberIds.prefix(
+                GroupMosaicGeometry.previewMemberLimit
+            ).joined(separator: "\u{1F}"),
+            "\(configuration.groupPreviewTotal)",
             configuration.chatId,
             configuration.avatarIsGroup ? "1" : "0",
             configuration.showOnline ? "1" : "0",
@@ -364,6 +372,7 @@ final class NativeChatRowCell: UITableViewCell {
             avatarView.configure(paths: configuration.avatarPaths,
                                  chatId: configuration.chatId,
                                  memberIds: configuration.groupMemberIds,
+                                 totalGroupMembers: configuration.groupPreviewTotal,
                                  group: configuration.avatarIsGroup,
                                  online: configuration.showOnline,
                                  listening: configuration.musicListening,
@@ -797,10 +806,19 @@ private final class PaddingLabel: UILabel {
 
 final class NativeChatAvatarView: UIView {
     private let tileContainer = UIView()
-    private let tileViews = (0..<4).map { _ in UIImageView() }
+    private let tileViews = (0..<GroupMosaicGeometry.previewMemberLimit).map {
+        _ in UIImageView()
+    }
     private let fallbackIcon = UIImageView()
-    private var tilePaths = Array(repeating: "", count: 4)
-    private var requestedPaths = Array(repeating: "", count: 4)
+    private let overflowLabel = UILabel()
+    private var tilePaths = Array(
+        repeating: "",
+        count: GroupMosaicGeometry.previewMemberLimit
+    )
+    private var requestedPaths = Array(
+        repeating: "",
+        count: GroupMosaicGeometry.previewMemberLimit
+    )
     private let moodLabel = UILabel()
     private let onlineDot = UIView()
     private let musicRing = CAShapeLayer()
@@ -809,6 +827,7 @@ final class NativeChatAvatarView: UIView {
     private var token = UUID()
     private var listening = false
     private var sourceSignature = ""
+    private var memberCount = 1
 
     var hasVisibleImage: Bool {
         tileViews.contains { !$0.isHidden && $0.image != nil }
@@ -833,12 +852,21 @@ final class NativeChatAvatarView: UIView {
             $0.contentMode = .scaleAspectFill
             $0.clipsToBounds = true
             $0.backgroundColor = UIColor.tertiarySystemFill
+            $0.layer.cornerCurve = .continuous
             tileContainer.addSubview($0)
         }
         fallbackIcon.contentMode = .scaleAspectFit
         fallbackIcon.tintColor = .secondaryLabel
         fallbackIcon.isUserInteractionEnabled = false
         tileContainer.addSubview(fallbackIcon)
+        overflowLabel.isHidden = true
+        overflowLabel.textAlignment = .center
+        overflowLabel.adjustsFontSizeToFitWidth = true
+        overflowLabel.minimumScaleFactor = 0.72
+        overflowLabel.numberOfLines = 1
+        overflowLabel.layer.cornerCurve = .continuous
+        overflowLabel.clipsToBounds = true
+        tileContainer.addSubview(overflowLabel)
         moodLabel.font = .systemFont(ofSize: 9)
         moodLabel.textAlignment = .center
         moodLabel.backgroundColor = .clear
@@ -873,31 +901,25 @@ final class NativeChatAvatarView: UIView {
         fallbackIcon.frame = bounds.insetBy(dx: bounds.width * 0.27,
                                             dy: bounds.height * 0.27)
         let gap: CGFloat = 1.2
-        let visibleCount = tileViews.filter { !$0.isHidden }.count
-        if visibleCount <= 1 {
-            tileViews[0].frame = bounds
-        } else if visibleCount == 2 {
-            tileViews[0].frame = CGRect(x: 0, y: 0, width: (bounds.width - gap) / 2, height: bounds.height)
-            tileViews[1].frame = CGRect(x: tileViews[0].frame.maxX + gap, y: 0,
-                                        width: (bounds.width - gap) / 2, height: bounds.height)
-        } else if visibleCount == 3 {
-            let largeWidth = (bounds.width - gap) * 0.64
-            let smallWidth = bounds.width - gap - largeWidth
-            let smallHeight = (bounds.height - gap) / 2
-            tileViews[0].frame = CGRect(x: 0, y: 0,
-                                        width: largeWidth, height: bounds.height)
-            tileViews[1].frame = CGRect(x: largeWidth + gap, y: 0,
-                                        width: smallWidth, height: smallHeight)
-            tileViews[2].frame = CGRect(x: largeWidth + gap, y: smallHeight + gap,
-                                        width: smallWidth, height: smallHeight)
-        } else {
-            let halfW = (bounds.width - gap) / 2
-            let halfH = (bounds.height - gap) / 2
-            tileViews[0].frame = CGRect(x: 0, y: 0, width: halfW, height: halfH)
-            tileViews[1].frame = CGRect(x: halfW + gap, y: 0, width: halfW, height: halfH)
-            tileViews[2].frame = CGRect(x: 0, y: halfH + gap, width: halfW, height: halfH)
-            tileViews[3].frame = CGRect(x: halfW + gap, y: halfH + gap, width: halfW, height: halfH)
+        let count = GroupMosaicGeometry.previewCount(memberCount)
+        let frames = GroupMosaicGeometry.frames(
+            in: bounds,
+            count: count,
+            gap: gap
+        )
+        for (index, imageView) in tileViews.enumerated() {
+            guard index < frames.count else {
+                imageView.frame = .zero
+                continue
+            }
+            let frame = frames[index]
+            imageView.frame = frame
+            imageView.layer.cornerRadius = tileCornerRadius(
+                for: frame,
+                count: count
+            )
         }
+        layoutOverflow(count: count, frames: frames)
         moodLabel.frame = CGRect(x: bounds.width - 16, y: bounds.height - 16, width: 17, height: 17)
         onlineDot.frame = CGRect(x: bounds.width - 11, y: bounds.height - 11, width: 11, height: 11)
         onlineDot.layer.cornerRadius = 5.5
@@ -921,13 +943,17 @@ final class NativeChatAvatarView: UIView {
     func invalidate() {
         token = UUID()
         sourceSignature = ""
-        requestedPaths = Array(repeating: "", count: 4)
+        requestedPaths = Array(
+            repeating: "",
+            count: GroupMosaicGeometry.previewMemberLimit
+        )
         stopMusicOrbit()
     }
 
     func configure(paths: [String],
                    chatId: String,
                    memberIds: [String],
+                   totalGroupMembers: Int,
                    group: Bool,
                    online: Bool,
                    listening: Bool,
@@ -935,11 +961,17 @@ final class NativeChatAvatarView: UIView {
         fallbackIcon.image = UIImage(
             systemName: group ? "person.3.fill" : "person.fill"
         )
-        let shown = group ? Array(paths.prefix(4)) : Array(paths.prefix(1))
+        memberCount = group ? max(1, totalGroupMembers) : 1
+        let shown = group
+            ? Array(paths.prefix(GroupMosaicGeometry.previewMemberLimit))
+            : Array(paths.prefix(1))
         let nextSourceSignature = [
             shown.joined(separator: "\u{1F}"),
             chatId,
-            memberIds.prefix(4).joined(separator: "\u{1F}"),
+            memberIds.prefix(
+                GroupMosaicGeometry.previewMemberLimit
+            ).joined(separator: "\u{1F}"),
+            "\(memberCount)",
             group ? "1" : "0"
         ].joined(separator: "\u{1E}")
         let sourceChanged = nextSourceSignature != sourceSignature
@@ -952,10 +984,13 @@ final class NativeChatAvatarView: UIView {
         if sourceChanged,
            group,
            !chatId.hasPrefix("stress-chat-"),
-           shown.filter({ !$0.isEmpty }).count < max(1, min(4, memberIds.count)) {
+           shown.filter({ !$0.isEmpty }).count
+                < GroupMosaicGeometry.previewCount(memberCount) {
             NativeGroupAvatarCache.shared.paths(chatId: chatId, memberIds: memberIds) { [weak self] resolved in
                 guard let self, self.token == requestToken else { return }
-                self.apply(paths: Array(resolved.prefix(4)))
+                self.apply(paths: Array(
+                    resolved.prefix(GroupMosaicGeometry.previewMemberLimit)
+                ))
                 self.setNeedsLayout()
             }
         }
@@ -970,8 +1005,8 @@ final class NativeChatAvatarView: UIView {
         } else {
             stopMusicOrbit()
         }
-        setNeedsLayout()
         applyAvatarTheme()
+        setNeedsLayout()
     }
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
@@ -986,12 +1021,42 @@ final class NativeChatAvatarView: UIView {
         let dark = traitCollection.userInterfaceStyle == .dark
         tileContainer.layer.borderColor = UIColor.clear.cgColor
         onlineDot.layer.borderColor = (dark ? UIColor.black : UIColor.white).cgColor
+        overflowLabel.backgroundColor = dark
+            ? UIColor(hex: 0x292D32)
+            : UIColor(hex: 0xE9E9EC)
+        overflowLabel.textColor = .secondaryLabel
+        overflowLabel.font = .systemFont(
+            ofSize: max(9, bounds.width * 0.12),
+            weight: .semibold
+        )
     }
 
     private func updateFallback() {
         fallbackIcon.isHidden = tileViews.contains {
             !$0.isHidden && $0.image != nil
         }
+    }
+
+    private func tileCornerRadius(for frame: CGRect, count: Int) -> CGFloat {
+        guard count > 1 else { return 0 }
+        return min(bounds.width >= 60 ? 4.2 : 3.2,
+                   max(1.2, min(frame.width, frame.height) * 0.14))
+    }
+
+    private func layoutOverflow(count: Int, frames: [CGRect]) {
+        guard memberCount > GroupMosaicGeometry.previewMemberLimit,
+              count == GroupMosaicGeometry.previewMemberLimit,
+              let frame = frames.last else {
+            overflowLabel.isHidden = true
+            return
+        }
+        overflowLabel.isHidden = false
+        overflowLabel.frame = frame
+        overflowLabel.layer.cornerRadius = tileCornerRadius(
+            for: frame,
+            count: count
+        )
+        overflowLabel.text = "+\(memberCount - 8)"
     }
 
     private func startMusicOrbit() {
@@ -1017,7 +1082,7 @@ final class NativeChatAvatarView: UIView {
 
     private func apply(paths: [String]) {
         let requestToken = token
-        let shown = Array(paths.prefix(4))
+        let shown = Array(paths.prefix(GroupMosaicGeometry.previewMemberLimit))
         for (index, imageView) in tileViews.enumerated() {
             let path = index < shown.count ? shown[index] : ""
             let cacheKey = ImageCacheKey.stablePath(path)
@@ -1128,25 +1193,26 @@ private final class NativeGroupAvatarCache {
             }
             return
         }
-        let ids = Array(memberIds.prefix(4))
+        let limit = GroupMosaicGeometry.previewMemberLimit
+        let ids = Array(memberIds.prefix(limit))
         let task = Task { () -> [String] in
             guard let result = try? await API.shared.chatMembersPage(
                 chatId: chatId,
-                limit: 4,
+                limit: limit,
                 cursor: 0
             ) else {
                 return ids.map { _ in "" }
             }
             let byId = Dictionary(
-                result.members.prefix(4).map { ($0.id, $0) },
+                result.members.prefix(limit).map { ($0.id, $0) },
                 uniquingKeysWith: { _, latest in latest }
             )
             var ordered = ids.compactMap { byId[$0]?.id }
-            for member in result.members.prefix(4)
-                where ordered.count < 4 && !ordered.contains(member.id) {
+            for member in result.members.prefix(limit)
+                where ordered.count < limit && !ordered.contains(member.id) {
                 ordered.append(member.id)
             }
-            return ordered.prefix(4).map { byId[$0]?.avatarPath ?? "" }
+            return ordered.prefix(limit).map { byId[$0]?.avatarPath ?? "" }
         }
         running[chatId] = task
         Task {

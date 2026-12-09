@@ -5,6 +5,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
+CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
+NATIVE = (ROOT / "Sources" / "NativeChatRowCell.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -25,6 +27,24 @@ require(
     "if raw.isEmpty, isGroupAvatar, chat.lastMessage == nil" in CHATS
     and "else if preview.isEmpty, isGroup, chat.lastMessage == nil" in CHATS,
     "member-count copy is only valid when a group has no last message at all",
+)
+require(
+    "static let previewMemberLimit = 9" in CORE
+    and "GroupMosaicGeometry.previewCount(memberIds.count)" in CORE
+    and "case 5:" in CORE
+    and "case 6:" in CORE
+    and "case 7:" in CORE
+    and "case 8:" in CORE
+    and "boxes = (0..<9).map" in CORE,
+    "the shared mosaic must make every 5-9 member layout reachable",
+)
+require(
+    CHATS.count("GroupMosaicGeometry.previewMemberLimit") >= 2
+    and "groupPreviewTotal: mosaic" in CHATS
+    and "(0..<GroupMosaicGeometry.previewMemberLimit).map" in NATIVE
+    and "memberCount > GroupMosaicGeometry.previewMemberLimit" in NATIVE
+    and 'overflowLabel.text = "+\\(memberCount - 8)"' in NATIVE,
+    "conversation rows must pass nine preview members and render overflow",
 )
 require(
     "@State private var showGroupCreate = false" in CHATS

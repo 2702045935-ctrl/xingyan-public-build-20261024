@@ -3067,7 +3067,9 @@ struct ChatsView: View {
         let mosaic = isGroup && (rawAvatar.isEmpty || rawAvatar.contains("/uploads/group-"))
         let avatarPaths: [String]
         if mosaic {
-            avatarPaths = Array((chat.memberIds ?? []).prefix(4)).map { id in
+            avatarPaths = Array((chat.memberIds ?? []).prefix(
+                GroupMosaicGeometry.previewMemberLimit
+            )).map { id in
                 app.contact(for: id)?.avatarPath ?? ""
             }
         } else {
@@ -3139,7 +3141,12 @@ struct ChatsView: View {
             badgeRing: rowBg,
             chatId: chat.id,
             avatarPaths: avatarPaths,
-            groupMemberIds: Array((chat.memberIds ?? []).prefix(4)),
+            groupMemberIds: Array((chat.memberIds ?? []).prefix(
+                GroupMosaicGeometry.previewMemberLimit
+            )),
+            groupPreviewTotal: mosaic
+                ? max(chat.memberIds?.count ?? 0, chat.memberCount ?? 0)
+                : 1,
             avatarIsGroup: mosaic,
             showOnline: !isGroup && peer?.online == true || groupHasOnline,
             musicListening: musicListening,

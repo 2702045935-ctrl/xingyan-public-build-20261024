@@ -1644,7 +1644,95 @@ private struct AvatarSystemEdge: View {
     }
 }
 
-/// 微信式群头像：没有单独上传群头像时，用前四个成员的头像拼图。
+/// Shared geometry keeps the SwiftUI preview and the native table cell in sync.
+/// The latest layout uses individually rounded windows inside the circular
+/// group avatar so nine-person groups remain legible at conversation-row size.
+enum GroupMosaicGeometry {
+    static let previewMemberLimit = 9
+
+    static func previewCount(_ memberCount: Int) -> Int {
+        max(1, min(previewMemberLimit, memberCount))
+    }
+
+    static func frames(in bounds: CGRect, count: Int, gap: CGFloat) -> [CGRect] {
+        let third = CGFloat(1) / 3
+        let boxes: [CGRect]
+        switch previewCount(count) {
+        case 1:
+            boxes = [CGRect(x: 0, y: 0, width: 1, height: 1)]
+        case 2:
+            boxes = [
+                CGRect(x: 0, y: 0, width: 0.5, height: 1),
+                CGRect(x: 0.5, y: 0, width: 0.5, height: 1)
+            ]
+        case 3:
+            boxes = [
+                CGRect(x: 0, y: 0, width: 0.64, height: 1),
+                CGRect(x: 0.64, y: 0, width: 0.36, height: 0.5),
+                CGRect(x: 0.64, y: 0.5, width: 0.36, height: 0.5)
+            ]
+        case 4:
+            boxes = [
+                CGRect(x: 0, y: 0, width: 0.5, height: 0.5),
+                CGRect(x: 0.5, y: 0, width: 0.5, height: 0.5),
+                CGRect(x: 0, y: 0.5, width: 0.5, height: 0.5),
+                CGRect(x: 0.5, y: 0.5, width: 0.5, height: 0.5)
+            ]
+        case 5:
+            boxes = [
+                CGRect(x: 0, y: 0, width: 0.5, height: 0.5),
+                CGRect(x: 0.5, y: 0, width: 0.5, height: 0.5),
+                CGRect(x: 0, y: 0.5, width: third, height: 0.5),
+                CGRect(x: third, y: 0.5, width: third, height: 0.5),
+                CGRect(x: third * 2, y: 0.5, width: third, height: 0.5)
+            ]
+        case 6:
+            boxes = (0..<6).map { index in
+                CGRect(x: CGFloat(index % 3) * third,
+                       y: CGFloat(index / 3) * 0.5,
+                       width: third, height: 0.5)
+            }
+        case 7:
+            boxes = [CGRect(x: 0, y: 0, width: 1, height: 0.4)]
+                + (0..<6).map { index in
+                    CGRect(x: CGFloat(index % 3) * third,
+                           y: 0.4 + CGFloat(index / 3) * 0.3,
+                           width: third, height: 0.3)
+                }
+        case 8:
+            boxes = [
+                CGRect(x: 0, y: 0, width: 0.5, height: 0.4),
+                CGRect(x: 0.5, y: 0, width: 0.5, height: 0.4)
+            ] + (0..<6).map { index in
+                CGRect(x: CGFloat(index % 3) * third,
+                       y: 0.4 + CGFloat(index / 3) * 0.3,
+                       width: third, height: 0.3)
+            }
+        default:
+            boxes = (0..<9).map { index in
+                CGRect(x: CGFloat(index % 3) * third,
+                       y: CGFloat(index / 3) * third,
+                       width: third, height: third)
+            }
+        }
+        return boxes.map { box in
+            let x = bounds.minX + box.minX * bounds.width
+                + (box.minX > 0 ? gap / 2 : 0)
+            let y = bounds.minY + box.minY * bounds.height
+                + (box.minY > 0 ? gap / 2 : 0)
+            let right = bounds.minX + box.maxX * bounds.width
+                - (box.maxX < 1 ? gap / 2 : 0)
+            let bottom = bounds.minY + box.maxY * bounds.height
+                - (box.maxY < 1 ? gap / 2 : 0)
+            return CGRect(x: x,
+                          y: y,
+                          width: max(1, right - x),
+                          height: max(1, bottom - y))
+        }
+    }
+}
+
+/// 星群式群头像：没有单独上传群头像时，用前九个成员组成自适应拼图。
 /// 群成员信息优先取本地通讯录；本地不全时只对可见会话补拉一次。
 struct GroupAvatarMosaic: View {
     let chatId: String
@@ -1658,7 +1746,7 @@ struct GroupAvatarMosaic: View {
     @State private var loadedMemberKey = ""
 
     private var shownCount: Int {
-        max(1, min(4, memberIds.count))
+        GroupMosaicGeometry.previewCount(memberIds.count)
     }
 
     private var slots: [User?] {
@@ -1686,6 +1774,14 @@ struct GroupAvatarMosaic: View {
                              index: index,
                              count: shownCount)
                             .frame(width: box.width, height: box.height)
+                            .clipShape(RoundedRectangle(
+                                cornerRadius: tileCornerRadius(
+                                    width: box.width,
+                                    height: box.height,
+                                    count: shownCount
+                                ),
+                                style: .continuous
+                            ))
                             .position(x: box.midX, y: box.midY)
                     }
                 }
@@ -1712,8 +1808,13 @@ struct GroupAvatarMosaic: View {
         if !force {
             guard memberIds.contains(where: { app.contact(for: $0) == nil }) else { return }
         }
-        if let result = try? await API.shared.chatMembers(chatId: chatId) {
-            fetchedMembers = result.members.filter { memberIds.contains($0.id) }
+        let previewIds = Set(memberIds.prefix(shownCount))
+        if let result = try? await API.shared.chatMembersPage(
+            chatId: chatId,
+            limit: shownCount,
+            cursor: 0
+        ) {
+            fetchedMembers = result.members.filter { previewIds.contains($0.id) }
         }
     }
 
@@ -1732,89 +1833,36 @@ struct GroupAvatarMosaic: View {
     private func tileBox(index: Int, count: Int)
         -> (x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat,
             midX: CGFloat, midY: CGFloat) {
-        let boxes = normalizedBoxes(count)
+        let boxes = GroupMosaicGeometry.frames(
+            in: CGRect(x: 0, y: 0, width: size, height: size),
+            count: count,
+            gap: gap
+        )
         let box = boxes[min(max(0, index), boxes.count - 1)]
-        let x = box.minX * size + (box.minX > 0 ? gap / 2 : 0)
-        let y = box.minY * size + (box.minY > 0 ? gap / 2 : 0)
-        let right = box.maxX * size - (box.maxX < 1 ? gap / 2 : 0)
-        let bottom = box.maxY * size - (box.maxY < 1 ? gap / 2 : 0)
-        let width = max(1, right - x)
-        let height = max(1, bottom - y)
+        let x = box.minX
+        let y = box.minY
+        let width = box.width
+        let height = box.height
         return (x, y, width, height, x + width / 2, y + height / 2)
     }
 
-    /// 与服务端群头像同一套自适应拼图：铺满画布，不在末行留下空格。
-    private func normalizedBoxes(_ count: Int) -> [CGRect] {
-        let n = max(1, min(4, count))
-        let third = CGFloat(1) / 3
-        switch n {
-        case 1:
-            return [CGRect(x: 0, y: 0, width: 1, height: 1)]
-        case 2:
-            return [
-                CGRect(x: 0, y: 0, width: 0.5, height: 1),
-                CGRect(x: 0.5, y: 0, width: 0.5, height: 1)
-            ]
-        case 3:
-            return [
-                CGRect(x: 0, y: 0, width: 0.64, height: 1),
-                CGRect(x: 0.64, y: 0, width: 0.36, height: 0.5),
-                CGRect(x: 0.64, y: 0.5, width: 0.36, height: 0.5)
-            ]
-        case 4:
-            return [
-                CGRect(x: 0, y: 0, width: 0.5, height: 0.5),
-                CGRect(x: 0.5, y: 0, width: 0.5, height: 0.5),
-                CGRect(x: 0, y: 0.5, width: 0.5, height: 0.5),
-                CGRect(x: 0.5, y: 0.5, width: 0.5, height: 0.5)
-            ]
-        case 5:
-            return [
-                CGRect(x: 0, y: 0, width: 0.5, height: 0.5),
-                CGRect(x: 0.5, y: 0, width: 0.5, height: 0.5),
-                CGRect(x: 0, y: 0.5, width: third, height: 0.5),
-                CGRect(x: third, y: 0.5, width: third, height: 0.5),
-                CGRect(x: third * 2, y: 0.5, width: third, height: 0.5)
-            ]
-        case 6:
-            return (0..<6).map { index in
-                CGRect(x: CGFloat(index % 3) * third,
-                       y: CGFloat(index / 3) * 0.5,
-                       width: third, height: 0.5)
-            }
-        case 7:
-            return [CGRect(x: 0, y: 0, width: 1, height: 0.4)]
-                + (0..<6).map { index in
-                    CGRect(x: CGFloat(index % 3) * third,
-                           y: 0.4 + CGFloat(index / 3) * 0.3,
-                           width: third, height: 0.3)
-                }
-        case 8:
-            return [
-                CGRect(x: 0, y: 0, width: 0.5, height: 0.4),
-                CGRect(x: 0.5, y: 0, width: 0.5, height: 0.4)
-            ] + (0..<6).map { index in
-                CGRect(x: CGFloat(index % 3) * third,
-                       y: 0.4 + CGFloat(index / 3) * 0.3,
-                       width: third, height: 0.3)
-            }
-        default:
-            return (0..<9).map { index in
-                CGRect(x: CGFloat(index % 3) * third,
-                       y: CGFloat(index / 3) * third,
-                       width: third, height: third)
-            }
-        }
+    private func tileCornerRadius(width: CGFloat,
+                                  height: CGFloat,
+                                  count: Int) -> CGFloat {
+        guard count > 1 else { return 0 }
+        let shortSide = min(width, height)
+        return min(size >= 60 ? 4.2 : 3.2,
+                   max(1.2, shortSide * 0.14))
     }
 
     @ViewBuilder
     private func tile(_ user: User?, index: Int, count: Int) -> some View {
         if memberIds.count > 9, index == 8 {
             Text("+\(memberIds.count - 8)")
-                .font(pfStyled(size: max(9, size * 0.105), weight: .medium))
+                .font(pfStyled(size: max(9, size * 0.12), weight: .semibold))
                 .foregroundColor(C.subLabel)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color.dyn(0xE7E7EA, 0x2B3037))
+                .background(Color.dyn(0xE9E9EC, 0x292D32))
         } else if let path = user?.avatarPath, !path.isEmpty {
             RemoteImage(path: path, icon: "person.fill")
                 .aspectRatio(contentMode: .fill)
