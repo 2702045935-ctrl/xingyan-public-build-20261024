@@ -23,7 +23,8 @@ require(
     and "quoteTap.cancelsTouchesInView = true" in BUBBLE
     and "quoteInspect = quoteInspectItem(for: quote)" in CHAT
     and "private func quoteInspectItem(for quote: QuoteRef)" in CHAT
-    and "case \"text\", \"link\":\n                fullText = source.body" in CHAT,
+    and "case \"text\":\n                fullText = source.body" in CHAT
+    and "case \"link\":\n                fullText = nativeReadableText(" in CHAT,
     "quote taps must open the original message without the bubble tap stealing the gesture",
 )
 require(

@@ -4340,8 +4340,13 @@ struct ChatDetailView: View {
         if let source {
             let fullText: String
             switch kind {
-            case "text", "link":
+            case "text":
                 fullText = source.body
+            case "link":
+                fullText = nativeReadableText(
+                    source.body,
+                    fallback: quote.summary
+                )
             case "file", "location", "music", "mall", "miniapp",
                  "oa", "announce", "sysnotice", "chat_record":
                 fullText = nativeReadableText(

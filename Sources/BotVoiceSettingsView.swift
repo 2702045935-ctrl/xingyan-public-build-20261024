@@ -8,9 +8,7 @@ struct BotVoiceSettingsView: View {
     @AppStorage("bot.rate") private var rate = 0.5
 
     private var voices: [AVSpeechSynthesisVoice] {
-        AVSpeechSynthesisVoice.speechVoices()
-            .filter { $0.language.hasPrefix("zh") }
-            .sorted { $0.language < $1.language }
+        SpeechVoiceCatalog.chineseVoices
     }
 
     var body: some View {
@@ -29,13 +27,17 @@ struct BotVoiceSettingsView: View {
                     }
                 }
 
-                Section(Tr("音色（系统自带 · 离线免费）")) {
+                Section(Tr("音色 · 系统离线")) {
                     Button {
                         voiceID = ""
                         apply()
                         Speaker.shared.speak("你好，我是小星")
                     } label: {
-                        row(title: Tr("系统默认"), sub: "zh-CN", on: voiceID.isEmpty)
+                        row(
+                            title: Tr("自动选择最佳音色"),
+                            sub: SpeechVoiceCatalog.resolve("")?.name ?? "zh-CN",
+                            on: voiceID.isEmpty
+                        )
                     }
                     ForEach(voices, id: \.identifier) { v in
                         Button {
@@ -43,15 +45,14 @@ struct BotVoiceSettingsView: View {
                             apply()
                             Speaker.shared.speak("你好，我是小星")
                         } label: {
-                            row(title: v.name, sub: v.language, on: voiceID == v.identifier)
+                            row(
+                                title: v.name,
+                                sub: SpeechVoiceCatalog.qualityLabel(v)
+                                    + " · " + v.language,
+                                on: voiceID == v.identifier
+                            )
                         }
                     }
-                }
-
-                Section {
-                    Text(Tr("想更自然的声音（接近元宝那种）需要接云端语音合成——等密钥配好，这里会多出一组「真人音色」。"))
-                        .font(pfStyled(size: 13))
-                        .foregroundColor(C.subLabel)
                 }
             }
             .navigationTitle(Tr("语音设置"))

@@ -1,5 +1,56 @@
 import AVFoundation
 
+enum SpeechVoiceCatalog {
+    static var chineseVoices: [AVSpeechSynthesisVoice] {
+        let preferred = Locale.preferredLanguages.first ?? "zh-CN"
+        return AVSpeechSynthesisVoice.speechVoices()
+            .filter { $0.language.lowercased().hasPrefix("zh") }
+            .sorted { lhs, rhs in
+                let leftQuality = qualityRank(lhs)
+                let rightQuality = qualityRank(rhs)
+                if leftQuality != rightQuality {
+                    return leftQuality > rightQuality
+                }
+                let leftPreferred = lhs.language == preferred
+                let rightPreferred = rhs.language == preferred
+                if leftPreferred != rightPreferred {
+                    return leftPreferred
+                }
+                if lhs.language != rhs.language {
+                    return lhs.language < rhs.language
+                }
+                return lhs.name.localizedStandardCompare(rhs.name)
+                    == .orderedAscending
+            }
+    }
+
+    static func resolve(_ identifier: String) -> AVSpeechSynthesisVoice? {
+        if !identifier.isEmpty,
+           let selected = AVSpeechSynthesisVoice(identifier: identifier) {
+            return selected
+        }
+        return chineseVoices.first
+            ?? AVSpeechSynthesisVoice(language: "zh-CN")
+    }
+
+    static func qualityLabel(_ voice: AVSpeechSynthesisVoice) -> String {
+        switch voice.quality {
+        case .premium: return Tr("高级")
+        case .enhanced: return Tr("增强")
+        default: return Tr("标准")
+        }
+    }
+
+    private static func qualityRank(_ voice: AVSpeechSynthesisVoice) -> Int {
+        switch voice.quality {
+        case .premium: return 3
+        case .enhanced: return 2
+        default: return 1
+        @unknown default: return 0
+        }
+    }
+}
+
 final class Speaker {
     static let shared = Speaker()
     private let synth = AVSpeechSynthesizer()
@@ -20,12 +71,9 @@ final class Speaker {
         try? session.setActive(true)
         let u = AVSpeechUtterance(string: t)
 
-        if !Speaker.chosenVoice.isEmpty, let v = AVSpeechSynthesisVoice(identifier: Speaker.chosenVoice) {
-            u.voice = v
-        } else {
-            u.voice = AVSpeechSynthesisVoice(language: "zh-CN")
-        }
-        u.rate = Speaker.chosenRate
+        u.voice = SpeechVoiceCatalog.resolve(Speaker.chosenVoice)
+        u.rate = min(0.62, max(0.34, Speaker.chosenRate))
+        u.pitchMultiplier = 0.98
         synth.speak(u)
     }
 

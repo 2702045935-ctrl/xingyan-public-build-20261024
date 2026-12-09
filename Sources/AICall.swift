@@ -130,9 +130,9 @@ final class VoiceEngine: NSObject, ObservableObject, AVSpeechSynthesizerDelegate
         let clean = text.replacingOccurrences(of: "```", with: " ")
             .replacingOccurrences(of: "#", with: "")
         let u = AVSpeechUtterance(string: String(clean.prefix(220)))
-        u.voice = AVSpeechSynthesisVoice(language: "zh-CN")
+        u.voice = SpeechVoiceCatalog.resolve("")
         u.rate = 0.5
-        u.pitchMultiplier = 0.72
+        u.pitchMultiplier = 0.96
         startSyntheticMeter()
         synth.speak(u)
     }
