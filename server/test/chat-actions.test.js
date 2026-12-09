@@ -489,6 +489,33 @@ async function main() {
       [bob.user.id],
       'mention search must resolve members beyond the first loaded page'
     );
+    response = await call(base, alice.cookie, 'POST',
+      '/api/chats/' + groupId + '/messages', {
+        kind: 'chat_record',
+        content: JSON.stringify({
+          id: 'record-smoke',
+          title: '群聊的聊天记录',
+          sourceName: '接口烟测群',
+          createdAt: new Date().toISOString(),
+          records: [{
+            id: 'record-message-1',
+            senderId: bob.user.id,
+            senderName: 'Bob',
+            senderAvatar: '',
+            kind: 'text',
+            content: '合并转发测试',
+            createdAt: new Date().toISOString()
+          }]
+        })
+      });
+    assert.equal(response.status, 200, JSON.stringify(response.data));
+    response = await call(base, alice.cookie, 'GET', '/api/chats');
+    const recordChat = (response.data.chats || [])
+      .find((chat) => chat.id === groupId);
+    assert.ok(recordChat &&
+      recordChat.lastMessage.kind === 'chat_record' &&
+      recordChat.lastMessage.preview.startsWith('[聊天记录]'),
+    'merged chat records must stay one message with a readable preview');
 
     response = await call(base, alice.cookie, 'POST',
       '/api/chats/' + groupId + '/dismiss', {});

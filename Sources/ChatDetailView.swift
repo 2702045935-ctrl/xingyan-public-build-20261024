@@ -1094,6 +1094,7 @@ struct ChatDetailView: View {
     @State private var actionMessage: Message?
     @State private var forwardItems: [ForwardItem] = []
     @State private var showForward = false
+    @State private var chatRecordPreview: ChatRecordSnapshot?
     @State private var selectMode = false
     @State private var selected: Set<String> = []
     @State private var quote: Message?
@@ -1489,8 +1490,8 @@ struct ChatDetailView: View {
             UIPasteboard.general.string = m.kindName == "text" ? m.body : "[" + m.kindName + "]"
             app.show(Tr("已复制"))
         case "forward":
-            forwardItems = [ForwardItem(kind: forwardedKind(m), content: m.body)]
-            showForward = true
+            selectMode = true
+            selected = [m.id]
         case "share":
             prepareFileShare(m)
         case "fav":
@@ -1544,6 +1545,9 @@ struct ChatDetailView: View {
         case "images", "image", "file", "video", "livephoto", "location", "link":
             return m.kindName
 
+        case "chat_record":
+            return "chat_record"
+
         case "mall":
             return "mall"
         default:
@@ -1574,7 +1578,31 @@ struct ChatDetailView: View {
     private func multiForward() {
         let picked = mySelected()
         guard !picked.isEmpty else { return }
-        forwardItems = picked.map { ForwardItem(kind: forwardedKind($0), content: $0.body) }
+        let records = picked.map { message in
+            ChatRecordEntry(
+                id: message.id,
+                senderId: message.senderId ?? "",
+                senderName: mineFor(message)
+                    ? (app.me?.name ?? Tr("我"))
+                    : displayName(message),
+                senderAvatar: senderAvatarFor(message),
+                kind: message.kindName,
+                content: message.body,
+                createdAt: message.createdAt ?? ""
+            )
+        }
+        let snapshot = ChatRecordSnapshot(
+            title: isGroup ? Tr("群聊的聊天记录") : Tr("聊天记录"),
+            sourceName: liveChat.name,
+            records: records
+        )
+        guard let content = snapshot.jsonString else {
+            app.show(Tr("聊天记录无法生成"))
+            return
+        }
+        forwardItems = [
+            ForwardItem(kind: "chat_record", content: content)
+        ]
         showForward = true
     }
 
@@ -2877,6 +2905,11 @@ struct ChatDetailView: View {
             ForwardPickerView(items: forwardItems) { }
                 .environmentObject(app)
         }
+        .fullScreenCover(item: $chatRecordPreview) { snapshot in
+            ChatRecordDetailView(snapshot: snapshot) {
+                chatRecordPreview = nil
+            }
+        }
         .sheet(item: $quoteInspect) { item in
             QuoteInspectSheet(
                 quote: item.quote,
@@ -3659,6 +3692,7 @@ struct ChatDetailView: View {
                 String(describing: message),
                 asrCache[message.id] ?? "",
                 selected.contains(message.id) ? "selected" : "",
+                selectMode ? "selection-mode" : "",
                 senderNameFor(message),
                 senderAvatarFor(message),
                 deliveryState(for: message).accessibilityText,
@@ -3758,6 +3792,11 @@ struct ChatDetailView: View {
         }
         if message.isCallRecord {
             redialAsk = message
+            return
+        }
+        if message.kindName == "chat_record",
+           let snapshot = ChatRecordSnapshot(json: message.body) {
+            chatRecordPreview = snapshot
             return
         }
         let object = nativePayload(message.body)
@@ -3927,6 +3966,7 @@ struct ChatDetailView: View {
             bottomGap: gapAfter(message)
         )
         model.selected = selected.contains(message.id)
+        model.selectionMode = selectMode
         model.deliveryText = mine
             ? deliveryState(for: message).accessibilityText
             : ""
@@ -4087,6 +4127,21 @@ struct ChatDetailView: View {
             model.footerTitle = DDStore.shared.mallName
             model.footerSymbol = "bag.fill"
             model.footerTrailing = Tr("打开")
+        case "chat_record":
+            model.style = .card
+            model.symbol = "text.bubble.fill"
+            if let snapshot = ChatRecordSnapshot(json: message.body) {
+                model.title = snapshot.title
+                model.detail = snapshot.previewLines.joined(separator: " · ")
+                model.footerTitle = Tr("聊天记录")
+                model.footerSymbol = "bubble.left.and.bubble.right.fill"
+                model.footerTrailing = "\(snapshot.records.count)" + Tr("条")
+            } else {
+                model.title = Tr("聊天记录")
+                model.detail = Tr("点按查看")
+                model.footerTitle = Tr("聊天记录")
+                model.footerSymbol = "bubble.left.and.bubble.right.fill"
+            }
         case "announce", "note", "oa", "sysnotice":
             model.style = .card
             model.symbol = message.kindName == "oa"
@@ -10061,6 +10116,8 @@ enum MessageDeliveryState: Equatable {
 }
 
 struct MessageRow: View {
+    @Environment(\.colorScheme) private var scheme
+
     let message: Message
     let mine: Bool
     var deliveryState: MessageDeliveryState = .sent

@@ -145,6 +145,11 @@ struct ForwardPickerView: View {
     }
 
     private var contentSummary: String {
+        if items.count == 1,
+           items[0].kind == "chat_record",
+           let snapshot = ChatRecordSnapshot(json: items[0].content) {
+            return "\(snapshot.records.count)" + Tr(" 条聊天记录")
+        }
         guard items.count > 1 else {
             return items.first.map { kindName($0.kind) } ?? Tr("内容")
         }
@@ -388,6 +393,7 @@ struct ForwardPickerView: View {
         case "file": return Tr("文件")
         case "mall": return Tr("商城卡片")
         case "note": return Tr("笔记")
+        case "chat_record": return Tr("聊天记录")
         default: return Tr("内容")
         }
     }

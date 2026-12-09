@@ -44,6 +44,7 @@ struct NativeChatBubbleModel {
     var footerTrailing = ""
     var progress: Double?
     var selected = false
+    var selectionMode = false
     var deliveryText = ""
     var failed = false
     var failureText = ""
@@ -192,7 +193,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             $0.isHidden = true
         }
         selectionView.contentMode = .scaleAspectFit
-        selectionView.tintColor = .systemGreen
+        selectionView.tintColor = .systemBlue
         selectionView.isHidden = true
 
         mediaShade.isUserInteractionEnabled = false
@@ -519,7 +520,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         detailLabel.isHidden = true
         playView.isHidden = true
         progressView.isHidden = true
-        selectionView.isHidden = !model.selected
+        selectionView.isHidden = !model.selectionMode
         selectionView.image = UIImage(
             systemName: model.selected
                 ? "checkmark.circle.fill"
@@ -1186,14 +1187,18 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 nameFrame: .zero,
                 systemFrame: systemFrame,
                 bubbleFrame: .zero,
-                selectionFrame: .zero,
+                selectionFrame: model.selectionMode
+                    ? CGRect(x: 5, y: 8, width: 24, height: 24)
+                    : .zero,
                 statusFrame: .zero,
                 asrFrame: .zero
             )
         }
 
+        let selectionGutter: CGFloat = model.selectionMode ? 28 : 0
+        let contentOuter = outer + selectionGutter
         let availableBubbleWidth: CGFloat =
-            width - outer * 2 - avatarSide - gap
+            width - contentOuter - outer - avatarSide - gap
         let maxBubble: CGFloat = min(
             ChatFeedMetrics.maxBubbleWidth,
             max(1, availableBubbleWidth)
@@ -1268,8 +1273,10 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         }
         let bubbleX: CGFloat = model.mine
             ? width - outer - avatarSide - gap - bubbleSize.width
-            : outer + avatarSide + gap
-        let avatarX = model.mine ? width - outer - avatarSide : outer
+            : contentOuter + avatarSide + gap
+        let avatarX = model.mine
+            ? width - outer - avatarSide
+            : contentOuter
         let avatarFrame = CGRect(
             x: avatarX,
             y: y,
@@ -1313,7 +1320,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         let contentHeight = nameHeight + bubbleSize.height
             + statusHeight + (hasASR ? asrHeight + 6 : 0)
         let height = max(avatarSide, contentHeight) + model.bottomGap
-        let selectionFrame = model.selected
+        let selectionFrame = model.selectionMode
             ? CGRect(x: 5, y: y + 8, width: 24, height: 24)
             : .zero
         return Layout(

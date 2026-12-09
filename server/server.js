@@ -8803,6 +8803,14 @@ function previewTextOf(m) {
         return '[小程序] ' + previewTextSlice(o.title || o.name || '', 30);
       } catch (err) { return '[小程序]'; }
     }
+    case 'chat_record': {
+      try {
+        const o = JSON.parse(String(m.content || '{}'));
+        const count = Array.isArray(o.records) ? o.records.length : 0;
+        return '[聊天记录] ' + previewTextSlice(o.title || '', 24)
+          + (count > 0 ? ' · ' + count + '条' : '');
+      } catch (err) { return '[聊天记录]'; }
+    }
     case 'link': {
       try { const o = JSON.parse(String(m.content || '{}')); return '[' + String(o.title || '链接') + ']'; } catch (err) { return '[链接]'; }
     }
@@ -11147,6 +11155,14 @@ function pushPreview(kind, content) {
     try { return '[音乐] ' + String((JSON.parse(String(content || '{}')) || {}).title || '').slice(0, 30); }
     catch (e) { return '[音乐]'; }
   }
+  if (kind === 'chat_record') {
+    try {
+      const o = JSON.parse(String(content || '{}'));
+      const count = Array.isArray(o.records) ? o.records.length : 0;
+      return '[聊天记录] ' + String(o.title || '').slice(0, 24)
+        + (count > 0 ? ' · ' + count + '条' : '');
+    } catch (e) { return '[聊天记录]'; }
+  }
   if (kind === 'redpacket') return '[红包]';
   if (kind === 'gift') return '[礼物]';
   if (kind === 'link') {
@@ -13142,7 +13158,9 @@ function deliverMessage(user, chatId, kind, content, clientId, mentionHint, medi
     /* 2026-10-13 补：收藏里的**笔记**转发到聊天（kind=note，正文就是笔记原文，
        里面 [图]路径 那几行客户端会画成图片）。以前不在名单里 → 被降级成 text，
        对面收到一大段带 [图]路径 的"代码"，用户反馈的「笔记转发过去是个代码」就是它。 */
-    'note'];
+    'note',
+    /* 2026-12-09：微信式合并转发，整段消息作为一条记录快照发送。 */
+    'chat_record'];
   const type = allowed.includes(kind) ? kind : 'text';
   /* IM 模块的开关：管理员关了哪一类就发不出去 */
   const imBlock = imKindBlocked(type);
@@ -13157,7 +13175,8 @@ function deliverMessage(user, chatId, kind, content, clientId, mentionHint, medi
   }
   /* 安全：非文本消息（图片/文件/语音）存的只是 /uploads 路径和少量参数，
      以前允许 200 万字符，客户端一发就能把聊天记录文件撑爆，现在压到 8000。 */
-  let body = str(content, type === 'text' ? 4000 : 8000);
+  let body = str(content,
+    type === 'text' ? 4000 : (type === 'chat_record' ? 600000 : 8000));
   /* 图片消息里塞的必须是本站图片 / 很小的 data:image，外链和脚本一律不收 */
   if (type === 'image') {
     const v = safeImageRef(body);
@@ -13189,6 +13208,39 @@ function deliverMessage(user, chatId, kind, content, clientId, mentionHint, medi
         off: String((p && p.off) || '').slice(0, 12),
         tag: String((p && p.tag) || '').slice(0, 40)
       })) : []
+    });
+  }
+  if (type === 'chat_record') {
+    let o = null;
+    try { o = JSON.parse(body); } catch (e) { }
+    if (!o || !Array.isArray(o.records) || !o.records.length) {
+      return { error: '聊天记录不合法' };
+    }
+    const records = o.records.slice(0, 100).map((row) => ({
+      id: str(row && row.id, 80),
+      senderId: str(row && row.senderId, 80),
+      senderName: str(row && row.senderName, 60),
+      senderAvatar: str(row && row.senderAvatar, 500),
+      kind: str(row && row.kind, 30) || 'text',
+      content: str(row && row.content, 4000),
+      createdAt: str(row && row.createdAt, 60)
+    })).filter((row) => row.id);
+    if (!records.length) return { error: '聊天记录为空' };
+    for (const row of records) {
+      if (row.kind === 'text') {
+        const hit = sensitiveHit(row.content);
+        if (hit) {
+          recordViolation(user, chat, row.content, hit);
+          return { error: '聊天记录包含敏感内容' };
+        }
+      }
+    }
+    body = JSON.stringify({
+      id: str(o.id, 80) || uid('record'),
+      title: str(o.title, 40) || '聊天记录',
+      sourceName: str(o.sourceName, 80),
+      createdAt: str(o.createdAt, 60) || now(),
+      records
     });
   }
   if (!body) return { error: '消息内容为空' };
@@ -25997,7 +26049,8 @@ async function handleApi(req, res, pathname, query) {
     }
     if (!payload || !Array.isArray(payload.chats)) return fail(res, 422, '文件内容不是聊天记录备份');
 
-    const allowedKinds = ['text', 'image', 'file', 'audio', 'gift', 'transfer', 'location', 'redpacket', 'link'];
+    const allowedKinds = ['text', 'image', 'file', 'audio', 'gift', 'transfer',
+      'location', 'redpacket', 'link', 'chat_record'];
     const MAX_TOTAL = 30000;
     let imported = 0;
     let skipped = 0;
