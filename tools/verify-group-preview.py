@@ -53,8 +53,16 @@ require(
     "groupMemberCount" not in NATIVE
     and "groupMemberCount" not in CHATS
     and 'Text("(\\(liveGroupMemberCount))")' not in DETAIL
-    and '"\\(liveGroupMemberCount) 位成员"' in DETAIL,
-    "WeChat group titles stay plain while the member count remains secondary",
+    and '"\\(title)（\\(liveGroupMemberCount)）"' in DETAIL
+    and "Text(displayTitle)" in DETAIL,
+    "WeChat chat headers keep the member count inline in Chinese parentheses while conversation rows stay plain",
+)
+require(
+    "private func wechatSmallGroupTitle(" in CHATS
+    and "guard count > 1, count < 5, !memberIds.isEmpty" in CHATS
+    and 'names.joined(separator: "、")' in CHATS
+    and CHATS.count("wechatSmallGroupTitle(for: chat, app: app)") >= 2,
+    "conversation rows must join fewer than five member names with an ideographic comma",
 )
 require(
     'avatarPath.contains("/uploads/group-")' in GROUP_INFO

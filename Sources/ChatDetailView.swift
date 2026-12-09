@@ -1820,9 +1820,7 @@ struct ChatDetailView: View {
             return "第 \(page) 页 · 窗口 \(messages.count) · \(first)–\(last) / \(MessageStressFixture.count)"
         }
         if isGroup {
-            return liveGroupMemberCount > 0
-                ? "\(liveGroupMemberCount) 位成员"
-                : ""
+            return ""
         }
         if let peer = peerUserId, let user = app.contact(for: peer) {
             return user.online == true ? "在线" : "离线"
@@ -1933,6 +1931,10 @@ struct ChatDetailView: View {
 
     private var whatsAppChatHeader: some View {
         let title = loadingAllGroupHistory ? Tr("正在同步全部消息…") : navTitle
+        let displayTitle = isGroup && liveGroupMemberCount > 0
+            && !loadingAllGroupHistory
+            ? "\(title)（\(liveGroupMemberCount)）"
+            : title
 
         return ZStack {
             HStack(spacing: 8) {
@@ -2053,7 +2055,7 @@ struct ChatDetailView: View {
                             .frame(width: 29, height: 29)
 
                         VStack(alignment: .leading, spacing: 0.5) {
-                            Text(title)
+                            Text(displayTitle)
                                 .font(pf(15.5, .semibold))
                                 .foregroundStyle(adaptiveTopInk)
                                 .lineLimit(1)
@@ -2082,7 +2084,7 @@ struct ChatDetailView: View {
                     .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(title)
+                .accessibilityLabel(displayTitle)
             }
             .frame(maxWidth: 126)
         }

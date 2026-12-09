@@ -291,6 +291,23 @@ private struct XingyanPresenceDot: View {
     }
 }
 
+private func wechatSmallGroupTitle(for chat: Chat,
+                                    app: AppState) -> String? {
+    let isGroup = chat.type == "group" || (chat.memberCount ?? 0) > 2
+    guard isGroup else { return nil }
+    let memberIds = chat.memberIds ?? []
+    let count = max(chat.memberCount ?? 0, memberIds.count)
+    guard count > 1, count < 5, !memberIds.isEmpty else { return nil }
+
+    let names = memberIds.prefix(count).compactMap { id -> String? in
+        let name = (app.contact(for: id)?.groupName ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty || name == "未知用户" ? nil : name
+    }
+    guard names.count == count else { return nil }
+    return names.joined(separator: "、")
+}
+
 struct ChatRow: View, Equatable {
     let chat: Chat
     let app: AppState
@@ -334,6 +351,9 @@ struct ChatRow: View, Equatable {
     }
 
     private var displayTitle: String {
+        if let smallGroupTitle = wechatSmallGroupTitle(for: chat, app: app) {
+            return smallGroupTitle
+        }
         let raw = (chat.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         if !raw.isEmpty, raw != "未知用户" { return raw }
         if let peer { return peer.name }
@@ -3084,7 +3104,12 @@ struct ChatsView: View {
 
     private func chatContactVisualSignature(_ chat: Chat) -> String {
         if chat.type == "group" || (chat.memberCount ?? 0) > 2 {
-            return "group:\((chat.memberIds ?? []).joined(separator: ","))"
+            let memberIds = chat.memberIds ?? []
+            let memberNames = memberIds.map {
+                app.contact(for: $0)?.groupName ?? ""
+            }
+            return "group:\(memberIds.joined(separator: ",")):"
+                + memberNames.joined(separator: ",")
         }
         let sender = chat.lastMessage?.senderId
         let peerId = (chat.memberIds ?? []).first { $0 != app.me?.id }
@@ -3160,9 +3185,10 @@ struct ChatsView: View {
             ?? (sender != app.me?.id ? sender : nil)
         let peer = peerId.flatMap { app.contact(for: $0) }
         let rawTitle = normalizedConversationLine(chat.title ?? "", limit: 80)
-        let displayTitle = rawTitle.isEmpty || rawTitle == "未知用户"
-            ? (peer?.name ?? "会话")
-            : rawTitle
+        let displayTitle = wechatSmallGroupTitle(for: chat, app: app)
+            ?? (rawTitle.isEmpty || rawTitle == "未知用户"
+                ? (peer?.name ?? "会话")
+                : rawTitle)
         let isGroup = chat.type == "group" || (chat.memberCount ?? 0) > 2
         let groupHasOnline = isGroup && (
             (chat.onlineMemberIds?.isEmpty == false)

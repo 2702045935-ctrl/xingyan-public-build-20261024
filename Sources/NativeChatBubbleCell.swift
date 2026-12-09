@@ -87,6 +87,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private let liveBadgeLabel = UILabel()
     private let galleryViews = (0..<4).map { _ in UIImageView() }
     private let selectionView = UIImageView()
+    private let selectionHitView = UIView()
     private let iconView = UIImageView()
     private let cardFooter = UIView()
     private let cardFooterSeparator = UIView()
@@ -195,6 +196,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         selectionView.contentMode = .scaleAspectFit
         selectionView.tintColor = .systemBlue
         selectionView.isHidden = true
+        selectionHitView.backgroundColor = .clear
+        selectionHitView.isHidden = true
+        selectionHitView.isUserInteractionEnabled = false
 
         mediaShade.isUserInteractionEnabled = false
         mediaShade.clipsToBounds = true
@@ -331,6 +335,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         contentView.addSubview(bubbleView)
         contentView.addSubview(asrLabel)
         contentView.addSubview(statusLabel)
+        contentView.addSubview(selectionHitView)
         galleryDeckBacks.forEach { bubbleView.addSubview($0) }
         bubbleView.addSubview(imageView)
         galleryViews.forEach { bubbleView.addSubview($0) }
@@ -389,6 +394,12 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         avatarDoubleTap.numberOfTapsRequired = 2
         avatarView.addGestureRecognizer(avatarDoubleTap)
         avatarTap.require(toFail: avatarDoubleTap)
+        let selectionTap = UITapGestureRecognizer(
+            target: self,
+            action: #selector(handleTap)
+        )
+        selectionTap.cancelsTouchesInView = true
+        selectionHitView.addGestureRecognizer(selectionTap)
     }
 
     required init?(coder: NSCoder) {
@@ -526,6 +537,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 ? "checkmark.circle.fill"
                 : "circle"
         )
+        selectionHitView.isHidden = !model.selectionMode
+        selectionHitView.isUserInteractionEnabled = model.selectionMode
+        selectionHitView.accessibilityElementsHidden = !model.selectionMode
         statusLabel.text = model.failed
             ? (model.failureText.isEmpty ? Tr("发送失败 · 长按重试") : model.failureText)
             : model.deliveryText
@@ -778,6 +792,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         systemLabel.frame = layout.systemFrame
         bubbleView.frame = layout.bubbleFrame
         selectionView.frame = layout.selectionFrame
+        selectionHitView.frame = contentView.bounds
         statusLabel.frame = layout.statusFrame
         asrLabel.frame = layout.asrFrame
 

@@ -435,15 +435,8 @@ struct AppearanceView: View {
                         }
                     }
                 )) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(Tr("自动"))
-                        Text(Tr("根据 iPhone 的显示设置自动切换"))
-                            .font(pfStyled(size: 12))
-                            .foregroundStyle(.secondary)
-                    }
+                    Text(Tr("自动"))
                 }
-            } footer: {
-                Text(Tr("选择羊脂白或石墨黑会立即应用到整个 App；打开自动后，会跟随 iPhone 系统的外观设置。"))
             }
 
         }

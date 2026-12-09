@@ -43,9 +43,14 @@ require(
     and "model.selectionMode = selectMode" in CHAT
     and "var selectionMode = false" in BUBBLE
     and "selectionView.isHidden = !model.selectionMode" in BUBBLE
+    and "private let selectionHitView = UIView()" in BUBBLE
+    and "contentView.addSubview(selectionHitView)" in BUBBLE
+    and "selectionHitView.frame = contentView.bounds" in BUBBLE
+    and "selectionHitView.isUserInteractionEnabled = model.selectionMode" in BUBBLE
+    and "selectionHitView.addGestureRecognizer(selectionTap)" in BUBBLE
     and "selectionView.tintColor = .systemBlue" in BUBBLE
     and "let selectionGutter: CGFloat = model.selectionMode ? 28 : 0" in BUBBLE,
-    "forwarding from the long-press menu must reveal blue selection circles on every row",
+    "multi-select must reveal and tap selection circles across the whole message row",
 )
 require(
     "private var onLongPress: ((String, CGRect) -> Void)?" in BUBBLE
