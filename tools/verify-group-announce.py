@@ -40,6 +40,10 @@ require(
 )
 require(
     "private var groupEventNotice: some View" in CHAT
+    and "if isGroup && !selectMode && !groupAnnouncement.isEmpty" in CHAT
+    and 'Image(systemName: "megaphone.fill")' in CHAT
+    and "announcePage = groupAnnouncement" in CHAT
+    and "Text(groupAnnouncement)" in CHAT
     and 'return Tr("群邀请")' in CHAT
     and "let highlight = usesLightInk" in CHAT
     and "Text(inviter).foregroundColor(highlight)" in CHAT
@@ -47,7 +51,7 @@ require(
     and "RoundedRectangle(cornerRadius: 14, style: .continuous)" in CHAT
     and "WeChatMessageCard(width: 286, padding: 0)" in MEDIA
     and 'Text(Tr("群内通知"))' in MEDIA,
-    "group invitations and announcements must share the unified group-event design",
+    "group announcements must remain visible under the chat header and open on tap",
 )
 
 print("group-announce: passed")

@@ -2756,6 +2756,52 @@ struct ChatDetailView: View {
                 }
                 .ignoresSafeArea(edges: .top)
             }
+            if isGroup && !selectMode && !groupAnnouncement.isEmpty {
+                Button {
+                    announcePage = groupAnnouncement
+                    showAnnouncePage = true
+                } label: {
+                    HStack(spacing: 9) {
+                        Image(systemName: "megaphone.fill")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(C.green)
+                            .frame(width: 28, height: 28)
+                            .background(
+                                C.green.opacity(scheme == .dark ? 0.16 : 0.10),
+                                in: Circle()
+                            )
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(Tr("群公告"))
+                                .font(pf(10.5, .semibold))
+                                .foregroundStyle(adaptiveTopInk.opacity(0.62))
+                            Text(groupAnnouncement)
+                                .font(pf(12.5, .medium))
+                                .foregroundStyle(adaptiveTopInk)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                        }
+                        Spacer(minLength: 4)
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 10.5, weight: .semibold))
+                            .foregroundStyle(adaptiveTopInk.opacity(0.42))
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(height: 46)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .background(C.floatingSurface)
+                .overlay(alignment: .bottom) {
+                    Rectangle()
+                        .fill(C.hairline)
+                        .frame(height: 0.5)
+                }
+                .accessibilityLabel(
+                    Text(Tr("群公告"))
+                        + Text("，")
+                        + Text(groupAnnouncement)
+                )
+            }
             if !isGroup && peerBanned {
                 HStack(spacing: 11) {
                     Image(systemName: "exclamationmark.shield.fill")
