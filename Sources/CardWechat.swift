@@ -48,6 +48,7 @@ struct ContactCardWechat: View {
 
     @State private var copied: String? = nil
     @State private var social: API.FeedSocialStats?
+    @State private var socialLoaded = false
     @State private var likedByMe = false
     @State private var profileLikeCount = 0
     @State private var followingUser = false
@@ -130,6 +131,7 @@ struct ContactCardWechat: View {
             profileLikeCount = result?.profileLikes
                 ?? initialProfileLikeCount
             followingUser = result?.isFollowing ?? false
+            socialLoaded = true
         }
 
         .overlay(alignment: .bottom) {
@@ -467,9 +469,20 @@ struct ContactCardWechat: View {
             }
 
             HStack(spacing: 0) {
-                socialMetric(social?.following, title: Tr("关注"))
-                socialMetric(social?.followers, title: Tr("粉丝"))
-                socialMetric(social?.likes, title: Tr("获赞"))
+                socialMetric(
+                    socialLoaded ? (social?.following ?? 0) : nil,
+                    title: Tr("关注")
+                )
+                socialMetric(
+                    socialLoaded ? (social?.followers ?? 0) : nil,
+                    title: Tr("粉丝")
+                )
+                socialMetric(
+                    socialLoaded
+                        ? (social?.likes ?? profileLikeCount)
+                        : nil,
+                    title: Tr("获赞")
+                )
             }
             .padding(.vertical, 2)
 

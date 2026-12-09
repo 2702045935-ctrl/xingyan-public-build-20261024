@@ -31,6 +31,13 @@ require(
     "published image and video-cover paths must be primed before replacing the optimistic card",
 )
 require(
+    "private func isPendingLocalMoment" in DISCOVER
+    and 'moment.id.hasPrefix("local-moment-")' in DISCOVER
+    and 'Tr("正在发布，完成后即可操作")' in DISCOVER
+    and "guard !isPendingLocalMoment(moment) else" in DISCOVER,
+    "pending local moments must never reach server-only actions",
+)
+require(
     "python3 tools/verify-moment-local-first.py" in WORKFLOW,
     "moment local-first rendering regression must stay in the iOS gate",
 )

@@ -26,6 +26,14 @@ require(
     and idle < network,
     "legacy profile must clear busy immediately after the local avatar appears",
 )
+require(
+    "let previousAvatar = app.me?.avatar ?? \"\"" in PROFILE
+    and "try await API.shared.uploadAvatar(image)" in PROFILE
+    and "guard let updated = try await API.shared.updateMyAvatar(url)" in PROFILE
+    and 'app.applyMyProfileFields(["avatar": previousAvatar])' in PROFILE
+    and '"头像保存失败，请重试"' in PROFILE,
+    "avatar upload and server confirmation must roll back visibly on failure",
+)
 
 apply = EDIT.index('app.applyMyProfileFields(["avatar": localPath])')
 network = EDIT.index("Task {", apply)

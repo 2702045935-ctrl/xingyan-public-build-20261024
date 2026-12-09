@@ -2812,7 +2812,13 @@ struct MomentsView: View {
 
     private var nativeMomentActions: NativeMomentActions {
         NativeMomentActions(
-            openComments: { commentsSheet = $0 },
+            openComments: { moment in
+                guard !isPendingLocalMoment(moment) else {
+                    showMomentPublishing()
+                    return
+                }
+                commentsSheet = moment
+            },
             openImage: { moment, index in
                 let paths = moment.images ?? []
                 guard paths.indices.contains(index) else { return }
@@ -2829,10 +2835,28 @@ struct MomentsView: View {
             currentUser: { app.me },
             isFriend: { app.contact(for: $0) != nil },
             like: { moment, desired, completion in
+                guard !isPendingLocalMoment(moment) else {
+                    showMomentPublishing()
+                    return
+                }
                 like(moment, desired: desired, completion: completion)
             },
-            more: { actionMoment = $0 }
+            more: { moment in
+                guard !isPendingLocalMoment(moment) else {
+                    showMomentPublishing()
+                    return
+                }
+                actionMoment = moment
+            }
         )
+    }
+
+    private func isPendingLocalMoment(_ moment: Moment) -> Bool {
+        moment.id.hasPrefix("local-moment-")
+    }
+
+    private func showMomentPublishing() {
+        app.show(Tr("正在发布，完成后即可操作"))
     }
 
     private var momentStressStatus: String? {
@@ -4321,6 +4345,10 @@ struct MomentsView: View {
         desired _: Bool,
         completion: @escaping @MainActor (String?) -> Void
     ) {
+        guard !isPendingLocalMoment(moment) else {
+            showMomentPublishing()
+            return
+        }
         Task { @MainActor in
             if let err = await API.shared.likeMoment(id: moment.id) {
                 app.show(err)

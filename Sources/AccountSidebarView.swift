@@ -159,6 +159,7 @@ private struct AccountSidebarPanel: View {
     @State private var showFeedback = false
     @State private var loggingOut = false
     @State private var social: API.FeedSocialStats?
+    @State private var socialLoaded = false
     @State private var socialRefreshTask: Task<Void, Never>?
 
     private var primaryInk: Color { Color.dyn(0x17191C, 0xF3F4F4) }
@@ -333,6 +334,7 @@ private struct AccountSidebarPanel: View {
         }
         .onChange(of: app.me?.id) { _ in
             social = nil
+            socialLoaded = false
             guard active else { return }
             scheduleSocialRefresh(immediate: true)
         }
@@ -389,9 +391,8 @@ private struct AccountSidebarPanel: View {
                 try? await Task.sleep(nanoseconds: 120_000_000)
             }
             guard !Task.isCancelled, active else { return }
-            if let next = try? await API.shared.feedSocial() {
-                social = next
-            }
+            social = try? await API.shared.feedSocial()
+            socialLoaded = true
         }
     }
 
@@ -439,9 +440,20 @@ private struct AccountSidebarPanel: View {
                 }
 
                 HStack(spacing: 0) {
-                    profileMetric(social?.following, title: Tr("关注"))
-                    profileMetric(social?.followers, title: Tr("粉丝"))
-                    profileMetric(social?.likes, title: Tr("获赞"))
+                    profileMetric(
+                        socialLoaded ? (social?.following ?? 0) : nil,
+                        title: Tr("关注")
+                    )
+                    profileMetric(
+                        socialLoaded ? (social?.followers ?? 0) : nil,
+                        title: Tr("粉丝")
+                    )
+                    profileMetric(
+                        socialLoaded
+                            ? (social?.likes ?? app.me?.moodLikeCount ?? 0)
+                            : nil,
+                        title: Tr("获赞")
+                    )
                 }
             }
             .padding(.horizontal, 16)

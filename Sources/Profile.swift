@@ -236,6 +236,7 @@ struct ProfileEditViewOld: View {
     }
 
     private func changeAvatar(_ image: UIImage) {
+        let previousAvatar = app.me?.avatar ?? ""
         busy = true
         let localPath = stageLocalImagePreview(image, prefix: "local-avatar")
         app.applyMyProfileFields(["avatar": localPath])
@@ -243,14 +244,20 @@ struct ProfileEditViewOld: View {
         // surface in a busy state while upload and server acknowledgement run.
         busy = false
         Task {
-            if let url = try? await API.shared.upload(image: image) {
+            do {
+                let url = try await API.shared.uploadAvatar(image)
                 await cacheUploadedImage(image, path: url)
-                do {
-                    try await API.shared.updateMeChecked(["avatar": url])
-                    app.applyMyProfileFields(["avatar": url])
-                } catch {
-                    return
+                guard let updated = try await API.shared.updateMyAvatar(url) else {
+                    throw APIError.message("服务器没有确认新头像")
                 }
+                app.applyMyProfileUser(updated)
+                await app.refreshMyProfile()
+            } catch {
+                app.applyMyProfileFields(["avatar": previousAvatar])
+                app.show(
+                    (error as? APIError)?.errorDescription
+                        ?? "头像保存失败，请重试"
+                )
             }
         }
     }
