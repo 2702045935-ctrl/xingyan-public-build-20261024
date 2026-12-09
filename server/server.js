@@ -8778,7 +8778,7 @@ function previewTextOf(m) {
     case 'audio': return '[语音]';
     case 'video': return '[视频]';
     case 'livephoto': return '[实况]';
-    case 'sticker': return '[表情]';
+    case 'sticker': return '[动画表情]';
     case 'dice': return '[骰子]';
     case 'wheel': return '[转盘]';
     case 'fortune': return '[运势]';
@@ -8940,7 +8940,7 @@ function chatSummary(chat, forUserId, lastHint, summaryContext) {
     } else preview = '对方撤回了一条消息';
   } else if (chat.type === 'group' && previewSrc && previewSrc.senderId && previewSrc.senderId !== forUserId) {
     const who = groupNameFor(chat, forUserId, findUser(previewSrc.senderId));
-    if (who && preview) preview = who + '：' + preview;
+    if (who && preview) preview = who + ': ' + preview;
   }
   /* 有人 @ 我而且我还没点进这个会话：列表那一行前面挂「[有人@我]」。
      微信就是这么个规矩 —— 不是只看最后一条，而是「没读过就一直挂着」，

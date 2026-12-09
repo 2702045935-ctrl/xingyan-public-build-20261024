@@ -17,11 +17,11 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "static func listConversation(_ s: String?) -> String" in CORE
-    and "if seconds < 60 { return Tr(\"刚刚\") }" in CORE
-    and "if seconds < 3_600" in CORE
-    and "return \"\\(minutes)分钟前\"" in CORE
-    and "return fClock.string(from: d)" in CORE,
-    "conversation time must use just-now and minute labels before the clock",
+    and "private static func conversationPeriod(for date: Date)" in CORE
+    and 'case 6..<9: return "早上"' in CORE
+    and 'case 12..<13: return "中午"' in CORE
+    and 'return "昨天 " + clock' in CORE,
+    "conversation time must use WeChat-style period and clock labels",
 )
 require(
     CHATS.count("TimeFmt.listConversation(") >= 3

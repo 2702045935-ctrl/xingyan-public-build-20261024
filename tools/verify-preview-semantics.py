@@ -55,8 +55,15 @@ require(
 )
 require(
     "case 'image': return '[图片]'" in SERVER
-    and "case 'video': return '[视频]'" in SERVER,
-    "image and video previews must remain canonical WeChat tags",
+    and "case 'video': return '[视频]'" in SERVER
+    and "case 'sticker': return '[动画表情]'" in SERVER
+    and "preview = who + ': ' + preview" in SERVER,
+    "image, video, sticker and group sender previews must match WeChat",
+)
+require(
+    "greaterThanOrEqualToConstant: NativeChatRowMetrics.timeRailWidth" in ROW
+    and "previewLabel.font = .systemFont(ofSize: 14, weight: .regular)" in ROW,
+    "the WeChat preview font and adaptive time rail must stay intact",
 )
 require(
     "private func looksLikeStructuredPayload" in CHATS

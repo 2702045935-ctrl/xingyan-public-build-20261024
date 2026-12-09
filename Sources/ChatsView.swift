@@ -411,7 +411,7 @@ struct ChatRow: View, Equatable {
                 }
 
                 mentionPreview
-                    .font(systemTextFont(15, .regular, relativeTo: .body))
+                    .font(systemTextFont(14, .regular, relativeTo: .body))
                     .lineLimit(1)
                     .truncationMode(.tail)
             }

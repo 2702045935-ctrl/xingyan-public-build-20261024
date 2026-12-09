@@ -2602,7 +2602,7 @@ final class AppState: ObservableObject {
         case "sysnotice":
             let name = title(message.body, keys: ["title", "text"])
             return name.isEmpty ? "通知" : name
-        case "sticker": return "[表情]"
+        case "sticker": return "[动画表情]"
         case "dice": return "[骰子]"
         case "wheel": return "[转盘]"
         case "fortune": return "[运势]"

@@ -272,7 +272,7 @@ final class NativeChatRowCell: UITableViewCell {
         titleLabel.text = configuration.title
         titleLabel.textColor = configuration.titleColor
         titleLabel.font = NativeChatRowMetrics.font(17, weight: .semibold, textStyle: .headline)
-        previewLabel.font = NativeChatRowMetrics.font(15,
+        previewLabel.font = NativeChatRowMetrics.font(14,
                                                      weight: .regular,
                                                      textStyle: .body)
         timeLabel.font = NativeChatRowMetrics.font(12,
@@ -404,7 +404,7 @@ final class NativeChatRowCell: UITableViewCell {
         )
         if prefixLength > 0 {
             result.addAttributes([
-                .font: NativeChatRowMetrics.font(15,
+                .font: NativeChatRowMetrics.font(14,
                                                 weight: .medium,
                                                 textStyle: .body),
                 .foregroundColor: Self.previewAccentInk
@@ -455,7 +455,7 @@ final class NativeChatRowCell: UITableViewCell {
             if let color = Self.previewTokenColor(token,
                                                   isLight: configuration.isLight) {
                 result.addAttributes([
-                    .font: NativeChatRowMetrics.font(15,
+                    .font: NativeChatRowMetrics.font(14,
                                                     weight: .medium,
                                                     textStyle: .body),
                     .foregroundColor: color
@@ -471,7 +471,7 @@ final class NativeChatRowCell: UITableViewCell {
             let range = NSRange(location: 0, length: bodyText.length)
             for match in Self.mentionRegex.matches(in: body, range: range) {
                 result.addAttributes([
-                    .font: NativeChatRowMetrics.font(15,
+                    .font: NativeChatRowMetrics.font(14,
                                                     weight: .medium,
                                                     textStyle: .body),
                     .foregroundColor: Self.previewAccentInk
@@ -545,7 +545,7 @@ final class NativeChatRowCell: UITableViewCell {
         ].forEach { $0.translatesAutoresizingMaskIntoConstraints = false }
 
         let timeMinWidth = timeLabel.widthAnchor.constraint(
-            equalToConstant: NativeChatRowMetrics.timeRailWidth
+            greaterThanOrEqualToConstant: NativeChatRowMetrics.timeRailWidth
         )
         timeMinWidthConstraint = timeMinWidth
         let unreadWidth = unreadLabel.widthAnchor.constraint(equalToConstant: 18)
@@ -638,7 +638,7 @@ final class NativeChatRowCell: UITableViewCell {
         titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         levelLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
         memberLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
-        previewLabel.font = .systemFont(ofSize: 15, weight: .regular)
+        previewLabel.font = .systemFont(ofSize: 14, weight: .regular)
         previewLabel.lineBreakMode = .byTruncatingTail
         previewLabel.numberOfLines = 1
         previewLabel.clipsToBounds = true

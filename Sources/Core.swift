@@ -2490,6 +2490,14 @@ enum TimeFmt {
         f.dateFormat = DateFormatter.dateFormat(fromTemplate: "jm", options: 0, locale: Locale.current) ?? "HH:mm"
         return f
     }()
+    private static let fConversationClock: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "zh_CN")
+        f.calendar = Calendar.current
+        f.timeZone = TimeZone.current
+        f.dateFormat = "h:mm"
+        return f
+    }()
     private static func systemDateFormatter(_ template: String,
                                             fallback: String) -> DateFormatter {
         let locale = Locale.current
@@ -2535,20 +2543,17 @@ enum TimeFmt {
 
     static func listConversation(_ s: String?) -> String {
         guard let d = date(s) else { return "" }
+        if Lang.isEnglish || Lang.isRussian {
+            return listApple(s)
+        }
         let cal = Calendar.current
+        let clock = conversationPeriod(for: d)
+            + fConversationClock.string(from: d)
         if cal.isDateInToday(d) {
-            let seconds = max(0, Date().timeIntervalSince(d))
-            if seconds < 60 { return Tr("刚刚") }
-            if seconds < 3_600 {
-                let minutes = max(1, Int(seconds / 60))
-                if Lang.isEnglish { return "\(minutes) min ago" }
-                if Lang.isRussian { return "\(minutes) мин назад" }
-                return "\(minutes)分钟前"
-            }
-            return fClock.string(from: d)
+            return clock
         }
         if cal.isDateInYesterday(d) {
-            return fSystemRelative.localizedString(for: d, relativeTo: Date())
+            return "昨天 " + clock
         }
         let days = cal.dateComponents([.day],
                                       from: cal.startOfDay(for: d),
@@ -2557,6 +2562,18 @@ enum TimeFmt {
         return cal.isDate(d, equalTo: Date(), toGranularity: .year)
             ? fSystemMonthDay.string(from: d)
             : fSystemYearMonthDay.string(from: d)
+    }
+
+    private static func conversationPeriod(for date: Date) -> String {
+        let hour = Calendar.current.component(.hour, from: date)
+        switch hour {
+        case 0..<6: return "凌晨"
+        case 6..<9: return "早上"
+        case 9..<12: return "上午"
+        case 12..<13: return "中午"
+        case 13..<18: return "下午"
+        default: return "晚上"
+        }
     }
 
     static func list(_ s: String?) -> String {
