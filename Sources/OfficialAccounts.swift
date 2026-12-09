@@ -272,6 +272,7 @@ struct OfficialAccountsView: View {
     private func load() async {
         if let list = try? await API.shared.oaList() {
             accounts = list
+            officialAccounts.sync(list.map(OfficialAccountState.account))
             loading = false
         }
         loading = false

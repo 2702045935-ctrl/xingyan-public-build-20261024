@@ -55,6 +55,10 @@ require(
     and "chat.oaDigest == true" in STATE
     and "struct OfficialAccountMachine: Equatable" in STATE
     and "final class OfficialAccountStore: ObservableObject" in STATE
+    and "@Published private(set) var accounts: [String: OfficialAccountState]" in STATE
+    and "func shouldShowInConversation(_ chat: Chat) -> Bool" in STATE
+    and "stored.lifecycle.delivery == .direct" in STATE
+    and "var digestAccounts: [OfficialAccountState]" in STATE
     and "Task.sleep(nanoseconds: 250_000_000)" in STATE
     and "func updateSubscription(accountId: String" in STATE
     and "current?.lifecycle.send(.readAll)" in STATE,
@@ -65,6 +69,9 @@ require(
     in CHATS
     and "private func openOfficial(_ account: OfficialAccountState)" in CHATS
     and "OfficialAccountState.chat(chat)" in CHATS
+    and "officialAccounts.shouldShowInConversation(c)" in CHATS
+    and "private var digestConversationRow: some View" in CHATS
+    and "officialAccounts.refreshIfNeeded()" in CHATS
     and "openOfficial(.announcements(" in CHATS
     and "openOfficial(.pay(" in CHATS
     and "openOfficial(.weather(" in CHATS,
@@ -76,6 +83,10 @@ require(
     and "openOfficial(.account(a))" in OFFICIAL
     and "openOfficial(.announcements(" in OFFICIAL,
     "official-account list entries must use the same state machine",
+)
+require(
+    "officialAccounts.sync(list.map(OfficialAccountState.account))" in OFFICIAL,
+    "server follow state must be merged into the shared lifecycle",
 )
 require(
     OFFICIAL.count("OfficialAccountStore.shared.updateSubscription(") >= 2,

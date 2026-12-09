@@ -40,6 +40,7 @@ struct NewsFeedView: View {
 
     private var accent: Color { C.green }
     private var newsPageBg: Color { Color(uiColor: .systemGroupedBackground) }
+    private var premiumNewsBg: Color { Color(uiColor: .systemBackground) }
 
     var body: some View {
         Group {
@@ -104,7 +105,7 @@ struct NewsFeedView: View {
             }
             .padding(.bottom, 34)
         }
-        .background(newsPageBg)
+        .background(premiumNewsBg)
         .refreshable { await load(tab) }
     }
 
@@ -267,35 +268,35 @@ struct NewsFeedView: View {
     @ViewBuilder
     private var premiumChannelBar: some View {
         if channels.count > 1 {
-            HStack {
-                Menu {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 0) {
                     ForEach(channels) { channel in
-                        Button {
-                            select(channel.id)
-                        } label: {
-                            if channel.id == tab {
-                                Label(Tr(channel.label), systemImage: "checkmark")
-                            } else {
+                        Button { select(channel.id) } label: {
+                            VStack(spacing: 9) {
                                 Text(Tr(channel.label))
+                                    .font(.system(
+                                        size: 15.5,
+                                        weight: channel.id == tab ? .semibold : .regular
+                                    ))
+                                    .foregroundStyle(
+                                        channel.id == tab ? Color.primary : Color.secondary
+                                    )
+                                    .lineLimit(1)
+
+                                Capsule()
+                                    .fill(channel.id == tab ? accent : Color.clear)
+                                    .frame(width: 28, height: 3)
                             }
+                            .padding(.horizontal, 15)
+                            .frame(minWidth: 72, minHeight: 46)
+                            .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
                     }
-                } label: {
-                    HStack(spacing: 5) {
-                        Text(Tr(channels.first(where: { $0.id == tab })?.label ?? "热点"))
-                            .font(pf(17, .semibold))
-                            .foregroundColor(C.label)
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundColor(C.subLabel)
-                    }
-                    .contentShape(Rectangle())
                 }
-                Spacer(minLength: 0)
+                .padding(.horizontal, 2)
             }
-            .padding(.horizontal, 16)
-            .frame(height: 40)
-            .background(newsPageBg)
+            .background(premiumNewsBg)
             .overlay(alignment: .bottom) { HairLine() }
         }
     }
@@ -331,35 +332,145 @@ struct NewsFeedView: View {
 
     private var premiumEditorial: some View {
         let rows = Array(items)
-        return VStack(alignment: .leading, spacing: 20) {
-            editionHeader
-            if let first = rows.first {
-                premiumSectionTitle(Tr("今日焦点"), trailing: first.src)
-                premiumHero(first)
+        return VStack(spacing: 0) {
+            HStack(spacing: 7) {
+                Circle()
+                    .fill(C.red)
+                    .frame(width: 7, height: 7)
+                Text(Tr("实时更新"))
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(.primary)
+                Text("·")
+                    .foregroundStyle(.secondary)
+                Text(editionDateText)
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(.secondary)
+                Spacer(minLength: 0)
+                Text("\(rows.count) " + Tr("条"))
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
             }
-            if rows.count > 1 {
-                premiumSectionTitle(Tr("最新"), trailing: "\(rows.count - 1) " + Tr("条"))
-                VStack(spacing: 0) {
-                    ForEach(Array(rows.dropFirst())) { item in
-                        Button { open(item) } label: {
-                            premiumArticleRow(item)
-                        }
-                        .buttonStyle(.plain)
-                        if item.id != rows.last?.id {
-                            HairLine(inset: 15)
-                        }
-                    }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .background(premiumNewsBg)
+
+            HairLine()
+
+            ForEach(Array(rows.enumerated()), id: \.element.id) { index, item in
+                Button { open(item) } label: {
+                    premiumPost(item, featured: index == 0)
                 }
-                .background(Color(uiColor: .systemBackground))
-                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 22, style: .continuous)
-                        .stroke(Color.primary.opacity(0.065), lineWidth: 0.6)
+                .buttonStyle(.plain)
+
+                if index < rows.count - 1 {
+                    HairLine(inset: 68)
                 }
             }
+
             premiumFooter
         }
-        .padding(.horizontal, 18)
+        .background(premiumNewsBg)
+    }
+
+    private func premiumPost(_ item: NewsItem, featured: Bool) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            newsSourceBadge(item)
+
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 6) {
+                    Text(item.src.isEmpty ? Tr("星言资讯") : item.src)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                    Text("@资讯")
+                        .font(.system(size: 12.5))
+                        .foregroundStyle(.secondary)
+                    Text("·")
+                        .foregroundStyle(.secondary)
+                    Text(timeText(item.at))
+                        .font(.system(size: 12.5))
+                        .foregroundStyle(.secondary)
+                    Spacer(minLength: 0)
+                }
+
+                Text(item.title)
+                    .font(.system(
+                        size: featured ? 19 : 17,
+                        weight: featured ? .bold : .semibold
+                    ))
+                    .foregroundStyle(.primary)
+                    .multilineTextAlignment(.leading)
+                    .lineLimit(featured ? 4 : 3)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                if let summary = item.summary, !summary.isEmpty {
+                    Text(summary)
+                        .font(.system(size: 14.5))
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.leading)
+                        .lineLimit(featured ? 3 : 2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                if !item.cover.isEmpty {
+                    RemoteImage(path: item.cover, mode: .fill, maxSide: 1600)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: featured ? 210 : 174)
+                        .clipped()
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .stroke(Color.primary.opacity(0.06), lineWidth: 0.5)
+                        }
+                        .padding(.top, 2)
+                }
+
+                HStack(spacing: 7) {
+                    if !item.tagText.isEmpty {
+                        tagChip(item.tagText)
+                    }
+                    Spacer(minLength: 0)
+                    Label(Tr("查看报道"), systemImage: "arrow.up.right")
+                        .font(.system(size: 12.5, weight: .medium))
+                        .foregroundStyle(accent)
+                }
+                .padding(.top, 2)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, featured ? 16 : 14)
+        .contentShape(Rectangle())
+    }
+
+    private func newsSourceBadge(_ item: NewsItem) -> some View {
+        let initial = item.src.trimmingCharacters(in: .whitespacesAndNewlines).first
+        return ZStack {
+            Circle()
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            accent.opacity(0.95),
+                            accent.opacity(0.58)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+            if let initial {
+                Text(String(initial).uppercased())
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(.white)
+            } else {
+                Image(systemName: "newspaper.fill")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.white)
+            }
+        }
+        .frame(width: 40, height: 40)
+        .overlay {
+            Circle().stroke(Color.primary.opacity(0.06), lineWidth: 0.6)
+        }
     }
 
     private var editionHeader: some View {
@@ -922,10 +1033,14 @@ struct NewsView: View {
 
     var body: some View {
         NewsFeedView(refreshToken: refreshToken)
-        .background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
-        .navigationTitle((official?.name.isEmpty == false) ? (official?.name ?? Tr("时刻新闻")) : Tr("时刻新闻"))
+        .background(Color(uiColor: .systemBackground).ignoresSafeArea())
+        .navigationTitle(
+            (official?.name.isEmpty == false)
+                ? (official?.name ?? Tr("资讯"))
+                : Tr("资讯")
+        )
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(Color(uiColor: .systemGroupedBackground), for: .navigationBar)
+        .toolbarBackground(Color(uiColor: .systemBackground), for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbar {
             if modal {

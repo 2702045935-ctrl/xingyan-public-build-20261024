@@ -329,8 +329,7 @@ private var funcs: [(String, String, Color, String)] {
             headerHeight: sectionHeaderHeight,
             utilityHeight: stressContactUtilityHeight,
             onScroll: { y in
-                let next: CGFloat = y > 8 ? 1 : 0
-                if navScrolled != next { navScrolled = next }
+                updateContactsScrollMask(y)
             },
             onOpen: { user in
                 path.append(user)
@@ -366,6 +365,18 @@ private var funcs: [(String, String, Color, String)] {
         }
 
         proxy.scrollTo("letter-\(letter)", anchor: .top)
+    }
+
+    private func updateContactsScrollMask(_ y: CGFloat) {
+        let next: CGFloat
+        if y > 6 {
+            next = 1
+        } else if y < 1 {
+            next = 0
+        } else {
+            return
+        }
+        if navScrolled != next { navScrolled = next }
     }
 
     private func rebuildDirectory() {
@@ -471,14 +482,11 @@ private var funcs: [(String, String, Color, String)] {
 
                     .background {
                         ZStack {
-                            if usesDarkContacts {
-                                contactsCanvas.opacity(
-                                    navScrolled > 0 ? 0.90 : 0
-                                )
-                            } else {
-                                NativeTopGlassMask(active: navScrolled > 0,
-                                                   base: contactsCanvas)
-                            }
+                            NativeTopGlassMask(
+                                active: navScrolled > 0,
+                                base: contactsCanvas,
+                                baseFrosted: usesDarkContacts
+                            )
                             if #available(iOS 26.0, *) {
                                 NativeScrollEdgeElementBridge(
                                     scrollView: { NativeTopScrollRegistry.shared.contacts }
@@ -578,8 +586,7 @@ private var funcs: [(String, String, Color, String)] {
                             .background(contactsCanvas)
                             .background {
                                 NativeTopScrollObserver { y in
-                                    let next: CGFloat = y > 8 ? 1 : 0
-                                    if navScrolled != next { navScrolled = next }
+                                    updateContactsScrollMask(y)
                                 } onScrollViewReady: { scroll in
                                     NativeTopScrollRegistry.shared.contacts = scroll
                                 }

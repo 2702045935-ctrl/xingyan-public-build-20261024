@@ -1495,6 +1495,10 @@ struct ChatsView: View {
             guard c.botRank != 0,
                   !c.id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             else { return false }
+            if ((c.oaId ?? "").isEmpty == false || c.oaDigest == true),
+               !officialAccounts.shouldShowInConversation(c) {
+                return false
+            }
             let title = (c.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             let avatar = (c.avatar ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             return !title.isEmpty || c.lastMessage != nil || !avatar.isEmpty
@@ -2478,6 +2482,10 @@ struct ChatsView: View {
     }
 
     private func officialRowStamp(_ key: String) -> String {
+        if key == "digest" {
+            return officialAccounts.digestActivityAt
+                ?? TimeFmt.isoFrac.string(from: Date())
+        }
         let defaultsKey = officialRowTimeKey(key)
         var stamp = UserDefaults.standard.string(forKey: defaultsKey) ?? ""
         if stamp.isEmpty {
@@ -2500,8 +2508,13 @@ struct ChatsView: View {
     }
 
     private var sortedOfficialRowKeys: [String] {
-        let priority = ["official": 3, "pay": 2, "weather": 1]
-        return ["official", "pay", "weather"].sorted { lhs, rhs in
+        let priority = ["digest": 4, "official": 3, "pay": 2, "weather": 1]
+        var keys: [String] = []
+        if officialAccounts.hasDigestAccounts { keys.append("digest") }
+        if officialAccounts.builtInVisible(.announcements) { keys.append("official") }
+        if officialAccounts.builtInVisible(.pay) { keys.append("pay") }
+        if officialAccounts.builtInVisible(.weather) { keys.append("weather") }
+        return keys.sorted { lhs, rhs in
             let left = officialRowStamp(lhs)
             let right = officialRowStamp(rhs)
             if left == right { return priority[lhs, default: 0] > priority[rhs, default: 0] }
@@ -2608,6 +2621,89 @@ struct ChatsView: View {
                 .accessibilityLabel(Tr("管理官方账号"))
             }
         }
+    }
+
+    private var digestConversationRow: some View {
+        Button {
+            let count = officialAccounts.digestAccounts.count
+            openOfficial(.digest(
+                title: Tr("订阅号消息"),
+                subtitle: "\(count) " + Tr("个订阅号"),
+                unread: officialAccounts.digestUnread,
+                activityAt: officialAccounts.digestActivityAt
+            ))
+        } label: {
+            HStack(spacing: ChatListVisual.avatarGap) {
+                ZStack {
+                    Circle()
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    Color(hex: 0x20C7A4),
+                                    Color(hex: 0x147E75)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                    Image(systemName: "dot.radiowaves.left.and.right")
+                        .font(.system(size: ChatListVisual.avatarSize * 0.36,
+                                      weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.95))
+                    Circle()
+                        .strokeBorder(Color.white.opacity(0.18), lineWidth: 0.7)
+                }
+                .frame(width: ChatListVisual.avatarSize,
+                       height: ChatListVisual.avatarSize)
+                .shadow(color: Color.black.opacity(0.14), radius: 3, y: 1.5)
+
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(Tr("订阅号消息"))
+                        .font(systemTextFont(17, .semibold, relativeTo: .headline))
+                        .foregroundStyle(ChatListVisual.ink)
+                        .lineLimit(1)
+                    Text("\(officialAccounts.digestAccounts.count) "
+                         + Tr("个订阅号"))
+                        .font(systemTextFont(15, .regular, relativeTo: .body))
+                        .foregroundStyle(ChatListVisual.conversationPreviewInk)
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 8)
+
+                chatListMetaSlot {
+                    VStack(alignment: .trailing, spacing: 5) {
+                        Text(officialRowTime("digest"))
+                        if officialAccounts.digestUnread > 0 {
+                            Text(officialAccounts.digestUnread > 99
+                                 ? "99+"
+                                 : "\(officialAccounts.digestUnread)")
+                                .font(pfStyled(size: 10, weight: .semibold))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 5)
+                                .frame(minWidth: 18, minHeight: 18)
+                                .background(
+                                    Capsule().fill(ChatNotificationVisual.color)
+                                )
+                        }
+                    }
+                }
+            }
+            .padding(.leading, ChatListVisual.rowLeading)
+            .padding(.trailing, ChatListVisual.trailing)
+            .frame(height: ChatListVisual.rowHeight)
+            .background(chatsRowFill)
+            .contentShape(Rectangle())
+            .overlay(alignment: .bottom) {
+                Rectangle()
+                    .fill(chatsRule)
+                    .frame(height: 0.5)
+                    .padding(.leading, ChatListVisual.dividerLeading)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Tr("订阅号消息"))
+        .accessibilityHint(Tr("查看已关注的订阅号"))
     }
 
     private var weatherRowName: String {
@@ -2875,12 +2971,16 @@ struct ChatsView: View {
     private var systemOfficialRows: some View {
         ForEach(sortedOfficialRowKeys, id: \.self) { key in
             switch key {
+            case "digest":
+                digestConversationRow
             case "official":
                 officialConversationRow
             case "pay":
                 payOfficialConversationRow
-            default:
+            case "weather":
                 weatherConversationRow
+            default:
+                EmptyView()
             }
         }
     }
@@ -2901,6 +3001,12 @@ struct ChatsView: View {
         ]
         for key in sortedOfficialRowKeys {
             switch key {
+            case "digest":
+                entries.append(NativeChatEntry(
+                    id: "digest",
+                    kind: .official,
+                    signature: "\(appearance)-digest-\(officialAccounts.digestAccounts.count)-\(officialAccounts.digestUnread)-\(officialAccounts.digestActivityAt ?? "")"
+                ))
             case "official":
                 entries.append(NativeChatEntry(
                     id: "official",
@@ -2913,12 +3019,14 @@ struct ChatsView: View {
                     kind: .pay,
                     signature: "\(appearance)-\(payOfficialRowName)-\(payOfficialPreviewSignature)-\(payOfficialRowAvatar)-\(payOfficialConversationTime)-\(app.me?.ops == true)"
                 ))
-            default:
+            case "weather":
                 entries.append(NativeChatEntry(
                     id: "weather",
                     kind: .weather,
                     signature: "\(appearance)-\(weatherRowName)-\(weatherRowSubtitle)-\(weatherRowAvatar)-\(officialRowTime("weather"))-\(app.me?.ops == true)"
                 ))
+            default:
+                break
             }
         }
 
@@ -3000,7 +3108,11 @@ struct ChatsView: View {
         case .search:
             chatsSearchBar
         case .official:
-            officialConversationRow
+            if entry.id == "digest" {
+                digestConversationRow
+            } else {
+                officialConversationRow
+            }
         case .pay:
             payOfficialConversationRow
         case .chat:
@@ -3533,6 +3645,10 @@ struct ChatsView: View {
                 let next = chatSnapshot()
                 refreshChatListCache(next)
             }
+            .onChange(of: officialAccounts.accounts) { _ in
+                guard !StressChatWindow.isActive else { return }
+                refreshChatListCache(chatSnapshot())
+            }
             .onChange(of: chatFilter) { _ in
                 let next = chatSnapshot()
                 refreshChatListCache(next)
@@ -3704,6 +3820,9 @@ struct ChatsView: View {
         }
         .task {
             await refreshPayOfficialPreview()
+        }
+        .task {
+            await officialAccounts.refreshIfNeeded()
         }
         .task {
             try? await Task.sleep(nanoseconds: 900_000_000)

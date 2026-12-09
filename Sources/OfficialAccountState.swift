@@ -43,6 +43,10 @@ struct OfficialAccountLifecycle: Equatable {
     var delivery: OfficialAccountDelivery
     var unread: Int
 
+    var canAppearInConversation: Bool {
+        following && conversationVisible
+    }
+
     static func system(unread: Int = 0) -> OfficialAccountLifecycle {
         OfficialAccountLifecycle(
             following: true,
@@ -195,6 +199,22 @@ struct OfficialAccountState: Identifiable, Equatable {
         )
     }
 
+    static func digest(title: String,
+                       subtitle: String,
+                       unread: Int,
+                       activityAt: String?) -> OfficialAccountState {
+        OfficialAccountState(
+            id: "system:digest",
+            kind: .digest,
+            title: title,
+            subtitle: subtitle,
+            unread: unread,
+            activityAt: activityAt,
+            following: true,
+            destination: .officialList
+        )
+    }
+
     static func account(_ account: OAAccount) -> OfficialAccountState {
         OfficialAccountState(
             id: "oa:\(account.id)",
@@ -290,9 +310,142 @@ final class OfficialAccountStore: ObservableObject {
 
     @Published private(set) var phase: OfficialAccountPhase = .ready
     @Published private(set) var current: OfficialAccountState?
+    @Published private(set) var accounts: [String: OfficialAccountState] = [:]
+    @Published private(set) var accountsLoaded = false
 
     private var machine = OfficialAccountMachine()
+    private var lastSyncedAt: Date?
     private init() {}
+
+    var digestAccounts: [OfficialAccountState] {
+        accounts.values.filter {
+            $0.kind == .subscription
+                && $0.lifecycle.canAppearInConversation
+                && $0.lifecycle.delivery == .digest
+        }
+    }
+
+    var hasDigestAccounts: Bool {
+        !digestAccounts.isEmpty
+    }
+
+    var digestUnread: Int {
+        digestAccounts.reduce(0) { $0 + $1.unread }
+    }
+
+    var digestActivityAt: String? {
+        digestAccounts.compactMap(\.activityAt).max()
+    }
+
+    func refreshIfNeeded(force: Bool = false) async {
+        if !force,
+           accountsLoaded,
+           let lastSyncedAt,
+           Date().timeIntervalSince(lastSyncedAt) < 300 {
+            return
+        }
+        guard let list = try? await API.shared.oaList() else { return }
+        sync(list.map(OfficialAccountState.account))
+    }
+
+    func sync(_ incoming: [OfficialAccountState]) {
+        for next in incoming {
+            if var previous = accounts[next.id] {
+                let notificationsEnabled = previous.lifecycle.notificationsEnabled
+                let unread = max(previous.unread, next.unread)
+                previous = next
+                previous.lifecycle.notificationsEnabled = notificationsEnabled
+                previous.lifecycle.unread = unread
+                accounts[next.id] = previous
+            } else {
+                accounts[next.id] = next
+            }
+        }
+        accountsLoaded = true
+        lastSyncedAt = Date()
+        if let active = current, let updated = accounts[active.id] {
+            current = updated
+        }
+    }
+
+    func state(for chat: Chat) -> OfficialAccountState? {
+        guard var state = OfficialAccountState.chat(chat) else { return nil }
+        if let stored = accounts[state.id] {
+            let chatUnread = state.unread
+            let notificationsEnabled = state.lifecycle.notificationsEnabled
+            state.kind = stored.kind
+            state.title = stored.title
+            state.subtitle = stored.subtitle
+            state.avatar = stored.avatar
+            state.activityAt = stored.activityAt ?? state.activityAt
+            state.lifecycle = stored.lifecycle
+            state.lifecycle.unread = max(chatUnread, stored.unread)
+            if !notificationsEnabled {
+                state.lifecycle.send(.mute(true))
+            }
+        }
+        return state
+    }
+
+    /// WeChat-style visibility: direct service-account messages appear in
+    /// Chats, while subscription-account messages only appear in the digest.
+    func shouldShowInConversation(_ chat: Chat) -> Bool {
+        guard let state = state(for: chat) else { return true }
+        switch state.kind {
+        case .digest:
+            // The native subscription digest row is synthesized from the
+            // followed account state, so a server-provided digest chat must
+            // not create a duplicate conversation.
+            return accountsLoaded ? false : state.lifecycle.canAppearInConversation
+        case .subscription:
+            guard let stored = accounts[state.id] else { return true }
+            return stored.lifecycle.canAppearInConversation
+                && stored.lifecycle.delivery == .direct
+        case .service, .systemTeam, .announcements, .pay, .weather, .bot:
+            return state.lifecycle.canAppearInConversation
+        }
+    }
+
+    func builtInVisible(_ kind: OfficialAccountKind) -> Bool {
+        let id: String
+        switch kind {
+        case .announcements: id = "system:announcements"
+        case .pay: id = "system:pay"
+        case .weather: id = "system:weather"
+        case .digest: id = "system:digest"
+        default: return true
+        }
+        return accounts[id]?.lifecycle.canAppearInConversation ?? true
+    }
+
+    func setBuiltInVisible(_ kind: OfficialAccountKind, visible: Bool) {
+        let id: String
+        let destination: OfficialAccountDestination
+        switch kind {
+        case .announcements:
+            id = "system:announcements"
+            destination = .announcements
+        case .pay:
+            id = "system:pay"
+            destination = .pay
+        case .weather:
+            id = "system:weather"
+            destination = .weather
+        case .digest:
+            id = "system:digest"
+            destination = .officialList
+        default: return
+        }
+        var state = accounts[id] ?? OfficialAccountState(
+            id: id,
+            kind: kind,
+            title: "",
+            following: true,
+            destination: destination
+        )
+        state.lifecycle.send(visible ? .revealConversation : .hideConversation)
+        accounts[id] = state
+    }
 
     func open(_ account: OfficialAccountState) -> OfficialAccountDestination? {
         guard !phase.isOpening else { return nil }
@@ -312,11 +465,27 @@ final class OfficialAccountStore: ObservableObject {
     func updateSubscription(accountId: String,
                             following: Bool,
                             delivery: OfficialAccountDelivery) {
-        guard var account = current,
-              case .officialAccount(let activeId) = account.destination,
-              activeId == accountId else { return }
+        let id = "oa:\(accountId)"
+        var account: OfficialAccountState
+        if let existing = accounts[id] {
+            account = existing
+        } else if let active = current, active.id == id {
+            account = active
+        } else {
+            account = OfficialAccountState(
+                id: id,
+                kind: delivery == .direct ? .service : .subscription,
+                title: "",
+                following: !following,
+                destination: .officialAccount(accountId)
+            )
+        }
         account.lifecycle.send(following ? .follow(delivery) : .unfollow)
-        current = account
+        accounts[id] = account
+        accountsLoaded = true
+        if current?.id == id {
+            current = account
+        }
     }
 
     func fail(_ account: OfficialAccountState, message: String) {

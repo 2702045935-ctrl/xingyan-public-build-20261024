@@ -86,8 +86,14 @@ require(
     and "chatTopHeader\n                        .background" in CHATS,
     "resting search must stay at the legacy position while the mask activates only after scrolling",
 )
-require("NativeTopGlassMask(active: navScrolled > 0," in CONTACTS
+require("NativeTopGlassMask(" in CONTACTS
+        and "active: navScrolled > 0" in CONTACTS
         and "base: contactsCanvas" in CONTACTS
+        and "baseFrosted: usesDarkContacts" in CONTACTS
+        and "private func updateContactsScrollMask" in CONTACTS
+        and "if y > 6" in CONTACTS
+        and "else if y < 1" in CONTACTS
+        and "contactsCanvas.opacity(" not in CONTACTS
         and "NativeTopScrollObserver" in CONTACTS
         and "NativeScrollEdgeElementBridge(" in CONTACTS
         and "NativeTopScrollRegistry.shared.contacts = scroll" in CONTACTS
