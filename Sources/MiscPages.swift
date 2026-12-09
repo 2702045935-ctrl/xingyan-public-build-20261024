@@ -1,12 +1,24 @@
 import Foundation
 import SwiftUI
 
+private struct FavoriteDateGroup: Identifiable {
+    let title: String
+    let items: [API.FavoriteItem]
+    var id: String { title }
+}
+
+private struct FavoriteDisplaySnapshot {
+    var shown: [API.FavoriteItem] = []
+    var pinned: [API.FavoriteItem] = []
+    var groups: [FavoriteDateGroup] = []
+}
+
 struct FavoritesView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
 
-    @State private var items: [[String: Any]] = []
-    @State private var pendingNotes: [[String: Any]] = []
+    @State private var items: [API.FavoriteItem] = []
+    @State private var pendingNotes: [API.FavoriteItem] = []
     @State private var deletedFavoriteIds: Set<String> = []
     @State private var loading = true
     @State private var viewerPaths: [String] = []
@@ -14,10 +26,13 @@ struct FavoritesView: View {
 
     @State private var q = ""
     @State private var kindFilter = "all"
+    @State private var display = FavoriteDisplaySnapshot()
+    @State private var searchTask: Task<Void, Never>?
+    @State private var displayGeneration = 0
 
     @State private var showCompose = false
 
-    @State private var noteDetail: [String: Any]? = nil
+    @State private var noteDetail: API.FavoriteItem? = nil
 
     @State private var showAddMenu = false
     @State private var showTakePhoto = false
@@ -28,46 +43,8 @@ struct FavoritesView: View {
     @State private var showForward = false
     @State private var favoriteFilePreview: FilePreviewData?
 
-    private var shown: [[String: Any]] {
-        let key = q.trimmingCharacters(in: .whitespaces)
-        return (pendingNotes + items).filter { it in
-            let kind = (it["kind"] as? String) ?? "text"
-
-            let isPic = ["image", "images", "video", "livephoto"].contains(kind)
-            if kindFilter == "image" && !isPic { return false }
-            if kindFilter == "text" && isPic { return false }
-            if key.isEmpty { return true }
-
-            let content = (it["content"] as? String) ?? ""
-            let title = (it["title"] as? String) ?? ""
-            let from = (it["fromName"] as? String) ?? ""
-            if content.localizedCaseInsensitiveContains(key) { return true }
-            if title.localizedCaseInsensitiveContains(key) { return true }
-            if from.localizedCaseInsensitiveContains(key) { return true }
-            let typeWords: [String] = isPic ? [Tr("图片"), Tr("视频"), Tr("照片")]
-                                        : (kind == "transfer" ? [Tr("转账")] : [Tr("文字"), Tr("笔记")])
-            return typeWords.contains { $0.localizedCaseInsensitiveContains(key) }
-        }
-    }
-
-    private var regularDateGroups: [(String, [[String: Any]])] {
-        let regular = shown.filter { ($0["pinned"] as? Bool) != true }
-        var groups: [(String, [[String: Any]])] = []
-        for item in regular {
-            let title = favoriteDateGroup(item)
-            if groups.last?.0 == title {
-                var group = groups.removeLast()
-                group.1.append(item)
-                groups.append(group)
-            } else {
-                groups.append((title, [item]))
-            }
-        }
-        return groups
-    }
-
-    private func favoriteDateGroup(_ item: [String: Any]) -> String {
-        guard let date = TimeFmt.date(item["at"] as? String) else { return Tr("更早") }
+    private func favoriteDateGroup(_ item: API.FavoriteItem) -> String {
+        guard let date = TimeFmt.date(item.at) else { return Tr("更早") }
         let calendar = Calendar.current
         if calendar.isDateInToday(date) { return Tr("今天") }
         if calendar.isDateInYesterday(date) { return Tr("昨天") }
@@ -77,10 +54,10 @@ struct FavoritesView: View {
         return days < 7 ? Tr("过去 7 天") : Tr("更早")
     }
 
-    private func favoriteRow(_ item: [String: Any]) -> some View {
-        let kind = (item["kind"] as? String) ?? "text"
-        let content = (item["content"] as? String) ?? ""
-        let title = ((item["title"] as? String) ?? "")
+    private func favoriteRow(_ item: API.FavoriteItem) -> some View {
+        let kind = item.kind ?? "text"
+        let content = item.content ?? ""
+        let title = (item.title ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let heading: String = {
             if kind == "images" { return Tr("图片") + " " + String(countImages(item)) }
@@ -97,7 +74,7 @@ struct FavoritesView: View {
             return previewText(content, excluding: title)
         }()
 
-        let dateText = TimeFmt.listApple(item["at"] as? String)
+        let dateText = TimeFmt.listApple(item.at)
 
         return Button {
             openFavorite(item)
@@ -118,7 +95,7 @@ struct FavoritesView: View {
 
                 VStack(alignment: .leading, spacing: 5) {
                     HStack(alignment: .firstTextBaseline, spacing: 5) {
-                        if (item["pinned"] as? Bool) == true {
+                        if item.pinned == true {
                             Image(systemName: "pin.fill")
                                 .font(.caption2)
                                 .foregroundStyle(.tertiary)
@@ -140,7 +117,7 @@ struct FavoritesView: View {
                             .foregroundStyle(.secondary)
                             .lineLimit(2)
                     }
-                    if let from = item["fromName"] as? String, !from.isEmpty {
+                    if let from = item.fromName ?? item.from, !from.isEmpty {
                         Label(from, systemImage: "person.crop.circle")
                             .font(.caption)
                             .foregroundStyle(.tertiary)
@@ -161,7 +138,7 @@ struct FavoritesView: View {
                 Spacer()
             }
             .padding(.vertical, 28)
-        } else if shown.isEmpty {
+        } else if display.shown.isEmpty {
             VStack(spacing: 9) {
                 Image(systemName: "tray")
                     .font(.system(size: 30))
@@ -175,32 +152,30 @@ struct FavoritesView: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 36)
         } else {
-            let pinned = shown.filter { ($0["pinned"] as? Bool) == true }
-            let regular = shown.filter { ($0["pinned"] as? Bool) != true }
-            if !pinned.isEmpty {
+            if !display.pinned.isEmpty {
                 Section {
-                    ForEach(Array(pinned.enumerated()), id: \.offset) { _, item in
+                    ForEach(display.pinned) { item in
                         favoriteListRow(item)
                     }
                 } header: {
                     Label(Tr("已置顶"), systemImage: "pin.fill")
                 }
             }
-            if !regular.isEmpty {
-                ForEach(regularDateGroups, id: \.0) { group in
+            if !display.groups.isEmpty {
+                ForEach(display.groups) { group in
                     Section {
-                        ForEach(Array(group.1.enumerated()), id: \.offset) { _, item in
+                        ForEach(group.items) { item in
                             favoriteListRow(item)
                         }
                     } header: {
-                        Text(group.0)
+                        Text(group.title)
                     }
                 }
             }
         }
     }
 
-    private func favoriteListRow(_ item: [String: Any]) -> some View {
+    private func favoriteListRow(_ item: API.FavoriteItem) -> some View {
         favoriteRow(item)
             .favoriteActions(item,
                              remove: removeFavorite,
@@ -246,19 +221,39 @@ struct FavoritesView: View {
         }
         .hidesTabBar()
         .task { await load() }
+        .onChange(of: q) { _ in
+            refreshDisplay(debounced: true)
+        }
+        .onChange(of: kindFilter) { _ in
+            refreshDisplay(debounced: false)
+        }
+        .onChange(of: items) { _ in
+            refreshDisplay(debounced: false)
+        }
+        .onChange(of: pendingNotes) { _ in
+            refreshDisplay(debounced: false)
+        }
+        .onDisappear {
+            searchTask?.cancel()
+            searchTask = nil
+        }
 
         .sheet(isPresented: $showCompose) {
             FavoriteNoteComposeSheet { body, title, editing in
                 if !editing {
-                    pendingNotes.insert([
-                        "id": "local-" + UUID().uuidString,
-                        "kind": "text",
-                        "content": body,
-                        "title": title,
-                        "fromName": "",
-                        "at": ISO8601DateFormatter().string(from: Date()),
-                        "pinned": false
-                    ], at: 0)
+                    pendingNotes.insert(API.FavoriteItem(
+                        id: "local-" + UUID().uuidString,
+                        kind: "text",
+                        content: body,
+                        title: title,
+                        from: "",
+                        at: ISO8601DateFormatter().string(from: Date()),
+                        pinned: false,
+                        updatedAt: nil,
+                        createdAt: nil,
+                        chatId: nil,
+                        fromName: nil
+                    ), at: 0)
                 }
                 Task {
                     if !editing { try? await Task.sleep(nanoseconds: 350_000_000) }
@@ -284,10 +279,10 @@ struct FavoritesView: View {
         .sheet(isPresented: Binding(get: { noteDetail != nil },
                                     set: { if !$0 { noteDetail = nil } })) {
             if let it = noteDetail {
-                FavoriteNoteDetailSheet(id: (it["id"] as? String) ?? "",
-                                        content: (it["content"] as? String) ?? "",
-                                        createdAt: (it["at"] as? String) ?? "",
-                                        pinned: (it["pinned"] as? Bool) == true) {
+                FavoriteNoteDetailSheet(id: it.id,
+                                        content: it.content ?? "",
+                                        createdAt: it.at ?? "",
+                                        pinned: it.pinned == true) {
                     Task { await load() }
                 }
                 .environmentObject(app)
@@ -310,15 +305,15 @@ struct FavoritesView: View {
     }
 
     private func openPhoto(_ path: String) {
-        let all = items.filter { (($0["kind"] as? String) ?? "") == "image" }
-            .compactMap { $0["content"] as? String }
+        let all = items.filter { ($0.kind ?? "") == "image" }
+            .compactMap(\.content)
         guard !all.isEmpty else { return }
         viewerPaths = all
         viewerIndex = all.firstIndex(of: path) ?? 0
     }
 
-    private func openFavorite(_ item: [String: Any]) {
-        let kind = (item["kind"] as? String) ?? "text"
+    private func openFavorite(_ item: API.FavoriteItem) {
+        let kind = item.kind ?? "text"
         if kind == "text" || kind == "transfer" {
             noteDetail = item
         } else if kind == "file" {
@@ -337,21 +332,30 @@ struct FavoritesView: View {
         }
     }
 
-    private func togglePinned(_ item: [String: Any]) {
-        guard let id = item["id"] as? String else { return }
-        let on = (item["pinned"] as? Bool) != true
-        if let index = items.firstIndex(where: { ($0["id"] as? String) == id }) {
-            items[index]["pinned"] = on
+    private func togglePinned(_ item: API.FavoriteItem) {
+        let id = item.id
+        let on = item.pinned != true
+        if let index = items.firstIndex(where: { $0.id == id }) {
+            items[index].pinned = on
+            refreshDisplay(debounced: false)
         }
         Task {
-            _ = await API.shared.updateFavorite(id: id, pinned: on)
-            await load()
+            let ok = await API.shared.updateFavorite(id: id, pinned: on)
+            if !ok {
+                await MainActor.run {
+                    if let index = items.firstIndex(where: { $0.id == id }) {
+                        items[index].pinned = !on
+                        refreshDisplay(debounced: false)
+                    }
+                    app.show(Tr("置顶状态没有保存"))
+                }
+            }
         }
     }
 
-    private func forwardItems(of item: [String: Any]) -> [ForwardItem] {
-        let kind = (item["kind"] as? String) ?? "text"
-        let content = (item["content"] as? String) ?? ""
+    private func forwardItems(of item: API.FavoriteItem) -> [ForwardItem] {
+        let kind = item.kind ?? "text"
+        let content = item.content ?? ""
         switch kind {
         case "image":
             return [ForwardItem(kind: "image", content: content)]
@@ -372,9 +376,9 @@ struct FavoritesView: View {
         }
     }
 
-    private func thumbOf(_ item: [String: Any]) -> String? {
-        let kind = (item["kind"] as? String) ?? "text"
-        let content = (item["content"] as? String) ?? ""
+    private func thumbOf(_ item: API.FavoriteItem) -> String? {
+        let kind = item.kind ?? "text"
+        let content = item.content ?? ""
         if kind == "image" { return content.isEmpty ? nil : content }
         if kind == "images" {
             guard let d = content.data(using: .utf8),
@@ -386,26 +390,26 @@ struct FavoritesView: View {
         return nil
     }
 
-    private func countImages(_ item: [String: Any]) -> Int {
-        let content = (item["content"] as? String) ?? ""
+    private func countImages(_ item: API.FavoriteItem) -> Int {
+        let content = item.content ?? ""
         guard let d = content.data(using: .utf8),
               let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
               let paths = o["paths"] as? [String] else { return 0 }
         return paths.count
     }
 
-    private func fileInfo(_ item: [String: Any]) -> (name: String, url: String, bytes: Int)? {
-        let content = (item["content"] as? String) ?? ""
+    private func fileInfo(_ item: API.FavoriteItem) -> (name: String, url: String, bytes: Int)? {
+        let content = item.content ?? ""
         guard let d = content.data(using: .utf8),
               let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
               let url = o["url"] as? String, !url.isEmpty else { return nil }
-        let title = (item["title"] as? String) ?? ""
+        let title = item.title ?? ""
         let name = (o["name"] as? String) ?? (title.isEmpty ? "文件" : title)
         let bytes = (o["bytes"] as? Int) ?? 0
         return (name, url, bytes)
     }
 
-    private func openFavoriteFile(_ item: [String: Any]) {
+    private func openFavoriteFile(_ item: API.FavoriteItem) {
         guard let f = fileInfo(item) else {
             app.show(Tr("这个文件找不到了"))
             return
@@ -427,32 +431,32 @@ struct FavoritesView: View {
     }
 
     private func load() async {
-        let fresh: [[String: Any]] = await API.shared.favorites().filter { item in
-            guard let id = item["id"] as? String else { return true }
-            return !deletedFavoriteIds.contains(id)
+        let fresh = await API.shared.favorites().filter {
+            !deletedFavoriteIds.contains($0.id)
         }
         pendingNotes.removeAll { pending in
-            let content = (pending["content"] as? String) ?? ""
             return fresh.contains { item in
-                ((item["kind"] as? String) ?? "") == ((pending["kind"] as? String) ?? "")
-                    && ((item["content"] as? String) ?? "") == content
+                (item.kind ?? "") == (pending.kind ?? "")
+                    && (item.content ?? "") == (pending.content ?? "")
             }
         }
         items = fresh
         loading = false
+        refreshDisplay(debounced: false)
     }
 
     private func removeFavorite(_ id: String) {
         deletedFavoriteIds.insert(id)
-        items.removeAll { (($0["id"] as? String) ?? "") == id }
+        items.removeAll { $0.id == id }
+        refreshDisplay(debounced: false)
         Task {
             if let error = await API.shared.deleteFavorite(id) {
                 await MainActor.run {
                     deletedFavoriteIds.remove(id)
                     app.show(error)
                 }
+                await load()
             }
-            await load()
         }
     }
 
@@ -472,6 +476,79 @@ struct FavoritesView: View {
         }
     }
 
+    private func refreshDisplay(debounced: Bool) {
+        searchTask?.cancel()
+        displayGeneration &+= 1
+        let generation = displayGeneration
+        let query = q.trimmingCharacters(in: .whitespacesAndNewlines)
+        let filter = kindFilter
+        let source = pendingNotes + items
+
+        func snapshot() -> FavoriteDisplaySnapshot {
+            let key = query.lowercased()
+            let filtered = source.filter { item in
+                let kind = item.kind ?? "text"
+                let isPicture = ["image", "images", "video", "livephoto"]
+                    .contains(kind)
+                if filter == "image" && !isPicture { return false }
+                if filter == "text" && isPicture { return false }
+                guard !key.isEmpty else { return true }
+
+                let content = item.content ?? ""
+                let title = item.title ?? ""
+                let from = item.fromName ?? item.from ?? ""
+                if content.lowercased().contains(key)
+                    || title.lowercased().contains(key)
+                    || from.lowercased().contains(key) {
+                    return true
+                }
+                let typeWords: [String] = isPicture
+                    ? [Tr("图片"), Tr("视频"), Tr("照片")]
+                    : (kind == "transfer"
+                        ? [Tr("转账")]
+                        : [Tr("文字"), Tr("笔记")])
+                return typeWords.contains {
+                    $0.lowercased().contains(key)
+                }
+            }
+
+            let pinned = filtered.filter { $0.pinned == true }
+            let regular = filtered.filter { $0.pinned != true }
+            var groups: [FavoriteDateGroup] = []
+            for item in regular {
+                let title = favoriteDateGroup(item)
+                if groups.last?.title == title {
+                    let previous = groups.removeLast()
+                    groups.append(FavoriteDateGroup(
+                        title: title,
+                        items: previous.items + [item]
+                    ))
+                } else {
+                    groups.append(FavoriteDateGroup(
+                        title: title,
+                        items: [item]
+                    ))
+                }
+            }
+            return FavoriteDisplaySnapshot(
+                shown: filtered,
+                pinned: pinned,
+                groups: groups
+            )
+        }
+
+        if debounced {
+            searchTask = Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 120_000_000)
+                guard !Task.isCancelled,
+                      generation == displayGeneration else { return }
+                display = snapshot()
+            }
+        } else {
+            display = snapshot()
+        }
+    }
+
     private func previewText(_ s: String, excluding heading: String = "") -> String {
         var out: [String] = []
         for line in s.components(separatedBy: "\n") {
@@ -486,27 +563,27 @@ struct FavoritesView: View {
 }
 
 private extension View {
-    func favoriteActions(_ item: [String: Any],
+    func favoriteActions(_ item: API.FavoriteItem,
                          remove: @escaping (String) -> Void,
-                         pin: @escaping ([String: Any]) -> Void,
-                         forward: @escaping ([String: Any]) -> Void) -> some View {
+                         pin: @escaping (API.FavoriteItem) -> Void,
+                         forward: @escaping (API.FavoriteItem) -> Void) -> some View {
         Group {
-            if let id = item["id"] as? String, !id.hasPrefix("local-") {
+            if !item.id.hasPrefix("local-") {
                 self
                     .swipeActions(edge: .leading, allowsFullSwipe: false) {
                         Button {
                             pin(item)
                         } label: {
-                            Label((item["pinned"] as? Bool) == true
+                            Label(item.pinned == true
                                   ? Tr("取消置顶") : Tr("置顶"),
-                                  systemImage: (item["pinned"] as? Bool) == true
+                                  systemImage: item.pinned == true
                                   ? "pin.slash.fill" : "pin.fill")
                         }
                         .tint(C.green)
                     }
                     .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                         Button(role: .destructive) {
-                            remove(id)
+                            remove(item.id)
                         } label: {
                             Label(Tr("删除"), systemImage: "trash.fill")
                         }
@@ -516,7 +593,7 @@ private extension View {
             }
         }
         .contextMenu {
-            if let id = item["id"] as? String, !id.hasPrefix("local-") {
+            if !item.id.hasPrefix("local-") {
                 Button {
                     forward(item)
                 } label: {
@@ -525,11 +602,11 @@ private extension View {
                 Button {
                     pin(item)
                 } label: {
-                    Label((item["pinned"] as? Bool) == true ? Tr("取消置顶") : Tr("置顶"),
-                          systemImage: (item["pinned"] as? Bool) == true ? "pin.slash" : "pin")
+                    Label(item.pinned == true ? Tr("取消置顶") : Tr("置顶"),
+                          systemImage: item.pinned == true ? "pin.slash" : "pin")
                 }
                 Button(role: .destructive) {
-                    remove(id)
+                    remove(item.id)
                 } label: {
                     Label(Tr("删除"), systemImage: "trash")
                 }

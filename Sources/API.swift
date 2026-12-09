@@ -3824,10 +3824,15 @@ private struct StarredPayload: Decodable {
         let _: SimpleOK? = try? await post("/api/me/paysettings", ["cancelAutoDebit": id], as: SimpleOK.self)
     }
 
-    struct FavoriteItem: Decodable, Identifiable {
+    struct FavoriteItem: Decodable, Identifiable, Hashable, Sendable {
         var id: String
         var kind: String?
         var content: String?
+        var title: String?
+        var from: String?
+        var at: String?
+        var pinned: Bool?
+        var updatedAt: String?
         var createdAt: String?
         var chatId: String?
         var fromName: String?
@@ -5558,13 +5563,6 @@ private struct StarredPayload: Decodable {
             return TransferInfo(object: transfer)
         }
         return TransferInfo(object: object)
-    }
-
-    func favorites() async -> [[String: Any]] {
-        guard let any = try? await request("GET", "/api/favorites"),
-              let dict = any as? [String: Any],
-              let list = dict["favorites"] as? [[String: Any]] else { return [] }
-        return list
     }
 
     @discardableResult

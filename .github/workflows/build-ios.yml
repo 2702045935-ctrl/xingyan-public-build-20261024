@@ -209,6 +209,7 @@ jobs:
           python3 tools/verify-video-works-integration.py
           python3 tools/verify-video-publish-douyin.py
           python3 tools/verify-works-douyin.py
+          python3 tools/verify-note-performance.py
           python3 tools/verify-phone-theme-previews.py
           python3 tools/verify-photo-picker-performance.py
           python3 tools/verify-native-camera-system.py
