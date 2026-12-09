@@ -2805,41 +2805,49 @@ struct ChatDetailView: View {
                     announcePage = groupAnnouncement
                     showAnnouncePage = true
                 } label: {
-                    HStack(spacing: 9) {
+                    HStack(spacing: 6) {
                         Image(systemName: "megaphone.fill")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(C.green)
-                            .frame(width: 28, height: 28)
-                            .background(
-                                C.green.opacity(scheme == .dark ? 0.16 : 0.10),
-                                in: Circle()
-                            )
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(Tr("群公告"))
-                                .font(pf(10.5, .semibold))
-                                .foregroundStyle(adaptiveTopInk.opacity(0.62))
-                            Text(groupAnnouncement)
-                                .font(pf(12.5, .medium))
-                                .foregroundStyle(adaptiveTopInk)
-                                .lineLimit(1)
-                                .truncationMode(.tail)
-                        }
-                        Spacer(minLength: 4)
-                        Image(systemName: "chevron.right")
                             .font(.system(size: 10.5, weight: .semibold))
-                            .foregroundStyle(adaptiveTopInk.opacity(0.42))
+                            .foregroundStyle(adaptiveTopInk.opacity(0.52))
+                        Text(Tr("群公告"))
+                            .font(pf(10.5, .semibold))
+                            .foregroundStyle(adaptiveTopInk.opacity(0.56))
+                        Circle()
+                            .fill(adaptiveTopInk.opacity(0.25))
+                            .frame(width: 2.5, height: 2.5)
+                        Text(groupAnnouncement)
+                            .font(pf(12, .medium))
+                            .foregroundStyle(adaptiveTopInk.opacity(0.92))
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                        Spacer(minLength: 2)
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 8.5, weight: .semibold))
+                            .foregroundStyle(adaptiveTopInk.opacity(0.30))
                     }
-                    .padding(.horizontal, 12)
-                    .frame(height: 46)
-                    .contentShape(Rectangle())
+                    .padding(.horizontal, 11)
+                    .frame(height: 34)
+                    .background {
+                        Capsule(style: .continuous)
+                            .fill(.ultraThinMaterial)
+                            .overlay {
+                                Capsule(style: .continuous)
+                                    .fill(
+                                        C.floatingSurface.opacity(
+                                            scheme == .dark ? 0.28 : 0.42
+                                        )
+                                    )
+                            }
+                    }
+                    .overlay {
+                        Capsule(style: .continuous)
+                            .stroke(C.hairline.opacity(0.72), lineWidth: 0.6)
+                    }
+                    .contentShape(Capsule(style: .continuous))
                 }
-                .buttonStyle(.plain)
-                .background(C.floatingSurface)
-                .overlay(alignment: .bottom) {
-                    Rectangle()
-                        .fill(C.hairline)
-                        .frame(height: 0.5)
-                }
+                .buttonStyle(MenuPressStyle())
+                .padding(.horizontal, 12)
+                .padding(.bottom, 6)
                 .accessibilityLabel(
                     Text(Tr("群公告"))
                         + Text("，")
