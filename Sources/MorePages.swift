@@ -63,7 +63,10 @@ struct GroupListView: View {
     private func groupCard(_ chat: Chat) -> some View {
         StarOrbitCard {
             HStack(spacing: 13) {
-                if (chat.avatar ?? "").isEmpty {
+                let avatarPath = (chat.avatar ?? "")
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                if avatarPath.isEmpty
+                    || avatarPath.contains("/uploads/group-") {
                     GroupAvatarMosaic(
                         chatId: chat.id,
                         memberIds: chat.memberIds ?? [],
@@ -71,7 +74,7 @@ struct GroupListView: View {
                         radius: 13
                     )
                 } else {
-                    Avatar(path: chat.avatar ?? "", size: 46, radius: 13, group: true)
+                    Avatar(path: avatarPath, size: 46, radius: 13, group: true)
                 }
 
                 VStack(alignment: .leading, spacing: 5) {

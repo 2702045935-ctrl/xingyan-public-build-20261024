@@ -7,6 +7,8 @@ SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
 CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
 NATIVE = (ROOT / "Sources" / "NativeChatRowCell.swift").read_text(encoding="utf-8")
+GROUP_INFO = (ROOT / "Sources" / "GroupInfoView.swift").read_text(encoding="utf-8")
+MORE_PAGES = (ROOT / "Sources" / "MorePages.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -45,6 +47,11 @@ require(
     and "memberCount > GroupMosaicGeometry.previewMemberLimit" in NATIVE
     and "GroupMosaicGeometry.overflowText(for: memberCount)" in NATIVE,
     "conversation rows must pass nine preview members and render overflow",
+)
+require(
+    'avatarPath.contains("/uploads/group-")' in GROUP_INFO
+    and 'avatarPath.contains("/uploads/group-")' in MORE_PAGES,
+    "generated group-avatar placeholders must stay on the member mosaic fallback",
 )
 require(
     "@State private var showGroupCreate = false" in CHATS

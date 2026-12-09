@@ -671,12 +671,15 @@ struct GroupInfoView: View {
         GroupCard {
             HStack(spacing: 14) {
                 Group {
-                    if (chat.avatar ?? "").isEmpty {
+                    let avatarPath = (chat.avatar ?? "")
+                        .trimmingCharacters(in: .whitespacesAndNewlines)
+                    if avatarPath.isEmpty
+                        || avatarPath.contains("/uploads/group-") {
                         GroupAvatarMosaic(chatId: chat.id,
                                           memberIds: chat.memberIds ?? members.map(\.id),
                                           size: 68, radius: 16)
                     } else {
-                        Avatar(path: chat.avatar ?? "", size: 68, radius: 16, group: true)
+                        Avatar(path: avatarPath, size: 68, radius: 16, group: true)
                     }
                 }
                 .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
