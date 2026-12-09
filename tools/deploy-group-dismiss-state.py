@@ -82,10 +82,12 @@ def wait_for_health(client: paramiko.SSHClient, port: int) -> None:
 
 
 def restart_sequentially(client: paramiko.SSHClient, shards, ports,
-                         start_shard: int = 0) -> None:
+                         start_shard: int = 0, end_shard: int | None = None) -> None:
     for index, (shard, port) in enumerate(zip(shards, ports)):
         if index < start_shard:
             continue
+        if end_shard is not None and index > end_shard:
+            break
         run(client, f"systemctl restart {shard}")
         wait_for_health(client, port)
 
@@ -93,12 +95,17 @@ def restart_sequentially(client: paramiko.SSHClient, shards, ports,
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--start-shard", type=int, default=0)
+    parser.add_argument("--end-shard", type=int)
     parser.add_argument("--cell", choices=sorted(CELLS), default="a")
     args = parser.parse_args()
     cell = CELLS[args.cell]
     shards = cell["shards"]
     ports = cell["ports"]
     start_shard = max(0, min(len(shards) - 1, args.start_shard))
+    end_shard = (
+        max(start_shard, min(len(shards) - 1, args.end_shard))
+        if args.end_shard is not None else None
+    )
     jump, client = connect(cell["target"])
     try:
         sftp = client.open_sftp()
@@ -542,6 +549,53 @@ function syncFriendMetaToChatOwner(chatId, ownerId, friendId, row) {
                 raise RuntimeError("chatOwnerPort block is not unique")
             source = source.replace(owner_anchor, owner_function, 1)
 
+        upload_slot_old = """function acquireUploadSlot(res) {
+  if (OPS.uploadActive >= MAX_UPLOAD_CONCURRENCY) {
+    OPS.uploadRejected += 1;
+    return false;
+  }
+  OPS.uploadActive += 1;
+  let released = false;
+  const release = () => {
+    if (released) return;
+    released = true;
+    OPS.uploadActive = Math.max(0, OPS.uploadActive - 1);
+  };
+  res.once('finish', release);
+  res.once('close', release);
+  return true;
+}
+"""
+        upload_slot_new = """const MAX_UPLOAD_SLOT_MS = Math.max(
+  15000,
+  Number(process.env.MAX_UPLOAD_SLOT_MS || 120000)
+);
+function acquireUploadSlot(res) {
+  if (OPS.uploadActive >= MAX_UPLOAD_CONCURRENCY) {
+    OPS.uploadRejected += 1;
+    return false;
+  }
+  OPS.uploadActive += 1;
+  let released = false;
+  const release = () => {
+    if (released) return;
+    released = true;
+    clearTimeout(slotTimer);
+    OPS.uploadActive = Math.max(0, OPS.uploadActive - 1);
+  };
+  const slotTimer = setTimeout(release, MAX_UPLOAD_SLOT_MS);
+  if (slotTimer.unref) slotTimer.unref();
+  res.once('finish', release);
+  res.once('close', release);
+  res.once('error', release);
+  if (res.req && typeof res.req.once === 'function') {
+    res.req.once('aborted', release);
+    res.req.once('error', release);
+  }
+  return true;
+}
+"""
+
         meta_dispatch_anchor = """    if (!target) return fail(res, 404, '用户不存在');
     if (target.id === user.id) return fail(res, 422, '不能给自己设备注');
 """
@@ -612,6 +666,10 @@ function syncFriendMetaToChatOwner(chatId, ownerId, friendId, row) {
 """
         if bad_removals in source:
             source = source.replace(bad_removals, safe_removals, 1)
+        if upload_slot_new not in source:
+            if upload_slot_old not in source:
+                raise RuntimeError("upload slot allocator is not available")
+            source = source.replace(upload_slot_old, upload_slot_new, 1)
         source = source.replace(
             "    if (!messageReliability) {\n"
             "      return ok(res, { events: [], sequence: 0, hasMore: false });\n",
@@ -696,7 +754,9 @@ function syncFriendMetaToChatOwner(chatId, ownerId, friendId, row) {
         run(client, f"mv {TEMP} {SERVER}")
 
         try:
-            restart_sequentially(client, shards, ports, start_shard)
+            restart_sequentially(
+                client, shards, ports, start_shard, end_shard
+            )
             states = run(
                 client,
                 "systemctl is-active " + " ".join(shards),
@@ -705,7 +765,9 @@ function syncFriendMetaToChatOwner(chatId, ownerId, friendId, row) {
                 raise RuntimeError("one or more dual-cell shards are not active")
         except Exception:
             run(client, f"cp -p {BACKUP} {SERVER}")
-            restart_sequentially(client, shards, ports, start_shard)
+            restart_sequentially(
+                client, shards, ports, start_shard, end_shard
+            )
             raise
 
         print(f"backup={BACKUP}")
