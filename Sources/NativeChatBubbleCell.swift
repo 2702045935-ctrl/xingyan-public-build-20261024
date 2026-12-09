@@ -567,7 +567,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             ).resolvedColor(with: traitCollection)
             let linkInk = AdaptiveLinkColor.best(on: bubbleColor)
             bodyTextView.dataDetectorTypes = RichText
-                .allowsInlineLinkification(model.title)
+                .allowsInlineLinkDetection(model.title)
                 ? [.link]
                 : []
             bodyTextView.attributedText = nativeBodyText(
@@ -1371,7 +1371,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         let detector = try? NSDataDetector(
             types: NSTextCheckingResult.CheckingType.link.rawValue
         )
-        let allowsInlineLinks = RichText.allowsInlineLinkification(
+        let allowsInlineLinks = RichText.allowsInlineLinkDetection(
             model.title
         )
         for (index, sub) in lines.enumerated() {

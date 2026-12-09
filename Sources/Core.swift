@@ -2773,6 +2773,13 @@ enum RichText {
     static func looksLikeCode(_ line: String) -> Bool {
         let t = line.trimmingCharacters(in: .whitespaces)
         if t.isEmpty { return false }
+        if let re = linkRegex,
+           re.firstMatch(
+               in: line,
+               range: NSRange(location: 0, length: (line as NSString).length)
+           ) != nil {
+            return false
+        }
 
         if t.unicodeScalars.contains(where: { $0.value >= 0x2E80 }) { return false }
         if t.hasPrefix("```") { return true }
@@ -2780,6 +2787,12 @@ enum RichText {
         if t.hasSuffix(";") || t.hasSuffix("{") || t.hasSuffix("}") { return true }
         if t.contains("</") || t.contains("/>") || t.contains("()") { return true }
         return false
+    }
+
+    static func allowsInlineLinkDetection(_ text: String) -> Bool {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, !trimmed.hasPrefix("```") else { return false }
+        return true
     }
 
     static func lines(_ raw: String, size: CGFloat) -> AttributedString {

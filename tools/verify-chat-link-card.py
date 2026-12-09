@@ -58,13 +58,14 @@ require(
 )
 require(
     "static func allowsInlineLinkification(_ text: String) -> Bool" in CORE
+    and "static func allowsInlineLinkDetection(_ text: String) -> Bool" in CORE
     and "trimmed.count <= 240" in CORE
     and "lineBreaks <= 4" in CORE
-    and "let allowsInlineLinks = RichText.allowsInlineLinkification" in BUBBLE
+    and "let allowsInlineLinks = RichText.allowsInlineLinkDetection" in BUBBLE
     and "bodyTextView.dataDetectorTypes = RichText" in BUBBLE
     and "allowsLinks: Bool = true" in CHAT
     and "allowsLinks: allowsLinks" in CHAT,
-    "long paragraphs and multi-paragraph posts must keep URLs as plain text",
+    "long paragraphs avoid link cards but their URL tokens remain clickable",
 )
 require(
     "private func messageLinkCard(_ url: URL)" in CHAT

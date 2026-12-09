@@ -10931,7 +10931,7 @@ struct MessageRow: View {
         )
         let atMe = message.mentionsUser(myId)
         let mineNames = atMe ? myMentionNames : []
-        let allowsInlineLinks = RichText.allowsInlineLinkification(s)
+        let allowsInlineLinks = RichText.allowsInlineLinkDetection(s)
 
         let baseSize = richBaseFontSize
         let mono = Font.system(size: baseSize, weight: .regular, design: .monospaced)
