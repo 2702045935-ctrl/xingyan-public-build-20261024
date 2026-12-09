@@ -506,6 +506,7 @@ enum L10n {
         "从这台设备移除": "Remove from this device",
         "添加一个星言身份": "Add a Xingyan identity",
         "已保存满 3 个身份，新增时请先移除旧账号": "All 3 identities are saved; remove one before adding another",
+        "已保存满 5 个身份，新增时请先移除旧账号": "All 5 identities are saved; remove one before adding another",
         "本机还可保存": "This device can save",
         "个身份": "identities",
         "账号只保存在这台设备": "Accounts stay on this device",

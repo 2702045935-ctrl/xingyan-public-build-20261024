@@ -4390,7 +4390,10 @@ private struct StarredPayload: Decodable {
         return (p.members ?? [], p.ownerId ?? "", p.createdAt ?? "")
     }
 
-    func chatMembersPage(chatId: String, limit: Int = 100, cursor: Int = 0)
+    func chatMembersPage(chatId: String,
+                         limit: Int = 100,
+                         cursor: Int = 0,
+                         query: String = "")
         async throws -> (members: [User], ownerId: String, createdAt: String,
                          memberCount: Int, nextCursor: Int, hasMore: Bool) {
         if MessageStressFixture.isStressChat(chatId) {
@@ -4410,8 +4413,12 @@ private struct StarredPayload: Decodable {
                 end < users.count
             )
         }
+        let encodedQuery = query.addingPercentEncoding(
+            withAllowedCharacters: .urlQueryAllowed
+        ) ?? ""
         let p: ChatMembersPayload = try await get(
-            "/api/chats/\(chatId)/members?limit=\(max(1, limit))&cursor=\(max(0, cursor))",
+            "/api/chats/\(chatId)/members?limit=\(max(1, limit))&cursor=\(max(0, cursor))"
+                + (encodedQuery.isEmpty ? "" : "&q=\(encodedQuery)"),
             as: ChatMembersPayload.self
         )
         let members = p.members ?? []

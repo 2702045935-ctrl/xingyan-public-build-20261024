@@ -68,6 +68,13 @@ require(
     "the account picker must use the quality account-switcher card hierarchy",
 )
 require(
+    "static let maxCount = 5" in (ROOT / "Sources" / "Core.swift").read_text(
+        encoding="utf-8"
+    )
+    and "已保存满 5 个身份，新增时请先移除旧账号" in SWITCH,
+    "this device must retain up to five saved identities",
+)
+require(
     ".fullScreenCover(isPresented: $showAccounts)" in SIDEBAR
     and ".sheet(isPresented: $showAccounts)" not in SIDEBAR
     and "SwitchAccountView(standalonePresentation: true)" in SIDEBAR,

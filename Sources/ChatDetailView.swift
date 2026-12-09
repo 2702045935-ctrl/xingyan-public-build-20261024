@@ -1684,7 +1684,16 @@ struct ChatDetailView: View {
     @State private var pendingVoiceWaveform: [CGFloat] = []
 
     @State private var mentionMembers: [User] = []
+    @State private var mentionHomeMembers: [User] = []
     @State private var mentionQuery = ""
+    @State private var mentionMembersLoading = false
+    @State private var mentionMembersHasMore = false
+    @State private var mentionMemberCursor = 0
+    @State private var mentionHomeCursor = 0
+    @State private var mentionHomeHasMore = false
+    @State private var mentionMembersLoaded = false
+    @State private var mentionSearchTask: Task<Void, Never>?
+    @State private var mentionSearchGeneration = 0
 
     @State private var mentionIds: [String] = []
 
@@ -6837,7 +6846,11 @@ struct ChatDetailView: View {
             MentionPanel(members: mentionMembers,
                          query: $mentionQuery,
                          canAtAll: chat.ownerId == myId,
+                         loading: mentionMembersLoading,
+                         hasMore: mentionMembersHasMore,
                          title: { mentionName($0) },
+                         onQueryChange: { scheduleMentionSearch($0) },
+                         onLoadMore: { loadMoreMentionMembers() },
                          onPick: { pickMention($0) },
                          onPickAll: { pickMentionAll() })
         case .gift:
@@ -7170,11 +7183,111 @@ struct ChatDetailView: View {
         mentionQuery = ""
         panel = .mention
         focused = false
-        guard mentionMembers.isEmpty else { return }
+        seedMentionMembersFromLocalGroup()
+        guard !mentionMembersLoaded else { return }
         Task {
-            if let r = try? await API.shared.chatMembers(chatId: chat.id) {
-                mentionMembers = r.members.filter { $0.id != myId }
+            await loadMentionMembersPage(reset: true, query: "")
+        }
+    }
+
+    private func seedMentionMembersFromLocalGroup() {
+        guard mentionMembers.isEmpty else { return }
+        let ids = Set(chat.memberIds ?? [])
+        guard !ids.isEmpty else { return }
+        let local = app.contacts.filter {
+            $0.id != myId && ids.contains($0.id)
+        }
+        if !local.isEmpty {
+            mentionMembers = local
+            mentionHomeMembers = local
+        }
+    }
+
+    private func scheduleMentionSearch(_ raw: String) {
+        mentionSearchTask?.cancel()
+        mentionSearchGeneration &+= 1
+        let generation = mentionSearchGeneration
+        let query = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        if query.isEmpty {
+            mentionMembersLoading = false
+            mentionMembers = mentionHomeMembers
+            mentionMemberCursor = mentionHomeCursor
+            mentionMembersHasMore = mentionHomeHasMore
+            return
+        }
+
+        mentionMembersLoading = true
+        mentionSearchTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 140_000_000)
+            guard !Task.isCancelled,
+                  generation == mentionSearchGeneration else { return }
+            await loadMentionMembersPage(
+                reset: true,
+                query: query,
+                generation: generation
+            )
+        }
+    }
+
+    private func loadMoreMentionMembers() {
+        guard !mentionMembersLoading, mentionMembersHasMore else { return }
+        let query = mentionQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        mentionMembersLoading = true
+        let generation = mentionSearchGeneration
+        Task {
+            await loadMentionMembersPage(
+                reset: false,
+                query: query,
+                generation: generation
+            )
+        }
+    }
+
+    private func loadMentionMembersPage(
+        reset: Bool,
+        query: String,
+        generation: Int? = nil
+    ) async {
+        if reset { mentionMembersLoading = true }
+        defer {
+            if generation == nil || generation == mentionSearchGeneration {
+                mentionMembersLoading = false
             }
+        }
+        let cursor = reset ? 0 : mentionMemberCursor
+        guard let result = try? await API.shared.chatMembersPage(
+            chatId: chat.id,
+            limit: 200,
+            cursor: cursor,
+            query: query
+        ) else {
+            mentionMembersHasMore = false
+            return
+        }
+        guard generation == nil || generation == mentionSearchGeneration else {
+            return
+        }
+        let rows = result.members.filter { $0.id != myId }
+        let nextMembers: [User]
+        if reset {
+            nextMembers = rows
+        } else {
+            var seen = Set(mentionMembers.map(\.id))
+            var merged = mentionMembers
+            for row in rows where seen.insert(row.id).inserted {
+                merged.append(row)
+            }
+            nextMembers = merged
+        }
+        mentionMembers = nextMembers
+        mentionMemberCursor = result.nextCursor
+        mentionMembersHasMore = result.hasMore
+        if query.isEmpty {
+            mentionHomeMembers = nextMembers
+            mentionHomeCursor = result.nextCursor
+            mentionHomeHasMore = result.hasMore
+            mentionMembersLoaded = true
         }
     }
 

@@ -749,7 +749,7 @@ struct SwitchAccountView: View {
 
     private var addSubtitle: String {
         let left = max(0, AccountStore.maxCount - app.accounts.count)
-        if left == 0 { return Tr("已保存满 3 个身份，新增时请先移除旧账号") }
+        if left == 0 { return Tr("已保存满 5 个身份，新增时请先移除旧账号") }
         return Tr("本机还可保存") + " \(left) " + Tr("个身份")
     }
 

@@ -3710,7 +3710,7 @@ struct SavedAccount: Codable, Identifiable, Hashable {
 
 enum AccountStore {
     private static let listKey = "chris.accounts"
-    static let maxCount = 3
+    static let maxCount = 5
 
     static func load() -> [SavedAccount] {
         guard let raw = UserDefaults.standard.string(forKey: listKey),

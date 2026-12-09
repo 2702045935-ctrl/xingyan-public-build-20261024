@@ -26448,9 +26448,22 @@ async function handleApi(req, res, pathname, query) {
     const members = fullGroupMemberIds(chat);
     const ownerId = chat.ownerId && members.includes(chat.ownerId) ? chat.ownerId : '';
     const leadIds = Array.from(new Set([ownerId, user.id].filter(Boolean)));
-    const ordered = leadIds.concat(
+    let ordered = leadIds.concat(
       members.filter((id) => !leadIds.includes(id))
     );
+    const rawQuery = query && query.get
+      ? String(query.get('q') || '').trim().toLowerCase()
+      : '';
+    if (rawQuery) {
+      ordered = ordered.filter((id) => {
+        const u = findUser(id);
+        if (!u) return false;
+        const alias = memberAlias(chat, id);
+        return [u.nickname, u.name, u.username, alias]
+          .filter(Boolean)
+          .some((value) => String(value).toLowerCase().includes(rawQuery));
+      });
+    }
     const rawLimit = query && query.get ? Number(query.get('limit') || 0) : 0;
     const rawCursor = query && query.get ? Number(query.get('cursor') || 0) : 0;
     const cursor = Math.max(0, Math.floor(Number.isFinite(rawCursor) ? rawCursor : 0));

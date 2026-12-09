@@ -481,6 +481,14 @@ async function main() {
     });
     assert.equal(response.status, 200, JSON.stringify(response.data));
     const groupId = response.data.chat.id;
+    response = await call(base, alice.cookie, 'GET',
+      '/api/chats/' + groupId + '/members?limit=200&cursor=0&q=Bob');
+    assert.equal(response.status, 200, JSON.stringify(response.data));
+    assert.deepEqual(
+      (response.data.members || []).map((member) => member.id),
+      [bob.user.id],
+      'mention search must resolve members beyond the first loaded page'
+    );
 
     response = await call(base, alice.cookie, 'POST',
       '/api/chats/' + groupId + '/dismiss', {});

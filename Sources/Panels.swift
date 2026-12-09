@@ -1297,26 +1297,39 @@ struct MentionPanel: View {
     @Binding var query: String
 
     let canAtAll: Bool
+    let loading: Bool
+    let hasMore: Bool
 
     let title: (User) -> String
+    let onQueryChange: (String) -> Void
+    let onLoadMore: () -> Void
     let onPick: (User) -> Void
     let onPickAll: () -> Void
     @State private var activeLetter = ""
+    @State private var indexedMembers: [MentionIndexedMember] = []
 
-    private var filtered: [User] {
-        let k = query.trimmingCharacters(in: .whitespaces)
-        guard !k.isEmpty else { return members }
-        return members.filter {
-            title($0).contains(k)
-                || ($0.nickname ?? "").contains(k)
-                || ($0.username ?? "").contains(k)
+    private struct MentionIndexedMember: Identifiable {
+        let id: String
+        let user: User
+        let name: String
+        let letter: String
+        let searchText: String
+    }
+
+    private var filtered: [MentionIndexedMember] {
+        let key = query
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+        guard !key.isEmpty else { return indexedMembers }
+        return indexedMembers.filter {
+            $0.searchText.contains(key)
         }
     }
 
-    private var grouped: [(letter: String, users: [User])] {
-        Dictionary(grouping: filtered) { pinyinInitial(title($0)) }
+    private var grouped: [(letter: String, users: [MentionIndexedMember])] {
+        Dictionary(grouping: filtered, by: \.letter)
             .map { (letter: $0.key, users: $0.value.sorted {
-                title($0).localizedCompare(title($1)) == .orderedAscending
+                $0.name.localizedCompare($1.name) == .orderedAscending
             }) }
             .sorted { $0.letter < $1.letter }
     }
@@ -1331,7 +1344,11 @@ struct MentionPanel: View {
                 TextField(Tr("搜索成员"), text: $query)
                     .font(systemTextFont(15, .regular, relativeTo: .body))
                     .foregroundColor(C.label)
-                if !query.isEmpty {
+                if loading {
+                    ProgressView()
+                        .controlSize(.mini)
+                        .tint(C.subLabel)
+                } else if !query.isEmpty {
                     Button {
                         query = ""
                     } label: {
@@ -1395,13 +1412,33 @@ struct MentionPanel: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
+                        if indexedMembers.isEmpty &&
+                            query.trimmingCharacters(in: .whitespaces).isEmpty {
+                            VStack(spacing: 9) {
+                                if loading {
+                                    ProgressView()
+                                        .controlSize(.small)
+                                } else {
+                                    Image(systemName: "person.2.slash")
+                                        .font(.system(size: 22, weight: .light))
+                                        .foregroundStyle(C.subLabel.opacity(0.72))
+                                }
+                                Text(loading ? Tr("正在加载成员") : Tr("暂时没有可选择的成员"))
+                                    .font(pf(13))
+                                    .foregroundColor(C.subLabel)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 26)
+                        }
                         if canAtAll && query.trimmingCharacters(in: .whitespaces).isEmpty {
                             row(icon: "person.3.fill", user: nil, name: Tr("所有人")) { onPickAll() }
                         }
                         ForEach(grouped, id: \.letter) { group in
                             Section {
                                 ForEach(group.users) { u in
-                                    row(icon: nil, user: u, name: title(u)) { onPick(u) }
+                                    row(icon: nil, user: u.user, name: u.name) {
+                                        onPick(u.user)
+                                    }
                                 }
                             } header: {
                                 HStack(spacing: 8) {
@@ -1429,10 +1466,42 @@ struct MentionPanel: View {
                             }
                         }
                         if filtered.isEmpty && !query.trimmingCharacters(in: .whitespaces).isEmpty {
-                            Text(Tr("没有找到这个人"))
-                                .font(pf(13))
+                            VStack(spacing: 9) {
+                                if loading {
+                                    ProgressView()
+                                        .controlSize(.small)
+                                } else {
+                                    Image(systemName: "person.crop.circle.badge.questionmark")
+                                        .font(.system(size: 22, weight: .light))
+                                        .foregroundStyle(C.subLabel.opacity(0.72))
+                                }
+                                Text(Tr("没有找到这个人"))
+                                    .font(pf(13))
+                                    .foregroundColor(C.subLabel)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 24)
+                        }
+                        if hasMore {
+                            Button(action: onLoadMore) {
+                                HStack(spacing: 7) {
+                                    if loading {
+                                        ProgressView()
+                                            .controlSize(.mini)
+                                    }
+                                    Text(loading ? Tr("正在加载") : Tr("加载更多成员"))
+                                        .font(pf(12.5, .medium))
+                                }
                                 .foregroundColor(C.subLabel)
-                                .padding(.top, 26)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 44)
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(loading)
+                            .id("mention-more-\(members.count)")
+                            .onAppear {
+                                if !loading { onLoadMore() }
+                            }
                         }
                     }
                     .onChange(of: activeLetter) { letter in
@@ -1447,6 +1516,35 @@ struct MentionPanel: View {
             .frame(height: L.v(250, 72, 300))
         }
         .background(Color.clear)
+        .onAppear { rebuildIndex() }
+        .onChange(of: members) { _ in rebuildIndex() }
+        .onChange(of: query) { value in
+            activeLetter = ""
+            onQueryChange(value)
+        }
+    }
+
+    private func rebuildIndex() {
+        var seen = Set<String>()
+        indexedMembers = members.compactMap { user in
+            guard seen.insert(user.id).inserted else { return nil }
+            let name = title(user)
+            let searchText = [
+                name,
+                user.nickname ?? "",
+                user.username ?? "",
+                user.alias ?? ""
+            ]
+            .joined(separator: " ")
+            .lowercased()
+            return MentionIndexedMember(
+                id: user.id,
+                user: user,
+                name: name,
+                letter: pinyinInitial(name),
+                searchText: searchText
+            )
+        }
     }
 
     @ViewBuilder
