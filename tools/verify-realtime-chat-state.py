@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
+CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
 API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
 KERNEL = (ROOT / "Sources" / "ChatUnreadKernel.swift").read_text(encoding="utf-8")
 REALTIME = (ROOT / "Sources" / "Realtime.swift").read_text(encoding="utf-8")
@@ -188,8 +189,8 @@ require(
     and "node server/test/mention-index.test.js" in WORKFLOW,
     "realtime conversation-state regressions must run in the build gate",
 )
-header_start = APP.index("private var chatHeaderState: ChatHeaderState")
-header = APP[header_start:APP.index("private var chatHeaderTint:", header_start)]
+header_start = CHATS.index("private var chatHeaderState: ChatHeaderState")
+header = CHATS[header_start:CHATS.index("private var chatHeaderTint:", header_start)]
 require(
     header.index("realtime.connected && realtime.ready")
     < header.index("if app.loadingChats")
