@@ -2632,10 +2632,42 @@ struct ChatDetailView: View {
                         Spacer(minLength: 0)
                         VStack(spacing: 8) {
 
+                            Button(action: jumpToFirstUnread) {
+                                ZStack {
+                                    Circle()
+                                        .fill(.ultraThinMaterial)
+                                        .frame(width: 34, height: 34)
+                                        .overlay {
+                                            Circle()
+                                                .strokeBorder(
+                                                    Color.white.opacity(
+                                                        scheme == .dark ? 0.14 : 0.62
+                                                    ),
+                                                    lineWidth: 0.6
+                                                )
+                                        }
+                                        .shadow(
+                                            color: Color.black.opacity(0.14),
+                                            radius: 7,
+                                            y: 3
+                                        )
+                                    Image(systemName: "chevron.up")
+                                        .font(.system(size: 14, weight: .semibold))
+                                        .foregroundStyle(C.label)
+                                        .frame(width: 34, height: 34)
+                                }
+                                .frame(width: 34, height: 34)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(
+                                unreadMessageIds.isEmpty
+                                    ? Tr("向上翻一屏")
+                                    : Tr("跳到最早未读消息")
+                            )
+
                             if messages.last != nil {
                                 Button {
                                     nativeMessageController.scrollToBottom(animated: true)
-                                    clearVisibleUnreadProgress()
                                 } label: {
                                     ZStack(alignment: .topTrailing) {
                                         Circle()
@@ -4927,28 +4959,51 @@ struct ChatDetailView: View {
                                             lastID: String) {
         seedUnreadMessageIDsIfNeeded()
 
-        let currentTop = visibleMessageIndex(for: firstID)
-        let previousTop = visibleTopItemID.flatMap {
-            visibleMessageIndex(for: $0)
-        }
         let currentBottom = visibleMessageIndex(for: lastID)
 
-        if let previousTop, let currentTop,
-           currentTop < previousTop,
-           unreadHere > 0,
-           let currentBottom {
-            let remaining = unreadMessageIds.reduce(into: 0) { count, id in
-                if let index = msgIndex[id], index <= currentBottom {
-                    count += 1
-                }
+        if let currentBottom, !unreadMessageIds.isEmpty {
+            let consumed = unreadMessageIds.filter { id in
+                guard let index = msgIndex[id] else { return false }
+                return index <= currentBottom
             }
-            if remaining < unreadHere {
-                unreadHere = remaining
+            if !consumed.isEmpty {
+                unreadMessageIds.subtract(consumed)
+                unreadHere = min(unreadHere, unreadMessageIds.count)
+                ChatSwipeFeedback.selection.selectionChanged()
             }
         }
 
         visibleTopItemID = firstID
         visibleBottomItemID = lastID
+    }
+
+    private func jumpToFirstUnread() {
+        let first = unreadMessageIds.compactMap { id -> (Int, String)? in
+            guard let index = msgIndex[id] else { return nil }
+            return (index, id)
+        }
+        .min { $0.0 < $1.0 }
+
+        if let first,
+           messages.indices.contains(first.0) {
+            nativeMessageController.scrollToID(
+                nativeMessageItemID(messages[first.0]),
+                at: .centeredVertically,
+                animated: true
+            )
+            return
+        }
+
+        guard let scroll = ChatScrollHandle.shared.scroll else { return }
+        let minimumY = -scroll.adjustedContentInset.top
+        let target = max(
+            minimumY,
+            scroll.contentOffset.y - max(220, scroll.bounds.height * 0.78)
+        )
+        scroll.setContentOffset(
+            CGPoint(x: scroll.contentOffset.x, y: target),
+            animated: true
+        )
     }
 
     private func clearVisibleUnreadProgress() {
@@ -5859,7 +5914,6 @@ struct ChatDetailView: View {
         guard unreadHere > 0 else { return nil }
         return AnyView(
             Button {
-                clearVisibleUnreadProgress()
                 scrollTick += 1
             } label: {
                 Text(unreadHere > 99 ? "99+" : "\(unreadHere)")

@@ -108,10 +108,12 @@ require(
     and "firstID != lastVisibleFirstID" in LIST
     and "parent.onVisibleRange?(firstID, lastID)" in LIST
     and "onVisibleRange: { firstID, lastID in" in CHAT
-    and "currentTop < previousTop" in CHAT
-    and "remaining < unreadHere" in CHAT
+    and "unreadMessageIds.subtract(consumed)" in CHAT
+    and "unreadHere = min(unreadHere, unreadMessageIds.count)" in CHAT
+    and "Button(action: jumpToFirstUnread)" in CHAT
+    and "private func jumpToFirstUnread()" in CHAT
     and "clearVisibleUnreadProgress()" in CHAT,
-    "visible item ranges must drive a monotonic unread count while scrolling upward",
+    "visible item ranges and both arrow controls must drive unread consumption",
 )
 require(
     "@Published private(set) var networkAvailable = true" in REALTIME
