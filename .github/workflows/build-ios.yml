@@ -156,6 +156,7 @@ jobs:
           python3 tools/verify-moment-like-avatars.py
           python3 tools/verify-moment-local-first.py
           python3 tools/verify-moment-profile-fast-preview.py
+          python3 tools/verify-moment-interactions.py
           python3 tools/verify-social-sidebar-sync.py
           python3 tools/verify-group-live-sync.py
           python3 tools/verify-chat-record-forward.py

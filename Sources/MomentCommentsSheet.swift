@@ -31,6 +31,7 @@ struct MomentCommentsSheet: View {
     @State private var heartBurst = false
     @State private var commentHeartBurst = ""
     @State private var commentLikeBusy: Set<String> = []
+    @State private var deletingComments: Set<String> = []
     @State private var openCommentSwipeId = ""
     @State private var previewIndex = 0
     @State private var fullViewerIndex: Int?
@@ -747,34 +748,37 @@ struct MomentCommentsSheet: View {
         guard !value.isEmpty, !sending else { return }
         let targetId = replyToId
         let targetName = replyToName
+        let before = comments
+        let pendingID = "local-comment-" + UUID().uuidString
+        let pending = MomentComment(
+            id: pendingID,
+            userId: app.me?.id,
+            nickname: app.me?.name ?? Tr("我"),
+            replyToName: targetName.isEmpty ? nil : targetName,
+            content: value,
+            at: ISO8601DateFormatter().string(from: Date())
+        )
+        live.comments = before + [pending]
+        text = ""
+        replyToId = ""
+        replyToName = ""
         sending = true
-        Task {
+        Task { @MainActor in
             let result = await API.shared.commentMoment(
                 id: live.id,
                 text: value,
                 replyTo: targetId
             )
             if let error = result.error {
+                live.comments = before
+                text = value
+                replyToId = targetId
+                replyToName = targetName
                 app.show(error)
             } else if let fresh = result.moment {
                 live = fresh
-                text = ""
-                replyToId = ""
-                replyToName = ""
                 onChanged()
             } else {
-                let item = MomentComment(id: UUID().uuidString,
-                                         userId: app.me?.id,
-                                         nickname: app.me?.name ?? Tr("我"),
-                                         replyToName: targetName.isEmpty ? nil : targetName,
-                                         content: value,
-                                         at: ISO8601DateFormatter().string(from: Date()))
-                var next = comments
-                next.append(item)
-                live.comments = next
-                text = ""
-                replyToId = ""
-                replyToName = ""
                 onChanged()
             }
             sending = false
@@ -782,13 +786,18 @@ struct MomentCommentsSheet: View {
     }
 
     private func deleteComment(_ id: String) {
-        Task {
+        guard !deletingComments.contains(id) else { return }
+        let before = comments
+        deletingComments.insert(id)
+        live.comments = before.filter { $0.id != id }
+        Task { @MainActor in
             if let error = await API.shared.deleteMomentComment(momentId: live.id, commentId: id) {
+                live.comments = before
                 app.show(error)
             } else {
-                live.comments = comments.filter { $0.id != id }
                 onChanged()
             }
+            deletingComments.remove(id)
         }
     }
 

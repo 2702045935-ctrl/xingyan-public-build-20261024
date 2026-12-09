@@ -2773,7 +2773,9 @@ struct MomentsView: View {
             avatarPathFor: { app.contact(for: $0)?.avatarPath ?? "" },
             currentUser: { app.me },
             isFriend: { app.contact(for: $0) != nil },
-            like: { like($0) },
+            like: { moment, desired, completion in
+                like(moment, desired: desired, completion: completion)
+            },
             more: { actionMoment = $0 }
         )
     }
@@ -4259,12 +4261,18 @@ struct MomentsView: View {
         UserDefaults.standard.removeObject(forKey: coverOverrideKey)
     }
 
-    private func like(_ moment: Moment) {
-        Task {
+    private func like(
+        _ moment: Moment,
+        desired _: Bool,
+        completion: @escaping @MainActor (String?) -> Void
+    ) {
+        Task { @MainActor in
             if let err = await API.shared.likeMoment(id: moment.id) {
                 app.show(err)
+                completion(err)
             } else {
-                await reload()
+                completion(nil)
+                Task { await reload() }
             }
         }
     }
@@ -4576,10 +4584,13 @@ struct MomentGroupPage: View {
             isFriend: { id in
                 app.contact(for: id) != nil
             },
-            like: { moment in
-                Task {
+            like: { moment, _, completion in
+                Task { @MainActor in
                     if let error = await API.shared.likeMoment(id: moment.id) {
                         app.show(error)
+                        completion(error)
+                    } else {
+                        completion(nil)
                     }
                     await app.loadMoments()
                 }

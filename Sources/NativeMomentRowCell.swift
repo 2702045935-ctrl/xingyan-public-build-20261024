@@ -11,7 +11,7 @@ struct NativeMomentActions {
     let avatarPathFor: (String) -> String
     let currentUser: () -> User?
     let isFriend: (String) -> Bool
-    let like: (Moment) -> Void
+    let like: (Moment, Bool, @escaping @MainActor (String?) -> Void) -> Void
     let more: (Moment) -> Void
 }
 
@@ -515,6 +515,8 @@ final class NativeMomentRowCell: UITableViewCell {
     private var moment: Moment?
     private var actions: NativeMomentActions?
     private var optimisticLiked: Bool?
+    private var likeInFlight = false
+    private var likeGeneration = 0
     private var topInset: NSLayoutConstraint!
     private var bodyIsLong = false
     private var bodyExpanded = false
@@ -540,6 +542,8 @@ final class NativeMomentRowCell: UITableViewCell {
         moment = nil
         actions = nil
         optimisticLiked = nil
+        likeInFlight = false
+        likeGeneration &+= 1
         bodyView.attributedText = nil
         mediaCanvas.subviews.forEach { $0.removeFromSuperview() }
         mediaControls.forEach { $0.setPlaybackActive(false) }
@@ -1500,16 +1504,30 @@ final class NativeMomentRowCell: UITableViewCell {
     }
 
     @objc private func toggleLike() {
-        guard let moment else { return }
+        guard let moment, !likeInFlight else { return }
         let base = optimisticLiked ?? (moment.likedByMe == true)
-        optimisticLiked = !base
-        if !base {
+        let desired = !base
+        likeInFlight = true
+        likeGeneration &+= 1
+        let generation = likeGeneration
+        optimisticLiked = desired
+        if desired {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
             likeBurst.burst()
         }
         if let actions {
             configureActions(moment, actions: actions)
             configureSocial(moment, actions: actions)
+            actions.like(moment, desired) { [weak self] error in
+                guard let self, self.likeGeneration == generation else {
+                    return
+                }
+                self.likeInFlight = false
+                guard error != nil else { return }
+                self.optimisticLiked = base
+                self.configureActions(moment, actions: actions)
+                self.configureSocial(moment, actions: actions)
+            }
         }
     }
 
