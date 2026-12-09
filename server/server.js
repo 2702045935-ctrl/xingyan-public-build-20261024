@@ -24942,7 +24942,9 @@ async function handleApi(req, res, pathname, query) {
     const phoneQuery = /^1[3-9]\d{9}$/.test(phoneQ);
     const exact = (u) => String(u.username || '').toLowerCase() === q
       || String(u.id || '').toLowerCase() === q
-      || (phoneQuery && userPrivacy(u).addByPhone && normalizePhone(u.phone) === phoneQ)
+      || (phoneQuery
+        && (myFriends.has(u.id) || userPrivacy(u).addByPhone)
+        && normalizePhone(u.phone) === phoneQ)
       || String(u.nickname || '').toLowerCase() === q;
     let matched = secCfg().strictSearch
       ? db.users.filter((u) => u.id !== user.id && exact(u))
