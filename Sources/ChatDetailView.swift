@@ -2584,7 +2584,7 @@ struct ChatDetailView: View {
                             }
                         }
                         .padding(.trailing, 12)
-                        .padding(.bottom, 10)
+                        .padding(.bottom, chatFloatingComposerClearance + 12)
                     }
                 }
                 .zIndex(55)
@@ -3797,16 +3797,12 @@ struct ChatDetailView: View {
                 bottomGap: 1
             )
         case .spacer:
-            let composerClearance = min(
-                180,
-                max(72, chatComposerOverlayHeight + 8)
-            )
             return NativeChatBubbleModel(
                 id: "native-spacer",
                 style: .system,
                 mine: false,
                 title: "",
-                bottomGap: composerClearance
+                bottomGap: chatFloatingComposerClearance
             )
         }
     }
@@ -5959,6 +5955,10 @@ struct ChatDetailView: View {
 
     private var composerMaxHeight: CGFloat {
         min(156, max(112, L.height * 0.20))
+    }
+
+    private var chatFloatingComposerClearance: CGFloat {
+        min(180, max(72, chatComposerOverlayHeight + 8))
     }
 
     private var composerInputHeight: CGFloat {
