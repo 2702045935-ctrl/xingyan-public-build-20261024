@@ -1927,6 +1927,7 @@ struct GroupCreateView: View {
     @State private var highlightedGroupLetter = ""
     @State private var showFaceGroup = false
     @State private var showExistingGroups = false
+    @State private var groupPickerStressApplied = false
     @FocusState private var nameFocused: Bool
 
     private var selectedContacts: [User] {
@@ -1991,6 +1992,9 @@ struct GroupCreateView: View {
             GroupListView { chat in
                 onCreated(chat)
             }
+        }
+        .onAppear {
+            applyGroupPickerStressIfNeeded()
         }
     }
 
@@ -2660,6 +2664,18 @@ struct GroupCreateView: View {
     private func toggle(_ id: String) {
         if picked.contains(id) { picked.remove(id) }
         else { picked.insert(id) }
+    }
+
+    private func applyGroupPickerStressIfNeeded() {
+        guard !groupPickerStressApplied else { return }
+        let raw = ProcessInfo.processInfo.environment[
+            "XINGYAN_GROUP_PICKER_STRESS"
+        ] ?? ""
+        guard let target = Int(raw), target > 0 else { return }
+        let count = min(target, app.contacts.count)
+        guard count > 0 else { return }
+        groupPickerStressApplied = true
+        picked = Set(app.contacts.prefix(count).map(\.id))
     }
 
     private func create() {
