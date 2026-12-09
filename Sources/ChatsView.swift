@@ -389,7 +389,7 @@ struct ChatRow: View, Equatable {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 5) {
                     Text(displayTitle)
-                        .font(systemTextFont(17, .semibold, relativeTo: .headline))
+                        .font(systemTextFont(17, .medium, relativeTo: .headline))
                         .foregroundStyle(chat.showsOfficialMark
                                          ? AnyShapeStyle(OfficialAccountVisual.name)
                                          : AnyShapeStyle(ChatListVisual.ink))

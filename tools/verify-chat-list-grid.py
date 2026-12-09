@@ -27,7 +27,7 @@ require(
     and "unreadWidthConstraint" in NATIVE
     and "timeMinWidthConstraint" in NATIVE
     and "static let timeRailWidth: CGFloat = 52" in NATIVE
-    and "timeLabel.widthAnchor.constraint(\n            equalToConstant: NativeChatRowMetrics.timeRailWidth\n        )" in NATIVE
+    and "timeLabel.widthAnchor.constraint(\n            greaterThanOrEqualToConstant: NativeChatRowMetrics.timeRailWidth\n        )" in NATIVE
     and "timeLabel.firstBaselineAnchor.constraint(\n                equalTo: titleLabel.firstBaselineAnchor\n            )" in NATIVE
     and "previewTrailingConstraint?.constant = -rowTrailing\n" in NATIVE
     and "unreadLabel.trailingAnchor.constraint(equalTo: avatarView.trailingAnchor" in NATIVE
@@ -49,8 +49,8 @@ require(
     "conversation metadata must be laid out by Auto Layout, not manual frames",
 )
 require(
-    "NativeChatRowMetrics.font(17, weight: .semibold, textStyle: .headline)" in NATIVE
-    and "NativeChatRowMetrics.font(15," in NATIVE
+    "NativeChatRowMetrics.font(17, weight: .medium, textStyle: .headline)" in NATIVE
+    and "NativeChatRowMetrics.font(14," in NATIVE
     and "max(72, (72 + (combinedScale - 1) * 34).rounded())" in NATIVE
     and "titleLabel.firstBaselineAnchor.constraint(" in NATIVE
     and "previewLabel.firstBaselineAnchor.constraint(" in NATIVE

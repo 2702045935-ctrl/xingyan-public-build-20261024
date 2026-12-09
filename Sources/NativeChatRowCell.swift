@@ -271,7 +271,7 @@ final class NativeChatRowCell: UITableViewCell {
         contentView.isOpaque = true
         titleLabel.text = configuration.title
         titleLabel.textColor = configuration.titleColor
-        titleLabel.font = NativeChatRowMetrics.font(17, weight: .semibold, textStyle: .headline)
+        titleLabel.font = NativeChatRowMetrics.font(17, weight: .medium, textStyle: .headline)
         previewLabel.font = NativeChatRowMetrics.font(14,
                                                      weight: .regular,
                                                      textStyle: .body)
@@ -632,7 +632,7 @@ final class NativeChatRowCell: UITableViewCell {
             pressOverlay.bottomAnchor.constraint(equalTo: foreground.bottomAnchor)
         ])
 
-        titleLabel.font = .systemFont(ofSize: 17, weight: .semibold)
+        titleLabel.font = .systemFont(ofSize: 17, weight: .medium)
         titleLabel.lineBreakMode = .byTruncatingTail
         titleLabel.numberOfLines = 1
         titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)

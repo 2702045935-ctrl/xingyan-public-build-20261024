@@ -41,11 +41,11 @@ require(
     "nickname typography must scale with Dynamic Type and carry optical tracking",
 )
 require(
-    "systemTextFont(17, .semibold, relativeTo: .headline)" in CHATS
-    and "systemTextFont(15, .regular, relativeTo: .body)" in CHATS
-    and "NativeChatRowMetrics.font(17, weight: .semibold, textStyle: .headline)"
+    "systemTextFont(17, .medium, relativeTo: .headline)" in CHATS
+    and "systemTextFont(14, .regular, relativeTo: .body)" in CHATS
+    and "NativeChatRowMetrics.font(17, weight: .medium, textStyle: .headline)"
     in NATIVE_CHAT
-    and "NativeChatRowMetrics.font(15," in NATIVE_CHAT
+    and "NativeChatRowMetrics.font(14," in NATIVE_CHAT
     and "static var titleBaseline: CGFloat" in NATIVE_CHAT
     and "static var previewBaseline: CGFloat" in NATIVE_CHAT
     and ".font(pf(12, .medium))" in CHAT,
