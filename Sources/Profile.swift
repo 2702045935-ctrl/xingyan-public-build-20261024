@@ -1909,6 +1909,36 @@ private struct GroupPickerContactSection: Identifiable {
     var id: String { letter }
 }
 
+private enum GroupPickerStressFixture {
+    private static let names = [
+        "国际设计与实时通信联合评审组 · 特别长的中文联系人名字（华东区）",
+        "Alexandria Montgomery-Wellington",
+        "Екатерина Александровна Соколова",
+        "عبد الرحمن محمد الطويل",
+        "👩🏻‍💻 产品、设计与研发联合工作台",
+        "Christopher Wu",
+        "王小明👨‍👩‍👧‍👦",
+        "Мария",
+        "Noah-James O'Connor",
+        "备注名与真实姓名都很长仍然需要稳定省略",
+        "星友🎧",
+        "Emily Chen"
+    ]
+
+    static func contacts(from base: [User]) -> [User] {
+        base.enumerated().map { index, original in
+            var user = original
+            user.nickname = names[index % names.count]
+                + (index >= names.count ? " \(index + 1)" : "")
+            user.username = index % 4 == 0
+                ? "invite_layout_\(index + 1)_very_long_username"
+                : original.username
+            user.avatar = index % 13 == 0 ? "" : original.avatar
+            return user
+        }
+    }
+}
+
 struct GroupCreateView: View {
     private enum Step: Equatable { case participants, details }
 
@@ -1930,13 +1960,30 @@ struct GroupCreateView: View {
     @State private var groupPickerStressApplied = false
     @FocusState private var nameFocused: Bool
 
+    private var groupPickerStressTarget: Int {
+        Int(ProcessInfo.processInfo.environment[
+            "XINGYAN_GROUP_PICKER_STRESS"
+        ] ?? "") ?? 0
+    }
+
+    private var pickerContacts: [User] {
+        guard groupPickerStressTarget > 0 else { return app.contacts }
+        let visible = min(
+            app.contacts.count,
+            groupPickerStressTarget + 120
+        )
+        return GroupPickerStressFixture.contacts(
+            from: Array(app.contacts.prefix(visible))
+        )
+    }
+
     private var selectedContacts: [User] {
-        app.contacts.filter { picked.contains($0.id) }
+        pickerContacts.filter { picked.contains($0.id) }
     }
 
     private var filteredContacts: [User] {
         let query = keyword.trimmingCharacters(in: .whitespacesAndNewlines)
-        let rows = query.isEmpty ? app.contacts : app.contacts.filter { user in
+        let rows = query.isEmpty ? pickerContacts : pickerContacts.filter { user in
             [user.name, user.username ?? "", user.phone ?? "", user.bio ?? ""]
                 .contains { $0.localizedCaseInsensitiveContains(query) }
         }
@@ -2047,6 +2094,10 @@ struct GroupCreateView: View {
                 .padding(.top, 4)
                 .padding(.bottom, 14)
                 .background(pageChrome.ignoresSafeArea(edges: .top))
+
+            if !picked.isEmpty {
+                selectedPeopleStrip
+            }
 
             ScrollViewReader { proxy in
                 ZStack(alignment: .trailing) {
@@ -2366,7 +2417,8 @@ struct GroupCreateView: View {
     }
 
     private var selectedPeopleStrip: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        let visible = Array(selectedContacts.prefix(24))
+        return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 Text(String(format: Tr("已选择 %d 位联系人"), picked.count))
                     .font(pf(12.5, .semibold))
@@ -2387,7 +2439,7 @@ struct GroupCreateView: View {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    ForEach(selectedContacts) { user in
+                    ForEach(visible) { user in
                         Button { toggle(user.id) } label: {
                             HStack(spacing: 7) {
                                 Avatar(path: user.avatarPath, size: 30, circle: true)
@@ -2407,6 +2459,14 @@ struct GroupCreateView: View {
                             )
                         }
                         .buttonStyle(GroupMemberChipPressStyle())
+                    }
+                    if selectedContacts.count > visible.count {
+                        Text("+\(selectedContacts.count - visible.count)")
+                            .font(pf(12.5, .semibold))
+                            .foregroundColor(C.green)
+                            .padding(.horizontal, 12)
+                            .frame(height: 38)
+                            .background(C.green.opacity(0.09), in: Capsule())
                     }
                 }
             }
@@ -2668,14 +2728,11 @@ struct GroupCreateView: View {
 
     private func applyGroupPickerStressIfNeeded() {
         guard !groupPickerStressApplied else { return }
-        let raw = ProcessInfo.processInfo.environment[
-            "XINGYAN_GROUP_PICKER_STRESS"
-        ] ?? ""
-        guard let target = Int(raw), target > 0 else { return }
-        let count = min(target, app.contacts.count)
+        guard groupPickerStressTarget > 0 else { return }
+        let count = min(groupPickerStressTarget, pickerContacts.count)
         guard count > 0 else { return }
         groupPickerStressApplied = true
-        picked = Set(app.contacts.prefix(count).map(\.id))
+        picked = Set(pickerContacts.prefix(count).map(\.id))
     }
 
     private func create() {

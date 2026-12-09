@@ -14,11 +14,17 @@ def require(condition: bool, message: str) -> None:
 require(
     "XINGYAN_GROUP_PICKER_STRESS" in PROFILE
     and "groupPickerStressApplied" in PROFILE
-    and "picked = Set(app.contacts.prefix(count).map(\\.id))" in PROFILE
+    and "picked = Set(pickerContacts.prefix(count).map(\\.id))" in PROFILE
     and "private var selectedContacts: [User]" in PROFILE
     and "private var selectedPeopleStrip: some View" in PROFILE
-    and "GroupCreationAvatar(users: selectedContacts" in PROFILE,
-    "a local-only group picker fixture must preselect large invite sets",
+    and "GroupCreationAvatar(users: selectedContacts" in PROFILE
+    and "private enum GroupPickerStressFixture" in PROFILE
+    and "Alexandria Montgomery-Wellington" in PROFILE
+    and "عبد الرحمن محمد الطويل" in PROFILE
+    and "Екатерина Александровна Соколова" in PROFILE
+    and "selectedContacts.prefix(24)" in PROFILE
+    and "selectedContacts.count - visible.count" in PROFILE,
+    "the group picker fixture must exercise mixed names and a bounded selected strip",
 )
 
 print("group-picker-stress: passed")
