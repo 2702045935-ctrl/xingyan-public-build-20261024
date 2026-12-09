@@ -291,8 +291,9 @@ private struct XingyanPresenceDot: View {
     }
 }
 
+@MainActor
 private func wechatSmallGroupTitle(for chat: Chat,
-                                    app: AppState) -> String? {
+                                   app: AppState) -> String? {
     let isGroup = chat.type == "group" || (chat.memberCount ?? 0) > 2
     guard isGroup else { return nil }
     let memberIds = chat.memberIds ?? []

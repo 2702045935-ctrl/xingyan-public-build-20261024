@@ -4386,6 +4386,20 @@ struct ChatDetailView: View {
         return QuoteInspectItem(quote: expanded)
     }
 
+    private func quoteInspectItem(
+        for quote: NativeChatQuoteModel
+    ) -> QuoteInspectItem {
+        quoteInspectItem(
+            for: QuoteRef(
+                id: quote.refId,
+                who: quote.sender,
+                text: quote.summary,
+                kind: quote.kind,
+                thumb: quote.thumbPath
+            )
+        )
+    }
+
     private func quoteSourceSummary(_ source: Message, kind: String) -> String {
         switch kind {
         case "text":
