@@ -18,40 +18,38 @@ def require(condition: bool, message: str) -> None:
 require(
     "private struct StarWorldRouteIconSurface: View" in WORLD
     and "private struct StarWorldRouteIcon: View" in WORLD
+    and "private var iconShape: RoundedRectangle" in WORLD
+    and "RoundedRectangle(cornerRadius: size * 0.225, style: .continuous)" in WORLD
     and "LinearGradient(" in WORLD
     and "RadialGradient(" in WORLD
-    and "var nativeGlass = false" in WORLD
-    and "if nativeGlass && !reduceTransparency" in WORLD,
-    "world list icons must use static layered color surfaces by default",
+    and "shape.fill(tint)" in WORLD
+    and "var glyphScale: CGFloat = 0.48" in WORLD,
+    "world entries must share one Apple-style app-icon master",
 )
 require(
     "center: UnitPoint(x: 0.24, y: 0.16)" in WORLD,
-    "icon surface must place one off-axis specular highlight",
+    "app-icon surface must place one fixed off-axis specular highlight",
 )
 require(
     "shape.stroke(" in WORLD and ".clipShape(shape)" in WORLD,
-    "icon surface must carry an inner bevelled rim",
+    "app-icon surface must carry a bevelled Apple-style rim",
 )
 require(
-    ".shadow(color: .white.opacity(preview.isEmpty ? 0.16 : 0.08)" in WORLD,
+    ".shadow(color: .white.opacity(preview.isEmpty ? 0.18 : 0.10)" in WORLD,
     "the glyph must keep a restrained top light edge",
 )
 require(
-    ".init(color: .white.opacity(0.24), location: 0)" in WORLD,
-    "preview artwork must receive an Apple-icon style glass sheen",
+    ".init(color: Color.white.opacity(0.13), location: 0)" in WORLD,
+    "preview artwork must receive the shared Apple-icon material",
 )
 require(
     "RemoteImage(path: preview, mode: .fill, maxSide: 180)" in WORLD
     and "Image(systemName: symbol)\n"
-        "                .font(.system(size: size * 0.54" in WORLD
-    and WORLD.index("Image(systemName: symbol)") < WORLD.index("RemoteImage(path: preview")
+        "                .font(.system(size: size * glyphScale" in WORLD
+    and WORLD.index("RemoteImage(path: preview") < WORLD.index("Image(systemName: symbol)")
     and "musicPlayer.current?.cover" in WORLD
     and "musicLibrary.recents.first?.cover" in WORLD
     and "if musicPlayer.playing,\n               let cover = musicPlayer.current?.cover" in WORLD
-    and "circular: item == .music" in WORLD
-    and "spinning: item == .music && musicPlayer.playing" in WORLD
-    and ".linear(duration: 9)" in WORLD
-    and ".repeatForever(autoreverses: false)" in WORLD
     and "seedCachedPreviews()" in WORLD
     and "API.shared.cachedMiniApps()" in WORLD
     and "API.shared.cachedMusicTracks()" in WORLD
@@ -66,18 +64,16 @@ require(
     and "next[.news] = news.cover" in WORLD
     and "nextText[.music] = track.title + \" · \" + track.artistText" in WORLD
     and "mall.products.first(where:" in WORLD,
-    "world icons must reveal real content from each destination",
+    "Apple app icons must still reveal real content from each destination",
 )
 require(
     "preview: previewPath(item)" in WORLD
-    and "if preview.isEmpty {\n                if nativeGlass && !reduceTransparency" in WORLD
+    and "if preview.isEmpty {\n                StarWorldRouteIconSurface(" in WORLD
     and "StarWorldRouteIconSurface(" in WORLD
-    and "NativeMediaGlassSurface(\n                        shape: shape," in WORLD
-    and WORLD.count("nativeGlass: true") == 1
-    and "spinning: true,\n                    nativeGlass: true" in WORLD
-    and "C.controlSurface.opacity(preview.isEmpty ? 1 : 0.28)" not in WORLD
-    and ".background(\n                        item.tint," not in WORLD,
-    "only the floating now-playing control may keep native glass",
+    and "NativeMediaGlassSurface" not in WORLD
+    and "circular: item == .music" not in WORLD
+    and "spinning: item == .music" not in WORLD,
+    "every world entry must use the same square app-icon language",
 )
 require(
     "if item == .music {" in WORLD

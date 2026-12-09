@@ -8,60 +8,70 @@ private struct StarWorldRouteIconSurface: View {
 
     var body: some View {
         ZStack {
+            shape.fill(tint)
+
             shape.fill(
                 LinearGradient(
-                    colors: dark
-                        ? [tint.opacity(0.88), tint.opacity(0.48), tint.opacity(0.28)]
-                        : [tint.opacity(0.98), tint.opacity(0.78), tint.opacity(0.62)],
+                    stops: [
+                        .init(color: Color.white.opacity(dark ? 0.12 : 0.20),
+                              location: 0),
+                        .init(color: Color.clear, location: 0.52),
+                        .init(color: Color.black.opacity(dark ? 0.26 : 0.18),
+                              location: 1)
+                    ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
             )
+
             shape.fill(
                 RadialGradient(
                     colors: [
-                        Color.white.opacity(dark ? 0.26 : 0.40),
-                        Color.white.opacity(0.07),
+                        Color.white.opacity(dark ? 0.30 : 0.38),
+                        Color.white.opacity(0.08),
                         Color.clear
                     ],
                     center: UnitPoint(x: 0.24, y: 0.16),
                     startRadius: 0,
-                    endRadius: size * 0.76
+                    endRadius: size * 0.78
                 )
             )
-            shape.fill(
-                LinearGradient(
-                    colors: [
-                        Color.clear,
-                        Color.black.opacity(dark ? 0.22 : 0.11)
-                    ],
-                    startPoint: UnitPoint(x: 0.46, y: 0.40),
-                    endPoint: .bottomTrailing
-                )
-            )
+
             shape.fill(
                 LinearGradient(
                     stops: [
-                        .init(color: Color.white.opacity(dark ? 0.18 : 0.28),
+                        .init(color: Color.white.opacity(dark ? 0.13 : 0.20),
                               location: 0),
-                        .init(color: Color.white.opacity(0.025), location: 0.42),
-                        .init(color: Color.clear, location: 0.64)
+                        .init(color: Color.white.opacity(0.025), location: 0.34),
+                        .init(color: Color.clear, location: 0.58)
                     ],
                     startPoint: .top,
                     endPoint: .bottom
                 )
             )
+
+            shape.fill(
+                LinearGradient(
+                    colors: [
+                        Color.clear,
+                        Color.black.opacity(dark ? 0.12 : 0.08)
+                    ],
+                    startPoint: UnitPoint(x: 0.38, y: 0.42),
+                    endPoint: UnitPoint(x: 0.88, y: 0.92)
+                )
+            )
+
             shape.stroke(
                 LinearGradient(
                     colors: [
-                        Color.white.opacity(dark ? 0.38 : 0.55),
-                        Color.white.opacity(0.08),
-                        Color.black.opacity(dark ? 0.24 : 0.10)
+                        Color.white.opacity(dark ? 0.46 : 0.62),
+                        Color.white.opacity(0.10),
+                        Color.black.opacity(dark ? 0.30 : 0.16)
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 ),
-                lineWidth: 0.7
+                lineWidth: 0.75
             )
         }
         .clipShape(shape)
@@ -75,79 +85,39 @@ private struct StarWorldRouteIcon: View {
     var playing = false
     var badge = ""
     var size: CGFloat = 30
-    var circular = false
-    var spinning = false
-    var nativeGlass = false
+    var glyphScale: CGFloat = 0.48
 
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.surfaceMotionActive) private var surfaceMotionActive
-    @State private var diskRotation = 0.0
+
+    private var iconShape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: size * 0.225, style: .continuous)
+    }
 
     private var shape: AnyShape {
-        if circular {
-            return AnyShape(Circle())
-        }
-        return AnyShape(
-            RoundedRectangle(cornerRadius: size * 0.25, style: .continuous)
-        )
+        AnyShape(iconShape)
     }
 
     var body: some View {
         ZStack {
             if preview.isEmpty {
-                if nativeGlass && !reduceTransparency {
-                    NativeMediaGlassSurface(
-                        shape: shape,
-                        interactive: true,
-                        showsEdge: false
-                    )
-                } else {
-                    StarWorldRouteIconSurface(
-                        shape: shape,
-                        tint: tint,
-                        size: size,
-                        dark: scheme == .dark
-                    )
-                }
-            }
-
-            Image(systemName: symbol)
-                .font(.system(size: size * 0.54, weight: .semibold))
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(
-                    LinearGradient(
-                        colors: preview.isEmpty
-                            ? [Color.white, Color.white.opacity(0.82)]
-                            : [Color.white, scheme == .dark
-                                ? Color.white.opacity(0.82)
-                                : tint.opacity(0.92)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
+                StarWorldRouteIconSurface(
+                    shape: shape,
+                    tint: tint,
+                    size: size,
+                    dark: scheme == .dark
                 )
-                .shadow(color: .black.opacity(preview.isEmpty ? 0.28 : 0.16),
-                        radius: 1.15, y: 0.8)
-                .shadow(color: .white.opacity(preview.isEmpty ? 0.16 : 0.08),
-                        radius: 0.6, y: -0.35)
-
-            if !preview.isEmpty {
+            } else {
                 RemoteImage(path: preview, mode: .fill, maxSide: 180)
                     .frame(width: size, height: size)
                     .clipShape(shape)
-                    .opacity(0.94)
-                    .rotationEffect(.degrees(diskRotation))
-                    .onAppear { updateDiskMotion() }
-                    .onChange(of: spinning) { _ in updateDiskMotion() }
-                    .onChange(of: surfaceMotionActive) { _ in updateDiskMotion() }
+                    .saturation(scheme == .dark ? 0.82 : 0.90)
 
                 shape.fill(
                     LinearGradient(
                         stops: [
-                            .init(color: .white.opacity(0.24), location: 0),
-                            .init(color: .clear, location: 0.38),
-                            .init(color: .black.opacity(0.12), location: 1)
+                            .init(color: tint.opacity(0.24), location: 0),
+                            .init(color: Color.black.opacity(0.18), location: 0.48),
+                            .init(color: Color.black.opacity(0.46), location: 1)
                         ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
@@ -156,35 +126,46 @@ private struct StarWorldRouteIcon: View {
                 .allowsHitTesting(false)
             }
 
-            if circular {
-                Circle()
-                    .strokeBorder(
-                        LinearGradient(
-                            colors: [
-                                Color.white.opacity(scheme == .dark ? 0.34 : 0.48),
-                                Color.white.opacity(0.06),
-                                Color.black.opacity(scheme == .dark ? 0.20 : 0.08)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 0.65
+            Image(systemName: symbol)
+                .font(.system(size: size * glyphScale, weight: .semibold))
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(
+                    LinearGradient(
+                        colors: [Color.white, Color.white.opacity(0.82)],
+                        startPoint: .top,
+                        endPoint: .bottom
                     )
-            } else {
-                RoundedRectangle(cornerRadius: size * 0.25, style: .continuous)
-                    .strokeBorder(
-                        LinearGradient(
-                            colors: [
-                                Color.white.opacity(scheme == .dark ? 0.34 : 0.48),
-                                Color.white.opacity(0.06),
-                                Color.black.opacity(scheme == .dark ? 0.20 : 0.08)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 0.65
-                    )
-            }
+                )
+                .shadow(color: .black.opacity(preview.isEmpty ? 0.30 : 0.24),
+                        radius: size * 0.028, y: size * 0.018)
+                .shadow(color: .white.opacity(preview.isEmpty ? 0.18 : 0.10),
+                        radius: size * 0.012, y: -size * 0.008)
+
+            shape.fill(
+                LinearGradient(
+                    stops: [
+                        .init(color: Color.white.opacity(0.13), location: 0),
+                        .init(color: Color.clear, location: 0.30),
+                        .init(color: Color.black.opacity(0.08), location: 1)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            )
+            .allowsHitTesting(false)
+
+            iconShape.strokeBorder(
+                LinearGradient(
+                    colors: [
+                        Color.white.opacity(scheme == .dark ? 0.38 : 0.52),
+                        Color.white.opacity(0.06),
+                        Color.black.opacity(scheme == .dark ? 0.24 : 0.12)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ),
+                lineWidth: 0.65
+            )
 
             if playing {
                 HStack(spacing: 1.3) {
@@ -215,32 +196,14 @@ private struct StarWorldRouteIcon: View {
             }
         }
         .frame(width: size, height: size)
+        .clipShape(iconShape)
+        .compositingGroup()
         .shadow(
-            color: Color.black.opacity(scheme == .dark ? 0.32 : 0.11),
-            radius: preview.isEmpty ? 4 : 3,
-            y: 2
+            color: Color.black.opacity(scheme == .dark ? 0.30 : 0.16),
+            radius: size * 0.12,
+            y: size * 0.055
         )
         .accessibilityHidden(true)
-    }
-
-    private func updateDiskMotion() {
-        guard circular, !preview.isEmpty else {
-            diskRotation = 0
-            return
-        }
-        if spinning && surfaceMotionActive && !reduceMotion {
-            diskRotation = 0
-            withAnimation(
-                .linear(duration: 9)
-                    .repeatForever(autoreverses: false)
-            ) {
-                diskRotation = 360
-            }
-        } else {
-            withAnimation(.easeOut(duration: 0.24)) {
-                diskRotation = 0
-            }
-        }
     }
 }
 
@@ -325,6 +288,23 @@ private enum StarWorldRoute: String, Identifiable, Hashable {
         case .search: return Color(hex: 0x6E7882)
         case .news: return OrbitTheme.jadeDeep
         case .bottle: return Color(hex: 0x0997A3)
+        }
+    }
+
+    var glyphScale: CGFloat {
+        switch self {
+        case .moments: return 0.47
+        case .channels: return 0.47
+        case .live: return 0.48
+        case .games: return 0.50
+        case .music: return 0.53
+        case .look: return 0.48
+        case .shop: return 0.49
+        case .nearby: return 0.49
+        case .miniApps: return 0.43
+        case .search: return 0.46
+        case .news: return 0.47
+        case .bottle: return 0.50
         }
     }
 }
@@ -474,12 +454,12 @@ struct StarWorldSystemView: View {
                     preview: previewPath(.music),
                     playing: true,
                     size: 36,
-                    circular: true,
-                    spinning: true,
-                    nativeGlass: true
+                    glyphScale: StarWorldRoute.music.glyphScale
                 )
                 .frame(width: 44, height: 44)
-                .contentShape(Circle())
+                .contentShape(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                )
                 .shadow(color: .black.opacity(0.20), radius: 9, y: 4)
                 .onTapGesture {
                     openMiniMusicPlayer()
@@ -537,7 +517,8 @@ struct StarWorldSystemView: View {
                         symbol: StarWorldRoute.moments.symbol,
                         tint: StarWorldRoute.moments.tint,
                         preview: latestMomentImage,
-                        size: 58
+                        size: 58,
+                        glyphScale: StarWorldRoute.moments.glyphScale
                     )
 
                     VStack(alignment: .leading, spacing: 4) {
@@ -671,9 +652,8 @@ struct StarWorldSystemView: View {
                 badge: item == .bottle && bottleTotal > 0
                     ? (bottleTotal > 99 ? "99+" : "\(bottleTotal)")
                     : "",
-                size: 50,
-                circular: item == .music,
-                spinning: item == .music && musicPlayer.playing
+                size: 58,
+                glyphScale: item.glyphScale
             )
 
             Text(item.title)
@@ -684,7 +664,7 @@ struct StarWorldSystemView: View {
                 .frame(maxWidth: .infinity)
         }
         .frame(maxWidth: .infinity)
-        .frame(height: 78, alignment: .top)
+        .frame(height: 84, alignment: .top)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityLabel(item.title + "，" + previewSubtitle(item))
