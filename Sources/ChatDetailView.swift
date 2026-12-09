@@ -4113,7 +4113,9 @@ struct ChatDetailView: View {
             model.footerTrailing = Tr("打开")
         default:
             let urls = nativeAllWebURLs(message.body)
-            if urls.count == 1, let url = urls.first {
+            if urls.count == 1,
+               let url = urls.first,
+               RichText.allowsInlineLinkification(message.body) {
                 model.style = .card
                 model.symbol = "link"
                 model.title = nativeWebTitle(url)
@@ -10791,8 +10793,14 @@ struct MessageRow: View {
         return obj
     }
 
-    private func linkText(_ s: String) -> AttributedString {
-
+    private func linkText(_ s: String,
+                          allowsLinks: Bool = true) -> AttributedString {
+        guard allowsLinks else {
+            var plain = AttributedString(s)
+            plain.font = pfStyled(size: richBaseFontSize)
+            plain.foregroundColor = bubblePrimaryInk
+            return plain
+        }
         var linked = RichText.linkified(s)
         let linkRanges = linked.runs.compactMap { $0.link == nil ? nil : $0.range }
         for range in linkRanges {
@@ -10858,6 +10866,7 @@ struct MessageRow: View {
         )
         let atMe = message.mentionsUser(myId)
         let mineNames = atMe ? myMentionNames : []
+        let allowsInlineLinks = RichText.allowsInlineLinkification(s)
 
         let baseSize = richBaseFontSize
         let mono = Font.system(size: baseSize, weight: .regular, design: .monospaced)
@@ -10872,7 +10881,12 @@ struct MessageRow: View {
                 seg.foregroundColor = bubblePrimaryInk
                 out += seg
             } else if line.contains("@") || line.contains("http") {
-                let seg = decorateLine(line, atMe: atMe, mineNames: mineNames)
+                let seg = decorateLine(
+                    line,
+                    atMe: atMe,
+                    mineNames: mineNames,
+                    allowsLinks: allowsInlineLinks
+                )
                 out += seg
             } else {
                 var seg = AttributedString(line)
@@ -10885,7 +10899,10 @@ struct MessageRow: View {
         return out
     }
 
-    private func decorateLine(_ s: String, atMe: Bool, mineNames: [String]) -> AttributedString {
+    private func decorateLine(_ s: String,
+                              atMe: Bool,
+                              mineNames: [String],
+                              allowsLinks: Bool) -> AttributedString {
         var out = AttributedString()
         var i = s.startIndex
         while i < s.endIndex {
@@ -10908,7 +10925,10 @@ struct MessageRow: View {
 
             var j = i
             while j < s.endIndex, s[j] != "@" { j = s.index(after: j) }
-            out += linkText(String(s[i..<j]))
+            out += linkText(
+                String(s[i..<j]),
+                allowsLinks: allowsLinks
+            )
             i = j
         }
         return out

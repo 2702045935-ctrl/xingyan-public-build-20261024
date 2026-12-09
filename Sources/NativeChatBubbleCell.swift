@@ -567,6 +567,10 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         case .text:
             titleLabel.isHidden = true
             bodyTextView.isHidden = false
+            bodyTextView.dataDetectorTypes = RichText
+                .allowsInlineLinkification(model.title)
+                ? [.link]
+                : []
             bodyTextView.attributedText = nativeBodyText(model, color: primary)
             bodyTextView.linkTextAttributes = [
                 .foregroundColor: model.mine
@@ -1371,6 +1375,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         let detector = try? NSDataDetector(
             types: NSTextCheckingResult.CheckingType.link.rawValue
         )
+        let allowsInlineLinks = RichText.allowsInlineLinkification(
+            model.title
+        )
         for (index, sub) in lines.enumerated() {
             let line = String(sub)
             let attributed = NSMutableAttributedString(
@@ -1398,22 +1405,24 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                         .backgroundColor: mentionColor.withAlphaComponent(0.10)
                     ], range: range)
                 }
-                detector?.enumerateMatches(
-                    in: line,
-                    options: [],
-                    range: lineRange
-                ) { result, _, _ in
-                    guard let result,
-                          let url = result.url,
-                          ["http", "https"].contains(
-                            url.scheme?.lowercased() ?? ""
-                          ),
-                          !RichText.looksBadLink(url) else { return }
-                    attributed.addAttributes([
-                        .link: url,
-                        .foregroundColor: linkColor,
-                        .underlineStyle: NSUnderlineStyle.single.rawValue
-                    ], range: result.range)
+                if allowsInlineLinks {
+                    detector?.enumerateMatches(
+                        in: line,
+                        options: [],
+                        range: lineRange
+                    ) { result, _, _ in
+                        guard let result,
+                              let url = result.url,
+                              ["http", "https"].contains(
+                                url.scheme?.lowercased() ?? ""
+                              ),
+                              !RichText.looksBadLink(url) else { return }
+                        attributed.addAttributes([
+                            .link: url,
+                            .foregroundColor: linkColor,
+                            .underlineStyle: NSUnderlineStyle.single.rawValue
+                        ], range: result.range)
+                    }
                 }
             }
             output.append(attributed)

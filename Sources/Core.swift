@@ -2849,6 +2849,25 @@ enum RichText {
         return out
     }
 
+    static func allowsInlineLinkification(_ text: String) -> Bool {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return false }
+        let lower = trimmed.lowercased()
+        let singleToken = !trimmed.contains(where: { $0.isWhitespace })
+        if singleToken && (
+            lower.hasPrefix("http://")
+                || lower.hasPrefix("https://")
+                || lower.hasPrefix("www.")
+        ) {
+            return true
+        }
+        guard !looksLikeCode(trimmed) else { return false }
+        let lineBreaks = trimmed.reduce(into: 0) { count, character in
+            if character == "\n" { count += 1 }
+        }
+        return trimmed.count <= 240 && lineBreaks <= 4
+    }
+
     static func looksBadLink(_ url: URL) -> Bool {
         let host = (url.host ?? "").lowercased()
         for w in badHostFragments where host.contains(w) { return true }

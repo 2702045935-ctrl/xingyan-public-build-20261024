@@ -468,7 +468,7 @@ struct AppearanceView: View {
                     if selected {
                         Image(systemName: "checkmark.circle.fill")
                             .font(.subheadline)
-                            .foregroundStyle(Color.accentColor)
+                            .foregroundStyle(CheckmarkVisual.blue)
                     }
                 }
             }
@@ -680,7 +680,7 @@ private struct AppearanceHomePreview: View {
                 Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: 18, weight: .semibold))
                     .symbolRenderingMode(.palette)
-                    .foregroundStyle(.white, Color.accentColor)
+                    .foregroundStyle(.white, CheckmarkVisual.blue)
                     .padding(4)
             }
         }
@@ -748,7 +748,7 @@ struct LanguageView: View {
                             if Lang.code == option.code {
                                 Image(systemName: "checkmark")
                                     .font(.body.weight(.semibold))
-                                    .foregroundStyle(.tint)
+                                    .foregroundStyle(CheckmarkVisual.blue)
                             }
                         }
                         .contentShape(Rectangle())

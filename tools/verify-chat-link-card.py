@@ -45,7 +45,7 @@ require(
     "model.style = .card" in CHAT
     and "model.linkURL = url.absoluteString" in CHAT
     and "let urls = nativeAllWebURLs(message.body)" in CHAT
-    and "if urls.count == 1, let url = urls.first" in CHAT
+    and "RichText.allowsInlineLinkification(message.body)" in CHAT
     and "detector?.matches(" in CHAT
     and "handleNativeMessageTap" in CHAT
     and "web = WebURL(url: url)" in CHAT
@@ -54,6 +54,16 @@ require(
     and "loadLinkPreview(model.linkURL)" in BUBBLE
     and "ChatWebLinkPreviewStore.shared.preview(for: url)" in BUBBLE,
     "linked share copy must use the native clickable preview card",
+)
+require(
+    "static func allowsInlineLinkification(_ text: String) -> Bool" in CORE
+    and "trimmed.count <= 240" in CORE
+    and "lineBreaks <= 4" in CORE
+    and "let allowsInlineLinks = RichText.allowsInlineLinkification" in BUBBLE
+    and "bodyTextView.dataDetectorTypes = RichText" in BUBBLE
+    and "allowsLinks: Bool = true" in CHAT
+    and "allowsLinks: allowsLinks" in CHAT,
+    "long paragraphs and multi-paragraph posts must keep URLs as plain text",
 )
 require(
     "private func messageLinkCard(_ url: URL)" in CHAT
