@@ -2642,10 +2642,11 @@ struct GroupCreateView: View {
                     requestId: groupCreateRequestId
                 ) {
                     groupCreateRequestId = UUID().uuidString
-                    await app.loadChats()
+                    app.ensureChatVisible(chat)
                     onCreated(chat)
                     dismiss()
                     app.show(Tr("群建好了"))
+                    Task { await app.loadChats() }
                 }
             } catch {
                 app.show((error as? APIError)?.errorDescription ?? Tr("创建失败"))

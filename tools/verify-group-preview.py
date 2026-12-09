@@ -8,6 +8,7 @@ CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
 CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
 NATIVE = (ROOT / "Sources" / "NativeChatRowCell.swift").read_text(encoding="utf-8")
 DETAIL = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+PROFILE = (ROOT / "Sources" / "Profile.swift").read_text(encoding="utf-8")
 GROUP_INFO = (ROOT / "Sources" / "GroupInfoView.swift").read_text(encoding="utf-8")
 MORE_PAGES = (ROOT / "Sources" / "MorePages.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
@@ -88,6 +89,12 @@ require(
     and 'path.append("newGroup")' not in CHATS
     and "deadline: .now() + XDesign.Motion.page" in CHATS,
     "the group composer must present as one native full-screen page",
+)
+require(
+    "app.ensureChatVisible(chat)\n                    onCreated(chat)\n                    dismiss()"
+    in PROFILE
+    and "Task { await app.loadChats() }" in PROFILE,
+    "a created group must enter immediately and refresh the list in the background",
 )
 require(
     "python3 tools/verify-group-preview.py" in WORKFLOW,
