@@ -9817,6 +9817,47 @@ function chatOwnerTarget(chatId) {
   return shardOwnerTargets()[chatOwnerShard(chatRoutePlan, chatId, count)] || null;
 }
 
+/**
+ * Every HTTP operation scoped to one chat must execute on that chat's owner.
+ * Otherwise a local read replica can approve a send after another shard has
+ * already dismissed the group or deleted the relationship.
+ */
+function proxyChatHttpToOwner(req, res, chatId) {
+  const target = chatOwnerTarget(chatId);
+  const ownerPort = target ? Number(target.relayPort) : PORT;
+  if (!ownerPort || ownerPort === PORT) return false;
+  const headers = Object.assign({}, req.headers);
+  delete headers.host;
+  const upstream = http.request({
+    host: target.host || relayHostForPort(ownerPort),
+    port: ownerPort,
+    path: req.url,
+    method: req.method,
+    headers,
+    agent: false
+  }, (response) => {
+    res.statusCode = response.statusCode || 502;
+    Object.keys(response.headers).forEach((name) => {
+      const value = response.headers[name];
+      if (value === undefined
+          || name === 'connection'
+          || name === 'transfer-encoding') return;
+      res.setHeader(name, value);
+    });
+    response.pipe(res);
+  });
+  upstream.setTimeout(20000, () => upstream.destroy());
+  upstream.on('error', () => {
+    if (!res.headersSent) {
+      fail(res, 503, '聊天分片暂时不可用，请重试');
+    } else {
+      res.destroy();
+    }
+  });
+  req.pipe(upstream);
+  return true;
+}
+
 function routeOwnerTarget(kind, id) {
   if (!chatRoutePlan) return shardOwnerTargets()[0] || null;
   const shard = resolveRoute(chatRoutePlan, kind, String(id || ''));
@@ -16947,6 +16988,11 @@ async function handleApi(req, res, pathname, query) {
      JS 的 TDZ 会让它前面那些接口（音乐点赞、状态点赞、注册…）一调用就报
      "Cannot access 'user' before initialization"。别往下挪。 */
   const user = currentUser(req);
+
+  if (user && parts[0] === 'chats' && parts[1] && parts.length >= 3
+      && proxyChatHttpToOwner(req, res, parts[1])) {
+    return;
+  }
 
   if (parts[0] === 'payment' && parts[1] === 'provider'
       && parts[2] === 'webhook' && method === 'POST') {
