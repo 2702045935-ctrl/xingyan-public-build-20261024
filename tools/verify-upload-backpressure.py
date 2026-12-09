@@ -41,5 +41,17 @@ require(
     ],
     "media must not fall back through the public control ingress",
 )
+require(
+    'private func uploadData(' in API
+    and "dataUrl: \"data:image/jpeg;base64,\"" not in API[
+        API.index("func uploadAvatar("):
+        API.index("func uploadOriginal(", API.index("func uploadAvatar("))
+    ]
+    and "dataUrl: \"data:image/jpeg;base64,\"" not in API[
+        API.index("private func uploadData("):
+        API.index("private func postDirectUpload", API.index("private func uploadData("))
+    ],
+    "avatar and media uploads must have only one raw upload path",
+)
 
 print("upload-backpressure: passed")

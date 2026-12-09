@@ -5983,44 +5983,7 @@ private struct StarredPayload: Decodable {
             image.resizedJPEG(maxSide: 1024, quality: 0.82)
         }.value
         guard let data else { throw APIError.message("头像处理失败") }
-
-        var seen = Set<String>()
-        let candidates = uploadBases
-            .filter { seen.insert($0).inserted }
-            .prefix(2)
-        var lastError: Error = APIError.message("头像上传失败，请重试")
-
-        for candidate in candidates {
-            do {
-                return try await uploadRawJPEG(
-                    data,
-                    base: candidate,
-                    timeout: 12
-                )
-            } catch {
-                lastError = error
-            }
-        }
-
-        let body: [String: Any] = [
-            "dataUrl": "data:image/jpeg;base64," + data.base64EncodedString(),
-            "filename": "avatar.jpg"
-        ]
-        for candidate in candidates {
-            do {
-                let payload: UploadPayload = try await postDirectUpload(
-                    body,
-                    base: candidate,
-                    timeout: 12
-                )
-                if let path = payload.url, !path.isEmpty {
-                    return Self.canonicalUploadReference(path)
-                }
-            } catch {
-                lastError = error
-            }
-        }
-        throw lastError
+        return try await uploadRawJPEG(data, timeout: 30)
     }
 
     func uploadImageForSend(_ image: UIImage, original: Bool,
@@ -6167,26 +6130,11 @@ private struct StarredPayload: Decodable {
         guard let data = data else {
             throw APIError.message("图片处理失败")
         }
-        if let url = try? await uploadRawJPEG(
+        return try await uploadRawJPEG(
             data,
             uploadGroup: uploadGroup,
             onProgress: onProgress
-        ) {
-            return url
-        }
-        onProgress?(0.15)
-        let b64 = data.base64EncodedString()
-        let body: [String: Any] = [
-            "dataUrl": "data:image/jpeg;base64," + b64,
-            "filename": "photo.jpg"
-        ]
-        let payload: UploadPayload = try await postDirectUpload(
-            body,
-            uploadGroup: uploadGroup
         )
-        guard let path = payload.url else { throw APIError.message("上传失败") }
-        onProgress?(1)
-        return Self.canonicalUploadReference(path)
     }
 
     private func postDirectUpload<T: Decodable>(_ body: [String: Any],
