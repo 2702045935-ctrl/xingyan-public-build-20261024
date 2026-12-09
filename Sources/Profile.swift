@@ -2587,7 +2587,7 @@ struct GroupCreateView: View {
                 Text(busy ? Tr("创建中…") : Tr("创建群聊"))
                     .font(pf(compact ? 15 : 17, .semibold))
             }
-            .foregroundStyle(.white.opacity(enabled ? 1 : 0.72))
+            .foregroundStyle(Color.white.opacity(enabled ? 1 : 0.72))
             .padding(.horizontal, compact ? 18 : 0)
             .frame(maxWidth: fillsWidth ? .infinity : nil)
             .frame(height: height)
@@ -2600,9 +2600,9 @@ struct GroupCreateView: View {
                     enabled
                         ? LinearGradient(
                             colors: [
-                                Color(hex: 0x2FD39C),
-                                Color(hex: 0x0E956D),
-                                Color(hex: 0x08664F)
+                                Color(hex: 0xFF5B63),
+                                Color(hex: 0xD82F4F),
+                                Color(hex: 0x9D1B3D)
                             ],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
@@ -2626,7 +2626,7 @@ struct GroupCreateView: View {
                 }
                 .shadow(
                     color: enabled
-                        ? Color(hex: 0x087A58).opacity(0.24)
+                        ? Color(hex: 0xA8173C).opacity(0.24)
                         : Color.clear,
                     radius: 12,
                     y: 6
