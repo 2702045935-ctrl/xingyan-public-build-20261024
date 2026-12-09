@@ -732,6 +732,7 @@ struct ProfileEditView: View {
                        A stale profile read must not turn it back into the old
                        avatar while the user is still on the editor. */
                     updated.avatar = url
+                    app.confirmMyAvatar(url)
                     app.applyMyProfileUser(updated)
                 } else {
                     guard revision == avatarRevision, avatarBusy else { return }

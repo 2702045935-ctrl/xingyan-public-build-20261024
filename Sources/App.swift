@@ -83,6 +83,11 @@ final class AppState: ObservableObject {
         }
     }
     private var localProfileOverrides: [String: (value: String, at: Date)] = [:]
+    private var confirmedAvatar: (
+        userId: String,
+        path: String,
+        until: Date
+    )?
 
     @Published var lastAvatar: String = UserDefaults.standard.string(forKey: "chris.lastAvatar") ?? ""
     @Published var lastName: String = UserDefaults.standard.string(forKey: "chris.lastName") ?? ""
@@ -2389,28 +2394,52 @@ final class AppState: ObservableObject {
          否则本机为了秒显而写入的旧头像/封面/昵称会在 120 秒内
          反过来压住真正保存成功的数据，也会挡住另一台设备发来的更新。
          */
+        var acceptedUser = user
+        if let confirmedAvatar,
+           confirmedAvatar.userId == user.id,
+           Date() < confirmedAvatar.until {
+            acceptedUser.avatar = confirmedAvatar.path
+        }
         localProfileOverrides.removeAll()
+        if let confirmedAvatar,
+           confirmedAvatar.userId == acceptedUser.id,
+           Date() < confirmedAvatar.until {
+            localProfileOverrides["avatar"] = (
+                confirmedAvatar.path,
+                Date()
+            )
+        }
         guard var merged = me else {
-            me = user
+            me = acceptedUser
             rememberLastUser()
-            installMessageStressFixture(myId: user.id)
+            installMessageStressFixture(myId: acceptedUser.id)
             return
         }
-        merged.nickname = user.nickname ?? merged.nickname
-        merged.bio = user.bio ?? merged.bio
-        merged.region = user.region ?? merged.region
-        merged.gender = user.gender ?? merged.gender
-        merged.birthday = user.birthday ?? merged.birthday
-        merged.patText = user.patText ?? merged.patText
-        merged.phone = user.phone ?? merged.phone
-        merged.username = user.username ?? merged.username
-        merged.avatar = user.avatar ?? merged.avatar
-        merged.momentCover = user.momentCover ?? merged.momentCover
-        merged.momentCoverVideo = user.momentCoverVideo ?? merged.momentCoverVideo
-        merged.chatBackground = user.chatBackground ?? merged.chatBackground
+        merged.nickname = acceptedUser.nickname ?? merged.nickname
+        merged.bio = acceptedUser.bio ?? merged.bio
+        merged.region = acceptedUser.region ?? merged.region
+        merged.gender = acceptedUser.gender ?? merged.gender
+        merged.birthday = acceptedUser.birthday ?? merged.birthday
+        merged.patText = acceptedUser.patText ?? merged.patText
+        merged.phone = acceptedUser.phone ?? merged.phone
+        merged.username = acceptedUser.username ?? merged.username
+        merged.avatar = acceptedUser.avatar ?? merged.avatar
+        merged.momentCover = acceptedUser.momentCover ?? merged.momentCover
+        merged.momentCoverVideo = acceptedUser.momentCoverVideo ?? merged.momentCoverVideo
+        merged.chatBackground = acceptedUser.chatBackground ?? merged.chatBackground
         me = merged
         rememberLastUser()
         installMessageStressFixture(myId: merged.id)
+    }
+
+    func confirmMyAvatar(_ url: String) {
+        guard !url.isEmpty, let userId = me?.id, !userId.isEmpty else { return }
+        confirmedAvatar = (
+            userId: userId,
+            path: url,
+            until: Date().addingTimeInterval(600)
+        )
+        applyMyProfileFields(["avatar": url])
     }
 
     /// 前后台切换或弱网漏掉 WebSocket 事件时，主动从服务端校准自己的资料。

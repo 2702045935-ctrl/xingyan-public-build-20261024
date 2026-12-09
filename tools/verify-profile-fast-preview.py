@@ -30,9 +30,18 @@ require(
     "let previousAvatar = app.me?.avatar ?? \"\"" in PROFILE
     and "try await API.shared.uploadAvatar(image)" in PROFILE
     and "guard let updated = try await API.shared.updateMyAvatar(url)" in PROFILE
+    and "app.confirmMyAvatar(url)" in PROFILE
     and 'app.applyMyProfileFields(["avatar": previousAvatar])' in PROFILE
     and '"头像保存失败，请重试"' in PROFILE,
     "avatar upload and server confirmation must roll back visibly on failure",
+)
+require(
+    "private var confirmedAvatar:" in APP
+    and "func confirmMyAvatar(_ url: String)" in APP
+    and "Date() < confirmedAvatar.until" in APP
+    and "acceptedUser.avatar = confirmedAvatar.path" in APP
+    and "app.confirmMyAvatar(url)" in EDIT,
+    "confirmed avatar commits must outrank delayed stale profile reads",
 )
 
 apply = EDIT.index('app.applyMyProfileFields(["avatar": localPath])')

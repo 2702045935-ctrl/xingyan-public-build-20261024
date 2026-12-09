@@ -250,6 +250,7 @@ struct ProfileEditViewOld: View {
                 guard let updated = try await API.shared.updateMyAvatar(url) else {
                     throw APIError.message("服务器没有确认新头像")
                 }
+                app.confirmMyAvatar(url)
                 app.applyMyProfileUser(updated)
                 await app.refreshMyProfile()
             } catch {
