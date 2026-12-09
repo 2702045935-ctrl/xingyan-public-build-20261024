@@ -124,6 +124,7 @@ jobs:
           python3 tools/verify-group-member-remove-state.py
           python3 tools/verify-group-dismiss-state.py
           python3 tools/verify-chat-http-owner-routing.py
+          python3 tools/verify-upload-backpressure.py
           python3 tools/verify-next-version-bundle.py
           python3 tools/verify-weather-accuracy.py
           python3 tools/verify-search-recommendation.py

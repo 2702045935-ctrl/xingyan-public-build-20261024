@@ -7970,8 +7970,12 @@ struct ChatDetailView: View {
             let progress = ImageUploadProgress(count: total)
             var uploaded = Array(repeating: "", count: total)
             try await withThrowingTaskGroup(of: (Int, String).self) { group in
+                // Media processing is CPU and disk bound. Six simultaneous
+                // images quickly exhaust the owner shard and surface a false
+                // "busy" failure, so keep a small streaming pipeline instead.
+                let maxParallel = 2
                 var next = 0
-                while next < min(6, total) {
+                while next < min(maxParallel, total) {
                     let index = next
                     let data = datasets[index]
                     let groupId = payload.kind == "images" ? pending.id : nil
