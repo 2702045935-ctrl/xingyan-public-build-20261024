@@ -120,6 +120,7 @@ jobs:
           python3 tools/verify-world-group-hierarchy.py
           python3 tools/verify-group-picker-stress.py
           python3 tools/verify-contact-card-crash.py
+          python3 tools/verify-multiselect-live-state.py
           python3 tools/verify-next-version-bundle.py
           python3 tools/verify-weather-accuracy.py
           python3 tools/verify-search-recommendation.py

@@ -1498,6 +1498,8 @@ struct ChatDetailView: View {
         case "forward":
             selectMode = true
             selected = [m.id]
+            nativeMessageController.setSelectionMode(true)
+            nativeMessageController.updateSelection(id: m.id, selected: true)
         case "share":
             prepareFileShare(m)
         case "fav":
@@ -1520,6 +1522,8 @@ struct ChatDetailView: View {
         case "multi":
             selectMode = true
             selected = [m.id]
+            nativeMessageController.setSelectionMode(true)
+            nativeMessageController.updateSelection(id: m.id, selected: true)
         case "del":
             persistDeletedMessageIds([m.id])
             messages.removeAll { $0.id == m.id }
@@ -1548,6 +1552,7 @@ struct ChatDetailView: View {
         selectMode = false
         selected = []
         actionMessage = nil
+        nativeMessageController.setSelectionMode(false)
     }
 
     private func mySelected() -> [Message] {

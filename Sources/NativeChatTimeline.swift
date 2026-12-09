@@ -11,6 +11,7 @@ final class NativeChatTimelineController {
     fileprivate var newerFinishedHandler: ((Int) -> Void)?
     fileprivate var invalidateSizeHandler: ((String) -> Void)?
     fileprivate var selectionHandler: ((String, Bool) -> Void)?
+    fileprivate var selectionModeHandler: ((Bool) -> Void)?
 
     @discardableResult
     func scrollToID(_ id: String,
@@ -44,6 +45,10 @@ final class NativeChatTimelineController {
         selectionHandler?(id, selected)
     }
 
+    func setSelectionMode(_ enabled: Bool) {
+        selectionModeHandler?(enabled)
+    }
+
     fileprivate func bind(
         scrollToID: @escaping (String, UICollectionView.ScrollPosition,
                                Bool) -> Bool,
@@ -52,7 +57,8 @@ final class NativeChatTimelineController {
         olderFinished: @escaping (Int) -> Void,
         newerFinished: @escaping (Int) -> Void,
         invalidateSize: @escaping (String) -> Void,
-        updateSelection: @escaping (String, Bool) -> Void
+        updateSelection: @escaping (String, Bool) -> Void,
+        selectionMode: @escaping (Bool) -> Void
     ) {
         scrollToIDHandler = scrollToID
         scrollToBottomHandler = scrollToBottom
@@ -61,6 +67,7 @@ final class NativeChatTimelineController {
         newerFinishedHandler = newerFinished
         invalidateSizeHandler = invalidateSize
         selectionHandler = updateSelection
+        selectionModeHandler = selectionMode
     }
 }
 
@@ -270,6 +277,9 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                 },
                 updateSelection: { [weak self] id, selected in
                     self?.reflectSelection(id: id, selected: selected)
+                },
+                selectionMode: { [weak self] enabled in
+                    self?.reflectSelectionMode(enabled)
                 }
             )
         }
@@ -326,6 +336,15 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                       let cell = collection.cellForItem(at: path)
                         as? NativeChatBubbleCell else { continue }
                 cell.updateSelection(selected)
+            }
+        }
+
+        private func reflectSelectionMode(_ enabled: Bool) {
+            guard let collection else { return }
+            for path in collection.indexPathsForVisibleItems {
+                guard let cell = collection.cellForItem(at: path)
+                    as? NativeChatBubbleCell else { continue }
+                cell.setSelectionMode(enabled)
             }
         }
 

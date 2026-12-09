@@ -1829,6 +1829,23 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         }
     }
 
+    func setSelectionMode(_ enabled: Bool) {
+        model?.selectionMode = enabled
+        if !enabled {
+            model?.selected = false
+        }
+        UIView.performWithoutAnimation {
+            selectionView.isHidden = !enabled
+            selectionHitView.isHidden = !enabled
+            selectionHitView.isUserInteractionEnabled = enabled
+            selectionView.image = UIImage(
+                systemName: enabled && model?.selected == true
+                    ? "checkmark.circle.fill"
+                    : "circle"
+            )
+        }
+    }
+
     @objc private func handleLongPress(_ gesture: UILongPressGestureRecognizer) {
         guard gesture.state == .began, let id = model?.id else { return }
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
