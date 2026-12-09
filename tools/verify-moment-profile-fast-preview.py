@@ -42,6 +42,11 @@ require(
     "target moments must seed from app and local cache before the network reload",
 )
 require(
+    "let cacheUserId = feedUserId ?? app.me?.id ?? \"\"" in DISCOVER
+    and "LocalStore.saveMoments(mergedPage, userId: cacheUserId)" in DISCOVER,
+    "target moment pages must persist so the next profile visit paints locally",
+)
+require(
     "python3 tools/verify-moment-profile-fast-preview.py" in WORKFLOW,
     "moment profile first-frame regression must stay in the iOS gate",
 )

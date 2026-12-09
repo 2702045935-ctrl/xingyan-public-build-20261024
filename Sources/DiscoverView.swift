@@ -3473,8 +3473,9 @@ struct MomentsView: View {
             app.momentNoticeUnread = feed.noticeUnread
             hasMoreMoments = mergedPage.count < feed.total || feed.hasMore
 
-            if target == nil && !mineOnly {
-                LocalStore.saveMoments(mergedPage, userId: app.me?.id ?? "")
+            let cacheUserId = feedUserId ?? app.me?.id ?? ""
+            if !cacheUserId.isEmpty {
+                LocalStore.saveMoments(mergedPage, userId: cacheUserId)
             }
         } else {
 
