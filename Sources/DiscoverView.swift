@@ -2837,6 +2837,7 @@ struct MomentsView: View {
             like: { moment, desired, completion in
                 guard !isPendingLocalMoment(moment) else {
                     showMomentPublishing()
+                    completion(Tr("正在发布，完成后即可操作"))
                     return
                 }
                 like(moment, desired: desired, completion: completion)
