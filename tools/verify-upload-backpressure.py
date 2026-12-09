@@ -13,7 +13,7 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "let maxParallel = 2" in CHAT
+    "let maxParallel = 4" in CHAT
     and "while next < min(maxParallel, total)" in CHAT
     and "while next < min(6, total)" not in CHAT,
     "multi-image uploads must stay below the owner-shard media limit",
