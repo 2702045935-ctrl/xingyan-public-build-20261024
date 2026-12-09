@@ -31,6 +31,14 @@ private final class NativeMallImageLoader {
         cache.totalCostLimit = 96 * 1024 * 1024
     }
 
+    func cached(path: String, side: CGFloat) -> UIImage? {
+        guard !path.isEmpty else { return nil }
+        let stable = ImageCacheKey.stablePath(path)
+        let key = stable + "#mall-native-" + String(Int(max(160, side)))
+        return cache.object(forKey: key as NSString)
+            ?? ImageStore.shared.getBestAvailable(path)
+    }
+
     func image(path: String, side: CGFloat) async -> UIImage? {
         guard !path.isEmpty else { return nil }
         let stable = ImageCacheKey.stablePath(path)
@@ -201,6 +209,9 @@ private final class NativeMallProductCell: UICollectionViewCell {
         addButton.isHidden = add == nil
 
         let path = product.img ?? ""
+        if let cached = NativeMallImageLoader.shared.cached(path: path, side: 360) {
+            imageView.image = cached
+        }
         imageTask = Task { [weak self] in
             let image = await NativeMallImageLoader.shared.image(path: path, side: 360)
             guard !Task.isCancelled else { return }

@@ -9,6 +9,99 @@ private struct GroupMembersPageResult {
     var hasMore: Bool
 }
 
+private struct GroupInfoSyncSnapshot: Equatable {
+    var pinned = false
+    var muted = false
+    var muteAll = false
+    var announce = ""
+    var memberCount = 0
+
+    init(chat: Chat) {
+        pinned = chat.pinned == true
+        muted = chat.muted == true
+        muteAll = chat.muteAll == true
+        announce = (chat.announce ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        memberCount = chat.memberCount ?? 0
+    }
+
+    mutating func merge(_ chat: Chat) {
+        pinned = chat.pinned == true
+        muted = chat.muted == true
+        muteAll = chat.muteAll == true
+        announce = (chat.announce ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        if let count = chat.memberCount, count > 0 {
+            memberCount = count
+        }
+    }
+}
+
+private enum GroupInfoSyncPhase: Equatable {
+    case cached
+    case syncing(generation: Int)
+    case synced
+    case degraded(message: String, generation: Int)
+}
+
+private enum GroupInfoSyncEvent {
+    case seed(Chat)
+    case remote(Chat)
+    case members(Int)
+    case begin
+    case succeed(Int)
+    case fail(Int, String)
+    case pinned(Bool)
+    case muted(Bool)
+    case muteAll(Bool)
+    case announce(String)
+}
+
+private struct GroupInfoSyncState: Equatable {
+    var snapshot: GroupInfoSyncSnapshot
+    var phase: GroupInfoSyncPhase
+    var generation = 0
+
+    static func seeded(_ chat: Chat) -> GroupInfoSyncState {
+        GroupInfoSyncState(
+            snapshot: GroupInfoSyncSnapshot(chat: chat),
+            phase: .cached
+        )
+    }
+
+    @discardableResult
+    mutating func reduce(_ event: GroupInfoSyncEvent) -> Bool {
+        let previousCount = snapshot.memberCount
+        switch event {
+        case .seed(let chat):
+            snapshot.merge(chat)
+        case .remote(let chat):
+            snapshot.merge(chat)
+        case .members(let count):
+            snapshot.memberCount = max(0, count)
+            phase = .synced
+        case .begin:
+            generation += 1
+            phase = .syncing(generation: generation)
+        case .succeed(let token):
+            guard token == generation else { return false }
+            phase = .synced
+        case .fail(let token, let message):
+            guard token == generation else { return false }
+            phase = .degraded(message: message, generation: token)
+        case .pinned(let value):
+            snapshot.pinned = value
+        case .muted(let value):
+            snapshot.muted = value
+        case .muteAll(let value):
+            snapshot.muteAll = value
+        case .announce(let value):
+            snapshot.announce = value
+        }
+        return snapshot.memberCount != previousCount
+    }
+}
+
 struct GroupInfoView: View {
     @ObservedObject private var lang = LangStore.shared
     let chat: Chat
@@ -18,18 +111,13 @@ struct GroupInfoView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var members: [User] = []
-    @State private var memberCount = 0
+    @State private var syncState: GroupInfoSyncState
     @State private var memberNextCursor = 0
     @State private var membersHasMore = false
     @State private var ownerId = ""
     @State private var createdAt = ""
     @State private var loading = true
-    @State private var pinned = false
     @State private var saving = false
-
-    @State private var muted = false
-
-    @State private var announce = ""
     @State private var showAnnounce = false
     @State private var announceDraft = ""
     @State private var showRename = false
@@ -40,7 +128,6 @@ struct GroupInfoView: View {
 
     @State private var showGroupTheme = false
     @State private var showQR = false
-    @State private var muteAll = false
 
     @State private var showAdd = false
     @State private var removing = false
@@ -51,6 +138,39 @@ struct GroupInfoView: View {
     @State private var aliasTitle = "设置群昵称"
 
     @State private var cardUser: User?
+
+    init(chat: Chat, onExitChat: @escaping () -> Void = {}) {
+        self.chat = chat
+        self.onExitChat = onExitChat
+        _syncState = State(initialValue: .seeded(chat))
+    }
+
+    private var snapshot: GroupInfoSyncSnapshot { syncState.snapshot }
+
+    private var pinned: Bool {
+        get { snapshot.pinned }
+        nonmutating set { syncState.reduce(.pinned(newValue)) }
+    }
+
+    private var muted: Bool {
+        get { snapshot.muted }
+        nonmutating set { syncState.reduce(.muted(newValue)) }
+    }
+
+    private var muteAll: Bool {
+        get { snapshot.muteAll }
+        nonmutating set { syncState.reduce(.muteAll(newValue)) }
+    }
+
+    private var announce: String {
+        get { snapshot.announce }
+        nonmutating set { syncState.reduce(.announce(newValue)) }
+    }
+
+    private var memberCount: Int {
+        get { snapshot.memberCount }
+        nonmutating set { syncState.reduce(.members(newValue)) }
+    }
 
     private var liveChat: Chat {
         app.chats.first { $0.id == chat.id } ?? chat
@@ -105,12 +225,13 @@ struct GroupInfoView: View {
         .task {
 
             let live = app.chats.first { $0.id == chat.id } ?? chat
-            pinned = live.pinned == true
-            muted = live.muted == true
-            muteAll = live.muteAll == true
+            syncLiveGroupState(live)
             await loadInitialMembers()
             announce = chatAnnounceFromList()
             loading = false
+        }
+        .onChange(of: liveChat) { live in
+            syncLiveGroupState(live)
         }
 
         .navigationDestination(isPresented: $showAnnounce) { announceEditor }
@@ -176,24 +297,29 @@ struct GroupInfoView: View {
     }
 
     private func loadInitialMembers() async {
+        syncState.reduce(.begin)
+        let generation = syncState.generation
         let cachedMembers = (chat.memberIds ?? []).compactMap {
             app.contact(for: $0)
         }
         if !cachedMembers.isEmpty {
             members = cachedMembers
-            memberCount = max(chat.memberCount ?? 0, cachedMembers.count)
+            _ = syncState.reduce(.members(
+                max(chat.memberCount ?? 0, cachedMembers.count)
+            ))
         }
         loading = members.isEmpty
 
         let page = await memberPageWithTimeout(seconds: 5)
         if let page {
             members = page.members
-            memberCount = page.memberCount
+            _ = syncState.reduce(.members(page.memberCount))
             memberNextCursor = page.nextCursor
             membersHasMore = page.hasMore
             ownerId = page.ownerId
             createdAt = page.createdAt
             loading = false
+            syncState.reduce(.succeed(generation))
             return
         }
 
@@ -202,10 +328,25 @@ struct GroupInfoView: View {
         loading = false
         if let legacy = try? await API.shared.chatMembers(chatId: chat.id) {
             members = legacy.members
-            memberCount = max(members.count, chat.memberCount ?? 0)
+            _ = syncState.reduce(.members(
+                max(members.count, chat.memberCount ?? 0)
+            ))
             ownerId = legacy.ownerId
             createdAt = legacy.createdAt
             membersHasMore = false
+            syncState.reduce(.succeed(generation))
+        } else {
+            syncState.reduce(.fail(generation, Tr("群成员同步失败")))
+        }
+    }
+
+    private func syncLiveGroupState(_ live: Chat) {
+        let countChanged = syncState.reduce(.remote(live))
+        if !showRename {
+            nameDraft = live.name
+        }
+        if countChanged, !loading, !removing {
+            Task { await loadInitialMembers() }
         }
     }
 
