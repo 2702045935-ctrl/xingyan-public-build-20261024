@@ -17,9 +17,11 @@ def require(condition: bool, message: str) -> None:
 require(
     "private var chatFloatingComposerClearance: CGFloat" in CHAT
     and "max(72, chatComposerOverlayHeight + 8)" in CHAT
-    and ".padding(.bottom, chatFloatingComposerClearance + 12)" in CHAT
+    and "private var chatFloatingControlBottomInset: CGFloat" in CHAT
+    and "chatComposerOverlayHeight + 12" in CHAT
+    and ".padding(.bottom, chatFloatingControlBottomInset)" in CHAT
     and "bottomGap: chatFloatingComposerClearance" in CHAT,
-    "the jump control and native bottom spacer must share measured composer clearance",
+    "the jump control must sit 12pt above the measured composer while the list keeps its own clearance",
 )
 require(
     "python3 tools/verify-chat-jump-clearance.py" in WORKFLOW,

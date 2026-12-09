@@ -2584,7 +2584,7 @@ struct ChatDetailView: View {
                             }
                         }
                         .padding(.trailing, 12)
-                        .padding(.bottom, chatFloatingComposerClearance + 12)
+                        .padding(.bottom, chatFloatingControlBottomInset)
                     }
                 }
                 .zIndex(55)
@@ -5959,6 +5959,10 @@ struct ChatDetailView: View {
 
     private var chatFloatingComposerClearance: CGFloat {
         min(180, max(72, chatComposerOverlayHeight + 8))
+    }
+
+    private var chatFloatingControlBottomInset: CGFloat {
+        max(84, chatComposerOverlayHeight + 12)
     }
 
     private var composerInputHeight: CGFloat {
