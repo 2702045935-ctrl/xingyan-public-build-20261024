@@ -6050,7 +6050,7 @@ private struct StarredPayload: Decodable {
 
     func uploadBinary(_ data: Data, mime: String) async throws -> String {
         var lastError: Error = APIError.message("上传失败，请检查网络后再试")
-        for base in uploadBases {
+        for base in await orderedUploadBases() {
             guard let url = URL(string: base + "/api/upload/raw") else { continue }
             var req = URLRequest(url: url)
             req.httpMethod = "POST"
@@ -6080,7 +6080,7 @@ private struct StarredPayload: Decodable {
                           skipTranscode: Bool = false,
                           onProgress: @escaping (Double) -> Void) async throws -> String {
         var lastError: Error = APIError.message("上传失败，请检查网络后再试")
-        for base in uploadBases {
+        for base in await orderedUploadBases() {
             guard let url = URL(string: base + "/api/upload/raw") else { continue }
             var req = URLRequest(url: url)
             req.httpMethod = "POST"
@@ -6164,7 +6164,7 @@ private struct StarredPayload: Decodable {
                                                 controlFallback: Bool = false) async throws -> T {
         let encoded = try JSONSerialization.data(withJSONObject: body)
         var lastError: Error = APIError.message("上传失败，请检查网络后再试")
-        var candidates = uploadBases
+        var candidates = await orderedUploadBases()
         if !base.isEmpty, base != candidates.first {
             candidates.insert(base, at: 0)
         }
@@ -6218,7 +6218,7 @@ private struct StarredPayload: Decodable {
                                timeout: TimeInterval = 120,
                                onProgress: ((Double) -> Void)? = nil) async throws -> String {
         var lastError: Error = APIError.message("上传失败，请检查网络后再试")
-        var candidates = uploadBases
+        var candidates = await orderedUploadBases()
         if !base.isEmpty, base != candidates.first {
             candidates.insert(base, at: 0)
         }
@@ -6263,11 +6263,25 @@ private struct StarredPayload: Decodable {
         throw lastError
     }
 
-    private var uploadBases: [String] {
-        // Media bytes use one verified data path only. Public ingress owns
-        // message confirmation; using it as an upload fallback makes large
-        // files sit at the final percentage until the proxy times out.
-        API.directUploadBases
+    private func orderedUploadBases() async -> [String] {
+        let fallback = API.publicIngressBase
+        for base in API.directUploadBases {
+            guard let url = URL(string: base + "/api/version") else { continue }
+            var request = URLRequest(url: url)
+            request.timeoutInterval = 2
+            request.cachePolicy = .reloadIgnoringLocalCacheData
+            do {
+                let (_, response) = try await uploadSession.data(for: request)
+                guard let http = response as? HTTPURLResponse,
+                      (200...299).contains(http.statusCode) else { continue }
+                return [base]
+                    + API.directUploadBases.filter { $0 != base }
+                    + [fallback]
+            } catch {
+                continue
+            }
+        }
+        return [fallback] + API.directUploadBases
     }
 
     private func uploadFailureMessage(_ data: Data, status: Int) -> String {

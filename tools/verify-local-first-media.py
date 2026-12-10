@@ -23,10 +23,13 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "var result = API.directUploadBases" in API
-    and "if !result.contains(base)" in API
-    and "result.append(base)" in API,
-    "uploads must try the direct origin before the slower public ingress",
+    "private func orderedUploadBases() async -> [String]" in API
+    and "request.timeoutInterval = 2" in API
+    and "return [base]\n                    + API.directUploadBases.filter { $0 != base }\n                    + [fallback]" in API
+    and "return [fallback] + API.directUploadBases" in API
+    and "for base in await orderedUploadBases()" in API,
+    "uploads must probe the direct origin first and use public ingress only "
+    "when the phone cannot reach the direct data path",
 )
 require(
     "struct PendingMediaPayload: Hashable" in CHAT
