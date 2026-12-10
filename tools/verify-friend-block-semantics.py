@@ -24,7 +24,7 @@ require(
     'let state = sentTo.contains(u.id) ? "requested" : (u.addState ?? rel)' in PROFILE
     and 'state == "blocked"' in PROFILE
     and 'state == "blocked_by_peer" || state == "banned"' in PROFILE
-    and 'disabledResultChip(Tr("已加入黑名单"))' in PROFILE
+    and 'disabledResultChip(Tr("已屏蔽"))' in PROFILE
     and 'disabledResultChip(Tr("暂时无法添加"))' in PROFILE,
     "blocked and unavailable accounts must not show an add-friend action",
 )

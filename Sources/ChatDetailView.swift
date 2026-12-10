@@ -598,9 +598,9 @@ private struct DeliveryFailureCopy {
                             "Message sent, but rejected by the recipient",
                             "Сообщение отправлено, но получатель его отклонил"),
                 detail: copy(
-                    "对方已把你加入黑名单。",
-                    "This person has added you to their block list.",
-                    "Этот человек добавил вас в чёрный список."
+                    "此联系人已屏蔽你。",
+                    "This contact has blocked you.",
+                    "Этот контакт заблокировал вас."
                 ),
                 symbol: "hand.raised.fill",
                 tint: .red,
@@ -608,18 +608,20 @@ private struct DeliveryFailureCopy {
                 actionTitle: copy("查看朋友资料", "View profile", "Профиль")
             )
         }
-        if reason.contains("你已经把对方拉黑") || reason.contains("将对方拉黑") {
+        if reason.contains("你已经把对方拉黑")
+            || reason.contains("将对方拉黑")
+            || reason.contains("屏蔽此联系人") {
             return DeliveryFailureCopy(
                 title: copy("无法发送消息", "Can't send messages", "Не удалось отправить сообщение"),
                 detail: copy(
-                    "你已将对方加入黑名单。移出黑名单后可继续聊天。",
-                    "You added this person to your block list. Unblock them to continue chatting.",
-                    "Вы добавили этого человека в чёрный список. Разблокируйте его, чтобы продолжить."
+                    "你已屏蔽此联系人。解除屏蔽后可继续聊天。",
+                    "You blocked this contact. Unblock them to continue chatting.",
+                    "Вы заблокировали этот контакт. Разблокируйте его, чтобы продолжить."
                 ),
                 symbol: "hand.raised.slash.fill",
                 tint: .red,
                 action: .details,
-                actionTitle: copy("管理黑名单", "Manage block list", "Чёрный список")
+                actionTitle: copy("解除屏蔽", "Unblock", "Разблокировать")
             )
         }
         if reason.contains("禁言") {
@@ -6283,7 +6285,7 @@ struct ChatDetailView: View {
                 peerBlockedByMe = false
                 await app.loadContacts()
                 await app.loadChats()
-                app.show(Tr("已移出黑名单"))
+                app.show(Tr("已解除屏蔽"))
             }
         } label: {
             HStack(alignment: .top, spacing: 11) {
@@ -6293,10 +6295,10 @@ struct ChatDetailView: View {
                     .frame(width: 34, height: 34)
                     .background(C.red.opacity(0.10), in: Circle())
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(Tr("你已将对方加入黑名单"))
+                    Text(Tr("你已屏蔽此联系人"))
                         .font(pf(14.5, .semibold))
                         .foregroundColor(C.label)
-                    Text(Tr("你将不再收到对方的消息。点按这里移出黑名单。"))
+                    Text(Tr("此联系人无法给你打电话或发送消息。点按以解除屏蔽。"))
                         .font(pf(12.5))
                         .foregroundColor(C.subLabel)
                         .multilineTextAlignment(.leading)
@@ -6314,7 +6316,7 @@ struct ChatDetailView: View {
             .overlay(alignment: .top) { HairLine() }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Tr("你已将对方加入黑名单。点按移出黑名单"))
+        .accessibilityLabel(Tr("你已屏蔽此联系人。点按解除屏蔽"))
     }
 
     private var verifyComposer: some View {
@@ -9736,8 +9738,8 @@ struct SystemLine: View {
         if raw.contains("解除好友关系") || raw.contains("删除好友") {
             return Tr("你们已解除朋友关系")
         }
-        if raw.contains("拉黑") || raw.contains("黑名单") {
-            return Tr("黑名单状态已更新")
+        if raw.contains("拉黑") || raw.contains("黑名单") || raw.contains("屏蔽") {
+            return Tr("屏蔽状态已更新")
         }
         if raw.contains("封禁") || raw.contains("冻结") || raw.contains("账号") {
             return Tr("账号状态提醒")
@@ -9768,7 +9770,9 @@ struct SystemLine: View {
         if raw.contains("解除好友关系") || raw.contains("删除好友") {
             return "person.crop.circle.badge.xmark"
         }
-        if raw.contains("拉黑") || raw.contains("黑名单") { return "hand.raised.fill" }
+        if raw.contains("拉黑") || raw.contains("黑名单") || raw.contains("屏蔽") {
+            return "hand.raised.fill"
+        }
         if raw.contains("封禁") || raw.contains("冻结") || raw.contains("账号") {
             return "lock.shield.fill"
         }
@@ -9781,7 +9785,7 @@ struct SystemLine: View {
         let raw = message.body
         if raw.contains("已成为朋友") || raw.contains("已成为好友") { return .green }
         if raw.contains("解除好友关系") || raw.contains("删除好友")
-            || raw.contains("拉黑") || raw.contains("黑名单")
+            || raw.contains("拉黑") || raw.contains("黑名单") || raw.contains("屏蔽")
             || raw.contains("解散") {
             return .red
         }

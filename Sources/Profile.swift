@@ -1292,7 +1292,7 @@ struct AddFriendView: View {
         if state == "self" {
             Text(Tr("这是你自己")).font(pf(14)).foregroundColor(C.subLabel)
         } else if state == "blocked" {
-            disabledResultChip(Tr("已加入黑名单"))
+            disabledResultChip(Tr("已屏蔽"))
         } else if state == "blocked_by_peer" || state == "banned" {
             disabledResultChip(Tr("暂时无法添加"))
         } else if state == "requested" {
@@ -1798,7 +1798,7 @@ struct FriendPermSheet: View {
                         PanelRow(
                             symbol: "hand.raised.slash.fill",
                             colors: PanelTint.gray,
-                            title: Tr("移出黑名单"),
+                            title: Tr("解除屏蔽"),
                             subtitle: Tr("对方可以重新给你发送消息")
                         ) {
                             setBlocked(false)
@@ -1806,7 +1806,7 @@ struct FriendPermSheet: View {
                     } else {
                         PanelDangerRow(
                             symbol: "hand.raised.fill",
-                            title: Tr("加入黑名单"),
+                            title: Tr("屏蔽联系人"),
                             subtitle: Tr("不再接收对方消息，对方也无法查看你的朋友圈")
                         ) {
                             confirmBlock = true
@@ -1816,7 +1816,7 @@ struct FriendPermSheet: View {
             }
             .padding(.horizontal, 16)
 
-            Text(Tr("加入黑名单后，你将不再收到对方的消息，对方也无法查看你的朋友圈。"))
+            Text(Tr("屏蔽后，此联系人将无法给你打电话或发送消息。"))
                 .font(pf(12.5))
                 .foregroundColor(C.subLabel)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -1837,8 +1837,8 @@ struct FriendPermSheet: View {
         .overlay {
             if confirmBlock {
                 PanelConfirmDialog(
-                    title: Tr("将联系人加入黑名单"),
-                    okText: Tr("加入黑名单"),
+                    title: Tr("屏蔽联系人？"),
+                    okText: Tr("屏蔽联系人"),
                     danger: true,
                     message: Tr("你将不再收到对方的消息，并且对方无法查看你的朋友圈。聊天记录会保留。"),
                     symbol: "hand.raised.fill",
@@ -1885,7 +1885,7 @@ struct FriendPermSheet: View {
             }
             await onSaved()
             if blocked != oldBlocked {
-                app.show(blocked ? Tr("已加入黑名单") : Tr("已移出黑名单"))
+                app.show(blocked ? Tr("已屏蔽") : Tr("已解除屏蔽"))
             } else {
                 app.show(Tr("朋友权限已保存"))
             }

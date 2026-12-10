@@ -2090,7 +2090,7 @@ struct DirectChatInfoView: View {
                     .frame(width: 34, height: 34)
                     .background(C.red.opacity(0.10), in: Circle())
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(friendMeta?.block == true ? Tr("已加入黑名单") : Tr("账号已被封禁"))
+                    Text(friendMeta?.block == true ? Tr("已屏蔽") : Tr("账号已被封禁"))
                         .font(pf(15.5, .semibold))
                         .foregroundColor(C.label)
                     Text(relationshipStatusDetail)
@@ -2108,7 +2108,7 @@ struct DirectChatInfoView: View {
 
     private var relationshipStatusDetail: String {
         if friendMeta?.block == true {
-            return Tr("你将不再收到对方的消息，对方也无法查看你的朋友圈。")
+            return Tr("此联系人无法给你打电话或发送消息。点按以解除屏蔽。")
         }
         let reason = peer?.banReason?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return reason.isEmpty ? Tr("该账号已被管理员封禁，暂时无法正常聊天。")
@@ -2322,15 +2322,15 @@ struct DirectChatInfoView: View {
                     if friendMeta?.block == true {
                         safetyActionRow(
                             symbol: "hand.raised.slash.fill",
-                            title: Tr("移出黑名单"),
-                            subtitle: Tr("对方可以重新给你发送消息"),
+                            title: Tr("解除屏蔽"),
+                            subtitle: Tr("解除后，此联系人可以再次给你打电话和发送消息。"),
                             destructive: false
                         ) { setBlocked(false) }
                     } else {
                         safetyActionRow(
                             symbol: "hand.raised.fill",
-                            title: Tr("加入黑名单"),
-                            subtitle: Tr("不再接收对方消息，对方也无法查看你的朋友圈"),
+                            title: Tr("屏蔽联系人"),
+                            subtitle: Tr("屏蔽后，此联系人将无法给你打电话或发送消息。"),
                             destructive: true
                         ) { setBlocked(true) }
                     }
@@ -2339,7 +2339,7 @@ struct DirectChatInfoView: View {
                         safetyActionRow(
                             symbol: "person.badge.minus",
                             title: Tr("删除联系人"),
-                            subtitle: Tr("解除朋友关系并从通讯录中删除"),
+                            subtitle: Tr("从通讯录删除此联系人，并清理本机聊天入口。"),
                             destructive: true
                         ) { removeFriend() }
                     }
@@ -2387,7 +2387,7 @@ struct DirectChatInfoView: View {
         friendMeta = optimistic
         Task {
             if await API.shared.setFriendMeta(userId: id, block: value) {
-                app.show(value ? Tr("已加入黑名单") : Tr("已移出黑名单"))
+                app.show(value ? Tr("已屏蔽") : Tr("已解除屏蔽"))
                 await app.loadContacts()
                 await app.loadChats()
             } else {

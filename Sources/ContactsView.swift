@@ -1214,10 +1214,10 @@ struct ContactCardView: View {
         .overlay {
             if confirmBlock {
                 PanelConfirmDialog(
-                    title: Tr("将联系人加入黑名单"),
-                    okText: Tr("加入黑名单"),
+                    title: Tr("屏蔽联系人？"),
+                    okText: Tr("屏蔽联系人"),
                     danger: true,
-                    message: Tr("你将不再收到对方的消息，并且对方无法查看你的朋友圈。聊天记录会保留。"),
+                    message: Tr("被屏蔽的联系人将无法给你打电话或发送消息。聊天记录会保留。"),
                     symbol: "hand.raised.fill",
                     onOk: {
                         confirmBlock = false
@@ -1474,22 +1474,22 @@ struct ContactCardView: View {
                     }
                 }
 
-                PanelSectionTitle(text: Tr("好友管理"))
+                PanelSectionTitle(text: Tr("联系人"))
                 PanelCard(solid: true) {
                     if meta?.block == true {
                         PanelRow(
                             symbol: "hand.raised.slash.fill",
-                            colors: PanelTint.gray,
-                            title: Tr("移出黑名单"),
-                            subtitle: Tr("对方可以重新给你发送消息")
+                            colors: PanelTint.blue,
+                            title: Tr("解除屏蔽"),
+                            subtitle: Tr("解除后，此联系人可以再次给你打电话和发送消息。")
                         ) {
                             closeMore { toggleBlock() }
                         }
                     } else {
                         PanelDangerRow(
                             symbol: "hand.raised.fill",
-                            title: Tr("加入黑名单"),
-                            subtitle: Tr("不再接收对方消息，对方也无法查看你的朋友圈")
+                            title: Tr("屏蔽联系人"),
+                            subtitle: Tr("屏蔽后，此联系人将无法给你打电话或发送消息。")
                         ) {
                             closeMore { confirmBlock = true }
                         }
@@ -1498,7 +1498,7 @@ struct ContactCardView: View {
                     PanelDangerRow(
                         symbol: "person.badge.minus",
                         title: Tr("删除联系人"),
-                        subtitle: Tr("删除联系人并清除本机聊天记录")
+                        subtitle: Tr("从通讯录删除此联系人，并清理本机聊天入口。")
                     ) {
                         closeMore { removeFriend() }
                     }
@@ -1842,7 +1842,7 @@ struct ContactCardView: View {
     }
 
     private var permText: String {
-        if meta?.block == true { return Tr("已加入黑名单") }
+        if meta?.block == true { return Tr("已屏蔽") }
         if meta?.noMoments == true { return Tr("不看他的朋友圈") }
         if meta?.hideMyMoments == true { return Tr("不让他看我的朋友圈") }
         return Tr("聊天、朋友圈")
@@ -1962,7 +1962,7 @@ struct ContactCardView: View {
         meta = optimistic
         Task {
             if await API.shared.setFriendMeta(userId: u.id, block: next) {
-                app.show(next ? Tr("已加入黑名单") : Tr("已移出黑名单"))
+                app.show(next ? Tr("已屏蔽") : Tr("已解除屏蔽"))
             } else {
                 meta = previous
                 app.show(Tr("没保存上，再试一次"))

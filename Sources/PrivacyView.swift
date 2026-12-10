@@ -42,7 +42,7 @@ struct PrivacyView: View {
                     FriendBlocklistView()
                 } label: {
                     HStack {
-                        Text(Tr("通讯录黑名单"))
+                        Text(Tr("已屏蔽的联系人"))
                             .foregroundStyle(.primary)
                         Spacer()
                     }
@@ -102,7 +102,7 @@ struct FriendBlocklistView: View {
                     Image(systemName: "hand.raised.slash")
                         .font(.system(size: 30, weight: .light))
                         .foregroundStyle(.secondary)
-                    Text(Tr("黑名单是空的"))
+                    Text(Tr("没有已屏蔽的联系人"))
                         .foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, minHeight: 160)
@@ -124,8 +124,9 @@ struct FriendBlocklistView: View {
                         Button {
                             unblock(user)
                         } label: {
-                            Text(working.contains(user.id) ? Tr("处理中") : Tr("移出黑名单"))
+                            Text(working.contains(user.id) ? Tr("处理中") : Tr("解除屏蔽"))
                                 .font(.subheadline.weight(.medium))
+                                .foregroundStyle(Color(uiColor: .systemBlue))
                         }
                         .buttonStyle(.borderless)
                         .disabled(working.contains(user.id))
@@ -135,7 +136,7 @@ struct FriendBlocklistView: View {
             }
         }
         .listStyle(.insetGrouped)
-        .navigationTitle(Tr("通讯录黑名单"))
+        .navigationTitle(Tr("已屏蔽的联系人"))
         .hidesTabBar()
         .task { await load() }
     }

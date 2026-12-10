@@ -573,7 +573,7 @@ const DEFAULT_SUPPORT = {
       { q: '怎么发朋友圈？', a: '发现 → 朋友圈 → 右上角相机，选图或拍一张，写完点发表。' }
     ] },
     { id: 'sp4', title: '安全与隐私', icon: '锁', items: [
-      { q: '怎么拉黑一个人？', a: '好友名片 → 右上角「···」→ 加入黑名单。' },
+      { q: '怎么拉黑一个人？', a: '联系人资料 → 右上角「···」→ 屏蔽联系人。' },
       { q: '怎么改支付密码？', a: '我 → 设置 → 支付密码，按提示重设。' },
       { q: '实名认证怎么弄？', a: '我 → 设置 → 账号与安全 → 实名认证，填姓名和身份证号。' }
     ] }
@@ -13189,7 +13189,7 @@ function deliverMessage(user, chatId, kind, content, clientId, mentionHint, medi
       return {
         error: blockedByUser(peerId, user.id)
           ? '消息已发出，但被对方拒收了'
-          : '你已将对方加入黑名单，无法发送消息'
+          : '你已屏蔽此联系人，无法发送消息'
       };
     }
   }
@@ -25154,8 +25154,8 @@ async function handleApi(req, res, pathname, query) {
         let addReason = '';
         if (u.id === user.id) { addState = 'self'; addReason = '这是你自己'; }
         else if (u.banned) { addState = 'banned'; addReason = '该账号当前不可添加'; }
-        else if (blocked) { addState = 'blocked'; addReason = '已加入黑名单，请先移出'; }
-        else if (blockedMe) { addState = 'blocked_by_peer'; addReason = '暂时无法添加'; }
+        else if (blocked) { addState = 'blocked'; addReason = '已屏蔽此联系人，请先解除屏蔽'; }
+        else if (blockedMe) { addState = 'blocked_by_peer'; addReason = '此联系人已屏蔽你，暂时无法添加'; }
         else if (relation === 'friend') { addState = 'friend'; addReason = '你们已经是朋友'; }
         else if (relation === 'requested') { addState = 'requested'; addReason = '朋友验证申请已发送'; }
         else if (relation === 'incoming') { addState = 'incoming'; addReason = '对方已申请添加你'; }
@@ -25264,7 +25264,7 @@ async function handleApi(req, res, pathname, query) {
     if (!target) return fail(res, 404, '用户不存在');
     if (target.id === user.id) return fail(res, 422, '不能添加自己');
     if (blockedByUser(user.id, target.id)) {
-      return fail(res, 409, '请先将对方移出黑名单');
+      return fail(res, 409, '请先解除对此联系人的屏蔽');
     }
     if (blockedByUser(target.id, user.id)) {
       return fail(res, 403, '暂时无法添加该用户');
@@ -26527,7 +26527,7 @@ async function handleApi(req, res, pathname, query) {
       const blockGuardPeer = blockGuardChat.memberIds.find((id) => id !== user.id);
       if (blockGuardPeer) {
         if (await relationshipBlockedAcrossShards(user.id, blockGuardPeer)) {
-          return fail(res, 403, '你已将对方加入黑名单，无法发送消息');
+          return fail(res, 403, '你已屏蔽此联系人，无法发送消息');
         }
         if (await relationshipBlockedAcrossShards(blockGuardPeer, user.id)) {
           return fail(res, 403, '消息已发出，但被对方拒收了');
