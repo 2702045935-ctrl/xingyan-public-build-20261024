@@ -24,10 +24,11 @@ require(
 )
 require(
     "appearance.backgroundEffect = UIBlurEffect(" in TAB
-    and "style: .systemUltraThinMaterial" in TAB
-    and "UIColor(hex: 0x151517).withAlphaComponent(0.28)" in TAB
+    and "style: .systemChromeMaterialDark" in TAB
+    and "FloatingNativeTabBar" not in TAB
+    and "static let floatingHeight" not in TAB
     and "bar.isTranslucent = !reduceTransparency" in TAB,
-    "tab bar must keep the native translucent material",
+    "tab bar must use the standard ground-to-edge native dock",
 )
 require(
     "chatsIsDark ? Color(hex: 0x151517) : chatsTopFill" in CHATS
@@ -35,10 +36,11 @@ require(
     "dark conversation chrome must use the near-row blue-black",
 )
 require(
-    ".background(alignment: .bottom)" in MAIN
-    and "scheme == .dark ? L.safeBottom : 0" in MAIN
-    and "Color(hex: 0x151517)" in MAIN,
-    "dark dock safe area must share the blue-black chrome color",
+    "NativeTabBar(selection:" in MAIN
+    and "FloatingNativeTabBar" not in MAIN
+    and ".offset(y: L.safeBottom)" in MAIN
+    and ".ignoresSafeArea(edges: .bottom)" in MAIN,
+    "the root dock must stay a standard native bottom bar",
 )
 require(
     "configuration.isLight ? .medium : .regular" in ROW

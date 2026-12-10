@@ -46,7 +46,7 @@ require(
     and chats.count(".xPressFeedback(") >= 4
     and chat.count(".xPressFeedback(") >= 3
     and main.count(".xPressFeedback(") >= 2
-    and tab.count("SystemHaptics.selection()") >= 2,
+    and tab.count("SystemHaptics.selection()") >= 1,
     "core navigation, menus, composer and tabs must consume the shared feedback kernel",
 )
 require(

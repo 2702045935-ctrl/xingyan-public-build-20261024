@@ -3,7 +3,6 @@ import UIKit
 
 struct MainTabView: View {
     @EnvironmentObject var app: AppState
-    @Environment(\.colorScheme) private var scheme
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var tab = 0
@@ -105,13 +104,6 @@ struct MainTabView: View {
                              meDot: app.showDot("me", auto: false),
                              avatarPath: tabAvatarPath)
                     .frame(height: NativeTabBar.standardHeight + L.safeBottom)
-                    .background(alignment: .bottom) {
-                        Color(hex: 0x151517)
-                            .frame(height: scheme == .dark ? L.safeBottom : 0)
-                            .offset(y: L.safeBottom)
-                            .ignoresSafeArea(edges: .bottom)
-                            .allowsHitTesting(false)
-                    }
                     .offset(y: L.safeBottom)
                     .ignoresSafeArea(edges: .bottom)
                     .transition(.move(edge: .bottom))

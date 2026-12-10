@@ -68,8 +68,8 @@ require(
     and "UIGraphicsImageRenderer(" in tab
     and "let side = L.tabIcon" in tab
     and "static let standardHeight: CGFloat = 49" in tab
-    and "static let floatingHeight: CGFloat = 58" in tab
-    and "static let height: CGFloat = 54" in tab
+    and "floatingHeight" not in tab
+    and "FloatingNativeTabBar" not in tab
     and "NativeTabBar.standardHeight + L.safeBottom" in main
     and ".offset(y: L.safeBottom)" in main
     and ".ignoresSafeArea(edges: .bottom)" in main

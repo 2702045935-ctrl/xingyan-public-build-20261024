@@ -313,7 +313,6 @@ fileprivate final class TabAvatarLoader: ObservableObject {
 /// 只替换底栏；页面、顶栏、导航和键盘布局继续使用 B2103 原实现。
 struct NativeTabBar: UIViewRepresentable {
     static let standardHeight: CGFloat = 49
-    static let floatingHeight: CGFloat = 58
 
     @Binding var selection: Int
     @Environment(\.colorScheme) private var scheme
@@ -397,14 +396,14 @@ struct NativeTabBar: UIViewRepresentable {
             bar.isOpaque = true
         } else {
             appearance.configureWithDefaultBackground()
-            // Use a lighter system material while keeping UIKit's native
-            // blur, edge treatment and accessibility behavior intact.
-            appearance.backgroundEffect = UIBlurEffect(
-                style: .systemUltraThinMaterial
-            )
-            appearance.backgroundColor = scheme == .dark
-                ? UIColor(hex: 0x151517).withAlphaComponent(0.28)
-                : .clear
+            if scheme == .dark {
+                appearance.backgroundEffect = UIBlurEffect(
+                    style: .systemChromeMaterialDark
+                )
+                appearance.backgroundColor = UIColor(
+                    hex: 0x111114
+                ).withAlphaComponent(0.68)
+            }
             bar.isOpaque = false
         }
         let normalTitle: [NSAttributedString.Key: Any] = [
@@ -437,9 +436,7 @@ struct NativeTabBar: UIViewRepresentable {
         appearance.inlineLayoutAppearance.selected.badgeBackgroundColor = NativeTabBarVisual.badge
         appearance.compactInlineLayoutAppearance.normal.badgeBackgroundColor = NativeTabBarVisual.badge
         appearance.compactInlineLayoutAppearance.selected.badgeBackgroundColor = NativeTabBarVisual.badge
-        appearance.shadowColor = UIColor.separator.withAlphaComponent(
-            scheme == .dark ? 0.16 : 0.22
-        )
+        appearance.shadowColor = UIColor.separator.withAlphaComponent(0.28)
         if let items = bar.items, items.count == 5 {
             items[4].setTitleTextAttributes(normalTitle, for: .normal)
             items[4].setTitleTextAttributes(selectedMyTitle, for: .selected)
@@ -540,158 +537,6 @@ struct NativeTabBar: UIViewRepresentable {
                     ring.stroke()
                 }
             }
-        }
-    }
-}
-
-struct FloatingNativeTabBar: View {
-    static let height: CGFloat = 54
-
-    @Binding var selection: Int
-    let badge: Int
-    let contactsDot: Bool
-    let momentsDot: Bool
-    let meDot: Bool
-    let avatarPath: String
-
-    @Environment(\.colorScheme) private var scheme
-
-    private var titles: [String] {
-        [C.tabText0, C.tabText1, C.tabTextVideo, C.tabText2, C.tabText3]
-    }
-
-    private var normalInk: Color {
-        NativeTabBarVisual.normalInk
-    }
-
-    private var selectedInk: Color {
-        NativeTabBarVisual.selectedInk
-    }
-
-    var body: some View {
-        HStack(spacing: 0) {
-            ForEach(0..<5, id: \.self) { index in
-                Button {
-                    SystemHaptics.selection()
-                    selection = index
-                } label: {
-                    VStack(spacing: 2) {
-                        tabIcon(index, selected: selection == index)
-                            .frame(width: L.tabIconBox, height: L.tabIconBox)
-                            .overlay(alignment: .topTrailing) {
-                                tabBadge(index)
-                                    .offset(x: 7, y: -4)
-                            }
-
-                        Text(titles[index])
-                            .font(XDesign.font(.tab))
-                            .foregroundStyle(selection == index ? selectedInk : normalInk)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.82)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(XDesignPressStyle(scale: 0.94))
-                .accessibilityLabel(titles[index])
-                .accessibilityAddTraits(selection == index ? .isSelected : [])
-            }
-        }
-        .padding(.horizontal, XDesign.Space.xs)
-        .frame(height: Self.height)
-        .background {
-            NativeMediaGlassSurface(
-                shape: AnyShape(Capsule(style: .continuous)),
-                interactive: false,
-                showsEdge: true,
-                clear: true,
-                tint: scheme == .dark
-                    ? Color(hex: 0x111114).opacity(0.18)
-                    : Color.white.opacity(0.18)
-            )
-            .environment(\.colorScheme, scheme)
-        }
-        .shadow(
-            color: Color.black.opacity(scheme == .dark ? 0.32 : 0.14),
-            radius: 18,
-            x: 0,
-            y: 8
-        )
-    }
-
-    @ViewBuilder
-    private func tabIcon(_ index: Int, selected: Bool) -> some View {
-        if index == 4 && !avatarPath.isEmpty {
-            Avatar(
-                path: avatarPath,
-                size: L.tabIcon,
-                radius: L.tabIcon / 2,
-                circle: true
-            )
-            .overlay {
-                if selected {
-                    Circle()
-                        .stroke(
-                            selectedInk,
-                            lineWidth: NativeTabGlyph.selectedRingStroke
-                        )
-                }
-            }
-        } else if let image = tabImage(index, selected: selected) {
-            Image(uiImage: image)
-                .renderingMode(.template)
-                .resizable()
-                .scaledToFit()
-                .foregroundStyle(selected ? selectedInk : normalInk)
-        } else {
-            Image(systemName: "circle")
-                .font(.system(size: L.tabIcon, weight: .medium))
-                .foregroundStyle(selected ? selectedInk : normalInk)
-        }
-    }
-
-    private func tabImage(_ index: Int, selected: Bool) -> UIImage? {
-        if index == 0 {
-            return UIImage(
-                systemName: selected ? "message.fill" : "message"
-            )?.withRenderingMode(.alwaysTemplate)
-        }
-        return NativeTabGlyph.image(index: index, selected: selected)
-    }
-
-    @ViewBuilder
-    private func tabBadge(_ index: Int) -> some View {
-        if index == 0 && badge > 0 {
-            Text(badge > 99 ? "99+" : "\(badge)")
-                .font(.system(size: 9, weight: .semibold))
-                .foregroundStyle(.white)
-                .padding(.horizontal, badge > 9 ? 4 : 0)
-                .frame(minWidth: 17, minHeight: 17)
-                .background(
-                    Color(uiColor: NativeTabBarVisual.badge),
-                    in: Capsule()
-                )
-                .overlay {
-                    Capsule()
-                        .stroke(C.pageBg.opacity(0.92), lineWidth: 1.2)
-                }
-        } else if dotVisible(index) {
-            Circle()
-                .fill(Color(uiColor: NativeTabBarVisual.badge))
-                .frame(width: 8, height: 8)
-                .overlay {
-                    Circle()
-                        .stroke(C.pageBg.opacity(0.92), lineWidth: 1)
-                }
-        }
-    }
-
-    private func dotVisible(_ index: Int) -> Bool {
-        switch index {
-        case 1: return contactsDot
-        case 3: return momentsDot
-        case 4: return meDot
-        default: return false
         }
     }
 }
