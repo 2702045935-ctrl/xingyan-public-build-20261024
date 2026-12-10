@@ -1862,9 +1862,10 @@ final class API {
     static let publicIngressPath = "/xy"
     static let publicIngressBase = "https://mail.xingyanmail.site/xy"
     private static let legacyDirectServer = "43.242.194.89:8443"
-    static let mediaUploadBase = "https://43.242.194.89:8443"
+    static let mediaUploadBase = "https://u.598218.xyz:8443"
     static let directUploadBases = [
-        mediaUploadBase
+        mediaUploadBase,
+        "https://43.242.194.89:8443"
     ]
 
     private(set) var token: String = ""

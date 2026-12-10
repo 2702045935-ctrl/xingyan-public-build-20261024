@@ -23,14 +23,14 @@ require(
     "upload admission control must queue on the server, not retry at the client",
 )
 require(
-    'static let mediaUploadBase = "https://43.242.194.89:8443"' in API
-    and '"https://u.598218.xyz:8443"' not in API[
+    'static let mediaUploadBase = "https://u.598218.xyz:8443"' in API
+    and '"https://43.242.194.89:8443"' in API[
         API.index("static let directUploadBases"):
         API.index("private(set) var token", API.index("static let directUploadBases"))
     ]
     and '"u.598218.xyz"' in API[API.index("static let trustedHosts"):
                                API.index("static func trustedHost")],
-    "media uploads must use the verified IP and exclude the broken domain",
+    "media uploads must use the NAT64-compatible domain before the raw IP",
 )
 require(
     "private var uploadBases: [String] {" in API
