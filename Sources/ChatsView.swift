@@ -42,9 +42,9 @@ private enum ChatListVisual {
 private enum OfficialRowVisual {
     static let officialAvatar = LinearGradient(
         colors: [
-            Color(hex: 0x1FAE79),
-            Color(hex: 0x0E805E),
-            Color(hex: 0x075E54)
+            Color(hex: 0x23C789),
+            Color(hex: 0x118D6A),
+            Color(hex: 0x0A6655)
         ],
         startPoint: .topLeading,
         endPoint: .bottomTrailing

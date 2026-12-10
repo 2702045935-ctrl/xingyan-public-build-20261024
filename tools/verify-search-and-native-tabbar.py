@@ -55,5 +55,10 @@ require(
     and "Color.black.opacity(0.22)" in CHATS,
     "official conversation names must share the dark optical treatment",
 )
+require(
+    "Color(hex: 0x2BCB8B)" in (ROOT / "Sources" / "OfficialMark.swift").read_text(encoding="utf-8")
+    and "Color(hex: 0x23C789)" in CHATS,
+    "official verification iconography must use the refined highlight green",
+)
 
 print("search-native-tabbar: passed")

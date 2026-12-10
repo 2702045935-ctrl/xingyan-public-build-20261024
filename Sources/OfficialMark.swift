@@ -74,8 +74,8 @@ struct OfficialVerifiedV: View {
 
     private let face = LinearGradient(
         colors: [
-            Color(hex: 0x1FAE79),
-            Color(hex: 0x0D805F)
+            Color(hex: 0x2BCB8B),
+            Color(hex: 0x118D6A)
         ],
         startPoint: .top,
         endPoint: .bottom
@@ -84,8 +84,8 @@ struct OfficialVerifiedV: View {
     private let bevel = LinearGradient(
         colors: [
             Color.white.opacity(0.76),
-            Color(hex: 0xA8F0CD).opacity(0.38),
-            Color(hex: 0x1FAE79).opacity(0.24),
+            Color(hex: 0xC8F7E2).opacity(0.46),
+            Color(hex: 0x2BCB8B).opacity(0.28),
             Color.black.opacity(0.24)
         ],
         startPoint: .topLeading,
