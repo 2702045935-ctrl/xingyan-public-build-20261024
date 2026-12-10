@@ -39,5 +39,9 @@ require(
     and "UIColor(hex: 0xF5F6F8)" in CHATS,
     "only dark conversation names may use the lighter optical weight",
 )
+require(
+    "isDark ? UIColor(hex: 0x85858B) : .tertiaryLabel" in CHATS,
+    "dark conversation timestamps must use the softer secondary tone",
+)
 
 print("search-native-tabbar: passed")
