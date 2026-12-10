@@ -2597,7 +2597,9 @@ struct ChatsView: View {
                                     .semibold,
                                     relativeTo: .headline
                                 ))
-                                .foregroundStyle(OfficialAccountVisual.name)
+                                .foregroundStyle(
+                                    chatsIsDark ? Color(hex: 0xFAFAFC) : ChatListVisual.ink
+                                )
                                 .shadow(
                                     color: chatsIsDark
                                         ? Color.black.opacity(0.22)
@@ -3264,9 +3266,7 @@ struct ChatsView: View {
         }
 
         let isDark = chatsIsDark
-        let titleColor: UIColor = chat.showsOfficialMark
-            ? UIColor(hex: isDark ? 0x42C693 : 0x137D5B)
-            : (isDark ? UIColor(hex: 0xFAFAFC) : .label)
+        let titleColor: UIColor = isDark ? UIColor(hex: 0xFAFAFC) : .label
         let previewColor = isDark ? UIColor(hex: 0x9C9CA1) : .secondaryLabel
         let memberColor = nativePeerColor(chat.memberColor)
         let rowBg = isDark
