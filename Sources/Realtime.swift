@@ -360,6 +360,13 @@ final class Realtime: ObservableObject {
                     self.socket?.cancel(with: .goingAway, reason: nil)
                     return
                 }
+                if let socket = self.socket {
+                    socket.sendPing { error in
+                        if error != nil {
+                            socket.cancel(with: .goingAway, reason: nil)
+                        }
+                    }
+                }
                 self.sendJSON(["type": "ping"])
             }
         }

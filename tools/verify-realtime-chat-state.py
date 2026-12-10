@@ -147,6 +147,7 @@ require(
     and "forceDirectFallback" in REALTIME
     and "if sessionValid && Date().timeIntervalSince(socketUpAt) < 3" in REALTIME
     and "socket?.cancel(with: .goingAway, reason: nil)" in REALTIME
+    and "socket.sendPing { error in" in REALTIME
     and "&nonce=" in REALTIME,
     "realtime must connect through the reliable public ingress first, fall back "
     "to the low-latency origin quickly, and preserve bounded retry state",
