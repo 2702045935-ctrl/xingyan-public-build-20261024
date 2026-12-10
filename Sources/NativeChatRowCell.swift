@@ -874,7 +874,11 @@ final class NativeChatAvatarView: UIView {
         tileContainer.layer.cornerRadius = 25
         tileContainer.layer.cornerCurve = .continuous
         tileContainer.backgroundColor = UIColor.secondarySystemFill
-        tileContainer.layer.borderWidth = 0
+        tileContainer.layer.borderWidth = 0.5
+        layer.shadowColor = UIColor.black.cgColor
+        layer.shadowOpacity = 0.13
+        layer.shadowRadius = 1.8
+        layer.shadowOffset = CGSize(width: 0, height: 0.9)
         musicRing.fillColor = UIColor.clear.cgColor
         musicRing.strokeColor = UIColor(hex: 0x25D366).cgColor
         musicRing.lineWidth = 2
@@ -932,6 +936,7 @@ final class NativeChatAvatarView: UIView {
         super.layoutSubviews()
         tileContainer.frame = bounds
         tileContainer.layer.cornerRadius = min(bounds.width, bounds.height) / 2
+        layer.shadowPath = UIBezierPath(ovalIn: bounds).cgPath
         fallbackIcon.frame = bounds.insetBy(dx: bounds.width * 0.27,
                                             dy: bounds.height * 0.27)
         let gap: CGFloat = 1.2
@@ -1053,7 +1058,10 @@ final class NativeChatAvatarView: UIView {
 
     private func applyAvatarTheme() {
         let dark = traitCollection.userInterfaceStyle == .dark
-        tileContainer.layer.borderColor = UIColor.clear.cgColor
+        tileContainer.layer.borderColor = (
+            dark ? UIColor.white.withAlphaComponent(0.10)
+                 : UIColor.white.withAlphaComponent(0.42)
+        ).cgColor
         onlineDot.layer.borderColor = (dark ? UIColor.black : UIColor.white).cgColor
         overflowLabel.backgroundColor = dark
             ? UIColor(hex: 0x292D32)

@@ -19,6 +19,7 @@ private enum ChatListVisual {
     static let avatarSize: CGFloat = 48
     static let avatarGap: CGFloat = 12
     static let dividerLeading: CGFloat = 77
+    static let previewFontSize: CGFloat = 14
 
     static let ink = Color.dyn(0x000000, 0xF2F2F4)
     static let iconInk = Color.dyn(0x3C3C43, 0xAEAEB2)
@@ -2610,7 +2611,9 @@ struct ChatsView: View {
                                 .lineLimit(1)
                         }
                         Text(officialRowSubtitle)
-                            .font(systemTextFont(15, .regular, relativeTo: .body))
+                            .font(systemTextFont(ChatListVisual.previewFontSize,
+                                                 .regular,
+                                                 relativeTo: .body))
                             .foregroundStyle(ChatListVisual.conversationPreviewInk)
                             .lineLimit(1)
                     }
@@ -2702,7 +2705,9 @@ struct ChatsView: View {
                         .lineLimit(1)
                     Text("\(officialAccounts.digestAccounts.count) "
                          + Tr("个订阅号"))
-                        .font(systemTextFont(15, .regular, relativeTo: .body))
+                        .font(systemTextFont(ChatListVisual.previewFontSize,
+                                             .regular,
+                                             relativeTo: .body))
                         .foregroundStyle(ChatListVisual.conversationPreviewInk)
                         .lineLimit(1)
                 }
@@ -2854,7 +2859,9 @@ struct ChatsView: View {
                                 .foregroundStyle(PayVisual.tint)
                         }
                         Text(payOfficialConversationPreview)
-                            .font(systemTextFont(15, .regular, relativeTo: .body))
+                            .font(systemTextFont(ChatListVisual.previewFontSize,
+                                                 .regular,
+                                                 relativeTo: .body))
                             .foregroundStyle(ChatListVisual.conversationPreviewInk)
                             .lineLimit(1)
                     }
@@ -2955,7 +2962,9 @@ struct ChatsView: View {
                                 .lineLimit(1)
                         }
                         Text(weatherRowSubtitle)
-                            .font(systemTextFont(15, .regular, relativeTo: .body))
+                            .font(systemTextFont(ChatListVisual.previewFontSize,
+                                                 .regular,
+                                                 relativeTo: .body))
                             .foregroundStyle(ChatListVisual.conversationPreviewInk)
                             .lineLimit(1)
                     }
