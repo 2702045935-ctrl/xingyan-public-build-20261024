@@ -2592,8 +2592,21 @@ struct ChatsView: View {
                     VStack(alignment: .leading, spacing: 5) {
                         HStack(spacing: 5) {
                             Text(officialRowName)
-                                .font(systemTextFont(17, .semibold, relativeTo: .headline))
-                                .foregroundStyle(ChatListVisual.ink)
+                                .font(systemTextFont(
+                                    17,
+                                    chatsIsDark ? .regular : .semibold,
+                                    relativeTo: .headline
+                                ))
+                                .foregroundStyle(
+                                    chatsIsDark ? Color(hex: 0xF5F6F8) : ChatListVisual.ink
+                                )
+                                .shadow(
+                                    color: chatsIsDark
+                                        ? Color.black.opacity(0.22)
+                                        : Color.clear,
+                                    radius: 0.45,
+                                    y: 0.5
+                                )
                                 .lineLimit(1)
                         }
                         Text(officialRowSubtitle)

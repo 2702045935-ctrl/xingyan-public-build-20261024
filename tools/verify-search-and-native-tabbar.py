@@ -43,5 +43,11 @@ require(
     "isDark ? UIColor(hex: 0x85858B) : .tertiaryLabel" in CHATS,
     "dark conversation timestamps must use the softer secondary tone",
 )
+require(
+    "chatsIsDark ? .regular : .semibold" in CHATS
+    and "chatsIsDark ? Color(hex: 0xF5F6F8) : ChatListVisual.ink" in CHATS
+    and "Color.black.opacity(0.22)" in CHATS,
+    "official conversation names must share the dark optical treatment",
+)
 
 print("search-native-tabbar: passed")
