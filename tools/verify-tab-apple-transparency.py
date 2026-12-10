@@ -25,27 +25,23 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "appearance.configureWithDefaultBackground()" in APPEARANCE
-    and "appearance.backgroundColor = .clear" in APPEARANCE
-    and "bar.isOpaque = false" in NATIVE
-    and "bar.isTranslucent = !reduceTransparency" in NATIVE
-    and "bar.backgroundColor = .clear" in NATIVE,
-    "the dock must keep UIKit's adaptive translucent material without a tint plate",
+    "appearance.configureWithOpaqueBackground()" in APPEARANCE
+    and "appearance.backgroundEffect = nil" in APPEARANCE
+    and "appearance.backgroundColor = UIColor(themed)" in APPEARANCE
+    and "bar.isOpaque = true" in NATIVE
+    and "bar.isTranslucent = false" in NATIVE
+    and "bar.backgroundColor = UIColor(themed)" in NATIVE,
+    "the dock must be a fixed opaque WeChat-style system bar",
 )
 require(
     "systemChromeMaterialDark" not in APPEARANCE
-    and "hex: 0x111114" not in APPEARANCE
-    and ".withAlphaComponent(0.68)" not in APPEARANCE,
-    "the dock must not cover Apple glass with the former opaque dark smoke layer",
+    and "systemUltraThinMaterial" not in APPEARANCE
+    and "UIBlurEffect(" not in APPEARANCE,
+    "the dock must not retain a glass material layer",
 )
 require(
-    "appearance.configureWithOpaqueBackground()" in NATIVE
-    and "appearance.backgroundColor = UIColor(themed)" in NATIVE,
-    "Reduce Transparency must still receive a fully opaque accessible fallback",
-)
-require(
-    "scheme == .dark ? 0.16 : 0.22" in NATIVE,
-    "the dock separator must stay lighter than the native glass edge",
+    "UIColor.separator.withAlphaComponent(0.28)" in NATIVE,
+    "the opaque dock must retain a restrained system separator",
 )
 require(
     ".frame(height: NativeTabBar.standardHeight + L.safeBottom)" in DOCK

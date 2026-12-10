@@ -316,7 +316,6 @@ struct NativeTabBar: UIViewRepresentable {
 
     @Binding var selection: Int
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @StateObject private var avatarLoader = TabAvatarLoader.shared
     let badge: Int
     let contactsDot: Bool
@@ -386,26 +385,13 @@ struct NativeTabBar: UIViewRepresentable {
         bar.unselectedItemTintColor = UIColor(NativeTabBarVisual.normalInk)
 
         let appearance = UITabBarAppearance()
-        if reduceTransparency {
-            appearance.configureWithOpaqueBackground()
-            appearance.backgroundEffect = nil
-            let themed = UIConfig.colorIfSet("tabBarColor")
-                ?? UIConfig.colorIfSet("tabBg")
-                ?? C.tabBg
-            appearance.backgroundColor = UIColor(themed)
-            bar.isOpaque = true
-        } else {
-            appearance.configureWithDefaultBackground()
-            if scheme == .dark {
-                appearance.backgroundEffect = UIBlurEffect(
-                    style: .systemChromeMaterialDark
-                )
-                appearance.backgroundColor = UIColor(
-                    hex: 0x111114
-                ).withAlphaComponent(0.68)
-            }
-            bar.isOpaque = false
-        }
+        appearance.configureWithOpaqueBackground()
+        appearance.backgroundEffect = nil
+        let themed = UIConfig.colorIfSet("tabBarColor")
+            ?? UIConfig.colorIfSet("tabBg")
+            ?? C.tabBg
+        appearance.backgroundColor = UIColor(themed)
+        bar.isOpaque = true
         let normalTitle: [NSAttributedString.Key: Any] = [
             .foregroundColor: UIColor(NativeTabBarVisual.normalInk),
             .font: XDesign.uiFont(.tab)
@@ -455,8 +441,8 @@ struct NativeTabBar: UIViewRepresentable {
         }
         bar.standardAppearance = appearance
         bar.scrollEdgeAppearance = appearance
-        bar.isTranslucent = !reduceTransparency
-        bar.backgroundColor = .clear
+        bar.isTranslucent = false
+        bar.backgroundColor = UIColor(themed)
         (bar as? CompactDotTabBar)?.clearsNativeBackdrop = false
     }
 

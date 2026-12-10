@@ -64,7 +64,7 @@ require(
     and "appearance.configureWithDefaultBackground()" in TAB
     and "appearance.backgroundColor = .clear" in TAB
     and "bar.isOpaque = false" in TAB
-    and "bar.isTranslucent = !reduceTransparency" in TAB
+    and "bar.isTranslucent = false" in TAB
     and "bar.backgroundColor = .clear" in TAB
     and "if reduceTransparency {" in TAB
     and "appearance.configureWithOpaqueBackground()" in TAB

@@ -23,12 +23,13 @@ require(
     "conversation search field must use the tighter 12pt side inset",
 )
 require(
-    "appearance.backgroundEffect = UIBlurEffect(" in TAB
-    and "style: .systemChromeMaterialDark" in TAB
+    "appearance.configureWithOpaqueBackground()" in TAB
+    and "appearance.backgroundEffect = nil" in TAB
+    and "appearance.backgroundColor = UIColor(themed)" in TAB
     and "FloatingNativeTabBar" not in TAB
     and "static let floatingHeight" not in TAB
-    and "bar.isTranslucent = !reduceTransparency" in TAB,
-    "tab bar must use the standard ground-to-edge native dock",
+    and "bar.isTranslucent = false" in TAB,
+    "tab bar must use the standard opaque WeChat-style dock",
 )
 require(
     "chatsIsDark ? Color(hex: 0x151517) : chatsTopFill" in CHATS
