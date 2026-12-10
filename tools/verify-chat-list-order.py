@@ -25,9 +25,9 @@ ENTRIES = CHATS.split("private func nativeChatEntries", 1)[1].split(
     "private var nativeChatAppearance", 1
 )[0]
 require(
-    ENTRIES.find('id: "weather"') < ENTRIES.find("if snapshot.list.isEmpty")
+    ENTRIES.find('id: "weather"') < ENTRIES.find("if chatEntries.isEmpty")
     and ENTRIES.count('id: "weather"') == 1,
-    "weather must remain in the top utility rows instead of trailing the conversations",
+    "weather must remain in the official utility rows instead of trailing the conversations",
 )
 require(
     "private var sortedOfficialRowKeys: [String]" in CHATS

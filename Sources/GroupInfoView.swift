@@ -1064,19 +1064,30 @@ struct GroupInfoView: View {
                                isOn: pinned,
                                symbol: "pin.fill",
                                symbolTint: Color(hex: 0x0A84FF)) { v in
+                let previous = pinned
+                guard let operation = app.beginPinnedTransition(
+                    chatId: chat.id,
+                    pinned: v
+                ) else { return }
                 let token = syncState.beginOperation("pin")
                 pinned = v
-                app.applyPinnedLocally(chatId: chat.id, pinned: v)
-                Task {
+                Task { @MainActor in
                     defer { syncState.finishOperation("pin", token: token) }
-                    guard let now = await API.shared.setPinned(chatId: chat.id, pinned: v) else {
-                        pinned = !v
-                        app.applyPinnedLocally(chatId: chat.id, pinned: !v)
+                    let confirmed = await API.shared.setPinned(
+                        chatId: chat.id,
+                        pinned: v
+                    )
+                    app.finishPinnedTransition(
+                        operation,
+                        chatId: chat.id,
+                        serverPinned: confirmed
+                    )
+                    guard let confirmed else {
+                        pinned = previous
                         app.show(Tr("置顶设置失败"))
                         return
                     }
-                    pinned = now
-                    app.applyPinnedLocally(chatId: chat.id, pinned: now)
+                    pinned = confirmed
                     await app.loadChats()
                 }
             }
@@ -2155,17 +2166,28 @@ struct DirectChatInfoView: View {
                               isOn: pinned,
                               symbol: "pin.fill",
                               symbolTint: Color(hex: 0x0A84FF)) { v in
+                let previous = pinned
+                guard let operation = app.beginPinnedTransition(
+                    chatId: chat.id,
+                    pinned: v
+                ) else { return }
                 pinned = v
-                app.applyPinnedLocally(chatId: chat.id, pinned: v)
-                Task {
-                    guard let now = await API.shared.setPinned(chatId: chat.id, pinned: v) else {
-                        pinned = !v
-                        app.applyPinnedLocally(chatId: chat.id, pinned: !v)
+                Task { @MainActor in
+                    let confirmed = await API.shared.setPinned(
+                        chatId: chat.id,
+                        pinned: v
+                    )
+                    app.finishPinnedTransition(
+                        operation,
+                        chatId: chat.id,
+                        serverPinned: confirmed
+                    )
+                    guard let confirmed else {
+                        pinned = previous
                         app.show(Tr("置顶设置失败"))
                         return
                     }
-                    pinned = now
-                    app.applyPinnedLocally(chatId: chat.id, pinned: now)
+                    pinned = confirmed
                     await app.loadChats()
                 }
             }

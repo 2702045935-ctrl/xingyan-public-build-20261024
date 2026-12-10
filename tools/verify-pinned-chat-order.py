@@ -4,6 +4,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
+STATE = (ROOT / "Sources" / "PinnedConversationState.swift").read_text(encoding="utf-8")
+CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
 
 
 def require(condition: bool, message: str) -> None:
@@ -16,21 +18,44 @@ order_block = APP[
     APP.index("private func mergeServerChat", APP.index("private func orderedChatsForList"))
 ]
 require(
-    "rows.filter { $0.pinned == true }.sorted" in order_block
-    and "pinnedRanks[$0.id] ?? Int.max" in order_block
-    and "return $0.id < $1.id" in order_block,
-    "pinned rows must have a stable rank independent of server activity",
+    "pinnedConversationState.sortedPinned(" in order_block
+    and "pinnedConversationState.applyingPending(to: rows)" in order_block
+    and "resolvedRows.filter { $0.pinned == true }" in order_block,
+    "pending pin changes must survive stale refreshes with a stable rank",
 )
 require(
-    "private func ensurePinnedRanksLoaded()" in APP
-    and 'UserDefaults.standard.data(forKey: "chris.pinnedOrder." + userId)' in APP
-    and "private func persistPinnedRanks()" in APP,
+    "enum PinnedChatPhase" in STATE
+    and "case pinning" in STATE
+    and "case unpinning" in STATE
+    and '"chris.pinnedOrder." + nextUserId' in STATE
+    and '"chris.pinnedOrder." + userId' in STATE,
     "pinned order must persist per signed-in account",
 )
 require(
-    "pinnedRanks[chatId] = (pinnedRanks.values.min() ?? 0) - 1" in APP
-    and "pinnedRanks.removeValue(forKey: chatId)" in APP,
+    "pending[chatId] = operation" in STATE
+    and "pending[chatId]?.id == operation.id" in STATE
+    and "ranks[chatId] = (ranks.values.min() ?? 0) - 1" in STATE
+    and "ranks.removeValue(forKey: chatId)" in STATE,
     "new pins must enter at the top and unpins must release their slot",
+)
+require(
+    "if desiredPinned {" in STATE
+    and "resolved.pinned = operation.desiredPinned" in STATE,
+    "pinning must reserve the top rank while an unpin keeps the prior rank until confirmation",
+)
+require(
+    "beginPinnedTransition" in CHATS
+    and "finishPinnedTransition" in APP
+    and "API.shared.setPinned" in CHATS,
+    "the UI must enter the transition state before awaiting the server",
+)
+require(
+    "let pinnedEntries = chatEntries.filter { $0.chat?.pinned == true }" in CHATS
+    and "entries.append(contentsOf: pinnedEntries)" in CHATS
+    and CHATS.index("entries.append(contentsOf: pinnedEntries)")
+        < CHATS.index("for key in sortedOfficialRowKeys")
+        < CHATS.index("entries.append(contentsOf: regularEntries)"),
+    "pinned conversations must render above every official row",
 )
 
 print("pinned-chat-order: passed")

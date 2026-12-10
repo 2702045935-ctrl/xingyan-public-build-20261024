@@ -29,8 +29,7 @@ final class AppState: ObservableObject {
     private var chatSnapshotGeneration = 0
     private var relationshipEdges: [String: RelationshipEdge] = [:]
     private var relationshipSyncTask: Task<Void, Never>?
-    private var pinnedRanks: [String: Int] = [:]
-    private var pinnedRanksUserId = ""
+    private let pinnedConversationState = PinnedConversationState()
 
     init() {
         Realtime.shared.setChatEventHandler { [weak self] event in
@@ -1823,14 +1822,12 @@ final class AppState: ObservableObject {
     /// 微信式会话排序：置顶区保持原顺序，普通会话按最新消息时间从新到旧。
     /// 列表数据在滚动期间由 NativeChatList 暂存，手指离开后才真正换位。
     private func orderedChatsForList(_ rows: [Chat]) -> [Chat] {
-        ensurePinnedRanksLoaded()
-        let pinned = rows.filter { $0.pinned == true }.sorted {
-            let ar = pinnedRanks[$0.id] ?? Int.max
-            let br = pinnedRanks[$1.id] ?? Int.max
-            if ar != br { return ar < br }
-            return $0.id < $1.id
-        }
-        let normal = rows.filter { $0.pinned != true }.sorted {
+        pinnedConversationState.bind(userId: me?.id ?? "")
+        let resolvedRows = pinnedConversationState.applyingPending(to: rows)
+        let pinned = pinnedConversationState.sortedPinned(
+            resolvedRows.filter { $0.pinned == true }
+        )
+        let normal = resolvedRows.filter { $0.pinned != true }.sorted {
             let ra = $0.botRank ?? 9
             let rb = $1.botRank ?? 9
             if ra != rb { return ra < rb }
@@ -1840,25 +1837,6 @@ final class AppState: ObservableObject {
             return $0.id < $1.id
         }
         return pinned + normal
-    }
-
-    private func ensurePinnedRanksLoaded() {
-        let userId = me?.id ?? ""
-        guard pinnedRanksUserId != userId else { return }
-        pinnedRanksUserId = userId
-        guard !userId.isEmpty,
-              let data = UserDefaults.standard.data(forKey: "chris.pinnedOrder." + userId),
-              let decoded = try? JSONDecoder().decode([String: Int].self, from: data) else {
-            pinnedRanks = [:]
-            return
-        }
-        pinnedRanks = decoded
-    }
-
-    private func persistPinnedRanks() {
-        guard !pinnedRanksUserId.isEmpty,
-              let data = try? JSONEncoder().encode(pinnedRanks) else { return }
-        UserDefaults.standard.set(data, forKey: "chris.pinnedOrder." + pinnedRanksUserId)
     }
 
     private func mergeServerChat(_ server: Chat, local: Chat) -> Chat {
@@ -2230,19 +2208,43 @@ final class AppState: ObservableObject {
         Self.localMessagePreview(message)
     }
 
-    func applyPinnedLocally(chatId: String, pinned: Bool) {
-        guard let i = chats.firstIndex(where: { $0.id == chatId }) else { return }
-        ensurePinnedRanksLoaded()
-        if pinned {
-            if pinnedRanks[chatId] == nil {
-                pinnedRanks[chatId] = (pinnedRanks.values.min() ?? 0) - 1
-            }
-        } else {
-            pinnedRanks.removeValue(forKey: chatId)
+    @discardableResult
+    func beginPinnedTransition(chatId: String,
+                               pinned: Bool) -> PinnedPinOperation? {
+        guard let i = chats.firstIndex(where: { $0.id == chatId }) else {
+            return nil
         }
-        persistPinnedRanks()
+        pinnedConversationState.bind(userId: me?.id ?? "")
+        let previous = chats[i].pinned == true
+        guard let operation = pinnedConversationState.begin(
+            chatId: chatId,
+            desiredPinned: pinned,
+            previousPinned: previous
+        ) else { return nil }
         chats[i].pinned = pinned
         chats = orderedChatsForList(chats)
+        persistCurrentChatList()
+        return operation
+    }
+
+    func finishPinnedTransition(_ operation: PinnedPinOperation,
+                                chatId: String,
+                                serverPinned: Bool?) {
+        let finalPinned = pinnedConversationState.settle(
+            operation,
+            chatId: chatId,
+            serverPinned: serverPinned
+        )
+        if let i = chats.firstIndex(where: { $0.id == chatId }) {
+            chats[i].pinned = finalPinned
+            chats = orderedChatsForList(chats)
+            persistCurrentChatList()
+        }
+    }
+
+    private func persistCurrentChatList() {
+        guard let userId = me?.id, !userId.isEmpty else { return }
+        LocalStore.saveChatList(chats, userId: userId)
     }
 
     func applyChatAnnouncementLocally(chatId: String, announce: String) {

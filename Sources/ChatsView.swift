@@ -3046,6 +3046,13 @@ struct ChatsView: View {
                 signature: "\(appearance)-\(Tr("搜索"))"
             )
         ]
+        let chatEntries = StressChatWindow.isActive
+            ? stressChatEntries
+            : snapshot.list.map(nativeChatEntry(for:))
+        let pinnedEntries = chatEntries.filter { $0.chat?.pinned == true }
+        let regularEntries = chatEntries.filter { $0.chat?.pinned != true }
+        entries.append(contentsOf: pinnedEntries)
+
         for key in sortedOfficialRowKeys {
             switch key {
             case "digest":
@@ -3077,16 +3084,14 @@ struct ChatsView: View {
             }
         }
 
-        if snapshot.list.isEmpty {
+        if chatEntries.isEmpty {
             entries.append(NativeChatEntry(
                 id: "empty",
                 kind: .empty,
                 signature: "\(appearance)-\(chatListEmptyTitle)-\(chatListEmptyDetail)-\(app.loadError != nil)"
             ))
         } else {
-            entries.append(contentsOf: StressChatWindow.isActive
-                ? stressChatEntries
-                : snapshot.list.map(nativeChatEntry(for:)))
+            entries.append(contentsOf: regularEntries)
         }
 
         entries.append(NativeChatEntry(
@@ -4134,16 +4139,25 @@ struct ChatsView: View {
     }
 
     private func togglePin(_ chat: Chat, pinned: Bool) {
-        let previous = chat.pinned == true
-        app.applyPinnedLocally(chatId: chat.id, pinned: pinned)
+        guard let operation = app.beginPinnedTransition(
+            chatId: chat.id,
+            pinned: pinned
+        ) else { return }
         Task { @MainActor in
-            guard let now = await API.shared.setPinned(chatId: chat.id, pinned: pinned) else {
-                app.applyPinnedLocally(chatId: chat.id, pinned: previous)
+            let confirmed = await API.shared.setPinned(
+                chatId: chat.id,
+                pinned: pinned
+            )
+            app.finishPinnedTransition(
+                operation,
+                chatId: chat.id,
+                serverPinned: confirmed
+            )
+            guard let confirmed else {
                 app.show(Tr("置顶设置失败"))
                 return
             }
-            app.applyPinnedLocally(chatId: chat.id, pinned: now)
-            app.show(now ? Tr("已置顶") : Tr("已取消置顶"))
+            app.show(confirmed ? Tr("已置顶") : Tr("已取消置顶"))
             await app.loadChats()
         }
     }
