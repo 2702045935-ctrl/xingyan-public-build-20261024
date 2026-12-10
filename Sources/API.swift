@@ -1860,6 +1860,7 @@ final class API {
 
     static let publicIngressServer = "mail.xingyanmail.site:443"
     static let publicIngressPath = "/xy"
+    static let publicIngressBase = "https://mail.xingyanmail.site/xy"
     private static let legacyDirectServer = "43.242.194.89:8443"
     /// Keep the exact direct upload origin used by build 2611200641.
     static let directUploadBases = [
@@ -6149,8 +6150,8 @@ private struct StarredPayload: Decodable {
         if !base.isEmpty, base != candidates.first {
             candidates.insert(base, at: 0)
         }
-        if controlFallback, !base.isEmpty, !candidates.contains(base) {
-            candidates.append(base)
+        if controlFallback, !candidates.contains(API.publicIngressBase) {
+            candidates.append(API.publicIngressBase)
         }
         for candidate in candidates {
             guard let url = URL(string: candidate + path) else { continue }
@@ -6245,9 +6246,10 @@ private struct StarredPayload: Decodable {
     }
 
     private var uploadBases: [String] {
-        // Media is data-plane traffic. Keep it on dedicated direct origins;
-        // the public ingress remains the control-plane fallback only.
-        API.directUploadBases
+        // The public ingress is the deterministic upload path in production:
+        // it forwards writes to the shard that owns the caller. Keep the
+        // dedicated origins as a fallback, but never require them for success.
+        [API.publicIngressBase] + API.directUploadBases
     }
 
     private func uploadFailureMessage(_ data: Data, status: Int) -> String {
@@ -6316,34 +6318,6 @@ private struct StarredPayload: Decodable {
         let payload: MessagePayload = try await post("/api/chats/\(chatId)/messages",
                                                      body,
                                                      as: MessagePayload.self)
-        return payload.message
-    }
-
-    func sendDirect(chatId: String,
-                    kind: String,
-                    content: String,
-                    clientId: String,
-                    mentions: [String] = [],
-                    imgW: Int = 0,
-                    imgH: Int = 0,
-                    quote: [String: Any]? = nil) async throws -> Message? {
-        var body: [String: Any] = [
-            "kind": kind,
-            "content": content,
-            "clientId": clientId,
-            "mentions": mentions
-        ]
-        if imgW > 1, imgH > 1 {
-            body["imgW"] = imgW
-            body["imgH"] = imgH
-        }
-        if let quote, !quote.isEmpty { body["quote"] = quote }
-        let payload: MessagePayload = try await postDirectUpload(
-            body,
-            path: "/api/chats/\(chatId)/messages",
-            timeout: 8,
-            controlFallback: true
-        )
         return payload.message
     }
 

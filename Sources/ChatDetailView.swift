@@ -8178,24 +8178,19 @@ struct ChatDetailView: View {
                                          pending: PendingMsg,
                                          imgW: Int = 0,
                                          imgH: Int = 0) async throws -> Message? {
-        let operation = Task {
-            try await API.shared.sendDirect(
-                chatId: chat.id,
-                kind: kind,
-                content: content,
-                clientId: pending.id,
-                mentions: pending.mentions,
-                imgW: imgW,
-                imgH: imgH,
-                quote: Self.quoteDict(pending.quoteJSON)
-            )
-        }
-        let timeout = Task {
-            try? await Task.sleep(nanoseconds: 8_000_000_000)
-            if !Task.isCancelled { operation.cancel() }
-        }
-        defer { timeout.cancel() }
-        return try await operation.value
+        // The binary already landed on a media origin. The final message
+        // envelope is control-plane data and must use the public ingress;
+        // the direct origins do not own every user's chat shard.
+        try await API.shared.send(
+            chatId: chat.id,
+            kind: kind,
+            content: content,
+            mentions: pending.mentions,
+            clientId: pending.id,
+            imgW: imgW,
+            imgH: imgH,
+            quote: Self.quoteDict(pending.quoteJSON)
+        )
     }
 
     private func cleanupOptimisticMedia(_ payload: PendingMediaPayload) {

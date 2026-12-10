@@ -31,15 +31,11 @@ require(
 )
 require(
     "private var uploadBases: [String] {" in API
-    and API[
-        API.index("private var uploadBases: [String] {"):
-        API.index("private func uploadFailureMessage", API.index("private var uploadBases"))
-    ].count("API.directUploadBases") == 1
-    and "result.append(base)" not in API[
+    and "[API.publicIngressBase] + API.directUploadBases" in API[
         API.index("private var uploadBases: [String] {"):
         API.index("private func uploadFailureMessage", API.index("private var uploadBases"))
     ],
-    "media must not fall back through the public control ingress",
+    "media uploads must prefer the working public ingress with direct fallback",
 )
 require(
     'private func uploadData(' in API
@@ -54,18 +50,18 @@ require(
     "avatar and media uploads must have only one raw upload path",
 )
 require(
-    "try await API.shared.sendDirect(" in CHAT
-    and "try await API.shared.sendDirect(" in CHAT[
+    "try await API.shared.send(" in CHAT[
         CHAT.index("private func sendPendingMediaMessage"):
         CHAT.index("private func cleanupOptimisticMedia", CHAT.index("private func sendPendingMediaMessage"))
     ]
-    and "imgW: Int = 0" in API[API.index("func sendDirect"):API.index("func recall", API.index("func sendDirect"))],
-    "media message commit must use the same direct data-plane origin",
+    and "sendDirect" not in CHAT
+    and "sendDirect" not in API,
+    "media message commit must use the public control ingress",
 )
 require(
-    "controlFallback: true" in API
-    and "if controlFallback, !base.isEmpty, !candidates.contains(base)" in API,
-    "small media envelopes need a control-plane fallback after direct failure",
+    "controlFallback: Bool = false" in API
+    and "if controlFallback, !candidates.contains(API.publicIngressBase)" in API,
+    "raw direct uploads still need a valid control-plane fallback",
 )
 
 print("upload-backpressure: passed")
