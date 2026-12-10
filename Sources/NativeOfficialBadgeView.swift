@@ -31,7 +31,13 @@ final class NativeOfficialBadgeView: UIView {
         mark.font = .systemFont(ofSize: 9.4, weight: .bold)
         mark.translatesAutoresizingMaskIntoConstraints = false
         addSubview(mark)
+        setContentCompressionResistancePriority(.required, for: .horizontal)
+        setContentCompressionResistancePriority(.required, for: .vertical)
+        setContentHuggingPriority(.required, for: .horizontal)
+        setContentHuggingPriority(.required, for: .vertical)
         NSLayoutConstraint.activate([
+            widthAnchor.constraint(equalToConstant: 14),
+            heightAnchor.constraint(equalToConstant: 14),
             mark.centerXAnchor.constraint(equalTo: centerXAnchor),
             mark.centerYAnchor.constraint(equalTo: centerYAnchor, constant: -0.3)
         ])
