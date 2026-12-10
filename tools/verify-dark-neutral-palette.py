@@ -15,6 +15,7 @@ NAV = (ROOT / "Sources" / "NavGlass.swift").read_text(encoding="utf-8")
 MAIN_TAB = (ROOT / "Sources" / "MainTab.swift").read_text(encoding="utf-8")
 CONTACTS = (ROOT / "Sources" / "ContactsView.swift").read_text(encoding="utf-8")
 DISCOVER = (ROOT / "Sources" / "DiscoverView.swift").read_text(encoding="utf-8")
+MOMENT_ROW = (ROOT / "Sources" / "NativeMomentRowCell.swift").read_text(encoding="utf-8")
 
 
 def require(condition: bool, message: str) -> None:
@@ -41,6 +42,7 @@ for key, light, dark in (
     ("chatsRowBg", "0xFAFBF9", "0x000000"),
     ("contactsBg", "0xF2F4F1", "0x000000"),
     ("discoverBg", "0xF2F4F1", "0x000000"),
+    ("momentsBg", "0xF2F4F1", "0x191919"),
 ):
     require(
         f'UIConfig.fixedDark("{key}", {light}, {dark})' in CORE,
@@ -94,7 +96,9 @@ require(
 )
 require(
     "private var momentsIsDark: Bool {\n        AppCanvas.isDark(" in DISCOVER
-    and "momentsIsDark ? Color(hex: 0x191919) : C.pageBg" in DISCOVER
+    and "private var momentsBackground: Color {\n        C.momentsBg\n    }" in DISCOVER
+    and "backgroundColor = UIColor(C.momentsBg)" in MOMENT_ROW
+    and "contentView.backgroundColor = UIColor(C.momentsBg)" in MOMENT_ROW
     and "momentsBackground.ignoresSafeArea()" in DISCOVER
     and ".background(momentsBackground)" in DISCOVER
     and "ScrollActiveGlassMask(base: momentsBackground" in DISCOVER,

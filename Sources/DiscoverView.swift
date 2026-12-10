@@ -2173,7 +2173,7 @@ struct MomentsView: View {
     }
 
     private var momentsBackground: Color {
-        momentsIsDark ? Color(hex: 0x191919) : C.pageBg
+        C.momentsBg
     }
 
     private var momentsCanvas: some View {

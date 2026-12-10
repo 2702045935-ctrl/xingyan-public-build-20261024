@@ -525,8 +525,8 @@ final class NativeMomentRowCell: UITableViewCell {
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
         selectionStyle = .none
-        backgroundColor = UIColor(C.pageBg)
-        contentView.backgroundColor = UIColor(C.pageBg)
+        backgroundColor = UIColor(C.momentsBg)
+        contentView.backgroundColor = UIColor(C.momentsBg)
         configureHierarchy()
     }
 
@@ -579,8 +579,8 @@ final class NativeMomentRowCell: UITableViewCell {
         self.bodyExpanded = bodyExpanded
         self.onToggleBodyExpanded = onToggleBodyExpanded
         optimisticLiked = nil
-        backgroundColor = UIColor(C.pageBg)
-        contentView.backgroundColor = UIColor(C.pageBg)
+        backgroundColor = UIColor(C.momentsBg)
+        contentView.backgroundColor = UIColor(C.momentsBg)
         topInset.constant = item.isFirst ? 18 : 0
 
         stressView.isHidden = stressText == nil
@@ -653,7 +653,7 @@ final class NativeMomentRowCell: UITableViewCell {
     }
 
     private func configureStressView() {
-        stressView.backgroundColor = UIColor(C.pageBg)
+        stressView.backgroundColor = UIColor(C.momentsBg)
         stressLabel.translatesAutoresizingMaskIntoConstraints = false
         stressLabel.font = pfUIFont(12, .medium)
         stressLabel.textColor = UIColor(C.subLabel)
@@ -667,7 +667,7 @@ final class NativeMomentRowCell: UITableViewCell {
     }
 
     private func configureDayView() {
-        dayView.backgroundColor = UIColor(C.pageBg)
+        dayView.backgroundColor = UIColor(C.momentsBg)
         dayLabel.translatesAutoresizingMaskIntoConstraints = false
         dayLabel.font = pfUIFont(13)
         dayLabel.textColor = UIColor(C.subLabel)
@@ -683,9 +683,9 @@ final class NativeMomentRowCell: UITableViewCell {
     }
 
     private func configureCard() {
-        cardHost.backgroundColor = UIColor(C.pageBg)
+        cardHost.backgroundColor = UIColor(C.momentsBg)
         card.translatesAutoresizingMaskIntoConstraints = false
-        card.backgroundColor = UIColor(C.pageBg)
+        card.backgroundColor = UIColor(C.momentsBg)
         card.layer.cornerRadius = 0
         card.layer.cornerCurve = .continuous
         card.layer.borderWidth = 0
@@ -1015,7 +1015,7 @@ final class NativeMomentRowCell: UITableViewCell {
     }
 
     private func configureFooter() {
-        footerView.backgroundColor = UIColor(C.pageBg)
+        footerView.backgroundColor = UIColor(C.momentsBg)
         footerSpinner.translatesAutoresizingMaskIntoConstraints = false
         footerSpinner.color = UIColor(C.subLabel)
         footerLabel.translatesAutoresizingMaskIntoConstraints = false
