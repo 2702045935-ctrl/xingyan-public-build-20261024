@@ -243,6 +243,56 @@ async function main() {
       bob.cookie);
     assert.strictEqual(response.status, 200,
       '重新添加好友后接受方仍被跨分片发送守卫拦截：' + JSON.stringify(response.data));
+
+    response = await call(a.base, 'POST', '/api/friends/meta', {
+      userId: bob.user.id,
+      block: true,
+      requestId: 'multishard-block-bob'
+    }, alice.cookie);
+    assert.strictEqual(response.status, 200, JSON.stringify(response.data));
+    let peerMeta = null;
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      response = await call(b.base, 'GET',
+        '/api/friends/meta?userId=' + alice.user.id,
+        undefined, bob.cookie);
+      assert.strictEqual(response.status, 200, JSON.stringify(response.data));
+      peerMeta = response.data;
+      if (peerMeta && peerMeta.blockedMe === true) break;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    assert.strictEqual(peerMeta && peerMeta.blockedMe, true,
+      'block state must replicate before the peer can send: '
+        + JSON.stringify(peerMeta));
+    response = await call(b.base, 'POST',
+      '/api/chats/' + directId + '/messages',
+      { kind: 'text', content: '拉黑后必须被跨分片发送守卫拒绝' },
+      bob.cookie);
+    assert.ok([403, 422].includes(response.status),
+      'blocked peer send must be rejected across shards: '
+        + JSON.stringify(response.data));
+    response = await call(a.base, 'GET', '/api/friends/blocklist',
+      undefined, alice.cookie);
+    assert.strictEqual(response.status, 200, JSON.stringify(response.data));
+    assert.ok((response.data.users || []).some((row) => row.id === bob.user.id),
+      'blocklist must expose the authoritative blocked peer');
+    response = await call(a.base, 'POST', '/api/friends/meta', {
+      userId: bob.user.id,
+      block: false,
+      requestId: 'multishard-unblock-bob'
+    }, alice.cookie);
+    assert.strictEqual(response.status, 200, JSON.stringify(response.data));
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      response = await call(b.base, 'GET',
+        '/api/friends/meta?userId=' + alice.user.id,
+        undefined, bob.cookie);
+      assert.strictEqual(response.status, 200, JSON.stringify(response.data));
+      peerMeta = response.data;
+      if (peerMeta && peerMeta.blockedMe === false) break;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    assert.strictEqual(peerMeta && peerMeta.blockedMe, false,
+      'unblock state must replicate to the peer: ' + JSON.stringify(peerMeta));
+
     await fetch(a.base + '/__shard/relay', {
       method: 'POST',
       headers: {

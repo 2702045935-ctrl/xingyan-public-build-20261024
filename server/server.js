@@ -11570,6 +11570,22 @@ function relationshipBlocked(ownerId, peerId) {
   return relationshipEdge(ownerId, peerId).blockState === 'blocked';
 }
 
+async function relationshipBlockedAcrossShards(ownerId, peerId) {
+  if (!ownerId || !peerId) return false;
+  if (relationshipBlocked(ownerId, peerId)) return true;
+  const owner = routeOwnerTarget('user', ownerId);
+  if (!owner || isLocalClusterTarget(owner)) return false;
+  const result = await postShardJson(owner, '/__shard/relationship-query', {
+    planHash: chatRoutePlan && chatRoutePlan.hash,
+    fileSha256: chatRoutePlan && chatRoutePlan.fileHash,
+    ownerId,
+    peerId
+  }, 1800);
+  return !!(result.payload && result.payload.ok
+    && result.payload.data
+    && result.payload.data.blocked === true);
+}
+
 let relationshipReplicationTimer = null;
 let relationshipReplicationInFlight = false;
 function scheduleRelationshipReplication(delayMs) {
@@ -25457,7 +25473,7 @@ async function handleApi(req, res, pathname, query) {
       },
       addedAt: f ? (f.respondedAt || f.createdAt || '') : '',
       source: f && f.fromId === user.id ? 'me' : (f ? 'them' : ''),
-      blockedMe: blockedByUser(target.id, user.id)
+      blockedMe: await relationshipBlockedAcrossShards(target.id, user.id)
     });
     return;
   }
@@ -26504,6 +26520,19 @@ async function handleApi(req, res, pathname, query) {
           clean = JSON.stringify(cardObj);
         }
       } catch (err) { /* 解析不出来就原样存 */ }
+    }
+    const blockGuardChat = db.chats.find((chat) => chat.id === parts[1]);
+    if (blockGuardChat && blockGuardChat.type === 'direct'
+        && !blockGuardChat.bot && !blockGuardChat.oaId) {
+      const blockGuardPeer = blockGuardChat.memberIds.find((id) => id !== user.id);
+      if (blockGuardPeer) {
+        if (await relationshipBlockedAcrossShards(user.id, blockGuardPeer)) {
+          return fail(res, 403, '你已将对方加入黑名单，无法发送消息');
+        }
+        if (await relationshipBlockedAcrossShards(blockGuardPeer, user.id)) {
+          return fail(res, 403, '消息已发出，但被对方拒收了');
+        }
+      }
     }
     const result = deliverMessage(user, parts[1], body.kind || 'text', clean, body.clientId, body.mentions,
       { imgW: body.imgW, imgH: body.imgH, quote: body.quote });
@@ -29335,6 +29364,16 @@ async function handleHttpRequest(req, res) {
           });
         });
         return ok(res, { applied });
+      }
+      if (parsed.pathname === '/__shard/relationship-query') {
+        const edge = relationshipEdge(
+          str(body.ownerId, 80),
+          str(body.peerId, 80)
+        );
+        return ok(res, {
+          blocked: edge.blockState === 'blocked',
+          edge
+        });
       }
       if (parsed.pathname === '/__shard/friend-removal') {
         const a = str(body.a, 80);
