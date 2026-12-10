@@ -1862,10 +1862,9 @@ final class API {
     static let publicIngressPath = "/xy"
     static let publicIngressBase = "https://mail.xingyanmail.site/xy"
     private static let legacyDirectServer = "43.242.194.89:8443"
-    /// Keep the exact direct upload origin used by build 2611200641.
+    static let mediaUploadBase = "https://43.242.194.89:8443"
     static let directUploadBases = [
-        "https://43.242.194.89:8443",
-        "https://u.598218.xyz:8443"
+        mediaUploadBase
     ]
 
     private(set) var token: String = ""
@@ -6246,10 +6245,10 @@ private struct StarredPayload: Decodable {
     }
 
     private var uploadBases: [String] {
-        // The dedicated media IP is the production data path. The public
-        // ingress owns message confirmation and remains the upload fallback;
-        // requiring public transfer for large files makes videos time out.
-        API.directUploadBases + [API.publicIngressBase]
+        // Media bytes use one verified data path only. Public ingress owns
+        // message confirmation; using it as an upload fallback makes large
+        // files sit at the final percentage until the proxy times out.
+        API.directUploadBases
     }
 
     private func uploadFailureMessage(_ data: Data, status: Int) -> String {
