@@ -30,6 +30,13 @@ require(
     "blocked chats must expose the WhatsApp-style status and unblock action",
 )
 require(
+    "private var localRelationshipEnded: Bool" in CHAT
+    and "if localRelationshipEnded { return false }" in CHAT
+    and 'body.contains("你们已解除好友关系")' in CHAT
+    and "Task { await refreshPeerRelation() }" in CHAT,
+    "deleted and blocked state must persist for the whole conversation",
+)
+require(
     'Tr("屏蔽联系人？")' in PROFILE
     and 'Tr("已屏蔽")' in PROFILE
     and 'Tr("已屏蔽")' in GROUP

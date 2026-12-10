@@ -3301,6 +3301,7 @@ struct ChatDetailView: View {
 
         .fullScreenCover(isPresented: $showGroupInfo, onDismiss: {
             chatTheme.refresh(chat.id)
+            Task { await refreshPeerRelation() }
         }) {
             NavigationStack {
                 GroupInfoView(chat: chat, onExitChat: exitChatNow)
@@ -6215,6 +6216,7 @@ struct ChatDetailView: View {
     private var isFriendPeer: Bool {
         guard !isGroup, !peerId.isEmpty else { return true }
         if (chat.bot ?? "").isEmpty == false || (chat.oaId ?? "").isEmpty == false { return true }
+        if localRelationshipEnded { return false }
         if app.contacts.isEmpty { return true }
         if app.contacts.contains(where: { $0.id == peerId }) { return true }
         if serverPeerRelation == "friend" || serverPeerRelation == "self" { return true }
@@ -6224,6 +6226,21 @@ struct ChatDetailView: View {
         if peerRelationChecked, serverPeerRelation == "requested" { return true }
         if peerRelationChecked, serverPeerRelation == "incoming" { return true }
         return !peerRelationChecked
+    }
+
+    private var localRelationshipEnded: Bool {
+        for message in messages.reversed() {
+            let body = message.body
+            if body.contains("你们已成为朋友")
+                || body.contains("已成为好友") {
+                return false
+            }
+            if body.contains("你们已解除好友关系")
+                || body.contains("解除朋友关系") {
+                return true
+            }
+        }
+        return false
     }
 
     private func refreshPeerRelation() async {
