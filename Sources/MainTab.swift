@@ -96,22 +96,22 @@ struct MainTabView: View {
         .ignoresSafeArea(edges: rootTabBarVisible ? [] : .bottom)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if rootTabBarVisible {
-                ZStack(alignment: .bottom) {
-                    NativeTabBar(selection: Binding(
-                                 get: { tab },
-                                 set: { selectTab($0) }),
-                                 badge: app.showDot("chats", auto: unreadTotal > 0) ? unreadTotal : 0,
-                                 contactsDot: app.showDot("contacts", auto: app.friendRequests > 0),
-                                 momentsDot: app.showDot("discover", auto: app.momentsUnread > 0),
-                                 meDot: app.showDot("me", auto: false),
-                                 avatarPath: tabAvatarPath)
-                    if scheme == .dark, L.safeBottom > 0 {
+                NativeTabBar(selection: Binding(
+                             get: { tab },
+                             set: { selectTab($0) }),
+                             badge: app.showDot("chats", auto: unreadTotal > 0) ? unreadTotal : 0,
+                             contactsDot: app.showDot("contacts", auto: app.friendRequests > 0),
+                             momentsDot: app.showDot("discover", auto: app.momentsUnread > 0),
+                             meDot: app.showDot("me", auto: false),
+                             avatarPath: tabAvatarPath)
+                    .frame(height: NativeTabBar.standardHeight + L.safeBottom)
+                    .background(alignment: .bottom) {
                         Color(hex: 0x151517)
-                            .frame(height: L.safeBottom)
+                            .frame(height: scheme == .dark ? L.safeBottom : 0)
+                            .offset(y: L.safeBottom)
+                            .ignoresSafeArea(edges: .bottom)
                             .allowsHitTesting(false)
                     }
-                }
-                    .frame(height: NativeTabBar.standardHeight + L.safeBottom)
                     .offset(y: L.safeBottom)
                     .ignoresSafeArea(edges: .bottom)
                     .transition(.move(edge: .bottom))

@@ -35,7 +35,8 @@ require(
     "dark conversation chrome must use the near-row blue-black",
 )
 require(
-    "scheme == .dark, L.safeBottom > 0" in MAIN
+    ".background(alignment: .bottom)" in MAIN
+    and "scheme == .dark ? L.safeBottom : 0" in MAIN
     and "Color(hex: 0x151517)" in MAIN,
     "dark dock safe area must share the blue-black chrome color",
 )
