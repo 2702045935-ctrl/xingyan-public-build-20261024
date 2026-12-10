@@ -218,12 +218,10 @@ struct ContactsView: View {
         return max(L.navH, ceil(titleHeight + 14))
     }
     private var usesDarkContacts: Bool {
-        app.appearance == "dark"
-            || (app.appearance != "light" && scheme == .dark)
+        AppCanvas.isDark(appearance: app.appearance, scheme: scheme)
     }
     private var contactsCanvas: Color {
-        if usesDarkContacts { return .black }
-        return Color(uiColor: .systemGroupedBackground)
+        AppCanvas.color(appearance: app.appearance, scheme: scheme)
     }
     private var contactsRule: Color {
         usesDarkContacts ? C.hairline

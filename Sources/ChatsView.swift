@@ -1024,24 +1024,10 @@ struct ChatsView: View {
     private var chatsCardInset: CGFloat { max(8, UIConfig.num("chatsOrbitInset", 12)) }
     private var chatsCardRadius: CGFloat { max(16, UIConfig.num("chatsOrbitRadius", 22)) }
     private var chatsIsDark: Bool {
-        // Explicit appearance is the source of truth. SwiftUI can deliver the
-        // preferred color scheme environment one transaction later; OR-ing it
-        // here made dark -> light conversations remain dark for an extra frame.
-        switch app.appearance {
-        case "dark":
-            return true
-        case "light":
-            return false
-        default:
-            return scheme == .dark
-        }
+        AppCanvas.isDark(appearance: app.appearance, scheme: scheme)
     }
     private var chatsPageFill: Color {
-        // Apple's grouped canvas sits behind pure-white content rows. The
-        // explicit branch avoids a dark-to-light frame after theme changes.
-        chatsIsDark
-            ? C.chatRowBg
-            : Color(uiColor: .systemGroupedBackground)
+        AppCanvas.color(appearance: app.appearance, scheme: scheme)
     }
     private var chatsTopFill: Color {
         // The native scroll mask uses the row canvas. The header keeps its

@@ -5,6 +5,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
+CONTACTS = (ROOT / "Sources" / "ContactsView.swift").read_text(encoding="utf-8")
+DISCOVER = (ROOT / "Sources" / "DiscoverView.swift").read_text(encoding="utf-8")
 
 
 def require(condition: bool, message: str) -> None:
@@ -23,8 +25,17 @@ require(
     "conversation chrome, row and search controls need distinct dark layers",
 )
 require(
-    "chatsIsDark\n            ? C.chatRowBg" in CHATS,
-    "the dark conversation canvas must share the row background",
+    "AppCanvas.isDark(appearance: app.appearance, scheme: scheme)" in CHATS
+    and "private var chatsPageFill: Color {\n        AppCanvas.color(" in CHATS,
+    "the conversation canvas must use the shared application surface",
+)
+require(
+    "enum AppCanvas" in CORE
+    and "? C.chatRowBg\n            : Color(uiColor: .systemGroupedBackground)" in CORE
+    and "AppCanvas.color(appearance: app.appearance, scheme: scheme)" in CHATS
+    and "AppCanvas.color(appearance: app.appearance, scheme: scheme)" in CONTACTS
+    and "AppCanvas.color(appearance: app.appearance, scheme: scheme)" in DISCOVER,
+    "chats, contacts and world must share one page canvas source",
 )
 require(
     "chatsIsDark ? Color(hex: 0x303033)" in CHATS

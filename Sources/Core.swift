@@ -421,6 +421,25 @@ enum L {
     static var safeStripH: CGFloat { o("safeStripH", max(34, safeBottom)) }
 }
 
+enum AppCanvas {
+    static func isDark(appearance: String, scheme: ColorScheme) -> Bool {
+        switch appearance {
+        case "dark":
+            return true
+        case "light":
+            return false
+        default:
+            return scheme == .dark
+        }
+    }
+
+    static func color(appearance: String, scheme: ColorScheme) -> Color {
+        isDark(appearance: appearance, scheme: scheme)
+            ? C.chatRowBg
+            : Color(uiColor: .systemGroupedBackground)
+    }
+}
+
 extension UIColor {
     convenience init(hex: UInt32) {
         self.init(

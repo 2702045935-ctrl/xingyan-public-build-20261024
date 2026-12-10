@@ -402,7 +402,7 @@ struct DiscoverView: View {
     }
 
     private var worldCanvas: Color {
-        UIConfig.colorIfSet("discoverBg") ?? C.discoverBg
+        AppCanvas.color(appearance: app.appearance, scheme: scheme)
     }
 
     private var worldPageBackground: some View {
