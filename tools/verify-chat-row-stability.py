@@ -49,6 +49,15 @@ require(
     and "foreground.layer.removeAllAnimations()" in CELL,
     "reused rows must reset any system compression transform",
 )
+prepare = CELL[
+    CELL.index("override func prepareForReuse"):
+    CELL.index("func configure(", CELL.index("override func prepareForReuse"))
+]
+require(
+    "divider.isHidden" not in prepare
+    and "divider.isHidden = !configuration.showsDivider" in CELL,
+    "the row divider must stay lifecycle-stable and only follow real configuration",
+)
 require(
     "python3 tools/verify-chat-row-stability.py" in WORKFLOW,
     "chat row stability must run in the iOS gate",

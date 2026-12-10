@@ -252,7 +252,6 @@ final class NativeChatRowCell: UITableViewCell {
         memberLabel.isHidden = true
         unreadLabel.isHidden = true
         unreadFill.isHidden = true
-        divider.isHidden = true
         unreadBell.isHidden = true
         openGuardUntil = 0
         avatarView.invalidate()
