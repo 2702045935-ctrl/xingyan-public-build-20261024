@@ -135,7 +135,7 @@ require(
     and "func retryNow()" in REALTIME
     and "directFallbackHost = \"43.242.194.89:8443\"" in REALTIME
     and "preferDirectTransport" in REALTIME
-    and "private var preferDirectTransport = true" in REALTIME
+    and "private var preferDirectTransport = false" in REALTIME
     and "if directTransportFailures >= 1" in REALTIME
     and "let firstFrameTimeout: UInt64 = usesDirectFallback ? 1 : 3" in REALTIME
     and "ceiling = 0.20" in REALTIME
@@ -148,8 +148,8 @@ require(
     and "if sessionValid && Date().timeIntervalSince(socketUpAt) < 3" in REALTIME
     and "socket?.cancel(with: .goingAway, reason: nil)" in REALTIME
     and "&nonce=" in REALTIME,
-    "realtime must connect through the low-latency origin first, fall back to the "
-    "public ingress quickly, and preserve bounded retry state",
+    "realtime must connect through the reliable public ingress first, fall back "
+    "to the low-latency origin quickly, and preserve bounded retry state",
 )
 boot_start = APP.index("func boot() async")
 boot_end = APP.index("static func cachedUser(username:", boot_start)
