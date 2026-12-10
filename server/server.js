@@ -30524,6 +30524,7 @@ const UPLOAD_WINDOW_MS = 10 * 60 * 1000;
 const UPLOAD_MAX_COUNT = 60;
 const UPLOAD_MAX_BYTES = 200 * 1024 * 1024;
 const UPLOAD_DIR_MAX = 8 * 1024 * 1024 * 1024;
+const UPLOAD_FILESYSTEM_FREE_MIN = 1 * 1024 * 1024 * 1024;
 const uploadHits = new Map();       // userId -> { t, n, bytes }
 let uploadDirUsageCache = { at: 0, bytes: 0 };
 
@@ -30554,19 +30555,22 @@ function noteUpload(userId, bytes, uploadGroup = '') {
   };
 }
 function uploadDirFull() {
-  const now = Date.now();
-  if (now - uploadDirUsageCache.at < 5000) {
-    return uploadDirUsageCache.bytes > UPLOAD_DIR_MAX;
-  }
+  /* 上传热路径不能同步遍历成千上万个文件。读文件系统的剩余空间
+     一次 statfs 就能完成，也不会因为对象存储挂载变慢而堵住事件循环。 */
   try {
-    const files = fs.readdirSync(UPLOAD_DIR);
-    let total = 0;
-    for (const f of files) {
-      try { total += fs.statSync(path.join(UPLOAD_DIR, f)).size; } catch (err) { }
+    if (typeof fs.statfsSync === 'function') {
+      const info = fs.statfsSync(UPLOAD_DIR);
+      const blockSize = Number(info.bsize);
+      const availableBlocks = Number(
+        info.bavail === undefined ? info.bfree : info.bavail
+      );
+      const freeBytes = blockSize * availableBlocks;
+      if (Number.isFinite(freeBytes) && freeBytes > 0) {
+        return freeBytes < UPLOAD_FILESYSTEM_FREE_MIN;
+      }
     }
-    uploadDirUsageCache = { at: now, bytes: total };
-    return total > UPLOAD_DIR_MAX;
-  } catch (err) { return false; }
+  } catch (err) { /* 文件系统不支持 statfs 时用增量缓存兜底 */ }
+  return uploadDirUsageCache.bytes > UPLOAD_DIR_MAX;
 }
 
 function handleWsUpgrade(req, socket) {
