@@ -132,7 +132,7 @@ final class Realtime: ObservableObject {
 
     private var plainFallback = false
     private static let directFallbackHost = "43.242.194.89:8443"
-    private var preferDirectTransport = false
+    private var preferDirectTransport = true
     private var directTransportFailures = 0
 
     static func isLanHost(_ host: String) -> Bool {
@@ -326,7 +326,7 @@ final class Realtime: ObservableObject {
         }
         rxClock.touch()
 
-        let firstFrameTimeout: UInt64 = usesDirectFallback ? 5 : 6
+        let firstFrameTimeout: UInt64 = usesDirectFallback ? 3 : 6
         Task { @MainActor [weak self] in
             try? await Task.sleep(
                 nanoseconds: firstFrameTimeout * 1_000_000_000
@@ -377,7 +377,7 @@ final class Realtime: ObservableObject {
         discardTransport()
         failCount = 0
         plainFallback = false
-        preferDirectTransport = false
+        preferDirectTransport = isPublicIngressConnection
         directTransportFailures = 0
         if phase != .signedOut {
             transition(to: .signedOut)
@@ -566,7 +566,7 @@ final class Realtime: ObservableObject {
         heartbeat = nil
         loop?.cancel()
         loop = nil
-        preferDirectTransport = false
+        preferDirectTransport = isPublicIngressConnection
         directTransportFailures = 0
         publishTask?.cancel()
         publishTask = nil
