@@ -72,13 +72,13 @@ require(
 )
 require(
     "private var usesDarkContacts: Bool" in VIEW
-    and 'app.appearance == "dark"' in VIEW
-    and "if usesDarkContacts { return .black }" in VIEW
-    and "Color(uiColor: .systemGroupedBackground)" in VIEW
+    and "AppCanvas.isDark(appearance: app.appearance, scheme: scheme)" in VIEW
+    and "AppCanvas.color(appearance: app.appearance, scheme: scheme)" in VIEW
     and "Color(uiColor: .secondarySystemGroupedBackground)" in VIEW
+    and "Color(hex: 0x191919)" in VIEW
     and "usesDarkContacts ? C.label : Color(uiColor: .label)" in VIEW
     and "usesDarkContacts ? C.subLabel : Color(uiColor: .secondaryLabel)" in VIEW,
-    "contacts must use Apple light hierarchy while dark resolves from explicit app state",
+    "contacts must use the shared canvas with a restrained dark row lift",
 )
 require(
     "AvatarSystemEdge(shape: shape)" in CORE

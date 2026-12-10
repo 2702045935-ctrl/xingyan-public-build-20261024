@@ -95,7 +95,7 @@ require(
 require(
     ".background(C.pageBg.ignoresSafeArea())" in MAIN_TAB
     and ".background(contactsCanvas.ignoresSafeArea())" in CONTACTS
-    and "private var contactsRowFill: Color {\n        usesDarkContacts\n            ? .black\n            : Color(uiColor: .secondarySystemGroupedBackground)" in CONTACTS
+    and "private var contactsRowFill: Color {\n        usesDarkContacts\n            ? Color(hex: 0x191919)\n            : Color(uiColor: .secondarySystemGroupedBackground)" in CONTACTS
     and "usesDarkContacts ? C.searchBg : Color(uiColor: .tertiarySystemFill)"
     in CONTACTS
     and "Color(uiColor: .systemGroupedBackground)" in CONTACTS

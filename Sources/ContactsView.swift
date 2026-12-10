@@ -235,7 +235,7 @@ struct ContactsView: View {
     }
     private var contactsRowFill: Color {
         usesDarkContacts
-            ? .black
+            ? Color(hex: 0x191919)
             : Color(uiColor: .secondarySystemGroupedBackground)
     }
     private var contactsSearchFill: Color {
