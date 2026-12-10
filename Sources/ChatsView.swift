@@ -911,7 +911,6 @@ private struct NativeChatEntry: Identifiable, Equatable {
         case pay
         case chat
         case empty
-        case weather
         case bottom
     }
 
@@ -2274,12 +2273,10 @@ struct ChatsView: View {
     }
 
     private var sortedOfficialRowKeys: [String] {
-        let priority = ["digest": 4, "official": 3, "pay": 2, "weather": 1]
+        let priority = ["digest": 2, "pay": 1]
         var keys: [String] = []
         if officialAccounts.hasDigestAccounts { keys.append("digest") }
-        if officialAccounts.builtInVisible(.announcements) { keys.append("official") }
         if officialAccounts.builtInVisible(.pay) { keys.append("pay") }
-        if officialAccounts.builtInVisible(.weather) { keys.append("weather") }
         return keys.sorted { lhs, rhs in
             let left = officialRowStamp(lhs)
             let right = officialRowStamp(rhs)
@@ -2754,24 +2751,6 @@ struct ChatsView: View {
         }
     }
 
-    @ViewBuilder
-    private var systemOfficialRows: some View {
-        ForEach(sortedOfficialRowKeys, id: \.self) { key in
-            switch key {
-            case "digest":
-                digestConversationRow
-            case "official":
-                officialConversationRow
-            case "pay":
-                payOfficialConversationRow
-            case "weather":
-                weatherConversationRow
-            default:
-                EmptyView()
-            }
-        }
-    }
-
     private func nativeChatEntries(_ snapshot: ChatFilterSnapshot) -> [NativeChatEntry] {
         let appearance = nativeChatAppearance
         var entries: [NativeChatEntry] = [
@@ -2801,23 +2780,11 @@ struct ChatsView: View {
                     kind: .official,
                     signature: "\(appearance)-digest-\(officialAccounts.digestAccounts.count)-\(officialAccounts.digestUnread)-\(officialAccounts.digestActivityAt ?? "")"
                 ))
-            case "official":
-                entries.append(NativeChatEntry(
-                    id: "official",
-                    kind: .official,
-                    signature: "\(appearance)-\(officialRowName)-\(officialRowSubtitle)-\(officialRowAvatar)-\(officialRowTime("official"))-\(app.me?.ops == true)"
-                ))
             case "pay":
                 entries.append(NativeChatEntry(
                     id: "pay",
                     kind: .pay,
                     signature: "\(appearance)-\(payOfficialRowName)-\(payOfficialPreviewSignature)-\(payOfficialRowAvatar)-\(payOfficialConversationTime)-\(app.me?.ops == true)"
-                ))
-            case "weather":
-                entries.append(NativeChatEntry(
-                    id: "weather",
-                    kind: .weather,
-                    signature: "\(appearance)-\(weatherRowName)-\(weatherRowSubtitle)-\(weatherRowAvatar)-\(officialRowTime("weather"))-\(app.me?.ops == true)"
                 ))
             default:
                 break
@@ -2905,11 +2872,7 @@ struct ChatsView: View {
         case .search:
             chatsSearchBar
         case .official:
-            if entry.id == "digest" {
-                digestConversationRow
-            } else {
-                officialConversationRow
-            }
+            digestConversationRow
         case .pay:
             payOfficialConversationRow
         case .chat:
@@ -2925,9 +2888,6 @@ struct ChatsView: View {
             }
         case .empty:
             chatListEmptyState
-        case .weather:
-            weatherConversationRow
-                .frame(width: chatsContentMaxWidth)
         case .bottom:
             Color.clear
                 .frame(height: L.tabH + L.safeBottom + 10)
@@ -2940,7 +2900,7 @@ struct ChatsView: View {
             return L.safeTop + chatsHeaderH + chatFilterOffset
         case .search:
             return chatsSearchH
-        case .official, .pay, .chat, .weather:
+        case .official, .pay, .chat:
             return ChatListVisual.rowHeight
         case .empty:
             return chatFilter == .unread && keyword.isEmpty &&

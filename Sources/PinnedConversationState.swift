@@ -19,11 +19,13 @@ final class PinnedConversationState {
     private var userId = ""
     private var ranks: [String: Int] = [:]
     private var pending: [String: PinnedPinOperation] = [:]
+    private var confirmed: [String: Bool] = [:]
 
     func bind(userId nextUserId: String) {
         guard userId != nextUserId else { return }
         userId = nextUserId
         pending.removeAll()
+        confirmed.removeAll()
         guard !nextUserId.isEmpty,
               let data = UserDefaults.standard.data(
                 forKey: "chris.pinnedOrder." + nextUserId
@@ -65,6 +67,11 @@ final class PinnedConversationState {
         }
         pending.removeValue(forKey: chatId)
         let finalPinned = serverPinned ?? operation.previousPinned
+        if serverPinned != nil {
+            confirmed[chatId] = finalPinned
+        } else {
+            confirmed.removeValue(forKey: chatId)
+        }
         setRank(chatId: chatId,
                 pinned: finalPinned,
                 preserveExisting: true)
@@ -73,16 +80,29 @@ final class PinnedConversationState {
     }
 
     func applyingPending(to rows: [Chat]) -> [Chat] {
-        guard !pending.isEmpty else { return rows }
-        return rows.map { row in
-            guard let operation = pending[row.id],
-                  row.pinned != operation.desiredPinned else {
-                return row
+        guard !pending.isEmpty || !confirmed.isEmpty else { return rows }
+        var resolved = rows
+        var changed = false
+        for index in resolved.indices {
+            let chatId = resolved[index].id
+            if let operation = pending[chatId],
+               resolved[index].pinned != operation.desiredPinned {
+                resolved[index].pinned = operation.desiredPinned
+                changed = true
             }
-            var resolved = row
-            resolved.pinned = operation.desiredPinned
-            return resolved
+            guard let expected = confirmed[chatId] else { continue }
+            if resolved[index].pinned == expected {
+                confirmed.removeValue(forKey: chatId)
+                continue
+            }
+            resolved[index].pinned = expected
+            if expected {
+                setRank(chatId: chatId, pinned: true, preserveExisting: true)
+            }
+            changed = true
         }
+        if changed { persist() }
+        return resolved
     }
 
     func sortedPinned(_ rows: [Chat]) -> [Chat] {

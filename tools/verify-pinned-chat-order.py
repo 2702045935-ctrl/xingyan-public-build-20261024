@@ -39,8 +39,15 @@ require(
     "new pins must enter at the top and unpins must release their slot",
 )
 require(
+    "private var confirmed: [String: Bool] = [:]" in STATE
+    and "confirmed[chatId] = finalPinned" in STATE
+    and "guard let expected = confirmed[chatId] else { continue }" in STATE
+    and "resolved[index].pinned == expected" in STATE,
+    "confirmed pin state must survive stale shard snapshots until the server converges",
+)
+require(
     "if desiredPinned {" in STATE
-    and "resolved.pinned = operation.desiredPinned" in STATE,
+    and "resolved[index].pinned = operation.desiredPinned" in STATE,
     "pinning must reserve the top rank while an unpin keeps the prior rank until confirmation",
 )
 require(
@@ -56,6 +63,13 @@ require(
         < CHATS.index("for key in sortedOfficialRowKeys")
         < CHATS.index("entries.append(contentsOf: regularEntries)"),
     "pinned conversations must render above every official row",
+)
+require(
+    'let priority = ["digest": 2, "pay": 1]' in CHATS
+    and 'keys.append("official")' not in CHATS
+    and 'keys.append("weather")' not in CHATS
+    and "case weather" not in CHATS,
+    "weather and announcement pseudo conversations must stay deleted",
 )
 
 print("pinned-chat-order: passed")
