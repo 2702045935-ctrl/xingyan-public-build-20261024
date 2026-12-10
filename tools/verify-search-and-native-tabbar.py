@@ -25,18 +25,18 @@ require(
 require(
     "appearance.backgroundEffect = UIBlurEffect(" in TAB
     and "style: .systemUltraThinMaterial" in TAB
-    and "UIColor(hex: 0x16191D).withAlphaComponent(0.28)" in TAB
+    and "UIColor(hex: 0x151517).withAlphaComponent(0.28)" in TAB
     and "bar.isTranslucent = !reduceTransparency" in TAB,
     "tab bar must keep the native translucent material",
 )
 require(
-    "chatsIsDark ? Color(hex: 0x16191D) : chatsTopFill" in CHATS
+    "chatsIsDark ? Color(hex: 0x151517) : chatsTopFill" in CHATS
     and "base: chatsChromeFill" in CHATS,
     "dark conversation chrome must use the near-row blue-black",
 )
 require(
     "scheme == .dark, L.safeBottom > 0" in MAIN
-    and "Color(hex: 0x16191D)" in MAIN,
+    and "Color(hex: 0x151517)" in MAIN,
     "dark dock safe area must share the blue-black chrome color",
 )
 require(

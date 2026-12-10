@@ -18,7 +18,7 @@ require(
     "dark conversation rows must use the fixed #151517 surface",
 )
 require(
-    "chatsIsDark ? Color(hex: 0x16191D) : chatsTopFill" in CHATS
+    "chatsIsDark ? Color(hex: 0x151517) : chatsTopFill" in CHATS
     and "? Color(hex: 0x212124)" in CHATS,
     "conversation chrome, row and search controls need distinct dark layers",
 )
