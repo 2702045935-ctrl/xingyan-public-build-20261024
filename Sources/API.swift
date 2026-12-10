@@ -6080,6 +6080,13 @@ private struct StarredPayload: Decodable {
                           skipTranscode: Bool = false,
                           onProgress: @escaping (Double) -> Void) async throws -> String {
         var lastError: Error = APIError.message("上传失败，请检查网络后再试")
+        let fallbackData: Data? = {
+            guard let size = try? file.resourceValues(forKeys: [.fileSizeKey])
+                .fileSize,
+                  size > 0,
+                  size <= 60 * 1024 * 1024 else { return nil }
+            return try? Data(contentsOf: file, options: .mappedIfSafe)
+        }()
         for base in await orderedUploadBases() {
             guard let url = URL(string: base + "/api/upload/raw") else { continue }
             var req = URLRequest(url: url)
@@ -6109,6 +6116,30 @@ private struct StarredPayload: Decodable {
                 onProgress(1)
                 return path
             } catch {
+                if API.isConnectivity(error), let fallbackData, !fallbackData.isEmpty {
+                    onProgress(0)
+                    do {
+                        let (d, response) = try await uploadSession.upload(
+                            for: req,
+                            from: fallbackData,
+                            delegate: delegate
+                        )
+                        guard let http = response as? HTTPURLResponse,
+                              (200...299).contains(http.statusCode) else {
+                            let http = response as? HTTPURLResponse
+                            throw APIError.message(uploadFailureMessage(
+                                d,
+                                status: http?.statusCode ?? -1
+                            ))
+                        }
+                        let path = try Self.rawUploadURL(from: d)
+                        onProgress(1)
+                        return path
+                    } catch {
+                        lastError = error
+                        continue
+                    }
+                }
                 lastError = error
             }
         }

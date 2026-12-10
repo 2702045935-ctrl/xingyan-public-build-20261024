@@ -37,6 +37,16 @@ require(
     and "API.shared.uploadBinaryFile(" in CHAT,
     "file upload progress must remain real and monotonic after local staging",
 )
+API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
+require(
+    "let fallbackData: Data?" in API
+    and "size <= 60 * 1024 * 1024" in API
+    and "Data(contentsOf: file, options: .mappedIfSafe)" in API
+    and "if API.isConnectivity(error), let fallbackData, !fallbackData.isEmpty" in API
+    and "from: fallbackData" in API,
+    "file and video streaming uploads must retry the same local bytes in memory "
+    "when the iOS file-stream TLS path fails",
+)
 require(
     "private func startPendingMediaSend(" in CHAT
     and "private func sendPendingMedia(" in CHAT
