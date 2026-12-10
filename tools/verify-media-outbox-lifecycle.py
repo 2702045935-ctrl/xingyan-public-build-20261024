@@ -45,5 +45,14 @@ require(
     ],
     "pending media may be deleted only after the server confirms the message",
 )
+media_confirm = CHAT[
+    CHAT.index("private func sendPendingMediaMessage"):
+    CHAT.index("private func cleanupOptimisticMedia",
+               CHAT.index("private func sendPendingMediaMessage"))
+]
+require(
+    "return try await API.shared.send(" in media_confirm,
+    "the confirmed media message must be returned to the outbox acknowledgement",
+)
 
 print("media-outbox-lifecycle: passed")

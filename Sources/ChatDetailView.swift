@@ -8206,7 +8206,7 @@ struct ChatDetailView: View {
                                          imgH: Int = 0) async throws -> Message? {
         // The binary already landed on the media origin. The dual-cell TLS
         // gateway routes this small envelope to the chat shard that owns it.
-        try await API.shared.send(
+        return try await API.shared.send(
             chatId: chat.id,
             kind: kind,
             content: content,
