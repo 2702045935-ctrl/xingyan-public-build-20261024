@@ -57,9 +57,9 @@ require(
         CHAT.index("private func sendPendingMediaMessage"):
         CHAT.index("private func cleanupOptimisticMedia", CHAT.index("private func sendPendingMediaMessage"))
     ]
-    and "sendDirect" not in CHAT
-    and "sendDirect" not in API,
-    "media message commit must use the public control ingress",
+    and API.count("path: \"/api/chats/\\(chatId)/messages\"") == 2
+    and API.count("controlFallback: true") == 2,
+    "chat envelopes must use the routed TLS gateway with control fallback",
 )
 require(
     "controlFallback: Bool = false" in API

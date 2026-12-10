@@ -8178,9 +8178,8 @@ struct ChatDetailView: View {
                                          pending: PendingMsg,
                                          imgW: Int = 0,
                                          imgH: Int = 0) async throws -> Message? {
-        // The binary already landed on a media origin. The final message
-        // envelope is control-plane data and must use the public ingress;
-        // the direct origins do not own every user's chat shard.
+        // The binary already landed on the media origin. The dual-cell TLS
+        // gateway routes this small envelope to the chat shard that owns it.
         try await API.shared.send(
             chatId: chat.id,
             kind: kind,

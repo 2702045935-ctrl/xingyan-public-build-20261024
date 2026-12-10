@@ -6301,9 +6301,12 @@ private struct StarredPayload: Decodable {
         if imgW > 1, imgH > 1 { body["imgW"] = imgW; body["imgH"] = imgH }
 
         if let q = quote, !q.isEmpty { body["quote"] = q }
-        let payload: MessagePayload = try await post("/api/chats/\(chatId)/messages",
-                                                     body,
-                                                     as: MessagePayload.self)
+        let payload: MessagePayload = try await postDirectUpload(
+            body,
+            path: "/api/chats/\(chatId)/messages",
+            timeout: 15,
+            controlFallback: true
+        )
         return payload.message
     }
 
@@ -6314,9 +6317,12 @@ private struct StarredPayload: Decodable {
         body["mentions"] = mentions
         if imgW > 1, imgH > 1 { body["imgW"] = imgW; body["imgH"] = imgH }
         if let q = quote, !q.isEmpty { body["quote"] = q }
-        let payload: MessagePayload = try await post("/api/chats/\(chatId)/messages",
-                                                     body,
-                                                     as: MessagePayload.self)
+        let payload: MessagePayload = try await postDirectUpload(
+            body,
+            path: "/api/chats/\(chatId)/messages",
+            timeout: 15,
+            controlFallback: true
+        )
         return payload.message
     }
 
