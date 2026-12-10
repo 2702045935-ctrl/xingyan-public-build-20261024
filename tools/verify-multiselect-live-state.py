@@ -29,5 +29,11 @@ require(
     and CHAT.count("nativeMessageController.setSelectionMode(true)") >= 2,
     "multi-select enter and exit must update visible native cells atomically",
 )
+require(
+    "var selectionID: String { model?.id ?? \"\" }" in CELL
+    and "for cell in collection.visibleCells.compactMap({" in TIMELINE
+    and "where cell.selectionID == id" in TIMELINE,
+    "selection updates must match the cell message id instead of the render item id",
+)
 
 print("multiselect-live-state: passed")

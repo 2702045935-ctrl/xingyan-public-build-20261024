@@ -329,23 +329,22 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
         }
 
         private func reflectSelection(id: String, selected: Bool) {
-            guard let collection, let dataSource else { return }
-            for path in collection.indexPathsForVisibleItems {
-                guard let itemID = dataSource.itemIdentifier(for: path),
-                      String(describing: itemID) == id,
-                      let cell = collection.cellForItem(at: path)
-                        as? NativeChatBubbleCell else { continue }
+            guard let collection else { return }
+            for cell in collection.visibleCells.compactMap({
+                $0 as? NativeChatBubbleCell
+            }) where cell.selectionID == id {
                 cell.updateSelection(selected)
             }
         }
 
         private func reflectSelectionMode(_ enabled: Bool) {
             guard let collection else { return }
-            for path in collection.indexPathsForVisibleItems {
-                guard let cell = collection.cellForItem(at: path)
-                    as? NativeChatBubbleCell else { continue }
+            for cell in collection.visibleCells.compactMap({
+                $0 as? NativeChatBubbleCell
+            }) {
                 cell.setSelectionMode(enabled)
             }
+            collection.layoutIfNeeded()
         }
 
         func scrollToBottom(animated: Bool) -> Bool {

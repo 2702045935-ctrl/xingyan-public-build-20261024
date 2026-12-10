@@ -106,6 +106,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private let asrLabel = UILabel()
 
     private var model: NativeChatBubbleModel?
+    var selectionID: String { model?.id ?? "" }
     private var imageToken = UUID()
     private var quoteImageToken = UUID()
     private var galleryToken = UUID()
