@@ -62,5 +62,10 @@ require(
     and "imgW: Int = 0" in API[API.index("func sendDirect"):API.index("func recall", API.index("func sendDirect"))],
     "media message commit must use the same direct data-plane origin",
 )
+require(
+    "controlFallback: true" in API
+    and "if controlFallback, !base.isEmpty, !candidates.contains(base)" in API,
+    "small media envelopes need a control-plane fallback after direct failure",
+)
 
 print("upload-backpressure: passed")

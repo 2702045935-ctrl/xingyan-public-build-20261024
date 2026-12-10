@@ -6141,12 +6141,16 @@ private struct StarredPayload: Decodable {
                                                 base: String = "",
                                                 path: String = "/api/upload",
                                                 timeout: TimeInterval = 120,
-                                                uploadGroup: String? = nil) async throws -> T {
+                                                uploadGroup: String? = nil,
+                                                controlFallback: Bool = false) async throws -> T {
         let encoded = try JSONSerialization.data(withJSONObject: body)
         var lastError: Error = APIError.message("上传失败，请检查网络后再试")
         var candidates = uploadBases
         if !base.isEmpty, base != candidates.first {
             candidates.insert(base, at: 0)
+        }
+        if controlFallback, !base.isEmpty, !candidates.contains(base) {
+            candidates.append(base)
         }
         for candidate in candidates {
             guard let url = URL(string: candidate + path) else { continue }
@@ -6337,7 +6341,8 @@ private struct StarredPayload: Decodable {
         let payload: MessagePayload = try await postDirectUpload(
             body,
             path: "/api/chats/\(chatId)/messages",
-            timeout: 8
+            timeout: 8,
+            controlFallback: true
         )
         return payload.message
     }
