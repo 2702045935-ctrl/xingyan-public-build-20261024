@@ -82,6 +82,7 @@ struct NativeChatRowConfiguration {
     var title: String
     var titleColor: UIColor
     var isLight: Bool
+    var showsOfficialMark: Bool = false
     var preview: String
     var mentionPrefix: String
     var previewKind: String
@@ -199,6 +200,7 @@ final class NativeChatRowCell: UITableViewCell {
     private let foreground = UIView()
     private let avatarView = NativeChatAvatarView()
     private let titleLabel = UILabel()
+    private let officialBadge = NativeOfficialBadgeView()
     private let levelLabel = PaddingLabel(insets: UIEdgeInsets(top: 1, left: 4, bottom: 1, right: 4))
     private let memberLabel = PaddingLabel(insets: UIEdgeInsets(top: 1, left: 4, bottom: 1, right: 4))
     private let titleRow = UIStackView()
@@ -275,7 +277,9 @@ final class NativeChatRowCell: UITableViewCell {
         titleLabel.textColor = configuration.titleColor
         titleLabel.font = NativeChatRowMetrics.font(
             17,
-            weight: configuration.isLight ? .medium : .regular,
+            weight: configuration.showsOfficialMark
+                ? .semibold
+                : (configuration.isLight ? .medium : .regular),
             textStyle: .headline
         )
         titleLabel.layer.shadowColor = UIColor.black.cgColor
@@ -283,6 +287,7 @@ final class NativeChatRowCell: UITableViewCell {
         titleLabel.layer.shadowRadius = 0.45
         titleLabel.layer.shadowOffset = CGSize(width: 0, height: 0.5)
         titleLabel.layer.masksToBounds = false
+        officialBadge.isHidden = !configuration.showsOfficialMark
         previewLabel.font = NativeChatRowMetrics.font(14,
                                                      weight: .regular,
                                                      textStyle: .body)
@@ -540,6 +545,7 @@ final class NativeChatRowCell: UITableViewCell {
         titleRow.alignment = .center
         titleRow.spacing = 5
         titleRow.addArrangedSubview(titleLabel)
+        titleRow.addArrangedSubview(officialBadge)
         titleRow.addArrangedSubview(levelLabel)
         titleRow.addArrangedSubview(memberLabel)
 
@@ -560,6 +566,7 @@ final class NativeChatRowCell: UITableViewCell {
             avatarView,
             titleRow,
             titleLabel,
+            officialBadge,
             levelLabel,
             memberLabel,
             previewLabel,

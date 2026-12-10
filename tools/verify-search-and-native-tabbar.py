@@ -50,15 +50,27 @@ require(
     "dark conversation timestamps must use the softer secondary tone",
 )
 require(
-    "chatsIsDark ? .regular : .semibold" in CHATS
-    and "chatsIsDark ? Color(hex: 0xFAFAFC) : ChatListVisual.ink" in CHATS
+    ".font(systemTextFont(\n                                    17,\n                                    .semibold," in CHATS
+    and ".foregroundStyle(OfficialAccountVisual.name)" in CHATS
     and "Color.black.opacity(0.22)" in CHATS,
     "official conversation names must share the dark optical treatment",
+)
+require(
+    "configuration.showsOfficialMark\n                ? .semibold" in ROW,
+    "native official account names must use the stronger official weight",
 )
 require(
     "Color(hex: 0x2BCB8B)" in (ROOT / "Sources" / "OfficialMark.swift").read_text(encoding="utf-8")
     and "Color(hex: 0x23C789)" in CHATS,
     "official verification iconography must use the refined highlight green",
+)
+require(
+    "showsOfficialMark: chat.showsOfficialMark" in CHATS
+    and "titleRow.addArrangedSubview(officialBadge)" in ROW
+    and "final class NativeOfficialBadgeView" in (
+        ROOT / "Sources" / "NativeOfficialBadgeView.swift"
+    ).read_text(encoding="utf-8"),
+    "every native official account row must render the shared verified badge",
 )
 
 print("search-native-tabbar: passed")

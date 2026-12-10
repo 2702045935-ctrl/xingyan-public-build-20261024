@@ -2594,12 +2594,10 @@ struct ChatsView: View {
                             Text(officialRowName)
                                 .font(systemTextFont(
                                     17,
-                                    chatsIsDark ? .regular : .semibold,
+                                    .semibold,
                                     relativeTo: .headline
                                 ))
-                                .foregroundStyle(
-                                    chatsIsDark ? Color(hex: 0xFAFAFC) : ChatListVisual.ink
-                                )
+                                .foregroundStyle(OfficialAccountVisual.name)
                                 .shadow(
                                     color: chatsIsDark
                                         ? Color.black.opacity(0.22)
@@ -3282,6 +3280,7 @@ struct ChatsView: View {
             title: displayTitle,
             titleColor: titleColor,
             isLight: !isDark,
+            showsOfficialMark: chat.showsOfficialMark,
             preview: preview,
             mentionPrefix: mentionPrefix,
             previewKind: draft.isEmpty ? kind : "draft",
