@@ -72,5 +72,13 @@ require(
     ).read_text(encoding="utf-8"),
     "every native official account row must render the shared verified badge",
 )
+require(
+    "OfficialVerifiedV(size: 14)" not in CHATS
+    and 'Image(systemName: "checkmark.seal.fill")' in CHATS[
+        CHATS.index("private var payOfficialConversationRow"):
+        CHATS.index("private var weatherConversationRow")
+    ],
+    "built-in official rows must retain their own business colors",
+)
 
 print("search-native-tabbar: passed")
