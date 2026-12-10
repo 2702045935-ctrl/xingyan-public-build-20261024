@@ -1758,8 +1758,12 @@ enum ServerTrustPolicy {
             return false
         }
 
-        guard let chain = SecTrustCopyCertificateChain(trust) as? [SecCertificate] else {
-            return false
+        var chain = (SecTrustCopyCertificateChain(trust) as? [SecCertificate]) ?? []
+        // iOS 27 can return an empty array for a self-signed direct-cell
+        // certificate before the trust result is accepted. The legacy leaf
+        // accessor still provides the certificate for exact pin validation.
+        if chain.isEmpty, let leaf = SecTrustGetCertificateAtIndex(trust, 0) {
+            chain = [leaf]
         }
 
         return chain.contains { certificate in
@@ -1862,10 +1866,10 @@ final class API {
     static let publicIngressPath = "/xy"
     static let publicIngressBase = "https://mail.xingyanmail.site/xy"
     private static let legacyDirectServer = "43.242.194.89:8443"
-    static let mediaUploadBase = "https://u.598218.xyz:8443"
+    static let mediaUploadBase = "https://43.242.194.89:8443"
     static let directUploadBases = [
         mediaUploadBase,
-        "https://43.242.194.89:8443"
+        "https://u.598218.xyz:8443"
     ]
 
     private(set) var token: String = ""

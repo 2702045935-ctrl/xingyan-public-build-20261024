@@ -7924,6 +7924,10 @@ struct ChatDetailView: View {
                 pendingMediaProgress.removeValue(forKey: pending.id)
                 succeeded = true
             } catch {
+                let networkError = error as NSError
+                let diagnostic = "\(networkError.domain)#\(networkError.code) "
+                    + networkError.localizedDescription
+                CrashCatcher.note("媒体发送", diagnostic)
                 let reason = (error as? APIError)?.errorDescription
                     ?? Tr("媒体没有发出去")
                 if let index = outbox.firstIndex(where: { $0.id == pending.id }) {
