@@ -1797,9 +1797,9 @@ struct FriendPermSheet: View {
                     if blocked {
                         PanelRow(
                             symbol: "hand.raised.slash.fill",
-                            colors: PanelTint.gray,
+                            colors: PanelTint.blue,
                             title: Tr("解除屏蔽"),
-                            subtitle: Tr("对方可以重新给你发送消息")
+                            subtitle: Tr("解除后，此联系人可以再次给你打电话和发送消息。")
                         ) {
                             setBlocked(false)
                         }
@@ -1840,7 +1840,7 @@ struct FriendPermSheet: View {
                     title: Tr("屏蔽联系人？"),
                     okText: Tr("屏蔽联系人"),
                     danger: true,
-                    message: Tr("你将不再收到对方的消息，并且对方无法查看你的朋友圈。聊天记录会保留。"),
+                    message: Tr("被屏蔽的联系人将无法给你打电话或发送消息。聊天记录会保留。"),
                     symbol: "hand.raised.fill",
                     onOk: {
                         confirmBlock = false

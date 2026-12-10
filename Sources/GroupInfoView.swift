@@ -2359,12 +2359,16 @@ struct DirectChatInfoView: View {
             HStack(spacing: 13) {
                 Image(systemName: symbol)
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(destructive ? C.red : C.subLabel)
+                    .foregroundColor(destructive
+                        ? C.red
+                        : Color(uiColor: .systemBlue))
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(title)
                         .font(pf(15.5, .medium))
-                        .foregroundColor(destructive ? C.red : C.label)
+                        .foregroundColor(destructive
+                            ? C.red
+                            : Color(uiColor: .systemBlue))
                     Text(subtitle)
                         .font(pf(12.5))
                         .foregroundColor(C.subLabel)
