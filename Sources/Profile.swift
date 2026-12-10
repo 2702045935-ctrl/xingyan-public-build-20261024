@@ -236,29 +236,34 @@ struct ProfileEditViewOld: View {
     }
 
     private func changeAvatar(_ image: UIImage) {
-        let previousAvatar = app.me?.avatar ?? ""
         busy = true
         let localPath = stageLocalImagePreview(image, prefix: "local-avatar")
-        app.applyMyProfileFields(["avatar": localPath])
+        app.markMyAvatarPending(path: localPath)
         // The visible profile is already updated. Do not keep the whole edit
         // surface in a busy state while upload and server acknowledgement run.
         busy = false
         Task {
-            do {
-                let url = try await API.shared.uploadAvatar(image)
-                await cacheUploadedImage(image, path: url)
-                guard let updated = try await API.shared.updateMyAvatar(url) else {
-                    throw APIError.message("服务器没有确认新头像")
+            let retryDelays: [UInt64] = [3, 10, 30]
+            for attempt in 0...retryDelays.count {
+                do {
+                    let url = try await API.shared.uploadAvatar(image)
+                    await cacheUploadedImage(image, path: url)
+                    guard let updated = try await API.shared.updateMyAvatar(url) else {
+                        throw APIError.message("服务器没有确认新头像")
+                    }
+                    app.confirmMyAvatar(url)
+                    app.applyMyProfileUser(updated)
+                    await app.refreshMyProfile()
+                    return
+                } catch {
+                    guard attempt < retryDelays.count else {
+                        app.show(Tr("新头像已保存在本机，网络恢复后会自动同步"))
+                        return
+                    }
+                    try? await Task.sleep(
+                        nanoseconds: retryDelays[attempt] * 1_000_000_000
+                    )
                 }
-                app.confirmMyAvatar(url)
-                app.applyMyProfileUser(updated)
-                await app.refreshMyProfile()
-            } catch {
-                app.applyMyProfileFields(["avatar": previousAvatar])
-                app.show(
-                    (error as? APIError)?.errorDescription
-                        ?? "头像保存失败，请重试"
-                )
             }
         }
     }

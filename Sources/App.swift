@@ -84,6 +84,13 @@ final class AppState: ObservableObject {
         }
     }
     private var localProfileOverrides: [String: (value: String, at: Date)] = [:]
+    private var pendingAvatar: (userId: String, path: String)? = {
+        let defaults = UserDefaults.standard
+        let userId = defaults.string(forKey: "chris.pendingAvatar.userId") ?? ""
+        let path = defaults.string(forKey: "chris.pendingAvatar.path") ?? ""
+        guard !userId.isEmpty, !path.isEmpty else { return nil }
+        return (userId, path)
+    }()
     private var confirmedAvatar: (
         userId: String,
         path: String,
@@ -2493,13 +2500,19 @@ final class AppState: ObservableObject {
          反过来压住真正保存成功的数据，也会挡住另一台设备发来的更新。
          */
         var acceptedUser = user
-        if let confirmedAvatar,
+        if let pendingAvatar,
+           pendingAvatar.userId == user.id {
+            acceptedUser.avatar = pendingAvatar.path
+        } else if let confirmedAvatar,
            confirmedAvatar.userId == user.id,
            Date() < confirmedAvatar.until {
             acceptedUser.avatar = confirmedAvatar.path
         }
         localProfileOverrides.removeAll()
-        if let confirmedAvatar,
+        if let pendingAvatar,
+           pendingAvatar.userId == acceptedUser.id {
+            localProfileOverrides["avatar"] = (pendingAvatar.path, Date())
+        } else if let confirmedAvatar,
            confirmedAvatar.userId == acceptedUser.id,
            Date() < confirmedAvatar.until {
             localProfileOverrides["avatar"] = (
@@ -2532,12 +2545,29 @@ final class AppState: ObservableObject {
 
     func confirmMyAvatar(_ url: String) {
         guard !url.isEmpty, let userId = me?.id, !userId.isEmpty else { return }
+        clearPendingAvatar()
         confirmedAvatar = (
             userId: userId,
             path: url,
             until: Date().addingTimeInterval(600)
         )
         applyMyProfileFields(["avatar": url])
+    }
+
+    func markMyAvatarPending(path: String) {
+        guard !path.isEmpty, let userId = me?.id, !userId.isEmpty else { return }
+        pendingAvatar = (userId, path)
+        let defaults = UserDefaults.standard
+        defaults.set(userId, forKey: "chris.pendingAvatar.userId")
+        defaults.set(path, forKey: "chris.pendingAvatar.path")
+        applyMyProfileFields(["avatar": path])
+    }
+
+    private func clearPendingAvatar() {
+        pendingAvatar = nil
+        let defaults = UserDefaults.standard
+        defaults.removeObject(forKey: "chris.pendingAvatar.userId")
+        defaults.removeObject(forKey: "chris.pendingAvatar.path")
     }
 
     /// 前后台切换或弱网漏掉 WebSocket 事件时，主动从服务端校准自己的资料。
@@ -2551,6 +2581,9 @@ final class AppState: ObservableObject {
 
     private func mergeLocalProfileOverrides(_ user: User) -> User {
         let now = Date()
+        if let pendingAvatar, pendingAvatar.userId == user.id {
+            localProfileOverrides["avatar"] = (pendingAvatar.path, now)
+        }
         localProfileOverrides = localProfileOverrides.filter {
             now.timeIntervalSince($0.value.at) < 120
         }

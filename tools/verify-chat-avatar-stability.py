@@ -7,6 +7,7 @@ SOURCE = (ROOT / "Sources" / "NativeChatRowCell.swift").read_text(encoding="utf-
 CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
 APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+PROFILE = (ROOT / "Sources" / "Profile.swift").read_text(encoding="utf-8")
 
 
 def require(condition: bool, message: str) -> None:
@@ -18,6 +19,16 @@ require(
     "avatarView.invalidate()" in SOURCE
     and "avatarView.reset()" not in SOURCE,
     "cell reuse must invalidate requests without clearing visible avatars",
+)
+require(
+    "app.markMyAvatarPending(path: localPath)" in PROFILE
+    and "chris.pendingAvatar.userId" in APP
+    and "chris.pendingAvatar.path" in APP
+    and "acceptedUser.avatar = pendingAvatar.path" in APP
+    and "localProfileOverrides[\"avatar\"] = (pendingAvatar.path, Date())" in APP
+    and "新头像已保存在本机，网络恢复后会自动同步" in PROFILE
+    and "app.applyMyProfileFields([\"avatar\": previousAvatar])" not in PROFILE,
+    "avatar changes must stay local-first and never revert after a slow upload",
 )
 require(
     "private var tilePaths" in SOURCE
