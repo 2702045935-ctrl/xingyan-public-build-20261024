@@ -132,7 +132,7 @@ final class Realtime: ObservableObject {
 
     private var plainFallback = false
     private static let directFallbackHost = "43.242.194.89:8443"
-    private var preferDirectTransport = false
+    private var preferDirectTransport = true
     private var directTransportFailures = 0
 
     static func isLanHost(_ host: String) -> Bool {
@@ -326,7 +326,7 @@ final class Realtime: ObservableObject {
         }
         rxClock.touch()
 
-        let firstFrameTimeout: UInt64 = usesDirectFallback ? 1 : 3
+        let firstFrameTimeout: UInt64 = usesDirectFallback ? 5 : 12
         Task { @MainActor [weak self] in
             try? await Task.sleep(
                 nanoseconds: firstFrameTimeout * 1_000_000_000
@@ -360,13 +360,6 @@ final class Realtime: ObservableObject {
                     self.socket?.cancel(with: .goingAway, reason: nil)
                     return
                 }
-                if let socket = self.socket {
-                    socket.sendPing { error in
-                        if error != nil {
-                            socket.cancel(with: .goingAway, reason: nil)
-                        }
-                    }
-                }
                 self.sendJSON(["type": "ping"])
             }
         }
@@ -384,29 +377,13 @@ final class Realtime: ObservableObject {
         discardTransport()
         failCount = 0
         plainFallback = false
-        preferDirectTransport = false
+        preferDirectTransport = isPublicIngressConnection
         directTransportFailures = 0
         if phase != .signedOut {
             transition(to: .signedOut)
         }
         _ = API.shared.rotateEndpoint(force: true)
         start()
-    }
-
-    func resumeFromForeground() {
-        ensurePathMonitor()
-        guard !API.shared.token.isEmpty else {
-            stop()
-            return
-        }
-        let receiveAge = Date().timeIntervalSince(rxClock.value)
-        let socketAge = Date().timeIntervalSince(socketUpAt)
-        if socket == nil || !ready || receiveAge > 12 || socketAge > 90 {
-            AppLog.info("前台恢复连接租约，立即重建实时通道", net: true)
-            retryNow()
-        } else {
-            start()
-        }
     }
 
     private func makeRealtimeSession() -> URLSession {
@@ -529,15 +506,13 @@ final class Realtime: ObservableObject {
         // 这种情况必须拉长退避，不能每 12 秒继续制造连接风暴。
         let ceiling: Double
         if noFirstFrame, failCount <= 2 {
-            ceiling = 0.20
+            ceiling = 1.2
         } else if sessionValid && Date().timeIntervalSince(socketUpAt) < 3 {
             ceiling = min(60.0, 15.0 + Double(failCount) * 6.0)
         } else {
             ceiling = min(30.0, 1.0 + Double(failCount) * 1.8)
         }
-        let floor = noFirstFrame && failCount <= 2
-            ? 0.08
-            : min(ceiling, max(0.7, ceiling * 0.55))
+        let floor = min(ceiling, max(0.7, ceiling * 0.55))
         let wait = Double.random(in: floor...ceiling)
         transition(to: .recovering(attempt: failCount, retryAfter: wait))
         AppLog.info("实时重连 " + String(format: "%.2f", wait) + " 秒后开始", net: true)
@@ -575,7 +550,7 @@ final class Realtime: ObservableObject {
         heartbeat = nil
         loop?.cancel()
         loop = nil
-        preferDirectTransport = false
+        preferDirectTransport = true
         directTransportFailures = 0
         publishTask?.cancel()
         publishTask = nil

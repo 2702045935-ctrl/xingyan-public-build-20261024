@@ -3373,7 +3373,7 @@ struct RootView: View {
             }
             if phase == .active && app.me != nil {
                 KeepAlive.shared.stop()
-                Realtime.shared.resumeFromForeground()
+                Realtime.shared.start()
                 Task {
                     GrowthStore.shared.start()
                     Task { await app.touchCurrentDevice() }

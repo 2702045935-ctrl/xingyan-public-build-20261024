@@ -135,22 +135,18 @@ require(
     and "func retryNow()" in REALTIME
     and "directFallbackHost = \"43.242.194.89:8443\"" in REALTIME
     and "preferDirectTransport" in REALTIME
-    and "private var preferDirectTransport = false" in REALTIME
+    and "private var preferDirectTransport = true" in REALTIME
     and "if directTransportFailures >= 1" in REALTIME
-    and "let firstFrameTimeout: UInt64 = usesDirectFallback ? 1 : 3" in REALTIME
-    and "ceiling = 0.20" in REALTIME
-    and "? 0.08" in REALTIME
-    and "func resumeFromForeground()" in REALTIME
-    and "receiveAge > 12 || socketAge > 90" in REALTIME
+    and "let firstFrameTimeout: UInt64 = usesDirectFallback ? 5 : 12" in REALTIME
+    and "ceiling = 1.2" in REALTIME
     and "let publicIngressConnection = isPublicIngressConnection" in REALTIME
     and "error.code == .cannotParseResponse" in REALTIME
     and "forceDirectFallback" in REALTIME
     and "if sessionValid && Date().timeIntervalSince(socketUpAt) < 3" in REALTIME
     and "socket?.cancel(with: .goingAway, reason: nil)" in REALTIME
-    and "socket.sendPing { error in" in REALTIME
     and "&nonce=" in REALTIME,
-    "realtime must connect through the reliable public ingress first, fall back "
-    "to the low-latency origin quickly, and preserve bounded retry state",
+    "realtime must preserve the verified B2612092124 recovery strategy "
+    "and bounded retry state",
 )
 boot_start = APP.index("func boot() async")
 boot_end = APP.index("static func cachedUser(username:", boot_start)
@@ -163,7 +159,7 @@ require(
 scene_start = APP.index(".onChange(of: scenePhase)")
 scene = APP[scene_start:APP.index(".onReceive(NotificationCenter.default.publisher", scene_start)]
 require(
-    "KeepAlive.shared.stop()\n                Realtime.shared.resumeFromForeground()\n                Task {"
+    "KeepAlive.shared.stop()\n                Realtime.shared.start()\n                Task {"
     in scene,
     "foreground recovery must start realtime before the refresh queue",
 )
