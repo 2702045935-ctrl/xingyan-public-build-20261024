@@ -47,7 +47,7 @@ require(
     "only dark conversation names may use the lighter optical weight",
 )
 require(
-    "isDark ? UIColor(hex: 0x707075) : .tertiaryLabel" in CHATS,
+    "isDark ? UIColor(hex: 0x66666B) : .tertiaryLabel" in CHATS,
     "dark conversation timestamps must use the softer secondary tone",
 )
 require(
