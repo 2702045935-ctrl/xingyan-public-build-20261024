@@ -6312,9 +6312,13 @@ struct ChatDetailView: View {
                     .frame(width: 34, height: 34)
                     .background(C.red.opacity(0.10), in: Circle())
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(Tr("你已屏蔽此联系人"))
-                        .font(pf(14.5, .semibold))
-                        .foregroundColor(C.label)
+                    HStack(spacing: 6) {
+                        UnreadDot(size: 7, border: ChatTheme.composerBg)
+                            .accessibilityHidden(true)
+                        Text(Tr("你已屏蔽此联系人"))
+                            .font(pf(14.5, .semibold))
+                            .foregroundColor(C.label)
+                    }
                     Text(Tr("此联系人无法给你打电话或发送消息。点按以解除屏蔽。"))
                         .font(pf(12.5))
                         .foregroundColor(C.subLabel)

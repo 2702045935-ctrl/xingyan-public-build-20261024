@@ -1292,7 +1292,10 @@ struct AddFriendView: View {
         if state == "self" {
             Text(Tr("这是你自己")).font(pf(14)).foregroundColor(C.subLabel)
         } else if state == "blocked" {
-            disabledResultChip(Tr("已屏蔽"))
+            HStack(spacing: 5) {
+                UnreadDot(size: 7, border: C.cardBg)
+                disabledResultChip(Tr("已屏蔽"))
+            }
         } else if state == "blocked_by_peer" || state == "banned" {
             disabledResultChip(Tr("暂时无法添加"))
         } else if state == "requested" {

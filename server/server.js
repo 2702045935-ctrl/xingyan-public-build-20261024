@@ -25086,7 +25086,11 @@ async function handleApi(req, res, pathname, query) {
     }
     ok(res, {
       user: Object.assign(memberProfile(u, user.id), {
-        relation: !f ? (u.id === user.id ? 'self' : 'none') : (f.status === 'accepted' ? 'friend' : (f.fromId === user.id ? 'requested' : 'incoming')),
+        relation: u.id === user.id ? 'self'
+          : relationshipDeletedBetween(user.id, u.id) ? 'deleted'
+            : !f ? 'none'
+              : (f.status === 'accepted' ? 'friend'
+                : (f.fromId === user.id ? 'requested' : 'incoming')),
         online: online.includes(u.id),
         banned: !!u.banned,
         momentCount: db.moments.filter((m) => m.authorId === u.id).length,
@@ -25146,10 +25150,10 @@ async function handleApi(req, res, pathname, query) {
       const blockedMe = blockedByUser(u.id, user.id);
       const mine = relationshipEdge(user.id, u.id);
       const theirs = relationshipEdge(u.id, user.id);
-      const relation = mine.friendState === 'friend' ? 'friend'
-        : mine.friendState === 'pending' ? 'requested'
-          : theirs.friendState === 'pending' ? 'incoming'
-            : mine.friendState === 'deleted' ? 'deleted' : 'none';
+      const relation = relationshipDeletedBetween(user.id, u.id) ? 'deleted'
+        : mine.friendState === 'friend' ? 'friend'
+          : mine.friendState === 'pending' ? 'requested'
+            : theirs.friendState === 'pending' ? 'incoming' : 'none';
         let addState = 'can_add';
         let addReason = '';
         if (u.id === user.id) { addState = 'self'; addReason = '这是你自己'; }
@@ -25280,8 +25284,9 @@ async function handleApi(req, res, pathname, query) {
     if (str(body.from, 12) === 'group' && !tp.addByGroup) return fail(res, 403, '对方关闭了「通过群聊添加我」');
     const exist = friendshipBetween(user.id, target.id);
     if (exist) {
-      const myFriendState = relationshipEdge(user.id, target.id).friendState;
-      if (myFriendState === 'deleted') {
+      const pairDeleted = relationshipDeletedBetween(user.id, target.id)
+        || friendPairWasRemoved(user.id, target.id);
+      if (pairDeleted) {
         const readd = {
           id: uid('f'),
           fromId: user.id,

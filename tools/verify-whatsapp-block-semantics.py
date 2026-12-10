@@ -25,6 +25,7 @@ require(
 )
 require(
     'Tr("你已屏蔽此联系人")' in CHAT
+    and "UnreadDot(size: 7, border: ChatTheme.composerBg)" in CHAT
     and 'Tr("此联系人无法给你打电话或发送消息。点按以解除屏蔽。")' in CHAT
     and 'reason.contains("屏蔽此联系人")' in CHAT,
     "blocked chats must expose the WhatsApp-style status and unblock action",

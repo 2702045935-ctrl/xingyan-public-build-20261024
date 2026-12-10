@@ -112,8 +112,12 @@ struct FriendBlocklistView: View {
                         Avatar(path: user.avatarPath, size: 44,
                                radius: 22, circle: true)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(user.name)
-                                .nicknameStyle(.contact)
+                            HStack(spacing: 6) {
+                                Text(user.name)
+                                    .nicknameStyle(.contact)
+                                UnreadDot(size: 7, border: C.cardBg)
+                                    .accessibilityHidden(true)
+                            }
                             if let username = user.username, !username.isEmpty {
                                 Text(Tr("星言号") + "：" + username)
                                     .font(.caption)

@@ -189,15 +189,16 @@ async function main() {
       'deleted friend send guard must follow the relationship tombstone across shards: '
         + JSON.stringify(response.data));
 
-    response = await call(a.base, 'POST', '/api/friends/request', {
-      username: 'shard_bob'
-    }, alice.cookie);
+    response = await call(b.base, 'POST', '/api/friends/request', {
+      username: 'shard_alice',
+      message: '对方删除后反向添加'
+    }, bob.cookie);
     assert.strictEqual(response.status, 200, JSON.stringify(response.data));
     const readdResponse = response.data;
     assert.ok(readdResponse.requestId,
-      're-add request must create a pending request instead of alreadyFriends: '
+      'the peer must be able to add back after the other side deletes: '
         + JSON.stringify(readdResponse));
-    response = await call(b.base, 'GET', '/api/contacts', undefined, bob.cookie);
+    response = await call(a.base, 'GET', '/api/contacts', undefined, alice.cookie);
     const readdRequest = (response.data.incoming || [])[0];
     const relationshipDb = new DatabaseSync(
       path.join(dataDir, 'relationship-state.sqlite'),
@@ -209,12 +210,12 @@ async function main() {
     `).all(alice.user.id, bob.user.id);
     relationshipDb.close();
     assert.ok(readdRequest && readdRequest.requestId,
-      're-add request must be visible in New Friends: '
+      'the deleted side must receive the peer re-add request: '
         + JSON.stringify({ contacts: response.data, requestStates }));
-    response = await call(b.base, 'POST', '/api/friends/respond', {
+    response = await call(a.base, 'POST', '/api/friends/respond', {
       requestId: readdRequest.requestId,
       accept: true
-    }, bob.cookie);
+    }, alice.cookie);
     assert.strictEqual(response.status, 200, JSON.stringify(response.data));
 
     response = await call(a.base, 'POST', '/api/chats/direct', { userId: bob.user.id }, alice.cookie);
