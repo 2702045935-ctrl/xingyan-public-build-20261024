@@ -32,6 +32,14 @@ require(
     "when the phone cannot reach the direct data path",
 )
 require(
+    "pendingVoiceURL = stagePendingVoice(got.url)" in CHAT
+    and "private func stagePendingVoice(_ temporary: URL) -> URL" in CHAT
+    and 'let path = "local-voice-\\(UUID().uuidString).\\(ext)"' in CHAT
+    and "LocalStore.keepOriginal(path, from: temporary)" in CHAT
+    and "if let local = LocalStore.localURL(path)" in CHAT,
+    "press-to-talk must persist the recording locally before showing its preview",
+)
+require(
     "struct PendingMediaPayload: Hashable" in CHAT
     and "private func enqueueOptimisticMedia(" in CHAT
     and "pendingMediaPreviews[id] = images" in CHAT

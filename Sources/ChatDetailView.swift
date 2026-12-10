@@ -8648,10 +8648,22 @@ struct ChatDetailView: View {
         // Keep the local recording as a preview. The user can listen, cancel,
         // or explicitly send without uploading a second copy.
         discardPendingVoice()
-        pendingVoiceURL = got.url
+        pendingVoiceURL = stagePendingVoice(got.url)
         pendingVoiceSeconds = got.seconds
         pendingVoiceWaveform = got.waveform
         UISelectionFeedbackGenerator().selectionChanged()
+    }
+
+    private func stagePendingVoice(_ temporary: URL) -> URL {
+        let ext = temporary.pathExtension.isEmpty ? "m4a" : temporary.pathExtension
+        let path = "local-voice-\(UUID().uuidString).\(ext)"
+        LocalStore.keepOriginal(path, from: temporary)
+        if let local = LocalStore.localURL(path),
+           FileManager.default.fileExists(atPath: local.path) {
+            try? FileManager.default.removeItem(at: temporary)
+            return local
+        }
+        return temporary
     }
 
     private func discardPendingVoice() {
