@@ -135,9 +135,11 @@ require(
     and "func retryNow()" in REALTIME
     and "directFallbackHost = \"43.242.194.89:8443\"" in REALTIME
     and "preferDirectTransport" in REALTIME
-    and "private var preferDirectTransport = true" in REALTIME
+    and "private var preferDirectTransport = false" in REALTIME
     and "if directTransportFailures >= 1" in REALTIME
-    and "let firstFrameTimeout: UInt64 = usesDirectFallback ? 5 : 12" in REALTIME
+    and "let firstFrameTimeout: UInt64 = usesDirectFallback ? 5 : 6" in REALTIME
+    and "func resumeFromForeground()" in REALTIME
+    and "receiveAge > 12 || socketAge > 90" in REALTIME
     and "let publicIngressConnection = isPublicIngressConnection" in REALTIME
     and "error.code == .cannotParseResponse" in REALTIME
     and "forceDirectFallback" in REALTIME
@@ -158,7 +160,7 @@ require(
 scene_start = APP.index(".onChange(of: scenePhase)")
 scene = APP[scene_start:APP.index(".onReceive(NotificationCenter.default.publisher", scene_start)]
 require(
-    "KeepAlive.shared.stop()\n                Realtime.shared.start()\n                Task {"
+    "KeepAlive.shared.stop()\n                Realtime.shared.resumeFromForeground()\n                Task {"
     in scene,
     "foreground recovery must start realtime before the refresh queue",
 )
