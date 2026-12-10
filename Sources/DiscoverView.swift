@@ -1833,6 +1833,112 @@ private struct MomentCoverPlayerLayerView: UIViewRepresentable {
     }
 }
 
+private struct MomentTimeMark: Identifiable, Equatable {
+    let id: String
+    let momentID: String
+    let month: String
+    let day: String
+    let weekday: String
+}
+
+private struct MomentTimeCompass: View {
+    static let height: CGFloat = 54
+
+    let marks: [MomentTimeMark]
+    let selectedKey: String?
+    let dark: Bool
+    let onSelect: (MomentTimeMark) -> Void
+
+    private var activeKey: String? {
+        if let selectedKey, marks.contains(where: { $0.id == selectedKey }) {
+            return selectedKey
+        }
+        return marks.first?.id
+    }
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(spacing: 0) {
+                    ForEach(marks) { mark in
+                        let selected = mark.id == activeKey
+                        Button {
+                            onSelect(mark)
+                        } label: {
+                            VStack(spacing: 1) {
+                                Text(mark.weekday)
+                                    .font(.system(size: 8.5,
+                                                  weight: .medium,
+                                                  design: .rounded))
+                                    .foregroundStyle(labelColor(selected)
+                                                     .opacity(selected ? 0.76 : 0.48))
+                                HStack(alignment: .firstTextBaseline, spacing: 2) {
+                                    Text(mark.month)
+                                        .font(.system(size: 9,
+                                                      weight: .semibold,
+                                                      design: .rounded))
+                                    Text(mark.day)
+                                        .font(.system(size: 16,
+                                                      weight: selected ? .bold : .semibold,
+                                                      design: .rounded))
+                                }
+                                .foregroundStyle(labelColor(selected)
+                                                 .opacity(selected ? 1 : 0.62))
+                                Capsule(style: .continuous)
+                                    .fill(selected ? C.green : Color.clear)
+                                    .frame(width: selected ? 18 : 5, height: 2)
+                            }
+                            .frame(width: 70, height: 48)
+                            .background {
+                                if selected {
+                                    RoundedRectangle(cornerRadius: 12,
+                                                     style: .continuous)
+                                        .fill(C.green.opacity(dark ? 0.13 : 0.09))
+                                }
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .id(mark.id)
+                        .accessibilityLabel("\(mark.month)\(mark.day)日 \(mark.weekday)")
+                    }
+                }
+                .padding(.horizontal, max(0, L.width / 2 - 35))
+            }
+            .onAppear {
+                center(proxy, animated: false)
+            }
+            .onChange(of: activeKey) { _ in
+                center(proxy, animated: true)
+            }
+        }
+        .frame(height: Self.height)
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(C.hairline.opacity(dark ? 0.34 : 0.28))
+                .frame(height: 0.5)
+        }
+        .animation(.easeOut(duration: 0.18), value: activeKey)
+    }
+
+    private func labelColor(_ selected: Bool) -> Color {
+        selected
+            ? (dark ? Color.white : C.label)
+            : (dark ? Color.white : C.label)
+    }
+
+    private func center(_ proxy: ScrollViewProxy, animated: Bool) {
+        guard let activeKey else { return }
+        if animated {
+            withAnimation(.easeOut(duration: 0.22)) {
+                proxy.scrollTo(activeKey, anchor: .center)
+            }
+        } else {
+            proxy.scrollTo(activeKey, anchor: .center)
+        }
+    }
+}
+
 struct MomentsView: View {
     private static let momentPageSize = 70
     private static let stressMomentWindow = StressTestConfiguration.momentStressInitialCount
@@ -1847,6 +1953,43 @@ struct MomentsView: View {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "zh_CN")
         formatter.dateFormat = "yyyy年M月d日"
+        return formatter
+    }()
+    private static let timeCompassKeyFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter
+    }()
+    private static let timeCompassMonthFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(
+            identifier: Lang.code == "en"
+                ? "en_US"
+                : (Lang.code == "ru" ? "ru_RU" : "zh_CN")
+        )
+        formatter.setLocalizedDateFormatFromTemplate("MMM")
+        return formatter
+    }()
+    private static let timeCompassDayFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(
+            identifier: Lang.code == "en"
+                ? "en_US"
+                : (Lang.code == "ru" ? "ru_RU" : "zh_CN")
+        )
+        formatter.dateFormat = "d"
+        return formatter
+    }()
+    private static let timeCompassWeekdayFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(
+            identifier: Lang.code == "en"
+                ? "en_US"
+                : (Lang.code == "ru" ? "ru_RU" : "zh_CN")
+        )
+        formatter.dateFormat = "EEE"
         return formatter
     }()
 
@@ -1868,6 +2011,8 @@ struct MomentsView: View {
 
     @State private var solid = false
     @State private var momentsScrollActive = false
+    @State private var visibleMomentDayKey: String?
+    @State private var momentScrollRequest: MomentFeedScrollRequest?
     @State private var moments: [Moment] = []
     @State private var stressLoadedMoments: [Moment] = []
     @State private var momentFeedRevision = 0
@@ -2407,6 +2552,13 @@ struct MomentsView: View {
             dayLabel: { moment in
                 momentDayLabel(moment.createdAt)
             },
+            onVisibleMomentChange: { moment in
+                guard let key = momentDayKey(moment.createdAt) else { return }
+                if visibleMomentDayKey != key {
+                    visibleMomentDayKey = key
+                }
+            },
+            scrollRequest: momentScrollRequest,
             header: { extra in
                 coverView(coverLocked ? coverLockPull : extra)
             }
@@ -2818,6 +2970,42 @@ struct MomentsView: View {
         MomentStressFixture.isActive ? [] : moments
     }
 
+    private var momentTimeMarks: [MomentTimeMark] {
+        var seen = Set<String>()
+        var result: [MomentTimeMark] = []
+        result.reserveCapacity(min(displayedMoments.count, 48))
+        for moment in displayedMoments {
+            guard let date = TimeFmt.date(moment.createdAt) else { continue }
+            let key = Self.timeCompassKeyFormatter.string(from: date)
+            guard seen.insert(key).inserted else { continue }
+            result.append(
+                MomentTimeMark(
+                    id: key,
+                    momentID: moment.id,
+                    month: Self.timeCompassMonthFormatter.string(from: date),
+                    day: Self.timeCompassDayFormatter.string(from: date),
+                    weekday: Self.timeCompassWeekdayFormatter.string(from: date)
+                )
+            )
+            if result.count >= 48 { break }
+        }
+        return result
+    }
+
+    private func momentDayKey(_ raw: String?) -> String? {
+        guard let date = TimeFmt.date(raw) else { return nil }
+        return Self.timeCompassKeyFormatter.string(from: date)
+    }
+
+    private func selectMomentTime(_ mark: MomentTimeMark) {
+        SystemHaptics.selection()
+        visibleMomentDayKey = mark.id
+        momentScrollRequest = MomentFeedScrollRequest(
+            token: UUID(),
+            momentID: mark.momentID
+        )
+    }
+
     private var nativeMomentActions: NativeMomentActions {
         NativeMomentActions(
             openComments: { moment in
@@ -2891,7 +3079,7 @@ struct MomentsView: View {
         return rows.isEmpty ? nil : rows.joined(separator: "\n")
     }
 
-    private var navBar: some View {
+    private var momentsNavigationControls: some View {
         ZStack {
 
             if solid {
@@ -2967,12 +3155,26 @@ struct MomentsView: View {
             }
         }
         .frame(height: L.navH)
+    }
 
-        .background(alignment: .top) {
+    private var navBar: some View {
+        VStack(spacing: 0) {
+            momentsNavigationControls
+
+            if solid, !momentTimeMarks.isEmpty {
+                MomentTimeCompass(
+                    marks: momentTimeMarks,
+                    selectedKey: visibleMomentDayKey ?? momentTimeMarks.first?.id,
+                    dark: momentsIsDark,
+                    onSelect: selectMomentTime
+                )
+                .transition(.opacity)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .background {
             if solid {
                 ScrollActiveGlassMask(base: momentsBackground, active: momentsScrollActive)
-                    .frame(height: L.navH + momentsGlassHeaderExtension)
-                    .padding(.bottom, -momentsGlassHeaderExtension)
                     .ignoresSafeArea(edges: .top)
             }
         }
@@ -2980,8 +3182,6 @@ struct MomentsView: View {
         .zIndex(25)
         .allowsHitTesting(true)
     }
-
-    private var momentsGlassHeaderExtension: CGFloat { 56 }
 
     private func openPhoto(_ path: String, in moment: Moment) {
         guard Date() >= tapLockUntil else { return }

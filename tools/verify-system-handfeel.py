@@ -23,6 +23,8 @@ chats = read("ChatsView.swift")
 main = read("MainTab.swift")
 chat = read("ChatDetailView.swift")
 tab = read("NativeTabBar.swift")
+discover = read("DiscoverView.swift")
+moment_feed = read("NativeMomentFeed.swift")
 
 require(
     "static let press = 0.075" in design
@@ -52,6 +54,16 @@ require(
 require(
     "private func openRow(_ chat: Chat) {\n        SystemHaptics.selection()" in chats,
     "conversation rows must fire one low-latency selection haptic before navigation",
+)
+require(
+    "private struct MomentTimeCompass" in discover
+    and "ScrollView(.horizontal, showsIndicators: false)" in discover
+    and "onSelect: selectMomentTime" in discover
+    and "ScrollActiveGlassMask(base: momentsBackground" in discover
+    and "onVisibleMomentChange" in moment_feed
+    and "applyScrollRequest" in moment_feed
+    and "momentID: mark.momentID" in discover,
+    "the moments time compass must read native scroll position and share the dock mask",
 )
 require(
     "python3 tools/verify-system-handfeel.py" in WORKFLOW,

@@ -24,6 +24,11 @@ struct NativeMomentFeedItem {
     let isLast: Bool
 }
 
+struct MomentFeedScrollRequest: Equatable {
+    let token: UUID
+    let momentID: String
+}
+
 /// Native scrolling kernel for the Moments timeline. The feed uses one
 /// diffable data source for cell reuse, native prefetching, page consumption
 /// and the cover header, so no SwiftUI list or on-appear paging path is needed.
@@ -47,6 +52,8 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
     var virtualMomentCount: Int? = nil
     var virtualMomentAt: ((Int) -> Moment?)? = nil
     let dayLabel: (Moment) -> String
+    var onVisibleMomentChange: ((Moment) -> Void)? = nil
+    var scrollRequest: MomentFeedScrollRequest? = nil
     @ViewBuilder let header: (CGFloat) -> Header
 
     func makeCoordinator() -> Coordinator {
@@ -70,6 +77,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             virtualMomentCount: virtualMomentCount,
             virtualMomentAt: virtualMomentAt,
             dayLabel: dayLabel,
+            onVisibleMomentChange: onVisibleMomentChange,
             header: header
         )
     }
@@ -155,6 +163,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         coordinator.footerWaiting = footerWaiting
         coordinator.virtualMomentCount = virtualMomentCount
         coordinator.virtualMomentAt = virtualMomentAt
+        coordinator.onVisibleMomentChange = onVisibleMomentChange
         coordinator.requestEnd = { [weak coordinator] in
             coordinator?.requestNextPage()
         }
@@ -172,6 +181,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             mineOnly: mineOnly,
             dayKey: dayKey
         )
+        coordinator.applyScrollRequest(scrollRequest, in: controller.tableView)
         coordinator.refreshFooterIfNeeded()
     }
 
@@ -195,6 +205,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         var footerWaiting: Bool
         var virtualMomentCount: Int?
         var virtualMomentAt: ((Int) -> Moment?)?
+        var onVisibleMomentChange: ((Moment) -> Void)?
         var requestEnd: (() -> Void)?
 
         private(set) var items: [NativeMomentFeedItem] = []
@@ -216,7 +227,9 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         private var lastCollapsed = false
         private var lastScrollActive = false
         private var lastPull: CGFloat = -1
+        private var lastVisibleDay = ""
         private var endRequestInFlight = false
+        private var lastScrollRequestToken: UUID?
         private var expandedMomentIDs = Set<String>()
 
         var lastPullValue: CGFloat { max(0, lastPull) }
@@ -240,6 +253,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
              virtualMomentCount: Int?,
              virtualMomentAt: ((Int) -> Moment?)?,
              dayLabel: @escaping (Moment) -> String,
+             onVisibleMomentChange: ((Moment) -> Void)?,
              header: @escaping (CGFloat) -> Header) {
             _ = moments
             _ = revision
@@ -259,9 +273,55 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             self.footerWaiting = footerWaiting
             self.virtualMomentCount = virtualMomentCount
             self.virtualMomentAt = virtualMomentAt
+            self.onVisibleMomentChange = onVisibleMomentChange
+            self.lastScrollRequestToken = nil
             self.dayLabel = dayLabel
             self.header = header
             super.init()
+        }
+
+        func applyScrollRequest(_ request: MomentFeedScrollRequest?,
+                                in table: UITableView) {
+            guard let request,
+                  request.token != lastScrollRequestToken else { return }
+            lastScrollRequestToken = request.token
+            let row: Int?
+            if usingVirtualSource {
+                row = (0..<virtualRowCount).first { index in
+                    let moment = virtualMomentAt?(index)
+                        ?? (virtualMoments.indices.contains(index)
+                            ? virtualMoments[index]
+                            : nil)
+                    return moment?.id == request.momentID
+                }
+            } else {
+                row = items.firstIndex {
+                    $0.moment.id == request.momentID
+                }
+            }
+            guard let row else { return }
+            table.scrollToRow(
+                at: IndexPath(row: row, section: 0),
+                at: .middle,
+                animated: true
+            )
+        }
+
+        private func reportVisibleMoment(in table: UITableView) {
+            guard let indexPath = table.indexPathsForVisibleRows?.min() else {
+                return
+            }
+            let item: NativeMomentFeedItem?
+            if usingVirtualSource {
+                item = virtualItem(at: indexPath.row)
+            } else {
+                item = items.indices.contains(indexPath.row)
+                    ? items[indexPath.row]
+                    : nil
+            }
+            guard let item, item.dayText != lastVisibleDay else { return }
+            lastVisibleDay = item.dayText
+            onVisibleMomentChange?(item.moment)
         }
 
         func install(in table: UITableView) {
@@ -732,6 +792,9 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                 lastScrollActive = active
                 onScrollActive(active)
             }
+            if let table = scrollView as? UITableView {
+                reportVisibleMoment(in: table)
+            }
             let quantizedPull = (pull / 2).rounded() * 2
             if abs(quantizedPull - lastPull) >= 2 {
                 lastPull = quantizedPull
@@ -807,6 +870,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                        forRowAt indexPath: IndexPath) {
             (cell as? NativeMomentRowCell)?.clearScrollPresentationAnimations()
             (cell as? NativeMomentRowCell)?.setPlaybackActive(true)
+            reportVisibleMoment(in: tableView)
             let count = usingVirtualSource ? virtualRowCount : items.count
             if indexPath.row >= max(0, count - 24) {
                 requestNextPage()
