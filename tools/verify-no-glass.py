@@ -12,6 +12,9 @@ SOURCES_OUTSIDE_MUSIC = "\n".join(
     text for name, text in SOURCE_FILES.items() if name != "MusicShare.swift"
 )
 MUSIC = SOURCE_FILES["MusicShare.swift"]
+CHAT_DETAIL = SOURCE_FILES["ChatDetailView.swift"]
+FLOATING_PIP = SOURCE_FILES["FloatingChatPiP.swift"]
+LOGIN = SOURCE_FILES["HarmonyLoginView.swift"]
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -23,13 +26,23 @@ def require(condition: bool, message: str) -> None:
 
 
 for token in (
-    ".ultraThinMaterial",
     ".thinMaterial",
-    ".regularMaterial",
     ".glassEffect(",
 ):
     require(token not in SOURCES_OUTSIDE_MUSIC,
             "glass API remains outside the approved music player: " + token)
+
+require(
+    CHAT_DETAIL.count(".ultraThinMaterial") == 3
+    and FLOATING_PIP.count(".ultraThinMaterial") == 1
+    and LOGIN.count(".regularMaterial") == 1
+    and all(
+        text.count(".regularMaterial") == 0
+        for name, text in SOURCE_FILES.items()
+        if name not in {"HarmonyLoginView.swift"}
+    ),
+    "chat, floating chat and login may use only their frozen system material surfaces",
+)
 
 require(
     MUSIC.count(".ultraThinMaterial") == 4
@@ -79,11 +92,22 @@ require(
 require(
     "C.floatingSurface" in SOURCES
     and "C.controlSurface" in SOURCES
-    and "appearance.configureWithOpaqueBackground()" in SOURCES
-    and "bar.isTranslucent = false" in SOURCES
-    and "appearance.configureWithOpaqueBackground()" in SOURCES
-    and "appearance.backgroundEffect = nil" in SOURCES,
-    "solid floating and control surfaces must remain, including an opaque tab bar",
+    and "UIConfig.fixedDark(\"floatingSurface\"" in SOURCES
+    and "UIConfig.fixedDark(\"controlSurface\"" in SOURCES,
+    "solid floating and control surfaces must remain outside the system dock mask",
+)
+TAB = (ROOT / "Sources" / "NativeTabBar.swift").read_text(encoding="utf-8")
+require(
+    "appearance.configureWithDefaultBackground()" in TAB
+    and "appearance.backgroundEffect = UIBlurEffect(" in TAB
+    and "style: .systemChromeMaterial" in TAB
+    and "withAlphaComponent(0.88)" in TAB
+    and "bar.isOpaque = false" in TAB
+    and "bar.isTranslucent = true" in TAB
+    and "bar.backgroundColor = .clear" in TAB
+    and "appearance.configureWithOpaqueBackground()" not in TAB
+    and "FloatingNativeTabBar" not in TAB,
+    "the dock must use the native system mask without an extra opaque layer",
 )
 require(
     "python3 tools/verify-no-glass.py" in WORKFLOW,

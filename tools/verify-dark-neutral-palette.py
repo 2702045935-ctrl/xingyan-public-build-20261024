@@ -33,8 +33,8 @@ require("unreadLabel.backgroundColor = .clear" in ROW
 for key, light, dark in (
     ("pageBg", "0xF2F4F1", "0x000000"),
     ("navBg", "0xF5F6F4", "0x000000"),
-    ("tabBg", "0xF5F6F4", "0x000000"),
-    ("chatRowBg", "0xFAFBF9", "0x000000"),
+    ("tabBg", "0xF5F6F4", "0x151517"),
+    ("chatRowBg", "0xFAFBF9", "0x151517"),
     ("chatsTopBg", "0xF4F6F3", "0x000000"),
     ("chatsPageBg", "0xF2F4F1", "0x000000"),
     ("chatsRowBg", "0xFAFBF9", "0x000000"),
@@ -62,20 +62,20 @@ require(
 require(
     "bar.overrideUserInterfaceStyle = scheme == .dark ? .dark : .light" in TAB
     and "appearance.configureWithDefaultBackground()" in TAB
-    and "appearance.backgroundColor = .clear" in TAB
+    and "appearance.backgroundEffect = UIBlurEffect(" in TAB
+    and "style: .systemChromeMaterial" in TAB
+    and "withAlphaComponent(0.88)" in TAB
     and "bar.isOpaque = false" in TAB
-    and "bar.isTranslucent = false" in TAB
+    and "bar.isTranslucent = true" in TAB
     and "bar.backgroundColor = .clear" in TAB
-    and "if reduceTransparency {" in TAB
-    and "appearance.configureWithOpaqueBackground()" in TAB
-    and "appearance.backgroundEffect = nil" in TAB
-    and "appearance.backgroundColor = UIColor(themed)" in TAB
+    and "appearance.configureWithOpaqueBackground()" not in TAB
+    and "appearance.backgroundEffect = nil" not in TAB
     and "systemChromeMaterialDark" not in APPEARANCE
     and "hex: 0x111114" not in APPEARANCE
     and "UIVisualEffectView" not in TAB
     and "TabGlassBackdrop" not in TAB
     and "systemUltraThinMaterialDark" not in APPEARANCE,
-    "the restored tab bar must preserve the adaptive Apple glass instead of overlaying an opaque smoke fill",
+    "the restored tab bar must use one standard system mask with a restrained 88% fill",
 )
 require(
     "private enum NativeTabBarVisual" in TAB
@@ -98,10 +98,10 @@ require(
     and "private var contactsRowFill: Color {\n        usesDarkContacts\n            ? C.chatRowBg\n            : Color(uiColor: .secondarySystemGroupedBackground)" in CONTACTS
     and "usesDarkContacts ? C.searchBg : Color(uiColor: .tertiarySystemFill)"
     in CONTACTS
-    and "Color(uiColor: .systemGroupedBackground)" in CONTACTS
-    and "chatsIsDark\n            ? C.pageBg" in CHATS
-    and "chatsTopFill.opacity(0.90)" in CHATS
-    and "base: chatsTopFill" in CHATS
+    and "private var contactsCanvas: Color {\n        AppCanvas.color(" in CONTACTS
+    and "private var chatsPageFill: Color {\n        AppCanvas.color(" in CHATS
+    and "chatsChromeFill.opacity(0.90)" in CHATS
+    and "base: chatsChromeFill" in CHATS
     and "private var chatsHeaderBackdrop: some View" in CHATS
     and "chatsIsDark\n            ? C.chatRowBg" in CHATS,
     "root tab pages must share the same app canvas without changing the native tab bar",

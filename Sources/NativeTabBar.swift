@@ -385,13 +385,14 @@ struct NativeTabBar: UIViewRepresentable {
         bar.unselectedItemTintColor = UIColor(NativeTabBarVisual.normalInk)
 
         let appearance = UITabBarAppearance()
-        appearance.configureWithOpaqueBackground()
-        appearance.backgroundEffect = nil
-        let themed = UIConfig.colorIfSet("tabBarColor")
-            ?? UIConfig.colorIfSet("tabBg")
-            ?? C.tabBg
-        appearance.backgroundColor = UIColor(themed)
-        bar.isOpaque = true
+        appearance.configureWithDefaultBackground()
+        appearance.backgroundEffect = UIBlurEffect(
+            style: .systemChromeMaterial
+        )
+        appearance.backgroundColor = scheme == .dark
+            ? UIColor(hex: 0x151517).withAlphaComponent(0.88)
+            : UIColor.systemBackground.withAlphaComponent(0.88)
+        bar.isOpaque = false
         let normalTitle: [NSAttributedString.Key: Any] = [
             .foregroundColor: UIColor(NativeTabBarVisual.normalInk),
             .font: XDesign.uiFont(.tab)
@@ -441,8 +442,8 @@ struct NativeTabBar: UIViewRepresentable {
         }
         bar.standardAppearance = appearance
         bar.scrollEdgeAppearance = appearance
-        bar.isTranslucent = false
-        bar.backgroundColor = UIColor(themed)
+        bar.isTranslucent = true
+        bar.backgroundColor = .clear
         (bar as? CompactDotTabBar)?.clearsNativeBackdrop = false
     }
 
