@@ -39,9 +39,10 @@ require(
     "hide must be bright yellow and mark-unread must be native purple",
 )
 require(
-    'UIConfig.colorIfSet("swipeUnread") ?? Color.dyn(0xAF52DE, 0xBF5AF2)' in CHATS
-    and 'UIConfig.colorIfSet("swipeHide") ?? Color(hex: 0xFFD60A)' in CHATS,
-    "the SwiftUI fallback row must match native purple and bright yellow",
+    "SwipeChatRow" not in CHATS
+    and "ChatSwipeFeedback" not in CHATS
+    and "RowSwipeActionButtonStyle" not in CHATS,
+    "the retired conversation swipe kernel must be removed from ChatsView",
 )
 require(
     "foreground.addGestureRecognizer(pan)" not in ROW,
@@ -65,9 +66,18 @@ require(
     "contentView.isUserInteractionEnabled = false" in ROW
     and "override func touchesBegan" not in ROW
     and "UIGestureRecognizer" not in ROW
-    and "didHighlightRowAt" in LIST
-    and "didUnhighlightRowAt" in LIST,
-    "native swipe must own row touches; the cell may only render content",
+    and "pressOverlay" not in ROW
+    and "setTouchPressed" not in ROW
+    and "didHighlightRowAt" not in LIST
+    and "didUnhighlightRowAt" not in LIST,
+    "native swipe must own row touches without a custom press overlay",
+)
+require(
+    "delaysContentTouches = false" not in LIST
+    and "canCancelContentTouches = true" not in LIST
+    and "panGestureRecognizer.delaysTouchesBegan = false" not in LIST
+    and "panGestureRecognizer.maximumNumberOfTouches = 1" not in LIST,
+    "the conversation list must keep UIKit's native touch and swipe arbitration",
 )
 require(
     "collection.isDirectionalLockEnabled" not in LIST,
@@ -86,10 +96,4 @@ require(
     and "consumeSelectionAfterSwipe" not in LIST,
     "all cell-drawn swipe actions and arbitration state must be deleted",
 )
-require(
-    "tap.require(toFail: pan)" in CHATS
-    and "shouldRecognizeSimultaneouslyWith" in CHATS,
-    "SwiftUI fallback rows must arbitrate tap and pan instead of firing both",
-)
-
 print("native-chat-swipe: passed")

@@ -48,18 +48,18 @@
     },
     {
       "path": "Sources/ChatsView.swift",
-      "size": 174069,
-      "sha256": "7c515fbb7c1fad29c3da3c9ec3dcf354910231e601cc0e323f91cae3f56fa37f"
+      "size": 167109,
+      "sha256": "6f834db57098f5fae1144c5bbca5c289b3cb32e72caaf738c4e6148e6ce1c3f3"
     },
     {
       "path": "Sources/NativeChatList.swift",
-      "size": 38254,
-      "sha256": "bef23af95dc787e082ccfaf7fc6e53f357f99fff475799f5f1b44b7ab90bf197"
+      "size": 37486,
+      "sha256": "1e32a65555df01a6b94ea00b0c7b265c6eb0309598a767b636d99cf452e930a8"
     },
     {
       "path": "Sources/NativeChatRowCell.swift",
-      "size": 48056,
-      "sha256": "1b0971bdef0a0cd45ab613bf746d4c7bfe4429eeb7b5c72ecc9f30c7d5ffb58a"
+      "size": 51269,
+      "sha256": "582650f43fcb88c0e4b661eaf0eb3af7c2b11dd034d1652511658b4d2adc2670"
     },
     {
       "path": "Sources/WeChatMessageCards.swift",

@@ -96,11 +96,7 @@ where Item.ID: Hashable {
         table.showsVerticalScrollIndicator = true
         table.contentInsetAdjustmentBehavior = .never
         table.keyboardDismissMode = .interactive
-        table.delaysContentTouches = false
-        table.canCancelContentTouches = true
         table.scrollsToTop = true
-        table.panGestureRecognizer.delaysTouchesBegan = false
-        table.panGestureRecognizer.maximumNumberOfTouches = 1
         table.allowsSelection = true
         table.allowsMultipleSelection = false
         table.sectionHeaderTopPadding = 0
@@ -699,7 +695,6 @@ where Item.ID: Hashable {
             endRequestInFlight = false
             startRequestInFlight = false
             applyGeneration += 1
-            NotificationCenter.default.post(name: .chrisRowSwipe, object: nil)
         }
 
         func scrollViewDidEndDragging(_ scrollView: UIScrollView,
@@ -759,18 +754,6 @@ where Item.ID: Hashable {
                        forRowAt indexPath: IndexPath) {
             cell.layer.removeAllAnimations()
             cell.contentView.layer.removeAllAnimations()
-        }
-
-        func tableView(_ tableView: UITableView,
-                       didHighlightRowAt indexPath: IndexPath) {
-            (tableView.cellForRow(at: indexPath) as? NativeChatRowCell)?
-                .setTouchPressed(true)
-        }
-
-        func tableView(_ tableView: UITableView,
-                       didUnhighlightRowAt indexPath: IndexPath) {
-            (tableView.cellForRow(at: indexPath) as? NativeChatRowCell)?
-                .setTouchPressed(false)
         }
 
         func tableView(

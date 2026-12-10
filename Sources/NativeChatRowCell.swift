@@ -211,7 +211,6 @@ final class NativeChatRowCell: UITableViewCell {
     private let unreadLabel = PaddingLabel(insets: .zero)
     private let unreadBell = UIImageView()
     private let divider = UIView()
-    private let pressOverlay = UIView()
     private var configuration: NativeChatRowConfiguration?
     private var avatarSignature = ""
     private var accessibilitySignature = ""
@@ -255,7 +254,6 @@ final class NativeChatRowCell: UITableViewCell {
         unreadFill.isHidden = true
         divider.isHidden = true
         unreadBell.isHidden = true
-        pressOverlay.backgroundColor = .clear
         openGuardUntil = 0
         avatarView.invalidate()
         avatarSignature = ""
@@ -558,9 +556,6 @@ final class NativeChatRowCell: UITableViewCell {
         foreground.addSubview(unreadLabel)
         foreground.addSubview(unreadBell)
         foreground.addSubview(divider)
-        pressOverlay.isUserInteractionEnabled = false
-        pressOverlay.backgroundColor = .clear
-        foreground.addSubview(pressOverlay)
 
         [
             foreground,
@@ -575,8 +570,7 @@ final class NativeChatRowCell: UITableViewCell {
             unreadFill,
             unreadLabel,
             unreadBell,
-            divider,
-            pressOverlay
+            divider
         ].forEach { $0.translatesAutoresizingMaskIntoConstraints = false }
 
         let timeMinWidth = timeLabel.widthAnchor.constraint(
@@ -659,12 +653,7 @@ final class NativeChatRowCell: UITableViewCell {
                                              constant: dividerLeading),
             divider.trailingAnchor.constraint(equalTo: foreground.trailingAnchor),
             divider.bottomAnchor.constraint(equalTo: foreground.bottomAnchor),
-            divider.heightAnchor.constraint(equalToConstant: 0.5),
-
-            pressOverlay.leadingAnchor.constraint(equalTo: foreground.leadingAnchor),
-            pressOverlay.trailingAnchor.constraint(equalTo: foreground.trailingAnchor),
-            pressOverlay.topAnchor.constraint(equalTo: foreground.topAnchor),
-            pressOverlay.bottomAnchor.constraint(equalTo: foreground.bottomAnchor)
+            divider.heightAnchor.constraint(equalToConstant: 0.5)
         ])
 
         titleLabel.font = .systemFont(ofSize: 17, weight: .medium)
@@ -711,21 +700,6 @@ final class NativeChatRowCell: UITableViewCell {
             cornerRadius: unreadFill.layer.cornerRadius
         ).cgPath
         CATransaction.commit()
-    }
-
-    func setTouchPressed(_ pressed: Bool) {
-        let color: UIColor
-        if configuration?.isLight == true {
-            color = pressed ? UIColor.black.withAlphaComponent(0.045) : .clear
-        } else {
-            color = pressed ? UIColor.white.withAlphaComponent(0.07) : .clear
-        }
-        let duration = UIAccessibility.isReduceMotionEnabled ? 0 : (pressed ? 0.07 : 0.14)
-        UIView.animate(withDuration: duration,
-                       delay: 0,
-                       options: [.beginFromCurrentState, .allowUserInteraction]) {
-            self.pressOverlay.backgroundColor = color
-        }
     }
 
     @discardableResult
