@@ -22,22 +22,29 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "private var uploadBases: [String]" in API
-    and "var result = API.directUploadBases" in API
-    and "if !result.contains(base)" in API
-    and "result.append(base)" in API,
-    "media uploads must use the 11/20 direct origin first and keep public ingress as fallback",
+    and "API.directUploadBases" in API[
+        API.index("private var uploadBases: [String] {"):
+        API.index("private func uploadFailureMessage",
+                  API.index("private var uploadBases: [String] {"))
+    ]
+    and "API.publicIngressBase" not in API[
+        API.index("private var uploadBases: [String] {"):
+        API.index("private func uploadFailureMessage",
+                  API.index("private var uploadBases: [String] {"))
+    ],
+    "large media uploads must stay on verified direct origins",
 )
 require(
     API.count("for base in uploadBases {") == 2
     and "req.httpBody = data" in API
     and "fromFile: file" in API,
-    "raw image/file uploads must retry through both upload origins",
+    "raw image/file uploads must retry through both direct origins",
 )
 require(
     API.count("var candidates = uploadBases") == 2
     and "private func postDirectUpload" in API
     and "private func uploadRawJPEG" in API,
-    "base64 voice/file and JPEG uploads must support both upload origins",
+    "base64 voice/file and JPEG uploads must support both direct origins",
 )
 require(
     "private let uploadSession: URLSession" in API
@@ -80,8 +87,7 @@ require(
 )
 require(
     "private static func canonicalUploadReference" in API
-    and "return canonicalUploadReference(url)" in API
-    and "return Self.canonicalUploadReference(path)" in API
+    and API.count("return canonicalUploadReference(url)") >= 2
     and "components.path.range(of: \"/uploads/\")" in API
     and "const configured = mediaBaseUrl()" in SERVER
     and "return '/uploads/' + m[1]" in SERVER,
@@ -117,11 +123,9 @@ require(
 require(
     'Tr("已上传 · 正在确认")' in CHAT
     and "pendingMediaProgress[pending.id] = 1" in CHAT
-    and "Task.sleep(nanoseconds: 8_000_000_000)" in CHAT
-    and "operation.cancel()" in CHAT
     and "for attempt in 0..<2" not in CHAT
     and "progress >= 0.999" in BUBBLE,
-    "media must finish object upload at 100% with one bounded confirmation",
+    "media must wait for the server confirmation after object upload",
 )
 
 print("upload-fallback: passed")

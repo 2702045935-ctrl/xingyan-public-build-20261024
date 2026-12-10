@@ -1172,6 +1172,10 @@ struct ChatDetailView: View {
 
     @State private var outbox: [PendingMsg] = []
     @State private var flushing = false
+    private static let outboxPersistenceQueue = DispatchQueue(
+        label: "com.chris.outbox.persistence",
+        qos: .utility
+    )
 
     @State private var filePreview: FilePreviewData?
 
@@ -5339,7 +5343,7 @@ struct ChatDetailView: View {
         let chatId = chat.id
         let snapshot = outbox
         DispatchQueue.main.async {
-            DispatchQueue.global(qos: .utility).async {
+            Self.outboxPersistenceQueue.async {
                 LocalPersistence.saveOutbox(chatId, snapshot)
             }
         }
@@ -7670,12 +7674,7 @@ struct ChatDetailView: View {
             let payload: PendingMediaPayload? = await Task.detached(
                 priority: .userInitiated
             ) {
-                let dir = LocalStore.root
-                    .appendingPathComponent("Media/image", isDirectory: true)
-                try? FileManager.default.createDirectory(
-                    at: dir,
-                    withIntermediateDirectories: true
-                )
+                let dir = LocalStore.outboxDirectory("image")
                 let file = dir.appendingPathComponent("outbox-\(id)-original.jpg")
                 guard (try? data.write(to: file, options: .atomic)) != nil else {
                     return nil
@@ -8293,7 +8292,8 @@ struct ChatDetailView: View {
     private func commitOptimisticMedia(_ id: String,
                                        payload: PendingMediaPayload) {
         guard let index = outbox.firstIndex(where: { $0.id == id }) else {
-            cleanupOptimisticMedia(payload)
+            // A replaced chat view can finish staging after another view has
+            // loaded the queue. Preserve the staged bytes in that race.
             return
         }
         outbox[index].content = payload.json
@@ -8313,12 +8313,7 @@ struct ChatDetailView: View {
         Task {
             let payload = await Task.detached(priority: .userInitiated) {
                 () -> PendingMediaPayload in
-                let dir = LocalStore.root
-                    .appendingPathComponent("Media/image", isDirectory: true)
-                try? FileManager.default.createDirectory(
-                    at: dir,
-                    withIntermediateDirectories: true
-                )
+                let dir = LocalStore.outboxDirectory("image")
                 var paths: [String] = []
                 var widths: [Int] = []
                 var heights: [Int] = []
@@ -8366,12 +8361,7 @@ struct ChatDetailView: View {
         Task {
             let payload = await Task.detached(priority: .userInitiated) {
                 () -> PendingMediaPayload in
-                let dir = LocalStore.root
-                    .appendingPathComponent("Media/video", isDirectory: true)
-                try? FileManager.default.createDirectory(
-                    at: dir,
-                    withIntermediateDirectories: true
-                )
+                let dir = LocalStore.outboxDirectory("video")
                 let ext = url.pathExtension.isEmpty ? "mp4" : url.pathExtension
                 let file = dir.appendingPathComponent("outbox-\(id).\(ext)")
                 try? FileManager.default.copyItem(at: url, to: file)
@@ -8379,12 +8369,7 @@ struct ChatDetailView: View {
                 var coverPath: String?
                 if let cover,
                    let data = cover.jpegData(compressionQuality: 0.82) {
-                    let imageDir = LocalStore.root
-                        .appendingPathComponent("Media/image", isDirectory: true)
-                    try? FileManager.default.createDirectory(
-                        at: imageDir,
-                        withIntermediateDirectories: true
-                    )
+                    let imageDir = LocalStore.outboxDirectory("image")
                     let coverFile = imageDir.appendingPathComponent(
                         "outbox-\(id)-cover.jpg"
                     )
@@ -8908,12 +8893,7 @@ struct ChatDetailView: View {
                                   name: String) async -> String? {
         await Task.detached(priority: .userInitiated) { () -> String? in
             let fm = FileManager.default
-            let directory = LocalStore.root
-                .appendingPathComponent("Media/file", isDirectory: true)
-            try? fm.createDirectory(
-                at: directory,
-                withIntermediateDirectories: true
-            )
+            let directory = LocalStore.outboxDirectory("file")
             let safeBase = name
                 .replacingOccurrences(of: "/", with: "_")
                 .replacingOccurrences(of: "\\", with: "_")

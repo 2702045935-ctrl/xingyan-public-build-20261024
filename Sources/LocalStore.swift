@@ -19,12 +19,26 @@ enum LocalStore {
                 storage = legacy
             }
         }
-        for sub in ["Media/video", "Media/image", "Media/voice", "Media/file", "Chats"] {
+        for sub in [
+            "Media/video", "Media/image", "Media/voice", "Media/file",
+            "Outbox/video", "Outbox/image", "Outbox/file", "Chats"
+        ] {
             try? fm.createDirectory(at: storage.appendingPathComponent(sub),
                                     withIntermediateDirectories: true)
         }
         return storage
     }()
+
+    static func outboxDirectory(_ kind: String) -> URL {
+        let dir = root
+            .appendingPathComponent("Outbox", isDirectory: true)
+            .appendingPathComponent(kind, isDirectory: true)
+        try? FileManager.default.createDirectory(
+            at: dir,
+            withIntermediateDirectories: true
+        )
+        return dir
+    }
 
     static func privateFile(_ name: String) -> URL? {
         guard !name.isEmpty else { return nil }

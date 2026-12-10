@@ -1766,13 +1766,27 @@ enum ServerTrustPolicy {
             chain = [leaf]
         }
 
-        return chain.contains { certificate in
+        guard let pinnedLeaf = chain.first(where: { certificate in
             let data = SecCertificateCopyData(certificate) as Data
             let digest = SHA256.hash(data: data)
                 .map { String(format: "%02x", $0) }
                 .joined()
             return pinnedCertificate.contains(digest)
+        }) else { return false }
+
+        // iOS 27 rejects a self-signed credential supplied from a failed trust
+        // object even when the leaf is pinned. Re-anchor the same trust object
+        // and evaluate it again before accepting the challenge.
+        let policy = SecPolicyCreateSSL(true, host as CFString)
+        guard SecTrustSetPolicies(trust, [policy] as CFArray) == errSecSuccess,
+              SecTrustSetAnchorCertificates(
+                trust,
+                [pinnedLeaf] as CFArray
+              ) == errSecSuccess,
+              SecTrustSetAnchorCertificatesOnly(trust, true) == errSecSuccess else {
+            return false
         }
+        return SecTrustEvaluateWithError(trust, nil)
     }
 }
 

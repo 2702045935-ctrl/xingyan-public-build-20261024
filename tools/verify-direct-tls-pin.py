@@ -16,8 +16,11 @@ def require(condition: bool, message: str) -> None:
 require(
     "SecTrustCopyCertificateChain(trust) as? [SecCertificate]" in API
     and "SecTrustGetCertificateAtIndex(trust, 0)" in API
-    and "if chain.isEmpty, let leaf" in API,
-    "direct-cell TLS must fall back to the leaf certificate on iOS 27",
+    and "if chain.isEmpty, let leaf" in API
+    and "SecTrustSetAnchorCertificates(" in API
+    and "SecTrustSetAnchorCertificatesOnly(trust, true)" in API
+    and "SecTrustSetPolicies(trust, [policy] as CFArray)" in API,
+    "direct-cell TLS must re-anchor and re-evaluate the pinned leaf on iOS 27",
 )
 require(
     'CrashCatcher.note("媒体发送", diagnostic)' in CHAT
