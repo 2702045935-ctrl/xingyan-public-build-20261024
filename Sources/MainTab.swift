@@ -95,7 +95,7 @@ struct MainTabView: View {
         .ignoresSafeArea(edges: rootTabBarVisible ? [] : .bottom)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if rootTabBarVisible {
-                NativeTabBar(selection: Binding(
+                SolidNativeTabBar(selection: Binding(
                              get: { tab },
                              set: { selectTab($0) }),
                              badge: app.showDot("chats", auto: unreadTotal > 0) ? unreadTotal : 0,
@@ -103,7 +103,7 @@ struct MainTabView: View {
                              momentsDot: app.showDot("discover", auto: app.momentsUnread > 0),
                              meDot: app.showDot("me", auto: false),
                              avatarPath: tabAvatarPath)
-                    .frame(height: NativeTabBar.standardHeight + L.safeBottom)
+                    .frame(height: SolidNativeTabBar.standardHeight + L.safeBottom)
                     .offset(y: L.safeBottom)
                     .ignoresSafeArea(edges: .bottom)
                     .transition(.move(edge: .bottom))

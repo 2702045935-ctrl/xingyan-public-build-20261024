@@ -5,14 +5,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 NATIVE = (ROOT / "Sources" / "NativeTabBar.swift").read_text(encoding="utf-8")
 MAIN = (ROOT / "Sources" / "MainTab.swift").read_text(encoding="utf-8")
-DOCK_START = MAIN.index("NativeTabBar(selection: Binding(")
+SOLID = NATIVE[
+    NATIVE.index("struct SolidNativeTabBar"):
+    NATIVE.index("struct NativeTabBar", NATIVE.index("struct SolidNativeTabBar"))
+]
+DOCK_START = MAIN.index("SolidNativeTabBar(selection: Binding(")
 DOCK = MAIN[
     DOCK_START:
     MAIN.index(".transition(.move(edge: .bottom))", DOCK_START)
-]
-APPEARANCE = NATIVE[
-    NATIVE.index("private func applyColors"):
-    NATIVE.index("private func refresh", NATIVE.index("private func applyColors"))
 ]
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
@@ -25,27 +25,26 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "appearance.configureWithOpaqueBackground()" in APPEARANCE
-    and "appearance.backgroundEffect = nil" in APPEARANCE
-    and "appearance.backgroundColor = UIColor(themed)" in APPEARANCE
-    and "bar.isOpaque = true" in NATIVE
-    and "bar.isTranslucent = false" in NATIVE
-    and "bar.backgroundColor = .clear" in NATIVE,
-    "the dock must be the standard fixed opaque system bar",
+    "struct SolidNativeTabBar: View" in SOLID
+    and "C.tabBg" in SOLID
+    and "ForEach(titles.indices" in SOLID
+    and "UITabBar" not in SOLID,
+    "the rendered dock must be an ordinary fixed SwiftUI bar",
 )
 require(
-    "configureWithDefaultBackground()" not in APPEARANCE
-    and "UIBlurEffect(" not in APPEARANCE
-    and "systemChromeMaterialDark" not in APPEARANCE
-    and "systemUltraThinMaterial" not in APPEARANCE,
+    "UIBlurEffect(" not in SOLID
+    and "UIGlassEffect(" not in SOLID
+    and "backgroundEffect" not in SOLID
+    and "systemChromeMaterial" not in SOLID
+    and "ultraThinMaterial" not in SOLID,
     "the dock must not retain a glass material layer",
 )
 require(
-    "UIColor.separator.withAlphaComponent(0.28)" in NATIVE,
-    "the opaque dock must retain a restrained system separator",
+    "C.hairline.opacity(0.72)" in SOLID,
+    "the opaque dock must retain a restrained separator",
 )
 require(
-    ".frame(height: NativeTabBar.standardHeight + L.safeBottom)" in DOCK
+    ".frame(height: SolidNativeTabBar.standardHeight + L.safeBottom)" in DOCK
     and ".offset(y: L.safeBottom)" in DOCK
     and ".ignoresSafeArea(edges: .bottom)" in DOCK
     and ".clipShape(Capsule(style: .continuous))" not in DOCK

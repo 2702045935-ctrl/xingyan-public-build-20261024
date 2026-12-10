@@ -40,11 +40,16 @@ require(
     "dark conversation chrome must use the near-row blue-black",
 )
 require(
-    "NativeTabBar(selection:" in MAIN
+    "SolidNativeTabBar(selection:" in MAIN
+    and "struct SolidNativeTabBar: View" in TAB
+    and "UITabBar" not in TAB[
+        TAB.index("struct SolidNativeTabBar"):
+        TAB.index("struct NativeTabBar", TAB.index("struct SolidNativeTabBar"))
+    ]
     and "FloatingNativeTabBar" not in MAIN
     and ".offset(y: L.safeBottom)" in MAIN
     and ".ignoresSafeArea(edges: .bottom)" in MAIN,
-    "the root dock must stay a standard native bottom bar",
+    "the root dock must stay a standard full-width solid bottom bar",
 )
 require(
     "configuration.isLight ? .medium : .regular" in ROW

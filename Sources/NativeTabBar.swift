@@ -310,7 +310,153 @@ fileprivate final class TabAvatarLoader: ObservableObject {
     }
 }
 
-/// 只替换底栏；页面、顶栏、导航和键盘布局继续使用 B2103 原实现。
+/// Fixed, ordinary bottom dock. iOS 26 always adds a Liquid Glass layer to
+/// UITabBar, even when its tab-bar appearance is configured as opaque, so the
+/// product dock is drawn as a regular SwiftUI control instead.
+struct SolidNativeTabBar: View {
+    static let standardHeight: CGFloat = 49
+
+    @Binding var selection: Int
+    @Environment(\.colorScheme) private var scheme
+    @StateObject private var avatarLoader = TabAvatarLoader.shared
+
+    let badge: Int
+    let contactsDot: Bool
+    let momentsDot: Bool
+    let meDot: Bool
+    let avatarPath: String
+
+    private var titles: [String] {
+        [C.tabText0, C.tabText1, C.tabTextVideo, C.tabText2, C.tabText3]
+    }
+
+    private var hasAvatarImage: Bool {
+        !avatarPath.isEmpty && avatarLoader.image(for: avatarPath) != nil
+    }
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            C.tabBg
+                .ignoresSafeArea(edges: .bottom)
+
+            HStack(spacing: 0) {
+                ForEach(titles.indices, id: \.self) { index in
+                    tabButton(index)
+                }
+            }
+            .frame(height: Self.standardHeight)
+        }
+        .overlay(alignment: .top) {
+            Rectangle()
+                .fill(C.hairline.opacity(0.72))
+                .frame(height: 0.5)
+        }
+        .onAppear { avatarLoader.prepare(avatarPath) }
+        .onChange(of: avatarPath) { path in avatarLoader.prepare(path) }
+    }
+
+    private func tabButton(_ index: Int) -> some View {
+        let selected = selection == index
+        return Button {
+            SystemHaptics.selection()
+            selection = index
+        } label: {
+            VStack(spacing: 2) {
+                ZStack(alignment: .topTrailing) {
+                    Image(uiImage: icon(index, selected: selected))
+                        .renderingMode(index == 4 && hasAvatarImage ? .original : .template)
+                        .frame(width: L.tabIcon, height: L.tabIcon)
+
+                    badgeView(index)
+                }
+                .frame(width: L.tabIcon + 16, height: L.tabIcon + 2)
+
+                Text(titles[index])
+                    .font(.system(size: L.tabLabel,
+                                  weight: selected ? .semibold : .regular))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.82)
+                    .frame(height: max(12, L.tabLabel + 2))
+            }
+            .foregroundStyle(selected
+                             ? NativeTabBarVisual.selectedInk
+                             : NativeTabBarVisual.normalInk)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(titles[index])
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private func icon(_ index: Int, selected: Bool) -> UIImage {
+        if index == 0 {
+            let name = selected ? "message.fill" : "message"
+            return UIImage(systemName: name)?
+                .withRenderingMode(.alwaysTemplate)
+                ?? UIImage()
+        }
+        if index == 4, !avatarPath.isEmpty,
+           let avatar = avatarLoader.image(for: avatarPath) {
+            return Self.circularAvatar(avatar, selected: selected)
+        }
+        return NativeTabGlyph.image(index: index, selected: selected) ?? UIImage()
+    }
+
+    @ViewBuilder
+    private func badgeView(_ index: Int) -> some View {
+        if index == 0, badge > 0 {
+            Text(badge > 99 ? "99+" : "\(badge)")
+                .font(.system(size: 9, weight: .bold, design: .rounded))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 4)
+                .frame(minWidth: 15, minHeight: 15)
+                .background(Capsule().fill(NativeTabBarVisual.badge))
+                .offset(x: 7, y: -4)
+        } else if (index == 1 && contactsDot)
+                    || (index == 3 && momentsDot)
+                    || (index == 4 && meDot) {
+            Circle()
+                .fill(NativeTabBarVisual.badge)
+                .frame(width: 7, height: 7)
+                .offset(x: 3, y: -1)
+        }
+    }
+
+    private static func circularAvatar(_ image: UIImage, selected: Bool) -> UIImage {
+        let side = L.tabIcon
+        let size = CGSize(width: side, height: side)
+        return UIGraphicsImageRenderer(size: size).image { context in
+            let inset: CGFloat = selected ? 1.4 : 0
+            let imageRect = CGRect(origin: .zero, size: size)
+                .insetBy(dx: inset, dy: inset)
+            let path = UIBezierPath(ovalIn: imageRect)
+            context.cgContext.saveGState()
+            path.addClip()
+            let scale = max(imageRect.width / max(1, image.size.width),
+                            imageRect.height / max(1, image.size.height))
+            let drawSize = CGSize(width: image.size.width * scale,
+                                  height: image.size.height * scale)
+            image.draw(in: CGRect(x: imageRect.midX - drawSize.width / 2,
+                                  y: imageRect.midY - drawSize.height / 2,
+                                  width: drawSize.width,
+                                  height: drawSize.height))
+            context.cgContext.restoreGState()
+            if selected {
+                let ring = UIBezierPath(
+                    ovalIn: CGRect(origin: .zero, size: size)
+                        .insetBy(dx: 0.75, dy: 0.75)
+                )
+                UIColor(NativeTabBarVisual.selectedInk).setStroke()
+                ring.lineWidth = NativeTabGlyph.selectedRingStroke
+                ring.stroke()
+            }
+        }
+    }
+}
+
+/// Legacy UIKit dock retained only as a source-compatible fallback. MainTab
+/// renders SolidNativeTabBar so iOS 26 cannot inject its Liquid Glass layer.
 struct NativeTabBar: UIViewRepresentable {
     static let standardHeight: CGFloat = 49
 
