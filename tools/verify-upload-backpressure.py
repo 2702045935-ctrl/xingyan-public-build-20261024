@@ -23,19 +23,19 @@ require(
     "upload admission control must queue on the server, not retry at the client",
 )
 require(
-    API.index('"https://u.598218.xyz:8443"')
-    < API.index('"https://43.242.194.89:8443"')
+    API.index('"https://43.242.194.89:8443"')
+    < API.index('"https://u.598218.xyz:8443"')
     and '"u.598218.xyz"' in API[API.index("static let trustedHosts"):
                                API.index("static func trustedHost")],
-    "media uploads must prefer the trusted direct domain over a raw IP fallback",
+    "media uploads must prefer the working trusted IP before the broken domain",
 )
 require(
     "private var uploadBases: [String] {" in API
-    and "[API.publicIngressBase] + API.directUploadBases" in API[
+    and "API.directUploadBases + [API.publicIngressBase]" in API[
         API.index("private var uploadBases: [String] {"):
         API.index("private func uploadFailureMessage", API.index("private var uploadBases"))
     ],
-    "media uploads must prefer the working public ingress with direct fallback",
+    "media uploads must prefer the dedicated IP with public fallback",
 )
 require(
     'private func uploadData(' in API

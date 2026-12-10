@@ -1864,8 +1864,8 @@ final class API {
     private static let legacyDirectServer = "43.242.194.89:8443"
     /// Keep the exact direct upload origin used by build 2611200641.
     static let directUploadBases = [
-        "https://u.598218.xyz:8443",
-        "https://43.242.194.89:8443"
+        "https://43.242.194.89:8443",
+        "https://u.598218.xyz:8443"
     ]
 
     private(set) var token: String = ""
@@ -6246,10 +6246,10 @@ private struct StarredPayload: Decodable {
     }
 
     private var uploadBases: [String] {
-        // The public ingress is the deterministic upload path in production:
-        // it forwards writes to the shard that owns the caller. Keep the
-        // dedicated origins as a fallback, but never require them for success.
-        [API.publicIngressBase] + API.directUploadBases
+        // The dedicated media IP is the production data path. The public
+        // ingress owns message confirmation and remains the upload fallback;
+        // requiring public transfer for large files makes videos time out.
+        API.directUploadBases + [API.publicIngressBase]
     }
 
     private func uploadFailureMessage(_ data: Data, status: Int) -> String {
