@@ -1316,6 +1316,9 @@ struct ChatsView: View {
         // own smoked gradient so rows and chrome never become one flat block.
         chatsPageFill
     }
+    private var chatsChromeFill: Color {
+        chatsIsDark ? Color(hex: 0x181C20) : chatsTopFill
+    }
     private var chatsRowFill: Color {
         chatsIsDark
             ? C.chatRowBg
@@ -2027,7 +2030,7 @@ struct ChatsView: View {
                 .frame(width: 44, height: 44)
             }
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 12)
         .frame(maxWidth: chatsContentMaxWidth)
         .frame(maxWidth: .infinity)
         .frame(height: chatsHeaderH)
@@ -2075,7 +2078,7 @@ struct ChatsView: View {
         }
         .buttonStyle(ChatSearchPressStyle())
         .accessibilityLabel(Tr("搜索"))
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 12)
         .frame(maxWidth: chatsContentMaxWidth)
         .frame(maxWidth: .infinity)
         .frame(height: chatsSearchH)
@@ -2085,7 +2088,7 @@ struct ChatsView: View {
     private var chatsHeaderBackdrop: some View {
         VStack(spacing: 0) {
             if chatsIsDark {
-                chatsTopFill.opacity(0.90)
+                chatsChromeFill.opacity(0.90)
                 .frame(height: L.safeTop + chatsHeaderH + chatsSearchH + 16)
             }
             Spacer(minLength: 0)
@@ -3252,7 +3255,7 @@ struct ChatsView: View {
         let isDark = chatsIsDark
         let titleColor: UIColor = chat.showsOfficialMark
             ? UIColor(hex: isDark ? 0x42C693 : 0x137D5B)
-            : (isDark ? UIColor(hex: 0xF2F2F4) : .label)
+            : (isDark ? UIColor(hex: 0xF5F6F8) : .label)
         let previewColor = isDark ? UIColor(hex: 0x9C9CA1) : .secondaryLabel
         let memberColor = nativePeerColor(chat.memberColor)
         let rowBg = isDark
@@ -3487,7 +3490,7 @@ struct ChatsView: View {
                         .clipped()
 
                         .background {
-                            chatsTopFill
+                            chatsChromeFill
                                 .padding(.top, -(L.safeTop + chatsHeaderH + chatsSearchH))
                                 .ignoresSafeArea()
                         }
@@ -3509,7 +3512,7 @@ struct ChatsView: View {
                                 }
                                 NativeTopGlassMask(
                                     active: chatTopScrolled > 0,
-                                    base: chatsTopFill,
+                                    base: chatsChromeFill,
                                     messagesStyle: true,
                                     baseFrosted: true
                                 )

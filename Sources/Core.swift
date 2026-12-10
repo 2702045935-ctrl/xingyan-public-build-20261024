@@ -463,9 +463,9 @@ enum C {
 
     static var pageBg      : Color { UIConfig.fixedDark("pageBg", 0xF2F4F1, 0x000000) }
     static var navBg       : Color { UIConfig.fixedDark("navBg", 0xF5F6F4, 0x000000) }
-    static var tabBg       : Color { UIConfig.fixedDark("tabBg", 0xF5F6F4, 0x000000) }
+    static var tabBg       : Color { UIConfig.fixedDark("tabBg", 0xF5F6F4, 0x181C20) }
     static var cardBg      : Color { UIConfig.fixedDark("cardBg", 0xFAFBF9, 0x1C1C1E) }
-    static var chatRowBg   : Color { UIConfig.fixedDark("chatRowBg", 0xFAFBF9, 0x191919) }
+    static var chatRowBg   : Color { UIConfig.fixedDark("chatRowBg", 0xFAFBF9, 0x171719) }
     static var pinnedBg    : Color { UIConfig.fixedDark("pinnedBg", 0xEDF0EC, 0x161618) }
     static var searchBg    : Color { UIConfig.fixedDark("searchBg", 0xE9EDE8, 0x1C1C1E) }
 

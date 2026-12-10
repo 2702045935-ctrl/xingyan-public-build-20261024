@@ -13,12 +13,12 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    'static var chatRowBg   : Color { UIConfig.fixedDark("chatRowBg", 0xFAFBF9, 0x191919) }'
+    'static var chatRowBg   : Color { UIConfig.fixedDark("chatRowBg", 0xFAFBF9, 0x171719) }'
     in CORE,
-    "dark conversation rows must use the fixed #191919 surface",
+    "dark conversation rows must use the fixed #171719 surface",
 )
 require(
-    "? C.pageBg" in CHATS
+    "chatsIsDark ? Color(hex: 0x181C20) : chatsTopFill" in CHATS
     and "? Color(hex: 0x242426)" in CHATS,
     "conversation chrome, row and search controls need distinct dark layers",
 )

@@ -397,10 +397,14 @@ struct NativeTabBar: UIViewRepresentable {
             bar.isOpaque = true
         } else {
             appearance.configureWithDefaultBackground()
-            // Keep UIKit's adaptive system material intact. The previous dark
-            // smoke fill sat on top of the native glass and made the dock read
-            // as an opaque slab instead of Apple's translucent chrome.
-            appearance.backgroundColor = .clear
+            // Use a lighter system material while keeping UIKit's native
+            // blur, edge treatment and accessibility behavior intact.
+            appearance.backgroundEffect = UIBlurEffect(
+                style: .systemUltraThinMaterial
+            )
+            appearance.backgroundColor = scheme == .dark
+                ? UIColor(hex: 0x181C20).withAlphaComponent(0.28)
+                : .clear
             bar.isOpaque = false
         }
         let normalTitle: [NSAttributedString.Key: Any] = [

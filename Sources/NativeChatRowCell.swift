@@ -273,7 +273,16 @@ final class NativeChatRowCell: UITableViewCell {
         contentView.isOpaque = true
         titleLabel.text = configuration.title
         titleLabel.textColor = configuration.titleColor
-        titleLabel.font = NativeChatRowMetrics.font(17, weight: .medium, textStyle: .headline)
+        titleLabel.font = NativeChatRowMetrics.font(
+            17,
+            weight: configuration.isLight ? .medium : .regular,
+            textStyle: .headline
+        )
+        titleLabel.layer.shadowColor = UIColor.black.cgColor
+        titleLabel.layer.shadowOpacity = configuration.isLight ? 0 : 0.22
+        titleLabel.layer.shadowRadius = 0.45
+        titleLabel.layer.shadowOffset = CGSize(width: 0, height: 0.5)
+        titleLabel.layer.masksToBounds = false
         previewLabel.font = NativeChatRowMetrics.font(14,
                                                      weight: .regular,
                                                      textStyle: .body)

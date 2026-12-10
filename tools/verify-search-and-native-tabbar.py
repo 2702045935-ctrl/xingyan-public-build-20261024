@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
+TAB = (ROOT / "Sources" / "NativeTabBar.swift").read_text(encoding="utf-8")
+ROW = (ROOT / "Sources" / "NativeChatRowCell.swift").read_text(encoding="utf-8")
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise SystemExit("search/tabbar verification failed: " + message)
+
+
+search_block = CHATS[
+    CHATS.index("private var chatsSearchBar"):
+    CHATS.index("private var chatsHeaderBackdrop", CHATS.index("private var chatsSearchBar"))
+]
+require(
+    ".padding(.horizontal, 12)" in search_block,
+    "conversation search field must use the tighter 12pt side inset",
+)
+require(
+    "appearance.backgroundEffect = UIBlurEffect(" in TAB
+    and "style: .systemUltraThinMaterial" in TAB
+    and "UIColor(hex: 0x181C20).withAlphaComponent(0.28)" in TAB
+    and "bar.isTranslucent = !reduceTransparency" in TAB,
+    "tab bar must keep the native translucent material",
+)
+require(
+    "chatsIsDark ? Color(hex: 0x181C20) : chatsTopFill" in CHATS
+    and "base: chatsChromeFill" in CHATS,
+    "dark conversation chrome must use the near-row blue-black",
+)
+require(
+    "configuration.isLight ? .medium : .regular" in ROW
+    and "titleLabel.layer.shadowOpacity = configuration.isLight ? 0 : 0.22" in ROW
+    and "UIColor(hex: 0xF5F6F8)" in CHATS,
+    "only dark conversation names may use the lighter optical weight",
+)
+
+print("search-native-tabbar: passed")
