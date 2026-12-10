@@ -411,13 +411,13 @@ struct SolidNativeTabBar: View {
                 .foregroundStyle(.white)
                 .padding(.horizontal, 4)
                 .frame(minWidth: 15, minHeight: 15)
-                .background(Capsule().fill(NativeTabBarVisual.badge))
+                .background(Capsule().fill(Color(uiColor: NativeTabBarVisual.badge)))
                 .offset(x: 7, y: -4)
         } else if (index == 1 && contactsDot)
                     || (index == 3 && momentsDot)
                     || (index == 4 && meDot) {
             Circle()
-                .fill(NativeTabBarVisual.badge)
+                .fill(Color(uiColor: NativeTabBarVisual.badge))
                 .frame(width: 7, height: 7)
                 .offset(x: 3, y: -1)
         }
