@@ -2023,10 +2023,18 @@ struct MomentsView: View {
         momentsPresented
     }
 
+    private var momentsIsDark: Bool {
+        AppCanvas.isDark(appearance: app.appearance, scheme: scheme)
+    }
+
+    private var momentsBackground: Color {
+        momentsIsDark ? Color(hex: 0x191919) : C.pageBg
+    }
+
     private var momentsCanvas: some View {
         ZStack(alignment: .top) {
 
-            C.pageBg.ignoresSafeArea()
+            momentsBackground.ignoresSafeArea()
 
             momentsTimeline
 
@@ -2403,7 +2411,7 @@ struct MomentsView: View {
                 coverView(coverLocked ? coverLockPull : extra)
             }
         )
-        .background(C.pageBg)
+        .background(momentsBackground)
         .ignoresSafeArea(edges: .top)
         .task(id: pullY > 0 || pulling) {
             await monitorMomentPull()
@@ -2962,7 +2970,7 @@ struct MomentsView: View {
 
         .background(alignment: .top) {
             if solid {
-                ScrollActiveGlassMask(base: C.pageBg, active: momentsScrollActive)
+                ScrollActiveGlassMask(base: momentsBackground, active: momentsScrollActive)
                     .frame(height: L.navH + momentsGlassHeaderExtension)
                     .padding(.bottom, -momentsGlassHeaderExtension)
                     .ignoresSafeArea(edges: .top)

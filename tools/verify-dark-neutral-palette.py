@@ -14,6 +14,7 @@ CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
 NAV = (ROOT / "Sources" / "NavGlass.swift").read_text(encoding="utf-8")
 MAIN_TAB = (ROOT / "Sources" / "MainTab.swift").read_text(encoding="utf-8")
 CONTACTS = (ROOT / "Sources" / "ContactsView.swift").read_text(encoding="utf-8")
+DISCOVER = (ROOT / "Sources" / "DiscoverView.swift").read_text(encoding="utf-8")
 
 
 def require(condition: bool, message: str) -> None:
@@ -91,6 +92,14 @@ require(
     and "circularAvatar(avatar, selected: selected)" in TAB
     and "ring.lineWidth = NativeTabGlyph.selectedRingStroke" in TAB,
     "tab icons must share one template tint hierarchy in every layout",
+)
+require(
+    "private var momentsIsDark: Bool {\n        AppCanvas.isDark(" in DISCOVER
+    and "momentsIsDark ? Color(hex: 0x191919) : C.pageBg" in DISCOVER
+    and "momentsBackground.ignoresSafeArea()" in DISCOVER
+    and ".background(momentsBackground)" in DISCOVER
+    and "ScrollActiveGlassMask(base: momentsBackground" in DISCOVER,
+    "the moments canvas, feed and scroll mask must share the #191919 dark surface",
 )
 require(
     ".background(C.pageBg.ignoresSafeArea())" in MAIN_TAB
