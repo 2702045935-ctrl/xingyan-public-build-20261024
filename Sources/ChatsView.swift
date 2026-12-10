@@ -1308,7 +1308,7 @@ struct ChatsView: View {
         // Apple's grouped canvas sits behind pure-white content rows. The
         // explicit branch avoids a dark-to-light frame after theme changes.
         chatsIsDark
-            ? C.pageBg
+            ? C.chatRowBg
             : Color(uiColor: .systemGroupedBackground)
     }
     private var chatsTopFill: Color {

@@ -23,6 +23,10 @@ require(
     "conversation chrome, row and search controls need distinct dark layers",
 )
 require(
+    "chatsIsDark\n            ? C.chatRowBg" in CHATS,
+    "the dark conversation canvas must share the row background",
+)
+require(
     "chatsIsDark ? Color(hex: 0x303033)" in CHATS
     and "? UIColor(hex: 0x303033)" in CHATS,
     "dark conversation rows need a visible native divider",
