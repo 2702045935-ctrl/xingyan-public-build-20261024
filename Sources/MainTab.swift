@@ -106,7 +106,7 @@ struct MainTabView: View {
                                  meDot: app.showDot("me", auto: false),
                                  avatarPath: tabAvatarPath)
                     if scheme == .dark, L.safeBottom > 0 {
-                        Color(hex: 0x181C20)
+                        Color(hex: 0x16191D)
                             .frame(height: L.safeBottom)
                             .allowsHitTesting(false)
                     }

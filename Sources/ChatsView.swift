@@ -1317,7 +1317,7 @@ struct ChatsView: View {
         chatsPageFill
     }
     private var chatsChromeFill: Color {
-        chatsIsDark ? Color(hex: 0x181C20) : chatsTopFill
+        chatsIsDark ? Color(hex: 0x16191D) : chatsTopFill
     }
     private var chatsRowFill: Color {
         chatsIsDark

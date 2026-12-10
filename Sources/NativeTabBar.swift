@@ -403,7 +403,7 @@ struct NativeTabBar: UIViewRepresentable {
                 style: .systemUltraThinMaterial
             )
             appearance.backgroundColor = scheme == .dark
-                ? UIColor(hex: 0x181C20).withAlphaComponent(0.28)
+                ? UIColor(hex: 0x16191D).withAlphaComponent(0.28)
                 : .clear
             bar.isOpaque = false
         }
