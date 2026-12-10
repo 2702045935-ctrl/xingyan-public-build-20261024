@@ -42,7 +42,7 @@ require(
 require(
     "configuration.isLight ? .medium : .regular" in ROW
     and "titleLabel.layer.shadowOpacity = configuration.isLight ? 0 : 0.22" in ROW
-    and "UIColor(hex: 0xF5F6F8)" in CHATS,
+    and "UIColor(hex: 0xFAFAFC)" in CHATS,
     "only dark conversation names may use the lighter optical weight",
 )
 require(
@@ -51,7 +51,7 @@ require(
 )
 require(
     "chatsIsDark ? .regular : .semibold" in CHATS
-    and "chatsIsDark ? Color(hex: 0xF5F6F8) : ChatListVisual.ink" in CHATS
+    and "chatsIsDark ? Color(hex: 0xFAFAFC) : ChatListVisual.ink" in CHATS
     and "Color.black.opacity(0.22)" in CHATS,
     "official conversation names must share the dark optical treatment",
 )
