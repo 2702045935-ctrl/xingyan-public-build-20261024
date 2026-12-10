@@ -928,7 +928,7 @@ struct GroupInfoView: View {
                                             .foregroundColor(.white)
                                             .padding(.horizontal, 7)
                                             .frame(height: 20)
-                                            .background(Capsule().fill(C.red))
+                                            .background(Capsule().fill(ChatNotificationVisual.gradient))
                                     }
                                     .buttonStyle(MenuPressStyle())
                                     .offset(x: -6, y: -6)

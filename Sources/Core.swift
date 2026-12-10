@@ -2912,17 +2912,44 @@ struct UnreadBadge: View {
                 .padding(.horizontal, count > 9 ? 5 : 0)
                 .frame(minWidth: 18, minHeight: 18)
 
-                .background(Capsule().fill(ChatNotificationVisual.color))
+                .background(Capsule().fill(ChatNotificationVisual.gradient))
+                .overlay(alignment: .topLeading) {
+                    Capsule()
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    Color.white.opacity(0.42),
+                                    Color.white.opacity(0.04),
+                                    Color.clear
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .center
+                            )
+                        )
+                        .padding(1)
+                        .allowsHitTesting(false)
+                }
                 .overlay(Capsule().stroke(border, lineWidth: 1.2))
         }
     }
 }
 
 enum ChatNotificationVisual {
-    static let ui = UIColor(hex: 0xFF5C93)
-    static let uiTop = UIColor(hex: 0xFF78A6)
-    static let uiDepth = UIColor(hex: 0xE53374)
+    static let ui = UIColor(hex: 0xFF2D55)
+    static let uiTop = UIColor(hex: 0xFF6B85)
+    static let uiDepth = UIColor(hex: 0xD70038)
     static var color: Color { Color(uiColor: ui) }
+    static var gradient: LinearGradient {
+        LinearGradient(
+            colors: [
+                Color(uiColor: uiTop),
+                Color(uiColor: ui),
+                Color(uiColor: uiDepth)
+            ],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
 }
 
 struct UnreadDot: View {
@@ -2931,8 +2958,26 @@ struct UnreadDot: View {
     var border: Color = C.cardBg
     var body: some View {
         Circle()
-            .fill(ChatNotificationVisual.color)
+            .fill(
+                RadialGradient(
+                    colors: [
+                        Color(uiColor: ChatNotificationVisual.uiTop),
+                        Color(uiColor: ChatNotificationVisual.ui),
+                        Color(uiColor: ChatNotificationVisual.uiDepth)
+                    ],
+                    center: UnitPoint(x: 0.34, y: 0.28),
+                    startRadius: 0,
+                    endRadius: size * 0.62
+                )
+            )
             .frame(width: size, height: size)
+            .overlay(alignment: .topLeading) {
+                Circle()
+                    .fill(Color.white.opacity(0.44))
+                    .frame(width: max(1.8, size * 0.22),
+                           height: max(1.8, size * 0.22))
+                    .offset(x: size * 0.18, y: size * 0.14)
+            }
             .overlay(Circle().stroke(border, lineWidth: 1.2))
     }
 }

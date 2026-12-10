@@ -618,9 +618,9 @@ private struct XingyanTabCountBadge: View {
                     .fill(
                         LinearGradient(
                             colors: [
-                                Color(hex: 0xFF5B69),
-                                Color(hex: 0xE2233B),
-                                Color(hex: 0xB90F2C)
+                                Color(uiColor: ChatNotificationVisual.uiTop),
+                                Color(uiColor: ChatNotificationVisual.ui),
+                                Color(uiColor: ChatNotificationVisual.uiDepth)
                             ],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
@@ -647,7 +647,7 @@ private struct XingyanTabCountBadge: View {
                             lineWidth: 1.8)
                     .padding(-1.8)
             }
-            .shadow(color: Color(hex: 0xD71836).opacity(0.34),
+            .shadow(color: Color(uiColor: ChatNotificationVisual.uiDepth).opacity(0.28),
                     radius: 5, y: 2)
             .offset(x: 7, y: -4)
             .accessibilityHidden(true)
@@ -660,13 +660,17 @@ private struct XingyanTabDotBadge: View {
     var body: some View {
         ZStack {
             Circle()
-                .fill(Color(hex: 0xFF354F).opacity(scheme == .dark ? 0.22 : 0.14))
+                .fill(ChatNotificationVisual.color.opacity(scheme == .dark ? 0.24 : 0.15))
                 .frame(width: 18, height: 18)
 
             Circle()
                 .fill(
                     LinearGradient(
-                        colors: [Color(hex: 0xFF6571), Color(hex: 0xD71935)],
+                        colors: [
+                            Color(uiColor: ChatNotificationVisual.uiTop),
+                            Color(uiColor: ChatNotificationVisual.ui),
+                            Color(uiColor: ChatNotificationVisual.uiDepth)
+                        ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
@@ -684,7 +688,7 @@ private struct XingyanTabDotBadge: View {
                         .frame(width: 3.5, height: 3.5)
                         .offset(x: 2.2, y: 2.2)
                 }
-                .shadow(color: Color(hex: 0xD71935).opacity(0.30),
+                .shadow(color: ChatNotificationVisual.color.opacity(0.30),
                         radius: 4, y: 1.5)
         }
         .frame(width: 18, height: 18)
@@ -702,10 +706,10 @@ private struct XingyanWorldBadge: View {
                 .stroke(
                     AngularGradient(
                         colors: [
-                            Color(hex: 0xFF7A78).opacity(0.92),
-                            Color(hex: 0xD71935).opacity(0.30),
-                            Color(hex: 0xFF6470).opacity(0.82),
-                            Color(hex: 0xFF7A78).opacity(0.92)
+                            Color(uiColor: ChatNotificationVisual.uiTop).opacity(0.96),
+                            Color(uiColor: ChatNotificationVisual.uiDepth).opacity(0.32),
+                            ChatNotificationVisual.color.opacity(0.92),
+                            Color(uiColor: ChatNotificationVisual.uiTop).opacity(0.96)
                         ],
                         center: .center,
                         angle: .degrees(18)
@@ -714,16 +718,16 @@ private struct XingyanWorldBadge: View {
                 )
                 .frame(width: 20, height: 20)
                 .rotationEffect(.degrees(-24))
-                .shadow(color: Color(hex: 0xD71935).opacity(0.28),
+                .shadow(color: ChatNotificationVisual.color.opacity(0.30),
                         radius: 5, y: 1.5)
 
             Circle()
                 .fill(
                     RadialGradient(
                         colors: [
-                            Color(hex: 0xFF7B83),
-                            Color(hex: 0xE6223C),
-                            Color(hex: 0xB70E2B)
+                            Color(uiColor: ChatNotificationVisual.uiTop),
+                            ChatNotificationVisual.color,
+                            Color(uiColor: ChatNotificationVisual.uiDepth)
                         ],
                         center: UnitPoint(x: 0.34, y: 0.28),
                         startRadius: 0,

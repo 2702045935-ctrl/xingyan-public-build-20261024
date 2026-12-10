@@ -332,8 +332,9 @@ final class NativeChatRowCell: UITableViewCell {
                 unreadFill.layer.cornerRadius = 9
                 unreadFill.backgroundColor = ChatNotificationVisual.ui
                 unreadGradient.colors = [
+                    ChatNotificationVisual.uiTop.cgColor,
                     ChatNotificationVisual.ui.cgColor,
-                    ChatNotificationVisual.ui.cgColor
+                    ChatNotificationVisual.uiDepth.cgColor
                 ]
             }
             unreadLabel.layer.borderWidth = 1.25

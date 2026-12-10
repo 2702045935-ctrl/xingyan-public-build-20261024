@@ -757,7 +757,23 @@ struct ChatRow: View, Equatable {
                     .minimumScaleFactor(0.72)
                     .padding(.horizontal, chat.unreadCount > 9 ? 5 : 0)
                     .frame(minWidth: 18, minHeight: 18)
-                    .background(Capsule().fill(C.red))
+                    .background(Capsule().fill(ChatNotificationVisual.gradient))
+                    .overlay(alignment: .topLeading) {
+                        Capsule()
+                            .fill(
+                                LinearGradient(
+                                    colors: [
+                                        Color.white.opacity(0.40),
+                                        Color.white.opacity(0.03),
+                                        Color.clear
+                                    ],
+                                    startPoint: .topLeading,
+                                    endPoint: .center
+                                )
+                            )
+                            .padding(1)
+                            .allowsHitTesting(false)
+                    }
                     .overlay(Capsule().stroke(ChatListVisual.badgeRing, lineWidth: 1.25))
             }
         }
@@ -2048,7 +2064,20 @@ struct ChatsView: View {
             .minimumScaleFactor(0.72)
             .padding(.horizontal, unreadTotal > 9 ? 5 : 0)
             .frame(minWidth: 18, minHeight: 18)
-            .background(Capsule().fill(ChatNotificationVisual.color))
+            .background(Capsule().fill(ChatNotificationVisual.gradient))
+            .overlay(alignment: .topLeading) {
+                Capsule()
+                    .fill(Color.white.opacity(0.30))
+                    .padding(1.1)
+                    .mask {
+                        LinearGradient(
+                            colors: [.white, .clear],
+                            startPoint: .topLeading,
+                            endPoint: .center
+                        )
+                    }
+                    .allowsHitTesting(false)
+            }
             .overlay(Capsule().stroke(ChatListVisual.badgeRing, lineWidth: 1.5))
             .accessibilityHidden(true)
     }
