@@ -1816,14 +1816,21 @@ final class AppState: ObservableObject {
         for row in merged where seen.insert(row.id).inserted {
             ordered.append(row)
         }
-        return applyLocalRemarksToChats(orderedChatsForList(ordered.isEmpty ? merged : ordered))
+        return applyLocalRemarksToChats(orderedChatsForList(
+            ordered.isEmpty ? merged : ordered,
+            serverBacked: true
+        ))
     }
 
     /// 微信式会话排序：置顶区保持原顺序，普通会话按最新消息时间从新到旧。
     /// 列表数据在滚动期间由 NativeChatList 暂存，手指离开后才真正换位。
-    private func orderedChatsForList(_ rows: [Chat]) -> [Chat] {
+    private func orderedChatsForList(_ rows: [Chat],
+                                     serverBacked: Bool = false) -> [Chat] {
         pinnedConversationState.bind(userId: me?.id ?? "")
-        let resolvedRows = pinnedConversationState.applyingPending(to: rows)
+        let resolvedRows = pinnedConversationState.applyingPending(
+            to: rows,
+            serverBacked: serverBacked
+        )
         let pinned = pinnedConversationState.sortedPinned(
             resolvedRows.filter { $0.pinned == true }
         )

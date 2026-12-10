@@ -19,7 +19,9 @@ order_block = APP[
 ]
 require(
     "pinnedConversationState.sortedPinned(" in order_block
-    and "pinnedConversationState.applyingPending(to: rows)" in order_block
+    and "serverBacked: true" in APP
+    and "pinnedConversationState.applyingPending(" in order_block
+    and "serverBacked: serverBacked" in order_block
     and "resolvedRows.filter { $0.pinned == true }" in order_block,
     "pending pin changes must survive stale refreshes with a stable rank",
 )
@@ -42,7 +44,8 @@ require(
     "private var confirmed: [String: Bool] = [:]" in STATE
     and "confirmed[chatId] = finalPinned" in STATE
     and "guard let expected = confirmed[chatId] else { continue }" in STATE
-    and "resolved[index].pinned == expected" in STATE,
+    and "resolved[index].pinned == expected" in STATE
+    and "if serverBacked {" in STATE,
     "confirmed pin state must survive stale shard snapshots until the server converges",
 )
 require(

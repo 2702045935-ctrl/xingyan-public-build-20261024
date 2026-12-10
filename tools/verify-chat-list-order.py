@@ -25,16 +25,16 @@ ENTRIES = CHATS.split("private func nativeChatEntries", 1)[1].split(
     "private var nativeChatAppearance", 1
 )[0]
 require(
-    ENTRIES.find('id: "weather"') < ENTRIES.find("if chatEntries.isEmpty")
-    and ENTRIES.count('id: "weather"') == 1,
-    "weather must remain in the official utility rows instead of trailing the conversations",
+    'id: "weather"' not in ENTRIES
+    and 'id: "official"' not in ENTRIES,
+    "weather and announcement pseudo conversations must stay deleted",
 )
 require(
     "private var sortedOfficialRowKeys: [String]" in CHATS
     and "for key in sortedOfficialRowKeys" in ENTRIES
-    and "systemOfficialRows" in CHATS
+    and "systemOfficialRows" not in CHATS
     and "return left > right" in CHATS,
-    "platform official entries must follow WeChat-style recent-activity ordering",
+    "real service entries must follow WeChat-style recent-activity ordering",
 )
 require(
     "locallyHiddenLastMessage" in APP

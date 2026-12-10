@@ -79,7 +79,7 @@ final class PinnedConversationState {
         return finalPinned
     }
 
-    func applyingPending(to rows: [Chat]) -> [Chat] {
+    func applyingPending(to rows: [Chat], serverBacked: Bool = false) -> [Chat] {
         guard !pending.isEmpty || !confirmed.isEmpty else { return rows }
         var resolved = rows
         var changed = false
@@ -92,7 +92,9 @@ final class PinnedConversationState {
             }
             guard let expected = confirmed[chatId] else { continue }
             if resolved[index].pinned == expected {
-                confirmed.removeValue(forKey: chatId)
+                if serverBacked {
+                    confirmed.removeValue(forKey: chatId)
+                }
                 continue
             }
             resolved[index].pinned = expected
