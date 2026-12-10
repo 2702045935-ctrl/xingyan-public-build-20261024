@@ -3274,7 +3274,7 @@ struct ChatsView: View {
         let rowBg = isDark
             ? UIColor(C.chatRowBg)
             : UIColor.secondarySystemGroupedBackground
-        let timeColor = isDark ? UIColor(hex: 0x85858B) : .tertiaryLabel
+        let timeColor = isDark ? UIColor(hex: 0x707075) : .tertiaryLabel
         let levelText = (chat.qqLevel ?? 0) > 1 && GrowthFlags.showInChats == true
             ? "Lv\(chat.qqLevel ?? 0)" : ""
 
