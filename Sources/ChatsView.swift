@@ -1322,7 +1322,7 @@ struct ChatsView: View {
             : Color(uiColor: .secondarySystemGroupedBackground)
     }
     private var chatsRule: Color {
-        chatsIsDark ? C.hairline : Color(uiColor: .separator)
+        chatsIsDark ? Color(hex: 0x303033) : Color(uiColor: .separator)
     }
     private var chatsSearchFill: Color {
         chatsIsDark
@@ -3275,7 +3275,7 @@ struct ChatsView: View {
             timeColor: timeColor,
             rowBackground: rowBg,
             dividerColor: isDark
-                ? UIColor(C.hairline)
+                ? UIColor(hex: 0x303033)
                 : .separator,
             showsDivider: true,
             badgeRing: rowBg,

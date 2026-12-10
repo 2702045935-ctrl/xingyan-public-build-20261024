@@ -22,5 +22,10 @@ require(
     and "? Color(hex: 0x242426)" in CHATS,
     "conversation chrome, row and search controls need distinct dark layers",
 )
+require(
+    "chatsIsDark ? Color(hex: 0x303033)" in CHATS
+    and "? UIColor(hex: 0x303033)" in CHATS,
+    "dark conversation rows need a visible native divider",
+)
 
 print("chat-dark-row-color: passed")
