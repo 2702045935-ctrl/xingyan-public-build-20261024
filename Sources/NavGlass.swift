@@ -337,6 +337,7 @@ struct NativeTopGlassMask: View {
     var base: Color = C.pageBg
     var messagesStyle = false
     var baseFrosted = false
+    var matchesBaseSurface = false
     var materialStrength: Double = 1
     var washStrength: Double = 1
 
@@ -424,6 +425,8 @@ struct NativeTopGlassMask: View {
             } else {
                 if !active {
                     Color.clear
+                } else if matchesBaseSurface {
+                    base
                 } else {
                     ZStack {
                         if !reduceTransparency {

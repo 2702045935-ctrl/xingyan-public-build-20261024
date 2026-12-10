@@ -483,7 +483,8 @@ private var funcs: [(String, String, Color, String)] {
                             NativeTopGlassMask(
                                 active: navScrolled > 0,
                                 base: contactsCanvas,
-                                baseFrosted: usesDarkContacts
+                                baseFrosted: usesDarkContacts,
+                                matchesBaseSurface: true
                             )
                             if #available(iOS 26.0, *) {
                                 NativeScrollEdgeElementBridge(
