@@ -569,6 +569,50 @@ struct PendingMediaPayload: Hashable {
         return (try? JSONSerialization.data(withJSONObject: object))
             .flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
     }
+
+    func rebasedToCurrentOutbox() -> PendingMediaPayload? {
+        guard !paths.isEmpty else { return nil }
+        let primaryKind: String
+        switch kind {
+        case "image", "images": primaryKind = "image"
+        case "video", "livephoto": primaryKind = "video"
+        case "file": primaryKind = "file"
+        default: return self
+        }
+
+        let primaryDirectory = LocalStore.outboxDirectory(primaryKind)
+        let imageDirectory = LocalStore.outboxDirectory("image")
+        func resolved(_ path: String, in directory: URL) -> String? {
+            guard !path.isEmpty else { return nil }
+            if FileManager.default.fileExists(atPath: path) { return path }
+            let candidate = directory.appendingPathComponent(
+                URL(fileURLWithPath: path).lastPathComponent
+            )
+            return FileManager.default.fileExists(atPath: candidate.path)
+                ? candidate.path
+                : nil
+        }
+
+        let resolvedPaths = paths.compactMap {
+            resolved($0, in: primaryDirectory)
+        }
+        guard resolvedPaths.count == paths.count else { return nil }
+        let resolvedCover = coverPath.flatMap {
+            resolved($0, in: primaryKind == "video" ? imageDirectory : primaryDirectory)
+        }
+        return PendingMediaPayload(
+            kind: kind,
+            paths: resolvedPaths,
+            widths: widths,
+            heights: heights,
+            seconds: seconds,
+            coverPath: resolvedCover,
+            original: original,
+            fileName: fileName,
+            mime: mime,
+            byteCount: byteCount
+        )
+    }
 }
 
 private enum DeliveryFailureAction {
@@ -1039,7 +1083,9 @@ struct ChatDetailView: View {
         _loading = State(initialValue: seed.isEmpty)
         _initialCacheReady = State(initialValue: !seed.isEmpty)
         _hiddenMessageIds = State(initialValue: hidden)
-        _outbox = State(initialValue: LocalPersistence.loadOutbox(chat.id))
+        _outbox = State(initialValue: Self.sanitizedOutbox(
+            LocalPersistence.loadOutbox(chat.id)
+        ).messages)
         _input = State(initialValue: draft)
         _lastInputSnapshot = State(initialValue: draft)
         _plusItems = State(initialValue: Self.localPlusItems)
@@ -5353,7 +5399,33 @@ struct ChatDetailView: View {
     }
 
     private func loadOutbox() {
-        outbox = LocalPersistence.loadOutbox(chat.id)
+        let loaded = Self.sanitizedOutbox(LocalPersistence.loadOutbox(chat.id))
+        outbox = loaded.messages
+        if loaded.changed { persistOutboxAfterFrame() }
+    }
+
+    private static func sanitizedOutbox(
+        _ loaded: [PendingMsg]
+    ) -> (messages: [PendingMsg], changed: Bool) {
+        var changed = false
+        let messages = loaded.compactMap { pending in
+            guard var media = PendingMediaPayload(json: pending.content) else {
+                return pending
+            }
+            guard let resolved = media.rebasedToCurrentOutbox() else {
+                changed = true
+                return nil
+            }
+            guard resolved != media else { return pending }
+            media = resolved
+            var repaired = pending
+            repaired.content = media.json
+            repaired.failed = false
+            repaired.failureReason = nil
+            changed = true
+            return repaired
+        }
+        return (messages, changed)
     }
 
     private func quietOfflineOutboxFailures() {
@@ -7847,11 +7919,15 @@ struct ChatDetailView: View {
               !chatOffline else { return }
         flushing = true
         defer { flushing = false }
+        var attempted = Set<String>()
         while !Task.isCancelled {
             // A new message may be appended while the previous request is in
             // flight. Re-read the queue after every acknowledgement so rapid
             // sends drain immediately instead of waiting for another event.
-            guard let p = outbox.first(where: { !$0.sending }) else { break }
+            guard let p = outbox.first(where: {
+                !$0.sending && !attempted.contains($0.id)
+            }) else { break }
+            attempted.insert(p.id)
             guard let idx = outbox.firstIndex(where: { $0.id == p.id }) else { continue }
             outbox[idx].sending = true
             outbox[idx].failed = false
@@ -7887,6 +7963,7 @@ struct ChatDetailView: View {
                     outbox[i2].failureReason = outbox[i2].failed
                         ? "还没有发出去，点重试"
                         : nil
+                    if outbox[i2].failed { continue }
                     break
                 }
             } catch {
@@ -7914,7 +7991,7 @@ struct ChatDetailView: View {
                     outbox[i2].sending = false
                     outbox[i2].failed = true
                     outbox[i2].failureReason = reason
-                    break
+                    continue
                 }
             }
         }

@@ -24,6 +24,14 @@ require(
     "all pending media types must use the protected outbox directory",
 )
 require(
+    "func rebasedToCurrentOutbox() -> PendingMediaPayload?" in CHAT
+    and "FileManager.default.fileExists(atPath: path)" in CHAT
+    and "resolvedPaths.count == paths.count else { return nil }" in CHAT
+    and "private static func sanitizedOutbox(" in CHAT
+    and "_outbox = State(initialValue: Self.sanitizedOutbox(" in CHAT,
+    "stale media placeholders must be rebased or removed before retry",
+)
+require(
     "private static let outboxPersistenceQueue" in CHAT
     and "Self.outboxPersistenceQueue.async" in CHAT,
     "outbox snapshots must persist in queue order",
@@ -53,6 +61,18 @@ media_confirm = CHAT[
 require(
     "return try await API.shared.send(" in media_confirm,
     "the confirmed media message must be returned to the outbox acknowledgement",
+)
+queue = CHAT[
+    CHAT.index("private func flushOutbox"):
+    CHAT.index("private func startPendingMediaSend",
+               CHAT.index("private func flushOutbox"))
+]
+require(
+    "var attempted = Set<String>()" in queue
+    and "!$0.sending && !attempted.contains($0.id)" in queue
+    and "if outbox[i2].failed { continue }" in queue
+    and "outbox[i2].failureReason = reason\n                    continue" in queue,
+    "failed outbox entries must remain retryable without blocking later messages",
 )
 
 print("media-outbox-lifecycle: passed")

@@ -131,7 +131,7 @@ flush_end = CHAT.index("private func tapRedPacket", flush_start)
 flush_block = CHAT[flush_start:flush_end]
 require(
     "while !Task.isCancelled" in flush_block
-    and "outbox.first(where: { !$0.sending })" in flush_block,
+    and "!$0.sending && !attempted.contains($0.id)" in flush_block,
     "rapid sends must drain newly appended outbox items without another trigger",
 )
 
