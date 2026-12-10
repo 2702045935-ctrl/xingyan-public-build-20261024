@@ -3,6 +3,7 @@ import UIKit
 
 struct MainTabView: View {
     @EnvironmentObject var app: AppState
+    @Environment(\.colorScheme) private var scheme
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var tab = 0
@@ -95,14 +96,21 @@ struct MainTabView: View {
         .ignoresSafeArea(edges: rootTabBarVisible ? [] : .bottom)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if rootTabBarVisible {
-                NativeTabBar(selection: Binding(
-                             get: { tab },
-                             set: { selectTab($0) }),
-                             badge: app.showDot("chats", auto: unreadTotal > 0) ? unreadTotal : 0,
-                             contactsDot: app.showDot("contacts", auto: app.friendRequests > 0),
-                             momentsDot: app.showDot("discover", auto: app.momentsUnread > 0),
-                             meDot: app.showDot("me", auto: false),
-                             avatarPath: tabAvatarPath)
+                ZStack(alignment: .bottom) {
+                    NativeTabBar(selection: Binding(
+                                 get: { tab },
+                                 set: { selectTab($0) }),
+                                 badge: app.showDot("chats", auto: unreadTotal > 0) ? unreadTotal : 0,
+                                 contactsDot: app.showDot("contacts", auto: app.friendRequests > 0),
+                                 momentsDot: app.showDot("discover", auto: app.momentsUnread > 0),
+                                 meDot: app.showDot("me", auto: false),
+                                 avatarPath: tabAvatarPath)
+                    if scheme == .dark, L.safeBottom > 0 {
+                        Color(hex: 0x181C20)
+                            .frame(height: L.safeBottom)
+                            .allowsHitTesting(false)
+                    }
+                }
                     .frame(height: NativeTabBar.standardHeight + L.safeBottom)
                     .offset(y: L.safeBottom)
                     .ignoresSafeArea(edges: .bottom)

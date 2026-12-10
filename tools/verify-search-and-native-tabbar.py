@@ -6,6 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
 TAB = (ROOT / "Sources" / "NativeTabBar.swift").read_text(encoding="utf-8")
 ROW = (ROOT / "Sources" / "NativeChatRowCell.swift").read_text(encoding="utf-8")
+MAIN = (ROOT / "Sources" / "MainTab.swift").read_text(encoding="utf-8")
 
 
 def require(condition: bool, message: str) -> None:
@@ -32,6 +33,11 @@ require(
     "chatsIsDark ? Color(hex: 0x181C20) : chatsTopFill" in CHATS
     and "base: chatsChromeFill" in CHATS,
     "dark conversation chrome must use the near-row blue-black",
+)
+require(
+    "scheme == .dark, L.safeBottom > 0" in MAIN
+    and "Color(hex: 0x181C20)" in MAIN,
+    "dark dock safe area must share the blue-black chrome color",
 )
 require(
     "configuration.isLight ? .medium : .regular" in ROW
