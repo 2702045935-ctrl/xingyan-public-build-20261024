@@ -98,16 +98,16 @@ require(
 )
 TAB = (ROOT / "Sources" / "NativeTabBar.swift").read_text(encoding="utf-8")
 require(
-    "appearance.configureWithDefaultBackground()" in TAB
-    and "appearance.backgroundEffect = UIBlurEffect(" in TAB
-    and "style: .systemChromeMaterial" in TAB
-    and "withAlphaComponent(0.88)" in TAB
-    and "bar.isOpaque = false" in TAB
-    and "bar.isTranslucent = true" in TAB
+    "appearance.configureWithOpaqueBackground()" in TAB
+    and "appearance.backgroundEffect = nil" in TAB
+    and "appearance.backgroundColor = UIColor(themed)" in TAB
+    and "bar.isOpaque = true" in TAB
+    and "bar.isTranslucent = false" in TAB
     and "bar.backgroundColor = .clear" in TAB
-    and "appearance.configureWithOpaqueBackground()" not in TAB
+    and "configureWithDefaultBackground()" not in TAB
+    and "UIBlurEffect(" not in TAB
     and "FloatingNativeTabBar" not in TAB,
-    "the dock must use the native system mask without an extra opaque layer",
+    "the dock must use the standard fixed opaque system bar without glass",
 )
 require(
     "python3 tools/verify-no-glass.py" in WORKFLOW,

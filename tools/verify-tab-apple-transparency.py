@@ -25,21 +25,20 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "appearance.configureWithDefaultBackground()" in APPEARANCE
-    and "appearance.backgroundEffect = UIBlurEffect(" in APPEARANCE
-    and "style: .systemChromeMaterial" in APPEARANCE
-    and "withAlphaComponent(0.88)" in APPEARANCE
-    and "bar.isOpaque = false" in NATIVE
-    and "bar.isTranslucent = true" in NATIVE
+    "appearance.configureWithOpaqueBackground()" in APPEARANCE
+    and "appearance.backgroundEffect = nil" in APPEARANCE
+    and "appearance.backgroundColor = UIColor(themed)" in APPEARANCE
+    and "bar.isOpaque = true" in NATIVE
+    and "bar.isTranslucent = false" in NATIVE
     and "bar.backgroundColor = .clear" in NATIVE,
-    "the dock must be the standard system material mask",
+    "the dock must be the standard fixed opaque system bar",
 )
 require(
-    "appearance.configureWithOpaqueBackground()" not in APPEARANCE
-    and "appearance.backgroundEffect = nil" not in APPEARANCE
+    "configureWithDefaultBackground()" not in APPEARANCE
+    and "UIBlurEffect(" not in APPEARANCE
     and "systemChromeMaterialDark" not in APPEARANCE
     and "systemUltraThinMaterial" not in APPEARANCE,
-    "the dock must not fall back to an opaque or ultra-clear material",
+    "the dock must not retain a glass material layer",
 )
 require(
     "UIColor.separator.withAlphaComponent(0.28)" in NATIVE,

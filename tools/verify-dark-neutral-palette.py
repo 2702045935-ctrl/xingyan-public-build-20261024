@@ -62,21 +62,20 @@ require(
 )
 require(
     "bar.overrideUserInterfaceStyle = scheme == .dark ? .dark : .light" in TAB
-    and "appearance.configureWithDefaultBackground()" in TAB
-    and "appearance.backgroundEffect = UIBlurEffect(" in TAB
-    and "style: .systemChromeMaterial" in TAB
-    and "withAlphaComponent(0.88)" in TAB
-    and "bar.isOpaque = false" in TAB
-    and "bar.isTranslucent = true" in TAB
+    and "appearance.configureWithOpaqueBackground()" in TAB
+    and "appearance.backgroundEffect = nil" in TAB
+    and "appearance.backgroundColor = UIColor(themed)" in TAB
+    and "bar.isOpaque = true" in TAB
+    and "bar.isTranslucent = false" in TAB
     and "bar.backgroundColor = .clear" in TAB
-    and "appearance.configureWithOpaqueBackground()" not in TAB
-    and "appearance.backgroundEffect = nil" not in TAB
+    and "configureWithDefaultBackground()" not in TAB
+    and "UIBlurEffect(" not in APPEARANCE
     and "systemChromeMaterialDark" not in APPEARANCE
     and "hex: 0x111114" not in APPEARANCE
     and "UIVisualEffectView" not in TAB
     and "TabGlassBackdrop" not in TAB
     and "systemUltraThinMaterialDark" not in APPEARANCE,
-    "the restored tab bar must use one standard system mask with a restrained 88% fill",
+    "the restored tab bar must use the standard fixed opaque dock without glass",
 )
 require(
     "private enum NativeTabBarVisual" in TAB
