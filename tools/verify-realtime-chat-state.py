@@ -137,7 +137,9 @@ require(
     and "preferDirectTransport" in REALTIME
     and "private var preferDirectTransport = true" in REALTIME
     and "if directTransportFailures >= 1" in REALTIME
-    and "let firstFrameTimeout: UInt64 = usesDirectFallback ? 3 : 6" in REALTIME
+    and "let firstFrameTimeout: UInt64 = usesDirectFallback ? 1 : 3" in REALTIME
+    and "ceiling = 0.20" in REALTIME
+    and "? 0.08" in REALTIME
     and "func resumeFromForeground()" in REALTIME
     and "receiveAge > 12 || socketAge > 90" in REALTIME
     and "let publicIngressConnection = isPublicIngressConnection" in REALTIME

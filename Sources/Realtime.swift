@@ -326,7 +326,7 @@ final class Realtime: ObservableObject {
         }
         rxClock.touch()
 
-        let firstFrameTimeout: UInt64 = usesDirectFallback ? 3 : 6
+        let firstFrameTimeout: UInt64 = usesDirectFallback ? 1 : 3
         Task { @MainActor [weak self] in
             try? await Task.sleep(
                 nanoseconds: firstFrameTimeout * 1_000_000_000
@@ -522,13 +522,15 @@ final class Realtime: ObservableObject {
         // 这种情况必须拉长退避，不能每 12 秒继续制造连接风暴。
         let ceiling: Double
         if noFirstFrame, failCount <= 2 {
-            ceiling = 1.2
+            ceiling = 0.20
         } else if sessionValid && Date().timeIntervalSince(socketUpAt) < 3 {
             ceiling = min(60.0, 15.0 + Double(failCount) * 6.0)
         } else {
             ceiling = min(30.0, 1.0 + Double(failCount) * 1.8)
         }
-        let floor = min(ceiling, max(0.7, ceiling * 0.55))
+        let floor = noFirstFrame && failCount <= 2
+            ? 0.08
+            : min(ceiling, max(0.7, ceiling * 0.55))
         let wait = Double.random(in: floor...ceiling)
         transition(to: .recovering(attempt: failCount, retryAfter: wait))
         AppLog.info("实时重连 " + String(format: "%.2f", wait) + " 秒后开始", net: true)
