@@ -492,8 +492,8 @@ enum AvatarAmbientColorSampler {
                                  alpha: &alpha)
         return UIColor(
             hue: hue,
-            saturation: min(0.76, max(0.34, saturation * 1.30)),
-            brightness: min(0.80, max(0.40, brightness * 0.92)),
+            saturation: min(0.58, max(0.26, saturation * 1.12)),
+            brightness: min(0.72, max(0.38, brightness * 0.88)),
             alpha: 1
         )
     }
@@ -566,9 +566,9 @@ struct AvatarAmbientCornerGlow: View {
                 if let tint {
                     RadialGradient(
                         stops: [
-                            .init(color: tint.opacity(dark ? 0.32 : 0.22),
+                            .init(color: tint.opacity(dark ? 0.23 : 0.16),
                                   location: 0),
-                            .init(color: tint.opacity(dark ? 0.14 : 0.09),
+                            .init(color: tint.opacity(dark ? 0.09 : 0.06),
                                   location: 0.46),
                             .init(color: .clear, location: 1)
                         ],
