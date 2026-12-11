@@ -243,14 +243,26 @@ private struct AccountSidebarPanel: View {
 
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 0) {
-                    sectionTitle(Tr("游戏"))
-                    playedGamesPanel
+                    if !recentGames.isEmpty {
+                        categoryHeader(Tr("游戏")) {
+                            route { showGames = true }
+                        }
+                        playedGamesPanel
+                    }
 
-                    sectionTitle(Tr("音乐"))
-                    listenedMusicPanel
+                    if !musicLibrary.recents.isEmpty {
+                        categoryHeader(Tr("音乐")) {
+                            route { showMusic = true }
+                        }
+                        listenedMusicPanel
+                    }
 
-                    sectionTitle(Tr("小程序"))
-                    recentMiniAppsPanel
+                    if !recentMiniApps.isEmpty {
+                        categoryHeader(Tr("小程序")) {
+                            route { showMiniApps = true }
+                        }
+                        recentMiniAppsPanel
+                    }
 
                     sectionTitle(Tr("快捷"))
                     actionGroup {
@@ -1036,6 +1048,36 @@ private struct AccountSidebarPanel: View {
         .padding(.top, 17)
         .padding(.bottom, 7)
         .frame(height: AccountSidebarMetrics.sectionTitleHeight + 24, alignment: .bottomLeading)
+    }
+
+    private func categoryHeader(_ title: String,
+                                action: @escaping () -> Void) -> some View {
+        HStack(spacing: 9) {
+            Text(title)
+                .font(pf(11.5, .semibold))
+                .foregroundStyle(secondaryInk)
+                .tracking(0.35)
+            Rectangle()
+                .fill(rule.opacity(0.7))
+                .frame(height: 0.5)
+            Button(action: action) {
+                HStack(spacing: 2) {
+                    Text(Tr("更多"))
+                        .font(pf(11.5, .medium))
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 8.5, weight: .semibold))
+                }
+                .foregroundStyle(tertiaryInk)
+                .frame(height: 28)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, AccountSidebarMetrics.horizontal)
+        .padding(.top, 17)
+        .padding(.bottom, 7)
+        .frame(height: AccountSidebarMetrics.sectionTitleHeight + 24,
+               alignment: .bottomLeading)
     }
 
     private func actionRow(

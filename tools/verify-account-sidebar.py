@@ -35,7 +35,8 @@ require(
     "account sidebar must keep the fixed identity, scrolling actions and fixed footer",
 )
 require(
-    'sectionTitle(Tr("游戏"))' in SIDEBAR
+    "if !recentGames.isEmpty" in SIDEBAR
+    and 'categoryHeader(Tr("游戏"))' in SIDEBAR
     and "private var playedGamesPanel: some View" in SIDEBAR
     and "GameRecentStore.ids.compactMap" in SIDEBAR
     and "ForEach(Array(recentGames.prefix(3)))" in SIDEBAR
@@ -46,7 +47,8 @@ require(
     "from the shared recent-game store",
 )
 require(
-    'sectionTitle(Tr("音乐"))' in SIDEBAR
+    "if !musicLibrary.recents.isEmpty" in SIDEBAR
+    and 'categoryHeader(Tr("音乐"))' in SIDEBAR
     and "private var listenedMusicPanel: some View" in SIDEBAR
     and "@ObservedObject private var musicLibrary = MusicLibrary.shared" in SIDEBAR
     and "Array(musicLibrary.recents.prefix(3))" in SIDEBAR
@@ -57,7 +59,8 @@ require(
     "from the shared music library",
 )
 require(
-    'sectionTitle(Tr("小程序"))' in SIDEBAR
+    "if !recentMiniApps.isEmpty" in SIDEBAR
+    and 'categoryHeader(Tr("小程序"))' in SIDEBAR
     and "private var recentMiniAppsPanel: some View" in SIDEBAR
     and "MiniAppRecentStore.ids.compactMap" in SIDEBAR
     and "MiniAppArtwork(app: mini, preferIcon: true" in SIDEBAR
@@ -66,6 +69,14 @@ require(
     and "await refreshRecentMiniApps()" in SIDEBAR,
     "mini apps must be a separate sidebar category with recent launches and "
     "a full catalog entry",
+)
+require(
+    "private func categoryHeader(_ title: String," in SIDEBAR
+    and 'Text(Tr("更多"))' in SIDEBAR
+    and "route { showGames = true }" in SIDEBAR
+    and "route { showMusic = true }" in SIDEBAR
+    and "route { showMiniApps = true }" in SIDEBAR,
+    "each recent category must expose an explicit More destination",
 )
 require(
     "AccountSidebarOverlay(" in MAIN
