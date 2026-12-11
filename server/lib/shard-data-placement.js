@@ -23,7 +23,12 @@ const PAYMENT_AUTHORITY = new Set([
   'wallet-rules.json', 'orders.json', 'payment-token-vault.json',
   'payment-intents.jsonl', 'idem.json', 'aml.json', 'aml-events.jsonl'
 ]);
-const MUSIC = new Set(['music.json', 'music-now.json', 'redpacket-covers.json']);
+const MUSIC = new Set([
+  'music.json',
+  'music-now.json',
+  'music-recommend.json',
+  'redpacket-covers.json'
+]);
 const GAME = new Set(['games.json', 'game-scores.json', 'miniapps.json']);
 const DERIVED = new Set([
   'shards', 'shards-6-final', 'shards-6-from-7', 'shards-source-7',

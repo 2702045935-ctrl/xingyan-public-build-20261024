@@ -21,6 +21,11 @@ struct MusicTrack: Codable, Identifiable, Hashable {
     var likeCount: Int? = nil
     var shareCount: Int? = nil
     var at: Double?
+    var recommendScore: Double? = nil
+    var completionRate: Double? = nil
+    var skipRate: Double? = nil
+    var likeRate: Double? = nil
+    var trafficPool: String? = nil
 
     var artistText: String { (artist ?? "").isEmpty ? "未知歌手" : (artist ?? "") }
 
@@ -117,6 +122,9 @@ private func recommendedMusicQueue(_ tracks: [MusicTrack],
         let learned = RecommendationEventStore.shared.score(track.id)
         let poolQuality = RecommendationEventStore.shared.quality(track.id)
         let exposure = RecommendationEventStore.shared.exposureCount(track.id)
+        let serverRecommendation = Int((track.recommendScore ?? 0) * 10)
+        let serverCompletion = Int((track.completionRate ?? 0.5) * 180)
+        let serverSkipPenalty = Int((track.skipRate ?? 0) * 130)
         let globalHeat = (track.likeCount ?? (track.likes ?? []).count) * 4
             + (track.shareCount ?? 0) * 7
 
@@ -131,6 +139,9 @@ private func recommendedMusicQueue(_ tracks: [MusicTrack],
                 + category * 7
                 + recent * 4
                 + (likedTrack ? 420 : 0)
+                + serverRecommendation
+                + serverCompletion
+                - serverSkipPenalty
         case .fresh:
             return globalHeat
                 + Int(learned * 11)
@@ -141,6 +152,9 @@ private func recommendedMusicQueue(_ tracks: [MusicTrack],
                 + category * 10
                 + (likedTrack ? -1_100 : 220)
                 + (recent > 0 ? -recent * 4 : 190)
+                + serverRecommendation
+                + serverCompletion / 2
+                - serverSkipPenalty
         case .familiar:
             return globalHeat * 2
                 + Int(learned * 22)
@@ -152,11 +166,21 @@ private func recommendedMusicQueue(_ tracks: [MusicTrack],
                 + recent * 9
                 + (likedTrack ? 1_800 : 0)
                 + (profileReady ? 1 : 0)
+                + serverRecommendation
+                + serverCompletion
+                - serverSkipPenalty
         }
     }
 
     let ranked = tracks.enumerated()
-        .map { (offset: $0.offset, track: $0.element, base: score($0.element)) }
+        .map {
+            let serverOrder = max(0, 520 - $0.offset * 4)
+            return (
+                offset: $0.offset,
+                track: $0.element,
+                base: score($0.element) + serverOrder
+            )
+        }
         .sorted { lhs, rhs in
             if lhs.base != rhs.base { return lhs.base > rhs.base }
             let la = lhs.track.at ?? 0
@@ -583,6 +607,8 @@ final class MusicPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate, Syst
     private var listenedSeconds: Double = 0
 
     var queue: [MusicTrack] = []
+    private var adaptiveRecommendations = false
+    private var adaptiveRefreshTask: Task<Void, Never>?
 
     override init() {
         super.init()
@@ -608,8 +634,13 @@ final class MusicPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate, Syst
         }
         queue = queue.map { $0.id == id ? patch($0) : $0 }
     }
-    func setQueue(_ list: [MusicTrack]) {
+    func setQueue(_ list: [MusicTrack], adaptive: Bool = false) {
         queue = list
+        adaptiveRecommendations = adaptive
+        if !adaptive {
+            adaptiveRefreshTask?.cancel()
+            adaptiveRefreshTask = nil
+        }
         kernel.queueChanged()
     }
 
@@ -740,6 +771,7 @@ final class MusicPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate, Syst
         RecommendationEventStore.shared.record(t.id, .play)
         kernel.begin(t)
         prefetchNextTrack()
+        refreshAdaptiveRecommendations()
 
         MusicLibrary.shared.markPlayed(t)
 
@@ -897,6 +929,8 @@ final class MusicPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate, Syst
 
     func stop() {
         recordPlaybackOutcome()
+        adaptiveRefreshTask?.cancel()
+        adaptiveRefreshTask = nil
         player?.stop()
         player = nil
         stopStream()
@@ -991,6 +1025,7 @@ final class MusicPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate, Syst
         if let current {
             RecommendationEventStore.shared.record(current.id, .complete)
         }
+        refreshAdaptiveRecommendations()
         playing = false
         level = 0
         progress = 0
@@ -1093,6 +1128,31 @@ final class MusicPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate, Syst
                 self.prefetchedTracks.insert(next.id)
             }
             self.prefetchTasks.removeValue(forKey: next.id)
+        }
+    }
+
+    private func refreshAdaptiveRecommendations() {
+        guard adaptiveRecommendations, let current else { return }
+        adaptiveRefreshTask?.cancel()
+        let currentId = current.id
+        let mode = CopyVoiceStore.shared.mode.rawValue
+        adaptiveRefreshTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 450_000_000)
+            guard !Task.isCancelled else { return }
+            let fresh = await API.shared.musicRecommendations(
+                mode: mode,
+                limit: 120
+            )
+            guard !fresh.isEmpty, !Task.isCancelled, let self,
+                  self.current?.id == currentId else { return }
+            guard let index = self.queue.firstIndex(
+                where: { $0.id == currentId }
+            ) else { return }
+            let prefix = Array(self.queue.prefix(index + 1))
+            let seen = Set(prefix.map(\.id))
+            let tail = fresh.filter { !seen.contains($0.id) }.prefix(60)
+            self.queue = prefix + Array(tail)
+            self.kernel.queueChanged()
         }
     }
 
@@ -1554,10 +1614,10 @@ struct ListenView: View {
             return
         }
         if !force, Date().timeIntervalSince(lastTracksRefresh) < 15 { return }
-        var fresh = await API.shared.musicTracks()
+        var fresh = await API.shared.musicTracks(mode: copyVoice.mode.rawValue)
         if fresh.isEmpty {
             await API.shared.loadEndpointList()
-            fresh = await API.shared.musicTracks()
+            fresh = await API.shared.musicTracks(mode: copyVoice.mode.rawValue)
         }
         if !fresh.isEmpty || tracks.isEmpty {
             tracks = fresh
@@ -1579,8 +1639,14 @@ struct ListenView: View {
         }
         let selected = queue(for: copyVoice.mode)
         guard let first = selected.first else { return }
-        MusicPlayer.shared.setQueue(selected)
+        MusicPlayer.shared.setQueue(selected, adaptive: true)
         MusicPlayer.shared.play(first)
+        Task {
+            let refreshed = await API.shared.musicTracks(mode: mode.rawValue)
+            guard !refreshed.isEmpty else { return }
+            tracks = refreshed
+            MusicPlayer.shared.setQueue(queue(for: mode))
+        }
     }
 
     private var topAmbientGlow: some View {
@@ -1939,7 +2005,7 @@ struct ListenView: View {
         } else if queue.isEmpty {
             queue = [track]
         }
-        MusicPlayer.shared.setQueue(queue)
+        MusicPlayer.shared.setQueue(queue, adaptive: true)
         MusicPlayer.shared.play(track)
         MusicSheet.shared.open(track)
     }
@@ -3318,7 +3384,7 @@ struct ListenView: View {
         }
         let selected = queue(for: mode)
         guard let first = selected.first else { return }
-        MusicPlayer.shared.setQueue(selected)
+        MusicPlayer.shared.setQueue(selected, adaptive: true)
         MusicPlayer.shared.play(first)
     }
 

@@ -15267,19 +15267,342 @@ function saveMusicDb(m) {
   writeJson(path.join(DATA_DIR, 'music.json'), { tracks });
 }
 /* 给 App 的列表（字段都保证有值，缺的补空串） */
-function musicTracks() {
-  return readMusicDb().tracks.map((t) => ({
+const MUSIC_RECOMMEND_FILE = 'music-recommend.json';
+const MUSIC_EVENT_ACTIONS = new Set([
+  'exposure', 'click', 'play', 'complete', 'skip',
+  'like', 'unlike', 'share', 'search'
+]);
+let musicRecommendCache = { at: 0, stats: new Map() };
+
+function readMusicRecommend() {
+  const data = readJson(path.join(DATA_DIR, MUSIC_RECOMMEND_FILE), { users: {} });
+  if (!data || typeof data !== 'object') return { users: {} };
+  if (!data.users || typeof data.users !== 'object') data.users = {};
+  return data;
+}
+
+function saveMusicRecommend(data) {
+  const users = data.users || {};
+  const ids = Object.keys(users);
+  if (ids.length > 1000) {
+    ids.sort((a, b) => Number(users[b].updatedAt || 0) - Number(users[a].updatedAt || 0))
+      .slice(1000).forEach((id) => delete users[id]);
+  }
+  writeJson(path.join(DATA_DIR, MUSIC_RECOMMEND_FILE), { users });
+  musicRecommendCache = { at: 0, stats: new Map() };
+}
+
+function recordMusicEvents(userId, events) {
+  if (!userId || !Array.isArray(events)) return 0;
+  const database = readMusicRecommend();
+  const current = database.users[userId] || { events: [] };
+  const rows = [];
+  for (const raw of events.slice(0, 80)) {
+    const itemId = str(raw && raw.itemId, 80);
+    const action = str(raw && raw.action, 24).toLowerCase();
+    if (!itemId || !MUSIC_EVENT_ACTIONS.has(action)) continue;
+    rows.push({
+      itemId,
+      action,
+      weight: Math.max(1, Math.min(20, Math.floor(Number(raw.weight) || 1))),
+      at: Math.max(0, Number(raw.at) || Date.now())
+    });
+  }
+  if (!rows.length) return 0;
+  current.events = (Array.isArray(current.events) ? current.events : [])
+    .concat(rows)
+    .slice(-1200);
+  current.updatedAt = Date.now();
+  database.users[userId] = current;
+  saveMusicRecommend(database);
+  return rows.length;
+}
+
+function musicActionWeight(action) {
+  switch (action) {
+  case 'click': return 1.8;
+  case 'play': return 2.4;
+  case 'complete': return 5.5;
+  case 'skip': return 5.2;
+  case 'like': return 9;
+  case 'unlike': return 8;
+  case 'share': return 7.5;
+  case 'search': return 1.2;
+  case 'exposure': return 0.05;
+  default: return 0;
+  }
+}
+
+function musicHash(value) {
+  let h = 2166136261;
+  for (const ch of String(value)) {
+    h ^= ch.charCodeAt(0);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function musicGlobalStats(database) {
+  if (Date.now() - musicRecommendCache.at < 15000) {
+    return musicRecommendCache.stats;
+  }
+  const nowMs = Date.now();
+  const stats = new Map();
+  for (const row of Object.values(database.users || {})) {
+    for (const event of (row.events || []).slice(-500)) {
+      const ageDays = Math.max(0, nowMs - Number(event.at || 0)) / 86400000;
+      if (ageDays > 90) continue;
+      const decay = Math.exp(-ageDays / 45);
+      const current = stats.get(event.itemId) || {
+        exposure: 0, click: 0, play: 0, complete: 0,
+        skip: 0, like: 0, unlike: 0, share: 0, search: 0
+      };
+      current[event.action] = (current[event.action] || 0)
+        + Number(event.weight || 1) * decay;
+      stats.set(event.itemId, current);
+    }
+  }
+  musicRecommendCache = { at: nowMs, stats };
+  return stats;
+}
+
+function musicUserSignals(userId, database, byId) {
+  const row = database.users[userId] || { events: [] };
+  const nowMs = Date.now();
+  const signals = {
+    tracks: new Map(),
+    artists: new Map(),
+    categories: new Map()
+  };
+  function bump(map, key, value) {
+    if (!key) return;
+    map.set(key, (map.get(key) || 0) + value);
+  }
+  for (const event of (row.events || []).slice(-500)) {
+    const track = byId.get(event.itemId);
+    if (!track) continue;
+    const ageDays = Math.max(0, nowMs - Number(event.at || 0)) / 86400000;
+    const decay = Math.exp(-ageDays / 30);
+    const ageMinutes = ageDays * 1440;
+    const sessionBoost = ageMinutes <= 60
+      ? (event.action === 'complete' || event.action === 'like'
+        || event.action === 'share' ? 3.4 : 2.1)
+      : 1;
+    const sign = event.action === 'skip' || event.action === 'unlike' ? -1 : 1;
+    const value = musicActionWeight(event.action)
+      * Number(event.weight || 1) * decay * sessionBoost * sign;
+    bump(signals.tracks, track.id, value);
+    bump(signals.artists, track.artist || '', value * 0.30);
+    bump(signals.categories, track.category || '', value * 0.20);
+  }
+  return signals;
+}
+
+function musicCollaborativeScores(userId, tracks) {
+  const mine = new Set();
+  const usersByTrack = new Map();
+  for (const track of tracks) {
+    for (const other of new Set(track.likes || [])) {
+      if (other === userId) mine.add(track.id);
+      if (!usersByTrack.has(other)) usersByTrack.set(other, new Set());
+      usersByTrack.get(other).add(track.id);
+    }
+  }
+  const scores = new Map();
+  for (const [other, ids] of usersByTrack) {
+    if (other === userId) continue;
+    let overlap = 0;
+    for (const id of ids) if (mine.has(id)) overlap += 1;
+    if (!overlap) continue;
+    const strength = Math.min(1, (overlap * overlap) / Math.max(4, mine.size * 3));
+    for (const id of ids) {
+      if (!mine.has(id)) {
+        scores.set(id, (scores.get(id) || 0) + strength);
+      }
+    }
+  }
+  return scores;
+}
+
+function mixMusicTrafficPools(rows, mode) {
+  if (!rows.length) return [];
+  const hasProfile = rows.some((row) =>
+    Math.abs(row.poolScores.precision) > 0.1
+  );
+  const weights = mode === 'fresh'
+    ? { precision: 0.25, completion: 0.20, fresh: 0.30, exploration: 0.20, trending: 0.05 }
+    : hasProfile
+      ? { precision: 0.44, completion: 0.25, fresh: 0.14, exploration: 0.10, trending: 0.07 }
+      : { precision: 0.18, completion: 0.20, fresh: 0.30, exploration: 0.24, trending: 0.08 };
+  const names = ['precision', 'completion', 'fresh', 'exploration', 'trending'];
+  const pools = {};
+  names.forEach((name) => {
+    pools[name] = rows.slice().sort((a, b) =>
+      b.poolScores[name] - a.poolScores[name]
+    );
+  });
+  const pointers = Object.fromEntries(names.map((name) => [name, 0]));
+  const used = new Set();
+  const output = [];
+  while (output.length < rows.length) {
+    let progressed = false;
+    for (const name of names) {
+      const quota = Math.max(1, Math.round(weights[name] * 10));
+      let selected = null;
+      for (let k = 0; k < quota; k += 1) {
+        const pool = pools[name];
+        while (pointers[name] < pool.length) {
+          const row = pool[pointers[name]++];
+          if (!used.has(row.track.id)) {
+            selected = row;
+            break;
+          }
+        }
+        if (selected) break;
+      }
+      if (!selected) continue;
+      used.add(selected.track.id);
+      output.push(Object.assign({}, selected, { trafficPool: name }));
+      progressed = true;
+      if (output.length >= rows.length) break;
+    }
+    if (!progressed) break;
+  }
+  for (const row of rows) {
+    if (!used.has(row.track.id)) {
+      used.add(row.track.id);
+      output.push(Object.assign({}, row, { trafficPool: 'precision' }));
+    }
+  }
+  return output;
+}
+
+function rankedMusicRows(tracks, userId, mode = 'standard') {
+  const recommendation = readMusicRecommend();
+  const global = musicGlobalStats(recommendation);
+  const byId = new Map(tracks.map((track) => [track.id, track]));
+  const personal = musicUserSignals(userId, recommendation, byId);
+  const collaborative = musicCollaborativeScores(userId, tracks);
+  const day = new Date().toISOString().slice(0, 10);
+
+  const ranked = tracks.map((track, index) => {
+    const aggregate = global.get(track.id) || {};
+    const completionRate = ((aggregate.complete || 0) + 7)
+      / ((aggregate.play || 0) + 22);
+    const skipRate = ((aggregate.skip || 0) + 3)
+      / ((aggregate.play || 0) + 20);
+    const likeRate = ((aggregate.like || 0) + 0.8)
+      / ((aggregate.play || 0) + 24);
+    const shareRate = ((aggregate.share || 0) + 0.15)
+      / ((aggregate.play || 0) + 28);
+    const personalTrack = personal.tracks.get(track.id) || 0;
+    const artistAffinity = personal.artists.get(track.artist || '') || 0;
+    const categoryAffinity = personal.categories.get(track.category || '') || 0;
+    const neighbor = collaborative.get(track.id) || 0;
+    const freshness = Math.max(0, 1 - Math.max(
+      0,
+      Date.now() - Number(track.at || 0)
+    ) / (14 * 86400000));
+    const explorationRaw = (musicHash(userId + '|' + track.id + '|' + day)
+      % 1000) / 1000 * (mode === 'fresh' ? 0.30 : 0.16);
+    const precision =
+      personalTrack * 0.22
+      + artistAffinity * 0.16
+      + categoryAffinity * 0.12
+      + neighbor * 20;
+    const completion =
+      completionRate * 42
+      + Math.max(0, 1 - skipRate) * 18
+      + likeRate * 18;
+    const fresh =
+      freshness * 30
+      + (aggregate.play ? 0 : 12);
+    const exploration = explorationRaw * 35;
+    const trending =
+      likeRate * 34
+      + shareRate * 26
+      + Number(track.likeCount || 0) * 0.25
+      + Number(track.shareCount || 0) * 0.7;
+    const score =
+      completionRate * 42
+      + likeRate * 34
+      + shareRate * 26
+      + Math.max(0, 1 - skipRate) * 18
+      + personalTrack * 0.22
+      + artistAffinity * 0.16
+      + categoryAffinity * 0.12
+      + neighbor * 20
+      + freshness * (mode === 'fresh' ? 24 : 9)
+      + explorationRaw * 20;
+    return {
+      track, index, score,
+      poolScores: { precision, completion, fresh, exploration, trending },
+      completionRate: Math.max(0, Math.min(1, completionRate)),
+      skipRate: Math.max(0, Math.min(1, skipRate)),
+      likeRate: Math.max(0, Math.min(1, likeRate))
+    };
+  }).sort((a, b) => {
+    if (a.score !== b.score) return b.score - a.score;
+    return Number(b.track.at || 0) - Number(a.track.at || 0)
+      || a.index - b.index;
+  });
+
+  // Traffic pools are merged before the final diversity pass.
+  const mixed = mixMusicTrafficPools(ranked, mode);
+  const remaining = mixed.slice();
+  const output = [];
+  const artistWindow = [];
+  const categoryWindow = [];
+  while (remaining.length) {
+    let best = 0;
+    let bestAdjusted = -Infinity;
+    for (let i = 0; i < Math.min(18, remaining.length); i += 1) {
+      const row = remaining[i];
+      const artistRepeated = artistWindow.filter(
+        (value) => value && value === row.track.artist
+      ).length;
+      const categoryRepeated = categoryWindow.filter(
+        (value) => value && value === row.track.category
+      ).length;
+      const adjusted = row.score - artistRepeated * 7.5 - categoryRepeated * 3.1;
+      if (adjusted > bestAdjusted) {
+        bestAdjusted = adjusted;
+        best = i;
+      }
+    }
+    const picked = remaining.splice(best, 1)[0];
+    output.push(picked);
+    artistWindow.push(picked.track.artist || '');
+    categoryWindow.push(picked.track.category || '');
+    if (artistWindow.length > 8) artistWindow.shift();
+    if (categoryWindow.length > 10) categoryWindow.shift();
+  }
+  return output;
+}
+
+function musicTracks(viewerId = '', mode = 'standard') {
+  const tracks = readMusicDb().tracks.map((t) => ({
     id: t.id || '',
     title: t.title || '',
     artist: t.artist || '',
     cover: t.cover || '',
     url: t.url || '',
+    category: t.category || '',
     lyrics: String(t.lyrics || ''),          // 歌词（LRC 或一行一句；没有就是空串）
     likes: Array.isArray(t.likes) ? t.likes.slice(-200) : [],   // 谁赞过（App 判断我赞过没）
     likeCount: Array.isArray(t.likes) ? t.likes.length : 0,
     shareCount: Number(t.shares) || 0,
     at: Number(t.at) || 0
   })).filter((t) => t.title && t.url);
+  if (!viewerId) return tracks;
+  return rankedMusicRows(tracks, viewerId, mode).map((row) => ({
+    ...row.track,
+    recommendScore: row.score,
+    completionRate: row.completionRate,
+    skipRate: row.skipRate,
+    likeRate: row.likeRate,
+    trafficPool: row.trafficPool || ''
+  }));
 }
 
 /* ---------------------------------------------------------- 小程序 / 小游戏
@@ -21907,8 +22230,30 @@ async function handleApi(req, res, pathname, query) {
     return;
   }
 
+  if (parts[0] === 'music' && parts[1] === 'recommend' && method === 'GET') {
+    const mode = ['fresh', 'familiar'].includes(String(query.get('mode') || ''))
+      ? String(query.get('mode'))
+      : 'standard';
+    const limit = Math.max(1, Math.min(500, Number(query.get('limit')) || 100));
+    ok(res, {
+      mode,
+      tracks: musicTracks(user.id, mode).slice(0, limit)
+    });
+    return;
+  }
+
+  if (parts[0] === 'music' && parts[1] === 'events' && method === 'POST') {
+    const body = await readBody(req);
+    const accepted = recordMusicEvents(user.id, body.events);
+    ok(res, { accepted });
+    return;
+  }
+
   if (parts[0] === 'music' && method === 'GET') {
-    ok(res, { tracks: musicTracks() });
+    const mode = ['fresh', 'familiar'].includes(String(query.get('mode') || ''))
+      ? String(query.get('mode'))
+      : 'standard';
+    ok(res, { tracks: musicTracks(user.id, mode) });
     return;
   }
 

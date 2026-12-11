@@ -2726,6 +2726,17 @@ final class API {
         _ = try? await request("POST", "/api/music/share", body: ["id": id])
     }
 
+    func musicEvents(_ events: [[String: Any]]) async -> Bool {
+        guard !events.isEmpty else { return true }
+        struct P: Decodable { var accepted: Int? }
+        guard let p: P = try? await post(
+            "/api/music/events",
+            ["events": events],
+            as: P.self
+        ) else { return false }
+        return (p.accepted ?? 0) > 0
+    }
+
     func gameTables(_ game: String) async -> [GameTable] {
         struct R: Decodable { var tables: [GameTable]? }
         guard let r: R = try? await get("/api/games/tables?game=" + game, as: R.self) else { return [] }
@@ -4203,10 +4214,16 @@ private struct StarredPayload: Decodable {
         _ = try? await request("GET", "/api/devices")
     }
 
-    func musicTracks() async -> [MusicTrack] {
+    func musicTracks(mode: String = "standard") async -> [MusicTrack] {
         struct Payload: Decodable { var tracks: [MusicTrack]? }
-        let cacheKey = "catalog.music." + cacheNamespace
-        if let p: Payload = try? await get("/api/music", as: Payload.self),
+        let cacheKey = "catalog.music." + cacheNamespace + "." + mode
+        let encoded = mode.addingPercentEncoding(
+            withAllowedCharacters: .urlQueryAllowed
+        ) ?? "standard"
+        if let p: Payload = try? await get(
+            "/api/music?mode=" + encoded,
+            as: Payload.self
+        ),
            let tracks = p.tracks {
             APICatalogCache.save(tracks, key: cacheKey)
             return tracks
@@ -4214,10 +4231,24 @@ private struct StarredPayload: Decodable {
         return APICatalogCache.load(MusicTrack.self, key: cacheKey)
     }
 
+    func musicRecommendations(mode: String,
+                              limit: Int = 100) async -> [MusicTrack] {
+        struct Payload: Decodable { var tracks: [MusicTrack]? }
+        let encoded = mode.addingPercentEncoding(
+            withAllowedCharacters: .urlQueryAllowed
+        ) ?? "standard"
+        let safeLimit = max(1, min(500, limit))
+        guard let p: Payload = try? await get(
+            "/api/music/recommend?mode=\(encoded)&limit=\(safeLimit)",
+            as: Payload.self
+        ) else { return [] }
+        return p.tracks ?? []
+    }
+
     func cachedMusicTracks() -> [MusicTrack] {
         APICatalogCache.load(
             MusicTrack.self,
-            key: "catalog.music." + cacheNamespace
+            key: "catalog.music." + cacheNamespace + ".standard"
         )
     }
 

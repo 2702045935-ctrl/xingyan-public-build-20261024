@@ -20,29 +20,63 @@ final class RecommendationEventStore {
         var lastAt: Double = 0
     }
 
+    private struct RemoteEvent: Codable {
+        var itemId: String
+        var action: String
+        var weight: Int
+        var at: Double
+
+        var dictionary: [String: Any] {
+            [
+                "itemId": itemId,
+                "action": action,
+                "weight": weight,
+                "at": at
+            ]
+        }
+    }
+
     private let lock = NSLock()
     private let key: String
+    private let outboxKey: String
     private var stats: [String: Stat]
+    private var outbox: [RemoteEvent]
+    private var flushing = false
 
     private init() {
         key = "chris.recommendation.v1." + API.shared.cacheNamespace
+        outboxKey = "chris.recommendation.outbox.v1." + API.shared.cacheNamespace
         if let data = UserDefaults.standard.data(forKey: key),
            let saved = try? JSONDecoder().decode([String: Stat].self, from: data) {
             stats = saved
         } else {
             stats = [:]
         }
+        if let data = UserDefaults.standard.data(forKey: outboxKey),
+           let saved = try? JSONDecoder().decode([RemoteEvent].self, from: data) {
+            outbox = saved
+        } else {
+            outbox = []
+        }
     }
 
     func record(_ itemId: String, _ action: RecommendationAction, weight: Int = 1) {
         guard !itemId.isEmpty, weight > 0 else { return }
         lock.lock()
-        defer { lock.unlock() }
 
         var stat = stats[itemId] ?? Stat()
         stat.counts[action.rawValue, default: 0] += weight
         stat.lastAt = Date().timeIntervalSince1970
         stats[itemId] = stat
+        outbox.append(RemoteEvent(
+            itemId: itemId,
+            action: action.rawValue,
+            weight: weight,
+            at: Date().timeIntervalSince1970 * 1000
+        ))
+        if outbox.count > 240 {
+            outbox.removeFirst(outbox.count - 240)
+        }
 
         if stats.count > 4_000 {
             stats = Dictionary(
@@ -53,6 +87,16 @@ final class RecommendationEventStore {
             )
         }
         persist()
+        persistOutbox()
+        let immediate: Set<RecommendationAction> = [
+            .play, .complete, .like, .unlike, .share
+        ]
+        let shouldFlush = immediate.contains(action) || outbox.count >= 8
+        lock.unlock()
+
+        if shouldFlush {
+            flushRemote()
+        }
     }
 
     func score(_ itemId: String) -> Double {
@@ -123,11 +167,47 @@ final class RecommendationEventStore {
         lock.lock()
         defer { lock.unlock() }
         stats = [:]
+        outbox = []
         UserDefaults.standard.removeObject(forKey: key)
+        UserDefaults.standard.removeObject(forKey: outboxKey)
     }
 
     private func persist() {
         guard let data = try? JSONEncoder().encode(stats) else { return }
         UserDefaults.standard.set(data, forKey: key)
+    }
+
+    private func persistOutbox() {
+        guard let data = try? JSONEncoder().encode(outbox) else { return }
+        UserDefaults.standard.set(data, forKey: outboxKey)
+    }
+
+    func flushRemote() {
+        lock.lock()
+        guard !flushing, !outbox.isEmpty else {
+            lock.unlock()
+            return
+        }
+        flushing = true
+        let batch = Array(outbox.prefix(50))
+        outbox.removeFirst(batch.count)
+        persistOutbox()
+        lock.unlock()
+
+        Task {
+            let ok = await API.shared.musicEvents(batch.map(\.dictionary))
+            self.lock.lock()
+            if !ok {
+                self.outbox.insert(contentsOf: batch, at: 0)
+                if self.outbox.count > 240 {
+                    self.outbox.removeLast(self.outbox.count - 240)
+                }
+            }
+            self.flushing = false
+            self.persistOutbox()
+            let retry = ok && !self.outbox.isEmpty
+            self.lock.unlock()
+            if retry { self.flushRemote() }
+        }
     }
 }
