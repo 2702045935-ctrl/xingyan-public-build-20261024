@@ -518,7 +518,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         detailLabel.textColor = secondary
         systemLabel.textColor = .secondaryLabel
 
-        bubbleView.isHidden = model.style == .system || isPat
+        bubbleView.isHidden = model.style == .system
         systemLabel.isHidden = model.style != .system && !isPat
         systemLabel.text = model.title
         if model.style == .system || isPat {
@@ -830,7 +830,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         } else if model.sticker {
             bubbleLayer.fillColor = UIColor.clear.cgColor
         } else if model.style == .pat {
-            bubbleLayer.fillColor = UIColor.tertiarySystemFill.cgColor
+            bubbleLayer.fillColor = UIColor(
+                Color.dyn(0xFFF7EC, 0x2A241F)
+            ).cgColor
         } else if model.style == .file || model.style == .card {
             bubbleLayer.fillColor = UIColor.secondarySystemGroupedBackground.cgColor
         } else {
@@ -838,6 +840,10 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 model.mine ? ChatTheme.bubbleMine : ChatTheme.bubbleOther
             ).cgColor
         }
+        bubbleLayer.strokeColor = model.style == .pat
+            ? UIColor(Color.dyn(0xEED9BF, 0x46392F)).cgColor
+            : UIColor.clear.cgColor
+        bubbleLayer.lineWidth = model.style == .pat ? 0.6 : 0
         let radius: CGFloat = model.style == .audio || model.style == .pat
             ? bubbleView.bounds.height / 2
             : (model.style == .text || model.style == .media ? 18 : 16)
@@ -1280,11 +1286,17 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                     context: nil
                 )
             let boxHeight = max(30, ceil(rect.height) + 14)
-            let systemFrame = CGRect(
+            let bubbleFrame = CGRect(
                 x: (width - boxWidth) / 2,
                 y: y,
                 width: boxWidth,
                 height: boxHeight
+            )
+            let systemFrame = CGRect(
+                x: bubbleFrame.minX + 12,
+                y: bubbleFrame.minY + 7,
+                width: max(1, bubbleFrame.width - 24),
+                height: max(1, bubbleFrame.height - 14)
             )
             return Layout(
                 height: ceil(y + boxHeight + model.bottomGap),
@@ -1292,7 +1304,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 avatarFrame: .zero,
                 nameFrame: .zero,
                 systemFrame: systemFrame,
-                bubbleFrame: .zero,
+                bubbleFrame: bubbleFrame,
                 selectionFrame: model.selectionMode
                     ? CGRect(x: 5, y: 8, width: 24, height: 24)
                     : .zero,
@@ -1598,15 +1610,17 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         let paragraph = NSMutableParagraphStyle()
         paragraph.alignment = .center
         paragraph.lineSpacing = 1.5
+        let baseColor: UIColor = pat ? .label : .secondaryLabel
         let attributed = NSMutableAttributedString(
             string: text,
             attributes: [
                 .font: baseFont,
-                .foregroundColor: UIColor.secondaryLabel,
+                .foregroundColor: baseColor,
                 .paragraphStyle: paragraph
             ]
         )
         if pat {
+            let patAccent = UIColor(hex: 0xD9772B)
             attributed.insert(
                 NSAttributedString(
                     string: "✦ ",
@@ -1617,6 +1631,20 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 ),
                 at: 0
             )
+            let source = text as NSString
+            let range = source.range(of: "拍了拍")
+            if range.location != NSNotFound {
+                attributed.addAttributes(
+                    [
+                        .font: emphasisFont,
+                        .foregroundColor: patAccent
+                    ],
+                    range: NSRange(
+                        location: range.location + 2,
+                        length: range.length
+                    )
+                )
+            }
         }
         let rules: [([String], UIColor)] = [
             (["邀请", "加入了群聊", "加入", "已成为朋友", "已成为好友"],

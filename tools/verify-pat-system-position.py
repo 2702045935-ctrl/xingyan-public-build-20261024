@@ -17,13 +17,19 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "bubbleView.isHidden = model.style == .system || isPat" in CELL
+    "bubbleView.isHidden = model.style == .system" in CELL
     and "if model.style == .pat {\n            let boxWidth" in CELL
     and "x: (width - boxWidth) / 2" in CELL
     and "systemFrame: systemFrame" in CELL
-    and "bubbleFrame: .zero" in CELL
+    and "bubbleFrame: bubbleFrame" in CELL
     and "avatarFrame: .zero" in CELL,
-    "pat messages must render as centered system notices without bubbles or avatars",
+    "pat messages must render as centered warm system capsules without avatars",
+)
+require(
+    "Color.dyn(0xFFF7EC, 0x2A241F)" in CELL
+    and "UIColor(hex: 0xD9772B)" in CELL
+    and "bubbleLayer.strokeColor = model.style == .pat" in CELL,
+    "pat messages must keep a restrained two-tone warm texture",
 )
 require(
     "python3 tools/verify-pat-system-position.py" in WORKFLOW,
