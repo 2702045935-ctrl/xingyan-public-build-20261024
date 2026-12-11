@@ -154,20 +154,69 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
 
     var previewBackground: Color {
         switch self {
-        case .whatsapp: return Color(hex: 0xFFFFFF)
-        case .aurora: return Color(hex: 0xEAF5F3)
-        case .porcelain: return Color(hex: 0xF2F4F5)
-        case .olive: return Color(hex: 0xF1F0E7)
-        case .champagne: return Color(hex: 0xF3EBDD)
-        case .midnight: return Color(hex: 0x050505)
-        case .rose: return Color(hex: 0xF8EDF1)
-        case .ocean: return Color(hex: 0xE7F2F8)
-        case .sage: return Color(hex: 0xE8F0E8)
-        case .lavender: return Color(hex: 0xF2EFF9)
-        case .sunset: return Color(hex: 0xFAF0EA)
-        case .graphite: return Color(hex: 0x080808)
-        case .mint: return Color(hex: 0xE8F5F0)
-        case .sand: return Color(hex: 0xF4EDE2)
+        case .whatsapp: return Color.dyn(0xF1EADF, 0x191919)
+        case .aurora: return Color.dyn(0xEEF6F3, 0x171D1B)
+        case .porcelain: return Color.dyn(0xF2F4F5, 0x17191B)
+        case .olive: return Color.dyn(0xF1F0E7, 0x191B15)
+        case .champagne: return Color.dyn(0xF3EBDD, 0x1B1711)
+        case .midnight: return Color.dyn(0xEDF1F8, 0x080B12)
+        case .rose: return Color.dyn(0xF7EAEF, 0x1C1518)
+        case .ocean: return Color.dyn(0xE7F2F8, 0x101C25)
+        case .sage: return Color.dyn(0xE8F0E8, 0x151D18)
+        case .lavender: return Color.dyn(0xF2EFF9, 0x1B1722)
+        case .sunset: return Color.dyn(0xFAF0EA, 0x211610)
+        case .graphite: return Color.dyn(0xEEEFEF, 0x111214)
+        case .mint: return Color.dyn(0xE8F5F0, 0x101D19)
+        case .sand: return Color.dyn(0xF4EDE2, 0x1C1711)
+        }
+    }
+
+    var otherInk: Color {
+        Color.dyn(0x17201C, 0xF2F6F3)
+    }
+
+    var otherSecondaryInk: Color {
+        Color.dyn(0x66706A, 0xB8C1BC)
+    }
+
+    var panelInk: Color {
+        Color.dyn(0x303934, 0xE7ECE8)
+    }
+
+    var panelSecondaryInk: Color {
+        Color.dyn(0x727B76, 0x9EA7A2)
+    }
+
+    var selectionInk: Color {
+        Color.dyn(0x1D5D50, 0x79D9BE)
+    }
+
+    var previewBorder: Color {
+        Color.dyn(0x18221D, 0xE9F0EC)
+    }
+
+    var bubbleBorder: Color {
+        Color.dyn(0x9AA59F, 0x8D9691)
+    }
+
+    var bubbleSheen: Color {
+        Color.dyn(0xFFFFFF, 0xFFFFFF)
+    }
+
+    var previewMessageInk: Color {
+        Color.dyn(0x17201C, 0xF2F6F3)
+    }
+
+    var previewTimeInk: Color {
+        Color.dyn(0x707873, 0x9BA39E)
+    }
+
+    var isDarkPreview: Bool {
+        switch self {
+        case .midnight, .graphite:
+            return true
+        default:
+            return false
         }
     }
 }
@@ -307,7 +356,12 @@ struct ChatThemePickerView: View {
             List {
                 Section {
                     ChatThemeHeroCard(preset: selected)
-                        .listRowInsets(EdgeInsets(top: 14, leading: 16, bottom: 14, trailing: 16))
+                        .listRowInsets(EdgeInsets(
+                            top: 12,
+                            leading: 16,
+                            bottom: 16,
+                            trailing: 16
+                        ))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                 }
@@ -315,11 +369,21 @@ struct ChatThemePickerView: View {
                 Section {
                     ForEach(ChatAppearancePreset.allCases) { preset in
                         themeRow(preset, isSelected: selected == preset)
+                            .listRowInsets(EdgeInsets(
+                                top: 7,
+                                leading: 12,
+                                bottom: 7,
+                                trailing: 12
+                            ))
                     }
                 } header: {
-                    Text(Tr("主题"))
-                } footer: {
-                    Text(Tr("主题会同时应用到聊天背景、上下遮罩、收发气泡和输入区，返回聊天后立即生效。"))
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(Tr("主题"))
+                        Spacer(minLength: 12)
+                        Text("\(ChatAppearancePreset.allCases.count)")
+                            .font(.caption.monospacedDigit().weight(.medium))
+                            .foregroundStyle(.tertiary)
+                    }
                 }
 
                 Section {
@@ -381,38 +445,70 @@ struct ChatThemePickerView: View {
         } label: {
             HStack(spacing: 14) {
                 ChatThemeMiniature(preset: preset)
-                    .frame(width: 58, height: 82)
+                    .frame(width: 68, height: 92)
+                    .shadow(
+                        color: Color.black.opacity(isSelected ? 0.13 : 0.07),
+                        radius: isSelected ? 8 : 4,
+                        y: isSelected ? 3 : 2
+                    )
 
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(preset.title)
-                        .font(.body.weight(.medium))
-                        .foregroundStyle(.primary)
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 7) {
+                        Text(preset.title)
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(.primary)
+                        if isSelected {
+                            Text(Tr("使用中"))
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(preset.selectionInk)
+                                .padding(.horizontal, 6)
+                                .frame(height: 18)
+                                .background(
+                                    preset.selectionInk.opacity(0.10),
+                                    in: Capsule()
+                                )
+                        }
+                    }
                     Text(preset.subtitle)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
+
+                    HStack(spacing: 5) {
+                        paletteDot(preset.other)
+                        paletteDot(preset.mine)
+                        paletteDot(preset.panel)
+                        Spacer(minLength: 4)
+                    }
                 }
 
                 Spacer(minLength: 8)
 
-                Group {
-                    if isSelected {
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(.tint)
-                    } else {
-                        Color.clear
-                    }
-                }
-                .frame(width: 22, height: 22)
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 19, weight: .medium))
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(
+                        isSelected ? preset.selectionInk : Color.secondary.opacity(0.42)
+                    )
+                    .frame(width: 24, height: 24)
                 .accessibilityHidden(true)
             }
-            .frame(minHeight: 88)
+            .frame(minHeight: 106)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(preset.title)
         .accessibilityValue(isSelected ? Tr("已选择") : "")
+    }
+
+    private func paletteDot(_ color: Color) -> some View {
+        Circle()
+            .fill(color)
+            .frame(width: 9, height: 9)
+            .overlay {
+                Circle()
+                    .stroke(Color.primary.opacity(0.10), lineWidth: 0.5)
+            }
     }
 }
 
@@ -420,119 +516,44 @@ private struct ChatThemeHeroCard: View {
     let preset: ChatAppearancePreset
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 13) {
             HStack(spacing: 12) {
                 ZStack {
                     Circle()
-                        .fill(preset.mine.opacity(0.13))
+                        .fill(preset.selectionInk.opacity(0.11))
                     Image(systemName: preset.symbol)
                         .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(preset.mine)
+                        .foregroundStyle(preset.selectionInk)
                 }
                 .frame(width: 42, height: 42)
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(preset.title)
-                        .font(.headline)
+                        .font(.headline.weight(.semibold))
                     Text(preset.subtitle)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
 
                 Spacer(minLength: 8)
 
-                Text(Tr("当前"))
+                Text(Tr("正在使用"))
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(preset.mine)
-                    .padding(.horizontal, 9)
-                    .frame(height: 24)
-                    .background(preset.mine.opacity(0.11), in: Capsule())
+                    .foregroundStyle(preset.selectionInk)
+                    .padding(.horizontal, 10)
+                    .frame(height: 25)
+                    .background(preset.selectionInk.opacity(0.10), in: Capsule())
             }
 
-            ZStack {
-                ChatThemeBackdrop(preset: preset)
-
-                VStack(spacing: 9) {
-                    HStack {
-                        Text(preset.title)
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.white)
-                            .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
-                        Spacer()
-                        Image(systemName: "ellipsis")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.white.opacity(0.92))
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.top, 10)
-
-                    HStack(alignment: .bottom, spacing: 7) {
-                        Circle()
-                            .fill(preset.other)
-                            .frame(width: 24, height: 24)
-                            .overlay {
-                                Image(systemName: "person.fill")
-                                    .font(.system(size: 10, weight: .semibold))
-                                    .foregroundStyle(.secondary)
-                            }
-                        Text(Tr("周末有空吗？"))
-                            .font(.subheadline)
-                            .foregroundStyle(Color.primary)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .background(preset.other, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
-                        Spacer(minLength: 34)
-                    }
-                    .padding(.horizontal, 12)
-
-                    HStack {
-                        Spacer(minLength: 52)
-                        Text(Tr("有，晚点联系你。"))
-                            .font(.subheadline)
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .background(
-                                LinearGradient(
-                                    colors: [preset.mine, preset.mine.opacity(0.82)],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                ),
-                                in: RoundedRectangle(cornerRadius: 15, style: .continuous)
-                            )
-                    }
-                    .padding(.horizontal, 12)
-
-                    HStack(spacing: 7) {
-                        Image(systemName: "face.smiling")
-                        Image(systemName: "plus")
-                        Text(Tr("输入消息"))
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                        Spacer()
-                        Circle()
-                            .fill(preset.mine)
-                            .frame(width: 23, height: 23)
-                            .overlay {
-                                Image(systemName: "arrow.up")
-                                    .font(.system(size: 10, weight: .bold))
-                                    .foregroundStyle(.white)
-                            }
-                    }
-                    .font(.system(size: 16, weight: .medium))
-                    .padding(.horizontal, 12)
-                    .frame(height: 42)
-                    .background(preset.panel, in: RoundedRectangle(cornerRadius: 21, style: .continuous))
-                    .padding(.horizontal, 8)
-                    .padding(.bottom, 8)
-                }
-            }
-            .frame(height: 216)
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            ChatThemePreviewChat(preset: preset)
+                .frame(height: 232)
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(Color.white.opacity(0.16), lineWidth: 0.6)
+                    .stroke(preset.previewBorder.opacity(0.12), lineWidth: 0.6)
             }
+            .shadow(color: Color.black.opacity(0.10), radius: 8, y: 3)
 
             HStack(spacing: 16) {
                 swatch(Tr("对方"), preset.other)
@@ -566,6 +587,138 @@ private struct ChatThemeHeroCard: View {
     }
 }
 
+private struct ChatThemePreviewChat: View {
+    let preset: ChatAppearancePreset
+
+    var body: some View {
+        ZStack {
+            ChatThemeBackdrop(preset: preset)
+
+            VStack(spacing: 0) {
+                HStack(spacing: 9) {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 12, weight: .semibold))
+                    Circle()
+                        .fill(preset.other)
+                        .frame(width: 27, height: 27)
+                        .overlay {
+                            Image(systemName: "person.fill")
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(preset.otherInk.opacity(0.55))
+                        }
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(Tr("周末有空吗"))
+                            .font(.system(size: 13, weight: .semibold))
+                        Text(Tr("在线"))
+                            .font(.system(size: 9.5, weight: .medium))
+                            .opacity(0.62)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "video")
+                    Image(systemName: "phone")
+                        .padding(.leading, 5)
+                }
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(preset.previewMessageInk)
+                .padding(.horizontal, 13)
+                .frame(height: 48)
+                .background(.ultraThinMaterial)
+
+                VStack(spacing: 9) {
+                    Text(Tr("今天 14:32"))
+                        .font(.system(size: 9.5, weight: .medium).monospacedDigit())
+                        .foregroundStyle(preset.previewTimeInk)
+                        .padding(.top, 2)
+
+                    HStack(alignment: .bottom, spacing: 7) {
+                        Circle()
+                            .fill(preset.other)
+                            .frame(width: 25, height: 25)
+                            .overlay {
+                                Image(systemName: "person.fill")
+                                    .font(.system(size: 10))
+                                    .foregroundStyle(preset.otherInk.opacity(0.52))
+                            }
+                        bubble(
+                            Tr("有，晚点联系你。"),
+                            mine: false
+                        )
+                        Spacer(minLength: 28)
+                    }
+                    .padding(.horizontal, 11)
+
+                    HStack {
+                        Spacer(minLength: 46)
+                        bubble(
+                            Tr("好，到了告诉你"),
+                            mine: true
+                        )
+                    }
+                    .padding(.horizontal, 11)
+
+                    Spacer(minLength: 3)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                HStack(spacing: 7) {
+                    Image(systemName: "face.smiling")
+                    Image(systemName: "plus")
+                    Text(Tr("输入消息"))
+                        .font(.system(size: 13))
+                        .foregroundStyle(preset.panelSecondaryInk)
+                    Spacer()
+                    Circle()
+                        .fill(preset.mine)
+                        .frame(width: 26, height: 26)
+                        .overlay {
+                            Image(systemName: "arrow.up")
+                                .font(.system(size: 11, weight: .bold))
+                                .foregroundStyle(.white)
+                        }
+                }
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(preset.panelInk)
+                .padding(.horizontal, 12)
+                .frame(height: 42)
+                .background(
+                    preset.panel.opacity(0.92),
+                    in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+                )
+                .overlay {
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .stroke(preset.previewBorder.opacity(0.08), lineWidth: 0.5)
+                }
+                .padding(.horizontal, 9)
+                .padding(.bottom, 8)
+            }
+        }
+    }
+
+    private func bubble(_ text: String, mine: Bool) -> some View {
+        let fill = mine ? preset.mine : preset.other
+        let ink = mine ? Color.white.opacity(0.97) : preset.otherInk
+        return HStack(spacing: 5) {
+            Text(text)
+                .font(.system(size: 13))
+            Text("14:32")
+                .font(.system(size: 8.5, weight: .medium).monospacedDigit())
+                .foregroundStyle(ink.opacity(0.60))
+                .padding(.top, 4)
+        }
+        .foregroundStyle(ink)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .background(fill, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .stroke(
+                    (mine ? preset.bubbleSheen.opacity(0.10) : preset.bubbleBorder.opacity(0.20)),
+                    lineWidth: 0.5
+                )
+        }
+    }
+}
+
 private struct ChatThemeMiniature: View {
     let preset: ChatAppearancePreset
 
@@ -573,58 +726,74 @@ private struct ChatThemeMiniature: View {
         ZStack {
             preset.previewBackground
 
-            RadialGradient(
-                colors: [preset.mine.opacity(0.20), Color.clear],
-                center: UnitPoint(x: 0.88, y: 0.08),
-                startRadius: 1,
-                endRadius: 64
-            )
-
-            VStack(spacing: 5) {
+            VStack(spacing: 0) {
                 HStack(spacing: 4) {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 5.5, weight: .semibold))
                     Circle()
-                        .fill(preset.mine)
-                        .frame(width: 7, height: 7)
+                        .fill(preset.other)
+                        .frame(width: 10, height: 10)
                     RoundedRectangle(cornerRadius: 2, style: .continuous)
-                        .fill(Color.primary.opacity(0.14))
-                        .frame(width: 22, height: 4)
+                        .fill(preset.previewMessageInk.opacity(0.52))
+                        .frame(width: 22, height: 3)
                     Spacer(minLength: 0)
                 }
+                .foregroundStyle(preset.previewMessageInk)
+                .padding(.horizontal, 6)
+                .frame(height: 18)
+                .background(.ultraThinMaterial)
 
-                HStack(alignment: .bottom, spacing: 3) {
-                    Circle()
-                        .fill(preset.other)
-                        .frame(width: 7, height: 7)
-                    RoundedRectangle(cornerRadius: 4, style: .continuous)
-                        .fill(preset.other)
-                        .frame(width: 27, height: 12)
+                VStack(spacing: 5) {
+                    Text("14:32")
+                        .font(.system(size: 5.5, weight: .medium).monospacedDigit())
+                        .foregroundStyle(preset.previewTimeInk)
+
+                    HStack(alignment: .bottom, spacing: 3) {
+                        Circle()
+                            .fill(preset.other)
+                            .frame(width: 8, height: 8)
+                        RoundedRectangle(cornerRadius: 4, style: .continuous)
+                            .fill(preset.other)
+                            .frame(width: 31, height: 15)
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                    .stroke(preset.bubbleBorder.opacity(0.18), lineWidth: 0.35)
+                            }
+                        Spacer(minLength: 0)
+                    }
+
+                    HStack {
+                        Spacer(minLength: 12)
+                        RoundedRectangle(cornerRadius: 4, style: .continuous)
+                            .fill(preset.mine)
+                            .frame(width: 33, height: 15)
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                    .stroke(preset.bubbleSheen.opacity(0.10), lineWidth: 0.35)
+                            }
+                    }
                     Spacer(minLength: 0)
                 }
-
-                HStack {
-                    Spacer(minLength: 15)
-                    RoundedRectangle(cornerRadius: 4, style: .continuous)
-                        .fill(preset.mine)
-                        .frame(width: 27, height: 12)
-                }
-
-                Spacer(minLength: 0)
+                .padding(.horizontal, 6)
+                .padding(.top, 7)
+                .frame(maxHeight: .infinity)
 
                 HStack(spacing: 3) {
                     RoundedRectangle(cornerRadius: 5, style: .continuous)
                         .fill(preset.panel)
                     Circle()
                         .fill(preset.mine)
-                        .frame(width: 8, height: 8)
+                        .frame(width: 10, height: 10)
                 }
-                .frame(height: 12)
+                .frame(height: 16)
+                .padding(.horizontal, 5)
+                .padding(.bottom, 5)
             }
-            .padding(6)
         }
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .stroke(Color.primary.opacity(0.10), lineWidth: 0.6)
+                .stroke(preset.previewBorder.opacity(0.14), lineWidth: 0.6)
         }
     }
 }

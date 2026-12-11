@@ -167,42 +167,89 @@ struct ChatThemeBackdrop: View {
 
     private func whatsappScene(size: CGSize) -> some View {
         ZStack {
-            conversationCanvas
+            if dark {
+                conversationCanvas
+            } else {
+                LinearGradient(
+                    colors: [
+                        Color(hex: 0xF5F0E8),
+                        Color(hex: 0xEFE8DE),
+                        Color(hex: 0xECE4D8)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            }
 
             RadialGradient(
-                colors: [Color(hex: 0x25D366).opacity(dark ? 0.052 : 0.085), Color.clear],
+                colors: [
+                    Color(hex: 0x25D366).opacity(dark ? 0.040 : 0.050),
+                    Color.clear
+                ],
                 center: UnitPoint(x: 0.86, y: 0.10),
                 startRadius: 2,
-                endRadius: max(size.width, size.height) * 0.72
+                endRadius: max(size.width, size.height) * 0.66
             )
 
             Canvas { context, canvas in
                 let ink = Color(hex: dark ? 0xB8C5BE : 0x5E6B60)
-                    .opacity(dark ? 0.024 : 0.032)
-                for row in 0..<8 {
-                    for column in 0..<5 {
-                        let x = CGFloat(column) * canvas.width / 4.4
-                            + CGFloat((row % 2) * 28)
-                        let y = CGFloat(row) * canvas.height / 7.5
-                            + CGFloat(column % 2) * 16
+                    .opacity(dark ? 0.030 : 0.038)
+                for row in 0..<7 {
+                    for column in 0..<4 {
+                        let x = CGFloat(column) * canvas.width / 3.35
+                            + CGFloat((row % 2) * 38) - 18
+                        let y = CGFloat(row) * canvas.height / 6.3
+                            + CGFloat(column % 2) * 23
+
                         var curl = Path()
-                        curl.move(to: CGPoint(x: x - 18, y: y + 4))
+                        curl.move(to: CGPoint(x: x - 20, y: y + 4))
                         curl.addCurve(
-                            to: CGPoint(x: x + 7, y: y - 7),
-                            control1: CGPoint(x: x - 7, y: y - 17),
-                            control2: CGPoint(x: x + 17, y: y + 14)
+                            to: CGPoint(x: x + 9, y: y - 7),
+                            control1: CGPoint(x: x - 8, y: y - 18),
+                            control2: CGPoint(x: x + 18, y: y + 13)
                         )
                         context.stroke(curl, with: .color(ink), lineWidth: 0.72)
 
                         var loop = Path()
-                        loop.addEllipse(in: CGRect(x: x + 12, y: y + 14,
-                                                  width: 13, height: 8))
+                        loop.addEllipse(in: CGRect(
+                            x: x + 15,
+                            y: y + 17,
+                            width: 12,
+                            height: 7
+                        ))
                         context.stroke(loop, with: .color(ink.opacity(0.72)),
                                        lineWidth: 0.62)
+
+                        if (row + column).isMultiple(of: 3) {
+                            var spark = Path()
+                            let center = CGPoint(x: x + 42, y: y + 8)
+                            spark.move(to: CGPoint(x: center.x, y: center.y - 3.5))
+                            spark.addLine(to: CGPoint(x: center.x + 1, y: center.y - 1))
+                            spark.addLine(to: CGPoint(x: center.x + 3.5, y: center.y))
+                            spark.addLine(to: CGPoint(x: center.x + 1, y: center.y + 1))
+                            spark.addLine(to: CGPoint(x: center.x, y: center.y + 3.5))
+                            spark.addLine(to: CGPoint(x: center.x - 1, y: center.y + 1))
+                            spark.addLine(to: CGPoint(x: center.x - 3.5, y: center.y))
+                            spark.addLine(to: CGPoint(x: center.x - 1, y: center.y - 1))
+                            spark.closeSubpath()
+                            context.stroke(
+                                spark,
+                                with: .color(ink.opacity(0.58)),
+                                lineWidth: 0.58
+                            )
+                        }
                     }
                 }
             }
-            .opacity(0.95)
+            .opacity(0.92)
+
+            LinearGradient(
+                colors: dark
+                    ? [Color.white.opacity(0.010), Color.clear]
+                    : [Color.white.opacity(0.16), Color.clear],
+                startPoint: .topLeading,
+                endPoint: .center
+            )
         }
     }
 

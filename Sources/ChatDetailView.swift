@@ -79,6 +79,8 @@ enum ChatTheme {
         preset.mine
     }
     static var bubbleOther: Color { preset.other }
+    static var bubbleBorder: Color { preset.bubbleBorder }
+    static var bubbleSheen: Color { preset.bubbleSheen }
     static let ink = Color.dyn(0x171A18, 0xEDF1EE)
     static let mineInk = Color.dyn(0xF7F9F6, 0xEDF1EE)
     static let secondary = Color.dyn(0x626B66, 0xAEAEB2)
@@ -304,6 +306,12 @@ private final class NativeChatTextCell: UICollectionViewCell {
         bubbleLayer.fillColor = UIColor(
             presentation.mine ? ChatTheme.bubbleMine : ChatTheme.bubbleOther
         ).cgColor
+        bubbleLayer.strokeColor = UIColor(
+            presentation.mine
+                ? ChatTheme.bubbleSheen.opacity(0.10)
+                : ChatTheme.bubbleBorder.opacity(0.20)
+        ).cgColor
+        bubbleLayer.lineWidth = 0.5
         avatarView.configure(
             paths: [presentation.avatarPath],
             chatId: "",
@@ -863,11 +871,21 @@ struct BubbleFill: View {
     var body: some View {
         ZStack {
             if mine {
-                BubbleShape(mine: mine, tail: tail, pill: pill)
-                    .fill(ChatTheme.bubbleMine)
+                ZStack {
+                    BubbleShape(mine: mine, tail: tail, pill: pill)
+                        .fill(ChatTheme.bubbleMine)
+                    BubbleShape(mine: mine, tail: tail, pill: pill)
+                        .stroke(ChatTheme.bubbleSheen.opacity(0.10),
+                                lineWidth: 0.5)
+                }
             } else {
-                BubbleShape(mine: mine, tail: tail, pill: pill)
-                    .fill(ChatTheme.bubbleOther)
+                ZStack {
+                    BubbleShape(mine: mine, tail: tail, pill: pill)
+                        .fill(ChatTheme.bubbleOther)
+                    BubbleShape(mine: mine, tail: tail, pill: pill)
+                        .stroke(ChatTheme.bubbleBorder.opacity(0.20),
+                                lineWidth: 0.5)
+                }
             }
         }
         .allowsHitTesting(false)

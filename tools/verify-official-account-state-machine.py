@@ -90,6 +90,13 @@ require(
     "official-account list entries must use the same state machine",
 )
 require(
+    OFFICIAL.count('fallbackIcon: "megaphone.fill"') >= 6
+    and "var fallbackIcon = \"person.fill\"" in (
+        ROOT / "Sources" / "Core.swift"
+    ).read_text(encoding="utf-8"),
+    "official account avatars must retain a visible identity fallback",
+)
+require(
     "officialAccounts.sync(list.map(OfficialAccountState.account))" in OFFICIAL,
     "server follow state must be merged into the shared lifecycle",
 )

@@ -1590,6 +1590,7 @@ struct Avatar: View {
     var radius: CGFloat = 6
     var circle = false
     var group = false
+    var fallbackIcon = "person.fill"
 
     var level: Int = 0
 
@@ -1609,7 +1610,7 @@ struct Avatar: View {
                     } else {
                         shape.fill(Color.dyn(0xEDEDED, 0x2C2C2E))
                     }
-                    Image(systemName: group ? "person.3.fill" : "person.fill")
+                    Image(systemName: group ? "person.3.fill" : fallbackIcon)
                         .resizable()
                         .scaledToFit()
                         .frame(width: group ? size * 0.54 : size * 0.56,
@@ -1622,7 +1623,7 @@ struct Avatar: View {
             } else {
                 RemoteImage(path: path,
                             cacheKey: ImageCacheKey.stablePath(path),
-                            icon: "person.fill",
+                            icon: fallbackIcon,
                             maxSide: max(96, size * 3))
                     .id(ImageCacheKey.stablePath(path))
                     .frame(width: size, height: size)

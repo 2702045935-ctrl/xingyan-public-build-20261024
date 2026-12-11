@@ -25,11 +25,21 @@ require(
 )
 require(
     "struct ChatThemeHeroCard: View" in THEME
+    and "struct ChatThemePreviewChat: View" in THEME
     and "struct ChatThemeMiniature: View" in THEME
     and "ForEach(ChatAppearancePreset.allCases)" in THEME
     and "listRowSeparator(.hidden)" in THEME
     and "themeRow(preset, isSelected: selected == preset)" in THEME,
     "the page must expose one live preview and system selection rows",
+)
+require(
+    "var bubbleBorder: Color" in THEME
+    and "var bubbleSheen: Color" in THEME
+    and "preset.bubbleBorder.opacity(0.20)" in THEME
+    and "preset.bubbleSheen.opacity(0.10)" in THEME
+    and "TimelineView" not in THEME
+    and ".blur(" not in THEME,
+    "theme depth must use one restrained static edge without animated effects",
 )
 require(
     "frame(width: 214, height: 408)" not in THEME
