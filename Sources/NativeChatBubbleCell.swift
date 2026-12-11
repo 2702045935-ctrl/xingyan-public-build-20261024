@@ -425,6 +425,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
 
     override func prepareForReuse() {
         super.prepareForReuse()
+        contentView.alpha = 1
         model = nil
         imageToken = UUID()
         quoteImageToken = UUID()

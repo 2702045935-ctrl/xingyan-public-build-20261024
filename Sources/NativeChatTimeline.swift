@@ -231,6 +231,8 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
         private var newerInFlight = false
         private var olderAwaitingApply = false
         private var olderRunwayPending = false
+        private var edgeFadeActive = false
+        private let edgeFadeDistance: CGFloat = 36
 
         init(parent: NativeChatTimeline) {
             self.parent = parent
@@ -661,16 +663,21 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             ChatScrollHandle.shared.noteUserMotion()
             waitsForInitialBottom = false
             scrollView.alpha = 1
+            updateEdgeFade(scrollView, active: true)
             publishScrollState(true)
         }
 
         func scrollViewDidEndDragging(_ scrollView: UIScrollView,
                                       willDecelerate decelerate: Bool) {
             publishScrollState(decelerate)
-            if !decelerate { flush() }
+            if !decelerate {
+                updateEdgeFade(scrollView, active: false)
+                flush()
+            }
         }
 
         func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
+            updateEdgeFade(scrollView, active: false)
             publishScrollState(false)
             flush()
         }
@@ -687,8 +694,32 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             publishScrollState(active)
             if let collection = scrollView as? UICollectionView {
                 publishVisibleRange(collection)
+                updateEdgeFade(scrollView, active: active)
             }
             if active { requestOlderIfNearStart() }
+        }
+
+        func collectionView(
+            _ collectionView: UICollectionView,
+            willDisplay cell: UICollectionViewCell,
+            forItemAt indexPath: IndexPath
+        ) {
+            guard edgeFadeActive,
+                  !UIAccessibility.isReduceMotionEnabled,
+                  let attributes = collectionView.collectionViewLayout
+                    .layoutAttributesForItem(at: indexPath) else {
+                cell.contentView.alpha = 1
+                return
+            }
+            applyEdgeFade(to: cell, attributes: attributes, in: collectionView)
+        }
+
+        func collectionView(
+            _ collectionView: UICollectionView,
+            didEndDisplaying cell: UICollectionViewCell,
+            forItemAt indexPath: IndexPath
+        ) {
+            cell.contentView.alpha = 1
         }
 
         func collectionView(_ collectionView: UICollectionView,
@@ -773,6 +804,76 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             let enabled = range >= scroll.bounds.height
             scroll.alwaysBounceVertical = enabled
             scroll.bounces = enabled
+        }
+
+        private func updateEdgeFade(_ scroll: UIScrollView, active: Bool) {
+            guard let collection = scroll as? UICollectionView else { return }
+            guard active, !UIAccessibility.isReduceMotionEnabled else {
+                restoreEdgeFade(in: collection)
+                return
+            }
+            edgeFadeActive = true
+            UIView.performWithoutAnimation {
+                for cell in collection.visibleCells {
+                    guard let path = collection.indexPath(for: cell),
+                          let attributes = collection.collectionViewLayout
+                            .layoutAttributesForItem(at: path) else {
+                        cell.contentView.alpha = 1
+                        continue
+                    }
+                    applyEdgeFade(
+                        to: cell,
+                        attributes: attributes,
+                        in: collection
+                    )
+                }
+            }
+        }
+
+        private func applyEdgeFade(to cell: UICollectionViewCell,
+                                   attributes: UICollectionViewLayoutAttributes,
+                                   in collection: UICollectionView) {
+            let viewportMinY = collection.contentOffset.y
+            let viewportMaxY = viewportMinY + collection.bounds.height
+            let frame = attributes.frame
+            let centerDistance: CGFloat
+            if frame.height > collection.bounds.height * 0.78 {
+                centerDistance = min(
+                    abs(frame.midY - viewportMinY),
+                    abs(viewportMaxY - frame.midY)
+                )
+            } else {
+                let topDistance = max(0, frame.minY - viewportMinY)
+                let bottomDistance = max(0, viewportMaxY - frame.maxY)
+                centerDistance = min(topDistance, bottomDistance)
+            }
+            let progress = min(
+                1,
+                max(0, centerDistance / edgeFadeDistance)
+            )
+            let eased = progress * progress * (3 - 2 * progress)
+            cell.contentView.alpha = 0.58 + eased * 0.42
+        }
+
+        private func restoreEdgeFade(in collection: UICollectionView) {
+            guard edgeFadeActive else { return }
+            edgeFadeActive = false
+            let changes = {
+                collection.visibleCells.forEach {
+                    $0.contentView.alpha = 1
+                }
+            }
+            if UIAccessibility.isReduceMotionEnabled {
+                UIView.performWithoutAnimation(changes)
+            } else {
+                UIView.animate(
+                    withDuration: 0.16,
+                    delay: 0,
+                    options: [.curveEaseOut, .beginFromCurrentState,
+                              .allowUserInteraction],
+                    animations: changes
+                )
+            }
         }
 
         private func rowHeight(for item: Item, width: CGFloat) -> CGFloat {
