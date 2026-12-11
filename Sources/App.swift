@@ -4254,16 +4254,19 @@ struct LoginView: View {
     private var loginAgreement: some View {
         HStack(alignment: .top, spacing: 9) {
             Button { isAgree.toggle() } label: {
-                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                Circle()
                     .stroke(
-                        isAgree ? LoginTheme.accent : LoginTheme.disabledGray,
+                        isAgree
+                            ? Color(hex: 0xFF3B30)
+                            : LoginTheme.disabledGray,
                         lineWidth: 1.3
                     )
                     .background(
-                        RoundedRectangle(cornerRadius: 4, style: .continuous)
-                            .fill(isAgree ? LoginTheme.accent : Color.clear)
+                        Circle().fill(
+                            isAgree ? Color(hex: 0xFF3B30) : Color.clear
+                        )
                     )
-                    .frame(width: 17, height: 17)
+                    .frame(width: 18, height: 18)
                     .overlay {
                         if isAgree {
                             Image(systemName: "checkmark")
@@ -4277,7 +4280,7 @@ struct LoginView: View {
             Text(.init("我已阅读并同意 [《用户协议》](terms://0) 和 [《隐私政策》](terms://1)"))
                 .font(pfStyled(size: 12.5))
                 .foregroundColor(LoginTheme.inkSub(colorScheme))
-                .tint(LoginTheme.accent)
+                .tint(Color(hex: 0xFF3B30))
                 .environment(\.openURL, OpenURLAction { url in
                     if url.scheme == "terms" {
                         termsKind = Int(url.host ?? "0") ?? 0
