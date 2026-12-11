@@ -4081,7 +4081,6 @@ struct LoginView: View {
                 await loadLoginBranding()
             }
         }
-        }
     }
 
     private var selectedLoginAccount: SavedAccount? {
