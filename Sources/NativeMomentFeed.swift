@@ -110,6 +110,13 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         table.register(NativeMomentRowCell.self,
                        forCellReuseIdentifier: NativeMomentRowCell.reuseIdentifier)
 
+        let depthBlurView = UIVisualEffectView(effect: nil)
+        depthBlurView.isUserInteractionEnabled = false
+        depthBlurView.isOpaque = false
+        depthBlurView.alpha = 0
+        depthBlurView.layer.mask = context.coordinator.depthBlurMask
+        table.addSubview(depthBlurView)
+
         let headerContainer = UIView()
         headerContainer.backgroundColor = .clear
         headerContainer.clipsToBounds = false
@@ -126,12 +133,14 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         table.tableHeaderView = headerContainer
 
         context.coordinator.table = table
+        context.coordinator.depthBlurView = depthBlurView
         context.coordinator.headerContainer = headerContainer
         context.coordinator.headerHost = headerHost
         context.coordinator.requestEnd = { [weak coordinator = context.coordinator] in
             coordinator?.requestNextPage()
         }
         context.coordinator.install(in: table)
+        context.coordinator.updateDepthBlurAppearance(dark: dark)
         context.coordinator.layoutHeader(in: table, pull: 0)
         context.coordinator.applyIfNeeded(
             moments: moments,
@@ -149,6 +158,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         controller.overrideUserInterfaceStyle = interfaceStyle
         controller.tableView.overrideUserInterfaceStyle = interfaceStyle
         coordinator.headerHost?.overrideUserInterfaceStyle = interfaceStyle
+        coordinator.updateDepthBlurAppearance(dark: dark)
         coordinator.header = header
         coordinator.dayLabel = dayLabel
         coordinator.onScrollActive = onScrollActive
@@ -189,6 +199,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                              UITableViewDataSourcePrefetching {
         weak var table: UITableView?
         weak var headerContainer: UIView?
+        weak var depthBlurView: UIVisualEffectView?
         var headerHost: UIHostingController<MomentFeedHeaderRoot<Header>>?
         var dataSource: UITableViewDiffableDataSource<Int, String>?
         var header: (CGFloat) -> Header
@@ -221,6 +232,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         private var virtualProviderDayKey = ""
         private var virtualProviderMineOnly = false
         private var footerSignature = ""
+        private let baseHeaderHeight: CGFloat
         private var headerHeight: CGFloat
         private var collapseOffset: CGFloat
         private var lastCollapsed = false
@@ -230,6 +242,18 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         private var endRequestInFlight = false
         private var lastScrollRequestToken: UUID?
         private var expandedMomentIDs = Set<String>()
+        let depthBlurMask: CAGradientLayer = {
+            let mask = CAGradientLayer()
+            mask.colors = [
+                UIColor.black.withAlphaComponent(0.92).cgColor,
+                UIColor.black.withAlphaComponent(0.58).cgColor,
+                UIColor.clear.cgColor
+            ]
+            mask.locations = [0, 0.48, 1]
+            mask.startPoint = CGPoint(x: 0.5, y: 0)
+            mask.endPoint = CGPoint(x: 0.5, y: 1)
+            return mask
+        }()
 
         var lastPullValue: CGFloat { max(0, lastPull) }
 
@@ -259,7 +283,9 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             _ = dark
             _ = mineOnly
             _ = dayKey
-            self.headerHeight = max(1, headerHeight)
+            let normalizedHeaderHeight = max(1, headerHeight)
+            self.baseHeaderHeight = normalizedHeaderHeight
+            self.headerHeight = normalizedHeaderHeight
             self.collapseOffset = max(0, collapseOffset)
             self.onScrollActive = onScrollActive
             self.onCollapseChange = onCollapseChange
@@ -749,6 +775,38 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                 headerContainer.frame = frame
             }
             headerHost.rootView = MomentFeedHeaderRoot(content: header(extra))
+            layoutDepthBlur(in: table, pull: extra)
+        }
+
+        func updateDepthBlurAppearance(dark: Bool) {
+            guard let depthBlurView else { return }
+            let reduced = UIAccessibility.isReduceTransparencyEnabled
+            depthBlurView.effect = reduced
+                ? nil
+                : UIBlurEffect(style: dark
+                    ? .systemUltraThinMaterialDark
+                    : .systemUltraThinMaterialLight)
+            depthBlurView.contentView.backgroundColor = reduced
+                ? UIColor(C.momentsBg).withAlphaComponent(0.82)
+                : .clear
+        }
+
+        private func layoutDepthBlur(in table: UITableView, pull: CGFloat) {
+            guard let depthBlurView else { return }
+            let expansion = max(0, headerHeight - baseHeaderHeight)
+                + max(0, pull)
+            let alpha = min(0.86, max(0, (expansion - 8) / 96))
+            let top = headerHeight + pull - 2
+            depthBlurView.frame = CGRect(
+                x: 0,
+                y: top,
+                width: max(1, table.bounds.width),
+                height: 64
+            )
+            depthBlurMask.frame = depthBlurView.bounds
+            depthBlurView.alpha = alpha
+            depthBlurView.isHidden = alpha < 0.01
+            table.bringSubviewToFront(depthBlurView)
         }
 
         func scrollViewDidScroll(_ scrollView: UIScrollView) {

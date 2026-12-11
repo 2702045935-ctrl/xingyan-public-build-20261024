@@ -105,6 +105,18 @@ require(
     "cover photos and videos must use high-quality fill and a stable buffered first frame",
 )
 require(
+    "let depthBlurView = UIVisualEffectView(effect: nil)" in NATIVE
+    and "let depthBlurMask: CAGradientLayer" in NATIVE
+    and "func layoutDepthBlur(in table: UITableView, pull: CGFloat)" in NATIVE
+    and "let expansion = max(0, headerHeight - baseHeaderHeight)\n                + max(0, pull)"
+    in NATIVE
+    and "height: 64" in NATIVE
+    and "depthBlurView.isHidden = alpha < 0.01" in NATIVE
+    and "table.bringSubviewToFront(depthBlurView)" in NATIVE
+    and "UIBlurEffect(style: dark" in NATIVE,
+    "an expanded cover must blur only the feed beneath its moving boundary",
+)
+require(
     DISCOVER.count(".highPriorityGesture(\n") >= 1
     and DISCOVER.count("TapGesture().onEnded { coverSheet = .source }") >= 1
     and ".zIndex(4)" in cover,
