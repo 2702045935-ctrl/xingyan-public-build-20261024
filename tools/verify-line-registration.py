@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
+API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
 
 
 def require(condition: bool, message: str) -> None:
@@ -23,6 +24,14 @@ require(
 require(
     "RoundedRectangle(cornerRadius: 14, style: .continuous)" in APP,
     "LINE-style registration fields must use soft rounded cards",
+)
+require(
+    "registrationRequestId = UUID().uuidString" in APP
+    and "requestId: registrationRequestId" in APP
+    and "requirePhoneCode: false" in APP
+    and "requestId: String = UUID().uuidString" in API
+    and '"requestId": requestId' in API,
+    "account registration must be retry-safe and independent from SMS",
 )
 
 print("line-registration: passed")
