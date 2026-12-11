@@ -23,7 +23,7 @@ require("VideoTabView(active: tab == 2)" in MAIN,
 require("(0..<5).contains(next)" in MAIN, "all five tab indexes must route")
 require("NativeTabGlyph.image(index: 2, selected: false)" in BAR
         and "NativeTabGlyph.image(index: 2, selected: true)" in BAR
-        and "surface: C.tabBg)" in MAIN
+        and "surface: C.tabBg," in MAIN
         and "surface: tab == 2 ?" not in MAIN
         and "private struct RaisedVideoDockSurface: View" in BAR
         and "RaisedVideoDockSurface(selected: selected" in BAR

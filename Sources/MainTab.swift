@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import AVFoundation
 import XingyanMusicFeature
 import XingyanVideoFeature
 
@@ -14,6 +15,10 @@ struct MainTabView: View {
     @State private var showAccountSidebar = false
     @State private var lowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
     @State private var thermalState = ProcessInfo.processInfo.thermalState
+    @State private var dockVideoPreview: FeedItem?
+    @State private var dockVideoPreviewVisible = false
+    @State private var dockVideoPreviewTask: Task<Void, Never>?
+    @State private var dockVideoPreviewHeld = false
 
     @ObservedObject private var lang = LangStore.shared
 
@@ -106,7 +111,8 @@ struct MainTabView: View {
                              momentsDot: app.showDot("discover", auto: app.momentsUnread > 0),
                              meDot: app.showDot("me", auto: false),
                              avatarPath: tabAvatarPath,
-                             surface: C.tabBg)
+                             surface: C.tabBg,
+                             onVideoPreview: handleVideoDockPreview)
                     .frame(height: SolidNativeTabBar.standardHeight + L.safeBottom)
                     .offset(y: L.safeBottom)
                     .ignoresSafeArea(edges: .bottom)
@@ -171,6 +177,27 @@ struct MainTabView: View {
         .overlay {
             MiniPlayerBall(hidden: tab == 0)
                 .zIndex(150)
+        }
+        .overlay(alignment: .bottom) {
+            if dockVideoPreviewVisible {
+                DockVideoPeekCard(item: dockVideoPreview)
+                    .padding(.bottom,
+                             SolidNativeTabBar.standardHeight
+                                + L.safeBottom + 12)
+                    .transition(
+                        .asymmetric(
+                            insertion: .scale(scale: 0.86, anchor: .bottom)
+                                .combined(with: .opacity)
+                                .combined(with: .offset(y: 12)),
+                            removal: .opacity.combined(with: .scale(
+                                scale: 0.94,
+                                anchor: .bottom
+                            ))
+                        )
+                    )
+                    .zIndex(170)
+                    .allowsHitTesting(false)
+            }
         }
         .overlay {
             FloatingChatPiP(isEnabled: floatingLayerOwnsRoot)
@@ -398,12 +425,290 @@ struct MainTabView: View {
                     try? await Task.sleep(nanoseconds: 15_000_000_000)
                 }
             }
+            .task {
+                try? await Task.sleep(nanoseconds: 450_000_000)
+                await loadDockVideoPreviewIfNeeded()
+            }
             .environment(\.surfaceMotionActive, ambientMotionAllowed)
             .onAppear { CrashCatcher.note("启动", "7 主界面出现") }
     }
 
+    private func handleVideoDockPreview(_ active: Bool) {
+        dockVideoPreviewHeld = active
+        if !active {
+            withAnimation(.easeOut(duration: 0.16)) {
+                dockVideoPreviewVisible = false
+            }
+            return
+        }
+        dockVideoPreviewTask?.cancel()
+        dockVideoPreviewTask = Task { @MainActor in
+            await loadDockVideoPreviewIfNeeded()
+            guard dockVideoPreviewHeld, dockVideoPreview != nil,
+                  !Task.isCancelled else { return }
+            withAnimation(
+                .spring(response: 0.30, dampingFraction: 0.82)
+            ) {
+                dockVideoPreviewVisible = true
+            }
+        }
+    }
+
+    private func loadDockVideoPreviewIfNeeded(force: Bool = false) async {
+        if !force, dockVideoPreview != nil { return }
+        guard let feed = try? await API.shared.feed(tab: "recommend") else {
+            return
+        }
+        let myId = app.me?.id ?? ""
+        dockVideoPreview = feed.items.first { item in
+            !item.playPath.isEmpty
+                && item.mine != true
+                && item.author?.id != myId
+        } ?? feed.items.first { !$0.playPath.isEmpty }
+    }
+
     var body: some View {
         eventShell
+    }
+}
+
+private struct DockVideoPeekCard: View {
+    let item: FeedItem?
+
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private let width: CGFloat = 142
+    private let height: CGFloat = 252
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            Color(hex: 0x101113)
+
+            if let cover = item?.cover, !cover.isEmpty {
+                RemoteImage(
+                    path: cover,
+                    icon: "play.rectangle.fill",
+                    mode: .fill,
+                    maxSide: 720
+                )
+            }
+
+            if let item,
+               let url = API.shared.assetURL(item.playPath) {
+                DockVideoPeekPlayer(
+                    url: url,
+                    active: scenePhase == .active && !reduceMotion
+                )
+            }
+
+            LinearGradient(
+                stops: [
+                    .init(color: .clear, location: 0),
+                    .init(color: Color.black.opacity(0.08), location: 0.42),
+                    .init(color: Color.black.opacity(0.78), location: 1)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+
+            VStack {
+                HStack(spacing: 5) {
+                    HStack(spacing: 3.5) {
+                        Image(systemName: "flame.fill")
+                            .font(.system(size: 7.5, weight: .bold))
+                        Text(Tr("热点"))
+                            .font(pf(8, .semibold))
+                    }
+                    .foregroundStyle(.white.opacity(0.96))
+                    .padding(.horizontal, 7)
+                    .frame(height: 20)
+                    .background(
+                        Capsule(style: .continuous)
+                            .fill(Color.black.opacity(0.28))
+                    )
+
+                    Spacer(minLength: 0)
+
+                    Image(systemName: "speaker.slash.fill")
+                        .font(.system(size: 8.5, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.86))
+                        .frame(width: 20, height: 20)
+                        .background(
+                            Circle().fill(Color.black.opacity(0.24))
+                        )
+                }
+                .padding(.horizontal, 9)
+                .padding(.top, 9)
+
+                Spacer(minLength: 0)
+
+                HStack(alignment: .bottom, spacing: 7) {
+                    VStack(alignment: .leading, spacing: 5) {
+                        HStack(spacing: 5) {
+                            if let path = item?.author?.avatar,
+                               !path.isEmpty {
+                                RemoteImage(
+                                    path: path,
+                                    icon: "person.fill",
+                                    mode: .fill,
+                                    maxSide: 96
+                                )
+                                .frame(width: 20, height: 20)
+                                .clipShape(Circle())
+                                .overlay {
+                                    Circle().stroke(
+                                        Color.white.opacity(0.55),
+                                        lineWidth: 0.7
+                                    )
+                                }
+                            }
+                            Text("@" + (item?.author?.name ?? Tr("星友")))
+                                .font(pf(9.5, .semibold))
+                                .foregroundStyle(.white)
+                                .lineLimit(1)
+                        }
+                        Text(item?.desc?.isEmpty == false
+                             ? item?.desc ?? ""
+                             : Tr("别人正在看的热门视频"))
+                            .font(pf(9.5, .regular))
+                            .foregroundStyle(.white.opacity(0.86))
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+                    }
+
+                    Spacer(minLength: 0)
+
+                    VStack(spacing: 8) {
+                        peekAction("heart.fill", count: item?.likes ?? 0)
+                        peekAction(
+                            "bubble.right.fill",
+                            count: item?.comments ?? 0
+                        )
+                    }
+                }
+                .padding(.horizontal, 10)
+                .padding(.bottom, 10)
+            }
+        }
+        .frame(width: width, height: height)
+        .clipShape(RoundedRectangle(cornerRadius: 21, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 21, style: .continuous)
+                .stroke(
+                    LinearGradient(
+                        colors: [
+                            .white.opacity(scheme == .dark ? 0.18 : 0.30),
+                            .white.opacity(0.02)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 0.7
+                )
+        }
+        .shadow(
+            color: Color.black.opacity(scheme == .dark ? 0.34 : 0.24),
+            radius: 18,
+            y: 8
+        )
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Tr("热门视频预览"))
+    }
+
+    private func peekAction(_ symbol: String, count: Int) -> some View {
+        VStack(spacing: 1.5) {
+            Image(systemName: symbol)
+                .font(.system(size: 13, weight: .semibold))
+            Text(count > 999 ? "\(count / 1000)k" : "\(count)")
+                .font(pf(7.5, .semibold))
+                .monospacedDigit()
+        }
+        .foregroundStyle(.white.opacity(0.92))
+        .shadow(color: .black.opacity(0.38), radius: 1.5, y: 0.5)
+    }
+}
+
+private final class DockVideoPeekLayerView: UIView {
+    override class var layerClass: AnyClass {
+        AVPlayerLayer.self
+    }
+
+    var playerLayer: AVPlayerLayer {
+        layer as! AVPlayerLayer
+    }
+}
+
+private struct DockVideoPeekPlayer: UIViewRepresentable {
+    let url: URL
+    let active: Bool
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+
+    func makeUIView(context: Context) -> DockVideoPeekLayerView {
+        let view = DockVideoPeekLayerView()
+        view.isUserInteractionEnabled = false
+        view.playerLayer.videoGravity = .resizeAspectFill
+        view.playerLayer.backgroundColor = UIColor.clear.cgColor
+        context.coordinator.load(url: url, in: view, active: active)
+        return view
+    }
+
+    func updateUIView(_ view: DockVideoPeekLayerView,
+                      context: Context) {
+        context.coordinator.load(url: url, in: view, active: active)
+    }
+
+    static func dismantleUIView(_ view: DockVideoPeekLayerView,
+                                coordinator: Coordinator) {
+        coordinator.stop()
+        view.playerLayer.player = nil
+    }
+
+    final class Coordinator {
+        private var queue: AVQueuePlayer?
+        private var looper: AVPlayerLooper?
+        private var currentURL: URL?
+
+        func load(url: URL,
+                  in view: DockVideoPeekLayerView,
+                  active: Bool) {
+            if currentURL != url {
+                stop()
+                let item = AVPlayerItem(url: url)
+                let queue = AVQueuePlayer()
+                queue.isMuted = true
+                queue.volume = 0
+                looper = AVPlayerLooper(
+                    player: queue,
+                    templateItem: item
+                )
+                self.queue = queue
+                currentURL = url
+                view.playerLayer.player = queue
+            }
+            if active, queue?.timeControlStatus != .playing {
+                queue?.play()
+            } else if !active {
+                queue?.pause()
+            }
+        }
+
+        func stop() {
+            queue?.pause()
+            looper?.disableLooping()
+            queue?.removeAllItems()
+            looper = nil
+            queue = nil
+            currentURL = nil
+        }
+
+        deinit {
+            stop()
+        }
     }
 }
 

@@ -246,6 +246,7 @@ jobs:
           python3 tools/verify-moment-ai-location.py
           python3 tools/verify-cover-immediate.py
           python3 tools/verify-video-tab.py
+          python3 tools/verify-video-dock-preview.py
           python3 tools/verify-video-interactions.py
           python3 tools/verify-video-works-integration.py
           python3 tools/verify-video-publish-douyin.py

@@ -608,6 +608,10 @@ struct SolidNativeTabBar: View {
     let meDot: Bool
     let avatarPath: String
     let surface: Color
+    var onVideoPreview: ((Bool) -> Void)? = nil
+
+    @State private var videoPreviewHeld = false
+    @State private var suppressVideoTap = false
 
     private var titles: [String] {
         [C.tabText0, C.tabText1, C.tabTextVideo, C.tabText2, C.tabText3]
@@ -643,6 +647,10 @@ struct SolidNativeTabBar: View {
         let selected = selection == index
         if index == 2 {
             Button {
+                if suppressVideoTap {
+                    suppressVideoTap = false
+                    return
+                }
                 SystemHaptics.selection()
                 selection = index
             } label: {
@@ -670,6 +678,21 @@ struct SolidNativeTabBar: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .onLongPressGesture(
+                minimumDuration: 0.35,
+                maximumDistance: 34,
+                pressing: { pressing in
+                    guard !pressing, videoPreviewHeld else { return }
+                    videoPreviewHeld = false
+                    onVideoPreview?(false)
+                },
+                perform: {
+                    videoPreviewHeld = true
+                    suppressVideoTap = true
+                    SystemHaptics.selection()
+                    onVideoPreview?(true)
+                }
+            )
             .accessibilityLabel(titles[index])
             .accessibilityAddTraits(selected ? .isSelected : [])
         } else {

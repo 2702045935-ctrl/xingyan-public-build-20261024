@@ -302,5 +302,10 @@ enum L10nEnglishSupplement {
         "还没设置支付密码": "No payment passcode set",
         "正在开通会员": "Activating membership",
         "星言": "Xingyan",
+        "热门": "Trending",
+        "热点": "Trending",
+        "星友": "Xingyan friend",
+        "别人正在看的热门视频": "A trending video people are watching",
+        "热门视频预览": "Trending video preview",
     ]
 }
