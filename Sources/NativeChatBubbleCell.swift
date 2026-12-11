@@ -518,7 +518,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         detailLabel.textColor = secondary
         systemLabel.textColor = .secondaryLabel
 
-        bubbleView.isHidden = model.style == .system
+        bubbleView.isHidden = model.style == .system || isPat
         systemLabel.isHidden = model.style != .system && !isPat
         systemLabel.text = model.title
         if model.style == .system || isPat {
@@ -873,10 +873,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 bodyTextView.frame = inner
             }
         case .pat:
-            systemLabel.frame = inner.offsetBy(
-                dx: bubbleView.frame.minX,
-                dy: bubbleView.frame.minY
-            )
+            break
         case .media:
             imageView.frame = bubbleView.bounds
             imageView.layer.cornerRadius = 18
@@ -1271,6 +1268,39 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             y = time.topGap + time.bandHeight + time.bottomGap
         }
 
+        if model.style == .pat {
+            let boxWidth = min(340, max(120, width - outer * 2 - 16))
+            let rect = Self.nativeSystemText(model.title, pat: true)
+                .boundingRect(
+                    with: CGSize(
+                        width: boxWidth - 20,
+                        height: .greatestFiniteMagnitude
+                    ),
+                    options: [.usesLineFragmentOrigin, .usesFontLeading],
+                    context: nil
+                )
+            let boxHeight = max(30, ceil(rect.height) + 14)
+            let systemFrame = CGRect(
+                x: (width - boxWidth) / 2,
+                y: y,
+                width: boxWidth,
+                height: boxHeight
+            )
+            return Layout(
+                height: ceil(y + boxHeight + model.bottomGap),
+                timeFrame: timeFrame,
+                avatarFrame: .zero,
+                nameFrame: .zero,
+                systemFrame: systemFrame,
+                bubbleFrame: .zero,
+                selectionFrame: model.selectionMode
+                    ? CGRect(x: 5, y: 8, width: 24, height: 24)
+                    : .zero,
+                statusFrame: .zero,
+                asrFrame: .zero
+            )
+        }
+
         if model.style == .system {
             let boxWidth = min(320, max(100, width - outer * 2))
             let text = model.title as NSString
@@ -1591,10 +1621,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         let rules: [([String], UIColor)] = [
             (["邀请", "加入了群聊", "加入", "已成为朋友", "已成为好友"],
              .systemGreen),
-            (["移出", "退出", "踢出"], .systemOrange),
+            (["移出", "退出", "踢出", "撤回"], UIColor(hex: 0xFF3B30)),
             (["解散", "删除", "拉黑", "黑名单"], .systemRed),
             (["禁言", "全员禁言"], UIColor.systemOrange),
-            (["撤回"], UIColor.systemOrange),
             (["通话", "语音通话", "视频通话"], .systemBlue),
             (["公告", "修改群名", "改名"], .systemGreen)
         ]

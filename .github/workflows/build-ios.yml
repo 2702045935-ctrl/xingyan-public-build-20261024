@@ -165,6 +165,8 @@ jobs:
           python3 tools/verify-floating-chat-pip.py
           python3 tools/verify-first-frame-appearance.py
           python3 tools/verify-chat-message-system-layout.py
+          python3 tools/verify-chat-semantic-red.py
+          python3 tools/verify-pat-system-position.py
           python3 tools/verify-chat-local-media.py
           python3 tools/verify-chat-native-time.py
           python3 tools/verify-chat-link-card.py
@@ -268,6 +270,7 @@ jobs:
           python3 tools/verify-chat-unread-reconcile.py
           python3 tools/verify-chat-mention-performance.py
           python3 tools/verify-group-invite-whatsapp.py
+          python3 tools/verify-group-announce-document.py
           python3 tools/verify-chat-virtual-scrollbar.py
           python3 tools/verify-realtime-chat-state.py
           python3 tools/verify-realtime-failover.py

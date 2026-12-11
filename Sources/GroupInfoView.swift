@@ -1800,132 +1800,72 @@ struct GroupAnnounceView: View {
                 }
             }
             ScrollView(showsIndicators: false) {
-                VStack(spacing: 16) {
-                    HStack(spacing: 14) {
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                .fill(
-                                    LinearGradient(colors: PanelTint.green,
-                                                   startPoint: .topLeading,
-                                                   endPoint: .bottomTrailing)
-                                )
-                            Image(systemName: "megaphone.fill")
-                                .font(.system(size: 22, weight: .semibold))
-                                .foregroundColor(.white)
-                        }
-                        .frame(width: 58, height: 58)
-                        .shadow(color: C.green.opacity(0.22), radius: 9, y: 4)
+                VStack(alignment: .leading, spacing: 0) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(Tr("群公告"))
+                            .font(pf(12, .semibold))
+                            .tracking(1.3)
+                            .foregroundStyle(C.green)
 
-                        VStack(alignment: .leading, spacing: 5) {
-                            Text(trimmed.isEmpty ? Tr("暂无群公告") : Tr("群公告"))
-                                .font(pf(19, .semibold))
-                                .foregroundColor(C.label)
-                            if !groupName.isEmpty {
-                                Text(groupName)
-                                    .font(pf(13))
-                                    .foregroundColor(C.subLabel)
-                                    .lineLimit(1)
-                            }
-                        }
-                        Spacer(minLength: 0)
+                        Text(groupName.isEmpty ? Tr("群公告") : groupName)
+                            .font(pf(25, .bold))
+                            .foregroundStyle(C.label)
+                            .lineLimit(2)
 
-                        Text(Tr("全员可见"))
-                            .font(pf(11.5, .semibold))
-                            .foregroundColor(C.green)
-                            .padding(.horizontal, 9)
-                            .frame(height: 26)
-                            .background(Capsule().fill(C.green.opacity(0.11)))
+                        Rectangle()
+                            .fill(C.green.opacity(0.82))
+                            .frame(width: 34, height: 2.5)
                     }
-                    .padding(18)
-                    .background(
-                        RoundedRectangle(cornerRadius: 20, style: .continuous)
-                            .fill(C.cardBg)
-                    )
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 20, style: .continuous)
-                            .stroke(C.hairline.opacity(0.7), lineWidth: 0.6)
-                    }
+                    .padding(.horizontal, 24)
+                    .padding(.top, 30)
+                    .padding(.bottom, 24)
 
-                    VStack(alignment: .leading, spacing: 0) {
-                        HStack {
-                            Text(Tr("公告内容"))
-                                .font(pf(13, .semibold))
-                                .foregroundColor(C.subLabel)
-                            Spacer(minLength: 0)
-                        }
-                        .padding(.horizontal, 18)
-                        .frame(height: 46)
+                    HairLine(inset: 24)
 
-                        HairLine(inset: 18)
-                        if trimmed.isEmpty {
-                            VStack(spacing: 10) {
-                                Image(systemName: "text.alignleft")
-                                    .font(.system(size: 28, weight: .light))
-                                    .foregroundColor(C.subLabel.opacity(0.62))
-                                Text(Tr("暂时没有群公告"))
-                                    .font(pf(16, .medium))
-                                    .foregroundColor(C.label)
-                                Text(editable ? Tr("点右上角“编辑”添加公告") : Tr("群主发布后会显示在这里"))
-                                    .font(pf(12.5))
-                                    .foregroundColor(C.subLabel)
-                            }
-                            .frame(maxWidth: .infinity)
-                            .padding(.horizontal, 18)
-                            .padding(.vertical, 46)
-                        } else {
-                            Text(text)
-                                .font(pf(16))
-                                .foregroundColor(C.label)
-                                .lineSpacing(8)
-                                .textSelection(.enabled)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.horizontal, 18)
-                                .padding(.vertical, 22)
+                    if trimmed.isEmpty {
+                        VStack(spacing: 12) {
+                            Image(systemName: "text.alignleft")
+                                .font(.system(size: 27, weight: .light))
+                                .foregroundStyle(C.subLabel.opacity(0.52))
+                            Text(Tr("暂时没有群公告"))
+                                .font(pf(17, .medium))
+                                .foregroundStyle(C.label)
                         }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 72)
+                        .padding(.horizontal, 24)
+                    } else {
+                        Text(trimmed)
+                            .font(pf(17))
+                            .foregroundStyle(C.label)
+                            .lineSpacing(8)
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 24)
+                            .padding(.top, 24)
+                            .padding(.bottom, 34)
                     }
-                    .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(C.cardBg))
-                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .stroke(C.hairline.opacity(0.72), lineWidth: 0.6))
 
                     if editable, !trimmed.isEmpty, onDelete != nil {
+                        HairLine(inset: 24)
                         Button(role: .destructive) {
                             onDelete?()
                             dismiss()
                         } label: {
-                            HStack(spacing: 10) {
-                                Image(systemName: "trash")
-                                    .font(.system(size: 15, weight: .semibold))
-                                Text(Tr("删除公告"))
-                                    .font(pf(16, .medium))
-                                Spacer(minLength: 0)
-                            }
-                            .foregroundColor(C.red)
-                            .padding(.horizontal, 18)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 52)
-                            .background(
-                                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                    .fill(C.cardBg)
-                            )
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                    .stroke(C.hairline.opacity(0.72), lineWidth: 0.6)
-                            )
+                            Text(Tr("删除公告"))
+                                .font(pf(17, .regular))
+                                .foregroundStyle(C.red)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal, 24)
+                                .frame(height: 58)
+                                .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                     }
-
-                    HStack(spacing: 6) {
-                        Image(systemName: "lock.fill")
-                            .font(.system(size: 9.5, weight: .semibold))
-                        Text(Tr("群公告仅群成员可见"))
-                    }
-                        .font(pf(11.5))
-                        .foregroundColor(C.subLabel)
                 }
-                .padding(.horizontal, 14)
-                .padding(.top, 14)
-                .padding(.bottom, 30)
+                .frame(maxWidth: 720, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.bottom, 28)
             }
             .background(C.pageBg)
         }

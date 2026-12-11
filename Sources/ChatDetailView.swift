@@ -5707,14 +5707,14 @@ struct ChatDetailView: View {
         if isGroup || usesPlainDefaultChatChrome {
             Text(recallText(message))
                 .font(pf(12.5))
-                .foregroundColor(adaptiveSystemSecondaryInk.opacity(0.92))
+                .foregroundColor(C.red.opacity(0.94))
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal, ChatFeedMetrics.timeGapTop)
         } else {
             Text(recallText(message))
                 .font(pf(13))
-                .foregroundColor(adaptiveSystemSecondaryInk)
+                .foregroundColor(C.red.opacity(0.94))
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 4)
@@ -10069,7 +10069,7 @@ struct SystemLine: View {
             return OrbitTheme.jade
         }
         if raw.contains("退出") || raw.contains("移出") {
-            return Color(hex: 0xD48A24)
+            return C.red
         }
         return usesLightInk ? Color.white.opacity(0.72) : Color(hex: 0x667781)
     }

@@ -20,7 +20,7 @@ require(
     and "linked[range].underlineStyle = .single" in CHAT
     and "private var richBaseFontSize: CGFloat" in CHAT
     and "seg.font = pfStyled(size: richBaseFontSize, weight: .medium)" in CHAT
-    and "Color.dyn(0x0068D9, 0x64D2FF)" in CHAT
+    and "AdaptiveLinkColor.best(on: resolved)" in CHAT
     and "Color.dyn(0x0F8B65, 0x36CA95)" in CHAT
     and "seg.foregroundColor = bubblePrimaryInk" in CHAT,
     "links, mentions and code-like text must share one adaptive rich-text hierarchy",
