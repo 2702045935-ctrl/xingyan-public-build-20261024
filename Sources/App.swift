@@ -2587,7 +2587,25 @@ final class AppState: ObservableObject {
            Date() < confirmedAvatar.until {
             acceptedUser.avatar = confirmedAvatar.path
         }
+        let now = Date()
+        let recentCover = localProfileOverrides["momentCover"].flatMap { hit in
+            now.timeIntervalSince(hit.at) < 30 && !hit.value.isEmpty
+                ? hit
+                : nil
+        }
+        let recentCoverVideo = localProfileOverrides["momentCoverVideo"]
+            .flatMap { hit in
+                now.timeIntervalSince(hit.at) < 30 && !hit.value.isEmpty
+                    ? hit
+                    : nil
+            }
         localProfileOverrides.removeAll()
+        if let recentCover {
+            localProfileOverrides["momentCover"] = recentCover
+        }
+        if let recentCoverVideo {
+            localProfileOverrides["momentCoverVideo"] = recentCoverVideo
+        }
         if let pendingAvatar,
            pendingAvatar.userId == acceptedUser.id {
             localProfileOverrides["avatar"] = (pendingAvatar.path, Date())
@@ -2614,8 +2632,12 @@ final class AppState: ObservableObject {
         merged.phone = acceptedUser.phone ?? merged.phone
         merged.username = acceptedUser.username ?? merged.username
         merged.avatar = acceptedUser.avatar ?? merged.avatar
-        merged.momentCover = acceptedUser.momentCover ?? merged.momentCover
-        merged.momentCoverVideo = acceptedUser.momentCoverVideo ?? merged.momentCoverVideo
+        merged.momentCover = recentCover?.value
+            ?? acceptedUser.momentCover
+            ?? merged.momentCover
+        merged.momentCoverVideo = recentCoverVideo?.value
+            ?? acceptedUser.momentCoverVideo
+            ?? merged.momentCoverVideo
         merged.chatBackground = acceptedUser.chatBackground ?? merged.chatBackground
         me = merged
         rememberLastUser()

@@ -5,6 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DISCOVER = (ROOT / "Sources" / "DiscoverView.swift").read_text(encoding="utf-8")
 API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
+APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -75,6 +76,12 @@ require(
 require(
     "python3 tools/verify-cover-immediate.py" in WORKFLOW,
     "cover immediate-refresh regression must run in the iOS gate",
+)
+require(
+    'let recentCover = localProfileOverrides["momentCover"]' in APP
+    and "now.timeIntervalSince(hit.at) < 30" in APP
+    and "merged.momentCover = recentCover?.value" in APP,
+    "a fresh cover must survive stale profile snapshots until the server catches up",
 )
 
 print("cover-immediate: passed")
