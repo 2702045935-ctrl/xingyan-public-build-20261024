@@ -196,8 +196,8 @@ private final class NativeContactIndexControl: UIControl {
         let rowHeight = currentRowHeight
         let totalHeight = rowHeight * CGFloat(letters.count)
         let top = (bounds.height - totalHeight) / 2
-        let width = min(bounds.width, max(18, dotSide - 3))
-        let bubbleHeight = min(rowHeight, max(8, dotSide - 3))
+        let width = min(bounds.width, max(30, bounds.width - 8))
+        let bubbleHeight = min(rowHeight, max(14, fontSize + 4))
         let x = (bounds.width - width) / 2
 
         for (index, label) in labels.enumerated() where index < letters.count {

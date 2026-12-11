@@ -56,6 +56,14 @@ require(
     "stress index updates must bypass per-letter SwiftUI body refreshes",
 )
 require(
+    "bounds.width - 8" in INDEX
+    and "activeBubble.layer.cornerRadius = bubbleHeight / 2" in INDEX
+    and "struct LetterBubble: View" in INDEX
+    and "showBubble(L)" in VIEW,
+    "the active index row must use a horizontal pill while preserving the "
+    "centered large-letter bubble",
+)
+require(
     "private final class NativeContactIndexControl: UIControl" in INDEX
     and "override func continueTracking" in INDEX
     and "guard activeLetter != letter else { return }" in INDEX

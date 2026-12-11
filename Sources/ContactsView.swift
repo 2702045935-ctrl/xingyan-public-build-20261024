@@ -662,6 +662,12 @@ private var funcs: [(String, String, Color, String)] {
                         app.prepareChatForImmediatePresentation(chat)
                         path.append(chat)
                     })
+                } else if key == "chatOnly" {
+                    ChatOnlyFriendsView { chat in
+                        app.prepareChatForImmediatePresentation(chat)
+                        path.append(chat)
+                    }
+                    .environmentObject(app)
                 } else if key == "starTags" {
                     StarOrbitTagsView()
                         .environmentObject(app)
@@ -911,7 +917,7 @@ private var funcs: [(String, String, Color, String)] {
         switch key {
         case "newFriends": path.append("newFriends")
         case "groups": path.append("groupList")
-        case "chatOnly": app.show(Tr("仅聊天的朋友：只有聊天记录、没加好友的人会出现在这里"))
+        case "chatOnly": path.append("chatOnly")
         case "tags": path.append("starTags")
         case "officialAccounts": path.append("officialAccounts")
         case "service": path.append("officialAccounts")
@@ -925,7 +931,7 @@ private var funcs: [(String, String, Color, String)] {
             switch item.3 {
             case "newFriends": path.append("newFriends")
             case "groups": path.append("groupList")
-            case "chatOnly": app.show(Tr("仅聊天的朋友：只有聊天记录、没加好友的人会出现在这里"))
+            case "chatOnly": path.append("chatOnly")
             case "tags": path.append("starTags")
 
             case "officialAccounts": path.append("officialAccounts")
