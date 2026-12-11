@@ -200,103 +200,26 @@ struct ProfileEditView: View {
     }
 
     var body: some View {
-        Form {
-            Section {
-                profileIdentityHeader
+        VStack(spacing: 0) {
+            editTopBar
+
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 14) {
+                    editHero
+                    editPrimaryCard
+                    editDetailsCard
+                    editContactCard
+                    Color.clear.frame(height: max(22, L.safeBottom))
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
             }
-            .listRowBackground(Color.clear)
-
-            Section {
-                LabeledContent(Tr("昵称")) {
-                    TextField("", text: $profile.form.nickname)
-                        .multilineTextAlignment(.trailing)
-                        .textInputAutocapitalization(.never)
-                        .textContentType(.name)
-                        .submitLabel(.done)
-                        .focused($focusedInput, equals: .nickname)
-                        .onSubmit { focusedInput = nil }
-                }
-
-                nativeValueRow(Tr("星言号"),
-                               (app.me?.username?.isEmpty == false) ? (app.me?.username ?? "—") : "—") {
-                    showUsername = true
-                }
-                nativeValueRow(Tr("性别"), gender == "female" ? Tr("女") : Tr("男")) {
-                    showGender = true
-                }
-                nativeValueRow(Tr("地区"), region.isEmpty ? Tr("未设置") : region) {
-                    showRegion = true
-                }
-                nativeValueRow(Tr("生日"), birthday.isEmpty ? Tr("未设置") : birthday) {
-                    showBirthday = true
-                }
-            } header: {
-                Text(Tr("基本资料"))
-            } footer: {
-                Text(Tr("昵称最多 16 个字符；星言号一年最多修改 2 次。"))
-            }
-
-            Section {
-                LabeledContent(Tr("星语提示")) {
-                    TextField(Tr("收到一束星光"), text: $profile.form.patText)
-                        .multilineTextAlignment(.trailing)
-                        .submitLabel(.done)
-                        .focused($focusedInput, equals: .patText)
-                        .onSubmit { focusedInput = nil }
-                        .onChange(of: patText) { v in
-                            if v.count > 10 { patText = String(v.prefix(10)) }
-                        }
-                }
-
-                LabeledContent(Tr("个性签名")) {
-                    TextField(Tr("写一句介绍自己"), text: $profile.form.bio)
-                        .multilineTextAlignment(.trailing)
-                        .submitLabel(.done)
-                        .focused($focusedInput, equals: .bio)
-                        .onSubmit { focusedInput = nil }
-                }
-            } header: {
-                Text(Tr("个人介绍"))
-            } footer: {
-                Text(Tr("好友向你发送星语时显示这句提示，最多 10 个字；留空显示「你收到一束星光」。"))
-            }
-
-            Section {
-                nativeValueRow(Tr("手机号"), phone.isEmpty ? Tr("未绑定") : maskPhone(phone)) {
-                    showPhone = true
-                }
-                nativeValueRow(Tr("来电铃声"), ring.currentName) {
-                    showRingtone = true
-                }
-            } header: {
-                Text(Tr("联系与提醒"))
-            }
+            .scrollDismissesKeyboard(.interactively)
         }
-        .listStyle(.insetGrouped)
-        .scrollDismissesKeyboard(.interactively)
-        .scrollContentBackground(.hidden)
-        .background(Color(uiColor: .systemGroupedBackground))
-        .navigationTitle(Tr("个人信息"))
-        .navigationBarTitleDisplayMode(.large)
-        .toolbar(.visible, for: .navigationBar)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    focusedInput = nil
-                    save()
-                } label: {
-                    if busy || avatarBusy {
-                        ProgressView()
-                            .controlSize(.small)
-                    } else {
-                        Text(Tr("保存"))
-                    }
-                }
-                    .disabled(busy || avatarBusy)
-                    .accessibilityLabel(busy || avatarBusy ? Tr("保存中…") : Tr("保存"))
-            }
-        }
+        .background(profileEditCanvas.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
         .hidesTabBar()
+        .swipeBack { dismiss() }
         .onAppear {
             hydrateAvatarOnAppear()
             fillFromMe(force: true)
@@ -343,6 +266,276 @@ struct ProfileEditView: View {
         .onChange(of: birthday) { v in
             if v != (app.me?.birthday ?? "") { saveNow(["birthday": v]) }
         }
+    }
+
+    private var profileEditCanvas: Color {
+        C.pageBg
+    }
+
+    private var editTopBar: some View {
+        HStack(spacing: 12) {
+            Button { dismiss() } label: {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(C.label)
+                    .frame(width: 40, height: 40)
+            }
+            .buttonStyle(.plain)
+
+            Text(Tr("编辑主页"))
+                .font(.system(size: 17, weight: .semibold))
+                .frame(maxWidth: .infinity)
+
+            Button {
+                focusedInput = nil
+                save()
+            } label: {
+                Group {
+                    if busy || avatarBusy {
+                        ProgressView()
+                            .controlSize(.small)
+                    } else {
+                        Text(Tr("保存"))
+                            .font(.system(size: 14, weight: .semibold))
+                    }
+                }
+                .foregroundStyle(
+                    busy || avatarBusy ? C.subLabel : C.label
+                )
+                .padding(.horizontal, 14)
+                .frame(height: 34)
+                .background(C.fieldBg, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .disabled(busy || avatarBusy)
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 52)
+        .background(profileEditCanvas)
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(C.hairline.opacity(0.62))
+                .frame(height: 0.5)
+        }
+    }
+
+    private var editHero: some View {
+        ZStack(alignment: .topLeading) {
+            ZStack(alignment: .bottomLeading) {
+                LinearGradient(
+                    colors: [
+                        Color(hex: 0x242832),
+                        Color(hex: 0x101114)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+                if let cover = app.me?.momentCover, !cover.isEmpty {
+                    RemoteImage(path: cover, mode: .fill, maxSide: 1400)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .clipped()
+                }
+                LinearGradient(
+                    colors: [.clear, .black.opacity(0.46)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            }
+            .frame(height: 132)
+            .clipShape(
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+            )
+
+            Button { showPhoto = true } label: {
+                ZStack(alignment: .bottomTrailing) {
+                    Avatar(
+                        path: avatarDisplayPath,
+                        size: 82,
+                        radius: 41,
+                        circle: true,
+                        level: growth.shownLevel
+                    )
+                    .overlay {
+                        Circle().stroke(
+                            Color.primary.opacity(0.16),
+                            lineWidth: 1
+                        )
+                    }
+
+                    Image(systemName: "camera.fill")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 24, height: 24)
+                        .background(Color(hex: 0x9A6BFF), in: Circle())
+                        .overlay {
+                            Circle().stroke(
+                                profileEditCanvas,
+                                lineWidth: 2
+                            )
+                        }
+                        .offset(x: 1, y: 1)
+                }
+                .frame(width: 82, height: 82, alignment: .bottomTrailing)
+            }
+            .buttonStyle(.plain)
+            .padding(.leading, 16)
+            .padding(.top, 98)
+            .accessibilityLabel(Tr("更换头像"))
+        }
+        .frame(height: 166, alignment: .top)
+        .frame(maxWidth: .infinity)
+    }
+
+    private var editPrimaryCard: some View {
+        VStack(spacing: 0) {
+            editFieldRow(
+                Tr("昵称"),
+                text: $profile.form.nickname,
+                placeholder: Tr("请输入昵称"),
+                field: .nickname
+            )
+            editDivider
+            editValueRow(
+                Tr("星言号"),
+                (app.me?.username?.isEmpty == false)
+                    ? (app.me?.username ?? "—") : "—"
+            ) {
+                showUsername = true
+            }
+            editDivider
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .top, spacing: 12) {
+                    Text(Tr("个人介绍"))
+                        .font(.system(size: 15))
+                        .foregroundStyle(C.label)
+                        .frame(width: 72, alignment: .leading)
+                        .padding(.top, 2)
+
+                    TextField(
+                        Tr("介绍一下自己"),
+                        text: $profile.form.bio,
+                        axis: .vertical
+                    )
+                    .lineLimit(2...4)
+                    .font(.system(size: 15))
+                    .focused($focusedInput, equals: .bio)
+                    .submitLabel(.done)
+                }
+                Text("\(bio.count)/80")
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(C.subLabel)
+                    .monospacedDigit()
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            editDivider
+            editFieldRow(
+                Tr("星语提示"),
+                text: $profile.form.patText,
+                placeholder: Tr("收到一束星光"),
+                field: .patText
+            )
+        }
+        .background(editCardBackground)
+    }
+
+    private var editDetailsCard: some View {
+        VStack(spacing: 0) {
+            editValueRow(Tr("性别"),
+                         gender == "female" ? Tr("女") : Tr("男")) {
+                showGender = true
+            }
+            editDivider
+            editValueRow(Tr("地区"),
+                         region.isEmpty ? Tr("未设置") : region) {
+                showRegion = true
+            }
+            editDivider
+            editValueRow(Tr("生日"),
+                         birthday.isEmpty ? Tr("未设置") : birthday) {
+                showBirthday = true
+            }
+        }
+        .background(editCardBackground)
+    }
+
+    private var editContactCard: some View {
+        VStack(spacing: 0) {
+            editValueRow(
+                Tr("手机号"),
+                phone.isEmpty ? Tr("未绑定") : maskPhone(phone)
+            ) {
+                showPhone = true
+            }
+            editDivider
+            editValueRow(Tr("来电铃声"), ring.currentName) {
+                showRingtone = true
+            }
+        }
+        .background(editCardBackground)
+    }
+
+    private var editCardBackground: some View {
+        RoundedRectangle(cornerRadius: 16, style: .continuous)
+            .fill(C.cardBg)
+            .overlay {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .stroke(C.hairline.opacity(0.58), lineWidth: 0.55)
+            }
+    }
+
+    private var editDivider: some View {
+        HairLine(inset: 14)
+    }
+
+    private func editFieldRow(
+        _ title: String,
+        text: Binding<String>,
+        placeholder: String,
+        field: InputField
+    ) -> some View {
+        HStack(spacing: 12) {
+            Text(title)
+                .font(.system(size: 15))
+                .foregroundStyle(C.label)
+                .frame(width: 72, alignment: .leading)
+            TextField(placeholder, text: text)
+                .font(.system(size: 15))
+                .multilineTextAlignment(.trailing)
+                .textInputAutocapitalization(.never)
+                .focused($focusedInput, equals: field)
+                .submitLabel(.done)
+                .onSubmit { focusedInput = nil }
+        }
+        .padding(.horizontal, 14)
+        .frame(minHeight: 54)
+    }
+
+    private func editValueRow(
+        _ title: String,
+        _ value: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Text(title)
+                    .font(.system(size: 15))
+                    .foregroundStyle(C.label)
+                Spacer(minLength: 8)
+                Text(value)
+                    .font(.system(size: 14))
+                    .foregroundStyle(C.subLabel)
+                    .lineLimit(1)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(C.subLabel.opacity(0.55))
+            }
+            .padding(.horizontal, 14)
+            .frame(minHeight: 54)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private var profileIdentityHeader: some View {

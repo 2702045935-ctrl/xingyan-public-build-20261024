@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MISC = (ROOT / "Sources" / "MiscPages.swift").read_text(encoding="utf-8")
+EDIT = (ROOT / "Sources" / "ProfileEditNew.swift").read_text(encoding="utf-8")
 FEED = (ROOT / "Modules" / "VideoFeature" / "FeedView.swift").read_text(
     encoding="utf-8"
 )
@@ -67,6 +68,17 @@ require(
     and ".background(C.fieldBg, in: Capsule())" in MISC
     and ".padding(.top, 10)" in MISC,
     "the works identity row must expose a compact system edit-profile action",
+)
+require(
+    "private var editTopBar" in EDIT
+    and "private var editHero" in EDIT
+    and "private var editPrimaryCard" in EDIT
+    and "private var editDetailsCard" in EDIT
+    and "private var editContactCard" in EDIT
+    and "TextField(\n                        Tr(\"介绍一下自己\")" in EDIT
+    and ".toolbar(.hidden, for: .navigationBar)" in EDIT,
+    "edit profile must use the Douyin-style fixed save bar, cover/avatar "
+    "hero, and grouped information hierarchy",
 )
 require("@State private var showCoverPicker" in MISC
         and "PhotosPicker(limit: 1)" in MISC
