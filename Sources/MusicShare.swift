@@ -4399,80 +4399,77 @@ private struct FullPlayerAmbient: View {
                         .blur(radius: 76, opaque: false)
                         .saturation(scheme == .dark ? 1.52 : 1.58)
                         .brightness(0.025)
+                        .mask {
+                            RadialGradient(
+                                colors: [
+                                    .white,
+                                    .white.opacity(0.88),
+                                    .white.opacity(0.28),
+                                    .clear
+                                ],
+                                center: .center,
+                                startRadius: min(
+                                    geo.size.width,
+                                    geo.size.height
+                                ) * 0.12,
+                                endRadius: max(
+                                    geo.size.width,
+                                    geo.size.height
+                                ) * 0.68
+                            )
+                        }
                         .drawingGroup()
                         .scaleEffect(drifting ? 1.30 : 1.18)
                         .offset(x: drifting ? geo.size.width * 0.075 : -geo.size.width * 0.055,
                                 y: drifting ? -geo.size.height * 0.035 : geo.size.height * 0.055)
-                        .opacity(0.70)
+                        .opacity(0.76)
                         .id(ambientCover)
                         .transition(.opacity)
-
-                    RemoteImage(path: ambientCover, mode: .fill, maxSide: 820)
-                        .frame(width: max(420, geo.size.width * 0.92),
-                               height: max(420, geo.size.height * 0.78))
-                        .offset(x: geo.size.width * 0.20, y: -geo.size.height * 0.22)
-                        .blur(radius: 110, opaque: false)
-                        .saturation(1.46)
-                        .blendMode(scheme == .dark ? .screen : .softLight)
-                        .opacity(0.34)
-                        .drawingGroup()
-                        .id("detail-\(ambientCover)")
-                        .transition(.opacity)
+                } else {
+                    LinearGradient(
+                        colors: [
+                            palette.primary.opacity(0.30),
+                            palette.secondary.opacity(0.18),
+                            palette.tertiary.opacity(0.10)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
                 }
-
-                Color.black
-                    .opacity(scheme == .dark ? 0 : 0.06)
-
-                RadialGradient(
-                    colors: [
-                        palette.primary.opacity(scheme == .dark ? 0.42 : 0.34),
-                        Color.clear
-                    ],
-                    center: drifting ? .topTrailing : .topLeading,
-                    startRadius: 10,
-                    endRadius: max(geo.size.width, geo.size.height) * 0.82
-                )
-
-                RadialGradient(
-                    colors: [
-                        palette.secondary.opacity(scheme == .dark ? 0.36 : 0.24),
-                        palette.tertiary.opacity(scheme == .dark ? 0.16 : 0.18),
-                        Color.clear
-                    ],
-                    center: drifting ? .bottomLeading : .bottomTrailing,
-                    startRadius: 16,
-                    endRadius: max(geo.size.width, geo.size.height) * 0.76
-                )
-
-                RadialGradient(
-                    colors: [
-                        palette.highlight.opacity(scheme == .dark ? 0.14 : 0.28),
-                        palette.highlight.opacity(scheme == .dark ? 0.025 : 0.08),
-                        Color.clear
-                    ],
-                    center: .center,
-                    startRadius: 8,
-                    endRadius: max(geo.size.width, geo.size.height) * 0.52
-                )
 
                 LinearGradient(
                     colors: [
-                        Color.white.opacity(scheme == .dark ? 0.06 : 0.12),
-                        Color.clear
+                        palette.primary.opacity(scheme == .dark ? 0.13 : 0.08),
+                        Color.clear,
+                        palette.secondary.opacity(scheme == .dark ? 0.10 : 0.06)
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
+                .blendMode(scheme == .dark ? .screen : .softLight)
+
+                RadialGradient(
+                    colors: [
+                        palette.highlight.opacity(scheme == .dark ? 0.12 : 0.16),
+                        Color.clear
+                    ],
+                    center: drifting ? .topTrailing : .topLeading,
+                    startRadius: 4,
+                    endRadius: max(geo.size.width, geo.size.height) * 0.70
+                )
 
                 LinearGradient(
                     stops: [
-                        .init(color: Color(uiColor: .systemBackground).opacity(0.01), location: 0),
-                        .init(color: Color(uiColor: .systemBackground)
-                            .opacity(0.08), location: 0.42),
-                        .init(color: Color(uiColor: .systemBackground)
-                            .opacity(scheme == .dark ? 0.42 : 0.44), location: 0.78),
-                        .init(color: Color(uiColor: .systemBackground)
-                            .opacity(scheme == .dark ? 0.76 : 0.72), location: 1)
+                        .init(color: Color.black.opacity(
+                            scheme == .dark ? 0.08 : 0
+                        ), location: 0),
+                        .init(color: Color.clear, location: 0.34),
+                        .init(color: Color.black.opacity(
+                            scheme == .dark ? 0.34 : 0.10
+                        ), location: 0.72),
+                        .init(color: Color.black.opacity(
+                            scheme == .dark ? 0.66 : 0.24
+                        ), location: 1)
                     ],
                     startPoint: .top,
                     endPoint: .bottom
@@ -6145,6 +6142,8 @@ struct MusicPlayingView: View {
                         .animation(.easeInOut(duration: 0.38), value: landscape)
                     }
                 }
+                .frame(width: geo.size.width,
+                       height: geo.size.height)
                 .onAppear { isLandscape = landscape }
                 .onChange(of: landscape) { value in isLandscape = value }
             }

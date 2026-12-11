@@ -173,11 +173,15 @@ require(
     and "palette.highlight.opacity" in ambient
     and "primePalette()" in ambient
     and ".brightness(0.025)" in ambient
-    and ambient.count(".drawingGroup()") >= 2
-    and ".opacity(0.70)" in ambient
+    and ambient.count(".drawingGroup()") >= 1
+    and ".opacity(0.76)" in ambient
+    and ambient.count(".mask {") >= 1
+    and "detail-\\(ambientCover)" not in ambient
     and "player.level" not in ambient
-    and ".opacity(scheme == .dark ? 0 : 0.06)" in ambient
-    and ".opacity(scheme == .dark ? 0.76 : 0.72), location: 1" in ambient,
+    and "scheme == .dark ? 0.66 : 0.24" in ambient
+    and ".frame(width: geo.size.width," in PLAYER
+    and "height: geo.size.height)" in PLAYER
+    and PLAYER.count("FullPlayerAmbient(track: t)") == 1,
     "full-player ambience must derive restrained colour from the artwork",
 )
 require(
