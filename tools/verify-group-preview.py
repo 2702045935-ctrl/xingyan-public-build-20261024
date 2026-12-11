@@ -105,6 +105,10 @@ require(
     "official accounts must never enter group member candidates or payloads",
 )
 require(
+    "u.oaId || u.oaDigest || u.bot === true || u.service === true" in SERVER,
+    "the contacts API must exclude every official/service identity",
+)
+require(
     "private func groupCreatePrimaryButton(" in PROFILE
     and "Color(hex: 0xFF5B63)" in PROFILE
     and "Color(hex: 0xD82F4F)" in PROFILE
