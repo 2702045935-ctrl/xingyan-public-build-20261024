@@ -82,7 +82,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private let mediaShade = UIView()
     private let mediaGradient = CAGradientLayer()
     private let mediaMetaLabel = UILabel()
-    private let galleryDeckBacks = (0..<2).map { _ in UIVisualEffectView(effect: nil) }
+    private let galleryDeckBacks = (0..<2).map { _ in UIView() }
+    private let galleryCountIcon = UIImageView()
     private let liveBadge = UIView()
     private let liveBadgeIcon = UIImageView()
     private let liveBadgeLabel = UILabel()
@@ -230,16 +231,20 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             view.isUserInteractionEnabled = false
             view.isHidden = true
             view.clipsToBounds = true
-            view.layer.cornerRadius = 18
+            view.layer.cornerRadius = 16
             view.layer.cornerCurve = .continuous
-            view.layer.borderWidth = 0.7
+            view.layer.borderWidth = 0.6
             view.layer.borderColor = UIColor.white.withAlphaComponent(
-                index == 0 ? 0.20 : 0.14
+                index == 0 ? 0.26 : 0.16
             ).cgColor
-            view.contentView.backgroundColor = UIColor.white.withAlphaComponent(
-                index == 0 ? 0.055 : 0.025
+            view.backgroundColor = UIColor.white.withAlphaComponent(
+                index == 0 ? 0.13 : 0.07
             )
         }
+        galleryCountIcon.image = UIImage(systemName: "photo.on.rectangle")
+        galleryCountIcon.tintColor = .white
+        galleryCountIcon.contentMode = .scaleAspectFit
+        galleryCountIcon.isHidden = true
         liveBadge.backgroundColor = UIColor.black.withAlphaComponent(0.42)
         liveBadge.layer.cornerRadius = 10
         liveBadge.layer.cornerCurve = .continuous
@@ -355,6 +360,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         bubbleView.addSubview(detailLabel)
         bubbleView.addSubview(playView)
         bubbleView.addSubview(mediaMetaLabel)
+        bubbleView.addSubview(galleryCountIcon)
         bubbleView.addSubview(progressView)
 
         let tap = UITapGestureRecognizer(target: self, action: #selector(handleTap))
@@ -654,19 +660,18 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 && !model.sticker
             imageView.isHidden = false
             galleryViews.forEach { $0.isHidden = true }
-            galleryDeckBacks.forEach {
-                $0.isHidden = !gallery
-                $0.effect = gallery
-                    ? UIBlurEffect(style: dark
-                                   ? .systemUltraThinMaterialDark
-                                   : .systemUltraThinMaterialLight)
-                    : nil
+            galleryDeckBacks.enumerated().forEach { index, view in
+                view.isHidden = !gallery
+                view.backgroundColor = dark
+                    ? UIColor.white.withAlphaComponent(index == 0 ? 0.075 : 0.040)
+                    : UIColor.white.withAlphaComponent(index == 0 ? 0.88 : 0.68)
             }
+            galleryCountIcon.isHidden = !gallery
             mediaShade.isHidden = model.sticker || gallery
             mediaMetaLabel.isHidden = model.sticker
                 || (!gallery && model.detail.isEmpty)
             mediaMetaLabel.text = gallery
-                ? "\(model.galleryPaths.count) " + Tr("张")
+                ? "\(model.galleryPaths.count)"
                 : model.detail
             if gallery {
                 if let path = model.galleryPaths.first,
@@ -882,7 +887,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             break
         case .media:
             imageView.frame = bubbleView.bounds
-            imageView.layer.cornerRadius = 18
+            imageView.layer.cornerRadius = 16
+            imageView.layer.cornerCurve = .continuous
+            imageView.layer.borderWidth = 0
             if model.galleryPaths.count > 1 {
                 let bounds = bubbleView.bounds
                 imageView.frame = CGRect(
@@ -891,6 +898,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                     width: bounds.width,
                     height: max(1, bounds.height - 12)
                 )
+                imageView.layer.borderWidth = 0.6
+                imageView.layer.borderColor = UIColor.white
+                    .withAlphaComponent(0.20).cgColor
                 galleryDeckBacks[1].frame = CGRect(
                     x: bounds.minX + 10,
                     y: bounds.minY + 12,
@@ -901,7 +911,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                     x: bounds.minX + 5,
                     y: bounds.minY + 6,
                     width: max(1, bounds.width - 10),
-                    height: max(1, bounds.height - 12)
+                    height: max(1, bounds.height - 6)
                 )
             }
             mediaShade.frame = bubbleView.bounds
@@ -927,13 +937,30 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 let measured = ((mediaMetaLabel.text ?? "") as NSString).size(
                     withAttributes: [.font: mediaMetaLabel.font as Any]
                 )
-                let width = ceil(measured.width) + 14
-                mediaMetaLabel.frame = CGRect(
-                    x: bubbleView.bounds.width - width - 8,
-                    y: max(8, imageView.frame.maxY - 28),
-                    width: width,
-                    height: 20
-                )
+                if model.galleryPaths.count > 1 {
+                    let width = ceil(measured.width) + 30
+                    mediaMetaLabel.frame = CGRect(
+                        x: bubbleView.bounds.width - width - 9,
+                        y: 9,
+                        width: width,
+                        height: 22
+                    )
+                    galleryCountIcon.frame = CGRect(
+                        x: mediaMetaLabel.frame.minX + 7,
+                        y: 13,
+                        width: 14,
+                        height: 14
+                    )
+                } else {
+                    let width = ceil(measured.width) + 14
+                    mediaMetaLabel.frame = CGRect(
+                        x: bubbleView.bounds.width - width - 8,
+                        y: max(8, imageView.frame.maxY - 28),
+                        width: width,
+                        height: 20
+                    )
+                    galleryCountIcon.frame = .zero
+                }
             }
             if !progressView.isHidden {
                 progressView.frame = CGRect(

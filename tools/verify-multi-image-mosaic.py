@@ -42,9 +42,10 @@ require(
     and "galleryDeckBacks[1].frame" in BUBBLE
     and "galleryDeckBacks[0].frame" in BUBBLE
     and "height: max(1, bounds.height - 12)" in BUBBLE
-    and '"\\(model.galleryPaths.count) " + Tr("张")' in BUBBLE
-    and "UIBlurEffect(style: dark" in BUBBLE,
-    "native multi-image messages must use one photo with two glass card backs",
+    and '"photo.on.rectangle"' in BUBBLE
+    and "galleryCountIcon" in BUBBLE
+    and "UIBlurEffect" not in BUBBLE,
+    "native multi-image messages must use two lightweight card backs and a photo count badge",
 )
 require(
     "width: ChatMediaCardMetrics.albumWidth" in MEDIA
