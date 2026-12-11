@@ -15,7 +15,7 @@ def require(condition: bool, message: str) -> None:
 require(
     "NativeNavMenuButton(" in VIEW
     and 'symbol: "line.3.horizontal"' in VIEW
-    and "tint: UIColor(ChatListVisual.iconInk)" in VIEW
+    and "tint: UIColor(chatTopControlInk)" in VIEW
     and "showsGlassBackground: false" in VIEW
     and ".navPlusOverlay($plusMenu" not in VIEW,
     "the chats top-right action must use a plain native menu button",
@@ -31,6 +31,9 @@ require(
     and "bringSubviewToFront(glassView)" not in NAV_PLUS
     and "button.menu = UIMenu(" in NAV_PLUS
     and "UIImage(systemName: symbol)" in NAV_PLUS
+    and "private enum NativeNavMenuGlyph" in NAV_PLUS
+    and "path.lineWidth = 1.8" in NAV_PLUS
+    and "CGAffineTransform(scaleX: 0.96, y: 0.96)" in NAV_PLUS
     and "UIAction(" in NAV_PLUS,
     "the three-line menu must be implemented with a native UIButton and UIMenu",
 )

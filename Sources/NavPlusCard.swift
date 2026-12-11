@@ -40,7 +40,7 @@ struct NativeNavMenuButton: UIViewRepresentable {
     func updateUIView(_ button: NativeNavMenuControl, context: Context) {
         var configuration = UIButton.Configuration.plain()
         configuration.contentInsets = .zero
-        configuration.image = UIImage(systemName: symbol)
+        configuration.image = NativeNavMenuGlyph.image(for: symbol)
         configuration.baseForegroundColor = tint
         configuration.preferredSymbolConfigurationForImage =
             UIImage.SymbolConfiguration(pointSize: 20, weight: .medium)
@@ -65,9 +65,50 @@ struct NativeNavMenuButton: UIViewRepresentable {
     }
 }
 
+private enum NativeNavMenuGlyph {
+    static func image(for symbol: String) -> UIImage? {
+        guard symbol == "line.3.horizontal" else {
+            return UIImage(systemName: symbol)
+        }
+        let side: CGFloat = 20
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 0
+        format.opaque = false
+        return UIGraphicsImageRenderer(
+            size: CGSize(width: side, height: side),
+            format: format
+        ).image { _ in
+            UIColor.black.setStroke()
+            let path = UIBezierPath()
+            path.lineWidth = 1.8
+            path.lineCapStyle = .round
+            for y in [5.2, 10.0, 14.8] {
+                path.move(to: CGPoint(x: 2.5, y: y))
+                path.addLine(to: CGPoint(x: 17.5, y: y))
+            }
+            path.stroke()
+        }.withRenderingMode(.alwaysTemplate)
+    }
+}
+
 final class NativeNavMenuControl: UIButton {
     private let glassView = UIVisualEffectView(effect: nil)
     private var wantsGlass = false
+
+    override var isHighlighted: Bool {
+        didSet {
+            UIView.animate(
+                withDuration: 0.12,
+                delay: 0,
+                options: [.beginFromCurrentState, .allowUserInteraction]
+            ) {
+                self.alpha = self.isHighlighted ? 0.76 : 1
+                self.transform = self.isHighlighted
+                    ? CGAffineTransform(scaleX: 0.96, y: 0.96)
+                    : .identity
+            }
+        }
+    }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
