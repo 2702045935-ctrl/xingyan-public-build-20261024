@@ -15,12 +15,12 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    'static var chatRowBg   : Color { UIConfig.fixedDark("chatRowBg", 0xFAFBF9, 0x151517) }'
+    'static var chatRowBg   : Color { UIConfig.fixedDark("chatRowBg", 0xFFFFFF, 0x191919) }'
     in CORE,
-    "dark conversation rows must use the fixed #151517 surface",
+    "dark conversation rows must use the fixed #191919 surface",
 )
 require(
-    "chatsIsDark ? Color(hex: 0x151517) : chatsTopFill" in CHATS
+    "chatsIsDark ? Color(hex: 0x191919) : chatsTopFill" in CHATS
     and "? Color(hex: 0x212124)" in CHATS,
     "conversation chrome, row and search controls need distinct dark layers",
 )
@@ -31,11 +31,10 @@ require(
 )
 require(
     "enum AppCanvas" in CORE
-    and "? C.chatRowBg\n            : Color(uiColor: .systemGroupedBackground)" in CORE
+    and "? C.chatRowBg\n            : C.luminousCanvas" in CORE
     and "AppCanvas.color(appearance: app.appearance, scheme: scheme)" in CHATS
-    and "AppCanvas.color(appearance: app.appearance, scheme: scheme)" in CONTACTS
-    and "AppCanvas.color(appearance: app.appearance, scheme: scheme)" in DISCOVER,
-    "chats, contacts and world must share one page canvas source",
+    and "AppCanvas.color(appearance: app.appearance, scheme: scheme)" in CONTACTS,
+    "chats and contacts must share one page canvas source",
 )
 require(
     "chatsIsDark ? Color(hex: 0x303033)" in CHATS

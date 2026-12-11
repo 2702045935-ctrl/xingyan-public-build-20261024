@@ -116,20 +116,20 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
 
     var canvas: Color {
         switch self {
-        case .whatsapp: return Color.dyn(0xFFFFFF, 0x000000)
-        case .aurora: return Color.dyn(0xF1F8F7, 0x04090A)
-        case .porcelain: return Color.dyn(0xF1F3F4, 0x090A0B)
-        case .olive: return Color.dyn(0xF4F3EC, 0x090A07)
-        case .champagne: return Color.dyn(0xF7F3E9, 0x070605)
-        case .midnight: return Color.dyn(0xF2F2F7, 0x000000)
-        case .rose: return Color.dyn(0xF8F0F3, 0x090607)
-        case .ocean: return Color.dyn(0xEFF6FA, 0x00131F)
-        case .sage: return Color.dyn(0xEDF3ED, 0x08110C)
-        case .lavender: return Color.dyn(0xF3F0FA, 0x09070D)
-        case .sunset: return Color.dyn(0xFAF1EC, 0x0D0705)
-        case .graphite: return Color.dyn(0xF2F2F2, 0x000000)
-        case .mint: return Color.dyn(0xEBF7F3, 0x06110E)
-        case .sand: return Color.dyn(0xF5EFE5, 0x0D0A07)
+        case .whatsapp: return Color.dyn(0xFFFFFF, 0x191919)
+        case .aurora: return Color.dyn(0xF1F8F7, 0x191919)
+        case .porcelain: return Color.dyn(0xF1F3F4, 0x191919)
+        case .olive: return Color.dyn(0xF4F3EC, 0x191919)
+        case .champagne: return Color.dyn(0xF7F3E9, 0x191919)
+        case .midnight: return Color.dyn(0xF2F2F7, 0x191919)
+        case .rose: return Color.dyn(0xF8F0F3, 0x191919)
+        case .ocean: return Color.dyn(0xEFF6FA, 0x191919)
+        case .sage: return Color.dyn(0xEDF3ED, 0x191919)
+        case .lavender: return Color.dyn(0xF3F0FA, 0x191919)
+        case .sunset: return Color.dyn(0xFAF1EC, 0x191919)
+        case .graphite: return Color.dyn(0xF2F2F2, 0x191919)
+        case .mint: return Color.dyn(0xEBF7F3, 0x191919)
+        case .sand: return Color.dyn(0xF5EFE5, 0x191919)
         }
     }
 
