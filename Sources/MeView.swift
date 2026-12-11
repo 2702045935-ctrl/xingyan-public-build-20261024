@@ -11,6 +11,7 @@ private enum MeVisual {
     static func colors(for action: String?) -> [Color] {
         switch (action ?? "").lowercased() {
         case "service": return blue
+        case "pay", "paycode", "bills": return blue
         case "moments": return green
         case "works", "channels": return violet
         case "cards": return teal
@@ -247,7 +248,7 @@ struct MeView: View {
     private func routeKey(for item: DiscoverItem) -> String {
         let action = item.action ?? "soon"
         switch action {
-        case "cards", "shop", "service", "favorites", "moments", "works",
+        case "cards", "shop", "service", "pay", "favorites", "moments", "works",
              "stickers", "settings", "channels", "plugins":
             return action
         default:
@@ -276,6 +277,13 @@ struct MeView: View {
                     MemberCenterView()
                 } else if key == "service" {
                     ServiceView()
+                } else if key == "pay" {
+                    PayOfficialView(
+                        name: payOfficialName,
+                        subtitle: payOfficialSubtitle,
+                        avatar: payOfficialAvatar
+                    )
+                    .environmentObject(app)
                 } else if key == "favorites" {
                     FavoritesView()
                 } else if key == "stickers" {
@@ -425,11 +433,17 @@ struct MeView: View {
 
     private var effectiveItems: [DiscoverItem] {
         let hasCards = items.contains { $0.action == "cards" }
+        let hasPay = items.contains { $0.action == "pay" }
         var out: [DiscoverItem] = []
         var insertedCards = false
+        var insertedPay = false
 
         for item in items {
             if item.action == "stickers" { continue }
+            if !hasPay && !insertedPay && meGroup(for: item) >= 1 {
+                out.append(payItem(group: 1))
+                insertedPay = true
+            }
             if item.action == "shop" || item.action == "mall" {
                 if !hasCards && !insertedCards {
                     out.append(cardsItem(group: 2))
@@ -439,11 +453,15 @@ struct MeView: View {
             }
             out.append(item)
         }
+        if !hasPay && !insertedPay {
+            out.append(payItem(group: 1))
+        }
         if !hasCards && !insertedCards {
             out.append(cardsItem(group: 2))
         }
         let priority: [String: Int] = [
             "service": 0,
+            "pay": 1,
             "favorites": 10,
             "moments": 11,
             "works": 12,
@@ -460,7 +478,7 @@ struct MeView: View {
 
     private func meGroup(for item: DiscoverItem) -> Int {
         switch item.action ?? "" {
-        case "service": return 1
+        case "service", "pay": return 1
         case "favorites", "moments", "works", "cards": return 2
         case "settings": return 4
         default: return item.group ?? 5
@@ -470,6 +488,29 @@ struct MeView: View {
     private func cardsItem(group: Int?) -> DiscoverItem {
         DiscoverItem(id: "m-cards", label: "卡包", icon: "i.wallet", svg: I.wallet,
                      color: "#59C47E", action: "cards", group: group ?? 2, enabled: true)
+    }
+
+    private func payItem(group: Int?) -> DiscoverItem {
+        DiscoverItem(id: "m-pay", label: "星言支付", icon: "i.pay",
+                     svg: I.wallet, color: "#4A9EFF",
+                     action: "pay", group: group ?? 1, enabled: true)
+    }
+
+    private var payOfficialName: String {
+        let custom = UIConfig.text("payOfficialRowName", "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return custom.isEmpty ? Tr("星言支付") : custom
+    }
+
+    private var payOfficialSubtitle: String {
+        let custom = UIConfig.text("payOfficialRowSubtitle", "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return custom.isEmpty ? Tr("收付款、账单与支付安全") : custom
+    }
+
+    private var payOfficialAvatar: String {
+        UIConfig.text("payOfficialRowAvatar", "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private func loadItems() async {
@@ -490,6 +531,7 @@ struct MeView: View {
         case "cards": path.append("cards")
         case "shop": path.append("shop")
         case "service": path.append("service")
+        case "pay": path.append("pay")
         case "favorites": path.append("favorites")
         case "moments": path.append("moments")
         case "works": path.append("works")

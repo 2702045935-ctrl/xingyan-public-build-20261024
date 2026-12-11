@@ -1131,7 +1131,7 @@ struct PayOfficialView: View {
             .pickerStyle(.segmented)
             .controlSize(.small)
             .padding(.horizontal, 20)
-            .padding(.bottom, 8)
+            .padding(.bottom, 10)
             .accessibilityLabel(Tr("支付页面"))
 
             TabView(selection: $paymentPage) {
@@ -1141,7 +1141,7 @@ struct PayOfficialView: View {
                 financeFunctionsPage
                     .tag(1)
             }
-            .tabViewStyle(.page(indexDisplayMode: .always))
+            .tabViewStyle(.page(indexDisplayMode: .never))
         }
         .background(PayVisual.canvas.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
@@ -1185,8 +1185,9 @@ struct PayOfficialView: View {
 
     private var walletCardsPage: some View {
         ScrollView(showsIndicators: false) {
-            VStack(spacing: 16) {
+            VStack(spacing: 14) {
                 paymentHero
+                paymentPrimaryActions
 
                 if goldUnlocked {
                     StarPayGoldCardFace(
@@ -1200,6 +1201,10 @@ struct PayOfficialView: View {
                     .padding(.horizontal, 16)
                 } else {
                     walletBalanceCard
+                }
+
+                if let entries = ledger?.entries, !entries.isEmpty {
+                    transactionFeed(limit: 3)
                 }
             }
             .padding(.top, 8)
@@ -1282,7 +1287,7 @@ struct PayOfficialView: View {
                     }
                 }
             }
-            .padding(.horizontal, 12)
+            .padding(.horizontal, 16)
             .padding(.top, 4)
             .padding(.bottom, max(34, L.safeBottom + 20))
         }
@@ -1576,9 +1581,9 @@ struct PayOfficialView: View {
                 .padding(.horizontal, 4)
             content()
                 .background(PayVisual.card,
-                            in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .overlay {
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
                         .stroke(PayVisual.separator, lineWidth: 0.7)
                 }
         }
@@ -1682,11 +1687,17 @@ struct PayOfficialView: View {
             .buttonStyle(PayPrimaryActionPressStyle())
             .accessibilityLabel(Tr("返回"))
 
-            Text(name)
-                .font(pf(34, .bold))
-                .tracking(-0.7)
-                .foregroundStyle(C.label)
-                .lineLimit(1)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(name)
+                    .font(pf(34, .bold))
+                    .tracking(-0.7)
+                    .foregroundStyle(C.label)
+                    .lineLimit(1)
+                Text(subtitle)
+                    .font(pf(11.5, .medium))
+                    .foregroundStyle(PayVisual.secondaryInk)
+                    .lineLimit(1)
+            }
 
             Spacer(minLength: 8)
 
@@ -1706,7 +1717,7 @@ struct PayOfficialView: View {
             .accessibilityLabel(Tr("卡包"))
         }
         .padding(.horizontal, 20)
-        .padding(.top, 8)
+        .padding(.top, 10)
         .padding(.bottom, 10)
     }
 

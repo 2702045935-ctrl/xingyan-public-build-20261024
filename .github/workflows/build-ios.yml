@@ -134,6 +134,7 @@ jobs:
           python3 tools/verify-transfer-checkout.py
           python3 tools/verify-critical-state-machines.py
           python3 tools/verify-payment-gold-card.py
+          python3 tools/verify-payment-me-entry-and-layout.py
           python3 tools/verify-wallet-layout.py
           python3 tools/verify-account-security-system.py
           python3 tools/verify-security-locks-native.py

@@ -45,7 +45,8 @@ require(
 )
 require(
     "private var appleWalletHeader" in PAY
-    and "Text(name)\n                .font(pf(34, .bold))" in PAY
+    and "Text(name)\n                    .font(pf(34, .bold))" in PAY
+    and "Text(subtitle)" in PAY
     and 'Image(systemName: "plus")' in PAY
     and "private struct PayWalletManagementView" in PAY
     and "private func managementRow" in PAY
@@ -78,7 +79,7 @@ require(
 )
 require(
     "TabView(selection: $paymentPage)" in PAY
-    and ".tabViewStyle(.page(indexDisplayMode: .always))" in PAY
+    and ".tabViewStyle(.page(indexDisplayMode: .never))" in PAY
     and 'Picker("", selection: $paymentPage)' in PAY
     and 'Text(Tr("卡片")).tag(0)' in PAY
     and 'Text(Tr("服务")).tag(1)' in PAY
