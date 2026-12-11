@@ -21,6 +21,16 @@ require(
     "the direct login button must open the existing account/password sheet",
 )
 require(
+    'Text(Tr("欢迎回来"))' in APP
+    and "private var loginBrandHeader: some View" in APP
+    and "private func loginAccountCard(_ account: SavedAccount)" in APP
+    and "private var loginActions: some View" in APP
+    and "private var loginAgreement: some View" in APP
+    and "private struct LoginPressStyle: ButtonStyle" in APP
+    and "Text(selectedLoginAccount == nil" in APP,
+    "the login entry must use the quiet brand, account, primary action and agreement hierarchy",
+)
+require(
     "sliderLogin: raw.sliderLogin === 1 ? 1 : 0" in SERVER,
     "slider login must be opt-in instead of breaking normal existing accounts",
 )

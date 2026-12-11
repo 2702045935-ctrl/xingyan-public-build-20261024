@@ -3946,6 +3946,20 @@ struct CaptchaView: View {
     }
 }
 
+private struct LoginPressStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.985 : 1)
+            .opacity(configuration.isPressed ? 0.84 : 1)
+            .animation(
+                reduceMotion ? nil : .easeOut(duration: 0.10),
+                value: configuration.isPressed
+            )
+    }
+}
+
 struct LoginView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) var dismiss
@@ -3984,215 +3998,46 @@ struct LoginView: View {
         ZStack {
             loginBackground
 
-            VStack(spacing: 0) {
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 0) {
+                    loginBrandHeader
+                        .padding(.top, max(56, L.safeTop + 34))
 
-                avatarPager
-                    .padding(.top, 64)
-                    .padding(.horizontal, 20)
-                    ScrollView(showsIndicators: false) {
-                    VStack(spacing: 0) {
-                    Text(appName)
-                        .font(pfStyled(size: 22, weight: .semibold))
-                        .foregroundColor(LoginTheme.ink(colorScheme))
-                        .padding(.top, 16)
-                    Text(Tr("登录后同步最近的聊天记录"))
-                        .font(pfStyled(size: 13))
-                        .foregroundColor(LoginTheme.inkSub(colorScheme))
-                        .padding(.top, 18)
-
-                    Spacer(minLength: 44)
-
-                    Button {
-                        guard requireAgree() else { return }
-                        let last = app.accounts.first(where: { $0.avatar == app.lastAvatar }) ?? app.accounts.first
-                        if let acc = last {
-                            quickLogin(account: acc)
-                        } else {
-                            showMoreWays = true
-                        }
-                    } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: "message.fill")
-                                .resizable()
-                                .frame(width: 22, height: 22)
-                            Text(Tr("星言登录"))
-                                .font(pfStyled(size: 16, weight: .medium))
-                        }
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity, minHeight: 52)
-
-                        .background {
-                            ZStack {
-                                GlassBackground(shape: RoundedRectangle(cornerRadius: 16, style: .continuous),
-                                                opacity: 1, seed: 0.28)
-                                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                    .fill(LoginTheme.accent.opacity(isAgree ? 0.88 : 0.38))
-                            }
-                        }
-                        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .stroke(Color.white.opacity(isAgree ? 0.50 : 0.25), lineWidth: 0.9))
-                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    if let account = selectedLoginAccount {
+                        loginAccountCard(account)
+                            .padding(.top, 38)
+                    } else {
+                        Text(Tr("一个账号，连接消息、生活圈与重要的人"))
+                            .font(pfStyled(size: 15, weight: .regular))
+                            .foregroundColor(LoginTheme.inkSub(colorScheme))
+                            .lineSpacing(4)
+                            .padding(.top, 18)
                     }
 
-                    Button { openWay(.password) } label: {
-                        HStack(spacing: 7) {
-                            Image(systemName: "key.fill")
-                                .font(.system(size: 13, weight: .semibold))
-                            Text(Tr("账号密码登录"))
-                                .font(pfStyled(size: 14.5, weight: .medium))
-                        }
-                        .foregroundColor(LoginTheme.ink(colorScheme))
-                        .frame(maxWidth: .infinity, minHeight: 46)
-                        .background {
-                            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                .fill(LoginTheme.cardBg(colorScheme).opacity(0.82))
-                        }
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                .stroke(LoginTheme.ink(colorScheme).opacity(0.08), lineWidth: 0.7)
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.top, 10)
+                    loginActions
+                        .padding(.top, 38)
 
-                    Button { showMoreWays = true } label: {
-                        HStack(spacing: 4) {
-                            Text(Tr("手机号与其他登录方式"))
-                                .font(pfStyled(size: 13.5))
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 10.5, weight: .semibold))
-                        }
-                        .foregroundColor(LoginTheme.inkSub(colorScheme))
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.top, 18)
-
-                    .sheet(isPresented: $showMoreWays) {
-                        LoginWaysSheet(
-
-                            onPhone: { openWay(.phone) },
-                            onPassword: { openWay(.password) },
-                            onFace: { if requireAgree() { showMoreWays = false; afterSheet { faceLogin() } } },
-                            onVoice: { if requireAgree() { showMoreWays = false; afterSheet { voiceLogin() } } })
-
-                    }
+                    loginAgreement
+                        .padding(.top, 24)
 
                     if let e = error {
                         Text(e)
                             .font(pfStyled(size: 13))
                             .foregroundColor(C.red)
-                            .multilineTextAlignment(.center)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
                             .padding(.top, 12)
                     }
 
-                    Spacer(minLength: 26)
-
-                    HStack(alignment: .top, spacing: 8) {
-                        Button { isAgree.toggle() } label: {
-                            RoundedRectangle(cornerRadius: 3)
-                                .stroke(
-                                    isAgree
-                                        ? CheckmarkVisual.blue
-                                        : LoginTheme.disabledGray,
-                                    lineWidth: 1.4
-                                )
-                                .background(RoundedRectangle(cornerRadius: 3)
-                                    .fill(
-                                        isAgree
-                                            ? CheckmarkVisual.blue
-                                            : Color.clear
-                                    ))
-                                .frame(width: 16, height: 16)
-                                .overlay(isAgree
-                                         ? Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).foregroundColor(.white)
-                                         : nil)
-                        }
-                        .padding(.top, 1)
-
-                        Text(.init("我已阅读并同意 [《用户协议》](terms://0) 和 [《隐私政策》](terms://1)"))
-                            .font(pfStyled(size: 12))
-                            .foregroundColor(LoginTheme.ink(colorScheme))
-                            .tint(LoginTheme.accent2)
-                            .environment(\.openURL, OpenURLAction { url in
-                                if url.scheme == "terms" {
-                                    termsKind = Int(url.host ?? "0") ?? 0
-                                    showTerms = true
-                                }
-                                return .handled
-                            })
-                    }
-
-                    Button {
-                        diag = "诊断中…"
-                        Task {
-                            var lines: [String] = []
-                            let saved = UserDefaults.standard.string(forKey: "chris.server") ?? "(空)"
-                            lines.append("缓存地址: \(saved)")
-                            lines.append("主入口: \(API.shared.server)")
-                            lines.append("候选: " + API.shared.diagCandidates.joined(separator: " → "))
-                            let host = String(API.shared.server.split(separator: ":").first ?? "")
-                            let ips = API.resolve(host)
-                            lines.append("DNS(\(host)): " + (ips.isEmpty ? "解析不出来" : ips.joined(separator: ", ")))
-                            lines.append("请求: " + (await API.shared.probe("/api/version")))
-                            lines.append("公网 apple: " + (await API.shared.probeAbsolute("https://www.apple.com/")))
-                            lines.append("明文 8899: " + (await API.shared.probeAbsolute("http://43.242.194.89:8899/api/version")))
-
-                            let br = await API.shared.probeText(API.shared.base + "/api/branding", 1500)
-                            if let r = br.range(of: "iceServers") {
-                                lines.append("ICE: " + String(String(br[r.lowerBound...]).prefix(110)))
-                            } else {
-                                lines.append("ICE: " + String(br.prefix(80)))
-                            }
-                            let hls = "dy_7687095302297945786-tmuo257g7"
-                            lines.append("HLS列表: " + (await API.shared.probeAbsolute(API.shared.base + "/hls/\(hls)/index.m3u8")))
-                            lines.append("HLS切片: " + (await API.shared.probeAbsolute(API.shared.base + "/hls/\(hls)/seg_00000.ts")))
-                            diag = lines.joined(separator: "\n")
-                        }
-                    } label: {
-                        Text(Tr("连接诊断"))
-                            .font(pfStyled(size: 12.5, weight: .medium))
-                            .foregroundColor(LoginTheme.accent)
-                            .padding(.horizontal, 12)
-                            .frame(height: 30)
-                            .background(Capsule().stroke(LoginTheme.accent.opacity(0.5), lineWidth: 1))
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.top, 16)
-
-                    if !diag.isEmpty {
-                        Text(diag)
-                            .font(pfStyled(size: 11, design: .monospaced))
-                            .foregroundColor(LoginTheme.ink(colorScheme))
-                            .multilineTextAlignment(.leading)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(10)
-                            .background(RoundedRectangle(cornerRadius: 8).fill(Color.black.opacity(0.06)))
-                            .padding(.top, 8)
-                    }
-
-                    HStack(spacing: 5) {
-                        Image(systemName: "lock.fill")
-                            .font(.system(size: 10))
-                        Text(Tr("全程 HTTPS 加密传输，密码只以加密哈希保存"))
-                            .font(pfStyled(size: 11.5))
-                    }
-                    .foregroundColor(LoginTheme.inkSub(colorScheme))
-                    .padding(.top, 14)
-
-                    Spacer()
-
-                    Text("V1.0.0")
-                        .font(pfStyled(size: 11))
-                        .foregroundColor(LoginTheme.inkSub(colorScheme))
-                        .padding(.top, 60)
-                        .padding(.bottom, 20)
+                    loginFooter
+                        .padding(.top, 34)
                 }
-                .padding(.horizontal, 20)
-                .frame(minHeight: UIScreen.main.bounds.height - 170, alignment: .top)
+                .frame(maxWidth: 520, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.horizontal, 24)
+                .padding(.bottom, max(28, L.safeBottom + 20))
+                .frame(minHeight: UIScreen.main.bounds.height - 20, alignment: .top)
             }
-            .background(Color.clear)
             .scrollContentBackground(.hidden)
         }
         .sheet(isPresented: $showPair) { PairSheet() }
@@ -4204,11 +4049,302 @@ struct LoginView: View {
         .sheet(item: $sheet) { w in
             if w == .phone { PhoneLoginView() } else { AccountLoginSheet(mode: w) }
         }
+        .sheet(isPresented: $showMoreWays) {
+            LoginWaysSheet(
+                onPhone: { openWay(.phone) },
+                onPassword: { openWay(.password) },
+                onFace: {
+                    if requireAgree() {
+                        showMoreWays = false
+                        afterSheet { faceLogin() }
+                    }
+                },
+                onVoice: {
+                    if requireAgree() {
+                        showMoreWays = false
+                        afterSheet { voiceLogin() }
+                    }
+                }
+            )
+        }
         .onAppear {
             Task {
                 await loadLoginBranding()
             }
         }
+        }
+    }
+
+    private var selectedLoginAccount: SavedAccount? {
+        guard !app.accounts.isEmpty else { return nil }
+        return app.accounts[min(max(0, avatarIndex), app.accounts.count - 1)]
+    }
+
+    private var loginBrandHeader: some View {
+        HStack(alignment: .top, spacing: 16) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(Tr("欢迎回来"))
+                    .font(pfStyled(size: 14, weight: .medium))
+                    .tracking(0.5)
+                    .foregroundColor(LoginTheme.inkSub(colorScheme))
+
+                Text(appName)
+                    .font(systemTextFont(34, .bold, relativeTo: .largeTitle))
+                    .tracking(-0.8)
+                    .foregroundColor(LoginTheme.ink(colorScheme))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.78)
+
+                Text(Tr("登录后同步最近的聊天记录"))
+                    .font(pfStyled(size: 15))
+                    .foregroundColor(LoginTheme.inkSub(colorScheme))
+            }
+
+            Spacer(minLength: 10)
+
+            Group {
+                if let p = logoPath {
+                    RemoteImage(path: p, icon: "message.fill", mode: .fill)
+                } else if let img = AppIconImage.image {
+                    Image(uiImage: img).resizable()
+                } else {
+                    Image(systemName: "message.fill")
+                        .font(.system(size: 25, weight: .semibold))
+                        .foregroundColor(LoginTheme.accent)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(LoginTheme.accent.opacity(0.10))
+                }
+            }
+            .frame(width: 62, height: 62)
+            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .stroke(LoginTheme.ink(colorScheme).opacity(0.07), lineWidth: 0.6)
+            }
+        }
+    }
+
+    private func loginAccountCard(_ account: SavedAccount) -> some View {
+        HStack(spacing: 13) {
+                Group {
+                    if !account.avatar.isEmpty {
+                        RemoteImage(path: account.avatar,
+                                    icon: "person.fill",
+                                    mode: .fill)
+                    } else {
+                        Circle()
+                            .fill(LoginTheme.accent.opacity(0.13))
+                            .overlay {
+                                Text(String(account.nickname.prefix(1)))
+                                    .font(pfStyled(size: 20, weight: .semibold))
+                                    .foregroundColor(LoginTheme.accent)
+                            }
+                    }
+                }
+                .frame(width: 48, height: 48)
+                .clipShape(Circle())
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(account.nickname)
+                        .font(systemTextFont(17, .semibold, relativeTo: .headline))
+                        .foregroundColor(LoginTheme.ink(colorScheme))
+                        .lineLimit(1)
+                    Text("@" + account.username)
+                        .font(pfStyled(size: 12.5, design: .monospaced))
+                        .tracking(0.25)
+                        .foregroundColor(LoginTheme.inkSub(colorScheme))
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 8)
+
+                if app.accounts.count > 1 {
+                    Button {
+                        withAnimation(.easeOut(duration: 0.18)) {
+                            avatarIndex = (avatarIndex + 1) % app.accounts.count
+                        }
+                    } label: {
+                        Text(Tr("切换"))
+                            .font(pfStyled(size: 12.5, weight: .medium))
+                            .foregroundColor(LoginTheme.inkSub(colorScheme))
+                            .padding(.horizontal, 9)
+                            .frame(height: 28)
+                            .background(
+                                LoginTheme.ink(colorScheme).opacity(0.055),
+                                in: Capsule()
+                            )
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 18, weight: .medium))
+                        .foregroundColor(LoginTheme.accent)
+                }
+            }
+            .padding(14)
+            .background(
+                LoginTheme.cardBg(colorScheme),
+                in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .stroke(LoginTheme.ink(colorScheme).opacity(0.065), lineWidth: 0.7)
+            }
+            .contentShape(Rectangle())
+            .onTapGesture {
+                quickLogin(account: account)
+            }
+            .accessibilityAddTraits(.isButton)
+    }
+
+    private var loginActions: some View {
+        VStack(spacing: 0) {
+            Button {
+                guard requireAgree() else { return }
+                if let account = selectedLoginAccount {
+                    quickLogin(account: account)
+                } else {
+                    openWay(.phone)
+                }
+            } label: {
+                HStack(spacing: 8) {
+                    if quickBusy {
+                        ProgressView().tint(.white)
+                    }
+                    Text(selectedLoginAccount == nil
+                         ? Tr("手机号登录")
+                         : Tr("登录"))
+                        .font(pfStyled(size: 17, weight: .semibold))
+                }
+                .foregroundColor(.white)
+                .frame(maxWidth: .infinity)
+                .frame(height: 52)
+                .background(
+                    LoginTheme.accent.opacity(quickBusy ? 0.66 : 1),
+                    in: RoundedRectangle(cornerRadius: 15, style: .continuous)
+                )
+            }
+            .buttonStyle(LoginPressStyle())
+            .disabled(quickBusy)
+
+            HStack(spacing: 18) {
+                Button { openWay(.password) } label: {
+                    Text(Tr("账号密码登录"))
+                        .font(pfStyled(size: 14, weight: .medium))
+                        .foregroundColor(LoginTheme.ink(colorScheme))
+                }
+                .buttonStyle(.plain)
+
+                Rectangle()
+                    .fill(LoginTheme.ink(colorScheme).opacity(0.12))
+                    .frame(width: 1, height: 12)
+
+                Button { showMoreWays = true } label: {
+                    Text(Tr("更多登录方式"))
+                        .font(pfStyled(size: 14, weight: .medium))
+                        .foregroundColor(LoginTheme.inkSub(colorScheme))
+                }
+                .buttonStyle(.plain)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.top, 18)
+        }
+    }
+
+    private var loginAgreement: some View {
+        HStack(alignment: .top, spacing: 9) {
+            Button { isAgree.toggle() } label: {
+                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                    .stroke(
+                        isAgree ? LoginTheme.accent : LoginTheme.disabledGray,
+                        lineWidth: 1.3
+                    )
+                    .background(
+                        RoundedRectangle(cornerRadius: 4, style: .continuous)
+                            .fill(isAgree ? LoginTheme.accent : Color.clear)
+                    )
+                    .frame(width: 17, height: 17)
+                    .overlay {
+                        if isAgree {
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 10, weight: .bold))
+                                .foregroundColor(.white)
+                        }
+                    }
+            }
+            .buttonStyle(.plain)
+
+            Text(.init("我已阅读并同意 [《用户协议》](terms://0) 和 [《隐私政策》](terms://1)"))
+                .font(pfStyled(size: 12.5))
+                .foregroundColor(LoginTheme.inkSub(colorScheme))
+                .tint(LoginTheme.accent)
+                .environment(\.openURL, OpenURLAction { url in
+                    if url.scheme == "terms" {
+                        termsKind = Int(url.host ?? "0") ?? 0
+                        showTerms = true
+                    }
+                    return .handled
+                })
+        }
+    }
+
+    private var loginFooter: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 5) {
+                Image(systemName: "lock.shield.fill")
+                    .font(.system(size: 11))
+                Text(Tr("全程 HTTPS 加密传输"))
+                    .font(pfStyled(size: 11.5))
+            }
+            .foregroundColor(LoginTheme.inkSub(colorScheme).opacity(0.82))
+
+            HStack {
+                Text("V1.0.0")
+                Spacer()
+                Button {
+                    showServerDiagnostics()
+                } label: {
+                    Text(Tr("连接诊断"))
+                }
+            }
+            .font(pfStyled(size: 10.5))
+            .foregroundColor(LoginTheme.inkSub(colorScheme).opacity(0.62))
+
+            if !diag.isEmpty {
+                Text(diag)
+                    .font(pfStyled(size: 10.5, design: .monospaced))
+                    .foregroundColor(LoginTheme.inkSub(colorScheme))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(
+                        LoginTheme.ink(colorScheme).opacity(0.045),
+                        in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    )
+            }
+        }
+    }
+
+    private func showServerDiagnostics() {
+        diag = "诊断中…"
+        Task {
+            var lines: [String] = []
+            let saved = UserDefaults.standard.string(forKey: "chris.server") ?? "(空)"
+            lines.append("缓存地址: \(saved)")
+            lines.append("主入口: \(API.shared.server)")
+            lines.append("候选: " + API.shared.diagCandidates.joined(separator: " → "))
+            let host = String(API.shared.server.split(separator: ":").first ?? "")
+            let ips = API.resolve(host)
+            lines.append("DNS(\(host)): " + (ips.isEmpty ? "解析不出来" : ips.joined(separator: ", ")))
+            lines.append("请求: " + (await API.shared.probe("/api/version")))
+            lines.append("公网 apple: " + (await API.shared.probeAbsolute("https://www.apple.com/")))
+            let br = await API.shared.probeText(API.shared.base + "/api/branding", 1500)
+            if let r = br.range(of: "iceServers") {
+                lines.append("ICE: " + String(String(br[r.lowerBound...]).prefix(110)))
+            } else {
+                lines.append("ICE: " + String(br.prefix(80)))
+            }
+            diag = lines.joined(separator: "\n")
         }
     }
 
