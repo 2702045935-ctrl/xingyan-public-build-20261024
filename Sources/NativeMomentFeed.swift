@@ -18,7 +18,6 @@ struct MomentFeedHeaderRoot<Content: View>: View {
 struct NativeMomentFeedItem {
     let id: String
     let moment: Moment
-    let showsDayHeader: Bool
     let dayText: String
     let isFirst: Bool
     let isLast: Bool
@@ -424,7 +423,6 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                 && moments.first?.id == sourceFirstMomentID
                 && moments[sourceMomentCount - 1].id == sourceLastMomentID
             let start = isPureAppend ? sourceMomentCount : 0
-            let previousLastDay = isPureAppend ? items.last?.dayText : nil
             let previousIDs = isPureAppend ? [] : Set(items.lazy.map(\.id))
 
             if !isPureAppend {
@@ -433,7 +431,6 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                 let updated = NativeMomentFeedItem(
                     id: previous.id,
                     moment: previous.moment,
-                    showsDayHeader: previous.showsDayHeader,
                     dayText: previous.dayText,
                     isFirst: previous.isFirst,
                     isLast: false
@@ -441,22 +438,18 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                 items[items.count - 1] = updated
             }
 
-            var day = previousLastDay ?? ""
             var seen = isPureAppend ? previousIDs : []
             for index in start..<moments.count {
                 let moment = moments[index]
                 let id = "moment:\(moment.id)"
                 guard seen.insert(id).inserted else { continue }
-                let nextDay = dayLabel(moment)
                 let item = NativeMomentFeedItem(
                     id: id,
                     moment: moment,
-                    showsDayHeader: index == 0 || nextDay != day,
-                    dayText: nextDay,
+                    dayText: dayLabel(moment),
                     isFirst: index == 0,
                     isLast: index == moments.count - 1
                 )
-                day = nextDay
                 items.append(item)
             }
 
@@ -624,25 +617,10 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                 guard virtualMoments.indices.contains(index) else { return nil }
                 moment = virtualMoments[index]
             }
-            let currentDay = virtualDayText(for: moment)
-            let previousMoment: Moment?
-            if index > 0 {
-                if let virtualMomentAt {
-                    previousMoment = virtualMomentAt(index - 1)
-                } else if virtualMoments.indices.contains(index - 1) {
-                    previousMoment = virtualMoments[index - 1]
-                } else {
-                    previousMoment = nil
-                }
-            } else {
-                previousMoment = nil
-            }
-            let previousDay = previousMoment.map { virtualDayText(for: $0) } ?? ""
             return NativeMomentFeedItem(
                 id: "moment:\(moment.id)",
                 moment: moment,
-                showsDayHeader: index == 0 || currentDay != previousDay,
-                dayText: currentDay,
+                dayText: virtualDayText(for: moment),
                 isFirst: index == 0,
                 isLast: index == virtualRowCount - 1
             )

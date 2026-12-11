@@ -460,8 +460,6 @@ final class NativeMomentRowCell: UITableViewCell {
     private let rootStack = UIStackView()
     private let stressView = UIView()
     private let stressLabel = UILabel()
-    private let dayView = UIView()
-    private let dayLabel = UILabel()
     private let cardHost = UIView()
     private let card = UIView()
     private let cardStack = UIStackView()
@@ -589,8 +587,6 @@ final class NativeMomentRowCell: UITableViewCell {
 
         stressView.isHidden = stressText == nil
         stressLabel.text = stressText
-        dayView.isHidden = !item.showsDayHeader
-        dayLabel.text = item.dayText
 
         configurePromotion(item.moment.promotion)
         configureHeader(item.moment, actions: actions)
@@ -646,13 +642,11 @@ final class NativeMomentRowCell: UITableViewCell {
         ])
 
         configureStressView()
-        configureDayView()
         configureCard()
         configureDivider()
         configureFooter()
 
         rootStack.addArrangedSubview(stressView)
-        rootStack.addArrangedSubview(dayView)
         rootStack.addArrangedSubview(cardHost)
         rootStack.addArrangedSubview(dividerHost)
         rootStack.addArrangedSubview(footerView)
@@ -669,22 +663,6 @@ final class NativeMomentRowCell: UITableViewCell {
             stressLabel.leadingAnchor.constraint(equalTo: stressView.leadingAnchor,
                                                   constant: L.momentPadH),
             stressLabel.centerYAnchor.constraint(equalTo: stressView.centerYAnchor)
-        ])
-    }
-
-    private func configureDayView() {
-        dayView.backgroundColor = UIColor(C.momentsBg)
-        dayLabel.translatesAutoresizingMaskIntoConstraints = false
-        dayLabel.font = pfUIFont(12.5, .semibold)
-        dayLabel.textColor = UIColor(C.subLabel)
-        dayView.addSubview(dayLabel)
-        NSLayoutConstraint.activate([
-            dayLabel.leadingAnchor.constraint(equalTo: dayView.leadingAnchor,
-                                              constant: L.momentPadH),
-            dayLabel.trailingAnchor.constraint(lessThanOrEqualTo: dayView.trailingAnchor,
-                                               constant: -L.momentPadH),
-            dayLabel.topAnchor.constraint(equalTo: dayView.topAnchor, constant: 18),
-            dayLabel.bottomAnchor.constraint(equalTo: dayView.bottomAnchor, constant: -4)
         ])
     }
 

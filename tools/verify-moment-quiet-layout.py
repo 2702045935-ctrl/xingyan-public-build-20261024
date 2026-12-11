@@ -4,6 +4,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CARD = (ROOT / "Sources" / "NativeMomentRowCell.swift").read_text(encoding="utf-8")
+FEED = (ROOT / "Sources" / "NativeMomentFeed.swift").read_text(encoding="utf-8")
+DISCOVER = (ROOT / "Sources" / "DiscoverView.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -59,6 +61,15 @@ require(
     and "constant: -NativeMomentTimelineMetrics.trailingInset" in CARD
     and "withAlphaComponent(NativeMomentTimelineMetrics.dividerAlpha)" in CARD,
     "each adjacent moment pair must share one neutral content-aligned hairline",
+)
+require(
+    "private let dayView = UIView()" not in CARD
+    and "private let dayLabel = UILabel()" not in CARD
+    and "configureDayView()" not in CARD
+    and "showsDayHeader" not in CARD
+    and "showsDayHeader" not in FEED
+    and "MomentTimeCompass(" in DISCOVER,
+    "dated rows must be removed while the shared top Moments time compass remains",
 )
 
 print("moment-quiet-layout: passed")
