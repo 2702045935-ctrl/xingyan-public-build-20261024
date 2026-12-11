@@ -1651,7 +1651,9 @@ struct ChatDetailView: View {
 
     private func favoritePayload(_ m: Message) -> (kind: String, content: String) {
         let k = forwardedKind(m)
-        if ["text", "image", "images", "transfer"].contains(k) { return (k, m.body) }
+        if ["text", "image", "images", "transfer", "file"].contains(k) {
+            return (k, m.body)
+        }
         var title = ""
         if let data = m.body.data(using: .utf8),
            let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {

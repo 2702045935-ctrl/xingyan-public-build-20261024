@@ -99,6 +99,16 @@ require(
     "photo and video viewer controls must use the native media glass component",
 )
 require(
+    '["text", "image", "images", "transfer", "file"].contains(k)' in CHAT
+    and 'if kind == "file"' in (
+        ROOT / "Sources" / "MiscPages.swift"
+    ).read_text(encoding="utf-8")
+    and "private func openFavoriteFile(_ item: API.FavoriteItem)" in (
+        ROOT / "Sources" / "MiscPages.swift"
+    ).read_text(encoding="utf-8"),
+    "favorited files must retain file kind and open the real file preview",
+)
+require(
     "enum FileUploadUX" in RULES
     and "struct FileUploadProgressBar" in RULES
     and "static let maxBytes = 100 * 1024 * 1024" in RULES
