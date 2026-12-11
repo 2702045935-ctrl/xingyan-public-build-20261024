@@ -1233,7 +1233,7 @@ struct ChatsView: View {
     }
 
     private func chatSnapshot() -> ChatFilterSnapshot {
-        let source = activeChatSource
+        let source = stableOfficialConversationRows(activeChatSource)
         let base = source.filter { c in
             guard c.botRank != 0,
                   !c.id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -1271,6 +1271,40 @@ struct ChatsView: View {
             $0.name.contains(keyword) || (($0.lastMessage?.preview ?? "").contains(keyword))
         }
         return ChatFilterSnapshot(list: shown, unreadCounts: counts)
+    }
+
+    private func stableOfficialConversationRows(_ chats: [Chat]) -> [Chat] {
+        func identity(_ chat: Chat) -> String? {
+            if chat.sysTeam == true { return "system:team" }
+            if let bot = chat.bot?.trimmingCharacters(in: .whitespacesAndNewlines),
+               !bot.isEmpty {
+                return "bot:" + bot.lowercased()
+            }
+            if let oaId = chat.oaId?.trimmingCharacters(in: .whitespacesAndNewlines),
+               !oaId.isEmpty {
+                return "oa:" + oaId
+            }
+            if chat.oaDigest == true { return "system:digest" }
+            return nil
+        }
+
+        var canonical: [String: Chat] = [:]
+        for chat in chats {
+            guard let key = identity(chat) else { continue }
+            guard let current = canonical[key] else {
+                canonical[key] = chat
+                continue
+            }
+            // Never let duplicate rows compete by latest timestamp. Choosing by
+            // identity keeps the conversation row pinned in one place.
+            if chat.id < current.id {
+                canonical[key] = chat
+            }
+        }
+        return chats.filter { chat in
+            guard let key = identity(chat) else { return true }
+            return canonical[key]?.id == chat.id
+        }
     }
 
     @ViewBuilder

@@ -67,6 +67,9 @@ require(
 require(
     "@ObservedObject private var officialAccounts = OfficialAccountStore.shared"
     in CHATS
+    and "let source = stableOfficialConversationRows(activeChatSource)" in CHATS
+    and "private func stableOfficialConversationRows(_ chats: [Chat]) -> [Chat]" in CHATS
+    and 'return "bot:" + bot.lowercased()' in CHATS
     and "private func openOfficial(_ account: OfficialAccountState)" in CHATS
     and "OfficialAccountState.chat(chat)" in CHATS
     and "officialAccounts.shouldShowInConversation(c)" in CHATS

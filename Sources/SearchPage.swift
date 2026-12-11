@@ -758,7 +758,7 @@ struct SearchPage: View {
     private func xhsGridSection<Content: View>(
         _ title: String,
         count: Int,
-        @ViewBuilder content: () -> Content
+        @ViewBuilder content: @escaping () -> Content
     ) -> some View {
         xhsResultSection(title, count: count, content: content)
     }
@@ -766,7 +766,7 @@ struct SearchPage: View {
     private func xhsMediaGridSection<Content: View>(
         _ title: String,
         count: Int,
-        @ViewBuilder content: () -> Content
+        @ViewBuilder content: @escaping () -> Content
     ) -> some View {
         xhsGridSection(title, count: count, content: content)
     }
