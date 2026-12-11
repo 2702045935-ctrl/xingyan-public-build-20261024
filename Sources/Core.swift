@@ -527,8 +527,14 @@ enum AvatarAmbientColorWarmup {
             return
         }
         Task {
-            if let data = try? await API.shared.assetData(url),
-               let image = RemoteImage.downsampled(data, maxSide: 96) {
+            let data = try? await API.shared.assetData(url)
+            var image: UIImage?
+            if let data {
+                image = await MainActor.run {
+                    RemoteImage.downsampled(data, maxSide: 96)
+                }
+            }
+            if let image {
                 sample(value, image: image)
             } else {
                 finish(value)

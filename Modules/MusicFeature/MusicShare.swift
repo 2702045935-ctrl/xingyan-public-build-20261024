@@ -132,7 +132,7 @@ private struct MusicCommentsSheet: View {
                 if !error.isEmpty {
                     Text(error)
                         .font(.system(size: 12))
-                        .foregroundStyle(C.red)
+                        .foregroundStyle(Color(hex: 0xFF5D55))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 18)
                         .padding(.bottom, 6)
@@ -158,8 +158,7 @@ private struct MusicCommentsSheet: View {
         HStack(alignment: .top, spacing: 10) {
             Avatar(path: comment.avatar,
                    size: 34,
-                   radius: 17,
-                   circle: true)
+                   radius: 17)
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .firstTextBaseline) {
@@ -192,7 +191,7 @@ private struct MusicCommentsSheet: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
                 .background(
-                    C.fieldBg,
+                    Color(uiColor: .tertiarySystemFill),
                     in: RoundedRectangle(cornerRadius: 19,
                                          style: .continuous)
                 )
@@ -6250,7 +6249,7 @@ public struct MusicPlayingView: View {
     private func chooseListeningMode(_ item: MusicListeningMode) {
         choosePlayerMode(item.baseMode)
         guard onModeChange == nil, !player.queue.isEmpty else { return }
-        let catalog = tracks.isEmpty ? player.queue : tracks
+        let catalog = player.queue
         let rebuilt = recommendedMusicQueue(
             catalog,
             mode: item.baseMode,

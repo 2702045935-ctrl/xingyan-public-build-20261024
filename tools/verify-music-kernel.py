@@ -15,6 +15,10 @@ SIDEBAR = (FEATURE / "MusicPlayerModeSidebar.swift").read_text(encoding="utf-8")
 Q_BADGE = (FEATURE / "MusicQCoverBadge.swift").read_text(encoding="utf-8")
 NATIVE_CHAT = (ROOT / "Sources" / "NativeChatRowCell.swift").read_text(encoding="utf-8")
 API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
+HOST = (ROOT / "Sources" / "MusicFeatureHost.swift").read_text(
+    encoding="utf-8"
+)
+SUPPORT = (FEATURE / "MusicFeatureSupport.swift").read_text(encoding="utf-8")
 REALTIME = (ROOT / "Sources" / "Realtime.swift").read_text(encoding="utf-8")
 SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
@@ -264,7 +268,7 @@ require(
     and "listeningMode.affinity(for: track)" in PLAYER
     and "modeJitter(track)" in PLAYER
     and "return hash % 901" in PLAYER
-    and "let catalog = tracks.isEmpty ? player.queue : tracks" in PLAYER
+    and "let catalog = player.queue" in PLAYER
     and "listeningModeID: item.id" in PLAYER,
     "each listening mode must modulate the queue instead of only changing its label",
 )
@@ -298,6 +302,12 @@ require(
     and "commentsOpen = true" in PLAYER
     and "API.shared.musicComments" in PLAYER
     and "API.shared.musicComment" in PLAYER
+    and "func musicComments(_ id: String) async -> [MusicCommentItem]"
+    in SUPPORT
+    and "func musicComment(\n        _ id: String,\n        text: String"
+    in SUPPORT
+    and "API.shared.musicComments(id)" in HOST
+    and "API.shared.musicComment(id, text: text)" in HOST
     and "/api/music/comments" in API
     and "/api/music/comment" in API
     and "parts[1] === 'comments'" in SERVER

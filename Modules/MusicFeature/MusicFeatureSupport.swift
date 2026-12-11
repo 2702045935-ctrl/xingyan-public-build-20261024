@@ -30,6 +30,11 @@ public protocol MusicFeatureHost: AnyObject {
     func friendsNowPlaying() async -> [FriendNowPlaying]?
     func musicLike(_ id: String) async -> (liked: Bool, count: Int)?
     func musicShareCount(_ id: String) async
+    func musicComments(_ id: String) async -> [MusicCommentItem]
+    func musicComment(
+        _ id: String,
+        text: String
+    ) async -> (comment: MusicCommentItem, count: Int)?
     func musicNow(_ track: MusicTrack,
                   playing: Bool,
                   seconds: Double,
@@ -238,6 +243,17 @@ final class API {
 
     func musicShareCount(_ id: String) async {
         await MusicFeatureBridge.shared.host?.musicShareCount(id)
+    }
+
+    func musicComments(_ id: String) async -> [MusicCommentItem] {
+        await MusicFeatureBridge.shared.host?.musicComments(id) ?? []
+    }
+
+    func musicComment(
+        _ id: String,
+        text: String
+    ) async -> (comment: MusicCommentItem, count: Int)? {
+        await MusicFeatureBridge.shared.host?.musicComment(id, text: text)
     }
 
     func musicNow(_ track: MusicTrack,

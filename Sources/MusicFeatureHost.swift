@@ -75,6 +75,17 @@ final class MusicFeatureHostAdapter: MusicFeatureHost {
         await API.shared.musicShareCount(id)
     }
 
+    func musicComments(_ id: String) async -> [MusicCommentItem] {
+        await API.shared.musicComments(id)
+    }
+
+    func musicComment(
+        _ id: String,
+        text: String
+    ) async -> (comment: MusicCommentItem, count: Int)? {
+        await API.shared.musicComment(id, text: text)
+    }
+
     func musicNow(_ track: MusicTrack,
                   playing: Bool,
                   seconds: Double,

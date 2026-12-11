@@ -73,7 +73,7 @@ require(
     and "func affinity(for track: MusicTrack) -> Int" in MODES
     and 'case "heartbreak":' in MODES
     and 'case "gaming", "game-score":' in MODES
-    and "let catalog = tracks.isEmpty ? player.queue : tracks" in PLAYER
+    and "let catalog = player.queue" in PLAYER
     and "listeningModeID: item.id" in PLAYER
     and "if let first = rebuilt.first" in PLAYER
     and "rebuilt.contains(where: { $0.id == current.id })" not in PLAYER,
