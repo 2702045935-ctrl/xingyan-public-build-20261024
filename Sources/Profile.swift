@@ -3006,19 +3006,44 @@ private struct GroupCreationAvatar: View {
             let halfH = (geo.size.height - gap) / 2
             if users.count <= 1 {
                 tile(0, width: geo.size.width, height: geo.size.height)
-            } else if users.count == 2 {
-                HStack(spacing: gap) {
-                    tile(0, width: halfW, height: geo.size.height)
-                    tile(1, width: halfW, height: geo.size.height)
-                }
-            } else if users.count == 3 {
-                let largeWidth = (geo.size.width - gap) * 0.64
-                let smallWidth = geo.size.width - gap - largeWidth
-                HStack(spacing: gap) {
-                    tile(0, width: largeWidth, height: geo.size.height)
-                    VStack(spacing: gap) {
-                        tile(1, width: smallWidth, height: halfH)
-                        tile(2, width: smallWidth, height: halfH)
+            } else if users.count == 2 || users.count == 3 {
+                let frames = GroupMosaicGeometry.frames(
+                    in: CGRect(origin: .zero, size: geo.size),
+                    count: users.count,
+                    gap: gap
+                )
+                ZStack(alignment: .topLeading) {
+                    ForEach(Array(frames.enumerated()), id: \.offset) {
+                        index, frame in
+                        let corner = min(
+                            size >= 60 ? 4.2 : 3.2,
+                            max(
+                                1.2,
+                                min(frame.width, frame.height) * 0.14
+                            )
+                        )
+                        tile(
+                            index,
+                            width: frame.width,
+                            height: frame.height
+                        )
+                        .clipShape(
+                            RoundedRectangle(
+                                cornerRadius: corner,
+                                style: .continuous
+                            )
+                        )
+                        .overlay {
+                            RoundedRectangle(
+                                cornerRadius: corner,
+                                style: .continuous
+                            )
+                            .stroke(
+                                Color.dyn(0xE8E8EC, 0x222528),
+                                lineWidth: 0.9
+                            )
+                        }
+                        .position(x: frame.midX, y: frame.midY)
                     }
                 }
             } else {

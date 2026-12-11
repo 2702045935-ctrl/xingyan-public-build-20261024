@@ -1705,22 +1705,15 @@ enum GroupMosaicGeometry {
     }
 
     static func frames(in bounds: CGRect, count: Int, gap: CGFloat) -> [CGRect] {
+        let visibleCount = previewCount(count)
+        if usesDiagonalOverlap(visibleCount) {
+            return diagonalFrames(in: bounds, count: visibleCount)
+        }
         let third = CGFloat(1) / 3
         let boxes: [CGRect]
-        switch previewCount(count) {
+        switch visibleCount {
         case 1:
             boxes = [CGRect(x: 0, y: 0, width: 1, height: 1)]
-        case 2:
-            boxes = [
-                CGRect(x: 0, y: 0, width: 0.5, height: 1),
-                CGRect(x: 0.5, y: 0, width: 0.5, height: 1)
-            ]
-        case 3:
-            boxes = [
-                CGRect(x: 0, y: 0, width: 0.64, height: 1),
-                CGRect(x: 0.64, y: 0, width: 0.36, height: 0.5),
-                CGRect(x: 0.64, y: 0.5, width: 0.36, height: 0.5)
-            ]
         case 4:
             boxes = [
                 CGRect(x: 0, y: 0, width: 0.5, height: 0.5),
@@ -1780,6 +1773,37 @@ enum GroupMosaicGeometry {
                           height: max(1, bottom - y))
         }
     }
+
+    static func usesDiagonalOverlap(_ count: Int) -> Bool {
+        count == 2 || count == 3
+    }
+
+    private static func diagonalFrames(in bounds: CGRect,
+                                       count: Int) -> [CGRect] {
+        let sideRatio: CGFloat = count == 2 ? 0.62 : 0.53
+        let side = min(bounds.width, bounds.height) * sideRatio
+        let centers: [CGPoint]
+        if count == 2 {
+            centers = [
+                CGPoint(x: 0.35, y: 0.35),
+                CGPoint(x: 0.65, y: 0.65)
+            ]
+        } else {
+            centers = [
+                CGPoint(x: 0.29, y: 0.29),
+                CGPoint(x: 0.69, y: 0.47),
+                CGPoint(x: 0.44, y: 0.73)
+            ]
+        }
+        return centers.map { center in
+            CGRect(
+                x: bounds.minX + center.x * bounds.width - side / 2,
+                y: bounds.minY + center.y * bounds.height - side / 2,
+                width: side,
+                height: side
+            )
+        }
+    }
 }
 
 /// 星群式群头像：没有单独上传群头像时，用前九个成员组成自适应拼图。
@@ -1820,18 +1844,32 @@ struct GroupAvatarMosaic: View {
                 ZStack(alignment: .topLeading) {
                     ForEach(Array(slots.enumerated()), id: \.offset) { index, user in
                         let box = tileBox(index: index, count: shownCount)
+                        let corner = tileCornerRadius(
+                            width: box.width,
+                            height: box.height,
+                            count: shownCount
+                        )
                         tile(user,
                              index: index,
                              count: shownCount)
                             .frame(width: box.width, height: box.height)
                             .clipShape(RoundedRectangle(
-                                cornerRadius: tileCornerRadius(
-                                    width: box.width,
-                                    height: box.height,
-                                    count: shownCount
-                                ),
+                                cornerRadius: corner,
                                 style: .continuous
                             ))
+                            .overlay {
+                                if GroupMosaicGeometry
+                                    .usesDiagonalOverlap(shownCount) {
+                                    RoundedRectangle(
+                                        cornerRadius: corner,
+                                        style: .continuous
+                                    )
+                                    .stroke(
+                                        Color.dyn(0xE8E8EC, 0x222528),
+                                        lineWidth: size >= 60 ? 1.2 : 0.9
+                                    )
+                                }
+                            }
                             .position(x: box.midX, y: box.midY)
                     }
                 }

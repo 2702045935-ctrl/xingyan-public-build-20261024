@@ -14,19 +14,26 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "} else if visibleCount == 3 {" in NATIVE
-    and "let largeWidth = (bounds.width - gap) * 0.64" in NATIVE,
-    "native group avatars must use the designed three-tile composition",
+    "GroupMosaicGeometry.usesDiagonalOverlap(count) ? 1 : 0" in NATIVE
+    and "tileViews.forEach {" in NATIVE
+    and "layer.borderColor = tileBorder.cgColor" in NATIVE,
+    "native two- and three-member group avatars must use overlapping tiles",
 )
 require(
-    "} else if users.count == 3 {" in PROFILE
-    and "let largeWidth = (geo.size.width - gap) * 0.64" in PROFILE,
-    "group creation preview must fill all three slots",
+    "} else if users.count == 2 || users.count == 3 {" in PROFILE
+    and "GroupMosaicGeometry.frames(" in PROFILE
+    and ".stroke(\n                                Color.dyn(0xE8E8EC, 0x222528)" in PROFILE,
+    "group creation preview must match the overlapping two/three-tile design",
 )
 require(
-    "CGRect(x: 0, y: 0, width: 0.64, height: 1)" in MOSAIC
-    and "CGRect(x: 0.64, y: 0, width: 0.36, height: 0.5)" in MOSAIC,
-    "shared mosaic must keep the same three-member composition",
+    "static func usesDiagonalOverlap(_ count: Int) -> Bool" in MOSAIC
+    and "let sideRatio: CGFloat = count == 2 ? 0.62 : 0.53" in MOSAIC
+    and "CGPoint(x: 0.35, y: 0.35)" in MOSAIC
+    and "CGPoint(x: 0.65, y: 0.65)" in MOSAIC
+    and "CGPoint(x: 0.29, y: 0.29)" in MOSAIC
+    and "CGPoint(x: 0.69, y: 0.47)" in MOSAIC
+    and "CGPoint(x: 0.44, y: 0.73)" in MOSAIC,
+    "shared mosaic must use diagonal overlap for two and three members only",
 )
 
 print("group-avatar-three: passed")

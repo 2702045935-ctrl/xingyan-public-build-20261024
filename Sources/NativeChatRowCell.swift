@@ -1016,6 +1016,8 @@ final class NativeChatAvatarView: UIView {
                 for: frame,
                 count: count
             )
+            imageView.layer.borderWidth =
+                GroupMosaicGeometry.usesDiagonalOverlap(count) ? 1 : 0
         }
         layoutOverflow(count: count, frames: frames)
         moodLabel.frame = CGRect(x: bounds.width - 16, y: bounds.height - 16, width: 17, height: 17)
@@ -1125,6 +1127,12 @@ final class NativeChatAvatarView: UIView {
         overflowLabel.backgroundColor = dark
             ? UIColor(hex: 0x292D32)
             : UIColor(hex: 0xE9E9EC)
+        let tileBorder = dark
+            ? UIColor(hex: 0x222528)
+            : UIColor(hex: 0xE8E8EC)
+        tileViews.forEach {
+            $0.layer.borderColor = tileBorder.cgColor
+        }
         overflowLabel.textColor = .secondaryLabel
         overflowLabel.font = .systemFont(
             ofSize: max(9, bounds.width * 0.12),
