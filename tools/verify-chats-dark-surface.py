@@ -180,5 +180,15 @@ require(
     "the pull-to-refresh reveal must use the list canvas instead of "
     "splitting the page into two dark tones",
 )
+require(
+    "@State private var ambientChatAvatarPath = \"\"" in CHATS
+    and "let ambientChatEntries = entries.filter { $0.kind == .chat }" in CHATS
+    and "Int(y / ChatListVisual.rowHeight)" in CHATS
+    and "private func ambientChatAvatarPath(for chat: Chat) -> String" in CHATS
+    and "AvatarAmbientCornerGlow(" in CHATS
+    and "base: chatsChromeFill" in CHATS,
+    "the conversation top mask must sample only the avatar crossing the "
+    "top edge and render a localized representative-colour corner glow",
+)
 
 print("chats-dark-surface: passed")

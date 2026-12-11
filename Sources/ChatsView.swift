@@ -1064,6 +1064,7 @@ struct ChatsView: View {
     }
 
     @State private var chatTopScrolled: CGFloat = 0
+    @State private var ambientChatAvatarPath = ""
     @State private var filterHidden = false
     @State private var refreshingChats = false
     @State private var chatsJustUpdated = false
@@ -2892,6 +2893,25 @@ struct ChatsView: View {
         ].joined(separator: "|")
     }
 
+    private func ambientChatAvatarPath(for chat: Chat) -> String {
+        let rawAvatar = (chat.avatar ?? "").trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        if !rawAvatar.isEmpty { return rawAvatar }
+        let me = app.me?.id ?? ""
+        let sender = chat.lastMessage?.senderId
+        let memberIds = chat.memberIds ?? []
+        let candidates = memberIds.isEmpty
+            ? [sender].compactMap { $0 }
+            : memberIds
+        for id in candidates where !id.isEmpty && id != me {
+            let path = app.contact(for: id)?.avatarPath
+                .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            if !path.isEmpty { return path }
+        }
+        return ""
+    }
+
     private func chatMusicVisualSignature(_ chat: Chat) -> String {
         let sender = chat.lastMessage?.senderId
         let peerId = (chat.memberIds ?? []).first { $0 != app.me?.id }
@@ -3268,6 +3288,7 @@ struct ChatsView: View {
         let entriesRevision = hasInitializedChatCache
             ? cachedChatEntriesRevision
             : 0
+        let ambientChatEntries = entries.filter { $0.kind == .chat }
         return NavigationStack(path: $path) {
 
             ZStack(alignment: .top) {
@@ -3287,6 +3308,24 @@ struct ChatsView: View {
                     onOffsetChange: { y in
                         let next: CGFloat = y > 8 ? 1 : 0
                         if chatTopScrolled != next { chatTopScrolled = next }
+                        if y <= 8 {
+                            if !ambientChatAvatarPath.isEmpty {
+                                ambientChatAvatarPath = ""
+                            }
+                        } else {
+                            let index = min(
+                                max(0, ambientChatEntries.count - 1),
+                                max(0, Int(y / ChatListVisual.rowHeight))
+                            )
+                            let path = ambientChatEntries.indices.contains(index)
+                                ? ambientChatEntries[index].chat.map {
+                                    ambientChatAvatarPath(for: $0)
+                                } ?? ""
+                                : ""
+                            if ambientChatAvatarPath != path {
+                                ambientChatAvatarPath = path
+                            }
+                        }
                     },
                     onZoneChange: { zone in
                         handleScrollZone(zone)
@@ -3359,6 +3398,15 @@ struct ChatsView: View {
                                     messagesStyle: true,
                                     baseFrosted: true
                                 )
+                                if chatTopScrolled > 0,
+                                   !ambientChatAvatarPath.isEmpty {
+                                    AvatarAmbientCornerGlow(
+                                        path: ambientChatAvatarPath,
+                                        base: chatsChromeFill,
+                                        dark: chatsIsDark
+                                    )
+                                    .transition(.opacity)
+                                }
                             }
                         }
                         .opacity(navFadeForFloor)

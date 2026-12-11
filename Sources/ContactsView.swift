@@ -1,6 +1,5 @@
 import SwiftUI
 import UIKit
-import CoreImage
 
 struct ContactSection: Identifiable {
     var id: String { letter }
@@ -192,167 +191,6 @@ private struct ContactAmbientPreferenceKey: PreferenceKey {
     static func reduce(value: inout [ContactAmbientSample],
                        nextValue: () -> [ContactAmbientSample]) {
         value.append(contentsOf: nextValue())
-    }
-}
-
-private struct ContactTopAmbientImage: View {
-    let path: String
-    let base: Color
-    let dark: Bool
-    @State private var tint: Color?
-    @State private var activePath = ""
-
-    var body: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .topLeading) {
-                if let tint {
-                    RadialGradient(
-                        colors: [
-                            tint.opacity(dark ? 0.44 : 0.34),
-                            tint.opacity(dark ? 0.20 : 0.14),
-                            .clear
-                        ],
-                        center: UnitPoint(x: 0.12, y: 0.24),
-                        startRadius: 4,
-                        endRadius: min(190, geo.size.width * 0.48)
-                    )
-                    .frame(width: min(270, geo.size.width * 0.64),
-                           height: geo.size.height)
-                    .allowsHitTesting(false)
-                }
-
-                LinearGradient(
-                    stops: [
-                        .init(color: .clear, location: 0),
-                        .init(color: .clear, location: 0.52),
-                        .init(color: base.opacity(dark ? 0.56 : 0.66),
-                              location: 0.82),
-                        .init(color: .clear, location: 1)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-            }
-            .frame(width: geo.size.width,
-                   height: geo.size.height,
-                   alignment: .topLeading)
-        }
-        .background {
-            RemoteImage(
-                path: path,
-                cacheKey: ImageCacheKey.stablePath(path),
-                icon: "person.fill",
-                maxSide: 96,
-                onLoaded: { image in
-                    updateTint(from: image)
-                }
-            )
-            .frame(width: 1, height: 1)
-            .opacity(0.001)
-        }
-        .clipped()
-        .allowsHitTesting(false)
-        .animation(.easeOut(duration: 0.26), value: tint)
-        .onAppear {
-            prepareTint()
-        }
-        .onChange(of: path) { _ in
-            prepareTint()
-        }
-    }
-
-    private func prepareTint() {
-        activePath = path
-        if path.isEmpty {
-            tint = nil
-            return
-        }
-        guard let cached = ContactAmbientColorCache.shared.color(for: path) else {
-            if let image = ImageStore.shared.getBestAvailable(
-                ImageCacheKey.stablePath(path)
-            ) {
-                updateTint(from: image)
-            }
-            return
-        }
-        tint = Color(uiColor: cached)
-    }
-
-    private func updateTint(from image: UIImage) {
-        if let cached = ContactAmbientColorCache.shared.color(for: path) {
-            tint = Color(uiColor: cached)
-            return
-        }
-        let key = path
-        Task.detached(priority: .utility) {
-            guard let color = ContactAmbientColorSampler.color(from: image) else {
-                return
-            }
-            ContactAmbientColorCache.shared.put(color, for: key)
-            await MainActor.run {
-                if activePath == key {
-                    tint = Color(uiColor: color)
-                }
-            }
-        }
-    }
-}
-
-private final class ContactAmbientColorCache {
-    static let shared = ContactAmbientColorCache()
-    private let cache = NSCache<NSString, UIColor>()
-
-    func color(for path: String) -> UIColor? {
-        cache.object(forKey: path as NSString)
-    }
-
-    func put(_ color: UIColor, for path: String) {
-        cache.setObject(color, forKey: path as NSString)
-    }
-}
-
-private enum ContactAmbientColorSampler {
-    private static let context = CIContext(options: [
-        .cacheIntermediates: false,
-        .useSoftwareRenderer: false
-    ])
-
-    static func color(from image: UIImage) -> UIColor? {
-        guard let input = CIImage(image: image),
-              let filter = CIFilter(name: "CIAreaAverage") else {
-            return nil
-        }
-        filter.setValue(input, forKey: kCIInputImageKey)
-        filter.setValue(CIVector(cgRect: input.extent),
-                        forKey: kCIInputExtentKey)
-        guard let output = filter.outputImage else { return nil }
-        var pixel = [UInt8](repeating: 0, count: 4)
-        context.render(
-            output,
-            toBitmap: &pixel,
-            rowBytes: 4,
-            bounds: CGRect(x: 0, y: 0, width: 1, height: 1),
-            format: .RGBA8,
-            colorSpace: CGColorSpaceCreateDeviceRGB()
-        )
-
-        var hue: CGFloat = 0
-        var saturation: CGFloat = 0
-        var brightness: CGFloat = 0
-        var alpha: CGFloat = 0
-        UIColor(red: CGFloat(pixel[0]) / 255,
-                green: CGFloat(pixel[1]) / 255,
-                blue: CGFloat(pixel[2]) / 255,
-                alpha: 1).getHue(&hue,
-                                 saturation: &saturation,
-                                 brightness: &brightness,
-                                 alpha: &alpha)
-        let tunedSaturation = min(0.78, max(0.36, saturation * 1.34))
-        let tunedBrightness = min(0.82, max(0.42, brightness * 0.94))
-        return UIColor(hue: hue,
-                       saturation: tunedSaturation,
-                       brightness: tunedBrightness,
-                       alpha: 1)
     }
 }
 
@@ -665,7 +503,7 @@ private var funcs: [(String, String, Color, String)] {
                                 matchesBaseSurface: true
                             )
                             if navScrolled > 0, !ambientAvatarPath.isEmpty {
-                                ContactTopAmbientImage(
+                                AvatarAmbientCornerGlow(
                                     path: ambientAvatarPath,
                                     base: contactsCanvas,
                                     dark: usesDarkContacts

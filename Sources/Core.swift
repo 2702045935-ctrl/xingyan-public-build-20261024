@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import ImageIO
+import CoreImage
 import XingyanPerformanceCore
 
 private struct SurfaceMotionActiveKey: EnvironmentKey {
@@ -437,6 +438,166 @@ enum AppCanvas {
         isDark(appearance: appearance, scheme: scheme)
             ? C.chatRowBg
             : C.luminousCanvas
+    }
+}
+
+final class AvatarAmbientColorCache: @unchecked Sendable {
+    static let shared = AvatarAmbientColorCache()
+    private let cache = NSCache<NSString, UIColor>()
+
+    func color(for path: String) -> UIColor? {
+        cache.object(forKey: path as NSString)
+    }
+
+    func put(_ color: UIColor, for path: String) {
+        cache.setObject(color, forKey: path as NSString)
+    }
+}
+
+enum AvatarAmbientColorSampler {
+    private static let context = CIContext(options: [
+        .cacheIntermediates: false,
+        .useSoftwareRenderer: false
+    ])
+
+    static func color(from image: UIImage) -> UIColor? {
+        guard let input = CIImage(image: image),
+              let filter = CIFilter(name: "CIAreaAverage") else {
+            return nil
+        }
+        filter.setValue(input, forKey: kCIInputImageKey)
+        filter.setValue(CIVector(cgRect: input.extent),
+                        forKey: kCIInputExtentKey)
+        guard let output = filter.outputImage else { return nil }
+        var pixel = [UInt8](repeating: 0, count: 4)
+        context.render(
+            output,
+            toBitmap: &pixel,
+            rowBytes: 4,
+            bounds: CGRect(x: 0, y: 0, width: 1, height: 1),
+            format: .RGBA8,
+            colorSpace: CGColorSpaceCreateDeviceRGB()
+        )
+
+        var hue: CGFloat = 0
+        var saturation: CGFloat = 0
+        var brightness: CGFloat = 0
+        var alpha: CGFloat = 0
+        UIColor(red: CGFloat(pixel[0]) / 255,
+                green: CGFloat(pixel[1]) / 255,
+                blue: CGFloat(pixel[2]) / 255,
+                alpha: 1).getHue(&hue,
+                                 saturation: &saturation,
+                                 brightness: &brightness,
+                                 alpha: &alpha)
+        return UIColor(
+            hue: hue,
+            saturation: min(0.76, max(0.34, saturation * 1.30)),
+            brightness: min(0.80, max(0.40, brightness * 0.92)),
+            alpha: 1
+        )
+    }
+}
+
+struct AvatarAmbientCornerGlow: View {
+    let path: String
+    let base: Color
+    let dark: Bool
+
+    @State private var tint: Color?
+    @State private var activePath = ""
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .topLeading) {
+                if let tint {
+                    RadialGradient(
+                        stops: [
+                            .init(color: tint.opacity(dark ? 0.42 : 0.30),
+                                  location: 0),
+                            .init(color: tint.opacity(dark ? 0.18 : 0.12),
+                                  location: 0.46),
+                            .init(color: .clear, location: 1)
+                        ],
+                        center: UnitPoint(x: 0.12, y: 0.22),
+                        startRadius: 2,
+                        endRadius: min(176, geo.size.width * 0.44)
+                    )
+                    .frame(width: min(250, geo.size.width * 0.62),
+                           height: geo.size.height)
+                    .blendMode(dark ? .screen : .softLight)
+                }
+
+                LinearGradient(
+                    stops: [
+                        .init(color: .clear, location: 0),
+                        .init(color: .clear, location: 0.54),
+                        .init(color: base.opacity(dark ? 0.56 : 0.66),
+                              location: 0.84),
+                        .init(color: .clear, location: 1)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            }
+            .frame(width: geo.size.width,
+                   height: geo.size.height,
+                   alignment: .topLeading)
+        }
+        .background {
+            RemoteImage(
+                path: path,
+                cacheKey: ImageCacheKey.stablePath(path),
+                icon: "person.fill",
+                maxSide: 96,
+                onLoaded: { image in
+                    updateTint(from: image)
+                }
+            )
+            .frame(width: 1, height: 1)
+            .opacity(0.001)
+        }
+        .clipped()
+        .allowsHitTesting(false)
+        .animation(.easeOut(duration: 0.26), value: tint)
+        .onAppear { prepareTint() }
+        .onChange(of: path) { _ in prepareTint() }
+    }
+
+    private func prepareTint() {
+        activePath = path
+        if path.isEmpty {
+            tint = nil
+            return
+        }
+        if let cached = AvatarAmbientColorCache.shared.color(for: path) {
+            tint = Color(uiColor: cached)
+            return
+        }
+        if let image = ImageStore.shared.getBestAvailable(
+            ImageCacheKey.stablePath(path)
+        ) {
+            updateTint(from: image)
+        }
+    }
+
+    private func updateTint(from image: UIImage) {
+        if let cached = AvatarAmbientColorCache.shared.color(for: path) {
+            tint = Color(uiColor: cached)
+            return
+        }
+        let key = path
+        Task.detached(priority: .utility) {
+            guard let color = AvatarAmbientColorSampler.color(from: image) else {
+                return
+            }
+            AvatarAmbientColorCache.shared.put(color, for: key)
+            await MainActor.run {
+                if activePath == key {
+                    tint = Color(uiColor: color)
+                }
+            }
+        }
     }
 }
 

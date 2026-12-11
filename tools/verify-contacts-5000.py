@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTACTS = (ROOT / "Sources" / "ContactsView.swift").read_text(encoding="utf-8")
+CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
 STRESS = (ROOT / "Sources" / "StressTestConfiguration.swift").read_text(
     encoding="utf-8"
 )
@@ -45,20 +46,20 @@ require(
     "large-contact stress must exercise unique avatar decode and cache keys",
 )
 require(
-    "private struct ContactTopAmbientImage" in CONTACTS
-    and "RemoteImage(" in CONTACTS
-    and "private final class ContactAmbientColorCache" in CONTACTS
-    and "private enum ContactAmbientColorSampler" in CONTACTS
-    and 'CIFilter(name: "CIAreaAverage")' in CONTACTS
-    and "center: UnitPoint(x: 0.12, y: 0.24)" in CONTACTS
-    and "width: min(270, geo.size.width * 0.64)" in CONTACTS
-    and "onLoaded: { image in" in CONTACTS
-    and ".animation(.easeOut(duration: 0.26), value: tint)" in CONTACTS
-    and "if path.isEmpty {\n            tint = nil" in CONTACTS
+    "struct AvatarAmbientCornerGlow: View" in CORE
+    and "final class AvatarAmbientColorCache" in CORE
+    and "enum AvatarAmbientColorSampler" in CORE
+    and 'CIFilter(name: "CIAreaAverage")' in CORE
+    and "center: UnitPoint(x: 0.12, y: 0.22)" in CORE
+    and "width: min(250, geo.size.width * 0.62)" in CORE
+    and "onLoaded: { image in" in CORE
+    and ".animation(.easeOut(duration: 0.26), value: tint)" in CORE
+    and "if path.isEmpty {\n            tint = nil" in CORE
+    and "AvatarAmbientCornerGlow(" in CONTACTS
     and "ContactAmbientPreferenceKey.self" in CONTACTS
     and "geo.frame(in: .global).minY" in CONTACTS
     and "ContactStressFixture.contact(at: index)" in CONTACTS
-    and "ContactTopAmbientImage(\n                                    path: ambientAvatarPath" in CONTACTS,
+    and "AvatarAmbientCornerGlow(\n                                    path: ambientAvatarPath" in CONTACTS,
     "the contacts mask must extract one representative avatar colour and "
     "render only a restrained corner glow at the avatar's top-edge position",
 )
