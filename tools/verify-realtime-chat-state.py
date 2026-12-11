@@ -112,6 +112,18 @@ require(
     "message delivery must be independent from visible online-status mode",
 )
 require(
+    "const localCallActive = localCallActiveFor(user.id);" in SERVER
+    and SERVER.index("ws.sendText(socket, JSON.stringify({\n    type: 'ready'")
+        < SERVER.index("authoritativeCallActiveFor(user.id).then")
+    and "}, 220);" in SERVER
+    and "type: 'callState'" in SERVER
+    and 'if ev.type == "callState"' in (
+        ROOT / "Sources" / "CallCenter.swift"
+    ).read_text(encoding="utf-8")
+    and '"callState"' in REALTIME,
+    "ready must not wait for the cross-shard call authority; call state follows separately",
+)
+require(
     "const index = (summaryContext && summaryContext.mentionIndex)" in SERVER
     and "mentionMe = hasUnreadMention(index, forUserId, readSeq);" in SERVER
     and "summaryContext.mentionIndex = mentionIndexForChat(chat.id, messageRows);"

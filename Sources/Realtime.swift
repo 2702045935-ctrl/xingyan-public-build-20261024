@@ -658,6 +658,10 @@ final class Realtime: ObservableObject {
             SessionTokenState.shared.authenticated()
             transition(to: .ready)
             API.shared.markOnline()
+            let readyMS = Int(
+                max(0, Date().timeIntervalSince(socketUpAt)) * 1000
+            )
+            AppLog.info("实时连接就绪 \(readyMS) ms", net: true)
         }
         ev.action = (obj["action"] as? String) ?? ""
         ev.userId = (obj["userId"] as? String) ?? ""
@@ -798,8 +802,9 @@ final class Realtime: ObservableObject {
             }
         }
 
-        let important = ["ui", "friend", "relationship", "call", "transfer", "transferRemind",
-                         "toast", "moment", "profile", "pair"]
+        let important = ["ui", "friend", "relationship", "call", "callState",
+                         "transfer", "transferRemind", "toast", "moment",
+                         "profile", "pair"]
         if important.contains(ev.type) {
             pending = nil
             if ev.tick == 0 {

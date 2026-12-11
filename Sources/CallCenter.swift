@@ -1113,6 +1113,12 @@ final class CallCenter: NSObject, ObservableObject {
             }
             return
         }
+        if ev.type == "callState" {
+            if phase != .idle, phase != .active, ev.callActive == false {
+                finish(tip: "通话已结束")
+            }
+            return
+        }
         if ev.type == "call-error" {
             if ev.callId == callId { acknowledgeInvite() }
             if !ev.callError.isEmpty { errorText = ev.callError }

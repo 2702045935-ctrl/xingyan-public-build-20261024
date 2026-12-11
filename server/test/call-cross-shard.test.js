@@ -302,7 +302,14 @@ async function main() {
     bobSocket = await connect(shardB.base, bob.cookie);
     const ready = await waitEvent(bobSocket.events, (event) => event.type === 'ready',
       '被叫重连');
-    assert.equal(ready.callActive, true);
+    if (ready.callActive !== true) {
+      const callState = await waitEvent(
+        bobSocket.events,
+        (event) => event.type === 'callState',
+        '权威通话状态补发'
+      );
+      assert.equal(callState.callActive, true);
+    }
 
     bobSocket.socket.send(JSON.stringify({
       type: 'call',

@@ -13158,8 +13158,7 @@ async function handleSocket(user, socket) {
     + (socket.encrypted ? ' wss' : ' ws'));
   syncCallSession(user.id, socket, 'register');
 
-  const callActive = await authoritativeCallActiveFor(user.id);
-  if (!socket || socket.destroyed) return;
+  const localCallActive = localCallActiveFor(user.id);
   ws.sendText(socket, JSON.stringify({
     type: 'ready',
     user: publicUser(user),
@@ -13173,8 +13172,18 @@ async function handleSocket(user, socket) {
     /* 我这边服务器上到底还有没有一通"进行中"的电话：
        客户端重连（从后台回来/切网）时用它校对 —— 没有了就把本地的通话页收掉，
        不然会出现「对方早挂了、我这边还显示着」。 */
-    callActive
+    callActive: localCallActive
   }));
+  setTimeout(() => {
+    authoritativeCallActiveFor(user.id).then((callActive) => {
+      if (!socket || socket.destroyed) return;
+      if (callActive === localCallActive) return;
+      ws.sendText(socket, JSON.stringify({
+        type: 'callState',
+        callActive
+      }));
+    }).catch(() => {});
+  }, 220);
 
   ws.attach(socket, {
     onMessage: (text) => handleClientMessage(user, socket, text),

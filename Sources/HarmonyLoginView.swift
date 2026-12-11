@@ -16,19 +16,24 @@ struct HarmonyLoginView: View {
 
     @State private var showPhone = false
     @State private var showPassword = false
+    @State private var showPair = false
     @State private var showRegister = false
     @State private var showReset = false
     @State private var showUnban = false
     @State private var showTerms = false
     @State private var showHelp = false
+    @State private var showAppleNotice = false
     @State private var termsKind = 0
 
     private var accent: Color { Color(hex: 0x25D366) }
-    private var canvas: Color { Color(uiColor: .systemBackground) }
+    private var loginGreen: Color { Color(hex: 0x18BF79) }
+    private var canvas: Color {
+        scheme == .dark ? Color(hex: 0x151517) : Color(hex: 0xF6F2EA)
+    }
     private var cardFill: Color {
         scheme == .dark
-            ? Color(hex: 0x1C1C1E)
-            : Color(uiColor: .secondarySystemBackground)
+            ? Color(hex: 0x202022)
+            : Color(hex: 0xFFFFF9)
     }
 
     private var savedAccount: SavedAccount? {
@@ -38,21 +43,30 @@ struct HarmonyLoginView: View {
     var body: some View {
         ZStack {
             canvas.ignoresSafeArea()
+            RadialGradient(
+                colors: [
+                    scheme == .dark
+                        ? Color(hex: 0x1D2020)
+                        : Color(hex: 0xFCFAF5),
+                    .clear
+                ],
+                center: .topTrailing,
+                startRadius: 0,
+                endRadius: max(260, L.width * 0.95)
+            )
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
 
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 0) {
-                    topBar
                     hero
-                        .padding(.top, 58)
+                        .padding(.top, max(52, L.safeTop + 38))
 
                     loginMethods
-                        .padding(.top, 42)
-
-                    secondaryActions
-                        .padding(.top, 24)
+                        .padding(.top, 34)
 
                     agreement
-                        .padding(.top, 34)
+                        .padding(.top, 26)
 
                     if !message.isEmpty {
                         Label(message, systemImage: "exclamationmark.circle.fill")
@@ -63,16 +77,10 @@ struct HarmonyLoginView: View {
                             .transition(.opacity)
                     }
 
-                    Text(Tr("找回账号"))
-                        .font(.footnote.weight(.medium))
-                        .foregroundStyle(.secondary)
-                        .padding(.top, 24)
-                        .onTapGesture {
-                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                            showHelp = true
-                        }
+                    loginFooter
+                        .padding(.top, 30)
 
-                    Spacer(minLength: 42)
+                    Spacer(minLength: 28)
                 }
                 .frame(maxWidth: 480)
                 .frame(maxWidth: .infinity)
@@ -119,6 +127,9 @@ struct HarmonyLoginView: View {
             PhoneLoginView()
                 .environmentObject(app)
         }
+        .sheet(isPresented: $showPair) {
+            PairSheet()
+        }
         .sheet(isPresented: $showPassword) {
             AccountLoginSheet(mode: .password)
                 .environmentObject(app)
@@ -146,6 +157,14 @@ struct HarmonyLoginView: View {
             Button(Tr("账号解封")) { showUnban = true }
             Button(Tr("取消"), role: .cancel) {}
         }
+        .alert(
+            Tr("通过 Apple 登录"),
+            isPresented: $showAppleNotice
+        ) {
+            Button(Tr("我知道了"), role: .cancel) {}
+        } message: {
+            Text(Tr("当前安装包未启用 Apple 登录能力，请使用已签名的正式包登录。"))
+        }
     }
 
     private var topBar: some View {
@@ -169,7 +188,12 @@ struct HarmonyLoginView: View {
 
     private var hero: some View {
         VStack(spacing: 14) {
-            heroIdentity
+            ZStack {
+                if savedAccount == nil {
+                    brandAura
+                }
+                heroIdentity
+            }
 
             Text(brandName)
                 .font(.system(size: 28, weight: .bold))
@@ -184,6 +208,45 @@ struct HarmonyLoginView: View {
                 .lineLimit(2)
         }
         .frame(maxWidth: .infinity)
+    }
+
+    private var brandAura: some View {
+        ZStack {
+            Circle()
+                .fill(
+                    RadialGradient(
+                        colors: [Color(hex: 0x49DCC0).opacity(0.20), .clear],
+                        center: .center,
+                        startRadius: 0,
+                        endRadius: 88
+                    )
+                )
+                .frame(width: 176, height: 176)
+                .offset(x: -26, y: -18)
+            Circle()
+                .fill(
+                    RadialGradient(
+                        colors: [Color(hex: 0x5B9CFF).opacity(0.16), .clear],
+                        center: .center,
+                        startRadius: 0,
+                        endRadius: 76
+                    )
+                )
+                .frame(width: 152, height: 152)
+                .offset(x: 38, y: 3)
+            Circle()
+                .fill(
+                    RadialGradient(
+                        colors: [Color(hex: 0xF0B85D).opacity(0.14), .clear],
+                        center: .center,
+                        startRadius: 0,
+                        endRadius: 66
+                    )
+                )
+                .frame(width: 132, height: 132)
+                .offset(x: 6, y: 46)
+        }
+        .allowsHitTesting(false)
     }
 
     @ViewBuilder
@@ -269,26 +332,57 @@ struct HarmonyLoginView: View {
                 savedAccountButton(savedAccount)
             }
 
-            loginMethodButton(
+            primaryLoginCapsule(
+                title: Tr("微信登录"),
+                symbol: "message.fill",
+                background: loginGreen,
+                foreground: .white,
+                border: .clear
+            ) {
+                requireAgreement { loginWithWechat() }
+            }
+
+            primaryLoginCapsule(
+                title: Tr("通过 Apple 登录"),
+                symbol: "apple.logo",
+                background: scheme == .dark ? .white : .black,
+                foreground: scheme == .dark ? .black : .white,
+                border: .clear
+            ) {
+                requireAgreement { showAppleNotice = true }
+            }
+
+            primaryLoginCapsule(
                 title: Tr("手机号登录"),
-                symbol: "iphone"
+                symbol: "phone.fill",
+                background: cardFill,
+                foreground: .primary,
+                border: Color.primary.opacity(0.10)
             ) {
                 requireAgreement { showPhone = true }
             }
 
-            loginMethodButton(
-                title: Tr("账号密码登录"),
-                symbol: "person.crop.circle"
-            ) {
-                requireAgreement { showPassword = true }
-            }
+            HStack(spacing: 18) {
+                Button(Tr("账号密码登录")) {
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    requireAgreement { showPassword = true }
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Color(hex: 0x0A84FF))
 
-            loginMethodButton(
-                title: Tr("其他登录方式"),
-                symbol: "ellipsis"
-            ) {
-                showHelp = true
+                Rectangle()
+                    .fill(Color.primary.opacity(0.12))
+                    .frame(width: 1, height: 12)
+
+                Button(Tr("其他登录方式")) {
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    showHelp = true
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
             }
+            .font(.system(size: 12.5, weight: .medium))
+            .padding(.top, 2)
         }
     }
 
@@ -336,9 +430,12 @@ struct HarmonyLoginView: View {
         .buttonStyle(HarmonyLoginPressStyle())
     }
 
-    private func loginMethodButton(
+    private func primaryLoginCapsule(
         title: String,
         symbol: String,
+        background: Color,
+        foreground: Color,
+        border: Color,
         action: @escaping () -> Void
     ) -> some View {
         Button {
@@ -348,20 +445,20 @@ struct HarmonyLoginView: View {
             HStack(spacing: 8) {
                 Image(systemName: symbol)
                     .font(.system(size: 18, weight: .medium))
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(foreground)
                     .frame(width: 22)
 
                 Text(title)
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(foreground)
             }
             .padding(.horizontal, 22)
             .frame(maxWidth: .infinity)
             .frame(height: 56)
-            .background(cardFill, in: Capsule())
+            .background(background, in: Capsule())
             .overlay {
                 Capsule()
-                    .stroke(Color.primary.opacity(0.065), lineWidth: 0.7)
+                    .stroke(border, lineWidth: 0.8)
             }
             .contentShape(Capsule())
         }
@@ -480,6 +577,10 @@ struct HarmonyLoginView: View {
                 try? await Task.sleep(nanoseconds: 1_500_000_000)
             }
         }
+    }
+
+    private func loginWithWechat() {
+        showPair = true
     }
 }
 

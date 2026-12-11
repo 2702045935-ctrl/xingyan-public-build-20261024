@@ -39,6 +39,17 @@ require(
     "login motions must respect Reduce Motion",
 )
 require(
+    "private var brandAura" in LOGIN
+    and "private func primaryLoginCapsule(" in LOGIN
+    and 'title: Tr("微信登录")' in LOGIN
+    and 'title: Tr("通过 Apple 登录")' in LOGIN
+    and 'title: Tr("手机号登录")' in LOGIN
+    and 'Button(Tr("账号密码登录"))' in LOGIN
+    and "Color(hex: 0xF6F2EA)" in LOGIN
+    and "Color(hex: 0x151517)" in LOGIN,
+    "the native login page must match the approved light/dark brand design",
+)
+require(
     "private var heroIdentity" in LOGIN
     and "Avatar(" in LOGIN
     and 'UIImage(named: "LaunchLogo")' in LOGIN,
