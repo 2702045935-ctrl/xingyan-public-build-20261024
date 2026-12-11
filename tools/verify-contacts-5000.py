@@ -47,14 +47,18 @@ require(
 require(
     "private struct ContactTopAmbientImage" in CONTACTS
     and "RemoteImage(" in CONTACTS
-    and ".blur(radius: 28)" in CONTACTS
-    and ".opacity(dark ? 0.15 : 0.10)" in CONTACTS
+    and "private final class ContactAmbientColorCache" in CONTACTS
+    and "private enum ContactAmbientColorSampler" in CONTACTS
+    and 'CIFilter(name: "CIAreaAverage")' in CONTACTS
+    and "center: UnitPoint(x: 0.12, y: 0.24)" in CONTACTS
+    and "width: min(270, geo.size.width * 0.64)" in CONTACTS
+    and "onLoaded: { image in" in CONTACTS
     and "ContactAmbientPreferenceKey.self" in CONTACTS
     and "geo.frame(in: .global).minY" in CONTACTS
     and "ContactStressFixture.contact(at: index)" in CONTACTS
     and "ContactTopAmbientImage(\n                                    path: ambientAvatarPath" in CONTACTS,
-    "the contacts mask must derive a restrained ambient layer from the "
-    "avatar currently passing the top edge",
+    "the contacts mask must extract one representative avatar colour and "
+    "render only a restrained corner glow at the avatar's top-edge position",
 )
 require(
     "private var sections: [ContactSection] {\n        directory.sections\n    }"
