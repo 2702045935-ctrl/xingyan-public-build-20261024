@@ -43,8 +43,8 @@
     },
     {
       "path": "Modules/StreamingCore/StreamingCore.swift",
-      "size": 14065,
-      "sha256": "764f3bcfcc8737d614cf2b682fb6e21e49ae2a1f4145ca416b2950ffa12eb8f3"
+      "size": 14193,
+      "sha256": "25f999091ef3f52bf97ec41b04d1931693d94135491315e7a522b4c637701e3f"
     },
     {
       "path": "Sources/Keychain.swift",

@@ -14,6 +14,7 @@ final class VideoFeatureHostAdapter: VideoFeatureHost {
 
     private init() {}
 
+    @MainActor
     func bind(_ state: AppState) {
         appState = state
         cachedAppearance = state.appearance
@@ -199,18 +200,22 @@ final class VideoFeatureHostAdapter: VideoFeatureHost {
         )
     }
 
+    @MainActor
     func videoMusicIsActive() -> Bool {
         MusicPlayer.shared.current != nil
     }
 
+    @MainActor
     func videoCallIsBusy() -> Bool {
         CallCenter.shared.phase.isBusy
     }
 
+    @MainActor
     func restoreMusicAudioSession() {
         _ = SystemMusicKernel.shared.activateSession()
     }
 
+    @MainActor
     func deactivateVideoAudioSession() {
         try? AVAudioSession.sharedInstance().setActive(
             false,

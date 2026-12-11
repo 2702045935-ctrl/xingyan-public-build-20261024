@@ -80,10 +80,10 @@ public protocol VideoFeatureHost: AnyObject {
     func showToast(_ text: String)
     func makeNewsView() -> AnyView
 
-    func videoMusicIsActive() -> Bool
-    func videoCallIsBusy() -> Bool
-    func restoreMusicAudioSession()
-    func deactivateVideoAudioSession()
+    @MainActor func videoMusicIsActive() -> Bool
+    @MainActor func videoCallIsBusy() -> Bool
+    @MainActor func restoreMusicAudioSession()
+    @MainActor func deactivateVideoAudioSession()
 }
 
 public enum VideoFeature {

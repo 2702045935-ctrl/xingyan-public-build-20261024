@@ -13975,9 +13975,12 @@ function readLookCurated() {
 async function refreshLookCurated() {
   try {
     const data = await buildLookCurated({ limit: 100 });
-    if (data.items.length) {
+    if (data.items.length >= 100) {
       writeJson(lookCuratedPath(), data);
       console.log('[看一看] 已更新正规公开内容 ' + data.items.length + ' 条');
+    } else {
+      console.log('[看一看] 只拿到 ' + data.items.length
+        + ' 条，保留上一批完整内容');
     }
   } catch (error) {
     console.log('[看一看] 内容更新失败：' + String(error && error.message || error));
