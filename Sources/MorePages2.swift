@@ -5,9 +5,21 @@ final class LangStore: ObservableObject {
     static let key = "chris.lang"
 
     @Published var code: String {
-        didSet { UserDefaults.standard.set(code, forKey: LangStore.key) }
+        didSet {
+            guard oldValue != code else { return }
+            UserDefaults.standard.set(code, forKey: LangStore.key)
+            // @Published fires before the stored value changes. Send again after
+            // assignment so the current page translates without being reopened.
+            objectWillChange.send()
+        }
     }
     @Published var copyVersion = 0
+
+    var locale: Locale {
+        Locale(identifier: code == "en"
+                ? "en_US"
+                : (code == "ru" ? "ru_RU" : "zh_Hans_CN"))
+    }
 
     private init() {
         if let saved = UserDefaults.standard.string(forKey: LangStore.key) {

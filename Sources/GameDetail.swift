@@ -1,5 +1,10 @@
 import SwiftUI
 
+enum GameVisual {
+    static let action = Color(hex: 0x9366FF)
+    static let actionDepth = Color(hex: 0x6638E8)
+}
+
 struct GameDetailView: View {
     let game: MiniApp
 
@@ -169,10 +174,15 @@ struct GameDetailView: View {
                     .font(pf(16, .semibold))
                     .foregroundColor(.white)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 46)
+                    .frame(height: 48)
                     .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(LinearGradient(colors: [C.green, C.green.opacity(0.78)],
-                                             startPoint: .topLeading, endPoint: .bottomTrailing)))
+                        .fill(LinearGradient(
+                            colors: [GameVisual.action, GameVisual.actionDepth],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )))
+                    .shadow(color: GameVisual.action.opacity(0.32),
+                            radius: 10, y: 5)
             }
             .buttonStyle(.plain)
         }

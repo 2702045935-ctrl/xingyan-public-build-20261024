@@ -29,16 +29,12 @@ struct HarmonyLoginView: View {
     @State private var inlinePasswordVisible = false
     @StateObject private var appleSignIn = AppleSignInCoordinator()
 
-    private var accent: Color { Color(hex: 0x25D366) }
-    private var loginGreen: Color { Color(hex: 0x18BF79) }
+    private var loginGreen: Color { LoginTheme.loginGreen }
+    private var seaBlue: Color { LoginTheme.seaBlue }
     private var canvas: Color {
-        scheme == .dark ? Color(hex: 0x151517) : Color(hex: 0xF6F2EA)
+        scheme == .dark ? LoginTheme.darkCanvas : LoginTheme.lightCanvas
     }
-    private var cardFill: Color {
-        scheme == .dark
-            ? Color(hex: 0x202022)
-            : Color(hex: 0xFFFFF9)
-    }
+    private var cardFill: Color { LoginTheme.cardBg(scheme) }
 
     private var savedAccount: SavedAccount? {
         app.accounts.first
@@ -47,19 +43,6 @@ struct HarmonyLoginView: View {
     var body: some View {
         ZStack {
             canvas.ignoresSafeArea()
-            RadialGradient(
-                colors: [
-                    scheme == .dark
-                        ? Color(hex: 0x1D2020)
-                        : Color(hex: 0xFCFAF5),
-                    .clear
-                ],
-                center: .topTrailing,
-                startRadius: 0,
-                endRadius: max(260, L.width * 0.95)
-            )
-            .ignoresSafeArea()
-            .allowsHitTesting(false)
 
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 0) {
@@ -101,7 +84,7 @@ struct HarmonyLoginView: View {
                         .ignoresSafeArea()
                     HStack(spacing: 11) {
                         ProgressView()
-                            .tint(accent)
+                            .tint(loginGreen)
                         Text(Tr("正在登录…"))
                             .font(.subheadline.weight(.medium))
                     }
@@ -216,7 +199,7 @@ struct HarmonyLoginView: View {
             if savedAccount != nil {
                 Text(Tr("点击头像继续登录"))
                     .font(.system(size: 11.5, weight: .medium))
-                    .foregroundStyle(Color(hex: 0x0A84FF))
+                    .foregroundStyle(.secondary)
             }
         }
         .frame(maxWidth: .infinity)
@@ -227,7 +210,7 @@ struct HarmonyLoginView: View {
             Circle()
                 .fill(
                     RadialGradient(
-                        colors: [Color(hex: 0x49DCC0).opacity(0.20), .clear],
+                        colors: [loginGreen.opacity(0.20), .clear],
                         center: .center,
                         startRadius: 0,
                         endRadius: 88
@@ -238,7 +221,7 @@ struct HarmonyLoginView: View {
             Circle()
                 .fill(
                     RadialGradient(
-                        colors: [Color(hex: 0x5B9CFF).opacity(0.16), .clear],
+                        colors: [seaBlue.opacity(0.16), .clear],
                         center: .center,
                         startRadius: 0,
                         endRadius: 76
@@ -249,7 +232,7 @@ struct HarmonyLoginView: View {
             Circle()
                 .fill(
                     RadialGradient(
-                        colors: [Color(hex: 0xF0B85D).opacity(0.14), .clear],
+                        colors: [seaBlue.opacity(0.10), .clear],
                         center: .center,
                         startRadius: 0,
                         endRadius: 66
@@ -312,7 +295,7 @@ struct HarmonyLoginView: View {
             } else {
                 Image(systemName: "sparkles")
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(accent)
+                    .foregroundStyle(loginGreen)
             }
         }
         .frame(width: 22, height: 22)
@@ -330,11 +313,11 @@ struct HarmonyLoginView: View {
                 .resizable()
                 .interpolation(.high)
         } else {
-            Image(systemName: "message.fill")
-                .font(.system(size: 38, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(accent)
+                Image(systemName: "message.fill")
+                    .font(.system(size: 38, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(loginGreen)
         }
     }
 
@@ -383,7 +366,7 @@ struct HarmonyLoginView: View {
                     }
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(Color(hex: 0x0A84FF))
+                .foregroundStyle(seaBlue)
 
                 Rectangle()
                     .fill(Color.primary.opacity(0.12))
@@ -480,7 +463,7 @@ struct HarmonyLoginView: View {
                         inlinePassword = false
                     }
                 }
-                .foregroundStyle(Color(hex: 0x0A84FF))
+                .foregroundStyle(seaBlue)
                 .buttonStyle(.plain)
 
                 Rectangle()
@@ -558,10 +541,10 @@ struct HarmonyLoginView: View {
 
                 Text(Tr("继续登录"))
                     .font(.footnote.weight(.semibold))
-                    .foregroundStyle(accent)
+                    .foregroundStyle(loginGreen)
                     .padding(.horizontal, 12)
                     .frame(height: 32)
-                    .background(accent.opacity(0.10), in: Capsule())
+                    .background(loginGreen.opacity(0.10), in: Capsule())
             }
             .padding(.horizontal, 15)
             .frame(height: 74)
@@ -618,7 +601,7 @@ struct HarmonyLoginView: View {
         } label: {
             Text(Tr("注册新账号"))
                 .font(.footnote.weight(.semibold))
-                .foregroundStyle(accent)
+                .foregroundStyle(loginGreen)
         }
         .buttonStyle(.plain)
         .frame(maxWidth: .infinity)
@@ -637,7 +620,7 @@ struct HarmonyLoginView: View {
                     .font(.system(size: 20))
                     .foregroundStyle(
                         agreed
-                            ? CheckmarkVisual.blue
+                            ? seaBlue
                             : Color.secondary.opacity(0.65)
                     )
                     .frame(width: 32, height: 32)
@@ -649,7 +632,7 @@ struct HarmonyLoginView: View {
             Text(.init("我已阅读并同意 [《用户协议》](terms://0)、[《隐私政策》](terms://1) 和 [《未成年人个人信息保护规则》](terms://2)"))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
-                .tint(accent)
+                .tint(seaBlue)
                 .environment(\.openURL, OpenURLAction { url in
                     if url.scheme == "terms" {
                         termsKind = Int(url.host ?? "0") ?? 0

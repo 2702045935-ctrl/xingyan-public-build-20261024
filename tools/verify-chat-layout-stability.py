@@ -80,7 +80,7 @@ require(
     and "case .system:\n            break" in BUBBLE
     and "case .file:" in BUBBLE
     and "case .card:" in BUBBLE
-    and "let quoteHeight = Self.quoteHeight(model)" in BUBBLE
+    and "let quoteHeight = Self.quoteHeight(" in BUBBLE
     and "paragraph.paragraphSpacing = 5" in BUBBLE
     and "normalizedChatParagraphs(expanded)" in CHAT
     and "imageView.frame = bubbleView.bounds" in BUBBLE
@@ -128,9 +128,8 @@ require(
     and "shouldInteractWith URL: URL" in BUBBLE
     and "model.mentionsCurrentUser = message.mentionsUser(myId)" in CHAT
     and "case .pat:" in BUBBLE
-    and "systemLabel.frame = inner.offsetBy(" in BUBBLE
-    and "dx: bubbleView.frame.minX" in BUBBLE
-    and "dy: bubbleView.frame.minY" in BUBBLE
+    and "systemLabel.frame = layout.systemFrame" in BUBBLE
+    and "systemFrame: systemFrame" in BUBBLE
     and "plain: false,\n                    wechatGroup: isGroup" in CHAT,
     "pat and starlight rows must keep their label inside the visible bubble",
 )
@@ -138,7 +137,7 @@ require(
     "private static func nativeSystemText(" in BUBBLE
     and "let attributed = nativeSystemText(model.title, pat: true)" in BUBBLE
     and "([\"邀请\", \"加入了群聊\", \"加入\"" in BUBBLE
-    and "([\"移出\", \"退出\", \"踢出\"], .systemOrange)" in BUBBLE
+    and "([\"移出\", \"退出\", \"踢出\", \"撤回\"]," in BUBBLE
     and "([\"解散\", \"删除\", \"拉黑\", \"黑名单\"], .systemRed)" in BUBBLE
     and "([\"禁言\", \"全员禁言\"], UIColor.systemOrange)" in BUBBLE
     and "([\"通话\", \"语音通话\", \"视频通话\"], .systemBlue)" in BUBBLE

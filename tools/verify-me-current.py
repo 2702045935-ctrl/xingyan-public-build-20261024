@@ -37,6 +37,10 @@ require(
     "the Me page must render through the native list row builder",
 )
 require(
+    "scheme == .dark ? Color(hex: 0x151517) : C.luminousCanvas" in ME,
+    "the Me page dark canvas must use the requested conversation background",
+)
+require(
     ".listStyle(.insetGrouped)" in ME,
     "the Me page must use the native inset-grouped list style",
 )

@@ -40,7 +40,7 @@ struct MeView: View {
     @Environment(\.colorScheme) private var scheme
 
     private var meCanvas: Color {
-        scheme == .dark ? C.chatRowBg : C.luminousCanvas
+        scheme == .dark ? Color(hex: 0x151517) : C.luminousCanvas
     }
 
     @State private var teenOn = false

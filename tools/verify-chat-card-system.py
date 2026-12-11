@@ -43,7 +43,7 @@ require(
     "width: ChatMessageSurface.cardWidth" in CHAT
     and "width: min(maxBubbleWidth, ChatMessageSurface.cardWidth)" in CHAT
     and "width: min(ChatMessageSurface.cardWidth, maxBubbleWidth)" in CHAT
-    and "cornerRadius: ChatMessageSurface.innerRadius" in CHAT
+    and "cornerRadius: ChatMessageSurface.cardRadius" in CHAT
     and "struct CallRecordBubble" in CHAT,
     "location, transfer, gift, file, quote and call cards must share width and radius",
 )

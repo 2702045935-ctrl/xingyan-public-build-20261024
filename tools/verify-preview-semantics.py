@@ -16,6 +16,11 @@ def require(condition: bool, message: str) -> None:
         raise SystemExit("preview semantics verification failed: " + message)
 
 
+neutral_preview_body = ROW.split(
+    "private static func previewTokenColor", 1
+)[1].split("private func loadStickerPreview", 1)[0]
+
+
 require(
     'sessionCopy(zh: "[草稿] ", en: "[Draft] ", ru: "[Черновик] ")' in CHATS,
     "draft previews must use the WeChat-style bracketed prefix in both list implementations",
@@ -30,15 +35,14 @@ require(
 require(
     "private static func previewTokenColor" in ROW
     and "private static func previewKindColor" in ROW
-    and "return nil\n    }\n\n    private static func previewKindColor" in ROW
-    and "return nil\n    }\n\n    private func setupViews" in ROW,
+    and neutral_preview_body.count("return nil") == 2,
     "media and file tokens in the native conversation row must stay neutral instead of being rainbow-colored",
 )
 require(
     "NativeChatRowMetrics.font(14," in ROW
     and "previewLabel.font = .systemFont(ofSize: 14, weight: .regular)" in ROW
     and ".font(pfStyled(size: 14," in CHATS
-    and "let previewColor = isDark ? UIColor(hex: 0x9C9CA1) : .secondaryLabel" in CHATS
+    and "static let previewInk = Color.dyn(0x8E8E93, 0x9C9CA1)" in CHATS
     and "static let conversationPreviewInk = Color.dyn(0x8E8E93, 0x9C9CA1)" in CHATS,
     "conversation previews must use the Apple Messages neutral-gray hierarchy",
 )

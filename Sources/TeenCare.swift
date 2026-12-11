@@ -53,7 +53,13 @@ struct TeenModeView: View {
 
     @State private var guardianPin = ""
 
-    private enum Ask: Equatable { case close, guardian, pay(Bool) }
+    private enum Ask: Equatable {
+        case close
+        case guardian
+        case pay(Bool)
+        case games(Bool)
+        case limit(Int)
+    }
 
     private let blocked: [(String, String)] = [
         ("feed", "视频号"), ("live", "直播"), ("games", "游戏"),
@@ -63,6 +69,31 @@ struct TeenModeView: View {
     private var on: Bool { cfg?.enabled ?? false }
     private var hasPin: Bool { cfg?.hasPin ?? false }
     private var payAllowed: Bool { ((cfg?.scopes ?? [:])["pay"] ?? 0) != 0 }
+    private var gamesAllowed: Bool {
+        ((cfg?.scopes ?? [:])["games"] ?? 0) != 0
+    }
+    private var dailyMinutes: Int {
+        cfg?.limits?.dailyMinutes ?? 40
+    }
+    private var usedMinutes: Int {
+        cfg?.usage?.minutes ?? 0
+    }
+    private var timeLimitText: String {
+        dailyMinutes == 0
+            ? Tr("不限")
+            : Tr("每天") + " \(dailyMinutes) " + Tr("分钟")
+    }
+    private var curfewText: String {
+        guard (cfg?.limits?.curfewOn ?? 0) != 0 else {
+            return Tr("关闭")
+        }
+        let start = cfg?.limits?.curfewStart ?? "22:00"
+        let end = cfg?.limits?.curfewEnd ?? "06:00"
+        return start + " - " + end
+    }
+    private var blockedRows: [(String, String)] {
+        blocked.filter { $0.0 != "games" }
+    }
 
     var body: some View {
         Form {
@@ -193,14 +224,55 @@ struct TeenModeView: View {
                 }
             }
             .buttonStyle(.plain)
-            LabeledContent(Tr("使用时长"), value: Tr("每天 40 分钟"))
-            LabeledContent(Tr("宵禁"), value: Tr("22:00 - 次日 6:00"))
+            LabeledContent(Tr("每日使用额度"), value: timeLimitText)
+            LabeledContent(Tr("今日已用"), value: "\(usedMinutes) " + Tr("分钟"))
+            LabeledContent(Tr("宵禁"), value: curfewText)
         } header: {
             Text(Tr("监护状态"))
         }
 
         Section {
-            ForEach(Array(blocked.enumerated()), id: \.offset) { _, it in
+            Toggle(Tr("允许玩游戏"), isOn: Binding(
+                get: { gamesAllowed },
+                set: { value in askPin(.games(value)) }
+            ))
+            .tint(Color.accentColor)
+
+            Menu {
+                ForEach([0, 20, 30, 40, 60, 90, 120], id: \.self) { minutes in
+                    Button(minutes == 0
+                           ? Tr("不限")
+                           : "\(minutes) " + Tr("分钟")) {
+                        askPin(.limit(minutes))
+                    }
+                }
+            } label: {
+                HStack {
+                    Text(Tr("每日时长"))
+                    Spacer()
+                    Text(timeLimitText)
+                        .foregroundStyle(.secondary)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                }
+            }
+            .disabled(!gamesAllowed)
+
+            LabeledContent(
+                Tr("今天还能用"),
+                value: (cfg?.left ?? -1) < 0
+                    ? Tr("不限")
+                    : "\(max(0, cfg?.left ?? 0)) " + Tr("分钟")
+            )
+        } header: {
+            Text(Tr("游戏管理"))
+        } footer: {
+            Text(Tr("关闭游戏后，从游戏中心、侧边栏和最近游戏进入都会被拦截；时长用完或宵禁时会强制停在阻断页。"))
+        }
+
+        Section {
+            ForEach(Array(blockedRows.enumerated()), id: \.offset) { _, it in
                 HStack(spacing: 12) {
                     Label(Tr(it.1), systemImage: teenFeatureIcon(it.0))
                     Spacer()
@@ -326,6 +398,25 @@ struct TeenModeView: View {
                     cfg = try await API.shared.teenSet(pin: p, enabled: nil, scopes: ["pay": v ? 1 : 0],
                                                        guardianPhone: nil)
                     app.show(v ? Tr("微信支付已放开") : Tr("微信支付已限制"))
+                case .games(let allowed):
+                    cfg = try await API.shared.teenSet(
+                        pin: p,
+                        enabled: nil,
+                        scopes: ["games": allowed ? 1 : 0],
+                        guardianPhone: nil
+                    )
+                    app.show(allowed ? Tr("游戏已放开") : Tr("游戏已关闭"))
+                case .limit(let minutes):
+                    cfg = try await API.shared.teenSet(
+                        pin: p,
+                        enabled: nil,
+                        scopes: nil,
+                        guardianPhone: nil,
+                        limits: ["dailyMinutes": minutes]
+                    )
+                    app.show(minutes == 0
+                             ? Tr("每日使用时间已设为不限")
+                             : Tr("每日使用时间已更新"))
                 }
             } catch {
                 app.show((error as? LocalizedError)?.errorDescription ?? Tr("操作失败"))

@@ -98,6 +98,28 @@ struct ChatRecordSnapshot: Codable, Hashable, Identifiable {
         self = decoded
     }
 
+    static func compatible(kind: String,
+                           content: String) -> ChatRecordSnapshot? {
+        let normalizedKind = kind.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        ).lowercased()
+        let raw = content.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !raw.isEmpty else { return nil }
+        guard normalizedKind == "chat_record"
+                || Self.looksLikeSerializedRecord(raw) else {
+            return nil
+        }
+        return ChatRecordSnapshot(json: raw)
+    }
+
+    private static func looksLikeSerializedRecord(_ raw: String) -> Bool {
+        guard raw.hasPrefix("{") || raw.hasPrefix("\"") else { return false }
+        return raw.contains("\"records\"")
+            || raw.contains("\\\"records\\\"")
+            || raw.contains("\"snapshot\"")
+            || raw.contains("\\\"snapshot\\\"")
+    }
+
     private enum CodingKeys: String, CodingKey {
         case id, version, title, sourceName, createdAt, records
     }
@@ -141,12 +163,15 @@ struct ChatRecordSnapshot: Codable, Hashable, Identifiable {
     }
 
     static func preview(for record: ChatRecordEntry) -> String {
-        switch record.kind {
-        case "text", "link":
-            let text = record.content
-                .replacingOccurrences(of: "\n", with: " ")
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-            return String(text.prefix(42))
+        switch record.kind.lowercased() {
+        case "text":
+            return plainPreview(record.content, limit: 42)
+        case "link":
+            let title = objectText(
+                record.content,
+                keys: ["title", "name", "sub", "url"]
+            )
+            return title.isEmpty ? Tr("[链接]") : Tr("[链接] ") + title
         case "image", "images":
             return Tr("[图片]")
         case "video":
@@ -159,19 +184,136 @@ struct ChatRecordSnapshot: Codable, Hashable, Identifiable {
             return Tr("[文件]")
         case "location":
             return Tr("[位置]")
+        case "card":
+            let name = objectText(
+                record.content,
+                keys: ["name", "nickname", "username"]
+            )
+            return name.isEmpty ? Tr("[名片]") : Tr("[名片] ") + name
         case "music":
-            return Tr("[音乐]")
-        case "miniapp":
-            return Tr("[小程序]")
+            let title = objectText(
+                record.content,
+                keys: ["title", "name", "artist"]
+            )
+            return title.isEmpty ? Tr("[音乐]") : Tr("[音乐] ") + title
+        case "miniapp", "mini", "app":
+            let title = objectText(
+                record.content,
+                keys: ["title", "name", "desc"]
+            )
+            return title.isEmpty ? Tr("[小程序]") : Tr("[小程序] ") + title
+        case "mall":
+            let title = objectText(
+                record.content,
+                keys: ["title", "name", "shop"]
+            )
+            return title.isEmpty ? Tr("[商品]") : Tr("[商品] ") + title
+        case "announce":
+            let title = objectText(
+                record.content,
+                keys: ["title", "text"]
+            )
+            return title.isEmpty ? Tr("[群公告]") : Tr("[群公告] ") + title
+        case "oa":
+            let title = objectText(
+                record.content,
+                keys: ["title", "name", "text"]
+            )
+            return title.isEmpty ? Tr("[文章]") : Tr("[文章] ") + title
+        case "sysnotice":
+            let title = objectText(
+                record.content,
+                keys: ["title", "text"]
+            )
+            return title.isEmpty ? Tr("通知") : title
+        case "note":
+            let first = record.content
+                .split(separator: "\n", omittingEmptySubsequences: false)
+                .first.map(String.init) ?? ""
+            let clean = first.trimmingCharacters(
+                in: .whitespacesAndNewlines
+            )
+            return clean.isEmpty ? Tr("[笔记]")
+                : Tr("[笔记] ") + String(clean.prefix(30))
+        case "chat_record":
+            if let nested = ChatRecordSnapshot(json: record.content) {
+                return Tr("[聊天记录] ") + nested.title
+            }
+            return Tr("[聊天记录]")
         default:
-            return "[" + record.kind + "]"
+            return "[" + kindLabel(record.kind) + "]"
         }
     }
 
+    static func kindLabel(_ kind: String) -> String {
+        switch kind.lowercased() {
+        case "text": return Tr("文本")
+        case "image", "images": return Tr("图片")
+        case "video": return Tr("视频")
+        case "livephoto": return Tr("实况")
+        case "audio": return Tr("语音")
+        case "file": return Tr("文件")
+        case "location": return Tr("位置")
+        case "link": return Tr("链接")
+        case "card": return Tr("名片")
+        case "music": return Tr("音乐")
+        case "miniapp", "mini", "app": return Tr("小程序")
+        case "mall": return Tr("商品")
+        case "announce": return Tr("群公告")
+        case "oa": return Tr("文章")
+        case "sysnotice": return Tr("通知")
+        case "note": return Tr("笔记")
+        case "chat_record": return Tr("聊天记录")
+        case "transfer": return Tr("转账")
+        case "redpacket": return Tr("红包")
+        case "gift": return Tr("礼物")
+        case "call", "voicecall", "videocall": return Tr("通话")
+        case "system": return Tr("系统消息")
+        case "pat": return Tr("拍一拍")
+        case "sticker", "emoji": return Tr("表情")
+        default: return kind.isEmpty ? Tr("消息") : kind
+        }
+    }
+
+    private static func plainPreview(_ raw: String, limit: Int) -> String {
+        let clean = raw
+            .replacingOccurrences(of: "\n", with: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty else { return "" }
+        if (clean.hasPrefix("{") || clean.hasPrefix("[")),
+           let data = clean.data(using: .utf8),
+           (try? JSONSerialization.jsonObject(with: data)) != nil {
+            return Tr("[消息]")
+        }
+        return String(clean.prefix(limit))
+    }
+
+    private static func objectText(_ raw: String,
+                                   keys: [String]) -> String {
+        guard let data = raw.data(using: .utf8) else { return "" }
+        if let decoded = try? JSONDecoder().decode(String.self, from: data),
+           decoded != raw {
+            return objectText(decoded, keys: keys)
+        }
+        guard let object = (try? JSONSerialization.jsonObject(with: data))
+                as? [String: Any] else {
+            return plainPreview(raw, limit: 42)
+        }
+        for key in keys {
+            guard let value = object[key] as? String else { continue }
+            let clean = value.trimmingCharacters(
+                in: .whitespacesAndNewlines
+            )
+            if !clean.isEmpty { return String(clean.prefix(42)) }
+        }
+        return ""
+    }
+
     static func normalizedRecord(kind: String, content: String) -> (String, String) {
-        let k = kind.isEmpty ? "text" : kind
+        let k = kind.isEmpty ? "text" : kind.lowercased()
         if ["text", "image", "images", "file", "video", "livephoto",
-            "location", "link", "music", "miniapp", "note", "mall"]
+            "audio", "location", "link", "card", "music", "miniapp",
+            "note", "mall", "announce", "oa", "sysnotice"]
             .contains(k) {
             return (k, content)
         }
@@ -182,15 +324,13 @@ struct ChatRecordSnapshot: Codable, Hashable, Identifiable {
         if ["sticker", "emoji"].contains(k) {
             return ("text", Tr("[表情]"))
         }
-        if ["redpacket", "transfer", "gift", "call", "system", "pat"]
-            .contains(k) {
-            let entry = ChatRecordEntry(
-                id: "", senderId: "", senderName: "", senderAvatar: "",
-                kind: k, content: content, createdAt: ""
-            )
-            return ("text", preview(for: entry))
-        }
-        return ("text", content.isEmpty ? "[\(k)]" : content)
+        let entry = ChatRecordEntry(
+            id: "", senderId: "", senderName: "", senderAvatar: "",
+            kind: k, content: content, createdAt: ""
+        )
+        let readable = preview(for: entry)
+        return ("text", readable.isEmpty
+            ? "[" + kindLabel(k) + "]" : readable)
     }
 
     static func recoverTitle(_ raw: String) -> String? {
@@ -466,14 +606,85 @@ private struct ChatRecordDetailRow: View {
         case "link":
             ChatRecordLabel(
                 symbol: "link",
-                title: Self.string(record.content, key: "title") ?? Tr("链接"),
-                detail: Self.string(record.content, key: "url") ?? ""
+                title: Self.string(
+                    record.content,
+                    keys: ["title", "name", "sub"]
+                ) ?? Tr("链接"),
+                detail: Self.string(
+                    record.content,
+                    keys: ["url", "sub"]
+                ) ?? ""
+            )
+        case "card":
+            ChatRecordLabel(
+                symbol: "person.crop.rectangle",
+                title: Self.string(
+                    record.content,
+                    keys: ["name", "nickname"]
+                ) ?? Tr("名片"),
+                detail: Self.string(
+                    record.content,
+                    keys: ["username", "userId"]
+                ) ?? ""
+            )
+        case "music":
+            ChatRecordLabel(
+                symbol: "music.note",
+                title: Self.string(
+                    record.content,
+                    keys: ["title", "name"]
+                ) ?? Tr("音乐"),
+                detail: Self.string(
+                    record.content,
+                    keys: ["artist", "desc"]
+                ) ?? ""
+            )
+        case "miniapp", "mini", "app", "mall":
+            ChatRecordLabel(
+                symbol: record.kind == "mall"
+                    ? "bag.fill" : "square.grid.2x2.fill",
+                title: Self.string(
+                    record.content,
+                    keys: ["title", "name", "shop"]
+                ) ?? (record.kind == "mall" ? Tr("商品") : Tr("小程序")),
+                detail: Self.string(
+                    record.content,
+                    keys: ["desc", "shop", "price"]
+                ) ?? ""
+            )
+        case "announce", "oa", "sysnotice":
+            ChatRecordLabel(
+                symbol: record.kind == "oa"
+                    ? "newspaper.fill" : "megaphone.fill",
+                title: Self.string(
+                    record.content,
+                    keys: ["title", "name"]
+                ) ?? ChatRecordSnapshot.kindLabel(record.kind),
+                detail: Self.string(
+                    record.content,
+                    keys: ["text", "content", "summary", "desc"]
+                ) ?? ""
+            )
+        case "note":
+            Text(record.content)
+                .font(pf(L.chatFontSize))
+                .foregroundStyle(C.label)
+                .lineSpacing(3)
+                .fixedSize(horizontal: false, vertical: true)
+        case "chat_record":
+            let nested = ChatRecordSnapshot(json: record.content)
+            ChatRecordLabel(
+                symbol: "bubble.left.and.bubble.right.fill",
+                title: nested?.title ?? Tr("聊天记录"),
+                detail: nested.map {
+                    "\($0.records.count)" + Tr("条消息")
+                } ?? ChatRecordSnapshot.kindLabel(record.kind)
             )
         default:
             ChatRecordLabel(
                 symbol: "text.bubble.fill",
                 title: ChatRecordSnapshot.preview(for: record),
-                detail: record.kind
+                detail: ChatRecordSnapshot.kindLabel(record.kind)
             )
         }
     }
@@ -490,6 +701,19 @@ private struct ChatRecordDetailRow: View {
     private static func string(_ raw: String, key: String) -> String? {
         let value = payload(raw)[key] as? String
         return value?.isEmpty == false ? value : nil
+    }
+
+    private static func string(_ raw: String,
+                               keys: [String]) -> String? {
+        let object = payload(raw)
+        for key in keys {
+            guard let value = object[key] as? String else { continue }
+            let clean = value.trimmingCharacters(
+                in: .whitespacesAndNewlines
+            )
+            if !clean.isEmpty { return clean }
+        }
+        return nil
     }
 
     private static func int(_ raw: String, key: String) -> Int? {

@@ -2,6 +2,8 @@ import SwiftUI
 import UIKit
 
 struct AppleSettingsView: View {
+    @ObservedObject private var lang = LangStore.shared
+
     var body: some View {
         List {
             Section {

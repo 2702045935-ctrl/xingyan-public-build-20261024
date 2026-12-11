@@ -63,6 +63,8 @@ require(
     'Text(Tr("面对面迁移聊天记录"))' in SYNC
     and "private var transferHero: some View" in SYNC
     and "primaryAction" in SYNC
+    and ".hidesTabBar()" in SYNC
+    and ".safeAreaInset(edge: .bottom, spacing: 0)" in SYNC
     and "ScannerView { text in" in SYNC,
     "sync assistant must present the full system-style transfer workflow",
 )

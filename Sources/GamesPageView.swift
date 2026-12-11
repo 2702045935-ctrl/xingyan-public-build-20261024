@@ -103,10 +103,16 @@ struct GamesPageView: View {
 
                     if stressMode {
                         stressPosterGrid
-                    } else {
-                        ForEach(groups, id: \.0) { g in
-                            gameWorldShelf(title: g.0, games: g.1)
-                                .padding(.top, 24)
+                    } else if !list.isEmpty {
+                        hallDirectoryHeader
+                        ForEach(Array(groups.enumerated()), id: \.offset) {
+                            index, group in
+                            gameWorldShelf(
+                                index: index + 1,
+                                title: group.0,
+                                games: group.1
+                            )
+                                .padding(.top, 18)
                         }
                     }
 
@@ -226,14 +232,14 @@ struct GamesPageView: View {
             .buttonStyle(.plain)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(Tr("游戏中心"))
-                    .font(pf(25, .bold))
+                Text(Tr("游戏大厅"))
+                    .font(pf(27, .bold))
                     .foregroundColor(ink)
                 Text(list.isEmpty
-                     ? Tr("正在同步游戏内容")
+                     ? Tr("正在布置游戏大厅")
                      : (stressMode
                         ? "\(Tr("压力夹")) · \(displayedGameCount) " + Tr("款游戏")
-                        : "\(displayedGameCount) " + Tr("款游戏 · 好友排行")))
+                        : "\(displayedGameCount) " + Tr("款游戏 · 今夜开玩")))
                     .font(pf(11.5, .medium))
                     .foregroundColor(subInk)
             }
@@ -356,7 +362,25 @@ struct GamesPageView: View {
 
     private var banner: some View {
         let items = bannerGames
-        return VStack(spacing: 9) {
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 7) {
+                Circle()
+                    .fill(Color(hex: 0x6DE8D2))
+                    .frame(width: 6, height: 6)
+                    .shadow(color: Color(hex: 0x6DE8D2).opacity(0.72),
+                            radius: 5)
+                Text(Tr("今晚主推"))
+                    .font(pf(12, .semibold))
+                    .foregroundColor(.white.opacity(0.78))
+                Spacer(minLength: 0)
+                if items.count > 1 {
+                    Text(Tr("滑动换台"))
+                        .font(pf(10.5, .medium))
+                        .foregroundColor(.white.opacity(0.42))
+                }
+            }
+            .padding(.horizontal, 18)
+
             TabView(selection: $bannerIndex) {
                 ForEach(Array(items.enumerated()), id: \.element.id) { i, g in
                     Button { openDetail(g) } label: { bannerCard(g) }
@@ -365,7 +389,7 @@ struct GamesPageView: View {
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
-            .frame(height: 418)
+            .frame(height: 310)
 
             if items.count > 1 {
                 HStack(spacing: 6) {
@@ -378,9 +402,10 @@ struct GamesPageView: View {
                                    height: 5)
                     }
                 }
+                .frame(maxWidth: .infinity)
             }
         }
-        .padding(.top, 0)
+        .padding(.top, L.navH + 10)
     }
 
     private func bannerCard(_ g: MiniApp) -> some View {
@@ -418,7 +443,7 @@ struct GamesPageView: View {
                            startPoint: .top, endPoint: .bottom)
             VStack(alignment: .leading, spacing: 9) {
                 Text(g.name)
-                    .font(pf(34, .bold))
+                    .font(pf(29, .bold))
                     .foregroundColor(.white)
                     .lineLimit(1)
                 Text(g.desc ?? "")
@@ -432,36 +457,32 @@ struct GamesPageView: View {
                     Text(g.actionText)
                         .font(pf(12.5, .semibold))
                 }
-                .foregroundStyle(Color(hex: 0x10131C))
+                .foregroundStyle(.white)
                 .padding(.horizontal, 13)
                 .frame(height: 34)
-                .background(Color.white, in: Capsule())
+                .background(
+                    LinearGradient(
+                        colors: [GameVisual.action, GameVisual.actionDepth],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    in: Capsule()
+                )
+                .shadow(color: GameVisual.action.opacity(0.32),
+                        radius: 9, y: 4)
             }
             .padding(.horizontal, 22)
-            .padding(.bottom, 28)
+            .padding(.bottom, 24)
         }
         .frame(maxWidth: .infinity)
-        .frame(height: 418)
-        .clipShape(
-            UnevenRoundedRectangle(
-                topLeadingRadius: 0,
-                bottomLeadingRadius: 34,
-                bottomTrailingRadius: 34,
-                topTrailingRadius: 0,
-                style: .continuous
-            )
-        )
+        .frame(height: 310)
+        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
         .overlay {
-            UnevenRoundedRectangle(
-                topLeadingRadius: 0,
-                bottomLeadingRadius: 34,
-                bottomTrailingRadius: 34,
-                topTrailingRadius: 0,
-                style: .continuous
-            )
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
                 .stroke(Color.white.opacity(0.14), lineWidth: 0.7)
         }
-        .shadow(color: Color.black.opacity(0.46), radius: 26, y: 14)
+        .shadow(color: Color.black.opacity(0.38), radius: 26, y: 14)
+        .padding(.horizontal, 14)
         .overlay(alignment: .topLeading) {
             Text(Tr("精选"))
                 .font(pf(10.5, .semibold))
@@ -570,33 +591,220 @@ struct GamesPageView: View {
         return order.map { ($0, map[$0] ?? []) }
     }
 
-    private func gameWorldShelf(title: String, games: [MiniApp]) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                Text(title)
-                    .font(pf(20, .bold))
+    private var hallDirectoryHeader: some View {
+        HStack(alignment: .bottom, spacing: 10) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("ARCADE FLOOR")
+                    .font(.system(size: 9.5, weight: .bold))
+                    .tracking(1.5)
+                    .foregroundStyle(Color(hex: 0x6DE8D2).opacity(0.82))
+                Text(Tr("游戏房"))
+                    .font(pf(24, .bold))
                     .foregroundColor(ink)
-                Spacer(minLength: 0)
-                Text(Lang.isEnglish ? "\(games.count)" : "\(games.count) 款")
-                    .font(pf(10.5, .semibold))
-                    .foregroundColor(.white.opacity(0.66))
-                    .padding(.horizontal, 8)
-                    .frame(height: 22)
-                    .background(Color.white.opacity(0.08), in: Capsule())
             }
-            .padding(.horizontal, 17)
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(spacing: 12) {
-                    ForEach(games) { game in
-                        posterCard(game)
-                            .frame(width: 182)
-                    }
-                }
-                .padding(.horizontal, 17)
-                .padding(.bottom, 16)
+            Spacer(minLength: 0)
+            VStack(alignment: .trailing, spacing: 3) {
+                Text("\(groups.count) ROOMS")
+                    .font(.system(size: 9.5, weight: .bold))
+                    .tracking(0.9)
+                    .foregroundColor(.white.opacity(0.42))
+                Text(Tr("按房间逛"))
+                    .font(pf(11, .medium))
+                    .foregroundColor(subInk)
             }
         }
+        .padding(.horizontal, 18)
+        .padding(.top, 27)
+    }
+
+    private func gameWorldShelf(index: Int,
+                                title: String,
+                                games: [MiniApp]) -> some View {
+        VStack(alignment: .leading, spacing: 15) {
+            HStack(alignment: .center, spacing: 11) {
+                VStack(spacing: 1) {
+                    Text(String(format: "%02d", index))
+                        .font(.system(size: 13, weight: .bold))
+                        .monospacedDigit()
+                        .foregroundColor(.white.opacity(0.92))
+                    Text("ROOM")
+                        .font(.system(size: 6.5, weight: .bold))
+                        .tracking(0.5)
+                        .foregroundColor(.white.opacity(0.38))
+                }
+                .frame(width: 39, height: 39)
+                .background(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(Color.white.opacity(0.065))
+                )
+                .overlay {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .stroke(Color.white.opacity(0.09), lineWidth: 0.55)
+                }
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(pf(18.5, .bold))
+                        .foregroundColor(ink)
+                    Text(Tr("游戏房"))
+                        .font(pf(9.5, .medium))
+                        .tracking(0.6)
+                        .foregroundColor(.white.opacity(0.36))
+                }
+                Spacer(minLength: 0)
+                Text("\(games.count) " + Tr("台"))
+                    .font(pf(10, .semibold))
+                    .foregroundColor(.white.opacity(0.56))
+                    .padding(.horizontal, 8)
+                    .frame(height: 22)
+                    .background(Color.white.opacity(0.07), in: Capsule())
+            }
+            .padding(.horizontal, 14)
+
+            LazyVGrid(
+                columns: [
+                    GridItem(.flexible(), spacing: 11),
+                    GridItem(.flexible(), spacing: 11)
+                ],
+                alignment: .leading,
+                spacing: 11
+            ) {
+                ForEach(games) { game in
+                    hallCabinet(game)
+                }
+            }
+            .padding(.horizontal, 13)
+        }
+        .padding(.vertical, 14)
+        .background {
+            ZStack {
+                RoundedRectangle(cornerRadius: 25, style: .continuous)
+                    .fill(Color(hex: 0x10141D).opacity(0.84))
+                LinearGradient(
+                    colors: [
+                        Color.white.opacity(0.035),
+                        Color.clear,
+                        Color(hex: 0x5A45FF).opacity(0.032)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+                .clipShape(
+                    RoundedRectangle(cornerRadius: 25, style: .continuous)
+                )
+            }
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 25, style: .continuous)
+                .stroke(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(0.13),
+                            Color.white.opacity(0.045),
+                            Color.white.opacity(0.08)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ),
+                    lineWidth: 0.65
+                )
+        }
+        .padding(.horizontal, 14)
+        .shadow(color: .black.opacity(0.18), radius: 18, y: 9)
+    }
+
+    private func hallCabinet(_ g: MiniApp) -> some View {
+        Button { openDetail(g) } label: {
+            ZStack(alignment: .bottomLeading) {
+                LinearGradient(
+                    colors: [Color(hex: 0x2A3564),
+                             Color(hex: 0x10141F)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+
+                if let cover = g.cover, !cover.isEmpty {
+                    RemoteImage(path: cover, mode: .fill, maxSide: 520)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .clipped()
+                } else {
+                    ZStack {
+                        RadialGradient(
+                            colors: [
+                                Color(hex: 0x6A7EFF).opacity(0.26),
+                                Color.clear
+                            ],
+                            center: .center,
+                            startRadius: 8,
+                            endRadius: 92
+                        )
+                        MiniAppArtwork(
+                            app: g,
+                            preferIcon: true,
+                            emojiSize: 96
+                        )
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .scaleEffect(1.28)
+                        .blur(radius: 20)
+                        .opacity(0.52)
+                        .clipped()
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(0.06),
+                                Color.clear,
+                                Color.black.opacity(0.18)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    }
+                }
+
+                LinearGradient(
+                    colors: [.clear, .black.opacity(0.12),
+                             .black.opacity(0.88)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+
+                HStack(alignment: .bottom, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(g.name)
+                            .font(pf(15.5, .semibold))
+                            .foregroundColor(.white)
+                            .lineLimit(1)
+                        Text((g.desc?.isEmpty == false)
+                             ? (g.desc ?? "") : Tr("小游戏"))
+                            .font(pf(10.5))
+                            .foregroundColor(.white.opacity(0.62))
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "play.fill")
+                        .font(.system(size: 9.5, weight: .bold))
+                        .foregroundColor(.white)
+                        .frame(width: 27, height: 27)
+                        .background(GameVisual.action.opacity(0.92), in: Circle())
+                        .overlay {
+                            Circle().stroke(Color.white.opacity(0.14),
+                                            lineWidth: 0.5)
+                        }
+                        .shadow(color: GameVisual.action.opacity(0.28),
+                                radius: 7, y: 3)
+                }
+                .padding(11)
+            }
+            .frame(height: 164)
+            .clipShape(
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .stroke(Color.white.opacity(0.11), lineWidth: 0.6)
+            }
+            .shadow(color: .black.opacity(0.26), radius: 10, y: 6)
+        }
+        .buttonStyle(.plain)
     }
 
     private var stressPosterGrid: some View {
@@ -606,7 +814,7 @@ struct GamesPageView: View {
         ], alignment: .leading, spacing: 10) {
             ForEach(0..<GameStressFixture.count, id: \.self) { index in
                 if let game = GameStressFixture.game(at: index) {
-                    posterCard(game)
+                    hallCabinet(game)
                 }
             }
         }
@@ -784,6 +992,7 @@ struct GameWebPage: View {
     @State private var closing = false
     @State private var chromeVisible = true
     @State private var chromeHideTask: Task<Void, Never>?
+    @StateObject private var teenGuard = TeenGameGuard()
 
     private var isRoomGame: Bool { false }
     @State private var tables: [GameTable] = []
@@ -796,27 +1005,47 @@ struct GameWebPage: View {
     @State private var pollTask: Task<Void, Never>? = nil
 
     var body: some View {
-
-        stage
+        ZStack {
+            stage
+            if teenGuard.checking || teenGuard.blockReason != nil {
+                TeenGameBlockedView(
+                    checking: teenGuard.checking,
+                    reason: teenGuard.blockReason,
+                    remaining: teenGuard.remaining,
+                    onClose: closeGame
+                )
+                .zIndex(20)
+            }
+        }
             .background(Color(hex: 0x0B0E17).ignoresSafeArea())
             .statusBarHidden(!chromeVisible)
 
             .onAppear {
                 GameRuntimeWarmup.warm()
-                Self.setGameAudio(true)
                 StatusBarStyle.shared.set(light: true)
                 scheduleGameChromeHide(after: 1.8)
             }
             .onDisappear {
                 chromeHideTask?.cancel()
                 chromeHideTask = nil
+                teenGuard.stop()
                 Self.setGameAudio(false)
                 StatusBarStyle.shared.set(light: false)
                 box.shutdown()
             }
             .task {
+                await teenGuard.begin()
+                guard teenGuard.blockReason == nil else { return }
+                Self.setGameAudio(true)
                 if isRoomGame { await loadTables() }
                 await prepare()
+            }
+            .onChange(of: teenGuard.blockReason) { reason in
+                guard reason != nil else { return }
+                chromeHideTask?.cancel()
+                chromeHideTask = nil
+                Self.setGameAudio(false)
+                box.shutdown()
             }
             .onChange(of: loading) { value in
                 if value || !errorText.isEmpty {

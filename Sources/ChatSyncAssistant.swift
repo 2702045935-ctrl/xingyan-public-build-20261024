@@ -109,6 +109,7 @@ struct ChatSyncAssistantView: View {
         .background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
         .navigationTitle(Tr("同步助手"))
         .navigationBarTitleDisplayMode(.inline)
+        .hidesTabBar()
         .safeAreaInset(edge: .bottom, spacing: 0) {
             primaryAction
         }

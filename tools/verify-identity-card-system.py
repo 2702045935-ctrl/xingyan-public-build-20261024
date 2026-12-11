@@ -41,10 +41,19 @@ require(
     "XingyanIdentityCompactCard(" in CHAT
     and "XingyanIdentityCompactCard(" in SHARE
     and "XingyanIdentityVisual.top" in PROFILE
-    and "XingyanIdentityVisual.top" in QR
-    and "XingyanIdentityGlyph(size: 24)" in QR
     and "XingyanIdentityGlyph(size: 23)" in PROFILE,
-    "chat, sharing, profile and QR identity surfaces must use the same system",
+    "chat, sharing and profile identity surfaces must use the same system",
+)
+require(
+    "private var cleanIdentity" in QR
+    and "private var cleanQRCard" in QR
+    and "private var cleanActionList" in QR
+    and "QRCanvas(" in QR
+    and "OrbitIdentityMotif" not in QR
+    and "RadialGradient" not in QR
+    and "LinearGradient" not in QR,
+    "My QR must use a quiet system-scale layout with the code as the "
+    "single visual focus",
 )
 require(
     "PremiumGlassCard(radius: 18" not in CHAT

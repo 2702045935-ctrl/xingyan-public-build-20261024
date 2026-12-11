@@ -753,7 +753,7 @@ struct LanguageView: View {
                     }
                 }
             } footer: {
-                Text(Tr("切换后立即生效，已经打开的页面会在返回时刷新。"))
+                Text(Tr("切换后立即生效，当前页面会直接更新。"))
             }
         }
         .listStyle(.insetGrouped)

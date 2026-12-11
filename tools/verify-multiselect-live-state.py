@@ -45,5 +45,14 @@ require(
     and "where cell.selectionID == id" in TIMELINE,
     "selection updates must match the cell message id instead of the render item id",
 )
+require(
+    'selected.contains(message.id) ? "selected" : ""' not in CHAT
+    and 'selectMode ? "selection-mode" : ""' in CHAT
+    and CHAT.count("transaction.disablesAnimations = true") >= 2
+    and "nativeMessageController.updateSelection(id: m.id, selected: isSelected)" in CHAT
+    and "CATransaction.setDisableActions(true)" in CELL,
+    "selection must update the native checkmark without reloading or animating "
+    "the whole message row",
+)
 
 print("multiselect-live-state: passed")

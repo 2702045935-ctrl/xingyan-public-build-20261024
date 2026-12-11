@@ -2847,6 +2847,12 @@ final class AppState: ObservableObject {
         }
         switch message.kindName {
         case "text", "":
+            if let snapshot = ChatRecordSnapshot.compatible(
+                kind: message.kindName,
+                content: message.body
+            ) {
+                return "[聊天记录] " + snapshot.title
+            }
             let text = message.body.trimmingCharacters(in: .whitespacesAndNewlines)
             return text.isEmpty ? "消息" : String(text.prefix(80))
         case "image", "images": return "[图片]"
@@ -2898,6 +2904,14 @@ final class AppState: ObservableObject {
         case "rps": return "[猜拳]"
         case "balance": return "[转账卡]"
         case "company": return "[经营账户]"
+        case "chat_record":
+            if let snapshot = ChatRecordSnapshot.compatible(
+                kind: message.kindName,
+                content: message.body
+            ) {
+                return "[聊天记录] " + snapshot.title
+            }
+            return "[聊天记录]"
         case "system":
             let body = message.body.trimmingCharacters(in: .whitespacesAndNewlines)
             return body.hasPrefix("{") || body.hasPrefix("[") || body.isEmpty
@@ -3156,6 +3170,7 @@ struct CHRISApp: App {
     @StateObject private var app = AppState()
     @StateObject private var externalFiles = ExternalFileInbox.shared
     @StateObject private var launchCover = LaunchCoverStore.shared
+    @ObservedObject private var lang = LangStore.shared
     @State private var startupFinished = false
 
     @UIApplicationDelegateAdaptor(PushCenter.self) private var push
@@ -3188,6 +3203,7 @@ struct CHRISApp: App {
                 RootView()
                     .environmentObject(app)
                     .environmentObject(externalFiles)
+                    .environment(\.locale, lang.locale)
                     .preferredColorScheme(app.preferredScheme)
                     .onAppear {
                         VideoFeatureHostAdapter.shared.bind(app)

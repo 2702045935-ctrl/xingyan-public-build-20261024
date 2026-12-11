@@ -3875,12 +3875,30 @@ private struct StarredPayload: Decodable {
         try await get("/api/me/payscore", as: PayScore.self)
     }
 
-    struct TeenStatus: Decodable {
+    struct TeenLimits: Codable {
+        var dailyMinutes: Int?
+        var curfewOn: Int?
+        var curfewStart: String?
+        var curfewEnd: String?
+        var payLimit: Int?
+    }
+    struct TeenUsage: Codable {
+        var date: String?
+        var minutes: Int?
+        var pay: Double?
+    }
+    struct TeenStatus: Codable {
         var enabled: Bool?
         var hasPin: Bool?
         var scopes: [String: Int]?
         var guardianPhone: String?
         var setAt: String?
+        var limits: TeenLimits?
+        var usage: TeenUsage?
+        var left: Int?
+        var locked: Bool?
+        var lockReason: String?
+        var unlockUntil: Double?
     }
     private struct TeenPayload: Decodable { var teen: TeenStatus? }
 
@@ -3892,12 +3910,24 @@ private struct StarredPayload: Decodable {
         let p: TeenPayload = try await post("/api/me/teen/setup", ["pin": pin], as: TeenPayload.self)
         return p.teen ?? TeenStatus()
     }
-    func teenSet(pin: String, enabled: Bool?, scopes: [String: Int]?, guardianPhone: String?) async throws -> TeenStatus {
+    func teenSet(pin: String, enabled: Bool?, scopes: [String: Int]?,
+                 guardianPhone: String?,
+                 limits: [String: Any]? = nil) async throws -> TeenStatus {
         var body: [String: Any] = ["pin": pin]
         if let e = enabled { body["enabled"] = e }
         if let s = scopes { body["scopes"] = s }
         if let g = guardianPhone { body["guardianPhone"] = g }
+        if let limits { body["limits"] = limits }
         let p: TeenPayload = try await post("/api/me/teen/set", body, as: TeenPayload.self)
+        return p.teen ?? TeenStatus()
+    }
+    func teenUsage(minutes: Int) async throws -> TeenStatus {
+        let value = max(0, min(10, minutes))
+        let p: TeenPayload = try await post(
+            "/api/me/teen/usage",
+            ["minutes": value],
+            as: TeenPayload.self
+        )
         return p.teen ?? TeenStatus()
     }
     func savePaySettings(noPin: Bool, noPinLimit: Double, payMethod: String) async {

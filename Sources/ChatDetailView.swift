@@ -1585,10 +1585,14 @@ struct ChatDetailView: View {
             UIPasteboard.general.string = m.kindName == "text" ? m.body : "[" + m.kindName + "]"
             app.show(Tr("已复制"))
         case "forward":
-            selectMode = true
-            selected = [m.id]
             nativeMessageController.setSelectionMode(true)
             nativeMessageController.updateSelection(id: m.id, selected: true)
+            var forwardTransaction = Transaction(animation: nil)
+            forwardTransaction.disablesAnimations = true
+            withTransaction(forwardTransaction) {
+                selectMode = true
+                selected = [m.id]
+            }
         case "share":
             prepareFileShare(m)
         case "fav":
@@ -1609,10 +1613,14 @@ struct ChatDetailView: View {
             reEditDraft = nil
             focused = true
         case "multi":
-            selectMode = true
-            selected = [m.id]
             nativeMessageController.setSelectionMode(true)
             nativeMessageController.updateSelection(id: m.id, selected: true)
+            var multiTransaction = Transaction(animation: nil)
+            multiTransaction.disablesAnimations = true
+            withTransaction(multiTransaction) {
+                selectMode = true
+                selected = [m.id]
+            }
         case "del":
             persistDeletedMessageIds([m.id])
             messages.removeAll { $0.id == m.id }
@@ -1627,13 +1635,20 @@ struct ChatDetailView: View {
     private func toggleSelect(_ m: Message) {
         let isSelected: Bool
         if selected.contains(m.id) {
-            selected.remove(m.id)
             isSelected = false
         } else {
-            selected.insert(m.id)
             isSelected = true
         }
         nativeMessageController.updateSelection(id: m.id, selected: isSelected)
+        var transaction = Transaction(animation: nil)
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            if isSelected {
+                selected.insert(m.id)
+            } else {
+                selected.remove(m.id)
+            }
+        }
         UISelectionFeedbackGenerator().selectionChanged()
     }
 
@@ -3935,7 +3950,6 @@ struct ChatDetailView: View {
                 "message",
                 String(describing: message),
                 asrCache[message.id] ?? "",
-                selected.contains(message.id) ? "selected" : "",
                 selectMode ? "selection-mode" : "",
                 senderNameFor(message),
                 senderAvatarFor(message),
@@ -4030,8 +4044,10 @@ struct ChatDetailView: View {
             redialAsk = message
             return
         }
-        if message.kindName == "chat_record",
-           let snapshot = ChatRecordSnapshot(json: message.body) {
+        if let snapshot = ChatRecordSnapshot.compatible(
+            kind: message.kindName,
+            content: message.body
+        ) {
             chatRecordPreview = snapshot
             return
         }
@@ -4243,6 +4259,21 @@ struct ChatDetailView: View {
             model.style = .system
             model.title = nativeReadableText(message.body,
                                              fallback: Tr("系统消息"))
+            return model
+        }
+
+        if let snapshot = ChatRecordSnapshot.compatible(
+            kind: message.kindName,
+            content: message.body
+        ) {
+            model.style = .card
+            model.chatRecord = true
+            model.symbol = "text.bubble.fill"
+            model.title = snapshot.title
+            model.detail = snapshot.previewLines.joined(separator: "\n")
+            model.footerTitle = Tr("聊天记录")
+            model.footerSymbol = "bubble.left.and.bubble.right.fill"
+            model.footerTrailing = "\(snapshot.records.count)" + Tr("条")
             return model
         }
 

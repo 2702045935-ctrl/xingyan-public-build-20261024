@@ -2029,20 +2029,26 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         if model?.selectionMode == true {
             let next = !(model?.selected ?? false)
             model?.selected = next
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            selectionView.layer.removeAllAnimations()
             UIView.performWithoutAnimation {
                 selectionView.image = UIImage(
                     systemName: next
                         ? "checkmark.circle.fill"
                         : "circle"
                 )
-                selectionView.layer.removeAllAnimations()
             }
+            CATransaction.commit()
         }
         onTap?(id)
     }
 
     func updateSelection(_ selected: Bool) {
         model?.selected = selected
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        selectionView.layer.removeAllAnimations()
         UIView.performWithoutAnimation {
             selectionView.image = UIImage(
                 systemName: selected
@@ -2050,6 +2056,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                     : "circle"
             )
         }
+        CATransaction.commit()
     }
 
     func setSelectionMode(_ enabled: Bool) {

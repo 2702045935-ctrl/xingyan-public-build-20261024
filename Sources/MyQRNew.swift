@@ -45,46 +45,6 @@ private struct XingyanMark: View {
     }
 }
 
-private struct OrbitIdentityMotif: View {
-    let accent: Color
-    let ink: Color
-
-    var body: some View {
-        GeometryReader { geo in
-            let side = min(geo.size.width, geo.size.height) * 0.92
-            ZStack {
-                Ellipse()
-                    .trim(from: 0.02, to: 0.78)
-                    .stroke(ink.opacity(0.18),
-                            style: StrokeStyle(lineWidth: 0.8, dash: [3, 6]))
-                    .frame(width: side, height: side * 0.42)
-                    .rotationEffect(.degrees(-18))
-                    .position(x: geo.size.width * 0.68, y: geo.size.height * 0.42)
-
-                Ellipse()
-                    .trim(from: 0.18, to: 0.92)
-                    .stroke(accent.opacity(0.28),
-                            style: StrokeStyle(lineWidth: 0.8, dash: [1, 5]))
-                    .frame(width: side * 0.70, height: side * 0.28)
-                    .rotationEffect(.degrees(16))
-                    .position(x: geo.size.width * 0.70, y: geo.size.height * 0.45)
-
-                Circle()
-                    .fill(accent)
-                    .frame(width: 4, height: 4)
-                    .position(x: geo.size.width * 0.48, y: geo.size.height * 0.37)
-
-                HStack(spacing: 8) {
-                    Capsule().fill(accent.opacity(0.75)).frame(width: 5, height: 13)
-                    Capsule().fill(accent.opacity(0.75)).frame(width: 5, height: 13)
-                }
-                .rotationEffect(.degrees(-16))
-                .position(x: geo.size.width * 0.83, y: geo.size.height * 0.66)
-            }
-        }
-    }
-}
-
 struct MyQRView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
@@ -105,124 +65,58 @@ struct MyQRView: View {
     @State private var showFaceFile = false
 
     @State private var showPayCode = false
-    @State private var appeared = false
-
     @AppStorage("qrInkStyle") private var inkID = QRInk.green.rawValue
 
     private var ink: QRInk { QRInk(rawValue: inkID) ?? .green }
-    private var cardInk: Color {
-        XingyanIdentityVisual.primaryInk
-    }
-    private var cardSubInk: Color {
-        XingyanIdentityVisual.secondaryInk
-    }
-    private var cardHairline: Color {
-        XingyanIdentityVisual.hairline
-    }
-    private var cardChipFill: Color {
-        XingyanIdentityVisual.chipFill
-    }
-    private var cardAvatarFill: Color {
-        XingyanIdentityVisual.accentSoft
-    }
-    private var cardFooterFill: Color {
-        scheme == .dark ? Color(hex: 0x0B100D) : Color(hex: 0xF1F5F2)
-    }
-    private var levelText: String {
-        Tr("星轨") + " Lv." + "\(growth.shownLevel)"
-    }
-    private var identityCardFill: some View {
-        ZStack {
-            RoundedRectangle(
-                cornerRadius: XingyanIdentityVisual.radius + 6,
-                style: .continuous
-            )
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            XingyanIdentityVisual.top,
-                            XingyanIdentityVisual.bottom
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-            RoundedRectangle(
-                cornerRadius: XingyanIdentityVisual.radius + 6,
-                style: .continuous
-            )
-                .fill(
-                    RadialGradient(
-                        colors: [
-                            XingyanIdentityVisual.accent.opacity(
-                                scheme == .dark ? 0.13 : 0.09
-                            ),
-                            .clear
-                        ],
-                        center: .topTrailing,
-                        startRadius: 0,
-                        endRadius: 260
-                    )
-                )
-        }
-    }
 
     var body: some View {
         VStack(spacing: 0) {
-            NavBar(title: Tr("个人名片"), back: { dismiss() })
+            NavBar(title: Tr("我的二维码"), back: { dismiss() })
 
-            ZStack {
-                identityBackdrop
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 18) {
+                    cleanIdentity
+                    cleanQRCard
 
-                ScrollView(showsIndicators: false) {
-                    VStack(spacing: 16) {
-                        identityCard
-                            .opacity(appeared ? 1 : 0)
-                            .scaleEffect(appeared ? 1 : 0.985)
-                            .offset(y: appeared ? 0 : 8)
-
-                        actionDock
-
-                        HStack(spacing: 7) {
-                            Image(systemName: "lock.shield.fill")
-                            Text(Tr("名片只展示星言身份，不公开手机号"))
-                        }
-                        .font(pf(10.5, .medium))
-                        .foregroundStyle(C.subLabel)
-                        .padding(.bottom, 30)
+                    HStack(spacing: 6) {
+                        Image(systemName: "lock.shield")
+                        Text(Tr("二维码只展示星言身份，不公开手机号"))
                     }
-                    .padding(.horizontal, 14)
-                    .padding(.top, 10)
+                    .font(pf(11.5))
+                    .foregroundStyle(C.subLabel)
+
+                    saveButton
+                    cleanActionList
                 }
+                .padding(.horizontal, 16)
+                .padding(.top, 18)
+                .padding(.bottom, max(30, L.safeBottom + 22))
             }
+            .background(C.pageBg)
         }
-        .background(identityBackdrop)
+        .background(C.pageBg.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .swipeBack { dismiss() }
         .hidesTabBar()
-        .onAppear {
-            withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
-                appeared = true
-            }
-        }
-
         .modifier(BrightenScreen())
         .fullScreenCover(isPresented: $showScan) {
             ScannerView { text in handleScanned(text, app: app) }
         }
-
         .sheet(isPresented: $showStyle) {
             QRStyleSheet(current: ink) { pick in
                 inkID = pick.rawValue
                 DiagLog.shared.note("二维码样式：" + pick.name)
             }
         }
-
         .sheet(isPresented: $showFaceFile) {
-            FaceToFaceFileSheet(rows: rows, avatar: avatar, name: name, ink: ink.color)
-                .environmentObject(app)
+            FaceToFaceFileSheet(
+                rows: rows,
+                avatar: avatar,
+                name: name,
+                ink: ink.color
+            )
+            .environmentObject(app)
         }
-
         .sheet(isPresented: $showPayCode) {
             NavigationStack { PayCodePage() }
                 .environmentObject(app)
@@ -238,224 +132,169 @@ struct MyQRView: View {
         }
     }
 
-    private var identityBackdrop: some View {
-        ZStack {
-            OrbitTheme.canvas
-            RadialGradient(colors: [OrbitTheme.jade.opacity(scheme == .dark ? 0.10 : 0.13), .clear],
-                           center: .topTrailing, startRadius: 0, endRadius: 330)
-            LinearGradient(colors: [Color.white.opacity(scheme == .dark ? 0.015 : 0.32), .clear],
-                           startPoint: .topLeading, endPoint: .center)
-        }
-        .ignoresSafeArea()
-    }
-
-    private var identityCard: some View {
-        VStack(spacing: 0) {
-            ZStack(alignment: .topTrailing) {
-                identityCardFill
-                OrbitIdentityMotif(accent: OrbitTheme.jade, ink: cardSubInk)
-                    .frame(width: 190, height: 150)
-                    .offset(x: 18, y: -12)
-                    .allowsHitTesting(false)
-
-                VStack(spacing: 0) {
-                    identityHeader
-                    Rectangle()
-                        .fill(cardHairline)
-                        .frame(height: 0.5)
-                        .padding(.top, 18)
-                    qrPanel
-                        .padding(.top, 17)
-                }
-                .padding(18)
-            }
-
-            HStack(spacing: 8) {
-                Image(systemName: "point.3.connected.trianglepath.dotted")
-                Text("XINGYAN · ORBIT ID")
-                    .tracking(1.5)
-                Spacer(minLength: 4)
-                Text(String(format: "ID %04d", abs(username.hashValue % 10_000)))
-                    .monospacedDigit()
-            }
-            .font(pfStyled(size: 9.5, weight: .semibold))
-            .foregroundStyle(cardSubInk)
-            .padding(.horizontal, 18)
-            .frame(height: 38)
-            .background(cardFooterFill)
-        }
-        .clipShape(RoundedRectangle(
-            cornerRadius: XingyanIdentityVisual.radius + 6,
-            style: .continuous
-        ))
-        .overlay {
-            RoundedRectangle(
-                cornerRadius: XingyanIdentityVisual.radius + 6,
-                style: .continuous
+    private var cleanIdentity: some View {
+        HStack(spacing: 14) {
+            Avatar(
+                path: avatar.isEmpty ? (app.me?.avatarPath ?? "") : avatar,
+                size: 58,
+                radius: 17,
+                circle: false,
+                level: growth.shownLevel
             )
-                .stroke(cardHairline, lineWidth: 0.8)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(name.isEmpty ? (app.me?.name ?? "") : name)
+                    .font(pf(20, .semibold))
+                    .foregroundStyle(C.label)
+                    .lineLimit(1)
+                Text(Tr("星言号") + "  " + (username.isEmpty ? "-" : username))
+                    .font(pfStyled(
+                        size: 12.5,
+                        weight: .medium,
+                        design: .monospaced
+                    ))
+                    .foregroundStyle(C.subLabel)
+                    .lineLimit(1)
+                    .copyOnLongPress(username) { app.show($0) }
+            }
+            Spacer(minLength: 0)
         }
-        .shadow(color: Color.black.opacity(scheme == .dark ? 0.34 : 0.10),
-                radius: 22, y: 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var identityHeader: some View {
-        VStack(alignment: .leading, spacing: 15) {
-            HStack {
-                HStack(spacing: 7) {
-                    XingyanIdentityGlyph(size: 24)
-                    Text(Tr("星言身份卡"))
-                        .font(pf(10.5, .semibold))
-                        .tracking(1.5)
-                }
-                .foregroundStyle(cardSubInk)
-
-                Spacer(minLength: 8)
-
-                HStack(spacing: 5) {
-                    Circle().fill(OrbitTheme.jade).frame(width: 5, height: 5)
-                    Text(levelText)
-                        .font(pf(10, .semibold))
-                }
-                .foregroundStyle(cardInk)
-                .padding(.horizontal, 9)
-                .frame(height: 26)
-                .background(Capsule().fill(cardChipFill))
-                .overlay(Capsule().stroke(cardHairline, lineWidth: 0.7))
-            }
-
-            HStack(alignment: .center, spacing: 15) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 24, style: .continuous)
-                        .fill(cardAvatarFill)
-                    Avatar(path: avatar.isEmpty ? (app.me?.avatarPath ?? "") : avatar,
-                           size: 68, radius: 21, circle: false, level: growth.shownLevel)
-                        .padding(4)
-                }
-                .frame(width: 78, height: 78)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 24, style: .continuous)
-                        .stroke(OrbitTheme.jade.opacity(0.28), lineWidth: 0.8)
-                }
-
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(name.isEmpty ? (app.me?.name ?? "") : name)
-                        .font(pf(24, .semibold))
-                        .foregroundStyle(cardInk)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.76)
-                    Text(Tr("扫码建立星言连接"))
-                        .font(pf(11.5))
-                        .foregroundStyle(cardSubInk)
-                    HStack(spacing: 6) {
-                        Text(Tr("星言号"))
-                            .font(pf(10.5, .medium))
-                        Text(username.isEmpty ? "-" : username)
-                            .font(pfStyled(size: 12, weight: .medium, design: .monospaced))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.72)
-                            .copyOnLongPress(username) { app.show($0) }
-                    }
-                    .foregroundStyle(cardInk.opacity(0.80))
-                }
-                Spacer(minLength: 0)
-            }
-        }
-    }
-
-    private var qrPanel: some View {
-        VStack(spacing: 12) {
+    private var cleanQRCard: some View {
+        VStack(spacing: 15) {
             ZStack {
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .fill(Color(hex: 0xFCFDFC))
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(Color.white)
+
                 if loading {
                     ProgressView()
-                        .tint(C.green)
+                        .tint(Color(hex: 0x151517))
                 } else if rows.isEmpty {
                     VStack(spacing: 8) {
                         Image(systemName: "exclamationmark.triangle")
                             .font(.system(size: 22))
-                            .foregroundColor(C.subLabel)
                         Text(Tr("二维码生成失败，稍后再试"))
                             .font(pf(13))
-                            .foregroundColor(C.subLabel)
                     }
+                    .foregroundStyle(Color(hex: 0x8A8A8E))
                 } else {
-                    QRCanvas(rows: rows, avatar: avatar, ink: ink.color)
-                        .frame(width: 214, height: 214)
+                    QRCanvas(
+                        rows: rows,
+                        avatar: avatar,
+                        ink: ink.color
+                    )
+                    .frame(width: 218, height: 218)
                 }
             }
-            .frame(width: 244, height: 244)
+            .frame(width: 248, height: 248)
             .overlay {
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .stroke(Color.white.opacity(0.98), lineWidth: 1)
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .stroke(Color.black.opacity(0.055), lineWidth: 0.7)
             }
-            .shadow(color: Color.black.opacity(scheme == .dark ? 0.25 : 0.08),
-                    radius: 12, y: 6)
 
-            VStack(spacing: 3) {
-                Text(Tr("扫码添加好友"))
+            VStack(spacing: 4) {
+                Text(Tr("扫一扫添加好友"))
                     .font(pf(16, .semibold))
-                    .foregroundStyle(cardInk)
+                    .foregroundStyle(C.label)
                 Text(Tr("打开星言 · 发现 · 扫一扫"))
-                    .font(pf(11.5))
-                    .tracking(0.2)
-                    .foregroundStyle(cardSubInk)
+                    .font(pf(12))
+                    .foregroundStyle(C.subLabel)
             }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 22)
+        .background(C.cardBg)
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .stroke(C.hairline.opacity(0.72), lineWidth: 0.65)
         }
     }
 
-    private var actionDock: some View {
-        HStack(spacing: 10) {
-            qrTile(icon: "square.and.arrow.down.on.square",
-                   title: Tr("收照片和文件"),
-                   sub: Tr("当面发送")) { showFaceFile = true }
-            qrTile(icon: "yensign.circle",
-                   title: Tr("收红包"),
-                   sub: Tr("当场收款")) { showPayCode = true }
-            qrTile(icon: "paintpalette",
-                   title: Tr("名片样式"),
-                   sub: ink.name + Tr("色")) { showStyle = true }
-            qrTile(icon: "arrow.down.to.line",
-                   title: saved ? Tr("已保存") : Tr("保存名片"),
-                   sub: Tr("保存到相册")) { saveToAlbum() }
-        }
-    }
-
-    private func qrTile(icon: String, title: String, sub: String,
-                        tap: @escaping () -> Void) -> some View {
-        Button(action: tap) {
-            VStack(spacing: 8) {
-                ZStack {
-                    Circle()
-                        .fill(C.green.opacity(scheme == .dark ? 0.14 : 0.10))
-                    Image(systemName: icon)
-                        .font(.system(size: 14.5, weight: .semibold))
-                        .foregroundColor(C.green)
-                }
-                .frame(width: 38, height: 38)
-
-                VStack(spacing: 2) {
-                    Text(title)
-                        .font(pf(11.5, .medium))
-                        .foregroundColor(C.label)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.70)
-                    Text(sub)
-                        .font(pf(9.5))
-                        .foregroundColor(C.subLabel)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.72)
-                }
+    private var saveButton: some View {
+        Button { saveToAlbum() } label: {
+            HStack(spacing: 8) {
+                Image(systemName: saved
+                      ? "checkmark.circle.fill" : "square.and.arrow.down")
+                    .font(.system(size: 16, weight: .semibold))
+                Text(saved ? Tr("已保存到相册") : Tr("保存二维码到相册"))
+                    .font(pf(15.5, .semibold))
             }
+            .foregroundStyle(scheme == .dark ? Color.black : Color.white)
             .frame(maxWidth: .infinity)
-            .frame(height: 96)
-            .background(OrbitTheme.raised)
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(OrbitTheme.divider, lineWidth: 0.7)
+            .frame(height: 50)
+            .background(
+                scheme == .dark ? Color.white : Color(hex: 0x151517),
+                in: RoundedRectangle(cornerRadius: 15, style: .continuous)
+            )
+        }
+        .buttonStyle(.plain)
+        .disabled(rows.isEmpty)
+        .opacity(rows.isEmpty ? 0.42 : 1)
+    }
+
+    private var cleanActionList: some View {
+        VStack(spacing: 0) {
+            cleanActionRow(
+                icon: "qrcode.viewfinder",
+                title: Tr("扫一扫")
+            ) { showScan = true }
+            HairLine(inset: 52)
+            cleanActionRow(
+                icon: "arrow.left.arrow.right",
+                title: Tr("收照片和文件"),
+                detail: Tr("面对面免流量传输")
+            ) { showFaceFile = true }
+            HairLine(inset: 52)
+            cleanActionRow(
+                icon: "yensign.circle",
+                title: Tr("二维码收款")
+            ) { showPayCode = true }
+            HairLine(inset: 52)
+            cleanActionRow(
+                icon: "circle.lefthalf.filled",
+                title: Tr("二维码样式"),
+                detail: ink.name + Tr("色")
+            ) { showStyle = true }
+        }
+        .background(C.cardBg)
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(C.hairline.opacity(0.72), lineWidth: 0.65)
+        }
+    }
+
+    private func cleanActionRow(
+        icon: String,
+        title: String,
+        detail: String = "",
+        tap: @escaping () -> Void
+    ) -> some View {
+        Button(action: tap) {
+            HStack(spacing: 12) {
+                Image(systemName: icon)
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundStyle(C.label)
+                    .frame(width: 28)
+                Text(title)
+                    .font(pf(15))
+                    .foregroundStyle(C.label)
+                Spacer(minLength: 8)
+                if !detail.isEmpty {
+                    Text(detail)
+                        .font(pf(12))
+                        .foregroundStyle(C.subLabel)
+                        .lineLimit(1)
+                }
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundStyle(C.subLabel.opacity(0.72))
             }
+            .padding(.horizontal, 15)
+            .frame(height: 54)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -463,77 +302,53 @@ struct MyQRView: View {
 
     private func saveToAlbum() {
         guard !rows.isEmpty else { return }
-        let exportInk = Color(hex: 0x122019)
-        let exportSub = Color(hex: 0x68766D)
-        let exportAccent = Color(hex: 0x23C77C)
-        let card = ZStack(alignment: .topTrailing) {
-            LinearGradient(colors: [Color(hex: 0xFCFEFC), Color(hex: 0xEAF6EE)],
-                           startPoint: .topLeading, endPoint: .bottomTrailing)
-
-            OrbitIdentityMotif(accent: exportAccent, ink: exportSub)
-                .frame(width: 290, height: 220)
-                .offset(x: 28, y: -18)
-
-            VStack(spacing: 20) {
-                HStack(spacing: 12) {
-                    XingyanMark(accent: exportAccent)
-                        .frame(width: 38, height: 38)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("XINGYAN · ORBIT ID")
-                            .font(pfStyled(size: 12, weight: .semibold))
-                            .tracking(2.2)
-                            .foregroundColor(exportAccent)
-                        Text(Tr("星言身份卡"))
-                            .font(pfStyled(size: 13, weight: .medium))
-                            .foregroundColor(exportSub)
-                    }
-                    Spacer()
-                    Text(levelText)
-                        .font(pfStyled(size: 12, weight: .semibold))
-                        .foregroundColor(exportInk)
-                        .padding(.horizontal, 13)
-                        .frame(height: 32)
-                        .background(Capsule().fill(Color.white.opacity(0.72)))
-                        .overlay(Capsule().stroke(Color.black.opacity(0.07), lineWidth: 0.7))
-                }
-
-                VStack(spacing: 5) {
+        let exportInk = Color(hex: 0x151517)
+        let exportSub = Color(hex: 0x77777C)
+        let card = VStack(spacing: 24) {
+            HStack(spacing: 13) {
+                XingyanMark(accent: ink.color)
+                    .frame(width: 42, height: 42)
+                VStack(alignment: .leading, spacing: 4) {
                     Text(name)
-                        .font(pfStyled(size: 34, weight: .semibold))
+                        .font(pfStyled(size: 26, weight: .semibold))
                         .foregroundColor(exportInk)
+                        .lineLimit(1)
                     Text(Tr("星言号") + "  " + username)
-                        .font(pfStyled(size: 16, weight: .medium, design: .monospaced))
+                        .font(pfStyled(
+                            size: 14,
+                            weight: .medium,
+                            design: .monospaced
+                        ))
                         .foregroundColor(exportSub)
+                        .lineLimit(1)
                 }
-                .frame(maxWidth: .infinity)
-
-                QRCanvas(rows: rows, avatar: avatar, ink: ink.color)
-                    .frame(width: 490, height: 490)
-                    .padding(26)
-                    .background(RoundedRectangle(cornerRadius: 32, style: .continuous)
-                        .fill(Color(hex: 0xFCFDFC)))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 32, style: .continuous)
-                            .stroke(Color.white, lineWidth: 1.2)
-                    }
-                    .shadow(color: Color.black.opacity(0.07), radius: 18, y: 8)
-
-                HStack(spacing: 8) {
-                    Circle().fill(exportAccent).frame(width: 7, height: 7)
-                    Text(Tr("扫码添加好友") + "  ·  " + Tr("星言 · 个人身份"))
-                        .font(pfStyled(size: 14, weight: .medium))
-                        .tracking(0.6)
-                        .foregroundColor(exportInk.opacity(0.82))
-                }
+                Spacer()
             }
-            .padding(.horizontal, 34)
-            .padding(.vertical, 30)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            QRCanvas(rows: rows, avatar: avatar, ink: ink.color)
+                .frame(width: 490, height: 490)
+                .padding(24)
+                .background(
+                    RoundedRectangle(cornerRadius: 24, style: .continuous)
+                        .fill(Color.white)
+                )
+                .overlay {
+                    RoundedRectangle(cornerRadius: 24, style: .continuous)
+                        .stroke(Color.black.opacity(0.055), lineWidth: 0.8)
+                }
+
+            Text(Tr("扫码添加好友"))
+                .font(pfStyled(size: 15, weight: .medium))
+                .foregroundColor(exportSub)
         }
-        .frame(width: 640)
-        .clipShape(RoundedRectangle(cornerRadius: 36, style: .continuous))
+        .padding(40)
+        .frame(width: 620)
+        .background(Color.white)
+        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 36, style: .continuous)
-                .stroke(Color.black.opacity(0.06), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .stroke(Color.black.opacity(0.065), lineWidth: 0.8)
         }
         let renderer = ImageRenderer(content: card)
         renderer.scale = 1

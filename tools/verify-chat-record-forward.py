@@ -20,6 +20,8 @@ def require(condition: bool, message: str) -> None:
 require(
     "var version: Int" in RECORD
     and "init(from decoder: Decoder) throws" in RECORD
+    and "static func compatible(kind: String," in RECORD
+    and "looksLikeSerializedRecord(raw)" in RECORD
     and "private static func repair(_ raw: String)" in RECORD
     and "decodeIfPresent(String.self, forKey: .content)" in RECORD
     and "AnyJSON" in RECORD
@@ -32,9 +34,19 @@ require(
     and "content: normalized.1" in CHAT
     and 'case "chat_record":' in CHAT
     and "model.chatRecord = true" in CHAT
+    and "ChatRecordSnapshot.compatible(" in CHAT
+    and "if let snapshot = ChatRecordSnapshot.compatible(" in CHAT
     and 'snapshot.previewLines.joined(separator: "\\n")' in CHAT,
     "multi-select forwarding must normalize records and render the WeChat-style "
     "structured card",
+)
+require(
+    '"audio", "location", "link", "card", "music", "miniapp",' in RECORD
+    and "objectText(" in RECORD
+    and 'case "announce", "oa", "sysnotice":' in RECORD
+    and "ChatRecordSnapshot.kindLabel(record.kind)" in RECORD
+    and '"text", readable.isEmpty' in RECORD,
+    "record contents must never fall back to raw JSON for cards, audio or links",
 )
 require(
     "var chatRecord = false" in CELL

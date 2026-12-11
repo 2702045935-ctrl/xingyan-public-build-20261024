@@ -3786,20 +3786,25 @@ struct PhotoPager: View {
 }
 
 enum LoginTheme {
-    static var accent = Color(hexString: "#19A47A")
-    static var accent2 = Color(hexString: "#007AFF")
-    static var disabledAccent = Color(hexString: "#B2E4C8")
+    static let loginGreen = Color(hex: 0x25D366)
+    static let seaBlue = Color(hex: 0x0A84FF)
+    static let lightCanvas = Color(hex: 0xF6F2EA)
+    static let darkCanvas = Color(hex: 0x151517)
+
+    static var accent = LoginTheme.loginGreen
+    static var accent2 = LoginTheme.seaBlue
+    static var disabledAccent = LoginTheme.loginGreen.opacity(0.34)
     static var disabledGray = Color(hexString: "#C7C7CC")
     static var text: Color? = nil
     static var sub: Color? = nil
 
     static var darkText: Color? = nil
-    static var pageBg: Color? = nil
+    static var pageBg: Color? = LoginTheme.lightCanvas
 
     static var card: Color? = nil
 
-    static var darkBg: Color? = nil
-    static var darkCard: Color? = nil
+    static var darkBg: Color? = LoginTheme.darkCanvas
+    static var darkCard: Color? = Color(hex: 0x1C1C1E)
 
     static func ink(_ scheme: ColorScheme) -> Color {
         if scheme == .dark, let d = darkText { return d }
@@ -3852,17 +3857,6 @@ enum LoginTheme {
 
     static func apply(_ b: BrandInfo?) {
         guard let l = b?.login else { return }
-        if let v = l.accent, !v.isEmpty { accent = Color(hexString: v) }
-        if let v = l.accent2, !v.isEmpty { accent2 = Color(hexString: v) }
-        if let v = l.disabledAccent, !v.isEmpty { disabledAccent = Color(hexString: v) }
-        if let v = l.disabledGray, !v.isEmpty { disabledGray = Color(hexString: v) }
-        if let v = l.text, !v.isEmpty { text = Color(hexString: v) }
-        if let v = l.sub, !v.isEmpty { sub = Color(hexString: v) }
-        if let v = l.darkText, !v.isEmpty { darkText = Color(hexString: v) }
-        if let v = l.bg, !v.isEmpty { pageBg = Color(hexString: v) }
-        if let v = l.card, !v.isEmpty { card = Color(hexString: v) }
-        if let v = l.darkBg, !v.isEmpty { darkBg = Color(hexString: v) }
-        if let v = l.darkCard, !v.isEmpty { darkCard = Color(hexString: v) }
         bgImage = l.bgImage ?? ""
         terms = l.terms ?? ""
         privacy = l.privacy ?? ""

@@ -5,6 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
 LOGIN = (ROOT / "Sources" / "HarmonyLoginView.swift").read_text(encoding="utf-8")
+CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
 STARTUP = (ROOT / "Sources" / "AppStartupView.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
@@ -45,9 +46,25 @@ require(
     and 'title: Tr("通过 Apple 登录")' in LOGIN
     and 'title: Tr("手机号登录")' in LOGIN
     and 'Button(Tr("账号密码登录"))' in LOGIN
-    and "Color(hex: 0xF6F2EA)" in LOGIN
-    and "Color(hex: 0x151517)" in LOGIN,
+    and "static let lightCanvas = Color(hex: 0xF6F2EA)" in CORE
+    and "static let darkCanvas = Color(hex: 0x151517)" in CORE,
     "the native login page must match the approved light/dark brand design",
+)
+require(
+    "static let loginGreen = Color(hex: 0x25D366)" in CORE
+    and "static let seaBlue = Color(hex: 0x0A84FF)" in CORE
+    and "private var loginGreen: Color { LoginTheme.loginGreen }" in LOGIN
+    and "private var seaBlue: Color { LoginTheme.seaBlue }" in LOGIN
+    and "? seaBlue" in LOGIN
+    and "0x18BF79" not in LOGIN,
+    "login colors must use only the approved highlight green and sea blue",
+)
+require(
+    "if let v = l.accent" not in CORE
+    and "if let v = l.accent2" not in CORE
+    and "if let v = l.bg" not in CORE
+    and "if let v = l.darkBg" not in CORE,
+    "server branding must not override the approved login palette",
 )
 require(
     "AppleSignInCoordinator" in LOGIN
