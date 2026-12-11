@@ -31,7 +31,8 @@ require(
     and "private func displayedLikes(" in CELL
     and "likes.insert(" in CELL
     and "nickname: actions.currentUser()?.name ?? Tr(\"我\")" in CELL
-    and "configureSocial(moment, actions: actions)" in CELL,
+    and "private func refreshLikePresentation(" in CELL
+    and "refreshLikePresentation(moment, actions: actions)" in CELL,
     "liking must insert the current user's avatar immediately before the server refresh",
 )
 require(

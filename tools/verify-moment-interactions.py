@@ -15,6 +15,12 @@ COMMENTS = (ROOT / "Sources" / "MomentCommentsSheet.swift").read_text(
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
+LIKE_ACTION = CELL.split("@objc private func toggleLike()", 1)[1].split(
+    "@objc private func openLikes()", 1
+)[0]
+DISCOVER_LIKE = DISCOVER.split("private func like(", 1)[1].split(
+    "private func togglePin(", 1
+)[0]
 
 
 def require(condition: bool, message: str) -> None:
@@ -31,10 +37,21 @@ require(
     "feed likes need one in-flight mutation, a generation token and failure rollback",
 )
 require(
-    "completion(error)" in DISCOVER
-    and "completion(nil)" in DISCOVER
-    and "Task { await reload() }" in DISCOVER,
-    "discover like actions must confirm immediately and refresh in the background",
+    "private func refreshLikePresentation(" in CELL
+    and "refreshLikePresentation(moment, actions: actions)" in LIKE_ACTION
+    and "configureSocial(moment, actions: actions)" not in LIKE_ACTION
+    and "CATransition" not in CELL
+    and "let previousMomentID = moment?.id" in CELL
+    and "optimisticLiked = item.moment.likedByMe == pendingLike" in CELL,
+    "likes must update their own surface without rebuilding comment text "
+    "or dropping an optimistic state during a slower feed reload",
+)
+require(
+    "completion(err)" in DISCOVER_LIKE
+    and "completion(nil)" in DISCOVER_LIKE
+    and "await reload()" not in DISCOVER_LIKE,
+    "discover like actions must confirm locally without reloading and "
+    "re-laying out unrelated moment text",
 )
 require(
     'let pendingID = "local-comment-" + UUID().uuidString' in COMMENTS

@@ -4929,7 +4929,6 @@ struct MomentsView: View {
                 completion(err)
             } else {
                 completion(nil)
-                Task { await reload() }
             }
         }
     }

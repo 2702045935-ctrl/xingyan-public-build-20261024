@@ -575,11 +575,19 @@ final class NativeMomentRowCell: UITableViewCell {
                    footerWaiting: Bool,
                    bodyExpanded: Bool = false,
                    onToggleBodyExpanded: (() -> Void)? = nil) {
+        let previousMomentID = moment?.id
+        let pendingLike = optimisticLiked
         moment = item.moment
         self.actions = actions
         self.bodyExpanded = bodyExpanded
         self.onToggleBodyExpanded = onToggleBodyExpanded
-        optimisticLiked = nil
+        if previousMomentID == item.moment.id, let pendingLike {
+            optimisticLiked = item.moment.likedByMe == pendingLike
+                ? nil
+                : pendingLike
+        } else {
+            optimisticLiked = nil
+        }
         backgroundColor = UIColor(C.momentsBg)
         contentView.backgroundColor = UIColor(C.momentsBg)
         topInset.constant = item.isFirst ? 18 : 0
@@ -1307,34 +1315,7 @@ final class NativeMomentRowCell: UITableViewCell {
             socialStack.removeArrangedSubview($0)
             $0.removeFromSuperview()
         }
-        let likes = displayedLikes(moment, actions: actions)
         let comments = moment.comments ?? []
-        socialView.isHidden = likes.isEmpty && comments.isEmpty
-        guard !socialView.isHidden else { return }
-
-        if !likes.isEmpty {
-            let previousSummary = likeSummaryLabel.text
-            let nextSummary = likeSummary(likes, moment: moment)
-            likeSummaryLabel.text = nextSummary
-            if let previousSummary,
-               previousSummary != nextSummary,
-               !UIAccessibility.isReduceMotionEnabled {
-                let transition = CATransition()
-                transition.type = .push
-                transition.subtype = likes.count >= (moment.likes?.count ?? 0)
-                    ? .fromTop : .fromBottom
-                transition.duration = 0.24
-                transition.timingFunction = CAMediaTimingFunction(name: .easeOut)
-                likeSummaryLabel.layer.add(transition,
-                                           forKey: "moment.likeRoll")
-            }
-            configureLikeAvatars(likes, actions: actions)
-            socialStack.addArrangedSubview(likesButton)
-        }
-
-        if !likes.isEmpty && !comments.isEmpty {
-            socialStack.addArrangedSubview(socialRule)
-        }
 
         for comment in comments.prefix(2) {
             let label = UILabel()
@@ -1401,6 +1382,51 @@ final class NativeMomentRowCell: UITableViewCell {
             button.titleLabel?.font = momentUIFont(14, .medium, relativeTo: .subheadline)
             button.addTarget(self, action: #selector(openComments), for: .touchUpInside)
             socialStack.addArrangedSubview(button)
+        }
+        refreshLikePresentation(moment, actions: actions)
+    }
+
+    private func refreshLikePresentation(_ moment: Moment,
+                                         actions: NativeMomentActions) {
+        let likes = displayedLikes(moment, actions: actions)
+        let hasComments = !(moment.comments ?? []).isEmpty
+
+        if likes.isEmpty {
+            removeSocialSubview(likesButton)
+            removeSocialSubview(socialRule)
+            socialView.isHidden = !hasComments
+            updateDetailRhythm()
+            setNeedsLayout()
+            return
+        }
+
+        socialView.isHidden = false
+        likeSummaryLabel.text = likeSummary(likes, moment: moment)
+        configureLikeAvatars(likes, actions: actions)
+        insertSocialSubview(likesButton, at: 0)
+        if hasComments {
+            insertSocialSubview(socialRule, at: 1)
+        } else {
+            removeSocialSubview(socialRule)
+        }
+        updateDetailRhythm()
+        setNeedsLayout()
+    }
+
+    private func insertSocialSubview(_ view: UIView, at index: Int) {
+        if socialStack.arrangedSubviews.contains(where: { $0 === view }) {
+            socialStack.removeArrangedSubview(view)
+        }
+        socialStack.insertArrangedSubview(
+            view,
+            at: min(index, socialStack.arrangedSubviews.count)
+        )
+    }
+
+    private func removeSocialSubview(_ view: UIView) {
+        socialStack.removeArrangedSubview(view)
+        if view.superview === socialStack {
+            view.removeFromSuperview()
         }
     }
 
@@ -1544,7 +1570,7 @@ final class NativeMomentRowCell: UITableViewCell {
         }
         if let actions {
             configureActions(moment, actions: actions)
-            configureSocial(moment, actions: actions)
+            refreshLikePresentation(moment, actions: actions)
             actions.like(moment, desired) { [weak self] error in
                 guard let self, self.likeGeneration == generation else {
                     return
@@ -1553,7 +1579,7 @@ final class NativeMomentRowCell: UITableViewCell {
                 guard error != nil else { return }
                 self.optimisticLiked = base
                 self.configureActions(moment, actions: actions)
-                self.configureSocial(moment, actions: actions)
+                self.refreshLikePresentation(moment, actions: actions)
             }
         }
     }
