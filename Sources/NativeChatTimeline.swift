@@ -81,12 +81,14 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
     let onScrollStateChange: ((Bool) -> Void)?
     let onScrollOffset: ((CGFloat) -> Void)?
     let onVisibleRange: ((Item.ID, Item.ID) -> Void)?
+    let onPrefetchingEnd: (() -> Void)?
     let onApproachingStart: (() -> Void)?
     let onApproachingEnd: (() -> Void)?
     let onSizeChange: (() -> Void)?
     let initiallyPinnedToBottom: Bool
     let desiredPageSize: Int
     let prefetchRows: Int
+    let prefetchNewerRows: Int
     let signature: (Item) -> String
     let prependDetector: (([Item], [Item]) -> Bool)?
     let nativeCellRegistration: ((UICollectionView) -> Void)?
@@ -101,12 +103,14 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
          onScrollStateChange: ((Bool) -> Void)? = nil,
          onScrollOffset: ((CGFloat) -> Void)? = nil,
          onVisibleRange: ((Item.ID, Item.ID) -> Void)? = nil,
+         onPrefetchingEnd: (() -> Void)? = nil,
          onApproachingStart: (() -> Void)? = nil,
          onApproachingEnd: (() -> Void)? = nil,
          onSizeChange: (() -> Void)? = nil,
          initiallyPinnedToBottom: Bool = false,
          desiredPageSize: Int = 120,
          prefetchRows: Int = 40,
+         prefetchNewerRows: Int = 0,
          signature: @escaping (Item) -> String,
          prependDetector: (([Item], [Item]) -> Bool)? = nil,
          nativeCellRegistration: ((UICollectionView) -> Void)? = nil,
@@ -120,12 +124,14 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
         self.onScrollStateChange = onScrollStateChange
         self.onScrollOffset = onScrollOffset
         self.onVisibleRange = onVisibleRange
+        self.onPrefetchingEnd = onPrefetchingEnd
         self.onApproachingStart = onApproachingStart
         self.onApproachingEnd = onApproachingEnd
         self.onSizeChange = onSizeChange
         self.initiallyPinnedToBottom = initiallyPinnedToBottom
         self.desiredPageSize = max(1, desiredPageSize)
         self.prefetchRows = max(1, prefetchRows)
+        self.prefetchNewerRows = max(0, prefetchNewerRows)
         self.signature = signature
         self.prependDetector = prependDetector
         self.nativeCellRegistration = nativeCellRegistration
@@ -689,6 +695,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                 publishVisibleRange(collection)
             }
             if active { requestOlderIfNearStart() }
+            if active { requestNewerPrefetchIfNearEnd() }
         }
 
         func collectionView(_ collectionView: UICollectionView,
@@ -696,6 +703,11 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             if let first = indexPaths.map(\.item).min(),
                first <= parent.prefetchRows {
                 requestOlder()
+            }
+            if let last = indexPaths.map(\.item).max(),
+               parent.prefetchNewerRows > 0,
+               last >= max(0, order.count - parent.prefetchNewerRows) {
+                parent.onPrefetchingEnd?()
             }
             if let last = indexPaths.map(\.item).max(),
                last >= max(0, order.count - 25) {
@@ -713,6 +725,18 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                 return
             }
             requestOlder()
+        }
+
+        private func requestNewerPrefetchIfNearEnd() {
+            guard parent.prefetchNewerRows > 0,
+                  let collection,
+                  collection.indexPathsForVisibleItems.map(\.item).max()
+                    .map({
+                        $0 >= max(0, order.count - parent.prefetchNewerRows)
+                    }) == true else {
+                return
+            }
+            parent.onPrefetchingEnd?()
         }
 
         private func requestOlder() {

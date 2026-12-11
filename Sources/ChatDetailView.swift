@@ -1763,6 +1763,10 @@ struct ChatDetailView: View {
     @State private var loadingOlder = false
     @State private var hasNewer = false
     @State private var loadingNewer = false
+    @State private var forwardLeadMessages: [Message] = []
+    @State private var forwardLeadHasMore = false
+    @State private var forwardLeadAnchorSeq = 0
+    @State private var forwardLeadTask: Task<Void, Never>?
 
     @State private var loadingAllGroupHistory = false
     @State private var holdScroll = false
@@ -3666,6 +3670,8 @@ struct ChatDetailView: View {
             }
             historySyncTask?.cancel()
             historySyncTask = nil
+            forwardLeadTask?.cancel()
+            forwardLeadTask = nil
             persistTask?.cancel()
             persistTask = nil
             draftSaveTask?.cancel()
@@ -3748,6 +3754,9 @@ struct ChatDetailView: View {
             onVisibleRange: { firstID, lastID in
                 trackVisibleUnreadProgress(firstID: firstID, lastID: lastID)
             },
+            onPrefetchingEnd: {
+                prefetchForwardLead()
+            },
             onApproachingStart: { autoLoadOlder() },
             onApproachingEnd: { autoLoadNewer() },
             onSizeChange: {
@@ -3771,6 +3780,7 @@ struct ChatDetailView: View {
             initiallyPinnedToBottom: true,
             desiredPageSize: chatHistoryPageSize,
             prefetchRows: 40,
+            prefetchNewerRows: 96,
             signature: nativeGroupSignature,
             prependDetector: { oldItems, nextItems in
                 let oldMessageIDs = Set(oldItems.compactMap { item -> String? in
@@ -4851,6 +4861,63 @@ struct ChatDetailView: View {
         }
         lastOlderLoad = Date()
         Task { await loadOlder() }
+    }
+
+    private func resetForwardLead() {
+        forwardLeadTask?.cancel()
+        forwardLeadTask = nil
+        forwardLeadMessages.removeAll(keepingCapacity: false)
+        forwardLeadHasMore = false
+        forwardLeadAnchorSeq = 0
+    }
+
+    private func prefetchForwardLead() {
+        guard userScrolledSinceEntry,
+              hasNewer, !loadingNewer, !loading,
+              newestHistorySeq > 0 else { return }
+        let seq = newestHistorySeq
+        guard forwardLeadTask == nil else { return }
+        if forwardLeadAnchorSeq == seq,
+           !forwardLeadMessages.isEmpty || !forwardLeadHasMore {
+            return
+        }
+
+        let chatId = chat.id
+        forwardLeadTask = Task { @MainActor in
+            defer { forwardLeadTask = nil }
+            do {
+                let roam = try await API.shared.roamMessages(
+                    chatId: chatId,
+                    anchorSeq: seq,
+                    direction: "newer",
+                    limit: chatHistoryPageSize
+                )
+                guard !Task.isCancelled,
+                      hasNewer,
+                      newestHistorySeq == seq else { return }
+                let rows = visibleMessages(roam.messages)
+                forwardLeadMessages = rows
+                forwardLeadHasMore = rows.isEmpty ? false : roam.hasMore
+                forwardLeadAnchorSeq = seq
+            } catch {
+                forwardLeadAnchorSeq = 0
+                ChatScrollDiag.shared.note("后续消息预取失败，等待用户到达底部再重试")
+            }
+        }
+    }
+
+    private func takeForwardLead(
+        for seq: Int
+    ) -> (messages: [Message], hasMore: Bool)? {
+        guard forwardLeadAnchorSeq == seq else { return nil }
+        let result = (
+            messages: forwardLeadMessages,
+            hasMore: forwardLeadHasMore
+        )
+        forwardLeadMessages.removeAll(keepingCapacity: false)
+        forwardLeadHasMore = false
+        forwardLeadAnchorSeq = 0
+        return result
     }
 
     private func autoLoadNewer() {
@@ -9437,6 +9504,9 @@ struct ChatDetailView: View {
     }
 
     private func load(initial: Bool) async {
+        if initial {
+            resetForwardLead()
+        }
         if initial, messages.isEmpty, let cached = app.prefetched[chat.id], !cached.isEmpty {
             let rows = visibleMessages(cached)
             if !rows.isEmpty {
@@ -9758,6 +9828,10 @@ struct ChatDetailView: View {
             nativeMessageController.finishNewerPageRequest()
             return
         }
+        if let forwardLeadTask {
+            await forwardLeadTask.value
+        }
+        let seq = newestHistorySeq
         loadingNewer = true
         var consumedNewerCount = 0
         defer {
@@ -9767,17 +9841,22 @@ struct ChatDetailView: View {
             )
         }
         do {
-            let roam = try await API.shared.roamMessages(
-                chatId: chat.id,
-                anchorSeq: newestHistorySeq,
-                direction: "newer",
-                limit: chatHistoryPageSize
-            )
-            let page = (
-                chat: roam.chat,
-                messages: roam.messages,
-                hasMore: roam.hasMore
-            )
+            let page: (chat: Chat?, messages: [Message], hasMore: Bool)
+            if let lead = takeForwardLead(for: seq) {
+                page = (nil, lead.messages, lead.hasMore)
+            } else {
+                let roam = try await API.shared.roamMessages(
+                    chatId: chat.id,
+                    anchorSeq: seq,
+                    direction: "newer",
+                    limit: chatHistoryPageSize
+                )
+                page = (
+                    chat: roam.chat,
+                    messages: roam.messages,
+                    hasMore: roam.hasMore
+                )
+            }
             let newer = visibleMessages(page.messages)
             let more = page.hasMore
             hasNewer = more
