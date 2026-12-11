@@ -561,7 +561,7 @@ struct SearchPage: View {
                 }
 
                 if !directChats.isEmpty {
-                    xhsGridSection(Tr("聊天"), count: directChats.count) {
+                    xhsResultSection(Tr("聊天"), count: directChats.count) {
                         ForEach(directChats) { chat in
                             xhsChatCard(chat, isGroup: false)
                         }
@@ -569,7 +569,7 @@ struct SearchPage: View {
                 }
 
                 if !groups.isEmpty {
-                    xhsGridSection(Tr("群聊"), count: groups.count) {
+                    xhsResultSection(Tr("群聊"), count: groups.count) {
                         ForEach(groups) { chat in
                             xhsChatCard(chat, isGroup: true)
                         }
@@ -577,7 +577,7 @@ struct SearchPage: View {
                 }
 
                 if !contacts.isEmpty {
-                    xhsGridSection(Tr("联系人"), count: contacts.count) {
+                    xhsResultSection(Tr("联系人"), count: contacts.count) {
                         ForEach(contacts) { user in
                             xhsPersonCard(user)
                         }
@@ -585,7 +585,7 @@ struct SearchPage: View {
                 }
 
                 if !remotePeople.isEmpty {
-                    xhsGridSection(Tr("更多联系人"), count: remotePeople.count) {
+                    xhsResultSection(Tr("更多联系人"), count: remotePeople.count) {
                         ForEach(remotePeople) { person in
                             xhsRemotePersonCard(person)
                         }
@@ -593,7 +593,7 @@ struct SearchPage: View {
                 }
 
                 if !remoteGroups.isEmpty {
-                    xhsGridSection(Tr("更多群聊"), count: remoteGroups.count) {
+                    xhsResultSection(Tr("更多群聊"), count: remoteGroups.count) {
                         ForEach(remoteGroups) { group in
                             xhsRemoteGroupCard(group)
                         }
@@ -601,7 +601,7 @@ struct SearchPage: View {
                 }
 
                 if !remoteMessages.isEmpty {
-                    xhsGridSection(Tr("消息命中"), count: remoteMessages.count) {
+                    xhsResultSection(Tr("消息命中"), count: remoteMessages.count) {
                         VStack(spacing: 0) {
                             ForEach(remoteMessages) { hit in
                                 xhsMessageCard(hit)
@@ -611,7 +611,7 @@ struct SearchPage: View {
                 }
 
                 if !allMomentHits.isEmpty {
-                    xhsMediaGridSection(Tr("朋友圈"), count: allMomentHits.count) {
+                    xhsResultSection(Tr("朋友圈"), count: allMomentHits.count) {
                         ForEach(allMomentHits) { post in
                             xhsMomentCard(post)
                         }
@@ -619,7 +619,7 @@ struct SearchPage: View {
                 }
 
                 if !remoteVideos.isEmpty {
-                    xhsMediaGridSection(Tr("视频号"), count: remoteVideos.count) {
+                    xhsResultSection(Tr("视频号"), count: remoteVideos.count) {
                         ForEach(remoteVideos) { video in
                             xhsVideoCard(video)
                         }
@@ -753,22 +753,6 @@ struct SearchPage: View {
         SearchResultSectionCard(title: title,
                                 count: count,
                                 content: content)
-    }
-
-    private func xhsGridSection<Content: View>(
-        _ title: String,
-        count: Int,
-        @ViewBuilder content: @escaping () -> Content
-    ) -> some View {
-        xhsResultSection(title, count: count, content: content)
-    }
-
-    private func xhsMediaGridSection<Content: View>(
-        _ title: String,
-        count: Int,
-        @ViewBuilder content: @escaping () -> Content
-    ) -> some View {
-        xhsGridSection(title, count: count, content: content)
     }
 
     private func xhsToolRow(_ tool: OfficialTool) -> some View {
