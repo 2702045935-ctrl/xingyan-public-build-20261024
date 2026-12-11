@@ -248,6 +248,7 @@ jobs:
           python3 tools/verify-call-voice-quality.py
           python3 tools/verify-call-weak-network.py
           python3 tools/verify-nearby-real.py
+          python3 tools/verify-look-performance.py
           python3 tools/verify-nearby-dating-globe.py
           python3 tools/verify-bottle-design.py
           python3 tools/verify-file-transfer-preview.py

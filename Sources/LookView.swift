@@ -70,6 +70,8 @@ struct LookView: View {
     @State private var tab = 0
     @State private var articleOpen: LookArticleOpen?
     @State private var recordedImpressions = Set<String>()
+    @State private var categories: [String] = []
+    @State private var visibleLimit = 32
 
     private var articles: [LookAroundData.Article] {
         data?.articles ?? []
@@ -102,7 +104,10 @@ struct LookView: View {
         .swipeBack { dismiss() }
         .hidesTabBar()
         .task { await load(force: false) }
-        .onChange(of: tab) { _ in recordVisibleImpressions() }
+        .onChange(of: tab) { _ in
+            visibleLimit = 32
+            recordVisibleImpressions()
+        }
         .fullScreenCover(item: $articleOpen) { item in
             ScannedWebBrowserView(url: item.url) {
                 articleOpen = nil
@@ -210,13 +215,10 @@ struct LookView: View {
         if articles.isEmpty {
             emptyState
         } else {
-            let categories = Array(
-                Set(articles.compactMap(\.category).filter { !$0.isEmpty })
-            ).sorted().prefix(5)
             if !categories.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
-                        ForEach(Array(categories), id: \.self) { category in
+                        ForEach(categories, id: \.self) { category in
                             Text(category)
                                 .font(pf(11.5, .semibold))
                                 .foregroundStyle(C.subLabel)
@@ -232,8 +234,20 @@ struct LookView: View {
                     .padding(.vertical, 10)
                 }
             }
-            ForEach(articles) { article in
+            ForEach(Array(articles.prefix(visibleLimit))) { article in
                 articleCard(article)
+            }
+            if visibleLimit < articles.count {
+                ProgressView()
+                    .tint(C.subLabel)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 18)
+                    .onAppear {
+                        visibleLimit = min(
+                            articles.count,
+                            visibleLimit + 28
+                        )
+                    }
             }
         }
     }
@@ -267,64 +281,11 @@ struct LookView: View {
     }
 
     private func articleCard(_ article: LookAroundData.Article) -> some View {
-        Button {
+        LookArticleCard(article: article) {
             guard let url = URL(string: article.url) else { return }
             recordEvent(article, type: "click")
             recordEvent(article, type: "read")
             articleOpen = LookArticleOpen(url: url)
-        } label: {
-            HStack(alignment: .top, spacing: 12) {
-                VStack(alignment: .leading, spacing: 7) {
-                    Text(article.title)
-                        .font(pf(16, .semibold))
-                        .foregroundStyle(C.label)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.leading)
-                    if let summary = article.summary, !summary.isEmpty {
-                        Text(summary)
-                            .font(pf(12.5))
-                            .foregroundStyle(C.subLabel)
-                            .lineLimit(2)
-                            .multilineTextAlignment(.leading)
-                    }
-                    HStack(spacing: 6) {
-                        Text(article.source ?? Tr("看点中国"))
-                            .lineLimit(1)
-                        Text("·")
-                        Text(article.category ?? Tr("资讯"))
-                            .lineLimit(1)
-                        if article.reason == "friend",
-                           (article.friendsCount ?? 0) > 0 {
-                            Text("·")
-                            Text("\((article.friendsCount ?? 0)) 位朋友在看")
-                                .foregroundStyle(C.green)
-                        } else if article.reason == "interest" {
-                            Text("·")
-                            Text(Tr("你可能感兴趣"))
-                                .foregroundStyle(C.green)
-                        }
-                    }
-                    .font(pf(11.5))
-                    .foregroundStyle(C.subLabel)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-                if let cover = article.cover, !cover.isEmpty {
-                    RemoteImage(path: cover, mode: .fill, maxSide: 480)
-                        .frame(width: 98, height: 74)
-                        .clipShape(
-                            RoundedRectangle(cornerRadius: 9,
-                                             style: .continuous)
-                        )
-                }
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 13)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .overlay(alignment: .bottom) {
-            HairLine(inset: 16)
         }
     }
 
@@ -478,11 +439,84 @@ struct LookView: View {
         loading = true
         do {
             data = try await API.shared.lookAround()
+            categories = Array(
+                Set(
+                    (data?.articles ?? [])
+                        .compactMap(\.category)
+                        .filter { !$0.isEmpty }
+                )
+            )
+            .sorted()
+            .prefix(5)
+            .map { $0 }
+            visibleLimit = 32
         } catch {
             if data == nil { data = LookAroundData() }
         }
         loading = false
         recordVisibleImpressions()
+    }
+}
+
+private struct LookArticleCard: View {
+    let article: LookAroundData.Article
+    let onOpen: () -> Void
+
+    var body: some View {
+        Button(action: onOpen) {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 7) {
+                    Text(article.title)
+                        .font(pf(16, .semibold))
+                        .foregroundStyle(C.label)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                    if let summary = article.summary, !summary.isEmpty {
+                        Text(summary)
+                            .font(pf(12.5))
+                            .foregroundStyle(C.subLabel)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+                    }
+                    HStack(spacing: 6) {
+                        Text(article.source ?? Tr("看点中国"))
+                            .lineLimit(1)
+                        Text("·")
+                        Text(article.category ?? Tr("资讯"))
+                            .lineLimit(1)
+                        if article.reason == "friend",
+                           (article.friendsCount ?? 0) > 0 {
+                            Text("·")
+                            Text("\((article.friendsCount ?? 0)) 位朋友在看")
+                                .foregroundStyle(C.green)
+                        } else if article.reason == "interest" {
+                            Text("·")
+                            Text(Tr("你可能感兴趣"))
+                                .foregroundStyle(C.green)
+                        }
+                    }
+                    .font(pf(11.5))
+                    .foregroundStyle(C.subLabel)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                if let cover = article.cover, !cover.isEmpty {
+                    RemoteImage(path: cover, mode: .fill, maxSide: 240)
+                        .frame(width: 98, height: 74)
+                        .clipShape(
+                            RoundedRectangle(cornerRadius: 9,
+                                             style: .continuous)
+                        )
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 13)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .overlay(alignment: .bottom) {
+            HairLine(inset: 16)
+        }
     }
 }
 

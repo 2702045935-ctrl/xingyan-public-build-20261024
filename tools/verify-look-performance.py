@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+LOOK = (ROOT / "Sources" / "LookView.swift").read_text(encoding="utf-8")
+WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
+    encoding="utf-8"
+)
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise SystemExit("look performance verification failed: " + message)
+
+
+require(
+    "LazyVStack(spacing: 0" in LOOK
+    and "@State private var visibleLimit = 32" in LOOK
+    and "ForEach(Array(articles.prefix(visibleLimit)))" in LOOK
+    and "visibleLimit + 28" in LOOK,
+    "look feed must render a bounded first page and grow only as the user "
+    "approaches the end",
+)
+require(
+    "private struct LookArticleCard: View" in LOOK
+    and "RemoteImage(path: cover, mode: .fill, maxSide: 240)" in LOOK
+    and "maxSide: 480" not in LOOK,
+    "article cards must be isolated and decode covers at thumbnail resolution",
+)
+require(
+    "@State private var categories: [String] = []" in LOOK
+    and "categories = Array(" in LOOK
+    and "Set(" in LOOK
+    and "visibleLimit = 32" in LOOK,
+    "categories and recommendation surfaces must be cached rather than "
+    "recomputed during every view update",
+)
+require(
+    "python3 tools/verify-look-performance.py" in WORKFLOW,
+    "look performance regression must run in the iOS gate",
+)
+
+print("look-performance: passed")
