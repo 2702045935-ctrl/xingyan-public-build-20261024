@@ -33,6 +33,107 @@ private func searchTextContains(_ text: String, query: String) -> Bool {
     return text.contains(query)
 }
 
+private struct SearchVoiceEyes: View {
+    let active: Bool
+    let cancel: Bool
+    let tint: Color
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.surfaceMotionActive) private var surfaceMotionActive
+    @State private var blink: CGFloat = 0
+    @State private var lookX: CGFloat = 0
+
+    private var shouldAnimate: Bool {
+        !active && !cancel && !reduceMotion && surfaceMotionActive
+    }
+
+    private var eyeColor: Color {
+        if cancel { return Color(hex: 0xFFE8E6) }
+        if active { return .white.opacity(0.94) }
+        return tint
+    }
+
+    var body: some View {
+        HStack(spacing: 4.5) {
+            eye
+            eye
+        }
+        .frame(width: 23, height: 15)
+        .scaleEffect(y: active ? 0.76 : 1)
+        .animation(.easeInOut(duration: 0.18), value: active)
+        .task(id: shouldAnimate) {
+            guard shouldAnimate else {
+                aliveReset()
+                return
+            }
+            async let blinking: Void = blinkLoop()
+            async let glancing: Void = glanceLoop()
+            _ = await (blinking, glancing)
+        }
+    }
+
+    private var eye: some View {
+        RoundedRectangle(cornerRadius: 3.4, style: .continuous)
+            .fill(eyeColor)
+            .frame(width: 7.2, height: 10.2)
+            .scaleEffect(y: max(0.15, 1 - blink * 0.92))
+            .overlay(alignment: .topLeading) {
+                Ellipse()
+                    .fill(
+                        active || cancel
+                            ? Color.white.opacity(0.72)
+                            : Color.white.opacity(0.58)
+                    )
+                    .frame(width: 2.6, height: 1.9)
+                    .offset(x: 1.1, y: 1.2)
+                    .opacity(blink > 0.7 ? 0 : 1)
+            }
+            .offset(x: lookX * 0.7)
+            .shadow(
+                color: active || cancel ? .clear : tint.opacity(0.16),
+                radius: 2,
+                y: 1
+            )
+    }
+
+    private func aliveReset() {
+        withAnimation(.easeOut(duration: 0.15)) {
+            blink = 0
+            lookX = 0
+        }
+    }
+
+    private func blinkLoop() async {
+        while !Task.isCancelled {
+            try? await Task.sleep(
+                nanoseconds: UInt64(
+                    Double.random(in: 2.0...4.2) * 1_000_000_000
+                )
+            )
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeInOut(duration: 0.08)) { blink = 1 }
+            try? await Task.sleep(nanoseconds: 92_000_000)
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeInOut(duration: 0.12)) { blink = 0 }
+        }
+    }
+
+    private func glanceLoop() async {
+        while !Task.isCancelled {
+            try? await Task.sleep(
+                nanoseconds: UInt64(
+                    Double.random(in: 1.1...2.3) * 1_000_000_000
+                )
+            )
+            guard !Task.isCancelled else { return }
+            let target: CGFloat = [CGFloat(-1), 1].randomElement() ?? 1
+            withAnimation(.easeInOut(duration: 0.46)) {
+                lookX = target
+            }
+        }
+    }
+}
+
 struct SearchPage: View {
     @ObservedObject private var lang = LangStore.shared
     @ObservedObject private var officialAccounts = OfficialAccountStore.shared
@@ -697,22 +798,11 @@ struct SearchPage: View {
 
             ZStack {
                 HStack(spacing: 8) {
-                    if voiceHolding {
-                        HStack(alignment: .center, spacing: 3) {
-                            ForEach(Array([6, 12, 8, 15, 10].enumerated()),
-                                    id: \.offset) { _, height in
-                                Capsule()
-                                    .fill(Color.white.opacity(0.94))
-                                    .frame(width: 2.4,
-                                           height: CGFloat(height))
-                            }
-                        }
-                        .transition(.opacity.combined(with: .scale(scale: 0.85)))
-                    } else {
-                        Image(systemName: "mic.fill")
-                            .font(.system(size: 14.5, weight: .semibold))
-                            .foregroundStyle(xhsRed)
-                    }
+                    SearchVoiceEyes(
+                        active: voiceHolding,
+                        cancel: voiceCancel,
+                        tint: xhsRed
+                    )
 
                     Text(voiceCancel
                          ? Tr("松开取消")

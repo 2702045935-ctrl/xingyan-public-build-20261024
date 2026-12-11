@@ -3,7 +3,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-EYES = (ROOT / "Sources" / "JarvisEyes.swift").read_text(encoding="utf-8")
+SEARCH = (ROOT / "Sources" / "SearchPage.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -15,27 +15,28 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "private var eyeW: CGFloat { size * 0.225 }" in EYES
-    and "private var eyeH: CGFloat { size * 0.295 }" in EYES
-    and "RoundedRectangle(\n            cornerRadius: eyeW * 0.48" in EYES
-    and "eyeW * 0.46" in EYES
-    and "eyeW * 0.16" in EYES
-    and ".scaleEffect(y: max(0.07, 1 - blink * 0.93))" in EYES
-    and "rotationEffect(.degrees(Double(lookX) * 2.2))" in EYES
-    and "if blink > 0.76" in EYES,
-    "the assistant mark must use a plump Q eye with layered gloss, "
-    "stable blink scaling and a compact closed-eye line",
+    "private struct SearchVoiceEyes: View" in SEARCH
+    and "let active: Bool" in SEARCH
+    and "let cancel: Bool" in SEARCH
+    and "RoundedRectangle(cornerRadius: 3.4, style: .continuous)" in SEARCH
+    and "width: 7.2, height: 10.2" in SEARCH
+    and "Ellipse()" in SEARCH
+    and ".scaleEffect(y: active ? 0.76 : 1)" in SEARCH
+    and "SearchVoiceEyes(\n                        active: voiceHolding" in SEARCH,
+    "the hold-to-talk capsule must include a restrained Q eye pair that "
+    "squints while listening and changes tone for cancellation",
 )
 require(
-    "HStack(spacing: size * 0.13)" in EYES
-    and ".scaleEffect(1 + breathe * 0.035)" in EYES
-    and ".offset(y: nod * size * 0.022)" in EYES
-    and "!staticOnly && surfaceMotionActive" in EYES,
-    "the Q eye pair must keep restrained spacing and stop off-surface",
+    "private func blinkLoop() async" in SEARCH
+    and "private func glanceLoop() async" in SEARCH
+    and "!active && !cancel && !reduceMotion && surfaceMotionActive" in SEARCH
+    and "withAnimation(.easeInOut(duration: 0.08)) { blink = 1 }" in SEARCH
+    and "withAnimation(.easeInOut(duration: 0.46))" in SEARCH,
+    "Q search eyes must blink and glance gently while idle and stop off-surface",
 )
 require(
     "python3 tools/verify-q-eyes.py" in WORKFLOW,
-    "the Q eye regression must run in the iOS gate",
+    "the search Q-eye regression must run in the iOS gate",
 )
 
 print("q-eyes: passed")
