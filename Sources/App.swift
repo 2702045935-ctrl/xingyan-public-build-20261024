@@ -1845,6 +1845,12 @@ final class AppState: ObservableObject {
             let ra = $0.botRank ?? 9
             let rb = $1.botRank ?? 9
             if ra != rb { return ra < rb }
+            if $0.isOfficialConversation && $1.isOfficialConversation {
+                let ka = $0.stableOfficialIdentity ?? $0.id
+                let kb = $1.stableOfficialIdentity ?? $1.id
+                if ka != kb { return ka < kb }
+                return $0.id < $1.id
+            }
             let ta = $0.listActivityDate
             let tb = $1.listActivityDate
             if ta != tb { return ta > tb }

@@ -226,6 +226,27 @@ struct Chat: Codable, Identifiable, Hashable {
     var listActivityDate: Date {
         TimeFmt.date(listTimestamp) ?? .distantPast
     }
+
+    /// Stable identity shared by official-row deduplication and ordering.
+    /// Never derive this from activity timestamps: an official service may
+    /// refresh its preview at any time without changing its list position.
+    var stableOfficialIdentity: String? {
+        if sysTeam == true { return "team:system" }
+        if let bot = bot?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !bot.isEmpty {
+            return "bot:" + bot.lowercased()
+        }
+        if let oaId = oaId?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !oaId.isEmpty {
+            return "oa:" + oaId
+        }
+        if oaDigest == true { return "digest:system" }
+        return nil
+    }
+
+    var isOfficialConversation: Bool {
+        stableOfficialIdentity != nil
+    }
 }
 
 struct AITokenPlan: Decodable, Identifiable, Hashable {

@@ -17,6 +17,20 @@ require("var listTimestamp" in API, "chat must expose a fallback timestamp")
 require("var listActivityDate" in API, "chat must expose the ordering date")
 require("$0.listActivityDate" in APP and "$1.listActivityDate" in APP,
         "chat ordering must use the shared fallback date")
+ORDER = APP.split("private func orderedChatsForList", 1)[1].split(
+    "private func mergeServerChat", 1
+)[0]
+require(
+    "stableOfficialIdentity" in API
+    and "var isOfficialConversation: Bool" in API
+    and "if $0.isOfficialConversation && $1.isOfficialConversation" in ORDER
+    and "let ka = $0.stableOfficialIdentity ?? $0.id" in ORDER
+    and "let kb = $1.stableOfficialIdentity ?? $1.id" in ORDER
+    and ORDER.index("$0.isOfficialConversation")
+        < ORDER.index("let ta = $0.listActivityDate")
+        < ORDER.index("if ta != tb { return ta > tb }"),
+    "official rows in the same rank must use stable identity ordering before activity time",
+)
 require(CHATS.count("TimeFmt.listConversation(chat.listTimestamp)") >= 2,
         "all chat-list time labels must use the shared fallback timestamp")
 require("TimeFmt.date($0.lastMessage?.createdAt ?? $0.updatedAt)" not in APP,
@@ -30,11 +44,15 @@ require(
     "weather and announcement pseudo conversations must stay deleted",
 )
 require(
+    "chat.stableOfficialIdentity" in CHATS
+    and "func identity(_ chat: Chat)" not in CHATS
+    and
     "private var sortedOfficialRowKeys: [String]" in CHATS
     and "for key in sortedOfficialRowKeys" in ENTRIES
     and "systemOfficialRows" not in CHATS
-    and "return left > right" in CHATS,
-    "real service entries must follow WeChat-style recent-activity ordering",
+    and "if left != right { return left > right }" in CHATS
+    and "let left = officialRowStamp(lhs)" not in CHATS,
+    "built-in official service entries must keep a fixed priority instead of moving by activity time",
 )
 require(
     "locallyHiddenLastMessage" in APP

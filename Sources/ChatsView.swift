@@ -1274,23 +1274,9 @@ struct ChatsView: View {
     }
 
     private func stableOfficialConversationRows(_ chats: [Chat]) -> [Chat] {
-        func identity(_ chat: Chat) -> String? {
-            if chat.sysTeam == true { return "system:team" }
-            if let bot = chat.bot?.trimmingCharacters(in: .whitespacesAndNewlines),
-               !bot.isEmpty {
-                return "bot:" + bot.lowercased()
-            }
-            if let oaId = chat.oaId?.trimmingCharacters(in: .whitespacesAndNewlines),
-               !oaId.isEmpty {
-                return "oa:" + oaId
-            }
-            if chat.oaDigest == true { return "system:digest" }
-            return nil
-        }
-
         var canonical: [String: Chat] = [:]
         for chat in chats {
-            guard let key = identity(chat) else { continue }
+            guard let key = chat.stableOfficialIdentity else { continue }
             guard let current = canonical[key] else {
                 canonical[key] = chat
                 continue
@@ -1302,7 +1288,7 @@ struct ChatsView: View {
             }
         }
         return chats.filter { chat in
-            guard let key = identity(chat) else { return true }
+            guard let key = chat.stableOfficialIdentity else { return true }
             return canonical[key]?.id == chat.id
         }
     }
@@ -2298,10 +2284,10 @@ struct ChatsView: View {
         if officialAccounts.hasDigestAccounts { keys.append("digest") }
         if officialAccounts.builtInVisible(.pay) { keys.append("pay") }
         return keys.sorted { lhs, rhs in
-            let left = officialRowStamp(lhs)
-            let right = officialRowStamp(rhs)
-            if left == right { return priority[lhs, default: 0] > priority[rhs, default: 0] }
-            return left > right
+            let left = priority[lhs, default: 0]
+            let right = priority[rhs, default: 0]
+            if left != right { return left > right }
+            return lhs < rhs
         }
     }
 

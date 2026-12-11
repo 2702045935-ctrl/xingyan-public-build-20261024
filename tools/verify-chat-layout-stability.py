@@ -156,7 +156,7 @@ require(
     and "let inlineSummary = normalizedQuoteSummary(" in CHAT
     and "quoteSourceSummary(source, kind: kind)" in CHAT
     and 'd["text"] = nativeReadableText(q.body' in CHAT
-    and "quoteInspect = QuoteInspectItem(" in CHAT,
+    and "quoteInspect = quoteInspectItem(" in CHAT,
     "quoted messages must render and open as native quote cards",
 )
 require(
