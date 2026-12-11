@@ -533,7 +533,7 @@ enum C {
     static var contactsBg  : Color { UIConfig.fixedDark("contactsBg", 0xF2F4F1, 0x191919) }
 
     static var discoverBg  : Color { UIConfig.fixedDark("discoverBg", 0xF2F4F1, 0x191919) }
-    static var momentsBg   : Color { UIConfig.fixedDark("momentsBg", 0xF2F4F1, 0x191919) }
+    static var momentsBg   : Color { UIConfig.fixedDark("momentsBg", 0xF2F4F1, 0x151517) }
 
     static var discoverCardBg: Color { UIConfig.fixedDark("discoverCardBg", 0xFAFBF9, 0x1C1C1E) }
 

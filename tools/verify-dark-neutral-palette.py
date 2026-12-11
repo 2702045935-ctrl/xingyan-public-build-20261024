@@ -42,7 +42,7 @@ for key, light, dark in (
     ("chatsRowBg", "0xFAFBF9", "0x191919"),
     ("contactsBg", "0xF2F4F1", "0x191919"),
     ("discoverBg", "0xF2F4F1", "0x191919"),
-    ("momentsBg", "0xF2F4F1", "0x191919"),
+    ("momentsBg", "0xF2F4F1", "0x151517"),
 ):
     require(
         f'UIConfig.fixedDark("{key}", {light}, {dark})' in CORE,
@@ -102,7 +102,8 @@ require(
     and "momentsBackground.ignoresSafeArea()" in DISCOVER
     and ".background(momentsBackground)" in DISCOVER
     and "ScrollActiveGlassMask(base: momentsBackground" in DISCOVER,
-    "the moments canvas, feed and scroll mask must share the #191919 dark surface",
+    "the moments canvas, feed and scroll mask must share the deeper "
+    "#151517 dark surface",
 )
 require(
     ".background(C.pageBg.ignoresSafeArea())" in MAIN_TAB
