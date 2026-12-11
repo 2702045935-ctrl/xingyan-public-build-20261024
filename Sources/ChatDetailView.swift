@@ -2104,7 +2104,7 @@ struct ChatDetailView: View {
 
                             if isGroup && !groupAnnouncement.isEmpty {
                                 Button {
-                                    announcePage = groupAnnouncement
+                                    announcePage = groupAnnouncementDocument
                                     showAnnouncePage = true
                                 } label: {
                                     Label(Tr("群公告"), systemImage: "megaphone")
@@ -2257,7 +2257,7 @@ struct ChatDetailView: View {
             chatSectionButton("公告",
                               active: false,
                               enabled: isGroup && !groupAnnouncement.isEmpty) {
-                announcePage = groupAnnouncement
+                announcePage = groupAnnouncementDocument
                 showAnnouncePage = true
             }
             chatSectionButton("置顶", active: false, enabled: true) {
@@ -2662,11 +2662,31 @@ struct ChatDetailView: View {
         ]
     }
 
-    private var groupAnnouncement: String {
+    private var groupAnnouncementDocument: String {
         guard isGroup else { return "" }
         let live = app.chats.first(where: { $0.id == chat.id })?.announce ?? chat.announce ?? ""
-        return live.replacingOccurrences(of: "\n", with: " ")
+        return live.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var groupAnnouncement: String {
+        groupAnnouncementDocument
+            .replacingOccurrences(of: "\n", with: " ")
             .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var groupAnnouncementHistory: [String] {
+        var seen = Set<String>()
+        var result: [String] = []
+        for message in messages.reversed()
+            where message.kindName == "announce" {
+            let value = message.body.trimmingCharacters(
+                in: .whitespacesAndNewlines
+            )
+            if !value.isEmpty, seen.insert(value).inserted {
+                result.append(value)
+            }
+        }
+        return result
     }
 
     private var chatDetailMain: some View {
@@ -2881,7 +2901,7 @@ struct ChatDetailView: View {
             }
             if isGroup && !selectMode && !groupAnnouncement.isEmpty {
                 Button {
-                    announcePage = groupAnnouncement
+                    announcePage = groupAnnouncementDocument
                     showAnnouncePage = true
                 } label: {
                     HStack(spacing: 6) {
@@ -3441,7 +3461,11 @@ struct ChatDetailView: View {
         }
 
         .fullScreenCover(isPresented: $showAnnouncePage) {
-            GroupAnnounceView(text: announcePage, groupName: isGroup ? chat.name : "")
+            GroupAnnounceView(
+                text: announcePage,
+                announcements: groupAnnouncementHistory,
+                groupName: isGroup ? chat.name : ""
+            )
         }
         .sheet(isPresented: $showChatFavorites) {
             NavigationStack {

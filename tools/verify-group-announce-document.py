@@ -20,18 +20,31 @@ document = INFO.split("struct GroupAnnounceView: View", 1)[1].split(
 )[0]
 require(
     ".fullScreenCover(isPresented: $showAnnouncePage)" in CHAT
-    and "GroupAnnounceView(text: announcePage" in CHAT,
+    and "GroupAnnounceView(" in CHAT
+    and "announcements: groupAnnouncementHistory" in CHAT,
     "opening an announcement from chat must use the full-screen document route",
 )
 require(
     'Text(groupName.isEmpty ? Tr("群公告") : groupName)' in document
     and ".font(pf(25, .bold))" in document
-    and "Text(trimmed)" in document
+    and "private func announcementBody(_ value: String)" in document
+    and "let title = lines.count > 1" in document
+    and "Text(title)" in document
+    and "Text(body)" in document
     and ".font(pf(17))" in document
     and ".lineSpacing(8)" in document
     and ".frame(maxWidth: 720, alignment: .leading)" in document
     and ".textSelection(.enabled)" in document,
-    "the announcement must use a quiet readable document hierarchy",
+    "the announcement must use a quiet Notes-style title and body hierarchy",
+)
+require(
+    "var announcements: [String] = []" in document
+    and "private var announcementItems: [String]" in document
+    and "announcementItems.count == 1" in document
+    and "expandedSections" in document
+    and 'Text(Tr("最新"))' in document
+    and "announcementTitle(" in document,
+    "multiple announcements must collapse with the newest item expanded",
 )
 require(
     'Text(Tr("全员可见"))' not in document

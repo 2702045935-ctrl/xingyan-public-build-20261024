@@ -1769,6 +1769,7 @@ struct GroupAnnounceEditor: View {
 
 struct GroupAnnounceView: View {
     let text: String
+    var announcements: [String] = []
     var groupName: String = ""
     var editable: Bool = false
     var onSave: ((String) -> Void)? = nil
@@ -1776,9 +1777,26 @@ struct GroupAnnounceView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var editing = false
     @State private var draft = ""
+    @State private var expandedSections: Set<Int> = []
 
     private var trimmed: String {
         text.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var announcementItems: [String] {
+        var seen = Set<String>()
+        return ([text] + announcements).compactMap { raw in
+            let value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !value.isEmpty, seen.insert(value).inserted else {
+                return nil
+            }
+            return value
+        }
+    }
+
+    private func announcementTitle(_ value: String) -> String {
+        value.split(separator: "\n", omittingEmptySubsequences: true)
+            .first.map(String.init) ?? Tr("群公告")
     }
 
     var body: some View {
@@ -1812,6 +1830,12 @@ struct GroupAnnounceView: View {
                             .foregroundStyle(C.label)
                             .lineLimit(2)
 
+                        if !announcementItems.isEmpty {
+                            Text("\(announcementItems.count) " + Tr("条公告"))
+                                .font(pf(12.5, .medium))
+                                .foregroundStyle(C.subLabel)
+                        }
+
                         Rectangle()
                             .fill(C.green.opacity(0.82))
                             .frame(width: 34, height: 2.5)
@@ -1822,7 +1846,7 @@ struct GroupAnnounceView: View {
 
                     HairLine(inset: 24)
 
-                    if trimmed.isEmpty {
+                    if announcementItems.isEmpty {
                         VStack(spacing: 12) {
                             Image(systemName: "text.alignleft")
                                 .font(.system(size: 27, weight: .light))
@@ -1834,16 +1858,71 @@ struct GroupAnnounceView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 72)
                         .padding(.horizontal, 24)
-                    } else {
-                        Text(trimmed)
-                            .font(pf(17))
-                            .foregroundStyle(C.label)
-                            .lineSpacing(8)
-                            .textSelection(.enabled)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, 24)
-                            .padding(.top, 24)
+                    } else if announcementItems.count == 1 {
+                        announcementBody(announcementItems[0])
                             .padding(.bottom, 34)
+                    } else {
+                        VStack(spacing: 0) {
+                            ForEach(announcementItems.indices, id: \.self) { index in
+                                Button {
+                                    withAnimation(.easeInOut(duration: 0.20)) {
+                                        if expandedSections.contains(index) {
+                                            expandedSections.remove(index)
+                                        } else {
+                                            expandedSections.insert(index)
+                                        }
+                                    }
+                                } label: {
+                                    HStack(spacing: 12) {
+                                        VStack(alignment: .leading, spacing: 5) {
+                                            HStack(spacing: 7) {
+                                                Text(announcementTitle(
+                                                    announcementItems[index]
+                                                ))
+                                                    .font(pf(16.5, .semibold))
+                                                    .foregroundStyle(C.label)
+                                                    .lineLimit(1)
+                                                if index == 0 {
+                                                    Text(Tr("最新"))
+                                                        .font(pf(10.5, .semibold))
+                                                        .foregroundStyle(C.green)
+                                                }
+                                            }
+                                            if !expandedSections.contains(index) {
+                                                Text(announcementItems[index])
+                                                    .font(pf(13))
+                                                    .foregroundStyle(C.subLabel)
+                                                    .lineLimit(1)
+                                            }
+                                        }
+                                        Spacer(minLength: 8)
+                                        Image(systemName: "chevron.down")
+                                            .font(.system(size: 11, weight: .semibold))
+                                            .foregroundStyle(C.subLabel.opacity(0.72))
+                                            .rotationEffect(
+                                                .degrees(
+                                                    expandedSections.contains(index)
+                                                        ? 180 : 0
+                                                )
+                                            )
+                                    }
+                                    .padding(.horizontal, 24)
+                                    .padding(.vertical, 17)
+                                    .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+
+                                if expandedSections.contains(index) {
+                                    announcementBody(announcementItems[index])
+                                        .transition(.opacity)
+                                        .padding(.bottom, 18)
+                                }
+
+                                if index < announcementItems.count - 1 {
+                                    HairLine(inset: 24)
+                                }
+                            }
+                        }
                     }
 
                     if editable, !trimmed.isEmpty, onDelete != nil {
@@ -1873,6 +1952,11 @@ struct GroupAnnounceView: View {
         .toolbar(.hidden, for: .navigationBar)
         .swipeBack { dismiss() }
         .hidesTabBar()
+        .onAppear {
+            if expandedSections.isEmpty, !announcementItems.isEmpty {
+                expandedSections = [0]
+            }
+        }
         .fullScreenCover(isPresented: $editing) {
             GroupAnnounceEditor(
                 text: $draft,
@@ -1886,6 +1970,37 @@ struct GroupAnnounceView: View {
                 }
             )
         }
+    }
+
+    private func announcementBody(_ value: String) -> some View {
+        let lines = value.split(whereSeparator: { $0.isNewline })
+            .map(String.init)
+        let title = lines.count > 1
+            ? lines[0].trimmingCharacters(in: .whitespacesAndNewlines)
+            : Tr("群公告")
+        let body = lines.count > 1
+            ? lines.dropFirst().joined(separator: "\n")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            : value
+        return VStack(alignment: .leading, spacing: 13) {
+            Text(title)
+                .font(pf(lines.count > 1 ? 24 : 17,
+                         lines.count > 1 ? .bold : .regular))
+                .foregroundStyle(C.label)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            if !body.isEmpty {
+                HairLine(inset: 0)
+                Text(body)
+                    .font(pf(17))
+                    .foregroundStyle(C.label)
+                    .lineSpacing(8)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .padding(.horizontal, 24)
+        .padding(.top, 8)
     }
 }
 
