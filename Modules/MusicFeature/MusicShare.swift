@@ -1930,74 +1930,19 @@ public struct ListenView: View {
     }
 
     private var playerOnlyBody: some View {
-        ZStack(alignment: .topLeading) {
-            Color.black.ignoresSafeArea()
+        ZStack(alignment: .top) {
+            MusicPlayingView(onExit: leaveListen,
+                             onModeChange: selectCopyMode,
+                             onSearch: openMusicLibrarySearch)
 
-            if MusicStressFixture.isActive {
-                musicList
-            } else if loading && tracks.isEmpty && player.current == nil {
-                VStack(spacing: 12) {
-                    ProgressView()
-                        .tint(.white)
-                    Text(Tr("正在准备音乐…"))
-                        .font(pf(14, .medium))
-                        .foregroundStyle(.white.opacity(0.72))
-                }
-            } else if tracks.isEmpty && player.current == nil {
-                VStack(spacing: 12) {
-                    Image(systemName: "music.note.list")
-                        .font(.system(size: 34, weight: .light))
-                        .foregroundStyle(.white.opacity(0.72))
-                    Text(Tr("曲库暂时没有音乐"))
-                        .font(pf(17, .semibold))
-                        .foregroundStyle(.white)
-                    Button {
-                        leaveListen()
-                    } label: {
-                        Text(Tr("返回"))
-                            .font(pf(14, .medium))
-                            .foregroundStyle(.white.opacity(0.82))
-                            .padding(.horizontal, 14)
-                            .frame(height: 34)
-                            .background(.white.opacity(0.10), in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    Button {
-                        Task { await refreshTracks(force: true) }
-                    } label: {
-                        Text(Tr("重新加载"))
-                            .font(pf(14, .semibold))
-                            .foregroundStyle(.black)
-                            .padding(.horizontal, 18)
-                            .frame(height: 38)
-                            .background(.white, in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                }
-            } else {
-                MusicPlayingView(onExit: leaveListen,
-                                 onModeChange: selectCopyMode,
-                                 onSearch: openMusicLibrarySearch)
-                    .transition(.opacity)
-            }
-
-            if (loading && tracks.isEmpty && player.current == nil)
-                || (tracks.isEmpty && player.current == nil) {
-                Button {
-                    leaveListen()
-                } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 18, weight: .medium))
-                        .foregroundStyle(.white)
-                        .frame(width: 38, height: 38)
-                        .background(.white.opacity(0.10), in: Circle())
-                        .frame(width: 48, height: 48)
-                        .contentShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .padding(.leading, 10)
-                .padding(.top, 6)
-                .accessibilityLabel(Tr("返回"))
+            if loading && tracks.isEmpty && player.current == nil {
+                ProgressView()
+                    .tint(.white)
+                    .scaleEffect(0.82)
+                    .frame(width: 34, height: 34)
+                    .background(.black.opacity(0.22), in: Circle())
+                    .padding(.top, max(10, L.safeTop + 10))
+                    .allowsHitTesting(false)
             }
         }
         .task { await refreshTracks(force: true) }

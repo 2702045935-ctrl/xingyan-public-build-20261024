@@ -101,12 +101,25 @@ require(
 listen_start = PLAYER.index("struct ListenView: View")
 listen_end = PLAYER.index("private var libraryBody", listen_start)
 listen_entry = PLAYER[listen_start:listen_end]
+player_only = PLAYER[
+    PLAYER.index("private var playerOnlyBody"):
+    PLAYER.index("private var libraryBody")
+]
 require(
     "if sendMode {" in listen_entry
     and "playerOnlyBody" in listen_entry
     and "sendMode || player.current == nil" not in listen_entry
     and "MusicPlayingView(onExit: leaveListen" in listen_entry,
     "the music tab must enter the full player directly while keeping send-mode picking",
+)
+require(
+    "MusicPlayingView(onExit: leaveListen" in player_only
+    and "musicList" not in player_only
+    and "正在准备音乐" not in player_only
+    and "曲库暂时没有音乐" not in player_only
+    and "ProgressView()" in player_only,
+    "the music entry must render the player from its first frame instead "
+    "of replacing it with a loading or preview page",
 )
 require(
     MAIN_TAB.count("MusicPlayingView(onExit: { musicSheet.close() })") >= 2,
