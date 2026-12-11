@@ -64,6 +64,9 @@ require(
     and "Image(systemName: \"checkmark\")" in SWITCH
     and "switchAccent" in SWITCH
     and "private var xhsAddAccountRow: some View" in SWITCH
+    and 'UIImage(named: "LaunchLogo")' in SWITCH
+    and "private var accountWatermark: some View" in SWITCH
+    and ".allowsHitTesting(false)" in SWITCH
     and 'app.show(Tr("已移除")' not in SWITCH,
     "the account picker must use the quality account-switcher card hierarchy",
 )

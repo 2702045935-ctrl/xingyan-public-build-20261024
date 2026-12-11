@@ -87,6 +87,9 @@ struct SwitchAccountView: View {
         }
         .scrollContentBackground(.hidden)
         .background(accountCanvas.ignoresSafeArea())
+        .overlay {
+            accountWatermark
+        }
         .navigationTitle(Tr("切换账号"))
         .navigationBarTitleDisplayMode(.large)
         .toolbarBackground(.visible, for: .navigationBar)
@@ -120,6 +123,27 @@ struct SwitchAccountView: View {
         }
         .onChange(of: app.accounts.count) { _ in
             if !note.isEmpty { note = "" }
+        }
+    }
+
+    @ViewBuilder
+    private var accountWatermark: some View {
+        if let image = UIImage(named: "LaunchLogo") {
+            GeometryReader { geo in
+                Image(uiImage: image)
+                    .resizable()
+                    .interpolation(.high)
+                    .scaledToFit()
+                    .frame(width: min(geo.size.width * 0.68, 286))
+                    .rotationEffect(.degrees(-8))
+                    .opacity(scheme == .dark ? 0.055 : 0.035)
+                    .position(
+                        x: geo.size.width * 0.78,
+                        y: geo.size.height * 0.22
+                    )
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
         }
     }
 
