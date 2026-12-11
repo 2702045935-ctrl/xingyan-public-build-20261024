@@ -558,6 +558,9 @@ struct SearchPage: View {
                 await officialAccounts.refreshIfNeeded()
                 await loadHot()
             } else {
+                if app.contacts.isEmpty {
+                    await app.loadContacts()
+                }
                 await loadContactFilterOptions()
                 contactRecentDates = contactRecentChatDates()
             }
