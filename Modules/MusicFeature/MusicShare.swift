@@ -1535,7 +1535,7 @@ public struct ListenView: View {
         .task { await refreshTracks(force: true) }
     }
 
-    private var libraryBody: some View {
+    private var libraryBody: AnyView {
         let backdrop = AnyView(
             Group {
                 if !sendMode && tab == 0 {
@@ -1550,10 +1550,11 @@ public struct ListenView: View {
             }
         )
         let content = AnyView(musicList)
-        ZStack(alignment: .top) {
-            backdrop
-            content
-        }
+        return AnyView(
+            ZStack(alignment: .top) {
+                backdrop
+                content
+            }
         .background((tab == 0 && !sendMode
                      ? Color.black
                      : Color(uiColor: .systemGroupedBackground)).ignoresSafeArea())
@@ -1656,6 +1657,7 @@ public struct ListenView: View {
                               myId: app.me?.id ?? "",
                               recentIds: musicLibrary.recents.map(\.id))
         }
+        )
     }
 
     private func leaveListen() {
