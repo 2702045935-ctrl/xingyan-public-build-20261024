@@ -2095,7 +2095,26 @@ struct WorksView: View {
                         .lineLimit(1)
                 }
                 .padding(.top, 12)
-                Spacer(minLength: 0)
+                Spacer(minLength: 8)
+
+                Button { path.append("profile") } label: {
+                    Text(Tr("编辑主页"))
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(C.label)
+                        .padding(.horizontal, 12)
+                        .frame(height: 32)
+                        .background(C.fieldBg, in: Capsule())
+                        .overlay {
+                            Capsule()
+                                .stroke(
+                                    C.hairline.opacity(0.68),
+                                    lineWidth: 0.55
+                                )
+                        }
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 10)
+                .accessibilityLabel(Tr("编辑主页"))
             }
             .padding(.horizontal, 16)
             .padding(.top, -44)
