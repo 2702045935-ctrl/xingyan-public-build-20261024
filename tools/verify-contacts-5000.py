@@ -53,6 +53,8 @@ require(
     and "center: UnitPoint(x: 0.12, y: 0.24)" in CONTACTS
     and "width: min(270, geo.size.width * 0.64)" in CONTACTS
     and "onLoaded: { image in" in CONTACTS
+    and ".animation(.easeOut(duration: 0.26), value: tint)" in CONTACTS
+    and "if path.isEmpty {\n            tint = nil" in CONTACTS
     and "ContactAmbientPreferenceKey.self" in CONTACTS
     and "geo.frame(in: .global).minY" in CONTACTS
     and "ContactStressFixture.contact(at: index)" in CONTACTS

@@ -252,6 +252,7 @@ private struct ContactTopAmbientImage: View {
         }
         .clipped()
         .allowsHitTesting(false)
+        .animation(.easeOut(duration: 0.26), value: tint)
         .onAppear {
             prepareTint()
         }
@@ -262,7 +263,10 @@ private struct ContactTopAmbientImage: View {
 
     private func prepareTint() {
         activePath = path
-        tint = nil
+        if path.isEmpty {
+            tint = nil
+            return
+        }
         guard let cached = ContactAmbientColorCache.shared.color(for: path) else {
             if let image = ImageStore.shared.getBestAvailable(
                 ImageCacheKey.stablePath(path)
