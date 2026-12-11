@@ -2,6 +2,7 @@ import SwiftUI
 import AVKit
 import XingyanMallCore
 import XingyanMusicFeature
+import XingyanVideoFeature
 
 struct DDProduct: Identifiable, Codable, Hashable {
     var id: String
