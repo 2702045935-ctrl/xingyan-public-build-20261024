@@ -1036,7 +1036,7 @@ struct ChatsView: View {
         chatsPageFill
     }
     private var chatsChromeFill: Color {
-        chatsIsDark ? Color(hex: 0x191919) : chatsTopFill
+        chatsIsDark ? Color(hex: 0x151517) : chatsTopFill
     }
     private var chatsRowFill: Color {
         chatsIsDark
@@ -1857,7 +1857,7 @@ struct ChatsView: View {
     private var chatsHeaderBackdrop: some View {
         VStack(spacing: 0) {
             if chatsIsDark {
-                chatsChromeFill.opacity(0.90)
+                chatsChromeFill
                 .frame(height: L.safeTop + chatsHeaderH + chatsSearchH + 16)
             }
             Spacer(minLength: 0)

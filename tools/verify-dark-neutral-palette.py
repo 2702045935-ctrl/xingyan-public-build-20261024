@@ -124,7 +124,7 @@ require(
     and "base: contactsCanvas,\n                                baseFrosted: usesDarkContacts,\n                                matchesBaseSurface: true"
     in CONTACTS
     and "private var chatsPageFill: Color {\n        AppCanvas.color(" in CHATS
-    and "chatsChromeFill.opacity(0.90)" in CHATS
+    and "if chatsIsDark {\n                chatsChromeFill\n" in CHATS
     and "base: chatsChromeFill" in CHATS
     and "private var chatsHeaderBackdrop: some View" in CHATS
     and "chatsIsDark\n            ? C.chatRowBg" in CHATS,

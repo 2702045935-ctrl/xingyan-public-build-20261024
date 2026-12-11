@@ -18,7 +18,7 @@ require(
     and "private var chatsPageFill: Color {\n        AppCanvas.color(" in CHATS
     and "private var chatsTopFill: Color" in CHATS
     and "private var chatsHeaderBackdrop: some View" in CHATS
-    and "if chatsIsDark {\n                chatsChromeFill.opacity(0.90)\n" in CHATS
+    and "if chatsIsDark {\n                chatsChromeFill\n" in CHATS
     and "NativeTopGlassMask(\n                                    active: chatTopScrolled > 0,\n                                    base: chatsChromeFill,\n                                    messagesStyle: true,\n                                    baseFrosted: true\n                                )" in CHATS
     and "chatsHeaderBackdrop\n\n                NativeChatList(" in CHATS
     and "secondarySystemBackground" not in CHATS
