@@ -502,17 +502,17 @@ final class Realtime: ObservableObject {
             SessionTokenState.shared.networkDegraded()
         }
 
-        // HTTP 会话有效但实时握手持续快速失败，通常是被代理/服务端限流。
-        // 这种情况必须拉长退避，不能每 12 秒继续制造连接风暴。
+        // 实时通道按微信式短租约恢复：前台最多等 5 秒，避免一次入口抖动
+        // 把账号留在几十秒的“正在连接”里；仍保留轻微抖动防止连接风暴。
         let ceiling: Double
         if noFirstFrame, failCount <= 2 {
             ceiling = 1.2
         } else if sessionValid && Date().timeIntervalSince(socketUpAt) < 3 {
-            ceiling = min(60.0, 15.0 + Double(failCount) * 6.0)
+            ceiling = min(5.0, 1.0 + Double(failCount) * 0.5)
         } else {
-            ceiling = min(30.0, 1.0 + Double(failCount) * 1.8)
+            ceiling = min(5.0, 1.0 + Double(failCount) * 0.65)
         }
-        let floor = min(ceiling, max(0.7, ceiling * 0.55))
+        let floor = min(ceiling, max(0.35, ceiling * 0.5))
         let wait = Double.random(in: floor...ceiling)
         transition(to: .recovering(attempt: failCount, retryAfter: wait))
         AppLog.info("实时重连 " + String(format: "%.2f", wait) + " 秒后开始", net: true)
