@@ -15622,6 +15622,57 @@ function musicCollaborativeScores(userId, tracks) {
   return scores;
 }
 
+function musicSessionProfile(userId, database, byId) {
+  const cutoff = Date.now() - 6 * 60 * 60 * 1000;
+  const events = (database.users[userId]?.events || [])
+    .filter((event) => Number(event.at || 0) >= cutoff)
+    .slice(-36)
+    .sort((a, b) => Number(a.at || 0) - Number(b.at || 0));
+  const recent = events.slice(-12);
+  const artistBias = new Map();
+  const categoryBias = new Map();
+  const recentIds = new Set();
+  let positive = 0;
+  let negative = 0;
+  let skips = 0;
+  let plays = 0;
+  function bump(map, key, value) {
+    if (!key) return;
+    map.set(key, (map.get(key) || 0) + value);
+  }
+  recent.forEach((event, index) => {
+    const track = byId.get(event.itemId);
+    if (!track) return;
+    recentIds.add(track.id);
+    const weight = Math.max(1, Number(event.weight || 1));
+    const recency = 0.45 + (index + 1) / Math.max(1, recent.length);
+    if (event.action === 'play') plays += 1;
+    if (event.action === 'skip') skips += 1;
+    if (event.action === 'complete' || event.action === 'like'
+      || event.action === 'share') {
+      const value = musicActionWeight(event.action) * weight * recency;
+      positive += value;
+      bump(artistBias, track.artist || '', value * 0.34);
+      bump(categoryBias, track.category || '', value * 0.20);
+    } else if (event.action === 'skip' || event.action === 'unlike') {
+      const value = musicActionWeight(event.action) * weight * recency;
+      negative += value;
+      bump(artistBias, track.artist || '', -value * 0.38);
+      bump(categoryBias, track.category || '', -value * 0.24);
+    }
+  });
+  const momentum = Math.max(-1, Math.min(1,
+    (positive - negative) / Math.max(10, (positive + negative + 6) * 0.62)
+  ));
+  return {
+    momentum,
+    skipPressure: skips / Math.max(3, plays + skips),
+    recentIds,
+    artistBias,
+    categoryBias
+  };
+}
+
 function mixMusicTrafficPools(rows, mode) {
   if (!rows.length) return [];
   const hasProfile = rows.some((row) =>
@@ -15681,6 +15732,7 @@ function rankedMusicRows(tracks, userId, mode = 'standard') {
   const byId = new Map(tracks.map((track) => [track.id, track]));
   const personal = musicUserSignals(userId, recommendation, byId);
   const collaborative = musicCollaborativeScores(userId, tracks);
+  const session = musicSessionProfile(userId, recommendation, byId);
   const day = new Date().toISOString().slice(0, 10);
 
   const ranked = tracks.map((track, index) => {
@@ -15701,13 +15753,26 @@ function rankedMusicRows(tracks, userId, mode = 'standard') {
       0,
       Date.now() - Number(track.at || 0)
     ) / (14 * 86400000));
+    const explorationBase = mode === 'fresh' ? 0.30 : 0.16;
+    const explorationRate = explorationBase * Math.max(0.55, Math.min(1.25,
+      1 + Math.max(0, session.momentum) * 0.38
+        - session.skipPressure * 0.55
+    ));
     const explorationRaw = (musicHash(userId + '|' + track.id + '|' + day)
-      % 1000) / 1000 * (mode === 'fresh' ? 0.30 : 0.16);
+      % 1000) / 1000 * explorationRate;
+    const sessionArtist = session.artistBias.get(track.artist || '') || 0;
+    const sessionCategory = session.categoryBias.get(track.category || '') || 0;
+    const sessionConfidence = sessionArtist * 18 + sessionCategory * 9;
+    const sessionStrength = session.momentum * (
+      personalTrack > 0 ? 10 : 4
+    );
+    const recentPenalty = session.recentIds.has(track.id) ? 5.5 : 0;
     const precision =
       personalTrack * 0.22
       + artistAffinity * 0.16
       + categoryAffinity * 0.12
-      + neighbor * 20;
+      + neighbor * 20
+      + sessionConfidence;
     const completion =
       completionRate * 42
       + Math.max(0, 1 - skipRate) * 18
@@ -15731,7 +15796,10 @@ function rankedMusicRows(tracks, userId, mode = 'standard') {
       + categoryAffinity * 0.12
       + neighbor * 20
       + freshness * (mode === 'fresh' ? 24 : 9)
-      + explorationRaw * 20;
+      + explorationRaw * 20
+      + sessionStrength
+      + sessionConfidence
+      - recentPenalty;
     return {
       track, index, score,
       poolScores: { precision, completion, fresh, exploration, trending },
@@ -15762,7 +15830,9 @@ function rankedMusicRows(tracks, userId, mode = 'standard') {
       const categoryRepeated = categoryWindow.filter(
         (value) => value && value === row.track.category
       ).length;
-      const adjusted = row.score - artistRepeated * 7.5 - categoryRepeated * 3.1;
+      const adjusted = row.score
+        - artistRepeated * (7.5 + session.skipPressure * 4.5)
+        - categoryRepeated * (3.1 + session.skipPressure * 2.4);
       if (adjusted > bestAdjusted) {
         bestAdjusted = adjusted;
         best = i;

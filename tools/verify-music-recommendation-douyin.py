@@ -5,10 +5,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
 API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
-EVENTS = (ROOT / "Sources" / "RecommendationEngine.swift").read_text(
+EVENTS = (ROOT / "Modules" / "MusicFeature" / "RecommendationEngine.swift").read_text(
     encoding="utf-8"
 )
-PLAYER = (ROOT / "Sources" / "MusicShare.swift").read_text(encoding="utf-8")
+PLAYER = (ROOT / "Modules" / "MusicFeature" / "MusicShare.swift").read_text(
+    encoding="utf-8"
+)
 PLACEMENT = (ROOT / "server" / "lib" / "shard-data-placement.js").read_text(
     encoding="utf-8"
 )
@@ -28,13 +30,17 @@ require(
     and "function musicGlobalStats(" in SERVER
     and "function musicUserSignals(" in SERVER
     and "function musicCollaborativeScores(" in SERVER
+    and "function musicSessionProfile(" in SERVER
+    and "session.momentum" in SERVER
+    and "session.skipPressure" in SERVER
     and "sessionBoost" in SERVER
     and "function mixMusicTrafficPools(" in SERVER
     and "precision: 0.44" in SERVER
     and "fresh: 0.30" in SERVER
     and "exploration: 0.24" in SERVER
     and "trafficPool" in SERVER,
-    "server ranking must combine events, global completion, session interest, collaboration and traffic pools",
+    "server ranking must combine events, session momentum, global completion, "
+    "collaboration and traffic pools",
 )
 require(
     "parts[1] === 'events'" in SERVER
