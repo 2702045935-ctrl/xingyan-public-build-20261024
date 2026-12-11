@@ -2258,6 +2258,7 @@ struct GroupCreateView: View {
                             groupOptionRow(Tr("选择企业微信联系人")) {
                                 app.show(Tr("企业微信联系人暂不可用"))
                             }
+                            groupSectionTitle(Tr("联系人"))
 
                             if groupDirectoryBuilding {
                                 HStack(spacing: 9) {
@@ -2308,7 +2309,6 @@ struct GroupCreateView: View {
                                 }
                             }
 
-                            Color.clear.frame(height: max(24, L.safeBottom + 12))
                         }
                     }
                     .scrollDismissesKeyboard(.interactively)

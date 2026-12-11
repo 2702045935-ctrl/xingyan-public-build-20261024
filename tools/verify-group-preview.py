@@ -105,6 +105,11 @@ require(
     "official accounts must never enter group member candidates or payloads",
 )
 require(
+    'groupSectionTitle(Tr("联系人"))' in PROFILE
+    and "Color.clear.frame(height: max(24, L.safeBottom + 12))" not in PROFILE,
+    "the group picker must label the contact directory and avoid fake blank rows",
+)
+require(
     "u.oaId || u.oaDigest || u.bot === true || u.service === true" in SERVER,
     "the contacts API must exclude every official/service identity",
 )
