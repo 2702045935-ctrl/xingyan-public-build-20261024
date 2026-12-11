@@ -98,7 +98,7 @@ public final class PiPBox: NSObject, ObservableObject,
 }
 
 public final class PiPLayerUIView: UIView {
-    override class var layerClass: AnyClass { AVPlayerLayer.self }
+    public override class var layerClass: AnyClass { AVPlayerLayer.self }
     var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
 }
 
