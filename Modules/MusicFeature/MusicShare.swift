@@ -1584,7 +1584,6 @@ public struct ListenView: View {
         )
         let lifecycle = AnyView(
             chrome
-                .hidesTabBar()
                 .swipeBack { leaveLibrary() }
                 .task {
                     await refreshTracks(force: true)
@@ -1665,14 +1664,14 @@ public struct ListenView: View {
                 }
                 .fileImporter(
                     isPresented: $showBatchPick,
-                    allowedContentTypes: [.item],
+                    allowedContentTypes: [UTType.item],
                     allowsMultipleSelection: true
                 ) { result in
                     if case .success(let urls) = result { importFiles(urls) }
                 }
                 .fileImporter(
                     isPresented: $showFolderPick,
-                    allowedContentTypes: [.folder],
+                    allowedContentTypes: [UTType.folder],
                     allowsMultipleSelection: false
                 ) { result in
                     if case .success(let urls) = result, let dir = urls.first {
