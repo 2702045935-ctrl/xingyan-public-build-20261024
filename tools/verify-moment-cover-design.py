@@ -96,6 +96,15 @@ require(
     "Moments covers must support original local video playback before background upload",
 )
 require(
+    ".interpolation(.high)" in DISCOVER
+    and ".antialiased(true)" in DISCOVER
+    and "maxSide: 2560" in DISCOVER
+    and "maximumSize = CGSize(width: 1440, height: 2200)" in DISCOVER
+    and "item.preferredForwardBufferDuration = 1.5" in DISCOVER
+    and "preventsDisplaySleepDuringVideoPlayback = false" in DISCOVER,
+    "cover photos and videos must use high-quality fill and a stable buffered first frame",
+)
+require(
     DISCOVER.count(".highPriorityGesture(\n") >= 1
     and DISCOVER.count("TapGesture().onEnded { coverSheet = .source }") >= 1
     and ".zIndex(4)" in cover,

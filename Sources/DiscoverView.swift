@@ -1623,13 +1623,15 @@ private struct MomentCoverVideoView: View {
             if let still = posterImage ?? generatedPoster {
                 Image(uiImage: still)
                     .resizable()
+                    .interpolation(.high)
+                    .antialiased(true)
                     .scaledToFill()
             } else if !poster.isEmpty {
                 RemoteImage(
                     path: poster,
                     icon: "photo",
                     mode: .fill,
-                    maxSide: 1600
+                    maxSide: 2560
                 )
             }
 
@@ -1645,11 +1647,11 @@ private struct MomentCoverVideoView: View {
             guard posterImage == nil else { return }
             let generator = AVAssetImageGenerator(asset: asset)
             generator.appliesPreferredTrackTransform = true
-            generator.maximumSize = CGSize(width: 960, height: 1600)
+            generator.maximumSize = CGSize(width: 1440, height: 2200)
             generator.requestedTimeToleranceBefore = .positiveInfinity
             generator.requestedTimeToleranceAfter = .positiveInfinity
             guard let frame = try? await generator.image(
-                at: CMTime(seconds: 0.2, preferredTimescale: 600)
+                at: CMTime(seconds: 0.05, preferredTimescale: 600)
             ).image else { return }
             generatedPoster = UIImage(cgImage: frame)
         }
@@ -1680,9 +1682,12 @@ private struct MomentCoverVideoView: View {
             queue.isMuted = true
             queue.actionAtItemEnd = .none
             queue.allowsExternalPlayback = false
+            queue.preventsDisplaySleepDuringVideoPlayback = false
+            let item = AVPlayerItem(asset: asset)
+            item.preferredForwardBufferDuration = 1.5
             looper = AVPlayerLooper(
                 player: queue,
-                templateItem: AVPlayerItem(asset: asset)
+                templateItem: item
             )
             player = queue
         }
@@ -2942,6 +2947,8 @@ struct MomentsView: View {
             } else if let coverPreview {
                 Image(uiImage: coverPreview)
                     .resizable()
+                    .interpolation(.high)
+                    .antialiased(true)
                     .scaledToFill()
                     .frame(width: max(1, L.width),
                            height: visualHeight)
@@ -2952,6 +2959,8 @@ struct MomentsView: View {
 
                     Image("moments-cover")
                         .resizable()
+                        .interpolation(.high)
+                        .antialiased(true)
                         .scaledToFill()
                         .frame(width: L.width, height: visualHeight)
                         .clipped()
