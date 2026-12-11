@@ -101,7 +101,8 @@ struct AppStartupView: View {
         StartupStarMark(
             size: 132,
             blink: eyeBlink,
-            lookX: eyeLookX
+            lookX: eyeLookX,
+            animate: !reduceMotion
         )
     }
 
@@ -183,6 +184,7 @@ private struct StartupStarMark: View {
     let size: CGFloat
     let blink: CGFloat
     let lookX: CGFloat
+    let animate: Bool
 
     @State private var breathe = false
 
@@ -250,6 +252,7 @@ private struct StartupStarMark: View {
                 radius: size * 0.14,
                 y: size * 0.055)
         .onAppear {
+            guard animate else { return }
             withAnimation(
                 .easeInOut(duration: 1.65)
                     .repeatForever(autoreverses: true)
