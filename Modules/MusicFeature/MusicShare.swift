@@ -5809,6 +5809,21 @@ public struct MusicPlayingView: View {
             }
     }
 
+    private var edgeBackGesture: some Gesture {
+        DragGesture(minimumDistance: 12, coordinateSpace: .global)
+            .onEnded { value in
+                let horizontal = value.translation.width
+                let vertical = value.translation.height
+                guard value.startLocation.x <= 28,
+                      horizontal >= 56,
+                      abs(horizontal) > abs(vertical) * 1.15 else {
+                    return
+                }
+                UIImpactFeedbackGenerator(style: .light).impactOccurred(intensity: 0.65)
+                closeMe()
+            }
+    }
+
     private var titleBlock: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(t?.title ?? "")
@@ -6324,6 +6339,7 @@ public struct MusicPlayingView: View {
             .tint(OrbitTheme.jade)
         }
         .swipeBack { closeMe() }
+        .simultaneousGesture(edgeBackGesture)
         .statusBar(hidden: !isLandscape)
         .persistentSystemOverlays(isLandscape ? .automatic : .hidden)
     }

@@ -205,6 +205,14 @@ require(
     and ".opacity(playing ? 1 : 0.72)" in PLAYER,
     "the background orbit may remain decorative but controls stay native",
 )
+require(
+    "private var edgeBackGesture: some Gesture" in PLAYER
+    and "value.startLocation.x <= 28" in PLAYER
+    and "horizontal >= 56" in PLAYER
+    and ".simultaneousGesture(edgeBackGesture)" in PLAYER
+    and ".swipeBack { closeMe() }" in PLAYER,
+    "the full music player must keep an explicit leading-edge dismiss path",
+)
 menu_start = PLAYER.index("private var playbackMenu")
 menu_end = PLAYER.index("private func seekTo", menu_start)
 overflow = PLAYER[menu_start:menu_end]
