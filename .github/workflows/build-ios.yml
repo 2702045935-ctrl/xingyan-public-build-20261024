@@ -252,6 +252,7 @@ jobs:
           python3 tools/verify-chat-virtual-scrollbar.py
           python3 tools/verify-realtime-chat-state.py
           python3 tools/verify-realtime-failover.py
+          node server/test/dual-cell-tls-proxy-failover.test.js
           node server/test/mention-index.test.js
           node server/test/device-session-state.test.js
           python3 tools/verify-message-menu-polish.py
