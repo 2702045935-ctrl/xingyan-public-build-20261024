@@ -173,5 +173,12 @@ require(
     ) >= 2,
     "official and payment rows must use the normal conversation ink hierarchy",
 )
+require(
+    "if pullDown > 0.5 || floorUp {" in CHATS
+    and ".background {\n                            chatsTopFill\n"
+    in CHATS,
+    "the pull-to-refresh reveal must use the list canvas instead of "
+    "splitting the page into two dark tones",
+)
 
 print("chats-dark-surface: passed")

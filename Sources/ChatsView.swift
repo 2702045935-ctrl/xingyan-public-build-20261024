@@ -3333,7 +3333,7 @@ struct ChatsView: View {
                         .clipped()
 
                         .background {
-                            chatsChromeFill
+                            chatsTopFill
                                 .padding(.top, -(L.safeTop + chatsHeaderH + chatsSearchH))
                                 .ignoresSafeArea()
                         }
