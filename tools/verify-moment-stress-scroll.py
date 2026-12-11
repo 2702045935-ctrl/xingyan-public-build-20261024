@@ -42,6 +42,17 @@ require(
     "native prefetch must own page consumption",
 )
 require(
+    "final class MomentTimeCompassControl: UIControl" in VIEW
+    and "override func beginTracking" in VIEW
+    and "override func continueTracking" in VIEW
+    and "override func endTracking" in VIEW
+    and "private var displayIndex: CGFloat" in VIEW
+    and "onSelect?(marks[index])" in VIEW
+    and "result.count >= 512" in VIEW
+    and "onVisibleMomentChange" in VIEW,
+    "the Moments time compass must be a real scroll-linked draggable index",
+)
+require(
     '"虚拟滚动 · \\(MomentStressFixture.count)"' in moments,
     "stress rows must expose the virtual source count",
 )

@@ -1845,101 +1845,271 @@ private struct MomentTimeMark: Identifiable, Equatable {
     let weekday: String
 }
 
-private struct MomentTimeCompass: View {
+private final class MomentTimeCompassControl: UIControl {
     static let height: CGFloat = 54
+    private static let markSpacing: CGFloat = 74
+
+    var onSelect: ((MomentTimeMark) -> Void)?
+
+    private var marks: [MomentTimeMark] = []
+    private var displayIndex: CGFloat = 0
+    private var dragStartIndex: CGFloat = 0
+    private var dragStartPoint: CGPoint = .zero
+    private var dragDistance: CGFloat = 0
+    private var lastHapticIndex = -1
+    private var dark = false
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .clear
+        isOpaque = false
+        clipsToBounds = true
+        isAccessibilityElement = true
+        accessibilityTraits = .adjustable
+        setContentHuggingPriority(.required, for: .vertical)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override var intrinsicContentSize: CGSize {
+        CGSize(width: UIView.noIntrinsicMetric, height: Self.height)
+    }
+
+    func update(marks: [MomentTimeMark],
+                selectedKey: String?,
+                dark: Bool) {
+        let previousIDs = self.marks.map(\.id)
+        let nextIDs = marks.map(\.id)
+        self.marks = marks
+        self.dark = dark
+        let target = selectedKey.flatMap { key in
+            marks.firstIndex { $0.id == key }
+        } ?? (marks.isEmpty ? nil : 0)
+        if !isTracking {
+            displayIndex = CGFloat(target ?? 0)
+        } else if previousIDs != nextIDs {
+            displayIndex = min(
+                CGFloat(max(0, marks.count - 1)),
+                max(0, displayIndex)
+            )
+        }
+        updateAccessibility()
+        setNeedsDisplay()
+    }
+
+    override func beginTracking(_ touch: UITouch,
+                                with event: UIEvent?) -> Bool {
+        guard !marks.isEmpty else { return false }
+        dragStartIndex = displayIndex
+        dragStartPoint = touch.location(in: self)
+        dragDistance = 0
+        lastHapticIndex = Int(displayIndex.rounded())
+        return true
+    }
+
+    override func continueTracking(_ touch: UITouch,
+                                   with event: UIEvent?) -> Bool {
+        guard !marks.isEmpty else { return false }
+        let point = touch.location(in: self)
+        dragDistance = abs(point.x - dragStartPoint.x)
+        let delta = (point.x - dragStartPoint.x) / Self.markSpacing
+        let next = min(
+            CGFloat(max(0, marks.count - 1)),
+            max(0, displayIndex - delta)
+        )
+        displayIndex = next
+        let rounded = Int(next.rounded())
+        if rounded != lastHapticIndex {
+            lastHapticIndex = rounded
+            UISelectionFeedbackGenerator().selectionChanged()
+        }
+        updateAccessibility()
+        setNeedsDisplay()
+        return true
+    }
+
+    override func endTracking(_ touch: UITouch?,
+                              with event: UIEvent?) {
+        if let touch, dragDistance < 6, !marks.isEmpty {
+            let point = touch.location(in: self)
+            let tapped = displayIndex
+                + (point.x - bounds.midX) / Self.markSpacing
+            displayIndex = min(
+                CGFloat(max(0, marks.count - 1)),
+                max(0, tapped.rounded())
+            )
+        }
+        commitSelection()
+    }
+
+    override func cancelTracking(with event: UIEvent?) {
+        commitSelection()
+    }
+
+    override func draw(_ rect: CGRect) {
+        guard !marks.isEmpty,
+              let context = UIGraphicsGetCurrentContext() else { return }
+        let centerX = bounds.midX
+        let baseY = bounds.height - 9
+        let ink = dark ? UIColor.white : UIColor.label
+        let accent = UIColor(C.green)
+        let first = max(0, Int(floor(displayIndex)) - 4)
+        let last = min(marks.count - 1, Int(ceil(displayIndex)) + 4)
+        guard first <= last else { return }
+
+        context.setLineCap(.round)
+        for index in first...last {
+            let mark = marks[index]
+            let distance = abs(CGFloat(index) - displayIndex)
+            let x = centerX + (CGFloat(index) - displayIndex)
+                * Self.markSpacing
+            let selected = distance < 0.5
+            let alpha = selected ? 1.0 : max(0.12, 0.52 - distance * 0.10)
+
+            context.setStrokeColor(
+                (selected ? accent : ink)
+                    .withAlphaComponent(alpha).cgColor
+            )
+            context.setLineWidth(selected ? 1.6 : 0.7)
+            context.move(to: CGPoint(x: x, y: baseY))
+            context.addLine(to: CGPoint(
+                x: x,
+                y: baseY - (selected ? 9 : 5)
+            ))
+            context.strokePath()
+
+            let weekday = mark.weekday as NSString
+            let day = mark.day as NSString
+            let month = mark.month as NSString
+            let weekdayAttributes: [NSAttributedString.Key: Any] = [
+                .font: UIFont.systemFont(
+                    ofSize: selected ? 9 : 8,
+                    weight: selected ? .semibold : .regular
+                ),
+                .foregroundColor: ink.withAlphaComponent(alpha * 0.68)
+            ]
+            let dayAttributes: [NSAttributedString.Key: Any] = [
+                .font: UIFont.monospacedDigitSystemFont(
+                    ofSize: selected ? 16 : 12,
+                    weight: selected ? .semibold : .medium
+                ),
+                .foregroundColor: (selected ? accent : ink)
+                    .withAlphaComponent(alpha)
+            ]
+            let monthAttributes: [NSAttributedString.Key: Any] = [
+                .font: UIFont.systemFont(
+                    ofSize: selected ? 9 : 8,
+                    weight: .medium
+                ),
+                .foregroundColor: ink.withAlphaComponent(alpha * 0.64)
+            ]
+            let weekdaySize = weekday.size(withAttributes: weekdayAttributes)
+            let daySize = day.size(withAttributes: dayAttributes)
+            let monthSize = month.size(withAttributes: monthAttributes)
+            let labelWidth = daySize.width + monthSize.width + 2
+            let originX = x - labelWidth / 2
+            weekday.draw(
+                at: CGPoint(
+                    x: x - weekdaySize.width / 2,
+                    y: 3
+                ),
+                withAttributes: weekdayAttributes
+            )
+            month.draw(
+                at: CGPoint(
+                    x: originX,
+                    y: selected ? 21 : 23
+                ),
+                withAttributes: monthAttributes
+            )
+            day.draw(
+                at: CGPoint(
+                    x: originX + monthSize.width + 2,
+                    y: selected ? 16 : 19
+                ),
+                withAttributes: dayAttributes
+            )
+        }
+
+        context.setFillColor(accent.cgColor)
+        context.fillEllipse(in: CGRect(
+            x: centerX - 2,
+            y: baseY - 14,
+            width: 4,
+            height: 4
+        ))
+    }
+
+    override func accessibilityIncrement() {
+        moveAccessibilitySelection(by: 1)
+    }
+
+    override func accessibilityDecrement() {
+        moveAccessibilitySelection(by: -1)
+    }
+
+    private func commitSelection() {
+        guard !marks.isEmpty else { return }
+        let index = min(
+            marks.count - 1,
+            max(0, Int(displayIndex.rounded()))
+        )
+        displayIndex = CGFloat(index)
+        updateAccessibility()
+        setNeedsDisplay()
+        UISelectionFeedbackGenerator().selectionChanged()
+        onSelect?(marks[index])
+    }
+
+    private func moveAccessibilitySelection(by delta: Int) {
+        guard !marks.isEmpty else { return }
+        let index = min(
+            marks.count - 1,
+            max(0, Int(displayIndex.rounded()) + delta)
+        )
+        displayIndex = CGFloat(index)
+        updateAccessibility()
+        setNeedsDisplay()
+        UISelectionFeedbackGenerator().selectionChanged()
+        onSelect?(marks[index])
+    }
+
+    private func updateAccessibility() {
+        guard marks.indices.contains(Int(displayIndex.rounded())) else {
+            accessibilityValue = nil
+            return
+        }
+        let mark = marks[Int(displayIndex.rounded())]
+        accessibilityLabel = Tr("生活圈时间罗盘")
+        accessibilityValue = "\(mark.month)\(mark.day) \(mark.weekday)"
+    }
+}
+
+private struct MomentTimeCompass: UIViewRepresentable {
+    static let height = MomentTimeCompassControl.height
 
     let marks: [MomentTimeMark]
     let selectedKey: String?
     let dark: Bool
     let onSelect: (MomentTimeMark) -> Void
 
-    private var activeKey: String? {
-        if let selectedKey, marks.contains(where: { $0.id == selectedKey }) {
-            return selectedKey
-        }
-        return marks.first?.id
+    func makeUIView(context: Context) -> MomentTimeCompassControl {
+        let control = MomentTimeCompassControl()
+        control.onSelect = onSelect
+        return control
     }
 
-    var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(spacing: 0) {
-                    ForEach(marks) { mark in
-                        let selected = mark.id == activeKey
-                        Button {
-                            onSelect(mark)
-                        } label: {
-                            VStack(spacing: 1) {
-                                Text(mark.weekday)
-                                    .font(.system(size: 8.5,
-                                                  weight: .medium,
-                                                  design: .rounded))
-                                    .foregroundStyle(labelColor(selected)
-                                                     .opacity(selected ? 0.76 : 0.48))
-                                HStack(alignment: .firstTextBaseline, spacing: 2) {
-                                    Text(mark.month)
-                                        .font(.system(size: 9,
-                                                      weight: .semibold,
-                                                      design: .rounded))
-                                    Text(mark.day)
-                                        .font(.system(size: 16,
-                                                      weight: selected ? .bold : .semibold,
-                                                      design: .rounded))
-                                }
-                                .foregroundStyle(labelColor(selected)
-                                                 .opacity(selected ? 1 : 0.62))
-                                Capsule(style: .continuous)
-                                    .fill(selected ? C.green : Color.clear)
-                                    .frame(width: selected ? 18 : 5, height: 2)
-                            }
-                            .frame(width: 70, height: 48)
-                            .background {
-                                if selected {
-                                    RoundedRectangle(cornerRadius: 12,
-                                                     style: .continuous)
-                                        .fill(C.green.opacity(dark ? 0.13 : 0.09))
-                                }
-                            }
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .id(mark.id)
-                        .accessibilityLabel("\(mark.month)\(mark.day)日 \(mark.weekday)")
-                    }
-                }
-                .padding(.horizontal, max(0, L.width / 2 - 35))
-            }
-            .onAppear {
-                center(proxy, animated: false)
-            }
-            .onChange(of: activeKey) { _ in
-                center(proxy, animated: true)
-            }
-        }
-        .frame(height: Self.height)
-        .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(C.hairline.opacity(dark ? 0.34 : 0.28))
-                .frame(height: 0.5)
-        }
-        .animation(.easeOut(duration: 0.18), value: activeKey)
-    }
-
-    private func labelColor(_ selected: Bool) -> Color {
-        selected
-            ? (dark ? Color.white : C.label)
-            : (dark ? Color.white : C.label)
-    }
-
-    private func center(_ proxy: ScrollViewProxy, animated: Bool) {
-        guard let activeKey else { return }
-        if animated {
-            withAnimation(.easeOut(duration: 0.22)) {
-                proxy.scrollTo(activeKey, anchor: .center)
-            }
-        } else {
-            proxy.scrollTo(activeKey, anchor: .center)
-        }
+    func updateUIView(_ control: MomentTimeCompassControl,
+                      context: Context) {
+        control.onSelect = onSelect
+        control.update(
+            marks: marks,
+            selectedKey: selectedKey,
+            dark: dark
+        )
     }
 }
 
@@ -3083,7 +3253,7 @@ struct MomentsView: View {
     private var momentTimeMarks: [MomentTimeMark] {
         var seen = Set<String>()
         var result: [MomentTimeMark] = []
-        result.reserveCapacity(min(displayedMoments.count, 48))
+        result.reserveCapacity(min(displayedMoments.count, 512))
         for moment in displayedMoments {
             guard let date = TimeFmt.date(moment.createdAt) else { continue }
             let key = Self.timeCompassKeyFormatter.string(from: date)
@@ -3097,7 +3267,7 @@ struct MomentsView: View {
                     weekday: Self.timeCompassWeekdayFormatter.string(from: date)
                 )
             )
-            if result.count >= 48 { break }
+            if result.count >= 512 { break }
         }
         return result
     }

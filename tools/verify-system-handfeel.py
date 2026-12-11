@@ -56,8 +56,12 @@ require(
     "conversation rows must fire one low-latency selection haptic before navigation",
 )
 require(
-    "private struct MomentTimeCompass" in discover
-    and "ScrollView(.horizontal, showsIndicators: false)" in discover
+    "private final class MomentTimeCompassControl: UIControl" in discover
+    and "private struct MomentTimeCompass: UIViewRepresentable" in discover
+    and "override func beginTracking" in discover
+    and "override func continueTracking" in discover
+    and "override func endTracking" in discover
+    and "onSelect?(marks[index])" in discover
     and "onSelect: selectMomentTime" in discover
     and "ScrollActiveGlassMask(base: momentsBackground" in discover
     and "onVisibleMomentChange" in moment_feed

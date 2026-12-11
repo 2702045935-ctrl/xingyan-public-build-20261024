@@ -43,7 +43,8 @@ require(
     and "@State private var selectedContactSource = \"\"" in PAGE
     and "ContactAddedWindow" in PAGE
     and "ContactRecentChatWindow" in PAGE
-    and "private func contactRecentDate(_ user: User) -> Date?" in PAGE
+    and "private func contactRecentChatDates() -> [String: Date]" in PAGE
+    and "private func loadContactFilterOptions() async" in PAGE
     and 'title: Tr("标签")' in PAGE
     and 'title: Tr("来源")' in PAGE
     and 'title: Tr("添加时间")' in PAGE

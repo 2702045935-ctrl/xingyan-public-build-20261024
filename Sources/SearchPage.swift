@@ -48,6 +48,8 @@ struct SearchPage: View {
     @State private var selectedContactSource = ""
     @State private var contactAddedWindow: ContactAddedWindow = .any
     @State private var contactRecentWindow: ContactRecentChatWindow = .any
+    @State private var contactTagOptions: [String] = []
+    @State private var contactSourceOptions: [String] = []
 
     private enum ContactAddedWindow: String, CaseIterable, Identifiable {
         case any
@@ -285,8 +287,9 @@ struct SearchPage: View {
             }
         }
         if contactRecentWindow != .any {
+            let recentDates = contactRecentChatDates()
             list = list.filter {
-                contactRecentWindow.contains(contactRecentDate($0))
+                contactRecentWindow.contains(recentDates[$0.id])
             }
         }
         return list
@@ -512,6 +515,8 @@ struct SearchPage: View {
             if !contactsOnly {
                 await officialAccounts.refreshIfNeeded()
                 await loadHot()
+            } else {
+                await loadContactFilterOptions()
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { notice in
@@ -624,18 +629,11 @@ struct SearchPage: View {
     }
 
     private var contactTags: [String] {
-        Array(Set(app.contacts.flatMap { $0.tags ?? [] }))
-            .filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
-            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+        contactTagOptions
     }
 
     private var contactSources: [String] {
-        Array(Set(app.contacts.compactMap { user in
-            let value = (user.source ?? "")
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-            return value.isEmpty ? nil : value
-        }))
-        .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+        contactSourceOptions
     }
 
     private func contactAddedDate(_ user: User) -> Date? {
@@ -643,16 +641,46 @@ struct SearchPage: View {
             ?? TimeFmt.date(user.createdAt ?? "")
     }
 
-    private func contactRecentDate(_ user: User) -> Date? {
-        app.chats
-            .filter {
-                $0.type != "group"
-                    && ($0.memberIds ?? []).contains(user.id)
-                    && !$0.isOfficialConversation
+    private func contactRecentChatDates() -> [String: Date] {
+        var result: [String: Date] = [:]
+        for chat in app.chats
+        where chat.type != "group" && !chat.isOfficialConversation {
+            let date = chat.listActivityDate
+            guard date != .distantPast else { continue }
+            for memberId in chat.memberIds ?? [] {
+                if let previous = result[memberId], previous >= date {
+                    continue
+                }
+                result[memberId] = date
             }
-            .map(\.listActivityDate)
-            .filter { $0 != .distantPast }
-            .max()
+        }
+        return result
+    }
+
+    private func loadContactFilterOptions() async {
+        let snapshot = app.contacts
+        let options: (tags: [String], sources: [String])? =
+            await Task.detached(priority: .utility) {
+                let tags = Set(snapshot.flatMap { $0.tags ?? [] })
+                    .filter {
+                        !$0.trimmingCharacters(in: .whitespaces).isEmpty
+                    }
+                    .sorted {
+                        $0.localizedStandardCompare($1) == .orderedAscending
+                    }
+                let sources = Set(snapshot.compactMap { user -> String? in
+                    let value = (user.source ?? "")
+                        .trimmingCharacters(in: .whitespacesAndNewlines)
+                    return value.isEmpty ? nil : value
+                })
+                .sorted {
+                    $0.localizedStandardCompare($1) == .orderedAscending
+                }
+                return (tags, sources)
+            }.value
+        guard !Task.isCancelled, let options else { return }
+        contactTagOptions = options.tags
+        contactSourceOptions = options.sources
     }
 
     private var contactFilterBar: some View {
