@@ -26,7 +26,8 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "struct SolidNativeTabBar: View" in SOLID
-    and "C.tabBg" in SOLID
+    and "let surface: Color" in SOLID
+    and "surface\n                .ignoresSafeArea(edges: .bottom)" in SOLID
     and "ForEach(titles.indices" in SOLID
     and "UITabBar" not in SOLID,
     "the rendered dock must be an ordinary fixed SwiftUI bar",

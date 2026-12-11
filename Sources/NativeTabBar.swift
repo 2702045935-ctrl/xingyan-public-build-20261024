@@ -325,6 +325,7 @@ struct SolidNativeTabBar: View {
     let momentsDot: Bool
     let meDot: Bool
     let avatarPath: String
+    let surface: Color
 
     private var titles: [String] {
         [C.tabText0, C.tabText1, C.tabTextVideo, C.tabText2, C.tabText3]
@@ -336,7 +337,7 @@ struct SolidNativeTabBar: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            C.tabBg
+            surface
                 .ignoresSafeArea(edges: .bottom)
 
             HStack(spacing: 0) {

@@ -48,8 +48,12 @@ require(
     ]
     and "FloatingNativeTabBar" not in MAIN
     and ".offset(y: L.safeBottom)" in MAIN
-    and ".ignoresSafeArea(edges: .bottom)" in MAIN,
-    "the root dock must stay a standard full-width solid bottom bar",
+    and ".ignoresSafeArea(edges: .bottom)" in MAIN
+    and "private var videoCanvas: Color" in MAIN
+    and "surface: tab == 2 ? videoCanvas : C.tabBg" in MAIN
+    and "let surface: Color" in TAB
+    and "surface\n                .ignoresSafeArea(edges: .bottom)" in TAB,
+    "the root dock must stay solid and adopt the video canvas on the video tab",
 )
 require(
     "configuration.isLight ? .medium : .regular" in ROW

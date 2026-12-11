@@ -4,6 +4,7 @@ import UIKit
 struct MainTabView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var tab = 0
     @State private var mountedTabs: Set<Int> = [0]
@@ -54,6 +55,12 @@ struct MainTabView: View {
             && !musicSheet.open
     }
 
+    private var videoCanvas: Color {
+        AppCanvas.isDark(appearance: app.appearance, scheme: scheme)
+            ? C.chatRowBg
+            : .black
+    }
+
     private var ambientMotionAllowed: Bool {
         scenePhase == .active
             && !reduceMotion
@@ -102,7 +109,8 @@ struct MainTabView: View {
                              contactsDot: app.showDot("contacts", auto: app.friendRequests > 0),
                              momentsDot: app.showDot("discover", auto: app.momentsUnread > 0),
                              meDot: app.showDot("me", auto: false),
-                             avatarPath: tabAvatarPath)
+                             avatarPath: tabAvatarPath,
+                             surface: tab == 2 ? videoCanvas : C.tabBg)
                     .frame(height: SolidNativeTabBar.standardHeight + L.safeBottom)
                     .offset(y: L.safeBottom)
                     .ignoresSafeArea(edges: .bottom)
