@@ -1372,8 +1372,6 @@ public struct ListenView: View {
 
     @State private var cat = ""
 
-    @State private var batch = 0
-
     @State private var friends: [FriendNowPlaying] = []
     @State private var friendsLoaded = false
 
@@ -1448,7 +1446,7 @@ public struct ListenView: View {
     }
 
     private func recRank(_ id: String) -> UInt64 {
-        var h = UInt64(truncatingIfNeeded: batch &* 2654435761) &+ 1469598103934665603
+        var h = UInt64(1469598103934665603)
         for b in id.utf8 { h = (h ^ UInt64(b)) &* 1099511628211 }
         return h
     }
@@ -1538,16 +1536,23 @@ public struct ListenView: View {
     }
 
     private var libraryBody: some View {
-        ZStack(alignment: .top) {
-            if !sendMode && tab == 0 {
-                immersiveMusicBackdrop
-            } else {
-                Color(uiColor: .systemGroupedBackground)
-                    .ignoresSafeArea()
-                topAmbientGlow
+        let backdrop = AnyView(
+            Group {
+                if !sendMode && tab == 0 {
+                    immersiveMusicBackdrop
+                } else {
+                    ZStack {
+                        Color(uiColor: .systemGroupedBackground)
+                            .ignoresSafeArea()
+                        topAmbientGlow
+                    }
+                }
             }
-
-            musicList
+        )
+        let content = AnyView(musicList)
+        ZStack(alignment: .top) {
+            backdrop
+            content
         }
         .background((tab == 0 && !sendMode
                      ? Color.black
@@ -2481,9 +2486,9 @@ public struct ListenView: View {
         if isAdmin {
             let editorial = recommend.filter { $0.id != homeLead?.id }
             if !editorial.isEmpty {
-                musicSectionHeader(Tr("为你精选"), refresh: true)
+                musicSectionHeader(Tr("为你精选"))
                     .padding(.top, 14)
-                immersiveEditorialRail(Array(editorial.prefix(8)))
+                immersiveEditorialRail(Array(editorial.prefix(16)))
             }
 
             musicSectionHeader(Tr("我的音乐"))
@@ -2825,25 +2830,12 @@ public struct ListenView: View {
         return "\(count) " + Tr("首")
     }
 
-    private func musicSectionHeader(_ title: String, refresh: Bool = false) -> some View {
+    private func musicSectionHeader(_ title: String) -> some View {
         HStack(alignment: .firstTextBaseline) {
             Text(title)
                 .font(pfStyled(size: 20, weight: .bold))
                 .foregroundStyle(.primary)
             Spacer(minLength: 8)
-            if refresh {
-                Button {
-                    withAnimation(.easeOut(duration: 0.2)) { batch += 1 }
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "arrow.triangle.2.circlepath")
-                        Text(Tr("换一批"))
-                    }
-                    .font(pfStyled(size: 12, weight: .medium))
-                    .foregroundStyle(OrbitTheme.jade)
-                }
-                .buttonStyle(.plain)
-            }
         }
         .padding(.horizontal, 20)
         .padding(.bottom, 14)

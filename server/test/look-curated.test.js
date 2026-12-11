@@ -54,6 +54,28 @@ assert.strictEqual(
   'title deduplication must ignore punctuation'
 );
 
+const rewritten = safeItem(
+  article(
+    'rewrite_1',
+    '新一代国产芯片进入量产阶段并推动产业升级',
+    '科技',
+    '腾讯新闻',
+    1,
+    100
+  )
+);
+assert.ok(rewritten);
+assert.notStrictEqual(
+  rewritten.title,
+  '新一代国产芯片进入量产阶段并推动产业升级',
+  'display copy must be editorially rewritten instead of using source text'
+);
+assert.ok(
+  rewritten.title.includes('国产芯片')
+    || rewritten.title.includes('科技'),
+  'editorial copy should retain useful topic keywords'
+);
+
 const kernel = new LookRankingKernel();
 const corpus = [
   article('tech_1', '新一代国产芯片进入量产阶段', '科技', '腾讯新闻', 1, 8000),
