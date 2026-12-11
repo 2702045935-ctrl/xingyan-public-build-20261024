@@ -24,15 +24,132 @@ struct MusicListeningMode: Identifiable, Equatable {
 
     var categoryHints: Set<String> {
         switch id {
-        case "cantonese": return [Tr("华语")]
-        case "japanese", "kpop": return [Tr("日语"), Tr("韩语")]
+        case "cantonese", "chinese", "guofeng":
+            return [Tr("华语"), Tr("粤语"), Tr("国风")]
+        case "japanese": return [Tr("日语"), Tr("J-Pop")]
+        case "kpop": return [Tr("韩语"), Tr("K-Pop")]
         case "western": return [Tr("欧美")]
-        case "chinese", "guofeng": return [Tr("华语")]
-        case "light-music", "piano", "guitar", "jazz", "classical",
-             "reading", "study", "meditation", "sleep":
+        case "jazz": return [Tr("爵士"), Tr("Jazz")]
+        case "piano": return [Tr("钢琴"), Tr("纯音乐")]
+        case "guitar": return [Tr("吉他"), Tr("民谣")]
+        case "classical": return [Tr("古典"), Tr("纯音乐")]
+        case "light-music", "reading", "study", "meditation", "sleep",
+             "focus", "white-noise", "yoga", "bedtime-story":
             return [Tr("纯音乐")]
+        case "rnb": return [Tr("R&B"), Tr("灵魂乐")]
+        case "hiphop", "rap": return [Tr("说唱"), Tr("嘻哈")]
+        case "rock": return [Tr("摇滚")]
+        case "folk": return [Tr("民谣")]
+        case "edm", "dj", "party", "game-score", "gaming":
+            return [Tr("电子"), Tr("电音")]
         default: return []
         }
+    }
+
+    private var affinityTerms: [String] {
+        switch id {
+        case "happy-day", "happy-time", "happy-commute":
+            return ["happy", "joy", "sunshine", "smile",
+                    "快乐", "开心", "阳光", "甜"]
+        case "chill", "lazy-afternoon", "cafe", "weekend":
+            return ["chill", "relax", "acoustic", "cafe", "weekend",
+                    "放松", "慵懒", "午后", "咖啡", "周末"]
+        case "night", "night-road", "late-emo", "star-voyage":
+            return ["night", "moon", "midnight", "space", "star",
+                    "夜", "月", "深夜", "星空", "孤独"]
+        case "healing":
+            return ["heal", "hope", "light", "warm",
+                    "治愈", "希望", "温暖", "光"]
+        case "bar":
+            return ["bar", "wine", "lounge", "jazz",
+                    "小酒馆", "酒", "爵士"]
+        case "dj", "edm", "party":
+            return ["dance", "club", "remix", "party", "edm",
+                    "舞", "派对", "电音"]
+        case "sleep", "bedtime-story", "white-noise":
+            return ["sleep", "dream", "ambient", "noise",
+                    "眠", "梦", "白噪", "安静"]
+        case "shower":
+            return ["pop", "fresh", "bright", "轻快", "流行"]
+        case "cantonese":
+            return ["粤语", "cantonese", "广东"]
+        case "commute", "drive", "running":
+            return ["road", "drive", "journey", "run", "traffic",
+                    "通勤", "驾驶", "公路", "跑"]
+        case "heartbreak":
+            return ["heartbreak", "lonely", "tears", "break",
+                    "失恋", "心碎", "泪", "孤独"]
+        case "workout", "fitness":
+            return ["workout", "power", "energy", "run", "fitness",
+                    "运动", "健身", "燃", "力量"]
+        case "focus", "study", "reading":
+            return ["focus", "study", "read", "instrumental",
+                    "专注", "学习", "阅读", "纯音乐"]
+        case "rain", "rain-window":
+            return ["rain", "storm", "window", "雨", "窗"]
+        case "seaside":
+            return ["sea", "ocean", "wave", "beach", "海", "浪"]
+        case "walk":
+            return ["walk", "stroll", "散步", "步行"]
+        case "gaming", "game-score":
+            return ["game", "battle", "level", "游戏", "战斗", "关卡"]
+        case "guofeng", "chinese":
+            return ["国风", "古风", "华语", "中国", "民乐"]
+        case "oldies", "golden-oldies":
+            return ["old", "classic", "memories", "怀旧", "老歌", "经典"]
+        case "romance":
+            return ["love", "romance", "heart", "爱", "浪漫", "心动"]
+        case "alone":
+            return ["alone", "solo", "quiet", "独处", "一个人", "安静"]
+        case "morning":
+            return ["morning", "sunrise", "dawn", "清晨", "日出"]
+        case "sunset":
+            return ["sunset", "dusk", "evening", "日落", "黄昏"]
+        case "yoga", "meditation":
+            return ["yoga", "meditate", "calm", "breath", "瑜伽", "冥想"]
+        case "piano":
+            return ["piano", "keys", "钢琴"]
+        case "guitar":
+            return ["guitar", "acoustic", "吉他"]
+        case "jazz":
+            return ["jazz", "sax", "lounge", "爵士"]
+        case "rnb":
+            return ["r&b", "rnb", "soul", "灵魂乐"]
+        case "hiphop", "rap":
+            return ["hiphop", "hip-hop", "rap", "说唱", "嘻哈"]
+        case "rock":
+            return ["rock", "band", "guitar", "摇滚"]
+        case "folk":
+            return ["folk", "acoustic", "民谣"]
+        case "classical":
+            return ["classical", "orchestra", "sonata", "古典", "交响"]
+        case "light-music":
+            return ["light", "ambient", "instrumental", "轻音乐", "纯音乐"]
+        case "kpop":
+            return ["k-pop", "kpop", "韩语", "韩国"]
+        case "japanese":
+            return ["j-pop", "japanese", "anime", "日语", "日本"]
+        case "western":
+            return ["pop", "english", "western", "欧美"]
+        case "soundtrack":
+            return ["soundtrack", "ost", "film", "cinema", "原声", "影视"]
+        default:
+            return []
+        }
+    }
+
+    func affinity(for track: MusicTrack) -> Int {
+        let text = [
+            track.title,
+            track.artistText,
+            track.category ?? "",
+            track.lyrics ?? ""
+        ].joined(separator: " ").lowercased()
+        var score = categoryHints.contains(track.displayCategory) ? 900 : 0
+        for term in affinityTerms {
+            if text.contains(term.lowercased()) { score += 150 }
+        }
+        return min(score, 1_800)
     }
 
     private static let freshModes: Set<String> = [

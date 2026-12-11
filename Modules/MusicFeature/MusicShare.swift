@@ -104,11 +104,11 @@ extension MusicTrack {
 
 private func recommendedMusicQueue(_ tracks: [MusicTrack],
                                    mode: CopyMode,
+                                   listeningModeID: String,
                                    myId: String,
                                    recentIds: [String]) -> [MusicTrack] {
-    let selectedModeID = MusicListeningModes.savedID()
     let listeningMode = MusicListeningModes.all.first {
-        $0.id == selectedModeID
+        $0.id == listeningModeID
     } ?? MusicListeningModes.all[0]
     let liked = myId.isEmpty ? [] : tracks.filter { ($0.likes ?? []).contains(myId) }
     let recentSet = Set(recentIds)
@@ -164,7 +164,7 @@ private func recommendedMusicQueue(_ tracks: [MusicTrack],
             hash = (hash ^ Int(byte)) &* 16_777_619
             hash &= 0x7fff_ffff
         }
-        return hash % 121 - 60
+        return hash % 901
     }
 
     func score(_ track: MusicTrack) -> Int {
@@ -181,8 +181,7 @@ private func recommendedMusicQueue(_ tracks: [MusicTrack],
         let serverSkipPenalty = Int((track.skipRate ?? 0) * 130)
         let globalHeat = (track.likeCount ?? (track.likes ?? []).count) * 4
             + (track.shareCount ?? 0) * 7
-        let categoryHint = listeningMode.categoryHints
-            .contains(track.displayCategory) ? 190 : 0
+        let categoryHint = listeningMode.affinity(for: track)
         let freshAffinity = listeningMode.freshnessBoost
             * (mode == .fresh ? 3 : 1)
         let familiarAffinity = listeningMode.familiarityBoost
@@ -3764,7 +3763,10 @@ public struct ListenView: View {
     }
 
     private func queue(for mode: CopyMode) -> [MusicTrack] {
-        recommendedMusicQueue(tracks, mode: mode, myId: app.me?.id ?? "",
+        recommendedMusicQueue(tracks,
+                              mode: mode,
+                              listeningModeID: MusicListeningModes.savedID(),
+                              myId: app.me?.id ?? "",
                               recentIds: musicLibrary.recents.map(\.id))
     }
 
@@ -4601,8 +4603,13 @@ struct KTVSongPickerView: View {
         case .familiar:
             MusicPlayer.shared.playMode = 0
         }
-        var queue = recommendedMusicQueue(tracks, mode: mode, myId: myId,
-                                          recentIds: recentIds)
+        var queue = recommendedMusicQueue(
+            tracks,
+            mode: mode,
+            listeningModeID: MusicListeningModes.savedID(),
+            myId: myId,
+            recentIds: recentIds
+        )
         queue.removeAll { $0.id == track.id }
         queue.insert(track, at: 0)
         MusicPlayer.shared.setQueue(queue)
@@ -5931,17 +5938,16 @@ public struct MusicPlayingView: View {
     private func chooseListeningMode(_ item: MusicListeningMode) {
         choosePlayerMode(item.baseMode)
         guard onModeChange == nil, !player.queue.isEmpty else { return }
+        let catalog = tracks.isEmpty ? player.queue : tracks
         let rebuilt = recommendedMusicQueue(
-            player.queue,
+            catalog,
             mode: item.baseMode,
+            listeningModeID: item.id,
             myId: app.me?.id ?? "",
             recentIds: []
         )
         MusicPlayer.shared.setQueue(rebuilt, adaptive: true)
-        if let current = player.current,
-           rebuilt.contains(where: { $0.id == current.id }) {
-            MusicPlayer.shared.play(current)
-        } else if let first = rebuilt.first {
+        if let first = rebuilt.first {
             MusicPlayer.shared.play(first)
         }
     }

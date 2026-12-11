@@ -221,9 +221,13 @@ require(
     "var freshnessBoost: Int" in SIDEBAR
     and "var familiarityBoost: Int" in SIDEBAR
     and "var explorationBoost: Int" in SIDEBAR
-    and "listeningMode.categoryHints" in PLAYER
+    and "func affinity(for track: MusicTrack) -> Int" in SIDEBAR
+    and "categoryHints.contains(track.displayCategory)" in SIDEBAR
+    and "listeningMode.affinity(for: track)" in PLAYER
     and "modeJitter(track)" in PLAYER
-    and "recommendedMusicQueue(\n            player.queue" in PLAYER,
+    and "return hash % 901" in PLAYER
+    and "let catalog = tracks.isEmpty ? player.queue : tracks" in PLAYER
+    and "listeningModeID: item.id" in PLAYER,
     "each listening mode must modulate the queue instead of only changing its label",
 )
 require(
