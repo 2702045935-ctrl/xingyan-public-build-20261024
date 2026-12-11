@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+CARD = (ROOT / "Sources" / "NativeMomentRowCell.swift").read_text(encoding="utf-8")
+WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
+    encoding="utf-8"
+)
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise SystemExit("quiet moment layout verification failed: " + message)
+
+
+require(
+    "static let horizontalInset: CGFloat = 16" in CARD
+    and "static let trailingInset: CGFloat = 16" in CARD
+    and "static let avatar: CGFloat = 40" in CARD
+    and "static let avatarGap: CGFloat = 10" in CARD
+    and "top: 18," in CARD
+    and "bottom: 18," in CARD,
+    "moment rows must share one 16pt page rail, 40pt avatar and 18pt vertical rhythm",
+)
+require(
+    "actionPill.backgroundColor = .clear" in CARD
+    and "actionPill.layer.cornerRadius = 0" in CARD
+    and "actionHost.widthAnchor.constraint(equalToConstant: 62)" in CARD
+    and "metaRow.heightAnchor.constraint(equalToConstant: 24)" in CARD
+    and "nameLabel.textColor = UIColor(C.label)" in CARD
+    and "timeLabel.textColor = UIColor(C.subLabel).withAlphaComponent(0.88)" in CARD,
+    "metadata and actions must read as one quiet line without another pill surface",
+)
+require(
+    "let nameToBody: CGFloat = bodyView.isHidden ? 8 : 4" in CARD
+    and "let bodyToNext: CGFloat = mediaCanvas.isHidden ? 10 : 9" in CARD
+    and "detailStack.setCustomSpacing(10, after: mediaCanvas)" in CARD
+    and "socialView.isHidden ? 0 : 10" in CARD
+    and "socialStack.spacing = 8" in CARD
+    and "top: 10," in CARD
+    and "left: 11," in CARD
+    and "bottom: 10," in CARD
+    and "right: 11" in CARD,
+    "body, media and social groups need one restrained spacing ladder",
+)
+require(
+    "python3 tools/verify-moment-quiet-layout.py" in WORKFLOW,
+    "the quiet moment hierarchy regression must run in the iOS gate",
+)
+
+print("moment-quiet-layout: passed")

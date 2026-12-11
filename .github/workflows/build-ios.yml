@@ -223,6 +223,7 @@ jobs:
           python3 tools/verify-moment-compose-wechat.py
           python3 tools/verify-moment-profile-route.py
           python3 tools/verify-moment-wechat-hierarchy.py
+          python3 tools/verify-moment-quiet-layout.py
           python3 tools/verify-moment-ai-location.py
           python3 tools/verify-cover-immediate.py
           python3 tools/verify-video-tab.py

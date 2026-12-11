@@ -183,10 +183,10 @@ private enum NativeMomentTextLayout {
 }
 
 private enum NativeMomentTimelineMetrics {
-    static let horizontalInset: CGFloat = 22
-    static let trailingInset: CGFloat = 20
-    static let avatar: CGFloat = 43
-    static let avatarGap: CGFloat = 11
+    static let horizontalInset: CGFloat = 16
+    static let trailingInset: CGFloat = 16
+    static let avatar: CGFloat = 40
+    static let avatarGap: CGFloat = 10
     static let contentInset = horizontalInset + avatar + avatarGap
 }
 
@@ -669,7 +669,7 @@ final class NativeMomentRowCell: UITableViewCell {
     private func configureDayView() {
         dayView.backgroundColor = UIColor(C.momentsBg)
         dayLabel.translatesAutoresizingMaskIntoConstraints = false
-        dayLabel.font = pfUIFont(13)
+        dayLabel.font = pfUIFont(12.5, .semibold)
         dayLabel.textColor = UIColor(C.subLabel)
         dayView.addSubview(dayLabel)
         NSLayoutConstraint.activate([
@@ -677,8 +677,8 @@ final class NativeMomentRowCell: UITableViewCell {
                                               constant: L.momentPadH),
             dayLabel.trailingAnchor.constraint(lessThanOrEqualTo: dayView.trailingAnchor,
                                                constant: -L.momentPadH),
-            dayLabel.topAnchor.constraint(equalTo: dayView.topAnchor, constant: 14),
-            dayLabel.bottomAnchor.constraint(equalTo: dayView.bottomAnchor, constant: -2)
+            dayLabel.topAnchor.constraint(equalTo: dayView.topAnchor, constant: 18),
+            dayLabel.bottomAnchor.constraint(equalTo: dayView.bottomAnchor, constant: -4)
         ])
     }
 
@@ -703,9 +703,9 @@ final class NativeMomentRowCell: UITableViewCell {
         cardStack.spacing = 0
         cardStack.isLayoutMarginsRelativeArrangement = true
         cardStack.layoutMargins = UIEdgeInsets(
-            top: 14,
+            top: 18,
             left: NativeMomentTimelineMetrics.horizontalInset,
-            bottom: 14,
+            bottom: 18,
             right: NativeMomentTimelineMetrics.trailingInset
         )
         cardStack.translatesAutoresizingMaskIntoConstraints = false
@@ -736,10 +736,10 @@ final class NativeMomentRowCell: UITableViewCell {
     }
 
     private func configurePromotionView() {
-        promotionView.backgroundColor = UIColor(Color.dyn(0xFBF7F1, 0x211C16))
+        promotionView.backgroundColor = UIColor(Color.dyn(0xF8F6F1, 0x1B1916))
         promotionView.layer.cornerRadius = 11
         promotionView.layer.cornerCurve = .continuous
-        promotionView.layer.borderWidth = 0.6
+        promotionView.layer.borderWidth = 0
         promotionView.layer.borderColor = UIColor(hex: 0xA66B28).withAlphaComponent(0.12).cgColor
         let stack = UIStackView()
         stack.axis = .horizontal
@@ -781,7 +781,7 @@ final class NativeMomentRowCell: UITableViewCell {
                                                            action: #selector(openAuthor)))
 
         nameLabel.font = NicknameTypography.uiFont(.moment)
-        nameLabel.textColor = UIColor(C.link)
+        nameLabel.textColor = UIColor(C.label)
         nameLabel.lineBreakMode = .byTruncatingTail
         pinnedIcon.tintColor = UIColor(C.subLabel)
         pinnedIcon.contentMode = .scaleAspectFit
@@ -816,8 +816,8 @@ final class NativeMomentRowCell: UITableViewCell {
         nameRow.isUserInteractionEnabled = true
         nameRow.addGestureRecognizer(UITapGestureRecognizer(target: self,
                                                             action: #selector(openAuthor)))
-        timeLabel.font = momentUIFont(12, .regular, relativeTo: .caption1)
-        timeLabel.textColor = UIColor(C.subLabel)
+        timeLabel.font = momentUIFont(12.5, .regular, relativeTo: .caption1)
+        timeLabel.textColor = UIColor(C.subLabel).withAlphaComponent(0.88)
         timeLabel.lineBreakMode = .byTruncatingTail
         timeLabel.setContentCompressionResistancePriority(.defaultLow,
                                                           for: .horizontal)
@@ -830,8 +830,8 @@ final class NativeMomentRowCell: UITableViewCell {
         metaRow.addArrangedSubview(UIView())
         metaRow.addArrangedSubview(actionHost)
         NSLayoutConstraint.activate([
-            metaRow.heightAnchor.constraint(equalToConstant: 28),
-            actionHost.widthAnchor.constraint(equalToConstant: 74)
+            metaRow.heightAnchor.constraint(equalToConstant: 24),
+            actionHost.widthAnchor.constraint(equalToConstant: 62)
         ])
 
         nameLine.addSubview(nameRow)
@@ -866,7 +866,7 @@ final class NativeMomentRowCell: UITableViewCell {
             row.leadingAnchor.constraint(equalTo: headerView.leadingAnchor),
             row.trailingAnchor.constraint(equalTo: headerView.trailingAnchor),
             row.topAnchor.constraint(equalTo: headerView.topAnchor),
-        row.bottomAnchor.constraint(equalTo: headerView.bottomAnchor)
+            row.bottomAnchor.constraint(equalTo: headerView.bottomAnchor)
         ])
     }
 
@@ -876,13 +876,14 @@ final class NativeMomentRowCell: UITableViewCell {
     }
 
     private func updateDetailRhythm() {
-        let nameToBody: CGFloat = bodyView.isHidden ? 7 : 3
-        let bodyToNext: CGFloat = mediaCanvas.isHidden ? 8 : 7
+        let nameToBody: CGFloat = bodyView.isHidden ? 8 : 4
+        let bodyToNext: CGFloat = mediaCanvas.isHidden ? 10 : 9
         detailStack.setCustomSpacing(nameToBody, after: nameLine)
         detailStack.setCustomSpacing(bodyIsLong ? 1 : bodyToNext, after: bodyView)
         detailStack.setCustomSpacing(bodyToNext, after: expandHost)
-        detailStack.setCustomSpacing(7, after: mediaCanvas)
-        detailStack.setCustomSpacing(socialView.isHidden ? 0 : 7, after: metaRow)
+        detailStack.setCustomSpacing(10, after: mediaCanvas)
+        detailStack.setCustomSpacing(socialView.isHidden ? 0 : 10,
+                                     after: metaRow)
     }
 
     private func configureBodyView() {
@@ -927,8 +928,8 @@ final class NativeMomentRowCell: UITableViewCell {
 
     private func configureActionHost() {
         actionHost.backgroundColor = .clear
-        actionPill.backgroundColor = UIColor(Color.dyn(0xF2F2F2, 0x1F1F20))
-        actionPill.layer.cornerRadius = 14
+        actionPill.backgroundColor = .clear
+        actionPill.layer.cornerRadius = 0
         actionPill.layer.cornerCurve = .continuous
         actionPill.layer.borderWidth = 0
         actionPill.translatesAutoresizingMaskIntoConstraints = false
@@ -942,34 +943,39 @@ final class NativeMomentRowCell: UITableViewCell {
 
         configureIconButton(likeButton, action: #selector(toggleLike))
         configureIconButton(commentButton, action: #selector(openComments))
-        likeButton.widthAnchor.constraint(equalToConstant: 34).isActive = true
-        commentButton.widthAnchor.constraint(equalToConstant: 34).isActive = true
+        likeButton.widthAnchor.constraint(equalToConstant: 30).isActive = true
+        commentButton.widthAnchor.constraint(equalToConstant: 30).isActive = true
         actionStack.addArrangedSubview(likeButton)
         actionStack.addArrangedSubview(commentButton)
 
         NSLayoutConstraint.activate([
-            actionHost.heightAnchor.constraint(equalToConstant: 28),
+            actionHost.heightAnchor.constraint(equalToConstant: 24),
             actionPill.topAnchor.constraint(equalTo: actionHost.topAnchor),
             actionPill.bottomAnchor.constraint(equalTo: actionHost.bottomAnchor),
             actionPill.leadingAnchor.constraint(greaterThanOrEqualTo: actionHost.leadingAnchor),
             actionPill.trailingAnchor.constraint(equalTo: actionHost.trailingAnchor),
-            actionStack.leadingAnchor.constraint(equalTo: actionPill.leadingAnchor, constant: 3),
-            actionStack.trailingAnchor.constraint(equalTo: actionPill.trailingAnchor, constant: -3),
+            actionStack.leadingAnchor.constraint(equalTo: actionPill.leadingAnchor),
+            actionStack.trailingAnchor.constraint(equalTo: actionPill.trailingAnchor),
             actionStack.topAnchor.constraint(equalTo: actionPill.topAnchor),
             actionStack.bottomAnchor.constraint(equalTo: actionPill.bottomAnchor)
         ])
     }
 
     private func configureSocialView() {
-        socialView.backgroundColor = UIColor(Color.dyn(0xF7F7F7, 0x1D1D1F))
-        socialView.layer.cornerRadius = 6
+        socialView.backgroundColor = UIColor(Color.dyn(0xF8F8F6, 0x1A1A1C))
+        socialView.layer.cornerRadius = 8
         socialView.layer.cornerCurve = .continuous
         socialView.layer.borderWidth = 0
         socialStack.axis = .vertical
         socialStack.alignment = .fill
-        socialStack.spacing = 7
+        socialStack.spacing = 8
         socialStack.isLayoutMarginsRelativeArrangement = true
-        socialStack.layoutMargins = UIEdgeInsets(top: 8, left: 10, bottom: 8, right: 10)
+        socialStack.layoutMargins = UIEdgeInsets(
+            top: 10,
+            left: 11,
+            bottom: 10,
+            right: 11
+        )
         socialStack.translatesAutoresizingMaskIntoConstraints = false
         socialView.addSubview(socialStack)
         NSLayoutConstraint.activate([
@@ -988,7 +994,7 @@ final class NativeMomentRowCell: UITableViewCell {
             likeAvatarStack.addArrangedSubview($0)
         }
         likeSummaryLabel.font = momentUIFont(14, .regular, relativeTo: .subheadline)
-        likeSummaryLabel.textColor = UIColor(C.link)
+        likeSummaryLabel.textColor = UIColor(C.label).withAlphaComponent(0.82)
         likeSummaryLabel.lineBreakMode = .byTruncatingTail
         let row = UIStackView(arrangedSubviews: [
             likeAvatarStack,
@@ -1335,8 +1341,8 @@ final class NativeMomentRowCell: UITableViewCell {
             let commentText = NSMutableAttributedString(
                 string: name,
                 attributes: [
-                    .font: nameFont,
-                    .foregroundColor: UIColor(C.link)
+            .font: nameFont,
+                    .foregroundColor: UIColor(C.label)
                 ]
             )
             if reply.isEmpty {
@@ -1359,7 +1365,7 @@ final class NativeMomentRowCell: UITableViewCell {
                     string: reply,
                     attributes: [
                         .font: nameFont,
-                        .foregroundColor: UIColor(C.link)
+                        .foregroundColor: UIColor(C.label)
                     ]
                 ))
                 commentText.append(NSAttributedString(
@@ -1489,7 +1495,7 @@ final class NativeMomentRowCell: UITableViewCell {
         button.tintColor = UIColor(C.subLabel)
         button.addTarget(self, action: action, for: .touchUpInside)
         button.translatesAutoresizingMaskIntoConstraints = false
-        button.heightAnchor.constraint(equalToConstant: 28).isActive = true
+        button.heightAnchor.constraint(equalToConstant: 24).isActive = true
     }
 
     private func momentUIFont(_ size: CGFloat, _ weight: Font.Weight,

@@ -18,15 +18,14 @@ require(
     "private let metaRow = UIStackView()" in CARD
     and "metaRow.addArrangedSubview(timeLabel)" in CARD
     and "metaRow.addArrangedSubview(actionHost)" in CARD
-    and "actionHost.widthAnchor.constraint(equalToConstant: 74)" in CARD,
+    and "actionHost.widthAnchor.constraint(equalToConstant: 62)" in CARD,
     "time and actions must share one compact WeChat metadata row",
 )
 require(
-    "socialView.backgroundColor = UIColor(Color.dyn(0xF7F7F7, 0x1D1D1F))" in CARD
-    and "socialView.layer.cornerRadius = 6" in CARD
+    "socialView.backgroundColor = UIColor(Color.dyn(0xF8F8F6, 0x1A1A1C))" in CARD
+    and "socialView.layer.cornerRadius = 8" in CARD
     and "socialView.layer.borderWidth = 0" in CARD
-    and "private let likeGlyph = UIImageView(image: UIImage(systemName: \"heart.fill\"))" in CARD
-    and "likeSummaryLabel.textColor = UIColor(C.link)" in CARD,
+    and "likeSummaryLabel.textColor = UIColor(C.label).withAlphaComponent(0.82)" in CARD,
     "likes and comments must use a flat WeChat surface instead of a bordered card",
 )
 require(

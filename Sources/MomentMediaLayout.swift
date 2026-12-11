@@ -2,8 +2,8 @@ import CoreGraphics
 
 enum MomentMediaLayout {
     static let gap: CGFloat = 5
-    static let gridRadius: CGFloat = 5
-    static let singleRadius: CGFloat = 5
+    static let gridRadius: CGFloat = 8
+    static let singleRadius: CGFloat = 12
     static let singleMaxWidth: CGFloat = 220
     static let singleMaxHeight: CGFloat = 300
 

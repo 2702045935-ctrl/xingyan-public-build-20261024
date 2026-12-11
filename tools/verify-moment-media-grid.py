@@ -29,8 +29,8 @@ require(
 )
 require(
     "static let gap: CGFloat = 5" in LAYOUT
-    and "static let gridRadius: CGFloat = 5" in LAYOUT
-    and "static let singleRadius: CGFloat = 5" in LAYOUT
+    and "static let gridRadius: CGFloat = 8" in LAYOUT
+    and "static let singleRadius: CGFloat = 12" in LAYOUT
     and "gridWidth = min(width, 177)" in LAYOUT
     and "gridWidth = min(width, 269)" in LAYOUT,
     "the 2/3-column grid must match WeChat's 86pt cells and 5pt gaps",
