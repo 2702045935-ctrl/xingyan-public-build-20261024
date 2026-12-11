@@ -37,6 +37,10 @@ struct MeView: View {
 
     @Environment(\.colorScheme) private var scheme
 
+    private var meCanvas: Color {
+        scheme == .dark ? C.chatRowBg : Color(uiColor: .systemGroupedBackground)
+    }
+
     @State private var teenOn = false
     @State private var showTeenCard = false
 
@@ -59,6 +63,8 @@ struct MeView: View {
         .listStyle(.insetGrouped)
         .navigationTitle(Tr("我的"))
         .navigationBarTitleDisplayMode(.large)
+        .scrollContentBackground(.hidden)
+        .background(meCanvas.ignoresSafeArea())
         .refreshable {
             if let user = try? await API.shared.me() {
                 app.applyMyProfileUser(user)

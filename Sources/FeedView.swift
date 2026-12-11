@@ -107,6 +107,7 @@ struct FeedItem: Decodable, Identifiable, Hashable {
 struct ChannelsView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
 
     var embedded = false
     var active = true
@@ -160,7 +161,7 @@ struct ChannelsView: View {
     var body: some View {
         GeometryReader { geo in
             ZStack {
-                Color.black.ignoresSafeArea()
+                videoCanvas.ignoresSafeArea()
                 if loading && items.isEmpty {
                     ProgressView().tint(.white)
                 } else if items.isEmpty {
@@ -313,6 +314,12 @@ struct ChannelsView: View {
         .onDisappear {
             suspendPlaybackSession()
         }
+    }
+
+    private var videoCanvas: Color {
+        AppCanvas.isDark(appearance: app.appearance, scheme: scheme)
+            ? C.chatRowBg
+            : .black
     }
 
     private func feedPages(_ geo: GeometryProxy) -> some View {

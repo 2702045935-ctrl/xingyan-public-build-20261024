@@ -3,6 +3,7 @@ import AVFoundation
 import UIKit
 
 struct FeedPlayerView: View {
+    @Environment(\.colorScheme) private var scheme
     let items: [FeedItem]
     var start: Int = 0
     var onIndexChange: ((Int) -> Void)? = nil
@@ -32,7 +33,7 @@ struct FeedPlayerView: View {
 
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            (scheme == .dark ? C.chatRowBg : Color.black).ignoresSafeArea()
             if items.isEmpty {
                 Text(Tr("还没有视频")).foregroundColor(.white)
             } else {

@@ -402,7 +402,9 @@ struct DiscoverView: View {
     }
 
     private var worldCanvas: Color {
-        AppCanvas.color(appearance: app.appearance, scheme: scheme)
+        AppCanvas.isDark(appearance: app.appearance, scheme: scheme)
+            ? C.chatRowBg
+            : Color(uiColor: .systemGroupedBackground)
     }
 
     private var worldPageBackground: some View {
