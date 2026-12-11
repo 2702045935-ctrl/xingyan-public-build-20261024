@@ -748,7 +748,7 @@ struct SearchPage: View {
     private func xhsResultSection<Content: View>(
         _ title: String,
         count: Int,
-        @escaping @ViewBuilder content: () -> Content
+        @ViewBuilder content: @escaping () -> Content
     ) -> some View {
         SearchResultSectionCard(title: title,
                                 count: count,
