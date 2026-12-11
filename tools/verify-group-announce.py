@@ -55,10 +55,13 @@ require(
     and 'Image(systemName: "megaphone.fill")' in CHAT
     and "announcePage = groupAnnouncement" in CHAT
     and "Text(groupAnnouncement)" in CHAT
-    and "Text(groupAnnouncement)\n                            .font(pf(12, .medium))\n                            .foregroundStyle(adaptiveSystemInk)"
+    and ".font(pf(12, .medium))\n                                    .foregroundStyle(adaptiveSystemInk)"
     in CHAT
+    and "if !announceCollapsed" in CHAT
+    and "announceCollapsed.toggle()" in CHAT
+    and 'Tr(announceCollapsed ? "展开群公告" : "收起群公告")' in CHAT
     and "foregroundStyle(C.red.opacity(0.82))" in CHAT
-    and "adaptiveSystemSecondaryInk.opacity(0.58)" in CHAT
+    and "adaptiveSystemSecondaryInk.opacity(0.68)" in CHAT
     and 'return Tr("群邀请")' in CHAT
     and "let highlight = usesLightInk" in CHAT
     and "Text(inviter).foregroundColor(highlight)" in CHAT

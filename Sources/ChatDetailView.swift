@@ -1239,6 +1239,7 @@ struct ChatDetailView: View {
 
     @State private var announcePage = ""
     @State private var showAnnouncePage = false
+    @State private var announceCollapsed = false
     @State private var showChatFavorites = false
     @State private var showCall = false
 
@@ -2938,31 +2939,62 @@ struct ChatDetailView: View {
                 .ignoresSafeArea(edges: .top)
             }
             if isGroup && !selectMode && !groupAnnouncement.isEmpty {
-                Button {
-                    announcePage = groupAnnouncementDocument
-                    showAnnouncePage = true
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "megaphone.fill")
-                            .font(.system(size: 10.5, weight: .semibold))
-                            .foregroundStyle(C.red.opacity(0.88))
-                        Text(Tr("群公告"))
-                            .font(pf(10.5, .semibold))
-                            .foregroundStyle(C.red.opacity(0.82))
-                        Circle()
-                            .fill(C.red.opacity(0.40))
-                            .frame(width: 2.5, height: 2.5)
-                        Text(groupAnnouncement)
-                            .font(pf(12, .medium))
-                            .foregroundStyle(adaptiveSystemInk)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                        Spacer(minLength: 2)
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 8.5, weight: .semibold))
-                            .foregroundStyle(adaptiveSystemSecondaryInk.opacity(0.58))
+                HStack(spacing: 2) {
+                    Button {
+                        announcePage = groupAnnouncementDocument
+                        showAnnouncePage = true
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "megaphone.fill")
+                                .font(.system(size: 10.5, weight: .semibold))
+                                .foregroundStyle(C.red.opacity(0.88))
+                            Text(Tr("群公告"))
+                                .font(pf(10.5, .semibold))
+                                .foregroundStyle(C.red.opacity(0.82))
+                            if !announceCollapsed {
+                                Circle()
+                                    .fill(C.red.opacity(0.40))
+                                    .frame(width: 2.5, height: 2.5)
+                                Text(groupAnnouncement)
+                                    .font(pf(12, .medium))
+                                    .foregroundStyle(adaptiveSystemInk)
+                                    .lineLimit(1)
+                                    .truncationMode(.tail)
+                            }
+                            Spacer(minLength: 2)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
                     }
-                    .padding(.horizontal, 11)
+                    .buttonStyle(MenuPressStyle())
+                    .accessibilityLabel(
+                        Text(Tr("群公告"))
+                            + Text("，")
+                            + Text(groupAnnouncement)
+                    )
+
+                    Button {
+                        withAnimation(.easeOut(duration: 0.18)) {
+                            announceCollapsed.toggle()
+                        }
+                        SystemHaptics.selection()
+                    } label: {
+                        Image(systemName: announceCollapsed
+                              ? "chevron.down" : "chevron.up")
+                            .font(.system(size: 8.5, weight: .semibold))
+                            .foregroundStyle(
+                                adaptiveSystemSecondaryInk.opacity(0.68)
+                            )
+                            .frame(width: 28, height: 34)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(
+                        Tr(announceCollapsed ? "展开群公告" : "收起群公告")
+                    )
+                }
+                    .padding(.leading, 11)
+                    .padding(.trailing, 3)
                     .frame(height: 34)
                     .background {
                         Capsule(style: .continuous)
@@ -2980,16 +3012,8 @@ struct ChatDetailView: View {
                         Capsule(style: .continuous)
                             .stroke(C.hairline.opacity(0.72), lineWidth: 0.6)
                     }
-                    .contentShape(Capsule(style: .continuous))
-                }
-                .buttonStyle(MenuPressStyle())
                 .padding(.horizontal, 12)
                 .padding(.bottom, 6)
-                .accessibilityLabel(
-                    Text(Tr("群公告"))
-                        + Text("，")
-                        + Text(groupAnnouncement)
-                )
             }
             if !isGroup && peerBanned {
                 HStack(spacing: 11) {
