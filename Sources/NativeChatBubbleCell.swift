@@ -155,18 +155,20 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         bubbleView.layer.addSublayer(bubbleLayer)
         bubbleView.clipsToBounds = false
         quoteContainer.clipsToBounds = true
-        quoteContainer.layer.cornerRadius = 12
+        quoteContainer.layer.cornerRadius = 10
         quoteContainer.layer.cornerCurve = .continuous
         quoteContainer.layer.borderWidth = 0.5
-        quoteAccent.layer.cornerRadius = 1.5
+        quoteAccent.layer.cornerRadius = 1.4
+        quoteAccent.layer.cornerCurve = .continuous
         quoteGlyph.image = UIImage(systemName: "text.quote")
         quoteGlyph.contentMode = .scaleAspectFit
         quoteGlyph.preferredSymbolConfiguration = UIImage.SymbolConfiguration(
-            pointSize: 13,
-            weight: .semibold
+            pointSize: 10,
+            weight: .bold
         )
+        quoteGlyph.isHidden = true
         quoteSenderLabel.font = UIFontMetrics(forTextStyle: .caption1).scaledFont(
-            for: .systemFont(ofSize: 11.5, weight: .semibold)
+            for: .systemFont(ofSize: 12, weight: .semibold)
         )
         quoteSenderLabel.numberOfLines = 1
         quoteTextLabel.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(
@@ -175,8 +177,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         quoteTextLabel.numberOfLines = 2
         quoteImageView.contentMode = .scaleAspectFill
         quoteImageView.clipsToBounds = true
-        quoteImageView.layer.cornerRadius = 7
+        quoteImageView.layer.cornerRadius = 8
         quoteImageView.layer.cornerCurve = .continuous
+        quoteImageView.layer.borderWidth = 0.5
         quoteContainer.addSubview(quoteAccent)
         quoteContainer.addSubview(quoteGlyph)
         quoteContainer.addSubview(quoteSenderLabel)
@@ -437,6 +440,12 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         if previousTraitCollection?.preferredContentSizeCategory
             != traitCollection.preferredContentSizeCategory {
             timeLabel.font = Self.timeFont
+            quoteSenderLabel.font = UIFontMetrics(forTextStyle: .caption1).scaledFont(
+                for: .systemFont(ofSize: 12, weight: .semibold)
+            )
+            quoteTextLabel.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(
+                for: .systemFont(ofSize: 12.5, weight: .regular)
+            )
             setNeedsLayout()
         }
     }
@@ -600,32 +609,37 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             if let quote = model.quote {
                 quoteContainer.isHidden = false
                 quoteContainer.backgroundColor = model.mine
-                    ? UIColor.white.withAlphaComponent(0.11)
-                    : UIColor.secondarySystemGroupedBackground.withAlphaComponent(0.78)
+                    ? UIColor.white.withAlphaComponent(0.105)
+                    : UIColor.secondarySystemGroupedBackground.withAlphaComponent(0.82)
                 quoteContainer.layer.borderColor = (
                     model.mine
-                        ? UIColor.white.withAlphaComponent(0.13)
-                        : UIColor.separator.withAlphaComponent(0.22)
+                        ? UIColor.white.withAlphaComponent(0.12)
+                        : UIColor.separator.withAlphaComponent(0.18)
                 ).cgColor
                 quoteAccent.backgroundColor = model.mentionsCurrentUser
                     ? UIColor(ChatTheme.mentionMeOnMine)
-                    : linkInk
-                quoteGlyph.tintColor = model.mine
-                    ? UIColor.white.withAlphaComponent(0.64)
-                    : UIColor(ChatTheme.link).withAlphaComponent(0.76)
+                    : (model.mine
+                        ? UIColor.white.withAlphaComponent(0.66)
+                        : UIColor(ChatTheme.link).withAlphaComponent(0.92))
                 quoteSenderLabel.text = quote.sender.isEmpty
                     ? Tr("引用")
                     : quote.sender
                 quoteSenderLabel.textColor = model.mine
-                    ? UIColor.white
+                    ? UIColor.white.withAlphaComponent(0.94)
                     : UIColor(ChatTheme.link)
                 quoteTextLabel.text = quote.summary.isEmpty
                     ? Tr("[引用]")
                     : quote.summary
                 quoteTextLabel.textColor = model.mine
-                    ? UIColor.white.withAlphaComponent(0.86)
+                    ? UIColor.white.withAlphaComponent(0.68)
                     : UIColor.secondaryLabel
                 quoteImageView.isHidden = quote.thumbPath.isEmpty
+                quoteImageView.layer.borderColor = UIColor.black
+                    .withAlphaComponent(0.08).cgColor
+                quoteContainer.accessibilityLabel = [
+                    quote.sender.isEmpty ? Tr("引用") : quote.sender,
+                    quote.summary.isEmpty ? Tr("[引用]") : quote.summary
+                ].joined(separator: "，")
                 if !quote.thumbPath.isEmpty {
                     loadQuoteImage(quote.thumbPath)
                 }
@@ -1070,43 +1084,40 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         guard bounds.width > 0, bounds.height > 0 else { return }
         quoteAccent.frame = CGRect(
             x: 0,
-            y: 7,
-            width: 2.5,
-            height: max(1, bounds.height - 14)
+            y: 8,
+            width: 2.6,
+            height: max(1, bounds.height - 16)
         )
         let imageVisible = !quoteImageView.isHidden
-        let imageSide: CGFloat = 40
-        let trailingReserve = imageVisible ? imageSide + 16 : 0
+        let imageWidth: CGFloat = 46
+        let imageHeight: CGFloat = 42
+        let trailingReserve = imageVisible ? imageWidth + 16 : 0
         quoteImageView.frame = imageVisible
             ? CGRect(
-                x: bounds.width - imageSide - 6,
-                y: (bounds.height - imageSide) / 2,
-                width: imageSide,
-                height: imageSide
+                x: bounds.width - imageWidth - 8,
+                y: (bounds.height - imageHeight) / 2,
+                width: imageWidth,
+                height: imageHeight
             )
             : .zero
-        quoteGlyph.frame = CGRect(
-            x: 9,
-            y: (bounds.height - 22) / 2,
-            width: 22,
-            height: 22
-        )
-        let textX: CGFloat = 38
+        quoteGlyph.frame = .zero
+        let textX: CGFloat = 10
         let textWidth = max(
             1,
             bounds.width - textX - 8 - trailingReserve
         )
+        let senderHeight = ceil(quoteSenderLabel.font.lineHeight)
         quoteSenderLabel.frame = CGRect(
             x: textX,
-            y: 8,
+            y: 9,
             width: textWidth,
-            height: 16
+            height: senderHeight
         )
         quoteTextLabel.frame = CGRect(
             x: textX,
-            y: 25,
+            y: quoteSenderLabel.frame.maxY + 2,
             width: textWidth,
-            height: max(1, bounds.height - 28)
+            height: max(1, bounds.height - quoteSenderLabel.frame.maxY - 10)
         )
     }
 
@@ -1134,7 +1145,14 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
 
     private static func quoteHeight(_ model: NativeChatBubbleModel) -> CGFloat {
         guard let quote = model.quote else { return 0 }
-        return quote.thumbPath.isEmpty ? 52 : 58
+        let sender = UIFontMetrics(forTextStyle: .caption1).scaledFont(
+            for: .systemFont(ofSize: 12, weight: .semibold)
+        )
+        let body = UIFontMetrics(forTextStyle: .footnote).scaledFont(
+            for: .systemFont(ofSize: 12.5, weight: .regular)
+        )
+        let content = ceil(sender.lineHeight + body.lineHeight * 2 + 21)
+        return max(quote.thumbPath.isEmpty ? 58 : 62, content)
     }
 
     private static func timeMetrics() -> (

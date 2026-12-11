@@ -5295,6 +5295,8 @@ struct ChatDetailView: View {
     private func pendingAudioBubble(_ pending: PendingMsg, tail: Bool) -> some View {
         let fields = pendingAudioFields(pending.content)
         let seconds = max(1, fields.seconds)
+        let previewID = "pending-" + pending.id
+        let playing = voicePlayer.playingID == previewID
         let width = min(
             ChatFeedMetrics.maxBubbleWidth,
             min(220, 82 + min(CGFloat(seconds), 60) * 2.1)
@@ -5302,8 +5304,13 @@ struct ChatDetailView: View {
         return HStack(spacing: 8) {
             Text("\(seconds)″")
             Spacer(minLength: 6)
-            Image(systemName: "speaker.wave.2.fill")
+            Image(systemName: playing ? "speaker.wave.3.fill" : "speaker.wave.2.fill")
                 .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(playing ? Color(hex: 0xB69CFF) : Color.white.opacity(0.98))
+                .shadow(
+                    color: playing ? Color(hex: 0xB69CFF).opacity(0.58) : .clear,
+                    radius: playing ? 5 : 0
+                )
         }
         .font(pfStyled(size: 15, weight: .medium, design: .rounded))
         .foregroundStyle(Color.white.opacity(0.98))
@@ -5314,7 +5321,7 @@ struct ChatDetailView: View {
         .onTapGesture {
             guard let local = LocalStore.localURL(fields.url),
                   FileManager.default.fileExists(atPath: local.path) else { return }
-            voicePlayer.toggle(id: "pending-" + pending.id, url: local)
+            voicePlayer.toggle(id: previewID, url: local)
         }
         .accessibilityLabel(Tr("语音") + "，\(seconds)″")
     }
@@ -7380,53 +7387,51 @@ struct ChatDetailView: View {
 
     private func inlineQuotePreview(_ q: Message) -> some View {
         let accent = composerUsesLightInk
-            ? Color(hex: 0x9F8CFF)
-            : Color(hex: 0x6C5CE7)
-        let surface = composerUsesLightInk
-            ? Color.white.opacity(0.085)
-            : Color(uiColor: .secondarySystemGroupedBackground).opacity(0.84)
-        return HStack(spacing: 9) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(accent.opacity(composerUsesLightInk ? 0.18 : 0.11))
-                Image(systemName: "text.quote")
-                    .font(.system(size: 13.5, weight: .semibold))
-                    .foregroundStyle(accent)
-            }
-            .frame(width: 32, height: 34)
+            ? Color(hex: 0x75DDBE)
+            : Color(hex: 0x1D8E6C)
+        let secondary = composerUsesLightInk
+            ? Color.white.opacity(0.68)
+            : composerTextInk.opacity(0.62)
+        let thumb = quotePreviewThumb(q)
+        return HStack(spacing: 8) {
+            RoundedRectangle(cornerRadius: 1.4, style: .continuous)
+                .fill(accent)
+                .frame(width: 2.6, height: 32)
 
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 5) {
-                    Text(q.senderId == myId ? Tr("我") : displayName(q))
-                        .font(pf(11.5, .semibold))
-                        .foregroundStyle(accent)
-                        .lineLimit(1)
+            VStack(alignment: .leading, spacing: 1.5) {
+                HStack(spacing: 4) {
+                    Image(systemName: "text.quote")
+                        .font(.system(size: 9.5, weight: .bold))
                     Text(Tr("引用"))
                         .font(pf(9.5, .semibold))
-                        .foregroundStyle(accent.opacity(0.82))
-                        .padding(.horizontal, 5)
-                        .frame(height: 16)
-                        .background(accent.opacity(0.10), in: Capsule())
+                    Text("·")
+                        .font(pf(9.5, .medium))
+                        .opacity(0.65)
+                    Text(q.senderId == myId ? Tr("我") : displayName(q))
+                        .font(pf(11.5, .semibold))
+                        .lineLimit(1)
                 }
+                .foregroundStyle(accent)
+
                 Text(quoteComposerSummary(q))
                     .font(pf(12.5, .regular))
-                    .foregroundStyle(
-                        composerUsesLightInk
-                            ? Color.white.opacity(0.86)
-                            : composerTextInk.opacity(0.72)
-                    )
+                    .foregroundStyle(secondary)
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            if !quotePreviewThumb(q).isEmpty {
-                RemoteImage(path: quotePreviewThumb(q), mode: .fill, maxSide: 240)
-                    .frame(width: 34, height: 34)
-                    .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+            if !thumb.isEmpty {
+                RemoteImage(path: thumb, mode: .fill, maxSide: 240)
+                    .frame(width: 46, height: 34)
+                    .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
                     .overlay {
-                        RoundedRectangle(cornerRadius: 9, style: .continuous)
-                            .stroke(Color.white.opacity(composerUsesLightInk ? 0.13 : 0.24),
-                                    lineWidth: 0.5)
+                        RoundedRectangle(cornerRadius: 7, style: .continuous)
+                            .stroke(
+                                composerUsesLightInk
+                                    ? Color.white.opacity(0.12)
+                                    : Color.black.opacity(0.08),
+                                lineWidth: 0.5
+                            )
                     }
             }
 
@@ -7435,13 +7440,9 @@ struct ChatDetailView: View {
                 UISelectionFeedbackGenerator().selectionChanged()
             } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(
-                        composerUsesLightInk
-                            ? Color.white.opacity(0.76)
-                            : composerUtilityInk.opacity(0.86)
-                    )
-                    .frame(width: 27, height: 27)
+                    .font(.system(size: 9.5, weight: .bold))
+                    .foregroundStyle(secondary)
+                    .frame(width: 24, height: 24)
                     .background(
                         composerUsesLightInk
                             ? Color.white.opacity(0.075)
@@ -7452,16 +7453,21 @@ struct ChatDetailView: View {
             .buttonStyle(.plain)
             .accessibilityLabel(Tr("取消引用"))
         }
-        .padding(.horizontal, 8)
-        .frame(height: 50)
+        .padding(.leading, 8)
+        .padding(.trailing, 6)
+        .frame(height: 48)
         .background {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(surface)
+            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                .fill(
+                    composerUsesLightInk
+                        ? Color.white.opacity(0.075)
+                        : Color(uiColor: .secondarySystemGroupedBackground).opacity(0.72)
+                )
                 .overlay {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    RoundedRectangle(cornerRadius: 11, style: .continuous)
                         .stroke(
                             composerUsesLightInk
-                                ? Color.white.opacity(0.11)
+                                ? Color.white.opacity(0.10)
                                 : Color.black.opacity(0.055),
                             lineWidth: 0.5
                         )
@@ -10225,30 +10231,24 @@ struct QuoteInspectSheet: View {
             header
 
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 14) {
-                    if !quote.thumbPath.isEmpty {
-                        quoteImage
-                    }
-
-                    quoteBody
-                }
+                quoteCard
                 .padding(.horizontal, 16)
-                .padding(.top, 4)
-                .padding(.bottom, 12)
+                .padding(.top, 2)
+                .padding(.bottom, 14)
             }
 
             actions
                 .padding(.horizontal, 16)
-                .padding(.top, 8)
+                .padding(.top, 10)
                 .padding(.bottom, max(14, L.safeBottom))
         }
         .background {
             LinearGradient(
                 colors: [
-                    Color(uiColor: .systemGroupedBackground),
+                    Color(uiColor: .systemBackground),
                     scheme == .dark
-                        ? Color(hex: 0x111114)
-                        : Color(uiColor: .secondarySystemGroupedBackground)
+                        ? Color(hex: 0x090A0A)
+                        : Color(uiColor: .secondarySystemBackground)
                 ],
                 startPoint: .top,
                 endPoint: .bottom
@@ -10258,28 +10258,8 @@ struct QuoteInspectSheet: View {
     }
 
     private var header: some View {
-        HStack(spacing: 11) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                OrbitTheme.jade,
-                                Color(hex: 0x7357E8)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                Image(systemName: "text.quote")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(.white)
-            }
-            .frame(width: 38, height: 38)
-            .shadow(color: OrbitTheme.jade.opacity(0.20),
-                    radius: 8, y: 3)
-
-            VStack(alignment: .leading, spacing: 2) {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 1.5) {
                 Text(Tr("引用内容"))
                     .font(systemTextFont(17, .semibold,
                                           relativeTo: .headline))
@@ -10287,7 +10267,7 @@ struct QuoteInspectSheet: View {
                 Text(quote.sender.isEmpty
                      ? Tr("原消息")
                      : quote.sender)
-                    .font(systemTextFont(12, .regular,
+                    .font(systemTextFont(12, .medium,
                                           relativeTo: .caption1))
                     .foregroundStyle(C.subLabel)
                     .lineLimit(1)
@@ -10299,11 +10279,11 @@ struct QuoteInspectSheet: View {
                 dismiss()
             } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 12, weight: .bold))
+                    .font(.system(size: 11.5, weight: .bold))
                     .foregroundStyle(C.subLabel)
-                    .frame(width: 32, height: 32)
+                    .frame(width: 30, height: 30)
                     .background(
-                        Color(uiColor: .tertiarySystemFill),
+                        Color(uiColor: .tertiarySystemFill).opacity(0.82),
                         in: Circle()
                     )
             }
@@ -10311,15 +10291,15 @@ struct QuoteInspectSheet: View {
             .accessibilityLabel(Tr("关闭"))
         }
         .padding(.horizontal, 16)
-        .padding(.top, 8)
-        .padding(.bottom, 12)
+        .padding(.top, 7)
+        .padding(.bottom, 10)
     }
 
     private var quoteImage: some View {
         ZStack(alignment: .bottomLeading) {
             RemoteImage(path: quote.thumbPath, mode: .fill, maxSide: 1200)
                 .frame(maxWidth: .infinity)
-                .frame(height: 210)
+                .frame(height: 196)
                 .clipped()
 
             LinearGradient(
@@ -10344,54 +10324,92 @@ struct QuoteInspectSheet: View {
             .background(Color.black.opacity(0.34), in: Capsule())
             .padding(10)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 18,
-                                    style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(Color.white.opacity(0.13), lineWidth: 0.7)
-        }
-        .shadow(color: .black.opacity(0.12), radius: 12, y: 5)
-        .contentShape(RoundedRectangle(cornerRadius: 18,
-                                       style: .continuous))
+        .contentShape(Rectangle())
         .onTapGesture { onOpenImage(quote.thumbPath) }
         .accessibilityAddTraits(.isButton)
     }
 
-    private var quoteBody: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 6) {
-                Image(systemName: quoteIcon)
-                    .font(.system(size: 11.5, weight: .semibold))
-                Text(quoteKindTitle)
-                    .font(systemTextFont(11, .semibold,
-                                          relativeTo: .caption1))
-                Spacer(minLength: 0)
-                Text(Tr("原文"))
-                    .font(systemTextFont(10.5, .regular,
-                                          relativeTo: .caption2))
-                    .foregroundStyle(C.subLabel)
+    private var quoteCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if !quote.thumbPath.isEmpty {
+                quoteImage
             }
-            .foregroundStyle(OrbitTheme.jade)
 
-            Text(quote.summary.isEmpty ? Tr("[引用]") : quote.summary)
-                .font(systemTextFont(16, .regular,
-                                      relativeTo: .body))
-                .foregroundStyle(C.label)
-                .lineSpacing(5)
-                .textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(15)
-        .background {
-            RoundedRectangle(cornerRadius: 17, style: .continuous)
-                .fill(Color(uiColor: .secondarySystemGroupedBackground))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 17,
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 7) {
+                    Image(systemName: quoteIcon)
+                        .font(.system(size: 10.5, weight: .semibold))
+                    Text(quote.sender.isEmpty ? Tr("原消息") : quote.sender)
+                        .font(systemTextFont(12.5, .semibold,
+                                              relativeTo: .caption1))
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    Text(quoteKindTitle)
+                        .font(systemTextFont(10.5, .medium,
+                                              relativeTo: .caption2))
+                        .foregroundStyle(C.subLabel)
+                        .padding(.horizontal, 7)
+                        .frame(height: 20)
+                        .background(
+                            Color.primary.opacity(
+                                scheme == .dark ? 0.075 : 0.045
+                            ),
+                            in: Capsule()
+                        )
+                }
+                .foregroundStyle(
+                    scheme == .dark
+                        ? Color(hex: 0x6DD9B5)
+                        : Color(hex: 0x16785D)
+                )
+
+                HStack(alignment: .top, spacing: 9) {
+                    RoundedRectangle(cornerRadius: 1.4,
                                      style: .continuous)
-                        .stroke(C.hairline.opacity(0.72),
-                                lineWidth: 0.6)
+                        .fill(
+                            scheme == .dark
+                                ? Color(hex: 0x5ED5AE)
+                                : Color(hex: 0x238565)
+                        )
+                        .frame(width: 2.6, height: 34)
+
+                    Text(quote.summary.isEmpty ? Tr("[引用]") : quote.summary)
+                        .font(systemTextFont(15.5, .regular,
+                                              relativeTo: .body))
+                        .foregroundStyle(C.label)
+                        .lineSpacing(4)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 13)
+        }
+        .background {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(
+                    scheme == .dark
+                        ? Color.white.opacity(0.055)
+                        : Color.white.opacity(0.92)
+                )
+                .overlay {
+                    RoundedRectangle(cornerRadius: 18,
+                                     style: .continuous)
+                        .stroke(
+                            scheme == .dark
+                                ? Color.white.opacity(0.09)
+                                : Color.black.opacity(0.065),
+                            lineWidth: 0.6
+                        )
                 }
         }
+        .clipShape(RoundedRectangle(cornerRadius: 18,
+                                    style: .continuous))
+        .shadow(
+            color: Color.black.opacity(scheme == .dark ? 0.16 : 0.055),
+            radius: 14,
+            y: 6
+        )
     }
 
     @ViewBuilder
@@ -10404,16 +10422,11 @@ struct QuoteInspectSheet: View {
                     Label(quoteOpenTitle, systemImage: quoteOpenIcon)
                         .font(systemTextFont(14, .semibold,
                                               relativeTo: .body))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(C.label)
                         .frame(maxWidth: .infinity)
                         .frame(height: 44)
                         .background(
-                            LinearGradient(
-                                colors: [OrbitTheme.jade,
-                                         Color(hex: 0x16785D)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
+                            Color(uiColor: .tertiarySystemFill),
                             in: RoundedRectangle(
                                 cornerRadius: 13,
                                 style: .continuous
@@ -10434,19 +10447,26 @@ struct QuoteInspectSheet: View {
                             .semibold,
                             relativeTo: .body
                         ))
-                        .foregroundStyle(C.label)
                         .frame(maxWidth: quote.thumbPath.isEmpty
                                ? .infinity : nil)
                         .padding(.horizontal, quote.thumbPath.isEmpty
                                  ? 0 : 16)
                         .frame(height: 44)
                         .background(
-                            Color(uiColor: .tertiarySystemFill),
+                            LinearGradient(
+                                colors: [
+                                    Color(hex: 0x2AAE83),
+                                    Color(hex: 0x177A5E)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
                             in: RoundedRectangle(
                                 cornerRadius: 13,
                                 style: .continuous
                             )
                         )
+                        .foregroundStyle(.white)
                 }
                 .buttonStyle(.plain)
             }
@@ -10795,26 +10815,26 @@ struct MessageRow: View {
 
     private var quoteSurface: Color {
         mine
-            ? Color.white.opacity(0.14)
-            : Color.dyn(0xE8EBED, 0x34383E).opacity(0.96)
+            ? Color.white.opacity(0.105)
+            : Color.dyn(0xE7EAE8, 0x303532).opacity(0.94)
     }
 
     private var quoteBorder: Color {
         mine
-            ? Color.white.opacity(0.18)
-            : Color.dyn(0xCDD3D6, 0x4A5055)
+            ? Color.white.opacity(0.12)
+            : Color.dyn(0xCDD2CF, 0x474D49).opacity(0.72)
     }
 
-    private var quotePrimaryInk: Color {
+    private var quoteAccentInk: Color {
         mine
-            ? Color.white.opacity(0.96)
-            : Color.dyn(0x343A37, 0xD7DADD)
+            ? Color.white.opacity(0.72)
+            : Color.dyn(0x238565, 0x47CEA5)
     }
 
     private var quoteSecondaryInk: Color {
         mine
-            ? Color.white.opacity(0.82)
-            : Color.dyn(0x525A56, 0xBDC1C5)
+            ? Color.white.opacity(0.68)
+            : Color.dyn(0x626A66, 0xB9C0BC)
     }
 
     @ViewBuilder
@@ -11155,37 +11175,31 @@ struct MessageRow: View {
     }
 
     private func quotedTextBubble(_ q: QuoteRef, raw: String) -> some View {
-        VStack(alignment: mine ? .trailing : .leading, spacing: 4) {
-            Text(richBody(raw))
-                .font(pf(L.chatFontSize))
-                .foregroundColor(bubblePrimaryInk)
-                .lineSpacing(textLineSpacing(raw))
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, ChatFeedMetrics.textHorizontalPadding)
-                .padding(.vertical, ChatFeedMetrics.textVerticalPadding)
-                .background(BubbleFill(mine: mine, tail: showTail, glass: false))
-
+        VStack(alignment: .leading, spacing: 0) {
             Button {
-                if (q.kind == "image" || q.kind == "images"), !q.thumbPath.isEmpty {
-                    onOpenImage?(q.thumbPath)
-                } else {
-                    onOpenQuote?(q)
-                }
+                onOpenQuote?(q)
             } label: {
-                HStack(alignment: .top, spacing: 8) {
+                HStack(alignment: .center, spacing: 8) {
+                    RoundedRectangle(cornerRadius: 1.4, style: .continuous)
+                        .fill(quoteAccentInk)
+                        .frame(width: 2.6, height: 34)
+
                     VStack(alignment: .leading, spacing: 2) {
-                        if !q.sender.isEmpty {
-                            Text(q.sender)
-                                .font(pf(12.5, .medium))
-                                .foregroundColor(quotePrimaryInk)
+                        HStack(spacing: 4) {
+                            Image(systemName: "quote.opening")
+                                .font(.system(size: 9.5, weight: .bold))
+                            Text(q.sender.isEmpty ? Tr("引用") : q.sender)
+                                .font(pf(12, .semibold))
                                 .lineLimit(1)
                         }
+                        .foregroundColor(quoteAccentInk)
+
                         Text(q.summary.isEmpty ? Tr("[引用]") : q.summary)
-                            .font(pf(13, .regular))
+                            .font(pf(12.5, .regular))
                             .foregroundColor(quoteSecondaryInk)
                             .lineLimit(2)
                             .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
@@ -11194,24 +11208,35 @@ struct MessageRow: View {
                         quoteThumbnail(q)
                     }
                 }
+                .padding(.horizontal, 9)
+                .padding(.vertical, 8)
+                .background {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(quoteSurface)
+                }
+                .overlay {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .stroke(quoteBorder, lineWidth: 0.5)
+                }
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 8)
-            .background {
-                RoundedRectangle(cornerRadius: ChatMessageSurface.innerRadius,
-                                 style: .continuous)
-                    .fill(quoteSurface)
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: ChatMessageSurface.innerRadius,
-                                 style: .continuous)
-                    .stroke(quoteBorder, lineWidth: 0.6)
-            }
-            .frame(maxWidth: min(maxBubbleWidth, ChatMessageSurface.cardWidth),
-                   alignment: mine ? .trailing : .leading)
+            .padding(.horizontal, 7)
+            .padding(.top, 7)
+
+            Text(richBody(raw))
+                .font(pf(L.chatFontSize))
+                .foregroundColor(bubblePrimaryInk)
+                .lineSpacing(textLineSpacing(raw))
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, ChatFeedMetrics.textHorizontalPadding)
+                .padding(.top, 8)
+                .padding(.bottom, ChatFeedMetrics.textVerticalPadding)
         }
+        .background(BubbleFill(mine: mine, tail: showTail, glass: false))
+        .frame(maxWidth: min(maxBubbleWidth, ChatMessageSurface.cardWidth),
+               alignment: mine ? .trailing : .leading)
     }
 
     private func quoteThumbnail(_ q: QuoteRef) -> some View {
@@ -11227,11 +11252,9 @@ struct MessageRow: View {
                     .offset(x: 1)
             }
         }
-        .frame(width: 56, height: 56)
-        .clipShape(RoundedRectangle(cornerRadius: ChatMessageSurface.mediaRadius,
-                                    style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: ChatMessageSurface.mediaRadius,
-                                  style: .continuous)
+        .frame(width: 46, height: 42)
+        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous)
             .stroke(Color.black.opacity(0.10), lineWidth: 0.5))
         .accessibilityHidden(true)
     }
@@ -11636,26 +11659,6 @@ struct MessageRow: View {
         }
     }
 
-    private func voiceSpeakerGlyph(playing: Bool) -> some View {
-        Image(systemName: playing ? "speaker.wave.3.fill" : "speaker.wave.2.fill")
-            .font(.system(size: 17, weight: .medium))
-            .foregroundStyle(
-                playing
-                    ? Color(hex: 0xB69CFF)
-                    : bubblePrimaryInk.opacity(0.88)
-            )
-            .frame(width: 22, height: 28)
-            .scaleEffect(playing ? 1.04 : 1)
-            .shadow(
-                color: playing ? Color(hex: 0xB69CFF).opacity(0.48) : .clear,
-                radius: playing ? 5 : 0
-            )
-            .animation(playing
-                       ? .easeInOut(duration: 0.58).repeatForever(autoreverses: true)
-                       : .easeOut(duration: 0.16),
-                       value: playing)
-    }
-
     private func weChatVoiceClock(_ seconds: Double) -> String {
         let value = max(0, Int(seconds.rounded()))
         if value < 60 { return "\(value)″" }
@@ -11668,26 +11671,40 @@ struct MessageRow: View {
     }
 
     private func voicePlayGlyph(mine: Bool, playing: Bool) -> some View {
-        let accent = mine ? Color.white : C.green
+        let playingAccent = Color(hex: 0xB69CFF)
+        let accent = playing
+            ? playingAccent
+            : (mine ? Color.white : C.green)
         return ZStack {
             Circle()
-                .fill(mine ? Color.white.opacity(0.13) : C.green.opacity(0.095))
+                .fill(
+                    playing
+                        ? playingAccent.opacity(0.20)
+                        : (mine ? Color.white.opacity(0.13) : C.green.opacity(0.095))
+                )
             Circle()
                 .stroke(
-                    mine ? Color.white.opacity(0.24) : C.green.opacity(0.18),
+                    playing
+                        ? playingAccent.opacity(0.42)
+                        : (mine ? Color.white.opacity(0.24) : C.green.opacity(0.18)),
                     lineWidth: 0.7
                 )
             if playing {
                 Circle()
-                    .stroke(accent.opacity(0.18), lineWidth: 1)
-                    .scaleEffect(1.12)
+                    .stroke(playingAccent.opacity(0.34), lineWidth: 1.1)
+                    .scaleEffect(1.14)
             }
-            Image(systemName: playing ? "pause.fill" : "play.fill")
-                .font(.system(size: 11.5, weight: .bold))
+            Image(systemName: playing ? "speaker.wave.3.fill" : "speaker.wave.2.fill")
+                .font(.system(size: playing ? 13 : 12.5, weight: .semibold))
                 .foregroundStyle(accent)
-                .offset(x: playing ? 0 : 0.8)
+                .shadow(
+                    color: playing ? playingAccent.opacity(0.62) : .clear,
+                    radius: playing ? 5 : 0
+                )
+                .scaleEffect(playing ? 1.04 : 1)
         }
         .frame(width: 34, height: 34)
+        .animation(.easeOut(duration: 0.16), value: playing)
     }
 
     private var receivedVoiceBubble: some View {
