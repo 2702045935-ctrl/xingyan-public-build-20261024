@@ -176,7 +176,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         quoteTextLabel.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(
             for: .systemFont(ofSize: 12.5, weight: .regular)
         )
-        quoteTextLabel.numberOfLines = 2
+        quoteTextLabel.numberOfLines = 8
+        quoteTextLabel.lineBreakMode = .byTruncatingTail
         quoteImageView.contentMode = .scaleAspectFill
         quoteImageView.clipsToBounds = true
         quoteImageView.layer.cornerRadius = 8
@@ -628,9 +629,15 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                     : (model.mine
                         ? UIColor.white.withAlphaComponent(0.66)
                         : UIColor(ChatTheme.link).withAlphaComponent(0.92))
-                quoteSenderLabel.text = quote.sender.isEmpty
+                let senderTitle = quote.sender.isEmpty
                     ? Tr("引用")
                     : quote.sender
+                let needsExpansion = Self.quoteNeedsExpansion(
+                    quote,
+                    width: ChatFeedMetrics.maxBubbleWidth
+                )
+                quoteSenderLabel.text = senderTitle
+                    + (needsExpansion ? " · " + Tr("查看全文") : "")
                 quoteSenderLabel.textColor = model.mine
                     ? UIColor.white.withAlphaComponent(0.94)
                     : UIColor(ChatTheme.link)
@@ -862,7 +869,10 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         let inner = bubbleView.bounds.insetBy(dx: inset, dy: 10)
         switch model.style {
         case .text:
-            let quoteHeight = Self.quoteHeight(model)
+            let quoteHeight = Self.quoteHeight(
+                model,
+                width: bubbleView.bounds.width
+            )
             if quoteHeight > 0 {
                 quoteContainer.frame = CGRect(
                     x: inset,
@@ -1244,7 +1254,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         )
     }
 
-    private static func quoteHeight(_ model: NativeChatBubbleModel) -> CGFloat {
+    private static func quoteHeight(_ model: NativeChatBubbleModel,
+                                    width: CGFloat) -> CGFloat {
         guard let quote = model.quote else { return 0 }
         let sender = UIFontMetrics(forTextStyle: .caption1).scaledFont(
             for: .systemFont(ofSize: 12, weight: .semibold)
@@ -1252,8 +1263,47 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         let body = UIFontMetrics(forTextStyle: .footnote).scaledFont(
             for: .systemFont(ofSize: 12.5, weight: .regular)
         )
-        let content = ceil(sender.lineHeight + body.lineHeight * 2 + 21)
+        let imageReserve: CGFloat = quote.thumbPath.isEmpty ? 0 : 54
+        let textWidth = max(80, width - 42 - imageReserve)
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.lineBreakMode = .byWordWrapping
+        paragraph.alignment = .natural
+        paragraph.hyphenationFactor = 0
+        let summary = quote.summary.isEmpty ? Tr("[引用]") : quote.summary
+        let rect = (summary as NSString).boundingRect(
+            with: CGSize(
+                width: textWidth,
+                height: .greatestFiniteMagnitude
+            ),
+            options: [.usesLineFragmentOrigin, .usesFontLeading],
+            attributes: [
+                .font: body,
+                .paragraphStyle: paragraph
+            ],
+            context: nil
+        )
+        let bodyHeight = min(rect.height, body.lineHeight * 8)
+        let content = ceil(sender.lineHeight + 2 + bodyHeight + 18)
         return max(quote.thumbPath.isEmpty ? 58 : 62, content)
+    }
+
+    private static func quoteNeedsExpansion(
+        _ quote: NativeChatQuoteModel,
+        width: CGFloat
+    ) -> Bool {
+        let body = UIFontMetrics(forTextStyle: .footnote).scaledFont(
+            for: .systemFont(ofSize: 12.5, weight: .regular)
+        )
+        let imageReserve: CGFloat = quote.thumbPath.isEmpty ? 0 : 54
+        let textWidth = max(80, width - 42 - imageReserve)
+        let summary = quote.summary.isEmpty ? Tr("[引用]") : quote.summary
+        let rect = (summary as NSString).boundingRect(
+            with: CGSize(width: textWidth, height: .greatestFiniteMagnitude),
+            options: [.usesLineFragmentOrigin, .usesFontLeading],
+            attributes: [.font: body],
+            context: nil
+        )
+        return rect.height > body.lineHeight * 8.15
     }
 
     private static func timeMetrics() -> (
@@ -1421,9 +1471,12 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 ],
                 context: nil
             )
-            let quoteBlock = quoteHeight(model)
+            let quoteBlock = quoteHeight(model, width: maxBubble)
+            let textBubbleWidth = quoteBlock > 0
+                ? maxBubble
+                : min(maxBubble, max(44, ceil(rect.width) + 24))
             bubbleSize = CGSize(
-                width: min(maxBubble, max(44, ceil(rect.width) + 24)),
+                width: textBubbleWidth,
                 height: max(40, ceil(rect.height) + 20)
                     + (quoteBlock > 0 ? quoteBlock + 7 : 0)
             )
