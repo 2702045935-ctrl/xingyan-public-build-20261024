@@ -356,7 +356,7 @@ struct TransferView: View {
             .buttonStyle(.plain)
         }
 
-        .payBankCardSurface()
+        .payBankCardSurface(glowing: false)
         .padding(.horizontal, 20)
         .padding(.top, 12)
     }

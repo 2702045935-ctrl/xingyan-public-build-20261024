@@ -76,6 +76,8 @@ require(
     and "struct PayBankBackdrop: View" in PAYMENT
     and "struct PayBankCardHeader: View" in PAYMENT
     and "func payBankCardSurface" in PAYMENT
+    and "glowing: Bool = true" in PAYMENT
+    and ".payBankCardSurface(glowing: false)" in TRANSFER
     and "private var transferDeskBackdrop" in TRANSFER
     and "PayBankBackdrop()" in TRANSFER
     and "PayBankVisual.surface" in TRANSFER

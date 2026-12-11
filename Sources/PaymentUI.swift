@@ -284,6 +284,7 @@ struct PayBankCardHeader: View {
 
 private struct PayBankCardSurfaceModifier: ViewModifier {
     let radius: CGFloat
+    let glowing: Bool
     @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
@@ -294,15 +295,22 @@ private struct PayBankCardSurfaceModifier: ViewModifier {
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
                     .stroke(PayBankVisual.border, lineWidth: 0.8)
             }
-            .shadow(color: .black.opacity(scheme == .dark ? 0.24 : 0.07),
-                    radius: PayBankVisual.cardShadowRadius,
-                    y: 9)
+            .shadow(
+                color: glowing
+                    ? .black.opacity(scheme == .dark ? 0.24 : 0.07)
+                    : .clear,
+                radius: PayBankVisual.cardShadowRadius,
+                y: 9
+            )
     }
 }
 
 extension View {
-    func payBankCardSurface(radius: CGFloat = PayBankVisual.cardRadius) -> some View {
-        modifier(PayBankCardSurfaceModifier(radius: radius))
+    func payBankCardSurface(
+        radius: CGFloat = PayBankVisual.cardRadius,
+        glowing: Bool = true
+    ) -> some View {
+        modifier(PayBankCardSurfaceModifier(radius: radius, glowing: glowing))
     }
 }
 
