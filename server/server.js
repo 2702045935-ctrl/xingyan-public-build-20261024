@@ -25969,9 +25969,7 @@ async function handleApi(req, res, pathname, query) {
     const online = onlineUserIds();
     /* 公众号**不算好友**：微信里它们只出现在「通讯录 → 公众号」和会话列表，
        不会混进 A-Z 好友列表（用户反馈的「你又造了 2 个机器人出来」就是这个）。 */
-    const isOA = (u) => !!(
-      u && (u.oaId || u.oaDigest || u.bot === true || u.service === true)
-    );
+    const isOA = (u) => !!(u && (u.oaId || u.oaDigest));
     const friends = friendIds(user.id).map((id) => {
       const u = findUser(id);
       if (!u || isOA(u)) return null;
