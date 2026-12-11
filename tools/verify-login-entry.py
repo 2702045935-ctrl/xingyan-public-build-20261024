@@ -4,6 +4,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
+LOGIN = (ROOT / "Sources" / "HarmonyLoginView.swift").read_text(
+    encoding="utf-8"
+)
 SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
 
 
@@ -29,6 +32,23 @@ require(
     and "private struct LoginPressStyle: ButtonStyle" in APP
     and "Text(selectedLoginAccount == nil" in APP,
     "the login entry must use the quiet brand, account, primary action and agreement hierarchy",
+)
+require(
+    "private enum LoginCapsuleMetrics" in LOGIN
+    and "static let height: CGFloat = 60" in LOGIN
+    and "static let iconSize: CGFloat = 17.5" in LOGIN
+    and "VStack(spacing: 12)" in LOGIN
+    and "frame(height: LoginCapsuleMetrics.height)" in LOGIN
+    and "Capsule(style: .continuous)" in LOGIN
+    and ".strokeBorder(border, lineWidth: 0.75)" in LOGIN
+    and "shadow: loginGreen.opacity(0.22)" in LOGIN
+    and "shadow: Color.black.opacity(scheme == .dark ? 0.20 : 0.14)"
+    in LOGIN
+    and "private struct HarmonyLoginPressStyle: ButtonStyle" in LOGIN
+    and "scaleEffect(configuration.isPressed" not in LOGIN
+    and ".brightness(configuration.isPressed ? -0.025 : 0)" in LOGIN,
+    "the three primary login capsules must share Apple-level height, "
+    "spacing, optical icon width, material edge and non-squashing press",
 )
 require(
     "sliderLogin: raw.sliderLogin === 1 ? 1 : 0" in SERVER,

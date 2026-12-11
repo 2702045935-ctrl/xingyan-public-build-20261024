@@ -1,6 +1,14 @@
 import SwiftUI
 import UIKit
 
+private enum LoginCapsuleMetrics {
+    static let height: CGFloat = 60
+    static let iconSize: CGFloat = 17.5
+    static let iconColumn: CGFloat = 24
+    static let spacing: CGFloat = 9
+    static let horizontalInset: CGFloat = 20
+}
+
 struct HarmonyLoginView: View {
     @EnvironmentObject private var app: AppState
     @Environment(\.colorScheme) private var scheme
@@ -89,7 +97,7 @@ struct HarmonyLoginView: View {
                             .font(.subheadline.weight(.medium))
                     }
                     .padding(.horizontal, 20)
-                    .frame(height: 54)
+                    .frame(height: 58)
                     .background(.regularMaterial)
                     .clipShape(Capsule())
                     .shadow(color: .black.opacity(0.12), radius: 16, y: 7)
@@ -322,7 +330,7 @@ struct HarmonyLoginView: View {
     }
 
     private var loginMethods: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 12) {
             if inlinePassword {
                 inlinePasswordPanel
             } else {
@@ -331,7 +339,8 @@ struct HarmonyLoginView: View {
                 symbol: "message.fill",
                 background: loginGreen,
                 foreground: .white,
-                border: .clear
+                border: Color.white.opacity(0.13),
+                shadow: loginGreen.opacity(0.22)
             ) {
                 requireAgreement { loginWithWechat() }
             }
@@ -341,7 +350,8 @@ struct HarmonyLoginView: View {
                 symbol: "apple.logo",
                 background: scheme == .dark ? .white : .black,
                 foreground: scheme == .dark ? .black : .white,
-                border: .clear
+                border: Color.white.opacity(scheme == .dark ? 0.20 : 0.08),
+                shadow: Color.black.opacity(scheme == .dark ? 0.20 : 0.14)
             ) {
                 requireAgreement { startAppleLogin() }
             }
@@ -351,7 +361,8 @@ struct HarmonyLoginView: View {
                 symbol: "phone.fill",
                 background: cardFill,
                 foreground: .primary,
-                border: Color.primary.opacity(0.10)
+                border: Color.primary.opacity(0.10),
+                shadow: Color.black.opacity(scheme == .dark ? 0.12 : 0.06)
             ) {
                 requireAgreement { showPhone = true }
             }
@@ -446,12 +457,46 @@ struct HarmonyLoginView: View {
                 }
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
-                .frame(height: 56)
-                .background(
-                    inlinePasswordReady
+                .frame(height: LoginCapsuleMetrics.height)
+                .background {
+                    let fill = inlinePasswordReady
                         ? loginGreen
-                        : Color.primary.opacity(0.10),
-                    in: Capsule()
+                        : Color.primary.opacity(0.10)
+                    Capsule(style: .continuous)
+                        .fill(fill)
+                        .overlay {
+                            Capsule(style: .continuous)
+                                .fill(
+                                    LinearGradient(
+                                        stops: [
+                                            .init(color: .white.opacity(0.16),
+                                                  location: 0),
+                                            .init(color: .clear,
+                                                  location: 0.44),
+                                            .init(color: .black.opacity(0.06),
+                                                  location: 1)
+                                        ],
+                                        startPoint: .top,
+                                        endPoint: .bottom
+                                    )
+                                )
+                        }
+                }
+                .overlay {
+                    Capsule(style: .continuous)
+                        .strokeBorder(
+                            inlinePasswordReady
+                                ? Color.white.opacity(0.13)
+                                : Color.primary.opacity(0.07),
+                            lineWidth: 0.7
+                        )
+                }
+                .shadow(
+                    color: inlinePasswordReady
+                        ? loginGreen.opacity(0.20)
+                        : .clear,
+                    radius: 12,
+                    y: 6
                 )
             }
             .buttonStyle(HarmonyLoginPressStyle())
@@ -565,31 +610,60 @@ struct HarmonyLoginView: View {
         background: Color,
         foreground: Color,
         border: Color,
+        shadow: Color,
         action: @escaping () -> Void
     ) -> some View {
         Button {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
             action()
         } label: {
-            HStack(spacing: 8) {
+            HStack(spacing: LoginCapsuleMetrics.spacing) {
                 Image(systemName: symbol)
-                    .font(.system(size: 18, weight: .medium))
+                    .font(.system(size: LoginCapsuleMetrics.iconSize,
+                                  weight: .semibold))
                     .foregroundStyle(foreground)
-                    .frame(width: 22)
+                    .frame(width: LoginCapsuleMetrics.iconColumn)
 
                 Text(title)
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.system(size: 16.5, weight: .semibold))
+                    .tracking(-0.08)
                     .foregroundStyle(foreground)
             }
-            .padding(.horizontal, 22)
+            .padding(.horizontal, LoginCapsuleMetrics.horizontalInset)
             .frame(maxWidth: .infinity)
-            .frame(height: 56)
-            .background(background, in: Capsule())
-            .overlay {
-                Capsule()
-                    .stroke(border, lineWidth: 0.8)
+            .frame(height: LoginCapsuleMetrics.height)
+            .background {
+                Capsule(style: .continuous)
+                    .fill(background)
+                    .overlay {
+                        Capsule(style: .continuous)
+                            .fill(
+                                LinearGradient(
+                                    stops: [
+                                        .init(
+                                            color: .white.opacity(
+                                                scheme == .dark ? 0.10 : 0.16
+                                            ),
+                                            location: 0
+                                        ),
+                                        .init(color: .clear, location: 0.44),
+                                        .init(
+                                            color: .black.opacity(0.06),
+                                            location: 1
+                                        )
+                                    ],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                            )
+                    }
             }
-            .contentShape(Capsule())
+            .overlay {
+                Capsule(style: .continuous)
+                    .strokeBorder(border, lineWidth: 0.75)
+            }
+            .shadow(color: shadow, radius: 12, y: 6)
+            .contentShape(Capsule(style: .continuous))
         }
         .buttonStyle(HarmonyLoginPressStyle())
     }
@@ -740,8 +814,8 @@ struct HarmonyLoginView: View {
 private struct HarmonyLoginPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.982 : 1)
-            .opacity(configuration.isPressed ? 0.88 : 1)
+            .brightness(configuration.isPressed ? -0.025 : 0)
+            .opacity(configuration.isPressed ? 0.92 : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
