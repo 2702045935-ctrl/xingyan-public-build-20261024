@@ -55,6 +55,9 @@ struct SearchPage: View {
     @FocusState private var focused: Bool
 
     @StateObject private var dictation = Dictation()
+    @State private var voiceHolding = false
+    @State private var voiceCancel = false
+    @State private var voiceStartQuery = ""
 
     @State private var kbHeight: CGFloat = 0
     @State private var inputMethodChanging = false
@@ -524,6 +527,12 @@ struct SearchPage: View {
                     xhsResultsContent
                 }
             }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if kbHeight > 1 {
+                    searchVoiceDock
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
             .background(xhsCanvas.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
             .overlay(alignment: .bottom) {
@@ -588,6 +597,8 @@ struct SearchPage: View {
         .onDisappear {
             searchTask?.cancel()
             dictation.stop()
+            voiceHolding = false
+            voiceCancel = false
         }
         .sheet(item: $pickedUser) { user in
             NavigationView {
@@ -675,6 +686,124 @@ struct SearchPage: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
         .background(xhsCanvas)
+    }
+
+    private var searchVoiceDock: some View {
+        VStack(spacing: 0) {
+            Rectangle()
+                .fill(C.hairline.opacity(0.55))
+                .frame(height: 0.5)
+
+            HStack(spacing: 10) {
+                Button {
+                    focused = true
+                } label: {
+                    Image(systemName: "keyboard")
+                        .font(.system(size: 17, weight: .medium))
+                        .foregroundStyle(C.label.opacity(0.74))
+                        .frame(width: 42, height: 42)
+                        .background(xhsField, in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Tr("切换文字输入"))
+
+                HStack(spacing: 10) {
+                    if voiceHolding {
+                        HStack(alignment: .center, spacing: 3) {
+                            ForEach(Array([7, 14, 9, 18, 11].enumerated()),
+                                    id: \.offset) { _, height in
+                                Capsule()
+                                    .fill(Color.white.opacity(0.92))
+                                    .frame(width: 2.8, height: CGFloat(height))
+                            }
+                        }
+                        .transition(.opacity.combined(with: .scale(scale: 0.85)))
+                    } else {
+                        Image(systemName: "mic.fill")
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(xhsRed)
+                    }
+
+                    Text(voiceCancel
+                         ? Tr("松开取消")
+                         : (voiceHolding ? Tr("松开搜索") : Tr("按住说话")))
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(voiceHolding ? .white : C.label)
+
+                    Spacer(minLength: 0)
+
+                    if !voiceHolding {
+                        Text(Tr("语音搜索"))
+                            .font(.system(size: 10.5, weight: .medium))
+                            .foregroundStyle(C.subLabel.opacity(0.72))
+                    }
+                }
+                .padding(.horizontal, 18)
+                .frame(height: 52)
+                .background(
+                    LinearGradient(
+                        colors: voiceCancel
+                            ? [Color(hex: 0xFF6B62), Color(hex: 0xD94141)]
+                            : (voiceHolding
+                               ? [Color(hex: 0x23C983), Color(hex: 0x0D9364)]
+                               : [xhsField, xhsField.opacity(0.92)]),
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    in: Capsule()
+                )
+                .overlay {
+                    Capsule()
+                        .stroke(
+                            voiceHolding
+                                ? Color.white.opacity(0.18)
+                                : C.hairline.opacity(0.58),
+                            lineWidth: 0.7
+                        )
+                }
+                .contentShape(Capsule())
+                .gesture(holdToTalkGesture)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityLabel(voiceHolding
+                                    ? Tr("松开搜索")
+                                    : Tr("按住说话"))
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+        }
+        .background(xhsCanvas.opacity(0.98))
+        .animation(.easeOut(duration: 0.16), value: voiceHolding)
+        .animation(.easeOut(duration: 0.12), value: voiceCancel)
+    }
+
+    private var holdToTalkGesture: some Gesture {
+        DragGesture(minimumDistance: 0, coordinateSpace: .local)
+            .onChanged { value in
+                if !voiceHolding {
+                    voiceStartQuery = q
+                    voiceHolding = true
+                    voiceCancel = false
+                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                    dictation.start { value in
+                        q = value
+                    }
+                }
+                let shouldCancel = value.translation.height < -54
+                if shouldCancel != voiceCancel {
+                    voiceCancel = shouldCancel
+                    UISelectionFeedbackGenerator().selectionChanged()
+                }
+            }
+            .onEnded { _ in
+                dictation.stop()
+                if voiceCancel {
+                    q = voiceStartQuery
+                } else {
+                    remember(key)
+                }
+                voiceHolding = false
+                voiceCancel = false
+            }
     }
 
     private var contactTags: [String] {

@@ -58,6 +58,16 @@ require(
     "contacts-only search must expose tag, source, added and recent-chat filters",
 )
 require(
+    "private var searchVoiceDock: some View" in PAGE
+    and "private var holdToTalkGesture: some Gesture" in PAGE
+    and 'Text(voiceCancel\n                         ? Tr("松开取消")' in PAGE
+    and "dictation.start { value in" in PAGE
+    and "dictation.stop()" in PAGE
+    and "value.translation.height < -54" in PAGE
+    and ".safeAreaInset(edge: .bottom, spacing: 0)" in PAGE,
+    "the search keyboard must expose a polished hold-to-talk search control",
+)
+require(
     "const friendSet = new Set(friendIds(me.id));" in SERVER
     and "db.users" in SERVER
     and "realNickname: u.nickname || ''" in SERVER
