@@ -420,7 +420,7 @@ struct FavoritesView: View {
         if (item.kind ?? "") == "file" { return true }
         guard (item.kind ?? "text") == "text",
               let data = (item.content ?? "").data(using: .utf8),
-              let object = try? JSONSerialization.jsonObject(with: data)
+              let object = (try? JSONSerialization.jsonObject(with: data))
                 as? [String: Any] else { return false }
         return object["name"] != nil
             || object["bytes"] != nil
