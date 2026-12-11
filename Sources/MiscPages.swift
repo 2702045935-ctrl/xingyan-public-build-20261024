@@ -2100,6 +2100,8 @@ struct WorksView: View {
             .padding(.horizontal, 16)
             .padding(.top, -44)
 
+            profileIntroSection
+
             HStack(spacing: 0) {
                 socialMetric(metric(social?.works ?? works.count), Tr("作品"))
                 socialMetric(metric(social?.likes ?? totalLikes), Tr("点赞"))
@@ -2109,19 +2111,37 @@ struct WorksView: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.horizontal, 16)
-            .padding(.top, 16)
-
-            let bio = (app.me?.bio ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-            Text(bio.isEmpty ? Tr("记录生活，也记录作品") : bio)
-                .font(pf(13.5))
-                .foregroundColor(C.subLabel)
-                .lineLimit(2)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 16)
-                .padding(.top, 10)
-                .padding(.bottom, 16)
+            .padding(.top, 14)
+            .padding(.bottom, 16)
         }
         .background(worksCanvas)
+    }
+
+    private var profileIntroSection: some View {
+        let intro = (app.me?.bio ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return Button {
+            path.append("profile")
+        } label: {
+            Text(intro.isEmpty ? Tr("点击添加个人介绍") : intro)
+                .font(pf(13.5))
+                .foregroundStyle(
+                    intro.isEmpty
+                        ? C.subLabel.opacity(0.74)
+                        : C.label.opacity(0.82)
+                )
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+                .frame(
+                    maxWidth: .infinity,
+                    minHeight: 36,
+                    alignment: .topLeading
+                )
+                .padding(.horizontal, 16)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.top, 10)
     }
 
     private var coverBanner: some View {

@@ -52,6 +52,17 @@ require(
     and ".background(worksCanvas)" in MISC,
     "the works page lower canvas must use the requested 151517 dark surface",
 )
+require(
+    "profileIntroSection" in MISC
+    and 'Tr("点击添加个人介绍")' in MISC
+    and ".lineLimit(2)" in MISC
+    and "minHeight: 36" in MISC
+    and MISC.index("profileIntroSection") < MISC.index(
+        "socialMetric(metric(social?.works ?? works.count)"
+    ),
+    "the works profile must reserve a Douyin-style personal intro above "
+    "the social metrics",
+)
 require("@State private var showCoverPicker" in MISC
         and "PhotosPicker(limit: 1)" in MISC
         and 'updateMeChecked(["momentCover": url])' in MISC
