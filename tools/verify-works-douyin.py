@@ -64,7 +64,9 @@ require(
 )
 require(
     'Text(Tr("编辑主页"))' in MISC
-    and "path.append(\"profile\")" in MISC
+    and "@State private var showProfileEdit = false" in MISC
+    and "ProfileEditView()" in MISC
+    and "showProfileEdit = true" in MISC
     and ".background(C.fieldBg, in: Capsule())" in MISC
     and ".padding(.top, 10)" in MISC,
     "the works identity row must expose a compact system edit-profile action",

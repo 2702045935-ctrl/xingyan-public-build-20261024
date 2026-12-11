@@ -1887,6 +1887,7 @@ struct WorksView: View {
     @State private var coverBusy = false
     @State private var social: API.FeedSocialStats?
     @State private var showPublisher = false
+    @State private var showProfileEdit = false
     @Namespace private var worksTabsNS
     @Environment(\.colorScheme) private var scheme
 
@@ -2026,6 +2027,15 @@ struct WorksView: View {
             ChannelsView(openPublisherOnAppear: true)
                 .environmentObject(app)
         }
+        .fullScreenCover(
+            isPresented: $showProfileEdit,
+            onDismiss: { Task { await reload() } }
+        ) {
+            NavigationStack {
+                ProfileEditView()
+                    .environmentObject(app)
+            }
+        }
         .sheet(isPresented: $showCoverPicker) {
             PhotosPicker(limit: 1) { images in
                 showCoverPicker = false
@@ -2097,7 +2107,7 @@ struct WorksView: View {
                 .padding(.top, 12)
                 Spacer(minLength: 8)
 
-                Button { path.append("profile") } label: {
+                Button { showProfileEdit = true } label: {
                     Text(Tr("编辑主页"))
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(C.label)
@@ -2131,7 +2141,7 @@ struct WorksView: View {
         let intro = (app.me?.bio ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         return Button {
-            path.append("profile")
+            showProfileEdit = true
         } label: {
             Text(intro.isEmpty ? Tr("点击添加个人介绍") : intro)
                 .font(pf(13.5))
