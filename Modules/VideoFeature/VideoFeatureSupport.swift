@@ -1120,9 +1120,20 @@ struct StarForwardEmpty: View {
 }
 
 enum TimeFmt {
+    static func date(_ raw: String?) -> Date? {
+        guard let raw, !raw.isEmpty else { return nil }
+        let fractional = ISO8601DateFormatter()
+        fractional.formatOptions = [
+            .withInternetDateTime,
+            .withFractionalSeconds
+        ]
+        if let value = fractional.date(from: raw) { return value }
+        return ISO8601DateFormatter().date(from: raw)
+    }
+
     static func ago(_ raw: String?) -> String {
         guard let raw else { return "" }
-        if let date = ISO8601DateFormatter().date(from: raw) {
+        if let date = date(raw) {
             let seconds = max(0, Date().timeIntervalSince(date))
             if seconds < 60 { return "刚刚" }
             if seconds < 3600 { return "\(Int(seconds / 60))分钟前" }

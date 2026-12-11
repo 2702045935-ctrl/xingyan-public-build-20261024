@@ -73,7 +73,8 @@ require(
 require(
     "static func writeOutboxData(_ data: Data," in SUPPORT
     and "VideoFeature/Outbox" in SUPPORT
-    and "options: .atomic" in SUPPORT,
+    and "options: .atomic" in SUPPORT
+    and "static func date(_ raw: String?) -> Date?" in SUPPORT,
     "the video module must provide durable local staging for picks and covers",
 )
 
