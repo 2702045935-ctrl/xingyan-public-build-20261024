@@ -1848,6 +1848,8 @@ private struct MomentTimeMark: Identifiable, Equatable {
     let month: String
     let day: String
     let weekday: String
+    let hasContent: Bool
+    let isMonthStart: Bool
 }
 
 private final class MomentTimeCompassControl: UIControl {
@@ -1857,6 +1859,7 @@ private final class MomentTimeCompassControl: UIControl {
     var onSelect: ((MomentTimeMark) -> Void)?
 
     private var marks: [MomentTimeMark] = []
+    private var markIndices: [String: Int] = [:]
     private var displayIndex: CGFloat = 0
     private var dragStartIndex: CGFloat = 0
     private var dragStartPoint: CGPoint = .zero
@@ -1890,8 +1893,13 @@ private final class MomentTimeCompassControl: UIControl {
         let nextIDs = marks.map(\.id)
         self.marks = marks
         self.dark = dark
+        if previousIDs != nextIDs {
+            markIndices = Dictionary(
+                uniqueKeysWithValues: marks.enumerated().map { ($0.element.id, $0.offset) }
+            )
+        }
         let target = selectedKey.flatMap { key in
-            marks.firstIndex { $0.id == key }
+            markIndices[key]
         } ?? (marks.isEmpty ? nil : 0)
         if !isTracking {
             displayIndex = CGFloat(target ?? 0)
@@ -1966,13 +1974,26 @@ private final class MomentTimeCompassControl: UIControl {
         guard first <= last else { return }
 
         context.setLineCap(.round)
+        context.setStrokeColor(ink.withAlphaComponent(0.085).cgColor)
+        context.setLineWidth(0.5)
+        context.move(to: CGPoint(x: 0, y: baseY))
+        context.addLine(to: CGPoint(x: bounds.maxX, y: baseY))
+        context.strokePath()
+
         for index in first...last {
             let mark = marks[index]
             let distance = abs(CGFloat(index) - displayIndex)
             let x = centerX + (CGFloat(index) - displayIndex)
                 * Self.markSpacing
             let selected = distance < 0.5
-            let alpha = selected ? 1.0 : max(0.12, 0.52 - distance * 0.10)
+            let attention = mark.hasContent || mark.isMonthStart
+            let alpha = selected
+                ? 1.0
+                : max(attention ? 0.16 : 0.08,
+                      (attention ? 0.54 : 0.34) - distance * 0.10)
+            let tickHeight = selected
+                ? 9
+                : (mark.isMonthStart ? 7 : (mark.hasContent ? 5 : 3))
 
             context.setStrokeColor(
                 (selected ? accent : ink)
@@ -1982,7 +2003,7 @@ private final class MomentTimeCompassControl: UIControl {
             context.move(to: CGPoint(x: x, y: baseY))
             context.addLine(to: CGPoint(
                 x: x,
-                y: baseY - (selected ? 9 : 5)
+                y: baseY - tickHeight
             ))
             context.strokePath()
 
@@ -3260,23 +3281,78 @@ struct MomentsView: View {
     }
 
     private var momentTimeMarks: [MomentTimeMark] {
+        struct ContentDay {
+            let date: Date
+            let momentID: String
+        }
+
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .autoupdatingCurrent
         var seen = Set<String>()
-        var result: [MomentTimeMark] = []
-        result.reserveCapacity(min(displayedMoments.count, 512))
+        var contentDays: [ContentDay] = []
+        contentDays.reserveCapacity(min(displayedMoments.count, 512))
         for moment in displayedMoments {
             guard let date = TimeFmt.date(moment.createdAt) else { continue }
-            let key = Self.timeCompassKeyFormatter.string(from: date)
+            let day = calendar.startOfDay(for: date)
+            let key = Self.timeCompassKeyFormatter.string(from: day)
             guard seen.insert(key).inserted else { continue }
+            contentDays.append(ContentDay(
+                date: day,
+                momentID: moment.id
+            ))
+        }
+        contentDays.sort { $0.date > $1.date }
+        guard !contentDays.isEmpty else { return [] }
+
+        var result: [MomentTimeMark] = []
+        result.reserveCapacity(contentDays.count)
+        func appendMark(_ date: Date,
+                        momentID: String,
+                        hasContent: Bool) {
+            let key = Self.timeCompassKeyFormatter.string(from: date)
             result.append(
                 MomentTimeMark(
                     id: key,
-                    momentID: moment.id,
+                    momentID: momentID,
                     month: Self.timeCompassMonthFormatter.string(from: date),
                     day: Self.timeCompassDayFormatter.string(from: date),
-                    weekday: Self.timeCompassWeekdayFormatter.string(from: date)
+                    weekday: Self.timeCompassWeekdayFormatter.string(from: date),
+                    hasContent: hasContent,
+                    isMonthStart: calendar.component(.day, from: date) == 1
                 )
             )
-            if result.count >= 512 { break }
+        }
+
+        for index in contentDays.indices {
+            let newer = contentDays[index]
+            appendMark(
+                newer.date,
+                momentID: newer.momentID,
+                hasContent: true
+            )
+            guard index + 1 < contentDays.count else { break }
+            let older = contentDays[index + 1]
+            var cursor = calendar.date(
+                byAdding: .day,
+                value: -1,
+                to: newer.date
+            )
+            while let day = cursor, day > older.date {
+                let newerDistance = newer.date.timeIntervalSince(day)
+                let olderDistance = day.timeIntervalSince(older.date)
+                appendMark(
+                    day,
+                    momentID: newerDistance <= olderDistance
+                        ? newer.momentID
+                        : older.momentID,
+                    hasContent: false
+                )
+                cursor = calendar.date(
+                    byAdding: .day,
+                    value: -1,
+                    to: day
+                )
+            }
         }
         return result
     }

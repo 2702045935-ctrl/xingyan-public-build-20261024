@@ -48,9 +48,12 @@ require(
     and "override func endTracking" in VIEW
     and "private var displayIndex: CGFloat" in VIEW
     and "onSelect?(marks[index])" in VIEW
-    and "result.count >= 512" in VIEW
+    and "contentDays.sort { $0.date > $1.date }" in VIEW
+    and "while let day = cursor, day > older.date" in VIEW
+    and "hasContent: false" in VIEW
+    and "markIndices[key]" in VIEW
     and "onVisibleMomentChange" in VIEW,
-    "the Moments time compass must be a real scroll-linked draggable index",
+    "the Moments time compass must be a complete scroll-linked daily ruler",
 )
 require(
     '"虚拟滚动 · \\(MomentStressFixture.count)"' in moments,
