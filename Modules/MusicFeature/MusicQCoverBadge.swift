@@ -4,6 +4,7 @@ struct MusicQCoverBadge: View {
     let playing: Bool
     let primary: Color
     let secondary: Color
+    let highlight: Color
     let onTap: () -> Void
 
     var body: some View {
@@ -25,8 +26,19 @@ struct MusicQCoverBadge: View {
 
                 Image(systemName: "music.note")
                     .font(.system(size: 28, weight: .bold))
-                    .foregroundStyle(.white)
-                    .shadow(color: .black.opacity(0.22), radius: 3, y: 2)
+                    .foregroundStyle(
+                        LinearGradient(
+                            colors: [highlight, primary, secondary],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .shadow(color: primary.opacity(0.62),
+                            radius: 4,
+                            y: 2)
+                    .shadow(color: .black.opacity(0.20),
+                            radius: 2,
+                            y: 1)
 
                 HStack(spacing: 4) {
                     Circle().fill(Color(hex: 0x17251F)).frame(width: 2.2, height: 2.2)

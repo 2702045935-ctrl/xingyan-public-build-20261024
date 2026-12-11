@@ -1364,7 +1364,13 @@ private struct MusicGeneratedCover: View {
                  y: size * style.secondaryY)
 
             motif
-                .foregroundStyle(.white.opacity(0.78))
+                .foregroundStyle(
+                    LinearGradient(
+                        colors: [style.highlight, style.accent],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
 
             Text(monogram)
                 .font(.system(size: size * 0.25,
@@ -4891,8 +4897,16 @@ private struct FullPlayerAmbient: View {
         return track?.cover ?? ""
     }
 
+    private var ambientPaletteKey: String {
+        let cover = ambientCover.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        if !cover.isEmpty { return cover }
+        return track?.artworkSeed ?? "music"
+    }
+
     private var palette: MusicArtworkPalette {
-        palettes.palette(for: ambientCover)
+        palettes.palette(for: ambientPaletteKey)
     }
 
     private func primePalette() {
@@ -4900,7 +4914,7 @@ private struct FullPlayerAmbient: View {
               let image = ImageStore.shared.getBestAvailable(
                 ImageCacheKey.stablePath(ambientCover)
               ) else { return }
-        palettes.analyze(key: ambientCover, image: image)
+        palettes.analyze(key: ambientPaletteKey, image: image)
     }
 
     var body: some View {
@@ -4914,7 +4928,8 @@ private struct FullPlayerAmbient: View {
                         mode: .fill,
                         maxSide: 900,
                         onLoaded: { image in
-                            palettes.analyze(key: ambientCover, image: image)
+                            palettes.analyze(key: ambientPaletteKey,
+                                             image: image)
                         }
                     )
                         .frame(width: max(640, geo.size.width * 1.52),
@@ -5006,6 +5021,9 @@ private struct FullPlayerAmbient: View {
             primePalette()
         }
         .onChange(of: ambientCover) { _ in
+            primePalette()
+        }
+        .onChange(of: ambientPaletteKey) { _ in
             primePalette()
         }
         .animation(.easeInOut(duration: 0.8), value: ambientCover)
@@ -6361,7 +6379,8 @@ public struct MusicPlayingView: View {
                     MusicQCoverBadge(
                         playing: player.playing,
                         primary: palette.primary,
-                        secondary: palette.secondary
+                        secondary: palette.secondary,
+                        highlight: palette.highlight
                     ) {
                         UIImpactFeedbackGenerator(style: .light).impactOccurred()
                         if let t { MusicPlayer.shared.toggle(t) }

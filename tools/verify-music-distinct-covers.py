@@ -7,6 +7,9 @@ ROOT = Path(__file__).resolve().parents[1]
 SHARE = (ROOT / "Modules" / "MusicFeature" / "MusicShare.swift").read_text(
     encoding="utf-8"
 )
+BADGE = (ROOT / "Modules" / "MusicFeature" / "MusicQCoverBadge.swift").read_text(
+    encoding="utf-8"
+)
 LIBRARY = (ROOT / "Modules" / "MusicFeature" / "MusicLibrary.swift").read_text(
     encoding="utf-8"
 )
@@ -46,6 +49,16 @@ require(
     and "let palettes: [(UInt32, UInt32, UInt32, UInt32)]" in SHARE
     and "switch style.motif" in SHARE,
     "missing artwork must render deterministic seeded art instead of one shared glyph",
+)
+require(
+    "let highlight: Color" in BADGE
+    and "colors: [highlight, primary, secondary]" in BADGE
+    and "highlight: palette.highlight" in SHARE
+    and "private var ambientPaletteKey: String" in SHARE
+    and "return track?.artworkSeed ?? \"music\"" in SHARE
+    and "palettes.palette(for: ambientPaletteKey)" in SHARE,
+    "the cover note and full-player ambience must follow each track's "
+    "strong palette",
 )
 require(
     "placeholder: .clear" in SHARE
