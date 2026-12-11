@@ -127,8 +127,8 @@ require(
     and "private func portraitCoverFace(width: CGFloat, height: CGFloat)" in PLAYER
     and "rotation3DEffect(.degrees(flipped ? -90 : 0)" in PLAYER
     and "rotation3DEffect(.degrees(flipped ? 0 : 90)" in PLAYER
-    and "let cardWidth = max(280, min(380, size.width - 40))" in PLAYER
-    and "let cardHeight = min(380, max(320, L.height * 0.398))" in PLAYER
+    and "let cardWidth = max(300, min(410, size.width - 28))" in PLAYER
+    and "let cardHeight = min(500, max(360, cardWidth * 1.20))" in PLAYER
     and "return min(size.height - 24, size.width * 0.46)" in PLAYER
     and ".padding(.leading, max(6, size.width * 0.008))" in PLAYER
     and "ZStack(alignment: .bottomTrailing)" in PLAYER

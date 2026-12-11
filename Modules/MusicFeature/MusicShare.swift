@@ -5760,22 +5760,22 @@ public struct MusicPlayingView: View {
     }
 
     private var lyricTrackHeader: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: 3) {
             Text(t?.title ?? "")
-                .font(.system(size: 18, weight: .semibold))
+                .font(.system(size: 19, weight: .semibold))
                 .foregroundColor(chromeInk)
                 .lineLimit(1)
                 .minimumScaleFactor(0.82)
 
             Text(t?.artistText ?? "")
-                .font(.system(size: 12, weight: .regular))
+                .font(.system(size: 12.5, weight: .regular))
                 .foregroundColor(chromeSecondary)
                 .lineLimit(1)
         }
         .frame(maxWidth: .infinity)
-        .padding(.horizontal, 42)
-        .padding(.top, 28)
-        .padding(.bottom, 32)
+        .padding(.horizontal, 36)
+        .padding(.top, 12)
+        .padding(.bottom, 16)
     }
 
     private var songSwitchGesture: some Gesture {
@@ -5981,8 +5981,8 @@ public struct MusicPlayingView: View {
     }
 
     private func portraitPlayer(size: CGSize) -> some View {
-        let cardWidth = max(280, min(380, size.width - 40))
-        let cardHeight = min(380, max(320, L.height * 0.398))
+        let cardWidth = max(300, min(410, size.width - 28))
+        let cardHeight = min(500, max(360, cardWidth * 1.20))
         return VStack(spacing: 0) {
             lyricTrackHeader
 
