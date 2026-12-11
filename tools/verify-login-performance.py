@@ -50,6 +50,14 @@ require(
     "the native login page must match the approved light/dark brand design",
 )
 require(
+    "AppleSignInCoordinator" in LOGIN
+    and "startAppleLogin()" in LOGIN
+    and "private var inlinePasswordPanel" in LOGIN
+    and "inlinePassword = true" in LOGIN
+    and "submitInlinePassword()" in LOGIN,
+    "Apple registration and account-password login must be functional in place",
+)
+require(
     "private var heroIdentity" in LOGIN
     and "Avatar(" in LOGIN
     and 'UIImage(named: "LaunchLogo")' in LOGIN,

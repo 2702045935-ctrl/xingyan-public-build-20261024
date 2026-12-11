@@ -22,8 +22,12 @@ struct HarmonyLoginView: View {
     @State private var showUnban = false
     @State private var showTerms = false
     @State private var showHelp = false
-    @State private var showAppleNotice = false
     @State private var termsKind = 0
+    @State private var inlinePassword = false
+    @State private var inlineUsername = ""
+    @State private var inlinePasswordValue = ""
+    @State private var inlinePasswordVisible = false
+    @StateObject private var appleSignIn = AppleSignInCoordinator()
 
     private var accent: Color { Color(hex: 0x25D366) }
     private var loginGreen: Color { Color(hex: 0x18BF79) }
@@ -91,7 +95,7 @@ struct HarmonyLoginView: View {
             }
             .scrollDismissesKeyboard(.interactively)
 
-            if busy {
+            if busy || appleSignIn.busy {
                 ZStack {
                     Color.black.opacity(scheme == .dark ? 0.30 : 0.08)
                         .ignoresSafeArea()
@@ -156,14 +160,6 @@ struct HarmonyLoginView: View {
             Button(Tr("找回密码")) { showReset = true }
             Button(Tr("账号解封")) { showUnban = true }
             Button(Tr("取消"), role: .cancel) {}
-        }
-        .alert(
-            Tr("通过 Apple 登录"),
-            isPresented: $showAppleNotice
-        ) {
-            Button(Tr("我知道了"), role: .cancel) {}
-        } message: {
-            Text(Tr("当前安装包未启用 Apple 登录能力，请使用已签名的正式包登录。"))
         }
     }
 
@@ -344,6 +340,9 @@ struct HarmonyLoginView: View {
 
     private var loginMethods: some View {
         VStack(spacing: 10) {
+            if inlinePassword {
+                inlinePasswordPanel
+            } else {
             primaryLoginCapsule(
                 title: Tr("微信登录"),
                 symbol: "message.fill",
@@ -361,7 +360,7 @@ struct HarmonyLoginView: View {
                 foreground: scheme == .dark ? .black : .white,
                 border: .clear
             ) {
-                requireAgreement { showAppleNotice = true }
+                requireAgreement { startAppleLogin() }
             }
 
             primaryLoginCapsule(
@@ -377,7 +376,11 @@ struct HarmonyLoginView: View {
             HStack(spacing: 18) {
                 Button(Tr("账号密码登录")) {
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                    requireAgreement { showPassword = true }
+                    requireAgreement {
+                        withAnimation(.easeOut(duration: 0.18)) {
+                            inlinePassword = true
+                        }
+                    }
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(Color(hex: 0x0A84FF))
@@ -395,6 +398,137 @@ struct HarmonyLoginView: View {
             }
             .font(.system(size: 12.5, weight: .medium))
             .padding(.top, 2)
+            }
+        }
+    }
+
+    private var inlinePasswordPanel: some View {
+        VStack(spacing: 10) {
+            VStack(spacing: 0) {
+                TextField(Tr("星言号 / 手机号 / 邮箱"), text: $inlineUsername)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .textContentType(.username)
+                    .font(.system(size: 15.5, weight: .medium))
+                    .padding(.horizontal, 17)
+                    .frame(height: 58)
+
+                Rectangle()
+                    .fill(Color.primary.opacity(0.08))
+                    .frame(height: 0.6)
+                    .padding(.horizontal, 17)
+
+                HStack(spacing: 0) {
+                    Group {
+                        if inlinePasswordVisible {
+                            TextField(Tr("密码"), text: $inlinePasswordValue)
+                        } else {
+                            SecureField(Tr("密码"), text: $inlinePasswordValue)
+                        }
+                    }
+                    .textContentType(.password)
+                    .font(.system(size: 15.5, weight: .medium))
+                    .padding(.leading, 17)
+
+                    Button {
+                        inlinePasswordVisible.toggle()
+                    } label: {
+                        Image(systemName: inlinePasswordVisible
+                              ? "eye.slash" : "eye")
+                            .font(.system(size: 16, weight: .medium))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 46, height: 46)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.trailing, 4)
+                }
+                .frame(height: 58)
+            }
+            .background(cardFill, in: RoundedRectangle(cornerRadius: 20))
+            .overlay {
+                RoundedRectangle(cornerRadius: 20)
+                    .stroke(Color.primary.opacity(0.075), lineWidth: 0.7)
+            }
+
+            Button {
+                submitInlinePassword()
+            } label: {
+                HStack(spacing: 8) {
+                    if busy {
+                        ProgressView()
+                            .tint(.white)
+                    }
+                    Text(busy ? Tr("正在登录…") : Tr("登录"))
+                        .font(.system(size: 16, weight: .semibold))
+                }
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity)
+                .frame(height: 56)
+                .background(
+                    inlinePasswordReady
+                        ? loginGreen
+                        : Color.primary.opacity(0.10),
+                    in: Capsule()
+                )
+            }
+            .buttonStyle(HarmonyLoginPressStyle())
+            .disabled(!inlinePasswordReady)
+
+            HStack(spacing: 18) {
+                Button(Tr("手机号登录")) {
+                    withAnimation(.easeOut(duration: 0.18)) {
+                        inlinePassword = false
+                    }
+                }
+                .foregroundStyle(Color(hex: 0x0A84FF))
+                .buttonStyle(.plain)
+
+                Rectangle()
+                    .fill(Color.primary.opacity(0.12))
+                    .frame(width: 1, height: 12)
+
+                Button(Tr("忘记密码？")) {
+                    showReset = true
+                }
+                .foregroundStyle(.secondary)
+                .buttonStyle(.plain)
+            }
+            .font(.system(size: 12.5, weight: .medium))
+            .padding(.top, 2)
+        }
+    }
+
+    private var inlinePasswordReady: Bool {
+        agreed
+            && inlineUsername.trimmingCharacters(in: .whitespacesAndNewlines).count >= 3
+            && inlinePasswordValue.count >= 6
+            && !busy
+    }
+
+    private func submitInlinePassword() {
+        guard inlinePasswordReady else { return }
+        busy = true
+        message = ""
+        Task {
+            do {
+                try await app.login(
+                    username: inlineUsername.trimmingCharacters(
+                        in: .whitespacesAndNewlines
+                    ),
+                    password: inlinePasswordValue
+                )
+                inlinePasswordValue = ""
+                busy = false
+            } catch {
+                busy = false
+                let detail = (error as? APIError)?.errorDescription
+                    ?? error.localizedDescription
+                message = detail
+                if detail.contains("安全验证")
+                    || detail.contains("滑块") {
+                    showPassword = true
+                }
+            }
         }
     }
 
@@ -512,7 +646,7 @@ struct HarmonyLoginView: View {
             .buttonStyle(.plain)
             .accessibilityLabel(Tr("同意用户协议和隐私政策"))
 
-            Text(.init("我已阅读并同意 [《用户协议》](terms://0) 和 [《隐私政策》](terms://1)"))
+            Text(.init("我已阅读并同意 [《用户协议》](terms://0)、[《隐私政策》](terms://1) 和 [《未成年人个人信息保护规则》](terms://2)"))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .tint(accent)
@@ -593,6 +727,26 @@ struct HarmonyLoginView: View {
 
     private func loginWithWechat() {
         showPair = true
+    }
+
+    private func startAppleLogin() {
+        message = ""
+        busy = true
+        appleSignIn.start { result in
+            switch result {
+            case .success(let user):
+                Task { @MainActor in
+                    await app.finishLogin(user)
+                    busy = false
+                }
+            case .failure(let error):
+                busy = false
+                if !(error is CancellationError) {
+                    message = (error as? APIError)?.errorDescription
+                        ?? error.localizedDescription
+                }
+            }
+        }
     }
 }
 

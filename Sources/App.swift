@@ -5568,20 +5568,53 @@ struct TermsSheet: View {
     @Environment(\.dismiss) private var dismiss
     var kind: Int
 
+    private var document: NativeLegalDocument {
+        NativeLegalDocuments.document(kind: kind)
+    }
+
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    Text(kind == 0 ? "用户协议" : "隐私政策").font(pfStyled(size: 19, weight: .semibold))
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 18) {
+                    Text(document.title)
+                        .font(.system(size: 29, weight: .bold))
+                        .tracking(-0.5)
 
-                    Text(LoginTheme.text(kind: kind))
-                    .font(pfStyled(size: 14)).lineSpacing(6)
+                    Text("更新日期：" + document.updatedAt + " · 生效版本 V1.0")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+
+                    Rectangle()
+                        .fill(Color.primary.opacity(0.08))
+                        .frame(height: 0.7)
+
+                    ForEach(Array(document.sections.enumerated()),
+                            id: \.offset) { _, section in
+                        VStack(alignment: .leading, spacing: 9) {
+                            Text(section.title)
+                                .font(.system(size: 17, weight: .semibold))
+                            Text(section.body)
+                                .font(.system(size: 15))
+                                .lineSpacing(8)
+                                .foregroundStyle(Color.primary.opacity(0.88))
+                        }
+                    }
                 }
-                .padding(20)
+                .frame(maxWidth: 680, alignment: .leading)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 22)
+                .padding(.top, 22)
+                .padding(.bottom, max(48, L.safeBottom + 28))
             }
             .background(C.pageBg.ignoresSafeArea())
+            .navigationTitle(document.title)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button(Tr("好")) { dismiss() } } }
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button(Tr("完成")) { dismiss() }
+                        .fontWeight(.semibold)
+                }
+            }
         }
     }
 }
@@ -5785,7 +5818,7 @@ struct PhoneLoginView: View {
                         }
                         .padding(.top, 1)
 
-                        Text(.init("我已阅读并同意 [《用户协议》](terms://0) 和 [《隐私政策》](terms://1)"))
+                        Text(.init("我已阅读并同意 [《用户协议》](terms://0)、[《隐私政策》](terms://1) 和 [《未成年人个人信息保护规则》](terms://2)"))
                             .font(pfStyled(size: 12))
                             .tint(LoginTheme.accent2)
                             .environment(\.openURL, OpenURLAction { url in

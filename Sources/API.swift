@@ -3076,6 +3076,26 @@ final class API {
         return user
     }
 
+    func loginWithApple(identityToken: String,
+                        rawNonce: String,
+                        fullName: String) async throws -> User {
+        var body: [String: Any] = [
+            "identityToken": identityToken,
+            "rawNonce": rawNonce
+        ]
+        let name = fullName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !name.isEmpty { body["fullName"] = name }
+        let payload: LoginPayload = try await post(
+            "/api/auth/apple",
+            body,
+            as: LoginPayload.self
+        )
+        guard let user = payload.user else {
+            throw APIError.message("Apple 登录失败")
+        }
+        return user
+    }
+
     func session() async throws -> (ok: Bool, user: User?) {
         let payload: SessionPayload = try await get("/api/session", as: SessionPayload.self)
         return (payload.authenticated ?? false, payload.user)

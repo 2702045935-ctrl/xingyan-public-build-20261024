@@ -5,6 +5,45 @@ struct MusicListeningMode: Identifiable, Equatable {
     let title: String
     let symbol: String
     let tint: Color
+
+    var baseMode: CopyMode {
+        if Self.freshModes.contains(id) { return .fresh }
+        if Self.familiarModes.contains(id) { return .familiar }
+        return .standard
+    }
+
+    var seed: Int {
+        id.utf8.reduce(2_166_136_261) { value, byte in
+            (value ^ Int(byte)) &* 16_777_619
+        } & 0x7fff_ffff
+    }
+
+    var freshnessBoost: Int { 8 + seed % 30 }
+    var familiarityBoost: Int { 6 + (seed / 7) % 28 }
+    var explorationBoost: Int { 5 + (seed / 31) % 24 }
+
+    var categoryHints: Set<String> {
+        switch id {
+        case "cantonese": return [Tr("华语")]
+        case "japanese", "kpop": return [Tr("日语"), Tr("韩语")]
+        case "western": return [Tr("欧美")]
+        case "chinese", "guofeng": return [Tr("华语")]
+        case "light-music", "piano", "guitar", "jazz", "classical",
+             "reading", "study", "meditation", "sleep":
+            return [Tr("纯音乐")]
+        default: return []
+        }
+    }
+
+    private static let freshModes: Set<String> = [
+        "happy-day", "happy-time", "party", "dj", "edm", "workout",
+        "running", "fitness", "gaming", "kpop", "happy-commute"
+    ]
+    private static let familiarModes: Set<String> = [
+        "night", "healing", "sleep", "heartbreak", "reading",
+        "meditation", "bedtime-story", "light-music", "late-emo",
+        "oldies", "golden-oldies"
+    ]
 }
 
 enum MusicListeningModes {

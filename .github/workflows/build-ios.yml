@@ -230,6 +230,8 @@ jobs:
           python3 tools/verify-no-top-green-glow.py
           python3 tools/verify-no-splash-page.py
           python3 tools/verify-login-performance.py
+          python3 tools/verify-apple-signin.py
+          python3 tools/verify-legal-native.py
           python3 tools/verify-launch-cover.py
           python3 tools/verify-handfeel.py
           python3 tools/verify-moment-compose-wechat.py
@@ -673,6 +675,7 @@ jobs:
             -lXingyanNearbyCore \
             -framework SwiftUI -framework UIKit -framework Foundation \
             -framework LocalAuthentication -framework AVFoundation \
+            -framework AuthenticationServices \
             -framework WebRTC \
             -framework AudioToolbox -framework CoreTelephony -framework CoreMedia \
             -framework MediaPlayer -framework MessageUI -framework CarPlay \
@@ -771,7 +774,7 @@ jobs:
           set -e
           TAG="ipa-$(date -u +%Y%m%d-%H%M%S)"
           TITLE="iOS 包 $(git log -1 --pretty=%s | cut -c1-60)"
-          gh release create "$TAG" Luchat.ipa Luchat.ipa.enc \
+          gh release create "$TAG" Luchat.ipa Luchat.ipa.enc CHRISChat.entitlements \
             --title "$TITLE" \
             --notes "自动出包（commit $(git rev-parse --short HEAD)）。Luchat.ipa 可直接签名安装；Luchat.ipa.enc 为加密备份。" \
             --repo "$GITHUB_REPOSITORY"

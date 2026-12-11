@@ -8085,6 +8085,98 @@ function verifyToken(token) {
   return data ? data.sub : null;
 }
 
+/* ---------------------------------------------------------- Apple 登录 */
+const APPLE_ISSUER = 'https://appleid.apple.com';
+const APPLE_BUNDLE_ID = process.env.APPLE_BUNDLE_ID || 'com.chris.chatnative';
+let appleJwksCache = { keys: [], at: 0 };
+const appleUsedTokens = new Map();
+
+async function applePublicKeys() {
+  if (Date.now() - appleJwksCache.at < 60 * 60 * 1000
+      && appleJwksCache.keys.length) {
+    return appleJwksCache.keys;
+  }
+  const response = await fetch(APPLE_ISSUER + '/auth/keys', {
+    headers: { Accept: 'application/json' }
+  });
+  if (!response.ok) throw new Error('Apple 公钥暂时不可用');
+  const payload = await response.json();
+  const keys = Array.isArray(payload.keys) ? payload.keys : [];
+  if (!keys.length) throw new Error('Apple 公钥为空');
+  appleJwksCache = { keys, at: Date.now() };
+  return keys;
+}
+
+function decodeJwtPart(part) {
+  return JSON.parse(Buffer.from(String(part || ''), 'base64url').toString('utf8'));
+}
+
+async function verifyAppleIdentityToken(identityToken, rawNonce) {
+  const token = String(identityToken || '').trim();
+  const nonce = String(rawNonce || '').trim();
+  if (!token || !nonce) throw new Error('缺少 Apple 身份令牌或 nonce');
+  const parts = token.split('.');
+  if (parts.length !== 3) throw new Error('Apple 身份令牌格式不正确');
+  const header = decodeJwtPart(parts[0]);
+  const payload = decodeJwtPart(parts[1]);
+  if (header.alg !== 'RS256' || !header.kid) {
+    throw new Error('Apple 身份令牌签名算法不正确');
+  }
+  const keys = await applePublicKeys();
+  const jwk = keys.find((key) => key && key.kid === header.kid);
+  if (!jwk) throw new Error('没有找到匹配的 Apple 公钥');
+  const publicKey = crypto.createPublicKey({ key: jwk, format: 'jwk' });
+  const valid = crypto.verify(
+    'RSA-SHA256',
+    Buffer.from(parts[0] + '.' + parts[1]),
+    publicKey,
+    Buffer.from(parts[2], 'base64url')
+  );
+  if (!valid) throw new Error('Apple 身份令牌签名无效');
+
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  if (payload.iss !== APPLE_ISSUER) throw new Error('Apple issuer 不匹配');
+  const audiences = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
+  if (!audiences.includes(APPLE_BUNDLE_ID)) {
+    throw new Error('Apple audience 不匹配');
+  }
+  if (!Number.isFinite(Number(payload.exp))
+      || Number(payload.exp) <= nowSeconds) {
+    throw new Error('Apple 身份令牌已过期');
+  }
+  if (!Number.isFinite(Number(payload.iat))
+      || Number(payload.iat) > nowSeconds + 120) {
+    throw new Error('Apple 签发时间无效');
+  }
+  if (!payload.sub) throw new Error('Apple 身份缺少永久用户标识');
+  const nonceHex = crypto.createHash('sha256').update(nonce).digest('hex');
+  const nonceB64 = Buffer.from(nonceHex).toString('base64url');
+  if (payload.nonce !== nonceHex && payload.nonce !== nonceB64) {
+    throw new Error('Apple nonce 校验失败');
+  }
+
+  const replayKey = crypto.createHash('sha256').update(token).digest('hex');
+  if (appleUsedTokens.has(replayKey)) {
+    throw new Error('Apple 身份令牌已使用');
+  }
+  appleUsedTokens.set(replayKey, Number(payload.exp) * 1000);
+  if (appleUsedTokens.size > 2000) {
+    const now = Date.now();
+    for (const [key, expiresAt] of appleUsedTokens) {
+      if (expiresAt < now) appleUsedTokens.delete(key);
+    }
+  }
+  return payload;
+}
+
+function makeAppleUsername() {
+  let username = 'xyap' + crypto.randomBytes(4).toString('hex');
+  while (findUserByName(username)) {
+    username = 'xyap' + crypto.randomBytes(4).toString('hex');
+  }
+  return username;
+}
+
 /* -------------------------------------------------------------- 管理员鉴权 */
 
 function makeSecretRecord(password) {
@@ -21899,6 +21991,86 @@ async function handleApi(req, res, pathname, query) {
     }
     ok(res, { user: publicUser(user) },
       { 'Set-Cookie': sessionCookie(signToken(user.id, req), Math.floor(userSessionTtlMs() / 1000)) });
+    return;
+  }
+
+  /* ------------------------------------------------ 通过 Apple 登录 / 注册 */
+  if (parts[0] === 'auth' && parts[1] === 'apple' && method === 'POST') {
+    const body = await readBody(req);
+    let apple;
+    try {
+      apple = await verifyAppleIdentityToken(
+        body.identityToken,
+        body.rawNonce
+      );
+    } catch (error) {
+      return fail(res, 401, String(error && error.message || 'Apple 登录校验失败'));
+    }
+    let user = db.users.find((row) => row.appleSub === apple.sub) || null;
+    let created = false;
+    if (!user) {
+      const suppliedName = str(body.fullName, 60)
+        .replace(/\s+/g, ' ')
+        .trim();
+      const nickname = (suppliedName || '星言用户').slice(0, 24);
+      const username = makeAppleUsername();
+      const requestKey = 'apple:' + apple.sub;
+      try {
+        const registered = await getRegistrationAuthority().call(
+          'register-legacy',
+          {
+            username,
+            nickname,
+            avatar: '',
+            bio: '',
+            phone: '',
+            gender: '',
+            password: crypto.randomBytes(32).toString('base64url'),
+            requestKey
+          }
+        );
+        user = registered.user;
+        created = registered.replayed !== true;
+        if (!findUser(user.id)) db.users.push(user);
+      } catch (error) {
+        console.log('[Apple 登录] 注册失败：'
+          + String(error && error.message || error));
+        return fail(res, 503, 'Apple 账号创建失败，请稍后重试');
+      }
+    }
+    if (!user) return fail(res, 503, 'Apple 账号创建失败');
+    if (user.banned) return fail(res, 403, banMsg(user));
+    if (user.frozen) return fail(res, 403, frozenMsg(user));
+    let changed = false;
+    if (user.appleSub !== apple.sub) {
+      user.appleSub = apple.sub;
+      changed = true;
+    }
+    if (apple.email && user.appleEmail !== apple.email) {
+      user.appleEmail = String(apple.email).slice(0, 254);
+      changed = true;
+    }
+    if (changed) saveUsers();
+    let deviceState;
+    try {
+      deviceState = await commitDeviceSession(user, req, 'login');
+    } catch (error) {
+      return fail(res, 503, String(error && error.message || error));
+    }
+    kickOtherPhones(user, req);
+    noteLoginRisk(user, req);
+    if (created) {
+      queueWelcomeProvision(user);
+      noteSignupRisk(user, req);
+      recordSecurity(user.id, req, 'register-apple');
+    } else {
+      recordSecurity(user.id, req, 'login-apple');
+    }
+    ok(res, { user: publicUser(user), created },
+      { 'Set-Cookie': sessionCookie(
+        signToken(user.id, req, deviceState.session),
+        Math.floor(userSessionTtlMs() / 1000)
+      ) });
     return;
   }
 

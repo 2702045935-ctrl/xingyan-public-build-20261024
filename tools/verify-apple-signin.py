@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+APPLE = (ROOT / "Sources" / "AppleSignIn.swift").read_text(encoding="utf-8")
+LOGIN = (ROOT / "Sources" / "HarmonyLoginView.swift").read_text(encoding="utf-8")
+API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
+SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
+ENTITLEMENTS = (ROOT / "CHRISChat.entitlements").read_text(encoding="utf-8")
+BUILD = (ROOT / "mac-build.sh").read_text(encoding="utf-8")
+WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
+    encoding="utf-8"
+)
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise SystemExit("Apple Sign in verification failed: " + message)
+
+
+require(
+    "ASAuthorizationAppleIDProvider" in APPLE
+    and "request.nonce = Self.sha256(rawNonce)" in APPLE
+    and "credential.identityToken" in APPLE
+    and "loginWithApple(" in APPLE
+    and "startAppleLogin()" in LOGIN,
+    "the client must use native AuthenticationServices with a hashed nonce",
+)
+require(
+    '"/api/auth/apple"' in API
+    and '"identityToken": identityToken' in API
+    and '"rawNonce": rawNonce' in API,
+    "the client must send identityToken and raw nonce to the backend",
+)
+require(
+    "APPLE_ISSUER + '/auth/keys'" in SERVER
+    and "crypto.createPublicKey" in SERVER
+    and "payload.iss !== APPLE_ISSUER" in SERVER
+    and "audiences.includes(APPLE_BUNDLE_ID)" in SERVER
+    and "payload.nonce !== nonceHex" in SERVER
+    and "row.appleSub === apple.sub" in SERVER
+    and "user.appleSub = apple.sub" in SERVER,
+    "the server must verify Apple JWKS, issuer, audience, nonce and stable sub",
+)
+require(
+    "com.apple.developer.applesignin" in ENTITLEMENTS
+    and "-framework AuthenticationServices" in BUILD
+    and "-framework AuthenticationServices" in WORKFLOW,
+    "the iOS build must link AuthenticationServices and ship the Apple entitlement",
+)
+
+print("apple-signin: passed")

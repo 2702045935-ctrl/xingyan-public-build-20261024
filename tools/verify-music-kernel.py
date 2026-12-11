@@ -218,6 +218,15 @@ require(
     "the full player must expose the designed 60-mode three-column side panel",
 )
 require(
+    "var freshnessBoost: Int" in SIDEBAR
+    and "var familiarityBoost: Int" in SIDEBAR
+    and "var explorationBoost: Int" in SIDEBAR
+    and "listeningMode.categoryHints" in PLAYER
+    and "modeJitter(track)" in PLAYER
+    and "recommendedMusicQueue(\n            player.queue" in PLAYER,
+    "each listening mode must modulate the queue instead of only changing its label",
+)
+require(
     "struct MusicQCoverBadge: View" in Q_BADGE
     and 'Image(systemName: "music.note")' in Q_BADGE
     and "MusicQCoverBadge(" in PLAYER

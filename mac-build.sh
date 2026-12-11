@@ -209,6 +209,7 @@ xcrun --sdk iphoneos swiftc \
   -lXingyanNearbyCore \
   -framework SwiftUI -framework UIKit -framework Foundation \
   -framework LocalAuthentication -framework AVFoundation \
+  -framework AuthenticationServices \
   -framework WebRTC \
   -framework AudioToolbox -framework CoreTelephony -framework CoreMedia \
   -framework MediaPlayer -framework MessageUI -framework CarPlay \

@@ -102,6 +102,10 @@ private func recommendedMusicQueue(_ tracks: [MusicTrack],
                                    mode: CopyMode,
                                    myId: String,
                                    recentIds: [String]) -> [MusicTrack] {
+    let selectedModeID = MusicListeningModes.savedID()
+    let listeningMode = MusicListeningModes.all.first {
+        $0.id == selectedModeID
+    } ?? MusicListeningModes.all[0]
     let liked = myId.isEmpty ? [] : tracks.filter { ($0.likes ?? []).contains(myId) }
     let recentSet = Set(recentIds)
     let recentTracks = tracks.filter { recentSet.contains($0.id) }
@@ -150,6 +154,15 @@ private func recommendedMusicQueue(_ tracks: [MusicTrack],
 
     let profileReady = !liked.isEmpty || !recentIds.isEmpty
 
+    func modeJitter(_ track: MusicTrack) -> Int {
+        var hash = listeningMode.seed
+        for byte in track.id.utf8 {
+            hash = (hash ^ Int(byte)) &* 16_777_619
+            hash &= 0x7fff_ffff
+        }
+        return hash % 121 - 60
+    }
+
     func score(_ track: MusicTrack) -> Int {
         let likedTrack = !myId.isEmpty && (track.likes ?? []).contains(myId)
         let recent = recentWeight[track.id] ?? 0
@@ -164,6 +177,15 @@ private func recommendedMusicQueue(_ tracks: [MusicTrack],
         let serverSkipPenalty = Int((track.skipRate ?? 0) * 130)
         let globalHeat = (track.likeCount ?? (track.likes ?? []).count) * 4
             + (track.shareCount ?? 0) * 7
+        let categoryHint = listeningMode.categoryHints
+            .contains(track.displayCategory) ? 190 : 0
+        let freshAffinity = listeningMode.freshnessBoost
+            * (mode == .fresh ? 3 : 1)
+        let familiarAffinity = listeningMode.familiarityBoost
+            * (mode == .familiar ? 3 : 1)
+        let exploreAffinity = listeningMode.explorationBoost
+            + (mode == .fresh ? 18 : 0)
+        let modalOffset = modeJitter(track)
 
         switch mode {
         case .standard:
@@ -179,6 +201,11 @@ private func recommendedMusicQueue(_ tracks: [MusicTrack],
                 + serverRecommendation
                 + serverCompletion
                 - serverSkipPenalty
+                + categoryHint
+                + freshAffinity
+                + familiarAffinity
+                + exploreAffinity
+                + modalOffset
         case .fresh:
             return globalHeat
                 + Int(learned * 11)
@@ -192,6 +219,11 @@ private func recommendedMusicQueue(_ tracks: [MusicTrack],
                 + serverRecommendation
                 + serverCompletion / 2
                 - serverSkipPenalty
+                + categoryHint
+                + freshAffinity
+                + familiarAffinity
+                + exploreAffinity
+                + modalOffset
         case .familiar:
             return globalHeat * 2
                 + Int(learned * 22)
@@ -206,6 +238,11 @@ private func recommendedMusicQueue(_ tracks: [MusicTrack],
                 + serverRecommendation
                 + serverCompletion
                 - serverSkipPenalty
+                + categoryHint
+                + freshAffinity
+                + familiarAffinity
+                + exploreAffinity
+                + modalOffset
         }
     }
 
@@ -5626,18 +5663,22 @@ public struct MusicPlayingView: View {
     }
 
     private func chooseListeningMode(_ item: MusicListeningMode) {
-        let freshModes: Set<String> = [
-            "happy-day", "party", "dj", "edm", "workout", "running",
-            "fitness", "gaming", "kpop", "happy-commute"
-        ]
-        let familiarModes: Set<String> = [
-            "night", "healing", "sleep", "heartbreak", "reading",
-            "meditation", "bedtime-story", "light-music", "late-emo"
-        ]
-        let base: CopyMode = freshModes.contains(item.id)
-            ? .fresh
-            : (familiarModes.contains(item.id) ? .familiar : .standard)
-        choosePlayerMode(base)
+        choosePlayerMode(item.baseMode)
+        guard onModeChange == nil, !player.queue.isEmpty else { return }
+        let rebuilt = recommendedMusicQueue(
+            player.queue,
+            mode: item.baseMode,
+            myId: app.me?.id ?? "",
+            recentIds: []
+        )
+        MusicPlayer.shared.setQueue(rebuilt, adaptive: true)
+        if let current = player.current,
+           rebuilt.contains(where: { $0.id == current.id }) {
+            MusicPlayer.shared.play(current)
+        } else if let first = rebuilt.first {
+            MusicPlayer.shared.play(first)
+        }
+    }
     }
 
     private func playerTopBar() -> some View {
