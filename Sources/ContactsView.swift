@@ -487,13 +487,6 @@ private var funcs: [(String, String, Color, String)] {
                                 baseFrosted: usesDarkContacts,
                                 matchesBaseSurface: true
                             )
-                            if #available(iOS 26.0, *) {
-                                NativeScrollEdgeElementBridge(
-                                    scrollView: { NativeTopScrollRegistry.shared.contacts }
-                                )
-                                .opacity(0.16)
-                                .allowsHitTesting(false)
-                            }
                         }
                         .ignoresSafeArea(edges: .top)
                     }
