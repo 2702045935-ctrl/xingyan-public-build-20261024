@@ -763,12 +763,17 @@ struct GroupInfoView: View {
         }.joined(separator: "|")
         return [
             NativeStaticItem(
-                id: "head",
-                signature: "\(liveChat.name)|\(liveChat.avatar ?? "")|\(memberKey)|\(createdText)"
-            ),
-            NativeStaticItem(
-                id: "members",
-                signature: "\(loading)-\(removing)-\(isOwner)-\(ownerId)-\(memberKey)"
+                id: "hero",
+                signature: [
+                    liveChat.name,
+                    liveChat.avatar ?? "",
+                    memberKey,
+                    createdText,
+                    "\(loading)",
+                    "\(removing)",
+                    "\(isOwner)",
+                    ownerId
+                ].joined(separator: "|")
             ),
             NativeStaticItem(id: "settings-title", signature: Tr("群聊设置") + Lang.code),
             NativeStaticItem(
@@ -790,30 +795,10 @@ struct GroupInfoView: View {
     @ViewBuilder
     private func groupInfoNativeRow(_ item: NativeStaticItem) -> some View {
         switch item.id {
-        case "head":
-            headCard
-                .padding(.horizontal, 14)
-                .padding(.top, 6)
-        case "members":
-            VStack(spacing: 0) {
-                HStack(spacing: 8) {
-                    Text(Tr("群成员") + "（\(max(memberCount, members.count))）")
-                        .font(pf(13))
-                        .foregroundColor(C.subLabel)
-                    Spacer(minLength: 0)
-                    if isOwner {
-                        ChatInfoTextButton(title: Tr(removing ? "完成" : "管理"),
-                                           color: removing ? C.green : C.subLabel) {
-                            withAnimation(.easeOut(duration: 0.15)) { removing.toggle() }
-                        }
-                    }
-                }
-                .padding(.horizontal, 6)
-                .padding(.top, 18)
-                .padding(.bottom, 8)
-                memberCard
-            }
-            .padding(.horizontal, 14)
+        case "hero":
+            groupImmersiveHero
+                .padding(.horizontal, 12)
+                .padding(.top, 8)
         case "settings-title":
             ChatInfoSectionTitle(text: Tr("群聊设置"))
                 .padding(.horizontal, 14)
@@ -843,53 +828,118 @@ struct GroupInfoView: View {
         }
     }
 
-    private var headCard: some View {
-        GroupCard {
-            HStack(spacing: 14) {
-                Group {
-                    let avatarPath = (chat.avatar ?? "")
-                        .trimmingCharacters(in: .whitespacesAndNewlines)
-                    if avatarPath.isEmpty
-                        || avatarPath.contains("/uploads/group-") {
-                        GroupAvatarMosaic(chatId: chat.id,
-                                          memberIds: chat.memberIds ?? members.map(\.id),
-                                          size: 68, radius: 16)
-                    } else {
-                        Avatar(path: avatarPath, size: 68, radius: 16, group: true)
+    private var groupImmersiveHero: some View {
+        VStack(spacing: 0) {
+            headCard
+                .padding(.horizontal, 16)
+                .padding(.top, 16)
+                .padding(.bottom, 14)
+
+            HairLine(inset: 16)
+
+            VStack(spacing: 0) {
+                HStack(spacing: 8) {
+                    Text(Tr("群成员")
+                         + "（\(max(memberCount, members.count))）")
+                        .font(pf(13, .medium))
+                        .foregroundColor(C.subLabel)
+                    Spacer(minLength: 0)
+                    if isOwner {
+                        ChatInfoTextButton(
+                            title: Tr(removing ? "完成" : "管理"),
+                            color: removing ? C.green : C.subLabel
+                        ) {
+                            withAnimation(.easeOut(duration: 0.15)) {
+                                removing.toggle()
+                            }
+                        }
                     }
                 }
-                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .stroke(Color.primary.opacity(0.07), lineWidth: 0.6))
+                .padding(.horizontal, 16)
+                .padding(.top, 14)
+                .padding(.bottom, 4)
 
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(liveChat.name)
-                        .font(pf(19, .semibold))
-                        .foregroundColor(C.label)
-                        .lineLimit(2)
-
-                    Text(memberLine)
-                        .font(pf(13))
-                        .foregroundColor(C.subLabel)
-                        .lineLimit(2)
-                }
-
-                Spacer(minLength: 8)
-
-                Button {
-                    showQR = true
-                } label: {
-                    Image(systemName: "qrcode")
-                        .font(.system(size: 16, weight: .medium))
-                        .foregroundColor(C.label)
-                        .frame(width: 36, height: 36)
-                        .background(Color.primary.opacity(0.055), in: Circle())
-                        .contentShape(Circle())
-                }
-                .buttonStyle(MenuPressStyle())
-                .accessibilityLabel(Tr("群二维码"))
+                memberCard
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
+            .padding(.bottom, 8)
+        }
+        .background {
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color.dyn(0xFCFCFA, 0x1A1B1D),
+                            Color.dyn(0xF4F6F2, 0x141517)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(C.hairline.opacity(0.56), lineWidth: 0.6)
+        }
+        .shadow(
+            color: Color.black.opacity(0.06),
+            radius: 16,
+            y: 7
+        )
+    }
+
+    private var headCard: some View {
+        HStack(spacing: 14) {
+            Group {
+                let avatarPath = (chat.avatar ?? "")
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                if avatarPath.isEmpty
+                    || avatarPath.contains("/uploads/group-") {
+                    GroupAvatarMosaic(
+                        chatId: chat.id,
+                        memberIds: chat.memberIds ?? members.map(\.id),
+                        size: 72,
+                        radius: 22
+                    )
+                } else {
+                    Avatar(
+                        path: avatarPath,
+                        size: 72,
+                        radius: 22,
+                        group: true
+                    )
+                }
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .stroke(Color.primary.opacity(0.07), lineWidth: 0.6)
+            }
+
+            VStack(alignment: .leading, spacing: 5) {
+                Text(liveChat.name)
+                    .font(pf(21, .semibold))
+                    .foregroundColor(C.label)
+                    .lineLimit(2)
+
+                Text(memberLine)
+                    .font(pf(13))
+                    .foregroundColor(C.subLabel)
+                    .lineLimit(2)
+            }
+
+            Spacer(minLength: 8)
+
+            Button {
+                showQR = true
+            } label: {
+                Image(systemName: "qrcode")
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundColor(C.label)
+                    .frame(width: 36, height: 36)
+                    .background(Color.primary.opacity(0.055), in: Circle())
+                    .contentShape(Circle())
+            }
+            .buttonStyle(MenuPressStyle())
+            .accessibilityLabel(Tr("群二维码"))
         }
     }
 
@@ -1021,8 +1071,7 @@ struct GroupInfoView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(ChatInfoCardTint.group))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(C.hairline, lineWidth: 0.6))
+        .background(Color.clear)
     }
 
     private var infoCard: some View {

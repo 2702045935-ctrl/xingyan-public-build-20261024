@@ -209,6 +209,7 @@ jobs:
           python3 tools/verify-add-friend-stable-identity.py
           python3 tools/verify-friend-phone-search.py
           python3 tools/verify-official-account-state-machine.py
+          python3 tools/verify-official-directory-search.py
           python3 tools/verify-contacts-derived-cache.py
           python3 tools/verify-contacts-5000.py
           python3 tools/verify-miniapp-architecture.py
@@ -274,6 +275,7 @@ jobs:
           python3 tools/verify-prefetch-waiting.py
           python3 tools/verify-group-avatar-three.py
           python3 tools/verify-group-profile-directory.py
+          python3 tools/verify-group-info-immersive.py
           python3 tools/verify-plus-panel-native.py
           python3 tools/verify-multi-image-mosaic.py
           python3 tools/verify-media-viewer-glass.py

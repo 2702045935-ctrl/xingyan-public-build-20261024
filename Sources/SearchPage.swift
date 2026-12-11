@@ -3,6 +3,7 @@ import UIKit
 
 struct SearchPage: View {
     @ObservedObject private var lang = LangStore.shared
+    @ObservedObject private var officialAccounts = OfficialAccountStore.shared
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
 
@@ -34,6 +35,13 @@ struct SearchPage: View {
     @State private var pickedUser: User?
     @State private var showMoments = false
     @State private var showChannels = false
+    @State private var showOfficialAccount = false
+    @State private var showOfficialNotice = false
+    @State private var showOfficialDirectory = false
+    @State private var showOfficialPay = false
+    @State private var showOfficialWeather = false
+    @State private var officialAccountId = ""
+    @State private var officialChat: Chat?
 
     private struct OfficialTool: Identifiable {
         let id: String
@@ -63,6 +71,7 @@ struct SearchPage: View {
         ("messages", "聊天记录", "bubble.left.and.bubble.right"),
         ("people", "联系人", "person.crop.circle"),
         ("groups", "群聊", "person.2"),
+        ("official", "公众号", "megaphone"),
         ("moments", "朋友圈", "photo.on.rectangle.angled"),
         ("videos", "视频号", "play.rectangle")
     ]
@@ -112,12 +121,34 @@ struct SearchPage: View {
     }
     private var directChats: [Chat] {
         guard scope == "all" || scope == "messages" else { return [] }
-        return chats.filter { $0.type != "group" && ($0.memberCount ?? 0) <= 2 }
+        return chats.filter {
+            $0.type != "group"
+                && ($0.memberCount ?? 0) <= 2
+                && !isAssistantChat($0)
+        }
     }
     private var matchedTools: [OfficialTool] {
         guard !key.isEmpty, scope == "all" else { return [] }
         return officialTools.filter {
             searchFieldsMatch([$0.title, $0.subtitle, $0.keywords], needle: key)
+        }
+    }
+    private var matchedOfficialAccounts: [OfficialAccountState] {
+        guard !key.isEmpty,
+              scope == "all" || scope == "official" else { return [] }
+        return officialAccounts.directory(for: app.chats).filter { account in
+            searchFieldsMatch(
+                [
+                    account.title,
+                    account.subtitle,
+                    account.kind.rawValue,
+                    "公众号",
+                    "官方号",
+                    Tr("公众号"),
+                    Tr("官方号")
+                ],
+                needle: key
+            )
         }
     }
     private var contacts: [User] {
@@ -332,7 +363,10 @@ struct SearchPage: View {
         }
         .onChange(of: q) { _ in scheduleRemoteSearch() }
         .onChange(of: scope) { _ in scheduleRemoteSearch() }
-        .task { await loadHot() }
+        .task {
+            await officialAccounts.refreshIfNeeded()
+            await loadHot()
+        }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { notice in
             guard let frame = notice.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
             let height = max(0, UIScreen.main.bounds.height - frame.minY)
@@ -576,6 +610,23 @@ struct SearchPage: View {
                     }
                 }
 
+                if !matchedOfficialAccounts.isEmpty {
+                    xhsResultSection(
+                        Tr("公众号"),
+                        count: matchedOfficialAccounts.count
+                    ) {
+                        VStack(spacing: 0) {
+                            ForEach(Array(matchedOfficialAccounts.enumerated()),
+                                    id: \.element.id) { index, account in
+                                xhsOfficialAccountRow(account)
+                                if index < matchedOfficialAccounts.count - 1 {
+                                    SearchResultDivider()
+                                }
+                            }
+                        }
+                    }
+                }
+
                 if !contacts.isEmpty {
                     xhsResultSection(Tr("联系人"), count: contacts.count) {
                         ForEach(contacts) { user in
@@ -717,6 +768,123 @@ struct SearchPage: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+
+    private func xhsOfficialAccountRow(
+        _ account: OfficialAccountState
+    ) -> some View {
+        Button {
+            openOfficialSearchResult(account)
+        } label: {
+            HStack(spacing: SearchResultMetrics.avatarGap) {
+                Avatar(
+                    path: account.avatar,
+                    size: SearchResultMetrics.avatarSide,
+                    radius: SearchResultMetrics.avatarSide / 2,
+                    circle: true
+                )
+                .overlay {
+                    Circle().stroke(C.hairline.opacity(0.72),
+                                    lineWidth: 0.6)
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 5) {
+                        Text(account.title)
+                            .font(systemTextFont(17, .medium,
+                                                 relativeTo: .headline))
+                            .foregroundStyle(C.label)
+                            .lineLimit(1)
+                        OfficialMark()
+                    }
+                    Text(account.subtitle.isEmpty
+                         ? officialKindLabel(account.kind)
+                         : account.subtitle)
+                        .font(systemTextFont(13, .regular,
+                                             relativeTo: .footnote))
+                        .foregroundStyle(C.subLabel)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 8)
+                if !account.lifecycle.conversationVisible {
+                    Text(Tr("已隐藏"))
+                        .font(systemTextFont(11.5, .medium,
+                                             relativeTo: .caption1))
+                        .foregroundStyle(C.subLabel)
+                }
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(C.subLabel.opacity(0.62))
+            }
+            .padding(.horizontal, SearchResultMetrics.rowHorizontalPadding)
+            .frame(minHeight: SearchResultMetrics.rowMinHeight)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func officialKindLabel(_ kind: OfficialAccountKind) -> String {
+        switch kind {
+        case .systemTeam: return Tr("团队")
+        case .announcements: return Tr("公告")
+        case .pay: return Tr("支付")
+        case .weather: return Tr("天气")
+        case .service: return Tr("服务号")
+        case .subscription: return Tr("订阅号")
+        case .digest: return Tr("订阅号消息")
+        case .bot: return Tr("官方助手")
+        }
+    }
+
+    private func configuredOfficialTitle(_ key: String,
+                                        _ fallback: String) -> String {
+        let custom = UIConfig.text(key, "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return custom.isEmpty ? Tr(fallback) : custom
+    }
+
+    private func openOfficialSearchResult(
+        _ account: OfficialAccountState
+    ) {
+        remember(key)
+        guard let destination = officialAccounts.open(account) else {
+            return
+        }
+        switch destination {
+        case .chat(let chatId):
+            if let chat = app.chats.first(where: { $0.id == chatId }) {
+                if let onOpenChat {
+                    onOpenChat(chat)
+                    dismiss()
+                } else {
+                    officialChat = chat
+                }
+            } else {
+                Task {
+                    await app.loadChats()
+                    if let chat = app.chats.first(where: {
+                        $0.id == chatId
+                    }) {
+                        if let onOpenChat {
+                            onOpenChat(chat)
+                            dismiss()
+                        } else {
+                            officialChat = chat
+                        }
+                    }
+                }
+            }
+        case .announcements:
+            showOfficialNotice = true
+        case .pay:
+            showOfficialPay = true
+        case .weather:
+            showOfficialWeather = true
+        case .officialAccount(let id):
+            officialAccountId = id
+            showOfficialAccount = true
+        case .officialList:
+            showOfficialDirectory = true
+        }
     }
 
     private var xhsScopeRow: some View {
@@ -1153,6 +1321,14 @@ struct SearchPage: View {
                         }
                     }
 
+                    if !matchedOfficialAccounts.isEmpty {
+                        Section(Tr("公众号")) {
+                            ForEach(matchedOfficialAccounts) { account in
+                                nativeOfficialAccountRow(account)
+                            }
+                        }
+                    }
+
                     if !directChats.isEmpty {
                         Section(Tr("会话")) {
                             ForEach(directChats) { chat in
@@ -1325,6 +1501,47 @@ struct SearchPage: View {
                                     name: app.me?.name ?? "")
                     .environmentObject(app)
             }
+            .navigationDestination(isPresented: $showOfficialAccount) {
+                OfficialAccountPage(accountId: officialAccountId)
+                    .environmentObject(app)
+            }
+            .navigationDestination(isPresented: $showOfficialNotice) {
+                OfficialNoticeCenterView().environmentObject(app)
+            }
+            .navigationDestination(isPresented: $showOfficialDirectory) {
+                OfficialAccountsView().environmentObject(app)
+            }
+            .navigationDestination(isPresented: $showOfficialPay) {
+                PayOfficialView(
+                    name: configuredOfficialTitle(
+                        "payOfficialRowName", "星言支付"
+                    ),
+                    subtitle: configuredOfficialTitle(
+                        "payOfficialRowSubtitle",
+                        "收付款、账单与支付安全"
+                    ),
+                    avatar: UIConfig.text("payOfficialRowAvatar", "")
+                )
+                .environmentObject(app)
+            }
+            .navigationDestination(isPresented: $showOfficialWeather) {
+                WeatherOfficialView(
+                    name: configuredOfficialTitle(
+                        "weatherRowName", "星言天气"
+                    ),
+                    subtitle: configuredOfficialTitle(
+                        "weatherRowSubtitle",
+                        "今日天气、温度与出行提醒"
+                    ),
+                    avatar: UIConfig.text("weatherRowAvatar", "")
+                )
+            }
+            .fullScreenCover(item: $officialChat) { chat in
+                NavigationStack {
+                    DeferredChatView(chat: chat)
+                        .environmentObject(app)
+                }
+            }
         }
     }
 
@@ -1349,6 +1566,30 @@ struct SearchPage: View {
                 }
             } icon: {
                 Image(systemName: tool.symbol).foregroundStyle(OrbitTheme.jade)
+            }
+        }
+    }
+
+    private func nativeOfficialAccountRow(
+        _ account: OfficialAccountState
+    ) -> some View {
+        Button {
+            openOfficialSearchResult(account)
+        } label: {
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(account.title)
+                        .font(.body)
+                        .foregroundStyle(C.label)
+                    Text(account.subtitle.isEmpty
+                         ? officialKindLabel(account.kind)
+                         : account.subtitle)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            } icon: {
+                Image(systemName: "megaphone.fill")
+                    .foregroundStyle(OrbitTheme.jade)
             }
         }
     }
@@ -1834,6 +2075,7 @@ struct SearchPage: View {
 
     private var resultCount: Int {
         matchedTools.count
+            + matchedOfficialAccounts.count
             + directChats.count
             + groups.count
             + contacts.count

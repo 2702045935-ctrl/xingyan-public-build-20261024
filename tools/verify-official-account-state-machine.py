@@ -84,7 +84,9 @@ require(
     "@ObservedObject private var officialAccounts = OfficialAccountStore.shared"
     in OFFICIAL
     and "openOfficial(.account(a))" in OFFICIAL
-    and "openOfficial(.announcements(" in OFFICIAL,
+    and "officialAccounts.directory(for: app.chats)" in OFFICIAL
+    and "openOfficial(state)" in OFFICIAL
+    and "case .announcements:" in OFFICIAL,
     "official-account list entries must use the same state machine",
 )
 require(

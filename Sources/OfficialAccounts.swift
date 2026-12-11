@@ -56,9 +56,22 @@ struct OfficialAccountsView: View {
     @State private var showAccount = false
     @State private var showOfficialNotice = false
     @State private var showSecurityAcademy = false
+    @State private var showPay = false
+    @State private var showWeather = false
+    @State private var directoryChat: Chat?
 
     private var followed: [OAAccount] { accounts.filter { $0.followed } }
     private var others: [OAAccount] { accounts.filter { !$0.followed } }
+    private var platformDirectory: [OfficialAccountState] {
+        let serverAccountIDs = Set(accounts.map { "oa:" + $0.id })
+        return officialAccounts.directory(for: app.chats).filter { state in
+            if case .officialAccount(let id) = state.destination {
+                return !serverAccountIDs.contains("oa:" + id)
+            }
+            if case .officialList = state.destination { return false }
+            return true
+        }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -78,30 +91,28 @@ struct OfficialAccountsView: View {
                     )
                     .padding(.horizontal, 12)
 
-                    HStack(spacing: 10) {
-                        platformEntry(
-                            title: Tr("官方公告"),
-                            subtitle: Tr("版本 / 服务 / 平台通知"),
-                            symbol: "checkmark.seal.fill",
-                            tint: OrbitTheme.jade
-                        ) {
-                            openOfficial(.announcements(
-                                title: Tr("官方公告"),
-                                subtitle: Tr("版本 / 服务 / 平台通知"),
-                                avatar: "",
-                                activityAt: nil
-                            ))
-                        }
-                        platformEntry(
-                            title: Tr("安全学院"),
-                            subtitle: Tr("反诈 / 账号 / 隐私"),
-                            symbol: "shield.lefthalf.filled.badge.checkmark",
-                            tint: Color(hex: 0x4D7FE8)
-                        ) {
-                            showSecurityAcademy = true
-                        }
+                    platformEntry(
+                        title: Tr("安全学院"),
+                        subtitle: Tr("反诈 / 账号 / 隐私"),
+                        symbol: "shield.lefthalf.filled.badge.checkmark",
+                        tint: Color(hex: 0x4D7FE8)
+                    ) {
+                        showSecurityAcademy = true
                     }
                     .padding(.horizontal, 12)
+
+                    if !platformDirectory.isEmpty {
+                        OrbitSectionLabel(
+                            text: Tr("平台与隐藏官方号"),
+                            count: platformDirectory.count
+                        )
+                        .padding(.horizontal, 17)
+                        .padding(.top, 4)
+                        ForEach(platformDirectory) { state in
+                            officialStateRow(state)
+                                .padding(.horizontal, 12)
+                        }
+                    }
 
                     if loading && accounts.isEmpty {
                         HStack {
@@ -154,6 +165,113 @@ struct OfficialAccountsView: View {
         }
         .navigationDestination(isPresented: $showSecurityAcademy) {
             SecurityAcademyView()
+        }
+        .navigationDestination(isPresented: $showPay) {
+            PayOfficialView(
+                name: officialDirectoryTitle(
+                    "payOfficialRowName", "星言支付"
+                ),
+                subtitle: officialDirectoryTitle(
+                    "payOfficialRowSubtitle", "收付款、账单与支付安全"
+                ),
+                avatar: UIConfig.text("payOfficialRowAvatar", "")
+            )
+            .environmentObject(app)
+        }
+        .navigationDestination(isPresented: $showWeather) {
+            WeatherOfficialView(
+                name: officialDirectoryTitle(
+                    "weatherRowName", "星言天气"
+                ),
+                subtitle: officialDirectoryTitle(
+                    "weatherRowSubtitle", "今日天气、温度与出行提醒"
+                ),
+                avatar: UIConfig.text("weatherRowAvatar", "")
+            )
+        }
+        .fullScreenCover(item: $directoryChat) { chat in
+            NavigationStack {
+                DeferredChatView(chat: chat)
+                    .environmentObject(app)
+            }
+        }
+    }
+
+    private func officialDirectoryTitle(_ key: String,
+                                        _ fallback: String) -> String {
+        let custom = UIConfig.text(key, "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return custom.isEmpty ? Tr(fallback) : custom
+    }
+
+    private func officialStateRow(_ state: OfficialAccountState) -> some View {
+        Button {
+            openOfficial(state)
+        } label: {
+            StarOrbitCard {
+                HStack(spacing: 13) {
+                    Avatar(path: state.avatar,
+                           size: 46, radius: 23, circle: true)
+                        .overlay {
+                            Circle().stroke(OrbitTheme.divider,
+                                            lineWidth: 0.6)
+                        }
+                    VStack(alignment: .leading, spacing: 5) {
+                        HStack(spacing: 6) {
+                            Text(state.title)
+                                .font(pfStyled(size: 16, weight: .medium))
+                                .foregroundStyle(OrbitTheme.ink)
+                                .lineLimit(1)
+                            OfficialMark()
+                            Text(officialKindLabel(state.kind))
+                                .font(pfStyled(size: 10, weight: .medium))
+                                .foregroundStyle(OrbitTheme.tertiary)
+                                .padding(.horizontal, 5)
+                                .padding(.vertical, 1.5)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 3.5,
+                                                     style: .continuous)
+                                        .fill(OrbitTheme.field)
+                                )
+                        }
+                        Text(state.subtitle.isEmpty
+                             ? Tr("平台官方服务")
+                             : state.subtitle)
+                            .font(pfStyled(size: 12.5))
+                            .foregroundStyle(OrbitTheme.secondary)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 8)
+                    StarOrbitTrailingPill(
+                        text: state.lifecycle.conversationVisible
+                            ? Tr("已关注")
+                            : Tr("已隐藏"),
+                        accent: state.lifecycle.conversationVisible
+                            ? OrbitTheme.jade
+                            : OrbitTheme.tertiary
+                    )
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(OrbitTheme.tertiary)
+                }
+                .padding(.horizontal, 15)
+                .frame(height: 72)
+                .contentShape(Rectangle())
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func officialKindLabel(_ kind: OfficialAccountKind) -> String {
+        switch kind {
+        case .systemTeam: return Tr("团队")
+        case .announcements: return Tr("公告")
+        case .pay: return Tr("支付")
+        case .weather: return Tr("天气")
+        case .service: return Tr("服务号")
+        case .subscription: return Tr("订阅号")
+        case .digest: return Tr("订阅号消息")
+        case .bot: return Tr("官方助手")
         }
     }
 
@@ -286,7 +404,24 @@ struct OfficialAccountsView: View {
             showAccount = true
         case .announcements:
             showOfficialNotice = true
-        case .pay, .weather, .officialList, .chat(_):
+        case .pay:
+            showPay = true
+        case .weather:
+            showWeather = true
+        case .chat(let chatId):
+            if let chat = app.chats.first(where: { $0.id == chatId }) {
+                directoryChat = chat
+            } else {
+                Task {
+                    await app.loadChats()
+                    if let chat = app.chats.first(where: {
+                        $0.id == chatId
+                    }) {
+                        directoryChat = chat
+                    }
+                }
+            }
+        case .officialList:
             break
         }
     }

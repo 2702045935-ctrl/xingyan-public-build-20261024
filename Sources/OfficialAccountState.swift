@@ -387,6 +387,111 @@ final class OfficialAccountStore: ObservableObject {
         return state
     }
 
+    /// Conversation visibility is a presentation choice, never a directory
+    /// deletion. Search and 公众号 both consume this complete index.
+    func directory(for chats: [Chat]) -> [OfficialAccountState] {
+        var candidates: [OfficialAccountState] = Array(accounts.values)
+        candidates.append(contentsOf: builtInDirectory())
+        candidates.append(contentsOf: chats.compactMap { state(for: $0) })
+
+        var byIdentity: [String: OfficialAccountState] = [:]
+        for candidate in candidates {
+            guard !candidate.title
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+                .isEmpty else { continue }
+            let key = directoryIdentity(candidate.destination)
+            guard !key.isEmpty else { continue }
+            if let current = byIdentity[key] {
+                if current.title.isEmpty || current.avatar.isEmpty {
+                    byIdentity[key] = candidate
+                }
+            } else {
+                byIdentity[key] = candidate
+            }
+        }
+        return byIdentity.values.sorted {
+            let lr = directoryRank($0.kind)
+            let rr = directoryRank($1.kind)
+            if lr != rr { return lr < rr }
+            if $0.title != $1.title {
+                return $0.title.localizedStandardCompare($1.title)
+                    == .orderedAscending
+            }
+            return $0.id < $1.id
+        }
+    }
+
+    private func builtInDirectory() -> [OfficialAccountState] {
+        func title(_ key: String, _ fallback: String) -> String {
+            let custom = UIConfig.text(key, "")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            return custom.isEmpty ? Tr(fallback) : custom
+        }
+        let announcements = OfficialAccountState.announcements(
+            title: title("officialRowName", "官方公告"),
+            subtitle: title("officialRowSubtitle",
+                            "平台公告、安全学堂与反诈提醒"),
+            avatar: UIConfig.text("officialRowAvatar", ""),
+            activityAt: nil
+        )
+        let pay = OfficialAccountState.pay(
+            title: title("payOfficialRowName", "星言支付"),
+            subtitle: title("payOfficialRowSubtitle",
+                            "收付款、账单与支付安全"),
+            avatar: UIConfig.text("payOfficialRowAvatar", ""),
+            unread: 0,
+            activityAt: nil
+        )
+        let weather = OfficialAccountState.weather(
+            title: title("weatherRowName", "星言天气"),
+            subtitle: title("weatherRowSubtitle",
+                            "今日天气、温度与出行提醒"),
+            avatar: UIConfig.text("weatherRowAvatar", ""),
+            activityAt: nil
+        )
+        let digest = OfficialAccountState.digest(
+            title: Tr("订阅号消息"),
+            subtitle: Tr("已关注订阅号的最新内容"),
+            unread: digestUnread,
+            activityAt: digestActivityAt
+        )
+        return [pay, announcements, weather, digest].map { candidate in
+            guard var stored = accounts[candidate.id] else {
+                return candidate
+            }
+            if stored.title.isEmpty { stored.title = candidate.title }
+            if stored.subtitle.isEmpty { stored.subtitle = candidate.subtitle }
+            if stored.avatar.isEmpty { stored.avatar = candidate.avatar }
+            return stored
+        }
+    }
+
+    private func directoryIdentity(
+        _ destination: OfficialAccountDestination
+    ) -> String {
+        switch destination {
+        case .chat(let id): return "chat:" + id
+        case .officialAccount(let id): return "oa:" + id
+        case .announcements: return "system:announcements"
+        case .pay: return "system:pay"
+        case .weather: return "system:weather"
+        case .officialList: return "system:digest"
+        }
+    }
+
+    private func directoryRank(_ kind: OfficialAccountKind) -> Int {
+        switch kind {
+        case .pay: return 0
+        case .announcements: return 1
+        case .weather: return 2
+        case .systemTeam: return 3
+        case .bot: return 4
+        case .digest: return 5
+        case .service: return 6
+        case .subscription: return 7
+        }
+    }
+
     /// WeChat-style visibility: direct service-account messages appear in
     /// Chats, while subscription-account messages only appear in the digest.
     func shouldShowInConversation(_ chat: Chat) -> Bool {
