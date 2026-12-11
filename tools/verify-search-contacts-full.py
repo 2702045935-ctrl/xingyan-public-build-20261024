@@ -4,6 +4,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGE = (ROOT / "Sources" / "SearchPage.swift").read_text(encoding="utf-8")
+CONTACTS = (ROOT / "Sources" / "ContactsView.swift").read_text(
+    encoding="utf-8"
+)
 SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
@@ -22,6 +25,30 @@ require(
     and "pinyinInitial(user.name)" in PAGE
     and "remotePeople" in PAGE,
     "search must match remark, nickname, account, phone and pinyin locally",
+)
+require(
+    "var contactsOnly: Bool = false" in PAGE
+    and "contactsOnly: true" in CONTACTS
+    and 'contactsOnly ? "people" : scope' in PAGE
+    and "guard !contactsOnly else { return [] }" in PAGE
+    and "var list = app.contacts" in PAGE
+    and "if contactsOnly {\n            remote = nil" in PAGE
+    and 'Tr(contactsOnly ? "搜索联系人" : "搜索人、消息与官方工具")'
+    in PAGE,
+    "the contacts search entry must query only the local contact directory",
+)
+require(
+    "private var contactFilterBar: some View" in PAGE
+    and "@State private var selectedContactTag = \"\"" in PAGE
+    and "@State private var selectedContactSource = \"\"" in PAGE
+    and "ContactAddedWindow" in PAGE
+    and "ContactRecentChatWindow" in PAGE
+    and "private func contactRecentDate(_ user: User) -> Date?" in PAGE
+    and 'title: Tr("标签")' in PAGE
+    and 'title: Tr("来源")' in PAGE
+    and 'title: Tr("添加时间")' in PAGE
+    and 'title: Tr("最近聊天")' in PAGE,
+    "contacts-only search must expose tag, source, added and recent-chat filters",
 )
 require(
     "const friendSet = new Set(friendIds(me.id));" in SERVER

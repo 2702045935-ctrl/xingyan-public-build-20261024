@@ -12,6 +12,7 @@ struct SearchPage: View {
     var onOpenUser: ((User) -> Void)? = nil
 
     var voiceBall: Bool = false
+    var contactsOnly: Bool = false
 
     @State private var q = ""
     @State private var scope = "all"
@@ -43,6 +44,92 @@ struct SearchPage: View {
     @State private var showOfficialWeather = false
     @State private var officialAccountId = ""
     @State private var officialChat: Chat?
+    @State private var selectedContactTag = ""
+    @State private var selectedContactSource = ""
+    @State private var contactAddedWindow: ContactAddedWindow = .any
+    @State private var contactRecentWindow: ContactRecentChatWindow = .any
+
+    private enum ContactAddedWindow: String, CaseIterable, Identifiable {
+        case any
+        case today
+        case week
+        case month
+        case quarter
+        case year
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .any: return "全部时间"
+            case .today: return "今天"
+            case .week: return "近7天"
+            case .month: return "近30天"
+            case .quarter: return "近90天"
+            case .year: return "近一年"
+            }
+        }
+
+        func contains(_ date: Date?) -> Bool {
+            guard self != .any else { return true }
+            guard let date else { return false }
+            let days: Int
+            switch self {
+            case .any: return true
+            case .today: return Calendar.current.isDateInToday(date)
+            case .week: days = 7
+            case .month: days = 30
+            case .quarter: days = 90
+            case .year: days = 365
+            }
+            guard let cutoff = Calendar.current.date(
+                byAdding: .day,
+                value: -days,
+                to: Date()
+            ) else { return false }
+            return date >= cutoff
+        }
+    }
+
+    private enum ContactRecentChatWindow: String, CaseIterable, Identifiable {
+        case any
+        case week
+        case month
+        case quarter
+        case never
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .any: return "全部"
+            case .week: return "近7天"
+            case .month: return "近30天"
+            case .quarter: return "近90天"
+            case .never: return "从未聊天"
+            }
+        }
+
+        func contains(_ date: Date?) -> Bool {
+            guard self != .any else { return true }
+            guard self != .never else { return date == nil }
+            guard let date else { return false }
+            let days: Int
+            switch self {
+            case .any: return true
+            case .never: return false
+            case .week: days = 7
+            case .month: days = 30
+            case .quarter: days = 90
+            }
+            guard let cutoff = Calendar.current.date(
+                byAdding: .day,
+                value: -days,
+                to: Date()
+            ) else { return false }
+            return date >= cutoff
+        }
+    }
 
     private struct OfficialTool: Identifiable {
         let id: String
@@ -67,15 +154,24 @@ struct SearchPage: View {
                      keywords: "文件快传 快传 文件 传文件 文件传输 面对面 传输 官方工具 工具")
     ]
 
-    private let scopes: [(String, String, String)] = [
-        ("all", "全部", "magnifyingglass"),
-        ("messages", "聊天记录", "bubble.left.and.bubble.right"),
-        ("people", "联系人", "person.crop.circle"),
-        ("groups", "群聊", "person.2"),
-        ("official", "公众号", "megaphone"),
-        ("moments", "朋友圈", "photo.on.rectangle.angled"),
-        ("videos", "视频号", "play.rectangle")
-    ]
+    private var scopes: [(String, String, String)] {
+        if contactsOnly {
+            return [("people", "联系人", "person.crop.circle")]
+        }
+        return [
+            ("all", "全部", "magnifyingglass"),
+            ("messages", "聊天记录", "bubble.left.and.bubble.right"),
+            ("people", "联系人", "person.crop.circle"),
+            ("groups", "群聊", "person.2"),
+            ("official", "公众号", "megaphone"),
+            ("moments", "朋友圈", "photo.on.rectangle.angled"),
+            ("videos", "视频号", "play.rectangle")
+        ]
+    }
+
+    private var effectiveScope: String {
+        contactsOnly ? "people" : scope
+    }
 
     private var key: String { q.trimmingCharacters(in: .whitespaces) }
 
@@ -117,11 +213,15 @@ struct SearchPage: View {
         return ""
     }
     private var groups: [Chat] {
-        guard scope == "all" || scope == "groups" else { return [] }
+        guard effectiveScope == "all" || effectiveScope == "groups" else {
+            return []
+        }
         return chats.filter { $0.type == "group" || ($0.memberCount ?? 0) > 2 }
     }
     private var directChats: [Chat] {
-        guard scope == "all" || scope == "messages" else { return [] }
+        guard effectiveScope == "all" || effectiveScope == "messages" else {
+            return []
+        }
         return chats.filter {
             $0.type != "group"
                 && ($0.memberCount ?? 0) <= 2
@@ -129,14 +229,18 @@ struct SearchPage: View {
         }
     }
     private var matchedTools: [OfficialTool] {
-        guard !key.isEmpty, scope == "all" else { return [] }
+        guard !contactsOnly else { return [] }
+        guard !key.isEmpty, effectiveScope == "all" else { return [] }
         return officialTools.filter {
             searchFieldsMatch([$0.title, $0.subtitle, $0.keywords], needle: key)
         }
     }
     private var matchedOfficialAccounts: [OfficialAccountState] {
+        guard !contactsOnly else { return [] }
         guard !key.isEmpty,
-              scope == "all" || scope == "official" else { return [] }
+              effectiveScope == "all" || effectiveScope == "official" else {
+            return []
+        }
         return officialAccounts.directory(for: app.chats).filter { account in
             searchFieldsMatch(
                 [
@@ -153,32 +257,68 @@ struct SearchPage: View {
         }
     }
     private var contacts: [User] {
-        if key.isEmpty || !(scope == "all" || scope == "people") { return [] }
-        return app.contacts
+        if key.isEmpty
+            || !(effectiveScope == "all" || effectiveScope == "people") {
+            return []
+        }
+        var list = app.contacts
             .filter { userMatches($0, needle: key) }
             .sorted {
                 userSearchScore($0, needle: key) > userSearchScore($1, needle: key)
             }
+        guard contactsOnly else { return list }
+        if !selectedContactTag.isEmpty {
+            list = list.filter {
+                ($0.tags ?? []).contains(selectedContactTag)
+            }
+        }
+        if !selectedContactSource.isEmpty {
+            list = list.filter {
+                ($0.source ?? "")
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                    == selectedContactSource
+            }
+        }
+        if contactAddedWindow != .any {
+            list = list.filter {
+                contactAddedWindow.contains(contactAddedDate($0))
+            }
+        }
+        if contactRecentWindow != .any {
+            list = list.filter {
+                contactRecentWindow.contains(contactRecentDate($0))
+            }
+        }
+        return list
     }
     private var remoteMessages: [SearchAllData.ChatHit] {
-        remote?.messages ?? []
+        guard !contactsOnly else { return [] }
+        return remote?.messages ?? []
     }
     private var remotePeople: [SearchAllData.Person] {
+        guard !contactsOnly else { return [] }
         let known = Set(app.contacts.map(\.id))
         return (remote?.people ?? []).filter { !known.contains($0.id) }
     }
     private var remoteGroups: [SearchAllData.Group] {
+        guard !contactsOnly else { return [] }
         let known = Set(app.chats.filter { $0.type == "group" }.map(\.id))
         return (remote?.groups ?? []).filter { !known.contains($0.id) }
     }
     private var remoteMoments: [SearchAllData.Post] {
-        remote?.moments ?? []
+        guard !contactsOnly else { return [] }
+        return remote?.moments ?? []
     }
     private var remoteVideos: [SearchAllData.Video] {
-        remote?.videos ?? []
+        guard !contactsOnly else { return [] }
+        return remote?.videos ?? []
     }
     private var localMomentHits: [SearchAllData.Post] {
-        guard !key.isEmpty, scope == "all" || scope == "moments" else { return [] }
+        guard !contactsOnly else { return [] }
+        guard !key.isEmpty,
+              effectiveScope == "all" || effectiveScope == "moments" else {
+            return []
+        }
         return app.moments.filter { moment in
             let fields = [
                 moment.content ?? "",
@@ -328,6 +468,9 @@ struct SearchPage: View {
         NavigationStack {
             VStack(spacing: 0) {
                 xhsSearchHeader
+                if contactsOnly {
+                    contactFilterBar
+                }
 
                 if key.isEmpty {
                     xhsIdleContent
@@ -359,14 +502,17 @@ struct SearchPage: View {
             }
         }
         .onAppear {
+            if contactsOnly { scope = "people" }
             focused = true
             history = SearchHistory.all
         }
         .onChange(of: q) { _ in scheduleRemoteSearch() }
         .onChange(of: scope) { _ in scheduleRemoteSearch() }
         .task {
-            await officialAccounts.refreshIfNeeded()
-            await loadHot()
+            if !contactsOnly {
+                await officialAccounts.refreshIfNeeded()
+                await loadHot()
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { notice in
             guard let frame = notice.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
@@ -441,7 +587,10 @@ struct SearchPage: View {
                     .font(.system(size: 15, weight: .medium))
                     .foregroundStyle(C.subLabel)
 
-                TextField(Tr("搜索人、消息与官方工具"), text: $q)
+                TextField(
+                    Tr(contactsOnly ? "搜索联系人" : "搜索人、消息与官方工具"),
+                    text: $q
+                )
                     .font(pfStyled(size: 15.5, weight: .regular))
                     .foregroundStyle(C.label)
                     .focused($focused)
@@ -474,9 +623,243 @@ struct SearchPage: View {
         .background(xhsCanvas)
     }
 
+    private var contactTags: [String] {
+        Array(Set(app.contacts.flatMap { $0.tags ?? [] }))
+            .filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+    }
+
+    private var contactSources: [String] {
+        Array(Set(app.contacts.compactMap { user in
+            let value = (user.source ?? "")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            return value.isEmpty ? nil : value
+        }))
+        .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+    }
+
+    private func contactAddedDate(_ user: User) -> Date? {
+        TimeFmt.date(user.addedAt ?? "")
+            ?? TimeFmt.date(user.createdAt ?? "")
+    }
+
+    private func contactRecentDate(_ user: User) -> Date? {
+        app.chats
+            .filter {
+                $0.type != "group"
+                    && ($0.memberIds ?? []).contains(user.id)
+                    && !$0.isOfficialConversation
+            }
+            .map(\.listActivityDate)
+            .filter { $0 != .distantPast }
+            .max()
+    }
+
+    private var contactFilterBar: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 0) {
+                contactFilterMenu(
+                    title: Tr("标签"),
+                    value: selectedContactTag.isEmpty
+                        ? Tr("全部")
+                        : selectedContactTag,
+                    active: !selectedContactTag.isEmpty
+                ) {
+                    Button {
+                        selectedContactTag = ""
+                    } label: {
+                        contactFilterChoice(
+                            Tr("全部标签"),
+                            selected: selectedContactTag.isEmpty
+                        )
+                    }
+                    if !contactTags.isEmpty {
+                        Divider()
+                        ForEach(contactTags, id: \.self) { tag in
+                            Button {
+                                selectedContactTag = tag
+                            } label: {
+                                contactFilterChoice(
+                                    tag,
+                                    selected: selectedContactTag == tag
+                                )
+                            }
+                        }
+                    }
+                }
+
+                contactFilterSeparator
+
+                contactFilterMenu(
+                    title: Tr("来源"),
+                    value: selectedContactSource.isEmpty
+                        ? Tr("全部")
+                        : selectedContactSource,
+                    active: !selectedContactSource.isEmpty
+                ) {
+                    Button {
+                        selectedContactSource = ""
+                    } label: {
+                        contactFilterChoice(
+                            Tr("全部来源"),
+                            selected: selectedContactSource.isEmpty
+                        )
+                    }
+                    if !contactSources.isEmpty {
+                        Divider()
+                        ForEach(contactSources, id: \.self) { source in
+                            Button {
+                                selectedContactSource = source
+                            } label: {
+                                contactFilterChoice(
+                                    source,
+                                    selected: selectedContactSource == source
+                                )
+                            }
+                        }
+                    }
+                }
+
+                contactFilterSeparator
+
+                contactFilterMenu(
+                    title: Tr("添加时间"),
+                    value: Tr(contactAddedWindow.title),
+                    active: contactAddedWindow != .any
+                ) {
+                    ForEach(ContactAddedWindow.allCases) { window in
+                        Button {
+                            contactAddedWindow = window
+                        } label: {
+                            contactFilterChoice(
+                                Tr(window.title),
+                                selected: contactAddedWindow == window
+                            )
+                        }
+                    }
+                }
+
+                contactFilterSeparator
+
+                contactFilterMenu(
+                    title: Tr("最近聊天"),
+                    value: Tr(contactRecentWindow.title),
+                    active: contactRecentWindow != .any
+                ) {
+                    ForEach(ContactRecentChatWindow.allCases) { window in
+                        Button {
+                            contactRecentWindow = window
+                        } label: {
+                            contactFilterChoice(
+                                Tr(window.title),
+                                selected: contactRecentWindow == window
+                            )
+                        }
+                    }
+                }
+
+                if hasContactFilters {
+                    contactFilterSeparator
+                    Button {
+                        selectedContactTag = ""
+                        selectedContactSource = ""
+                        contactAddedWindow = .any
+                        contactRecentWindow = .any
+                    } label: {
+                        Image(systemName: "arrow.counterclockwise")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(C.subLabel)
+                            .frame(width: 34, height: 34)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Tr("清除筛选"))
+                }
+            }
+            .padding(.horizontal, 4)
+            .frame(height: 38)
+        }
+        .frame(maxWidth: .infinity)
+        .background(xhsCard)
+        .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                .stroke(C.hairline, lineWidth: 0.6)
+        }
+        .padding(.horizontal, 14)
+        .padding(.bottom, 8)
+        .background(xhsCanvas)
+    }
+
+    private var contactFilterSeparator: some View {
+        Rectangle()
+            .fill(C.hairline)
+            .frame(width: 0.5, height: 18)
+    }
+
+    private var hasContactFilters: Bool {
+        !selectedContactTag.isEmpty
+            || !selectedContactSource.isEmpty
+            || contactAddedWindow != .any
+            || contactRecentWindow != .any
+    }
+
+    private func contactFilterMenu<Content: View>(
+        title: String,
+        value: String,
+        active: Bool,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        Menu {
+            content()
+        } label: {
+            HStack(spacing: 4) {
+                Text(title)
+                    .foregroundStyle(C.subLabel)
+                if active {
+                    Text(value)
+                        .foregroundStyle(xhsRed)
+                        .lineLimit(1)
+                }
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 7.5, weight: .bold))
+                    .foregroundStyle(active ? xhsRed.opacity(0.72)
+                                            : C.subLabel.opacity(0.60))
+            }
+            .font(pfStyled(size: 11.8, weight: .medium))
+            .padding(.horizontal, 9)
+            .frame(height: 34)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func contactFilterChoice(_ title: String,
+                                     selected: Bool) -> some View {
+        Label(
+            title,
+            systemImage: selected ? "checkmark" : "circle"
+        )
+    }
+
     private var xhsIdleContent: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 22) {
+                if contactsOnly {
+                    VStack(spacing: 12) {
+                        Image(systemName: "magnifyingglass")
+                            .font(.system(size: 32, weight: .light))
+                            .foregroundStyle(C.subLabel)
+                        Text(Tr("搜索通讯录联系人"))
+                            .font(pfStyled(size: 16, weight: .semibold))
+                            .foregroundStyle(C.label)
+                        Text(Tr("仅搜索已添加的联系人"))
+                            .font(pfStyled(size: 13))
+                            .foregroundStyle(C.subLabel)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 54)
+                }
+
                 if !history.isEmpty {
                     VStack(alignment: .leading, spacing: 12) {
                         HStack {
@@ -501,7 +884,7 @@ struct SearchPage: View {
                     }
                 }
 
-                if !hot.isEmpty {
+                if !contactsOnly && !hot.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
                         xhsSectionTitle(Tr("热门搜索"))
                         VStack(spacing: 0) {
@@ -546,13 +929,15 @@ struct SearchPage: View {
                     }
                 }
 
-                VStack(alignment: .leading, spacing: 10) {
-                    xhsSectionTitle(Tr("灵感发现"))
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10),
-                                       GridItem(.flexible(), spacing: 10)],
-                              spacing: 10) {
-                        ForEach(officialTools) { tool in
-                            xhsToolCard(tool)
+                if !contactsOnly {
+                    VStack(alignment: .leading, spacing: 10) {
+                        xhsSectionTitle(Tr("灵感发现"))
+                        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10),
+                                           GridItem(.flexible(), spacing: 10)],
+                                  spacing: 10) {
+                            ForEach(officialTools) { tool in
+                                xhsToolCard(tool)
+                            }
                         }
                     }
                 }
@@ -567,7 +952,9 @@ struct SearchPage: View {
     private var xhsResultsContent: some View {
         ScrollView(showsIndicators: false) {
             LazyVStack(alignment: .leading, spacing: 18) {
-                xhsScopeRow
+                if !contactsOnly {
+                    xhsScopeRow
+                }
 
                 if searchingRemote {
                     HStack(spacing: 10) {
@@ -892,7 +1279,7 @@ struct SearchPage: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 ForEach(scopes, id: \.0) { item in
-                    let selected = scope == item.0
+                    let selected = effectiveScope == item.0
                     Button {
                         scope = item.0
                     } label: {
@@ -1852,13 +2239,19 @@ struct SearchPage: View {
     private func scheduleRemoteSearch() {
         searchTask?.cancel()
         let value = key
+        if contactsOnly {
+            remote = nil
+            searchingRemote = false
+            remoteFailed = false
+            return
+        }
         guard !value.isEmpty else {
             remote = nil
             searchingRemote = false
             remoteFailed = false
             return
         }
-        let selectedScope = scope
+        let selectedScope = effectiveScope
         remote = nil
         remoteFailed = false
         searchingRemote = true

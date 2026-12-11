@@ -717,7 +717,8 @@ private var funcs: [(String, String, Color, String)] {
 
         .fullScreenCover(isPresented: $showSearch) {
             SearchPage(onOpenChat: { c in path.append(c) },
-                       onOpenUser: { u in path.append(u) })
+                       onOpenUser: { u in path.append(u) },
+                       contactsOnly: true)
                 .environmentObject(app)
         }
         .task {
