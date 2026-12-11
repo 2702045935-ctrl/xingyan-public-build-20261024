@@ -34,37 +34,6 @@ private struct SelectedChatMouths: View {
     }
 }
 
-private struct SelectedWorldGlobeSpin: ViewModifier {
-    let active: Bool
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var angle = 0.0
-
-    func body(content: Content) -> some View {
-        content
-            .rotationEffect(.degrees(angle))
-            .onAppear { sync(active) }
-            .onChange(of: active) { value in sync(value) }
-            .onChange(of: reduceMotion) { value in sync(active && !value) }
-    }
-
-    private func sync(_ shouldSpin: Bool) {
-        if shouldSpin && !reduceMotion {
-            angle = 0
-            withAnimation(
-                .linear(duration: 8.5)
-                    .repeatForever(autoreverses: false)
-            ) {
-                angle = 360
-            }
-        } else {
-            withAnimation(.easeOut(duration: 0.18)) {
-                angle = 0
-            }
-        }
-    }
-}
-
 private enum NativeTabGlyph {
     /// Xingyan's native tab language: 25-unit optical grid, one rounded
     /// 1.55pt stroke family, circular nodes and solid selected silhouettes.
@@ -596,9 +565,6 @@ struct SolidNativeTabBar: View {
         }
         .compositingGroup()
         .frame(width: L.tabIcon, height: L.tabIcon)
-        .modifier(SelectedWorldGlobeSpin(
-            active: index == 3 && selected
-        ))
     }
 
     @ViewBuilder

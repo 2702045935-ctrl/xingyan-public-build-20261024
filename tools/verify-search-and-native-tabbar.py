@@ -55,14 +55,6 @@ require(
     "the root dock must stay solid on the shared conversation surface",
 )
 require(
-    "private struct SelectedWorldGlobeSpin: ViewModifier" in TAB
-    and ".linear(duration: 8.5)" in TAB
-    and ".repeatForever(autoreverses: false)" in TAB
-    and "active: index == 3 && selected" in TAB
-    and "accessibilityReduceMotion" in TAB,
-    "only the selected World tab globe may rotate continuously",
-)
-require(
     "configuration.isLight ? .medium : .regular" in ROW
     and "titleLabel.layer.shadowOpacity = configuration.isLight ? 0 : 0.22" in ROW
     and "UIColor(hex: 0xFAFAFC)" in CHATS,
