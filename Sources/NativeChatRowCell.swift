@@ -1239,8 +1239,8 @@ final class NativeChatAvatarView: UIView {
     private func load(path: String,
                       cacheKey: String,
                       completion: @escaping (UIImage?) -> Void) {
-        let thumbnailKey = cacheKey + "#150"
-        let toneKey = thumbnailKey + "#wechat-tone"
+        let thumbnailKey = cacheKey + "#150-v2"
+        let toneKey = thumbnailKey + "#wechat-tone-v2"
         if let hit = ImageStore.shared.get(toneKey) {
             completion(hit)
             return
@@ -1278,13 +1278,17 @@ final class NativeChatAvatarView: UIView {
                 await MainActor.run { completion(nil) }
                 return
             }
-            let image = await Task.detached(priority: .userInitiated) {
-                let raw = RemoteImage.downsampled(data, maxSide: 150)
+            let rawImage = await Task.detached(priority: .userInitiated) {
+                RemoteImage.downsampled(data, maxSide: 150)
                     ?? UIImage(data: data)
-                return raw.map(AvatarImageTone.enhanced)
             }.value
+            let image = await Task.detached(priority: .userInitiated) {
+                rawImage.map(AvatarImageTone.enhanced)
+            }.value
+            if let rawImage {
+                ImageStore.shared.put(thumbnailKey, rawImage)
+            }
             if let image {
-                ImageStore.shared.put(thumbnailKey, image)
                 ImageStore.shared.put(toneKey, image)
                 Task.detached(priority: .background) {
                     ImageStore.shared.diskWrite(cacheKey, data)

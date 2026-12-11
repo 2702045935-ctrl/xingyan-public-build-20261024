@@ -21,21 +21,22 @@ require(
     "enum AvatarImageTone" in CORE
     and "private static let context = CIContext(" in CORE
     and 'CIFilter(name: "CIColorControls")' in CORE
-    and "filter.setValue(1.08, forKey: kCIInputSaturationKey)" in CORE
-    and "filter.setValue(0.015, forKey: kCIInputBrightnessKey)" in CORE
-    and "filter.setValue(1.02, forKey: kCIInputContrastKey)" in CORE
-    and ".saturation(1.08)" in CORE
-    and ".brightness(0.015)" in CORE
-    and ".contrast(1.02)" in CORE,
+    and "filter.setValue(1.045, forKey: kCIInputSaturationKey)" in CORE
+    and "filter.setValue(0.010, forKey: kCIInputBrightnessKey)" in CORE
+    and "filter.setValue(1.012, forKey: kCIInputContrastKey)" in CORE
+    and ".saturation(1.045)" in CORE
+    and ".brightness(0.010)" in CORE
+    and ".contrast(1.012)" in CORE,
     "avatars must stay bright and saturated without lifting text layers",
 )
 require(
     '#wechat-tone' in ROW
     and "AvatarImageTone.enhanced(source)" in ROW
-    and "raw.map(AvatarImageTone.enhanced)" in ROW
+    and "rawImage.map(AvatarImageTone.enhanced)" in ROW
+    and "ImageStore.shared.put(thumbnailKey, rawImage)" in ROW
     and "ImageStore.shared.put(toneKey, image)" in ROW,
     "native conversation and bubble avatars must be tone-enhanced once "
-    "and cached for scroll performance",
+    "while keeping original and display images in separate caches",
 )
 require(
     "python3 tools/verify-avatar-brightness.py" in WORKFLOW,

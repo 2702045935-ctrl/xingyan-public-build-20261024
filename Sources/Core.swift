@@ -1854,9 +1854,9 @@ struct Avatar: View {
                     .id(ImageCacheKey.stablePath(path))
                     .frame(width: size, height: size)
                     .clipShape(shape)
-                    .saturation(1.08)
-                    .brightness(0.015)
-                    .contrast(1.02)
+                    .saturation(1.045)
+                    .brightness(0.010)
+                    .contrast(1.012)
             }
         }
 
@@ -1898,9 +1898,9 @@ enum AvatarImageTone {
             return image
         }
         filter.setValue(input, forKey: kCIInputImageKey)
-        filter.setValue(1.08, forKey: kCIInputSaturationKey)
-        filter.setValue(0.015, forKey: kCIInputBrightnessKey)
-        filter.setValue(1.02, forKey: kCIInputContrastKey)
+        filter.setValue(1.045, forKey: kCIInputSaturationKey)
+        filter.setValue(0.010, forKey: kCIInputBrightnessKey)
+        filter.setValue(1.012, forKey: kCIInputContrastKey)
         guard let output = filter.outputImage,
               let cg = context.createCGImage(output, from: input.extent)
         else {
