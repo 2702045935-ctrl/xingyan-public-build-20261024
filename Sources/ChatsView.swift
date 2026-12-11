@@ -1857,7 +1857,7 @@ struct ChatsView: View {
     private var chatsHeaderBackdrop: some View {
         VStack(spacing: 0) {
             if chatsIsDark {
-                chatsChromeFill.opacity(0.90)
+                chatsChromeFill
                 .frame(height: L.safeTop + chatsHeaderH + chatsSearchH + 16)
             }
             Spacer(minLength: 0)
