@@ -294,7 +294,7 @@ public struct VideoForwardPicker: View {
         }
     }
 
-    var body: some View {
+    public var body: some View {
         VStack(spacing: 0) {
             NavBar(
                 title: Tr("转发给朋友"),
