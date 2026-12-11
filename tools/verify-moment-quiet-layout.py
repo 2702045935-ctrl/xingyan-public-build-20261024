@@ -48,5 +48,16 @@ require(
     "python3 tools/verify-moment-quiet-layout.py" in WORKFLOW,
     "the quiet moment hierarchy regression must run in the iOS gate",
 )
+require(
+    "static let dividerAlpha: CGFloat = 0.52" in CARD
+    and "private let dividerHost = UIView()" in CARD
+    and "private let rowDivider = UIView()" in CARD
+    and "rootStack.addArrangedSubview(dividerHost)" in CARD
+    and "equalTo: dividerHost.leadingAnchor,\n                constant: NativeMomentTimelineMetrics.contentInset"
+    in CARD
+    and "constant: -NativeMomentTimelineMetrics.trailingInset" in CARD
+    and "withAlphaComponent(NativeMomentTimelineMetrics.dividerAlpha)" in CARD,
+    "every moment must end in one neutral content-aligned hairline",
+)
 
 print("moment-quiet-layout: passed")

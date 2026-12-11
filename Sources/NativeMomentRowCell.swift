@@ -188,6 +188,7 @@ private enum NativeMomentTimelineMetrics {
     static let avatar: CGFloat = 40
     static let avatarGap: CGFloat = 10
     static let contentInset = horizontalInset + avatar + avatarGap
+    static let dividerAlpha: CGFloat = 0.52
 }
 
 private final class NativeMomentLikeParticleBurst: UIView {
@@ -464,6 +465,8 @@ final class NativeMomentRowCell: UITableViewCell {
     private let cardHost = UIView()
     private let card = UIView()
     private let cardStack = UIStackView()
+    private let dividerHost = UIView()
+    private let rowDivider = UIView()
 
     private let promotionView = UIView()
     private let promotionLabel = UILabel()
@@ -644,11 +647,13 @@ final class NativeMomentRowCell: UITableViewCell {
         configureStressView()
         configureDayView()
         configureCard()
+        configureDivider()
         configureFooter()
 
         rootStack.addArrangedSubview(stressView)
         rootStack.addArrangedSubview(dayView)
         rootStack.addArrangedSubview(cardHost)
+        rootStack.addArrangedSubview(dividerHost)
         rootStack.addArrangedSubview(footerView)
     }
 
@@ -733,6 +738,29 @@ final class NativeMomentRowCell: UITableViewCell {
         cardStack.addArrangedSubview(promotionView)
         cardStack.addArrangedSubview(headerView)
         cardStack.setCustomSpacing(12, after: promotionView)
+    }
+
+    private func configureDivider() {
+        dividerHost.backgroundColor = UIColor(C.momentsBg)
+        rowDivider.translatesAutoresizingMaskIntoConstraints = false
+        rowDivider.backgroundColor = UIColor(C.hairline)
+            .withAlphaComponent(NativeMomentTimelineMetrics.dividerAlpha)
+        dividerHost.addSubview(rowDivider)
+        NSLayoutConstraint.activate([
+            dividerHost.heightAnchor.constraint(
+                equalToConstant: 1 / max(1, traitCollection.displayScale)
+            ),
+            rowDivider.leadingAnchor.constraint(
+                equalTo: dividerHost.leadingAnchor,
+                constant: NativeMomentTimelineMetrics.contentInset
+            ),
+            rowDivider.trailingAnchor.constraint(
+                equalTo: dividerHost.trailingAnchor,
+                constant: -NativeMomentTimelineMetrics.trailingInset
+            ),
+            rowDivider.topAnchor.constraint(equalTo: dividerHost.topAnchor),
+            rowDivider.bottomAnchor.constraint(equalTo: dividerHost.bottomAnchor)
+        ])
     }
 
     private func configurePromotionView() {
