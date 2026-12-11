@@ -321,7 +321,11 @@ struct BottleSea: View {
                                 paused: !active)) { ctx in
             let now = ctx.date
             let t = now.timeIntervalSinceReferenceDate
-            Canvas { g, size in
+            Canvas(
+                opaque: false,
+                colorMode: .linear,
+                rendersAsynchronously: true
+            ) { g, size in
                 drawSea(&g, size, t)
                 drawRipples(&g, size, now)
                 drawBottle(&g, size, t, now)
@@ -346,7 +350,7 @@ struct BottleSea: View {
                                      startPoint: .zero,
                                      endPoint: CGPoint(x: 0, y: horizon)))
 
-        for i in 0..<38 {
+        for i in 0..<24 {
             let fx = Double((i * 37) % 100) / 100.0
             let fy = Double((i * 61) % 34) / 100.0
             let r = 0.9 + Double((i * 13) % 10) / 10.0 * 1.1
@@ -391,13 +395,51 @@ struct BottleSea: View {
                     + sin(xd / 92.0 + t * speed + l) * amp
                     + sin(xd / 37.0 - t * speed * 1.5) * amp * 0.42
                 path.addLine(to: CGPoint(x: x, y: y))
-                x += 10
+                x += 14
             }
             path.addLine(to: CGPoint(x: size.width, y: size.height))
             path.addLine(to: CGPoint(x: 0, y: size.height))
             path.closeSubpath()
             g.fill(path, with: .color(Color(hex: 0x1C5FA0)
                 .opacity(0.34 + l * 0.17)))
+        }
+
+        let haze = CGRect(
+            x: 0,
+            y: horizon - 18,
+            width: size.width,
+            height: 46
+        )
+        g.fill(
+            Path(haze),
+            with: .linearGradient(
+                Gradient(colors: [
+                    Color(hex: 0x8DB8DD).opacity(0),
+                    Color(hex: 0x8DB8DD).opacity(0.10),
+                    Color(hex: 0x8DB8DD).opacity(0)
+                ]),
+                startPoint: CGPoint(x: 0, y: haze.minY),
+                endPoint: CGPoint(x: 0, y: haze.maxY)
+            )
+        )
+
+        for index in 0..<9 {
+            let width = size.width * (0.20 + CGFloat(index) * 0.055)
+            let y = horizon + CGFloat(16 + index * 15)
+            let drift = sin(t * 0.42 + Double(index)) * 7
+            let rect = CGRect(
+                x: moon.x - width / 2 + CGFloat(drift),
+                y: y,
+                width: width,
+                height: 1.1
+            )
+            g.fill(
+                Path(roundedRect: rect, cornerRadius: 0.55),
+                with: .color(
+                    Color(hex: 0xFFF2D0)
+                        .opacity(0.20 - Double(index) * 0.014)
+                )
+            )
         }
     }
 
@@ -447,26 +489,163 @@ struct BottleSea: View {
         ctx.rotate(by: .degrees(rot))
         ctx.opacity = alpha
 
-        let w: CGFloat = 52, h: CGFloat = 108
-        let body = CGRect(x: -w / 2, y: -h / 2, width: w, height: h)
+        let w: CGFloat = 56
+        ctx.fill(
+            Path(ellipseIn: CGRect(
+                x: -w * 1.18,
+                y: -82,
+                width: w * 2.36,
+                height: 196
+            )),
+            with: .radialGradient(
+                Gradient(colors: [
+                    Color(hex: 0x9FE0FF).opacity(0.20),
+                    Color(hex: 0x4DAECC).opacity(0.08),
+                    Color.clear
+                ]),
+                center: .zero,
+                startRadius: 5,
+                endRadius: w * 1.15
+            )
+        )
 
-        ctx.fill(Path(ellipseIn: CGRect(x: -w * 1.05, y: -h * 0.72, width: w * 2.1, height: h * 1.44)),
-                 with: .radialGradient(Gradient(colors: [Color(hex: 0x9FE0FF).opacity(0.16), Color.clear]),
-                                       center: .zero, startRadius: 6, endRadius: w * 1.05))
+        ctx.fill(
+            Path(ellipseIn: CGRect(
+                x: -34,
+                y: 42,
+                width: 68,
+                height: 14
+            )),
+            with: .radialGradient(
+                Gradient(colors: [
+                    Color(hex: 0x0B2949).opacity(0.60),
+                    Color.clear
+                ]),
+                center: CGPoint(x: 0, y: 49),
+                startRadius: 2,
+                endRadius: 35
+            )
+        )
 
-        let bodyPath = Path(roundedRect: body, cornerRadius: 17, style: .continuous)
-        ctx.fill(bodyPath, with: .linearGradient(
-            Gradient(colors: [Color.white.opacity(0.42), Color(hex: 0xBEE7FF).opacity(0.26)]),
-            startPoint: CGPoint(x: body.minX, y: body.minY),
-            endPoint: CGPoint(x: body.maxX, y: body.maxY)))
-        ctx.stroke(bodyPath, with: .color(Color.white.opacity(0.62)), lineWidth: 1.6)
+        var glass = Path()
+        glass.move(to: CGPoint(x: -16, y: -38))
+        glass.addCurve(
+            to: CGPoint(x: -7, y: -49),
+            control1: CGPoint(x: -13, y: -41),
+            control2: CGPoint(x: -9, y: -45)
+        )
+        glass.addLine(to: CGPoint(x: -7, y: -62))
+        glass.addLine(to: CGPoint(x: 7, y: -62))
+        glass.addLine(to: CGPoint(x: 7, y: -49))
+        glass.addCurve(
+            to: CGPoint(x: 16, y: -38),
+            control1: CGPoint(x: 9, y: -45),
+            control2: CGPoint(x: 13, y: -41)
+        )
+        glass.addCurve(
+            to: CGPoint(x: 24, y: -16),
+            control1: CGPoint(x: 20, y: -31),
+            control2: CGPoint(x: 24, y: -25)
+        )
+        glass.addLine(to: CGPoint(x: 24, y: 35))
+        glass.addCurve(
+            to: CGPoint(x: 14, y: 49),
+            control1: CGPoint(x: 24, y: 45),
+            control2: CGPoint(x: 20, y: 49)
+        )
+        glass.addLine(to: CGPoint(x: -14, y: 49))
+        glass.addCurve(
+            to: CGPoint(x: -24, y: 35),
+            control1: CGPoint(x: -20, y: 49),
+            control2: CGPoint(x: -24, y: 45)
+        )
+        glass.addLine(to: CGPoint(x: -24, y: -16))
+        glass.addCurve(
+            to: CGPoint(x: -16, y: -38),
+            control1: CGPoint(x: -24, y: -25),
+            control2: CGPoint(x: -20, y: -31)
+        )
+        glass.closeSubpath()
 
-        let neck = CGRect(x: -7, y: -h / 2 - 16, width: 14, height: 20)
-        ctx.fill(Path(roundedRect: neck, cornerRadius: 4, style: .continuous),
-                 with: .color(Color.white.opacity(0.42)))
-        let cork = CGRect(x: -9, y: -h / 2 - 26, width: 18, height: 12)
-        ctx.fill(Path(roundedRect: cork, cornerRadius: 3, style: .continuous),
-                 with: .color(Color(hex: 0xC08A4B)))
+        ctx.fill(
+            glass,
+            with: .linearGradient(
+                Gradient(colors: [
+                    Color.white.opacity(0.34),
+                    Color(hex: 0xC9F2FF).opacity(0.17),
+                    Color(hex: 0x78BCD9).opacity(0.12),
+                    Color.white.opacity(0.24)
+                ]),
+                startPoint: CGPoint(x: -24, y: -50),
+                endPoint: CGPoint(x: 24, y: 50)
+            )
+        )
+        ctx.stroke(
+            glass,
+            with: .color(Color.white.opacity(0.20)),
+            lineWidth: 3.2
+        )
+        ctx.stroke(
+            glass,
+            with: .color(Color.white.opacity(0.72)),
+            lineWidth: 1.1
+        )
+
+        var inside = ctx
+        inside.clip(to: glass)
+        inside.fill(
+            Path(CGRect(x: -24, y: -34, width: 7.5, height: 75)),
+            with: .linearGradient(
+                Gradient(colors: [
+                    Color.white.opacity(0.48),
+                    Color.white.opacity(0.06)
+                ]),
+                startPoint: CGPoint(x: -24, y: 0),
+                endPoint: CGPoint(x: -16.5, y: 0)
+            )
+        )
+        inside.fill(
+            Path(CGRect(x: -25, y: 20, width: 50, height: 30)),
+            with: .color(Color(hex: 0x2E9DC1).opacity(0.10))
+        )
+
+        let paper = CGRect(x: -13, y: -13, width: 26, height: 45)
+        ctx.fill(
+            Path(roundedRect: paper, cornerRadius: 5,
+                 style: .continuous),
+            with: .linearGradient(
+                Gradient(colors: [
+                    Color(hex: 0xFFFCF2).opacity(0.96),
+                    Color(hex: 0xE9DFC8).opacity(0.92)
+                ]),
+                startPoint: CGPoint(x: paper.minX, y: paper.minY),
+                endPoint: CGPoint(x: paper.maxX, y: paper.maxY)
+            )
+        )
+        for offset in stride(from: CGFloat(0), through: 24, by: 6) {
+            ctx.stroke(
+                Path { path in
+                    path.move(to: CGPoint(x: -8, y: -4 + offset))
+                    path.addLine(to: CGPoint(x: 7, y: -5 + offset))
+                },
+                with: .color(Color(hex: 0x8A765B).opacity(0.22)),
+                lineWidth: 0.55
+            )
+        }
+
+        let cork = CGRect(x: -9, y: -73, width: 18, height: 13)
+        ctx.fill(
+            Path(roundedRect: cork, cornerRadius: 3.2,
+                 style: .continuous),
+            with: .linearGradient(
+                Gradient(colors: [
+                    Color(hex: 0xE0B06A),
+                    Color(hex: 0xA86B31)
+                ]),
+                startPoint: CGPoint(x: cork.minX, y: cork.minY),
+                endPoint: CGPoint(x: cork.maxX, y: cork.maxY)
+            )
+        )
 
         for k in 0..<2 {
             let y = cork.minY + 3.5 + CGFloat(k) * 4
@@ -476,17 +655,29 @@ struct BottleSea: View {
             }, with: .color(Color(hex: 0x8A5C2B).opacity(0.7)), lineWidth: 0.8)
         }
 
-        let paper = CGRect(x: -13, y: -6, width: 26, height: 40)
-        ctx.fill(Path(roundedRect: paper, cornerRadius: 4, style: .continuous),
-                 with: .color(Color(hex: 0xF7F1DE).opacity(0.92)))
+        for index in 0..<4 {
+            let radius = CGFloat(1.5 + Double(index % 2))
+            let bubble = CGRect(
+                x: -10 + CGFloat(index) * 6,
+                y: 4 + CGFloat((index * 7) % 22),
+                width: radius * 2,
+                height: radius * 2
+            )
+            ctx.fill(
+                Path(ellipseIn: bubble),
+                with: .color(Color.white.opacity(0.24))
+            )
+        }
 
-        let shine = CGRect(x: -w / 2 + 9, y: -h / 2 + 14, width: 8, height: 46)
-        ctx.fill(Path(roundedRect: shine, cornerRadius: 4, style: .continuous),
-                 with: .color(Color.white.opacity(0.55)))
-
-        ctx.fill(Path(roundedRect: CGRect(x: w / 2 - 13, y: -h / 2 + 22, width: 3.5, height: 30),
-                      cornerRadius: 2, style: .continuous),
-                 with: .color(Color.white.opacity(0.30)))
+        ctx.fill(
+            Path(roundedRect: CGRect(
+                x: 15,
+                y: -14,
+                width: 3.2,
+                height: 34
+            ), cornerRadius: 1.6, style: .continuous),
+            with: .color(Color.white.opacity(0.26))
+        )
     }
 }
 

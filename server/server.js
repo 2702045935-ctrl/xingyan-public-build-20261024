@@ -21676,6 +21676,74 @@ async function handleApi(req, res, pathname, query) {
       pickedBy: [], system: true
     }));
   }
+
+  const BOTTLE_EMOTION_WORDS = [
+    '开心', '难过', '孤独', '想念', '喜欢', '遗憾', '晚安', '失眠',
+    '希望', '温柔', '抱抱', '想你', '累', '害怕', '安心', '错过',
+    '回家', '海边', '月光', '星星', '雨', '风', '糖', '谢谢'
+  ];
+
+  function bottleInterestTokens(value) {
+    const text = String(value || '').toLowerCase();
+    const out = new Set();
+    for (const word of text.match(/[a-z0-9_]{2,}/g) || []) out.add(word);
+    for (const run of text.match(/[\u3400-\u9fff]{2,}/g) || []) {
+      if (run.length <= 6) out.add(run);
+      for (let i = 0; i + 1 < run.length; i += 1) {
+        out.add(run.slice(i, i + 2));
+      }
+    }
+    for (const word of BOTTLE_EMOTION_WORDS) {
+      if (text.includes(word)) out.add(word);
+    }
+    return out;
+  }
+
+  function bottlePickWeight(bottle, user) {
+    const text = String(bottle.text || '');
+    const length = Array.from(text).length;
+    let weight = 12;
+    if (length >= 18 && length <= 160) weight += 18;
+    else if (length >= 8) weight += 9;
+    else weight += 2;
+
+    const emotionHits = BOTTLE_EMOTION_WORDS.filter((word) => text.includes(word)).length;
+    weight += Math.min(22, emotionHits * 5);
+
+    const interests = bottleInterestTokens(
+      [user.bio, user.moodText, user.region, user.signature].filter(Boolean).join(' ')
+    );
+    const bottleWords = bottleInterestTokens(text);
+    let overlap = 0;
+    for (const word of bottleWords) {
+      if (interests.has(word)) overlap += 1;
+    }
+    weight += Math.min(30, overlap * 4);
+
+    const created = new Date(bottle.at || 0).getTime();
+    const ageHours = created > 0
+      ? Math.max(0, (Date.now() - created) / 3600000)
+      : 168;
+    weight += Math.max(2, 24 - Math.min(24, ageHours * 0.22));
+
+    // A bounded random term keeps the sea feeling alive while quality,
+    // shared language and freshness still carry most of the decision.
+    weight += Math.random() * 9;
+    return Math.max(1, weight);
+  }
+
+  function pickWeightedBottle(pool, user) {
+    if (!pool.length) return null;
+    const weights = pool.map((bottle) => bottlePickWeight(bottle, user));
+    const total = weights.reduce((sum, value) => sum + value, 0);
+    let cursor = Math.random() * total;
+    for (let i = 0; i < pool.length; i += 1) {
+      cursor -= weights[i];
+      if (cursor <= 0) return pool[i];
+    }
+    return pool[pool.length - 1];
+  }
+
   function readBottles() {
     const f = path.join(DATA_DIR, BOTTLE_FILE);
     const b = readJson(f, null);
@@ -21729,7 +21797,8 @@ async function handleApi(req, res, pathname, query) {
       fromSeed = true;
     }
     if (!pool.length) { ok(res, { bottle: null, empty: true, total: b.bottles.length }); return; }
-    const one = pool[Math.floor(Math.random() * pool.length)];
+    const one = pickWeightedBottle(pool, user);
+    if (!one) { ok(res, { bottle: null, empty: true, total: b.bottles.length }); return; }
     if (!fromSeed) {
       one.pickedBy = (one.pickedBy || []).concat([user.id]).slice(-80);
     }
