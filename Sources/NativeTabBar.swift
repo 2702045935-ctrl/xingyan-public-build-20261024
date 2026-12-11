@@ -34,34 +34,75 @@ private struct SelectedChatMouths: View {
     }
 }
 
-private struct SelectedWorldGlobeSpin: ViewModifier {
-    let active: Bool
-
+private struct SelectedWorldOrbitMotion: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var angle = 0.0
+    @Environment(\.surfaceMotionActive) private var surfaceMotionActive
 
-    func body(content: Content) -> some View {
-        content
-            .rotationEffect(.degrees(angle))
-            .onAppear { sync(active) }
-            .onChange(of: active) { value in sync(value) }
-            .onChange(of: reduceMotion) { value in sync(active && !value) }
-    }
+    var body: some View {
+        TimelineView(
+            .animation(
+                minimumInterval: 1.0 / 30.0,
+                paused: reduceMotion || !surfaceMotionActive
+            )
+        ) { timeline in
+            Canvas(opaque: false,
+                   rendersAsynchronously: true) { context, size in
+                let center = CGPoint(x: size.width / 2,
+                                     y: size.height / 2)
+                let radiusX = size.width * 0.49
+                let radiusY = size.height * 0.17
+                let tilt = CGFloat(-20 * Double.pi / 180)
+                let transform = CGAffineTransform(
+                    translationX: center.x,
+                    y: center.y
+                ).rotated(by: tilt)
 
-    private func sync(_ shouldSpin: Bool) {
-        if shouldSpin && !reduceMotion {
-            angle = 0
-            withAnimation(
-                .linear(duration: 8.5)
-                    .repeatForever(autoreverses: false)
-            ) {
-                angle = 360
-            }
-        } else {
-            withAnimation(.easeOut(duration: 0.18)) {
-                angle = 0
+                let orbit = Path(
+                    ellipseIn: CGRect(
+                        x: -radiusX,
+                        y: -radiusY,
+                        width: radiusX * 2,
+                        height: radiusY * 2
+                    )
+                ).applying(transform)
+                context.stroke(
+                    orbit,
+                    with: .color(
+                        NativeTabBarVisual.selectedInk.opacity(0.38)
+                    ),
+                    style: StrokeStyle(
+                        lineWidth: 0.8,
+                        lineCap: .round
+                    )
+                )
+
+                let seconds = timeline.date.timeIntervalSinceReferenceDate
+                let phase = reduceMotion
+                    ? CGFloat(2.05)
+                    : CGFloat(seconds.truncatingRemainder(
+                        dividingBy: 8.5
+                    ) / 8.5 * Double.pi * 2)
+                let local = CGPoint(
+                    x: cos(phase) * radiusX,
+                    y: sin(phase) * radiusY
+                )
+                let turned = local.applying(
+                    CGAffineTransform(rotationAngle: tilt)
+                )
+                let ball = CGRect(
+                    x: center.x + turned.x - 1.55,
+                    y: center.y + turned.y - 1.55,
+                    width: 3.1,
+                    height: 3.1
+                )
+                context.fill(
+                    Path(ellipseIn: ball),
+                    with: .color(NativeTabBarVisual.selectedInk)
+                )
             }
         }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
@@ -583,22 +624,25 @@ struct SolidNativeTabBar: View {
     }
 
     private func tabGlyph(_ index: Int, selected: Bool) -> some View {
+        let selectedWorld = index == 3 && selected
         ZStack {
             Image(uiImage: icon(index, selected: selected))
                 .renderingMode(index == 4 && hasAvatarImage
                                ? .original : .template)
                 .foregroundStyle(glyphStyle(selected))
+                .scaleEffect(selectedWorld ? 0.76 : 1)
 
             if index == 0 && selected {
                 SelectedChatMouths()
                     .blendMode(.destinationOut)
             }
+
+            if selectedWorld {
+                SelectedWorldOrbitMotion()
+            }
         }
         .compositingGroup()
         .frame(width: L.tabIcon, height: L.tabIcon)
-        .modifier(SelectedWorldGlobeSpin(
-            active: index == 3 && selected
-        ))
     }
 
     @ViewBuilder

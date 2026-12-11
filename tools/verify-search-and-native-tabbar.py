@@ -55,12 +55,18 @@ require(
     "the root dock must stay solid on the shared conversation surface",
 )
 require(
-    "private struct SelectedWorldGlobeSpin: ViewModifier" in TAB
-    and ".linear(duration: 8.5)" in TAB
-    and ".repeatForever(autoreverses: false)" in TAB
-    and "active: index == 3 && selected" in TAB
-    and "accessibilityReduceMotion" in TAB,
-    "only the selected World tab globe may rotate continuously",
+    "private struct SelectedWorldOrbitMotion: View" in TAB
+    and "TimelineView(" in TAB
+    and "accessibilityReduceMotion" in TAB
+    and "surfaceMotionActive" in TAB
+    and "let selectedWorld = index == 3 && selected" in TAB
+    and ".scaleEffect(selectedWorld ? 0.76 : 1)" in TAB
+    and "if selectedWorld {" in TAB
+    and "Path(\n                    ellipseIn:" in TAB
+    and "cos(phase) * radiusX" in TAB
+    and "sin(phase) * radiusY" in TAB,
+    "only the selected World tab may animate, with its orb travelling "
+    "along the visible orbit instead of spinning in place",
 )
 require(
     "configuration.isLight ? .medium : .regular" in ROW
