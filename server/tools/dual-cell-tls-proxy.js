@@ -18,6 +18,24 @@ const ROUTE_PLAN_FILE_SHA256 = String(process.env.ROUTE_PLAN_FILE_SHA256 || '').
 const USER_DIRECTORY_FILE = String(process.env.USER_DIRECTORY_FILE || '');
 const PAYMENT_FAIL_CLOSED = process.env.PAYMENT_FAIL_CLOSED !== '0';
 const PAYMENT_UPSTREAM_PORT = Number(process.env.PAYMENT_UPSTREAM_PORT || 0);
+const BACKEND_HEALTH_INTERVAL_MS = Math.max(
+  1000,
+  Number(process.env.TLS_BACKEND_HEALTH_INTERVAL_MS) || 3000
+);
+const BACKEND_HEALTH_TIMEOUT_MS = Math.max(
+  250,
+  Number(process.env.TLS_BACKEND_HEALTH_TIMEOUT_MS) || 900
+);
+const UPGRADE_ATTEMPT_TIMEOUT_MS = Math.max(
+  500,
+  Number(process.env.TLS_UPGRADE_ATTEMPT_TIMEOUT_MS) || 1800
+);
+const UPGRADE_COOLDOWN_MS = Math.max(
+  UPGRADE_ATTEMPT_TIMEOUT_MS,
+  Number(process.env.TLS_UPGRADE_COOLDOWN_MS) || 15000
+);
+const backendHealth = new Map(OWNER_PORTS.map((port) => [port, true]));
+const backendUpgradeCoolingUntil = new Map();
 
 if (OWNER_PORTS.length !== SHARDS
     || OWNER_PORTS.some((port) => !Number.isInteger(port) || port <= 0 || port > 65535)) {
@@ -118,6 +136,78 @@ function backFor(req, url, body) {
     }
   }
   return OWNER_PORTS[0];
+}
+
+function backendHealthy(port) {
+  return backendHealth.get(Number(port)) !== false;
+}
+
+function backendUpgradeReady(port) {
+  return backendHealthy(port)
+    && Number(backendUpgradeCoolingUntil.get(Number(port)) || 0) <= Date.now();
+}
+
+function noteUpgradeFailure(port) {
+  backendUpgradeCoolingUntil.set(Number(port), Date.now() + UPGRADE_COOLDOWN_MS);
+}
+
+function noteUpgradeSuccess(port) {
+  backendUpgradeCoolingUntil.delete(Number(port));
+}
+
+function probeBackendHealth(port) {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (ok) => {
+      if (done) return;
+      done = true;
+      resolve(ok);
+    };
+    const probe = http.request({
+      host: '127.0.0.1',
+      port,
+      path: '/api/health',
+      method: 'GET',
+      timeout: BACKEND_HEALTH_TIMEOUT_MS,
+      headers: { 'x-health-probe': 'dual-cell-tls-proxy' }
+    }, (response) => {
+      response.resume();
+      finish(response.statusCode === 200);
+    });
+    probe.on('timeout', () => {
+      probe.destroy();
+      finish(false);
+    });
+    probe.on('error', () => finish(false));
+    probe.end();
+  });
+}
+
+function refreshBackendHealth() {
+  Promise.all(OWNER_PORTS.map(async (port) => {
+    const ok = await probeBackendHealth(port);
+    backendHealth.set(port, ok);
+  })).catch(() => { /* individual probes already fail closed */ });
+}
+
+function upgradeCandidates(req, url) {
+  const primary = backFor(req, url, null);
+  const healthy = OWNER_PORTS.filter(backendUpgradeReady);
+  const pool = healthy.length ? healthy : OWNER_PORTS.slice();
+  const token = tokenFrom(req, url);
+  const seed = token || String(req.socket && req.socket.remoteAddress || '');
+  const offset = routeHash(seed) % pool.length;
+  const ordered = [];
+  const add = (port) => {
+    if (!ordered.includes(port)) ordered.push(port);
+  };
+  if (backendUpgradeReady(primary)) add(primary);
+  for (let index = 0; index < pool.length; index += 1) {
+    add(pool[(offset + index) % pool.length]);
+  }
+  add(primary);
+  OWNER_PORTS.forEach(add);
+  return ordered;
 }
 
 function headers(req) {
@@ -234,26 +324,10 @@ const server = https.createServer({
 
 server.on('upgrade', (req, socket, head) => {
   safeSocket(socket);
-  const upstream = http.request({
-    host: '127.0.0.1',
-    port: backFor(req, new URL(req.url || '/', 'http://x'), null),
-    path: req.url,
-    method: req.method,
-    headers: headers(req)
-  });
-  upstream.on('upgrade', (response, upstreamSocket, upstreamHead) => {
-    safeSocket(upstreamSocket);
-    let raw = 'HTTP/1.1 101 Switching Protocols\r\n';
-    Object.keys(response.headers).forEach((key) => {
-      raw += key + ': ' + response.headers[key] + '\r\n';
-    });
-    socket.write(raw + '\r\n');
-    if (upstreamHead && upstreamHead.length) upstreamSocket.unshift(upstreamHead);
-    if (head && head.length) upstreamSocket.write(head);
-    upstreamSocket.pipe(socket);
-    socket.pipe(upstreamSocket);
-  });
-  upstream.on('response', (response) => {
+  const candidates = upgradeCandidates(req, new URL(req.url || '/', 'http://x'));
+  let settled = false;
+
+  const relayResponse = (response) => {
     let raw = 'HTTP/1.1 ' + response.statusCode + ' '
       + (response.statusMessage || '') + '\r\n';
     Object.keys(response.headers).forEach((key) => {
@@ -261,11 +335,83 @@ server.on('upgrade', (req, socket, head) => {
     });
     socket.write(raw + '\r\n');
     response.pipe(socket);
-  });
-  upstream.on('error', () => {
-    try { socket.destroy(); } catch (_) { /* ignore */ }
-  });
-  upstream.end();
+  };
+
+  const tryNext = () => {
+    if (settled || socket.destroyed) return;
+    const port = candidates.shift();
+    if (port == null) {
+      settled = true;
+      try { socket.destroy(); } catch (_) { /* ignore */ }
+      return;
+    }
+    let attemptStarted = false;
+    let attemptDone = false;
+    const abandon = () => {
+      if (attemptDone) return;
+      attemptDone = true;
+      noteUpgradeFailure(port);
+      try { upstream.destroy(); } catch (_) { /* ignore */ }
+      setImmediate(tryNext);
+    };
+    const upstream = http.request({
+      host: '127.0.0.1',
+      port,
+      path: req.url,
+      method: req.method,
+      headers: headers(req)
+    });
+    upstream.on('upgrade', (response, upstreamSocket, upstreamHead) => {
+      if (attemptDone || settled) {
+        try { upstreamSocket.destroy(); } catch (_) { /* ignore */ }
+        return;
+      }
+      attemptDone = true;
+      settled = true;
+      noteUpgradeSuccess(port);
+      safeSocket(upstreamSocket);
+      let raw = 'HTTP/1.1 101 Switching Protocols\r\n';
+      Object.keys(response.headers).forEach((key) => {
+        raw += key + ': ' + response.headers[key] + '\r\n';
+      });
+      socket.write(raw + '\r\n');
+      if (upstreamHead && upstreamHead.length) upstreamSocket.unshift(upstreamHead);
+      if (head && head.length) upstreamSocket.write(head);
+      upstreamSocket.pipe(socket);
+      socket.pipe(upstreamSocket);
+    });
+    upstream.on('response', (response) => {
+      if (attemptDone || settled) {
+        response.resume();
+        return;
+      }
+      attemptDone = true;
+      if ([429, 500, 502, 503, 504].includes(response.statusCode)
+          && candidates.length) {
+        noteUpgradeFailure(port);
+        response.resume();
+        setImmediate(tryNext);
+        return;
+      }
+      settled = true;
+      relayResponse(response);
+    });
+    upstream.setTimeout(UPGRADE_ATTEMPT_TIMEOUT_MS, () => {
+      attemptStarted = true;
+      abandon();
+    });
+    upstream.on('error', () => {
+      if (attemptDone) return;
+      attemptDone = true;
+      noteUpgradeFailure(port);
+      setImmediate(tryNext);
+    });
+    attemptStarted = true;
+    upstream.end();
+    if (!attemptStarted) abandon();
+  };
+
+  tryNext();
 });
 
 server.on('connection', safeSocket);
@@ -279,6 +425,12 @@ server.timeout = 0;
 server.maxConnections = Number(process.env.TLS_MAX_CONNECTIONS || 20000);
 
 server.listen(PORT, '0.0.0.0', () => {
+  refreshBackendHealth();
+  const healthTimer = setInterval(
+    refreshBackendHealth,
+    BACKEND_HEALTH_INTERVAL_MS
+  );
+  if (healthTimer.unref) healthTimer.unref();
   console.log(JSON.stringify({
     service: 'dual-cell-tls-proxy',
     port: PORT,
