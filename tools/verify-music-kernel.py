@@ -177,6 +177,9 @@ require(
     and ".opacity(0.76)" in ambient
     and ambient.count(".mask {") >= 1
     and "detail-\\(ambientCover)" not in ambient
+    and "maxSide: 900" in ambient
+    and "duration: 14" not in ambient
+    and "repeatForever" not in ambient
     and "player.level" not in ambient
     and "scheme == .dark ? 0.66 : 0.24" in ambient
     and ".frame(width: geo.size.width," in PLAYER
@@ -196,7 +199,7 @@ require(
 )
 require(
     "private struct MusicTransportOrbit: View" in PLAYER
-    and "TimelineView(.animation(minimumInterval: 1.0 / 24.0" in PLAYER
+    and "TimelineView(.animation(minimumInterval: 1.0 / 18.0" in PLAYER
     and "private struct MusicPlayBubbleField: View" not in PLAYER
     and ".opacity(playing ? 1 : 0.72)" in PLAYER,
     "the background orbit may remain decorative but controls stay native",

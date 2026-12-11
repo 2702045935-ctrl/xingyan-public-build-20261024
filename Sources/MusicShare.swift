@@ -1681,9 +1681,10 @@ struct ListenView: View {
         ZStack {
             Color.black
             if let cover = homeLead?.cover, !cover.isEmpty {
-                RemoteImage(path: cover, mode: .fill, maxSide: 900)
-                    .blur(radius: 64, opaque: true)
-                    .scaleEffect(1.18)
+                RemoteImage(path: cover, mode: .fill, maxSide: 420)
+                    .blur(radius: 42, opaque: true)
+                    .scaleEffect(1.12)
+                    .drawingGroup()
                     .opacity(0.62)
             } else {
                 RadialGradient(
@@ -3753,8 +3754,6 @@ struct ListenView: View {
 }
 
 private struct HeroAtmosphere: View {
-    @State private var drifting = false
-
     var body: some View {
         GeometryReader { geo in
             ZStack {
@@ -3769,11 +3768,8 @@ private struct HeroAtmosphere: View {
                     )
                     .frame(width: geo.size.width * 1.28,
                            height: geo.size.width * 1.28)
-                    .blur(radius: 34)
-                    .offset(
-                        x: drifting ? geo.size.width * 0.18 : geo.size.width * -0.14,
-                        y: drifting ? -geo.size.height * 0.16 : -geo.size.height * 0.03
-                    )
+                    .offset(x: geo.size.width * 0.10,
+                            y: -geo.size.height * 0.10)
 
                 Ellipse()
                     .fill(
@@ -3786,19 +3782,12 @@ private struct HeroAtmosphere: View {
                     )
                     .frame(width: geo.size.width * 0.94,
                            height: geo.size.height * 0.42)
-                    .blur(radius: 44)
-                    .offset(
-                        x: drifting ? -geo.size.width * 0.20 : geo.size.width * 0.20,
-                        y: geo.size.height * 0.18
-                    )
+                    .offset(x: -geo.size.width * 0.08,
+                            y: geo.size.height * 0.18)
             }
             .frame(width: geo.size.width, height: geo.size.height)
             .blendMode(.screen)
-        }
-        .onAppear {
-            withAnimation(.easeInOut(duration: 11).repeatForever(autoreverses: true)) {
-                drifting = true
-            }
+            .drawingGroup(opaque: false, colorMode: .linear)
         }
     }
 }
@@ -4178,7 +4167,7 @@ private struct MusicPresenceSeal: View {
     private let jade = Color(hex: 0x51E8AE)
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0,
+        TimelineView(.animation(minimumInterval: 1.0 / 18.0,
                                 paused: !playing)) { timeline in
             let time = timeline.date.timeIntervalSinceReferenceDate
             ZStack {
@@ -4243,7 +4232,7 @@ private struct MusicTransportOrbit: View {
     let size: CGFloat
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 24.0,
+        TimelineView(.animation(minimumInterval: 1.0 / 18.0,
                                 paused: !playing)) { timeline in
             let time = timeline.date.timeIntervalSinceReferenceDate
             let pulse = playing
@@ -4428,7 +4417,6 @@ private struct FullPlayerAmbient: View {
     let track: MusicTrack?
     @Environment(\.colorScheme) private var scheme
     @StateObject private var palettes = MusicArtworkPaletteStore.shared
-    @State private var drifting = false
 
     private var ambientCover: String {
         return track?.cover ?? ""
@@ -4455,7 +4443,7 @@ private struct FullPlayerAmbient: View {
                     RemoteImage(
                         path: ambientCover,
                         mode: .fill,
-                        maxSide: 1400,
+                        maxSide: 900,
                         onLoaded: { image in
                             palettes.analyze(key: ambientCover, image: image)
                         }
@@ -4485,9 +4473,9 @@ private struct FullPlayerAmbient: View {
                             )
                         }
                         .drawingGroup()
-                        .scaleEffect(drifting ? 1.30 : 1.18)
-                        .offset(x: drifting ? geo.size.width * 0.075 : -geo.size.width * 0.055,
-                                y: drifting ? -geo.size.height * 0.035 : geo.size.height * 0.055)
+                        .scaleEffect(1.22)
+                        .offset(x: -geo.size.width * 0.035,
+                                y: geo.size.height * 0.025)
                         .opacity(0.76)
                         .id(ambientCover)
                         .transition(.opacity)
@@ -4519,7 +4507,7 @@ private struct FullPlayerAmbient: View {
                         palette.highlight.opacity(scheme == .dark ? 0.12 : 0.16),
                         Color.clear
                     ],
-                    center: drifting ? .topTrailing : .topLeading,
+                    center: .topLeading,
                     startRadius: 4,
                     endRadius: max(geo.size.width, geo.size.height) * 0.70
                 )
@@ -4547,13 +4535,10 @@ private struct FullPlayerAmbient: View {
         .allowsHitTesting(false)
         .onAppear {
             primePalette()
-            drifting = true
         }
         .onChange(of: ambientCover) { _ in
             primePalette()
         }
-        .animation(.easeInOut(duration: 14).repeatForever(autoreverses: true),
-                   value: drifting)
         .animation(.easeInOut(duration: 0.8), value: ambientCover)
         .animation(.easeInOut(duration: 0.9), value: palette.key)
     }
@@ -5257,7 +5242,6 @@ struct MusicPlayingView: View {
         ZStack {
             Group {
                 MusicCover(path: t?.cover ?? "", size: side, radius: 24)
-                    .scaleEffect(player.playing ? 1 + player.level * 0.012 : 1)
                     .overlay {
                         RoundedRectangle(cornerRadius: 24, style: .continuous)
                             .stroke(.white.opacity(0.18), lineWidth: 0.7)
@@ -5288,17 +5272,14 @@ struct MusicPlayingView: View {
             if !flipped, let cover = t?.cover, !cover.isEmpty {
                 RemoteImage(path: cover, mode: .fill, maxSide: 520)
                     .frame(width: side * 0.92, height: side * 0.92)
-                    .scaleEffect(1.18 + player.level * 0.16)
+                    .scaleEffect(1.24)
                     .blur(radius: 40, opaque: false)
                     .saturation(1.2)
-                    .opacity(player.playing
-                             ? 0.18 + Double(player.level) * 0.18
-                             : 0.10)
+                    .opacity(player.playing ? 0.25 : 0.10)
                     .allowsHitTesting(false)
             }
         }
         .animation(.spring(response: 0.48, dampingFraction: 0.86), value: flipped)
-        .animation(.linear(duration: 0.28), value: player.level)
     }
 
     private var artworkPanel: some View {
@@ -5928,7 +5909,7 @@ struct MusicPlayingView: View {
             if let cover = t?.cover, !cover.isEmpty {
                 RemoteImage(path: cover, mode: .fill, maxSide: 1200)
                     .frame(width: width, height: height)
-                    .scaleEffect(1.16 + player.level * 0.035)
+                    .scaleEffect(1.12)
                     .blur(radius: 28, opaque: false)
                     .saturation(scheme == .dark ? 1.32 : 1.46)
             } else {
@@ -5966,7 +5947,6 @@ struct MusicPlayingView: View {
                 size: min(width * 0.68, height * 0.62),
                 radius: 26
             )
-            .scaleEffect(player.playing ? 1 + player.level * 0.012 : 1)
             .shadow(color: .black.opacity(0.30), radius: 28, y: 16)
 
             VStack {
@@ -6017,7 +5997,7 @@ struct MusicPlayingView: View {
             if let cover = t?.cover, !cover.isEmpty {
                 RemoteImage(path: cover, mode: .fill, maxSide: 900)
                     .frame(width: width, height: height)
-                    .scaleEffect(1.18 + player.level * 0.035)
+                    .scaleEffect(1.18)
                     .blur(radius: 34, opaque: false)
                     .saturation(scheme == .dark ? 1.24 : 1.48)
                     .brightness(scheme == .dark ? 0 : 0.035)
