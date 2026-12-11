@@ -2823,7 +2823,7 @@ struct ChatsView: View {
         NativeChatEntry(
             id: "chat:\(chat.id)",
             kind: .chat,
-            signature: "\(nativeChatAppearance)-\(chatContactVisualSignature(chat))",
+            signature: "\(nativeChatAppearance)-\(chatContactVisualSignature(chat))-\(chatMusicVisualSignature(chat))",
             chat: chat
         )
     }
@@ -2866,6 +2866,27 @@ struct ChatsView: View {
             peer?.name ?? "",
             peer?.avatarPath ?? "",
             peer?.online == true ? "1" : "0"
+        ].joined(separator: "|")
+    }
+
+    private func chatMusicVisualSignature(_ chat: Chat) -> String {
+        let sender = chat.lastMessage?.senderId
+        let peerId = (chat.memberIds ?? []).first { $0 != app.me?.id }
+            ?? (sender != app.me?.id ? sender : nil)
+        let isGroup = chat.type == "group" || (chat.memberCount ?? 0) > 2
+        guard let item = nativeMusicPresenceItem(
+            for: chat,
+            isGroup: isGroup,
+            peerId: peerId
+        ) else { return "music:none" }
+        return [
+            "music",
+            item.id,
+            item.trackId,
+            item.title,
+            item.artist ?? "",
+            item.playing == true ? "1" : "0",
+            String(item.at ?? 0)
         ].joined(separator: "|")
     }
 
@@ -2933,11 +2954,15 @@ struct ChatsView: View {
                 id != app.me?.id && app.contact(for: id)?.online == true
             }
         )
-        let musicListening = isGroup
-            ? (chat.memberIds ?? []).contains {
-                musicPresence.item(for: $0)?.playing == true
-            }
-            : (peerId.map { musicPresence.item(for: $0)?.playing == true } ?? false)
+        let musicItem = nativeMusicPresenceItem(
+            for: chat,
+            isGroup: isGroup,
+            peerId: peerId
+        )
+        let musicListening = musicItem?.playing == true
+        let musicLine = musicItem.map {
+            nativeMusicPresenceLine($0, isGroup: isGroup)
+        } ?? ""
         let rawAvatar = (chat.avatar ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let displayAvatar = rawAvatar.isEmpty ? (peer?.avatarPath ?? "") : rawAvatar
         let mosaic = isGroup && (rawAvatar.isEmpty || rawAvatar.contains("/uploads/group-"))
@@ -2979,6 +3004,12 @@ struct ChatsView: View {
         if preview.isEmpty {
             preview = nativeEmptyPreview(chat)
         }
+        let showsMusicPreview = musicListening
+            && !musicLine.isEmpty
+            && draft.isEmpty
+            && !mentioned
+            && chat.unreadCount == 0
+        if showsMusicPreview { preview = musicLine }
         if chat.unreadCount > 0, mentioned || chat.lastMessage?.mentionMe == true {
             mentionPrefix = sessionCopy(zh: "[有人@我] ",
                                         en: "[Mentioned you] ",
@@ -2987,7 +3018,9 @@ struct ChatsView: View {
 
         let isDark = chatsIsDark
         let titleColor: UIColor = isDark ? UIColor(hex: 0xFAFAFC) : .label
-        let previewColor = isDark ? UIColor(hex: 0x9C9CA1) : .secondaryLabel
+        let previewColor = showsMusicPreview
+            ? UIColor(hex: isDark ? 0x42D98B : 0x1F8F5F)
+            : (isDark ? UIColor(hex: 0x9C9CA1) : .secondaryLabel)
         let memberColor = nativePeerColor(chat.memberColor)
         let rowBg = isDark
             ? UIColor(C.chatRowBg)
@@ -3003,7 +3036,9 @@ struct ChatsView: View {
             showsOfficialMark: chat.showsOfficialMark,
             preview: preview,
             mentionPrefix: mentionPrefix,
-            previewKind: draft.isEmpty ? kind : "draft",
+            previewKind: showsMusicPreview
+                ? "music"
+                : (draft.isEmpty ? kind : "draft"),
             highlightMention: !mentionPrefix.isEmpty,
             previewColor: previewColor,
             time: TimeFmt.listConversation(chat.listTimestamp),
@@ -3046,6 +3081,54 @@ struct ChatsView: View {
         if Lang.isRussian { return ru }
         if Lang.isEnglish { return en }
         return zh
+    }
+
+    private func nativeMusicPresenceItem(
+        for chat: Chat,
+        isGroup: Bool,
+        peerId: String?
+    ) -> FriendNowPlaying? {
+        let me = app.me?.id ?? ""
+        var ids: [String] = []
+        if isGroup {
+            ids = (chat.memberIds ?? []).filter {
+                !$0.isEmpty && $0 != me
+            }
+        } else if let peerId, !peerId.isEmpty, peerId != me {
+            ids = [peerId]
+        }
+        var seen = Set<String>()
+        return ids
+            .filter { seen.insert($0).inserted }
+            .compactMap { musicPresence.item(for: $0) }
+            .filter { $0.playing == true }
+            .max { ($0.at ?? 0) < ($1.at ?? 0) }
+    }
+
+    private func nativeMusicPresenceLine(
+        _ item: FriendNowPlaying,
+        isGroup: Bool
+    ) -> String {
+        let title = item.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty else { return "" }
+        let artist = (item.artist ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let person = item.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let body: String
+        if Lang.isEnglish {
+            body = isGroup
+                ? "\(person.isEmpty ? Tr("Someone") : person) is listening to “\(title)”"
+                : "Listening to “\(title)”"
+        } else if Lang.isRussian {
+            body = isGroup
+                ? "\(person.isEmpty ? Tr("Кто-то") : person) слушает «\(title)»"
+                : "Слушает «\(title)»"
+        } else {
+            body = isGroup
+                ? "\(person.isEmpty ? "有人" : person)正在听《\(title)》"
+                : "正在听《\(title)》"
+        }
+        return "♪ " + body + (artist.isEmpty ? "" : " · " + artist)
     }
 
     private func nativeLocalizedPreview(_ input: String, kind: String) -> String {
@@ -3356,6 +3439,10 @@ struct ChatsView: View {
                 guard !StressChatWindow.isActive else { return }
                 let next = chatSnapshot()
                 refreshChatListCache(next)
+            }
+            .onChange(of: musicPresence.byUser) { _ in
+                guard !StressChatWindow.isActive else { return }
+                refreshChatListCache(chatSnapshot())
             }
             .onChange(of: officialAccounts.accounts) { _ in
                 guard !StressChatWindow.isActive else { return }

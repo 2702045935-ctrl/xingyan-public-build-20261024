@@ -226,6 +226,20 @@ require(
     "leaving video must not deactivate the shared audio session under playing music",
 )
 require(
+    "private func nativeMusicPresenceItem(" in CHATS
+    and "private func nativeMusicPresenceLine(" in CHATS
+    and 'return "♪ " + body' in CHATS
+    and "let showsMusicPreview = musicListening" in CHATS
+    and "&& draft.isEmpty" in CHATS
+    and "&& !mentioned" in CHATS
+    and "&& chat.unreadCount == 0" in CHATS
+    and "if showsMusicPreview { preview = musicLine }" in CHATS
+    and "private func chatMusicVisualSignature(" in CHATS
+    and "chatContactVisualSignature(chat))-\\(chatMusicVisualSignature(chat))" in CHATS
+    and ".onChange(of: musicPresence.byUser)" in CHATS,
+    "conversation rows must show the listening friend and track without hiding drafts or unread messages",
+)
+require(
     'UIConfig.num("miniBallStyle", 0)' in BALL
     and 'case "miniBallX"' not in BALL
     and '@AppStorage("miniBallX")' in BALL
