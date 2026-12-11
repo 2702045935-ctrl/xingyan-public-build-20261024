@@ -176,8 +176,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         quoteTextLabel.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(
             for: .systemFont(ofSize: 12.5, weight: .regular)
         )
-        quoteTextLabel.numberOfLines = 8
-        quoteTextLabel.lineBreakMode = .byTruncatingTail
+        quoteTextLabel.numberOfLines = 0
+        quoteTextLabel.lineBreakMode = .byWordWrapping
         quoteImageView.contentMode = .scaleAspectFill
         quoteImageView.clipsToBounds = true
         quoteImageView.layer.cornerRadius = 8
@@ -629,15 +629,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                     : (model.mine
                         ? UIColor.white.withAlphaComponent(0.66)
                         : UIColor(ChatTheme.link).withAlphaComponent(0.92))
-                let senderTitle = quote.sender.isEmpty
+                quoteSenderLabel.text = quote.sender.isEmpty
                     ? Tr("引用")
                     : quote.sender
-                let needsExpansion = Self.quoteNeedsExpansion(
-                    quote,
-                    width: ChatFeedMetrics.maxBubbleWidth
-                )
-                quoteSenderLabel.text = senderTitle
-                    + (needsExpansion ? " · " + Tr("查看全文") : "")
                 quoteSenderLabel.textColor = model.mine
                     ? UIColor.white.withAlphaComponent(0.94)
                     : UIColor(ChatTheme.link)
@@ -1282,28 +1276,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             ],
             context: nil
         )
-        let bodyHeight = min(rect.height, body.lineHeight * 8)
-        let content = ceil(sender.lineHeight + 2 + bodyHeight + 18)
+        let content = ceil(sender.lineHeight + 2 + rect.height + 18)
         return max(quote.thumbPath.isEmpty ? 58 : 62, content)
-    }
-
-    private static func quoteNeedsExpansion(
-        _ quote: NativeChatQuoteModel,
-        width: CGFloat
-    ) -> Bool {
-        let body = UIFontMetrics(forTextStyle: .footnote).scaledFont(
-            for: .systemFont(ofSize: 12.5, weight: .regular)
-        )
-        let imageReserve: CGFloat = quote.thumbPath.isEmpty ? 0 : 54
-        let textWidth = max(80, width - 42 - imageReserve)
-        let summary = quote.summary.isEmpty ? Tr("[引用]") : quote.summary
-        let rect = (summary as NSString).boundingRect(
-            with: CGSize(width: textWidth, height: .greatestFiniteMagnitude),
-            options: [.usesLineFragmentOrigin, .usesFontLeading],
-            attributes: [.font: body],
-            context: nil
-        )
-        return rect.height > body.lineHeight * 8.15
     }
 
     private static func timeMetrics() -> (

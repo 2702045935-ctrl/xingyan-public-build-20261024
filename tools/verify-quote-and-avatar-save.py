@@ -29,15 +29,11 @@ require(
     "quote taps must open the original message without the bubble tap stealing the gesture",
 )
 require(
-    "quoteTextLabel.numberOfLines = 8" in BUBBLE
-    and "quoteTextLabel.lineBreakMode = .byTruncatingTail" in BUBBLE
+    "quoteTextLabel.numberOfLines = 0" in BUBBLE
+    and "quoteTextLabel.lineBreakMode = .byWordWrapping" in BUBBLE
     and "private static func quoteHeight(_ model: NativeChatBubbleModel,\n                                    width: CGFloat)" in BUBBLE
     and "let textBubbleWidth = quoteBlock > 0" in BUBBLE
-    and "Tr(\"查看全文\")" in BUBBLE
-    and ".lineLimit(8)" in CHAT[
-        CHAT.index("private func quotedTextBubble"):
-        CHAT.index("private func quoteThumbnail")
-    ]
+    and "min(rect.height, body.lineHeight * 8)" not in BUBBLE
     and ".lineLimit(2)" not in CHAT[
         CHAT.index("private func quotedTextBubble"):
         CHAT.index("private func quoteThumbnail")

@@ -11394,18 +11394,12 @@ struct MessageRow: View {
                             Text(q.sender.isEmpty ? Tr("引用") : q.sender)
                                 .font(pf(12, .semibold))
                                 .lineLimit(1)
-                            if q.summary.count > 180 {
-                                Text("· " + Tr("查看全文"))
-                                    .font(pf(11, .medium))
-                                    .lineLimit(1)
-                            }
                         }
                         .foregroundColor(quoteAccentInk)
 
                         Text(q.summary.isEmpty ? Tr("[引用]") : q.summary)
                             .font(pf(12.5, .regular))
                             .foregroundColor(quoteSecondaryInk)
-                            .lineLimit(8)
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
                     }
