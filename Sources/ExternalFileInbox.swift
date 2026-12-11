@@ -156,7 +156,7 @@ struct ExternalFileSendView: View {
                 StarRouteBackdrop()
 
                 VStack(spacing: 0) {
-                    NavBar(title: Tr("外部文件")) {
+                    NavBar(title: Tr("文件收件箱")) {
                         Button {
                             if !sending && !favoriteBusy { inbox.finish() }
                         } label: {
@@ -217,38 +217,81 @@ struct ExternalFileSendView: View {
     }
 
     private var fileHero: some View {
-        StarForwardHero(
-            symbol: "tray.and.arrow.down.fill",
-            kicker: "STAR INBOX",
-            title: Tr("文件已经到达"),
-            subtitle: Tr("先检查内容，再沿星轨发给朋友"),
-            badge: "\(inbox.files.count) " + Tr("个文件") + " · " + fileBytes
-        )
+        HStack(spacing: 15) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(.white.opacity(0.13))
+                Image(systemName: "doc.on.doc.fill")
+                    .font(.system(size: 25, weight: .semibold))
+                    .foregroundStyle(.white)
+            }
+            .frame(width: 58, height: 58)
+            .overlay {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .stroke(.white.opacity(0.14), lineWidth: 0.7)
+            }
+
+            VStack(alignment: .leading, spacing: 5) {
+                Text(Tr("文件已准备好"))
+                    .font(pf(21, .bold))
+                    .foregroundStyle(.white)
+                HStack(spacing: 7) {
+                    Text("\(inbox.files.count) " + Tr("个文件"))
+                    Text("·")
+                    Text(fileBytes)
+                }
+                .font(pf(12, .medium))
+                .foregroundStyle(.white.opacity(0.66))
+                Text(fileTypeSummary)
+                    .font(pf(10.5))
+                    .foregroundStyle(.white.opacity(0.44))
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(17)
+        .background {
+            ZStack {
+                RoundedRectangle(cornerRadius: 23, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [Color(hex: 0x173D70),
+                                     Color(hex: 0x102134)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                Circle()
+                    .fill(Color(hex: 0x4FADFF).opacity(0.24))
+                    .frame(width: 150, height: 150)
+                    .blur(radius: 42)
+                    .offset(x: 126, y: -72)
+                RoundedRectangle(cornerRadius: 23, style: .continuous)
+                    .stroke(.white.opacity(0.10), lineWidth: 0.7)
+            }
+        }
+        .shadow(color: .black.opacity(0.17), radius: 18, y: 9)
     }
 
     private var fileStrip: some View {
         VStack(alignment: .leading, spacing: 9) {
             OrbitSectionLabel(text: Tr("传入文件"), count: inbox.files.count)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 10) {
-                    ForEach(inbox.files) { item in
-                        Button {
-                            filePreview = FilePreviewData(name: item.name, local: item.local)
-                        } label: {
-                            fileTile(item)
-                        }
-                        .buttonStyle(.plain)
+            LazyVStack(spacing: 8) {
+                ForEach(inbox.files) { item in
+                    Button {
+                        filePreview = FilePreviewData(name: item.name, local: item.local)
+                    } label: {
+                        fileTile(item)
                     }
+                    .buttonStyle(.plain)
                 }
-                .padding(.horizontal, 1)
-                .padding(.vertical, 2)
             }
         }
     }
 
     private func fileTile(_ item: ExternalFileItem) -> some View {
         let look = FileKind.look(item.name)
-        return HStack(spacing: 10) {
+        return HStack(spacing: 12) {
             VStack(spacing: 1) {
                 Image(systemName: look.symbol)
                     .font(.system(size: 17, weight: .semibold))
@@ -259,31 +302,37 @@ struct ExternalFileSendView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
-            .frame(width: 44, height: 44)
-            .background(RoundedRectangle(cornerRadius: 13, style: .continuous)
+            .frame(width: 48, height: 48)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .fill(look.color.opacity(0.13)))
-            .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous)
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .stroke(look.color.opacity(0.20), lineWidth: 0.7))
 
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 5) {
                 Text(item.name)
-                    .font(pfStyled(size: 12.5, weight: .semibold))
+                    .font(pfStyled(size: 14.5, weight: .semibold))
                     .foregroundStyle(OrbitTheme.ink)
                     .lineLimit(1)
                     .truncationMode(.middle)
-                Text(fileSize(item.bytes))
-                    .font(pfStyled(size: 10.5))
-                    .foregroundStyle(OrbitTheme.secondary)
+                HStack(spacing: 6) {
+                    Text(fileSize(item.bytes))
+                    Text("·")
+                    Text(look.badge.uppercased())
+                }
+                .font(pfStyled(size: 10.5))
+                .foregroundStyle(OrbitTheme.secondary)
             }
             Spacer(minLength: 0)
-            Image(systemName: "chevron.right")
-                .font(.system(size: 9, weight: .bold))
-                .foregroundStyle(OrbitTheme.tertiary)
+            Image(systemName: "eye.fill")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(look.color)
+                .frame(width: 30, height: 30)
+                .background(look.color.opacity(0.09), in: Circle())
         }
-        .padding(.horizontal, 11)
-        .frame(width: 218, height: 66)
-        .background(OrbitTheme.raised)
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .padding(.horizontal, 13)
+        .frame(height: 74)
+        .background(OrbitTheme.raised,
+                    in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .stroke(OrbitTheme.divider, lineWidth: 0.7)
@@ -305,12 +354,42 @@ struct ExternalFileSendView: View {
             fileAction(Tr("收藏"), "star.fill", OrbitTheme.gold) {
                 favorite()
             }
-            fileAction(Tr("分享"), "square.and.arrow.up", Color.dyn(0x5E6579, 0xAAB4D0)) {
-                showShare = true
+            Menu {
+                Button {
+                    showShare = true
+                } label: {
+                    Label(Tr("系统分享"), systemImage: "square.and.arrow.up")
+                }
+                Button {
+                    showDrop = true
+                } label: {
+                    Label(Tr("面对面快传"),
+                          systemImage: "dot.radiowaves.left.and.right")
+                }
+            } label: {
+                VStack(spacing: 6) {
+                    Image(systemName: "ellipsis")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(OrbitTheme.secondary)
+                        .frame(width: 38, height: 38)
+                        .background(OrbitTheme.tertiary.opacity(0.10),
+                                    in: RoundedRectangle(cornerRadius: 12,
+                                                         style: .continuous))
+                    Text(Tr("更多"))
+                        .font(pfStyled(size: 10.5, weight: .medium))
+                        .foregroundStyle(OrbitTheme.secondary)
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 65)
+                .background(OrbitTheme.raised)
+                .clipShape(RoundedRectangle(cornerRadius: 16,
+                                            style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .stroke(OrbitTheme.divider, lineWidth: 0.7)
+                }
             }
-            fileAction(Tr("快传"), "dot.radiowaves.left.and.right", Color.dyn(0x477C68, 0x77C8A8)) {
-                showDrop = true
-            }
+            .buttonStyle(.plain)
         }
         .disabled(favoriteBusy || sending)
     }
@@ -488,7 +567,12 @@ struct ExternalFileSendView: View {
         .padding(.horizontal, 13)
         .padding(.top, 9)
         .padding(.bottom, max(8, L.safeBottom * 0.32))
-        .background(C.floatingSurface)
+        .background {
+            ZStack {
+                Rectangle().fill(.ultraThinMaterial)
+                C.floatingSurface.opacity(0.32)
+            }
+        }
         .overlay(alignment: .top) {
             Rectangle()
                 .fill(OrbitTheme.divider.opacity(0.72))
@@ -548,6 +632,20 @@ struct ExternalFileSendView: View {
         if total <= 0 { return Tr("准备发送") }
         if total < 1024 * 1024 { return String(format: "%.1f KB", Double(total) / 1024.0) }
         return String(format: "%.1f MB", Double(total) / 1024.0 / 1024.0)
+    }
+
+    private var fileTypeSummary: String {
+        guard !inbox.files.isEmpty else { return Tr("等待外部文件") }
+        var order: [String] = []
+        var counts: [String: Int] = [:]
+        for item in inbox.files {
+            let badge = FileKind.look(item.name).badge.uppercased()
+            if counts[badge] == nil { order.append(badge) }
+            counts[badge, default: 0] += 1
+        }
+        return order.prefix(3).map {
+            "\($0) \(counts[$0] ?? 0)"
+        }.joined(separator: "  ·  ")
     }
 
     private func previewFirstFile() {
