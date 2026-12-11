@@ -70,13 +70,13 @@ struct AppStartupView: View {
         .opacity(leaving ? 0 : 1)
         .allowsHitTesting(false)
         .task {
-            try? await Task.sleep(nanoseconds: 720_000_000)
+            try? await Task.sleep(nanoseconds: 420_000_000)
             guard !Task.isCancelled else { return }
             minimumElapsed = true
             dismissIfReady()
 
             // 网络启动不能无限挡住首屏；给 boot 留出足够时间后仍要进入应用。
-            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
             guard !Task.isCancelled else { return }
             dismiss()
         }
@@ -139,10 +139,10 @@ struct AppStartupView: View {
             return
         }
 
-        withAnimation(.easeOut(duration: 0.28)) {
+        withAnimation(.easeOut(duration: 0.24)) {
             leaving = true
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.30) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
             onFinished()
         }
     }

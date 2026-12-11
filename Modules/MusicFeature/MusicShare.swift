@@ -6006,7 +6006,7 @@ public struct MusicPlayingView: View {
                 .allowsHitTesting(flipped)
         }
         .frame(width: width, height: height)
-        .animation(.spring(response: 0.52, dampingFraction: 0.86), value: flipped)
+        .animation(.spring(response: 0.32, dampingFraction: 0.88), value: flipped)
     }
 
     private func portraitCoverFace(width: CGFloat, height: CGFloat) -> some View {
@@ -6058,7 +6058,7 @@ public struct MusicPlayingView: View {
             VStack {
                 HStack {
                     Button {
-                        withAnimation(.spring(response: 0.52, dampingFraction: 0.86)) {
+                        withAnimation(.spring(response: 0.32, dampingFraction: 0.88)) {
                             flipped = true
                         }
                     } label: {
@@ -6205,7 +6205,7 @@ public struct MusicPlayingView: View {
         }
         .overlay(alignment: .topTrailing) {
             Button {
-                withAnimation(.spring(response: 0.52, dampingFraction: 0.86)) {
+                withAnimation(.spring(response: 0.32, dampingFraction: 0.88)) {
                     flipped = false
                 }
             } label: {

@@ -27,7 +27,9 @@ require(
     'UIImage(named: "LaunchLogo")' in STARTUP
     and "Color.black" in STARTUP
     and "aura(" in STARTUP
-    and "onFinished()" in STARTUP,
+    and "onFinished()" in STARTUP
+    and "420_000_000" in STARTUP
+    and "2_000_000_000" in STARTUP,
     "the startup surface must render a centered logo, black canvas and colour aura",
 )
 require(
