@@ -1820,6 +1820,8 @@ struct Avatar: View {
     var fallbackIcon = "person.fill"
 
     var level: Int = 0
+    var sphere = false
+    var sphereIntensity: CGFloat = 1
 
     var body: some View {
         Group {
@@ -1866,8 +1868,11 @@ struct Avatar: View {
                 .allowsHitTesting(false)
         }
         .overlay {
-            if group {
-                GroupAvatarSphereShading(shape: shape)
+            if group || sphere {
+                AvatarSphereFinish(
+                    shape: shape,
+                    intensity: sphereIntensity
+                )
                     .allowsHitTesting(false)
             }
         }
@@ -1935,30 +1940,38 @@ private struct AvatarSystemEdge: View {
     }
 }
 
-private struct GroupAvatarSphereShading: View {
+struct AvatarSphereFinish: View {
     let shape: AnyShape
+    var intensity: CGFloat = 1
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         GeometryReader { geo in
             let side = min(geo.size.width, geo.size.height)
+            let gain = max(0, min(1.8, intensity))
+            func light(_ value: Double) -> Double {
+                min(0.58, value * Double(gain))
+            }
+            func shade(_ value: Double) -> Double {
+                min(0.42, value * Double(gain))
+            }
             ZStack {
                 shape.fill(
                     RadialGradient(
                         stops: [
                             .init(
-                                color: Color.white.opacity(
+                                color: Color.white.opacity(light(
                                     scheme == .dark ? 0.22 : 0.30
-                                ),
+                                )),
                                 location: 0
                             ),
-                            .init(color: Color.white.opacity(0.075),
+                            .init(color: Color.white.opacity(light(0.075)),
                                   location: 0.30),
                             .init(color: .clear, location: 0.60),
                             .init(
-                                color: Color.black.opacity(
+                                color: Color.black.opacity(shade(
                                     scheme == .dark ? 0.24 : 0.17
-                                ),
+                                )),
                                 location: 1
                             )
                         ],
@@ -1970,10 +1983,10 @@ private struct GroupAvatarSphereShading: View {
                 shape.fill(
                     LinearGradient(
                         stops: [
-                            .init(color: Color.white.opacity(0.11),
+                            .init(color: Color.white.opacity(light(0.11)),
                                   location: 0),
                             .init(color: .clear, location: 0.46),
-                            .init(color: Color.black.opacity(0.13),
+                            .init(color: Color.black.opacity(shade(0.13)),
                                   location: 1)
                         ],
                         startPoint: .topLeading,
@@ -1983,14 +1996,14 @@ private struct GroupAvatarSphereShading: View {
                 shape.stroke(
                     LinearGradient(
                         stops: [
-                            .init(color: Color.white.opacity(
+                            .init(color: Color.white.opacity(light(
                                 scheme == .dark ? 0.30 : 0.48
-                            ), location: 0),
-                            .init(color: Color.white.opacity(0.04),
+                            )), location: 0),
+                            .init(color: Color.white.opacity(light(0.04)),
                                   location: 0.52),
-                            .init(color: Color.black.opacity(
+                            .init(color: Color.black.opacity(shade(
                                 scheme == .dark ? 0.26 : 0.14
-                            ), location: 1)
+                            )), location: 1)
                         ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
@@ -2141,6 +2154,7 @@ struct GroupAvatarMosaic: View {
     let memberIds: [String]
     var size: CGFloat = 48
     var radius: CGFloat = 6
+    var sphereIntensity: CGFloat = 1
 
     @EnvironmentObject private var app: AppState
     @State private var fetchedMembers: [User] = []
@@ -2210,7 +2224,10 @@ struct GroupAvatarMosaic: View {
             AvatarSystemEdge(shape: shape)
         }
         .overlay {
-            GroupAvatarSphereShading(shape: shape)
+            AvatarSphereFinish(
+                shape: shape,
+                intensity: sphereIntensity
+            )
         }
         .drawingGroup(opaque: false, colorMode: .nonLinear)
         .task(id: memberIds) {

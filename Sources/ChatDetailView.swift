@@ -2037,13 +2037,16 @@ struct ChatDetailView: View {
                navAvatarPath.isEmpty || navAvatarPath.contains("/uploads/group-") {
                 GroupAvatarMosaic(chatId: liveChat.id,
                                   memberIds: liveChat.memberIds ?? [],
-                                  size: 38, radius: 19)
+                                  size: 38, radius: 19,
+                                  sphereIntensity: 1.45)
             } else {
                 Avatar(path: navAvatarPath, size: 38, radius: 19,
-                       circle: true, group: isGroup)
+                       circle: true, group: isGroup,
+                       sphere: true, sphereIntensity: 1.45)
             }
         }
         .frame(width: 38, height: 38)
+        .shadow(color: Color.black.opacity(0.26), radius: 3, y: 1.4)
         .overlay(alignment: .bottomTrailing) {
             if navAvatarOnline {
                 Circle()

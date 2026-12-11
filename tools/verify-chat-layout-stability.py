@@ -183,6 +183,19 @@ require(
     "scrolling over the bottom row must not commit UIKit's selected-cell flash",
 )
 require(
+    "sphere: true, sphereIntensity: 1.45" in CHAT
+    and "sphereIntensity: 1.45" in CHAT
+    and ".shadow(color: Color.black.opacity(0.26), radius: 3, y: 1.4)" in CHAT
+    and "struct AvatarSphereFinish: View" in (
+        ROOT / "Sources" / "Core.swift"
+    ).read_text(encoding="utf-8")
+    and "let gain = max(0, min(1.8, intensity))" in (
+        ROOT / "Sources" / "Core.swift"
+    ).read_text(encoding="utf-8"),
+    "the active-chat header avatar must use one static enhanced spherical "
+    "finish without affecting ordinary list avatars",
+)
+require(
     "private let edgeFadeDistance: CGFloat = 36" in NATIVE
     and "private func updateEdgeFade(_ scroll: UIScrollView, active: Bool)" in NATIVE
     and "private func applyEdgeFade(to cell: UICollectionViewCell" in NATIVE
