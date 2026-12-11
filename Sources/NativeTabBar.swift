@@ -252,6 +252,78 @@ private final class CompactDotTabBar: UITabBar {
     }
 }
 
+private struct RaisedVideoDockSurface: View {
+    let selected: Bool
+    let surface: Color
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: scheme == .dark
+                            ? [
+                                Color.white.opacity(selected ? 0.16 : 0.11),
+                                surface.opacity(0.74),
+                                Color.black.opacity(0.32)
+                            ]
+                            : [
+                                Color.white.opacity(selected ? 0.80 : 0.66),
+                                surface.opacity(0.72),
+                                Color.black.opacity(0.10)
+                            ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(scheme == .dark ? 0.24 : 0.72),
+                            Color.white.opacity(0.06)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 0.65
+                )
+
+            Ellipse()
+                .fill(Color.white.opacity(scheme == .dark ? 0.13 : 0.32))
+                .frame(width: 27, height: 7)
+                .blur(radius: 1.6)
+                .offset(y: -11)
+                .allowsHitTesting(false)
+
+            Rectangle()
+                .fill(Color.white.opacity(scheme == .dark ? 0.05 : 0.18))
+                .frame(width: 7, height: 44)
+                .rotationEffect(.degrees(19))
+                .offset(x: 12, y: -12)
+                .mask {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                }
+                .allowsHitTesting(false)
+
+            if selected {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(
+                        NativeTabBarVisual.selectedInk.opacity(0.19),
+                        lineWidth: 0.7
+                    )
+            }
+        }
+        .frame(width: 44, height: 38)
+        .shadow(color: .black.opacity(scheme == .dark ? 0.34 : 0.14),
+                radius: 15, y: 8)
+        .shadow(color: NativeTabBarVisual.selectedInk.opacity(selected ? 0.22 : 0),
+                radius: 15)
+    }
+}
+
 @MainActor
 fileprivate final class TabAvatarLoader: ObservableObject {
     static let shared = TabAvatarLoader()
@@ -356,38 +428,74 @@ struct SolidNativeTabBar: View {
         .onChange(of: avatarPath) { path in avatarLoader.prepare(path) }
     }
 
+    @ViewBuilder
     private func tabButton(_ index: Int) -> some View {
         let selected = selection == index
-        return Button {
-            SystemHaptics.selection()
-            selection = index
-        } label: {
-            VStack(spacing: 2) {
-                ZStack(alignment: .topTrailing) {
-                    Image(uiImage: icon(index, selected: selected))
-                        .renderingMode(index == 4 && hasAvatarImage ? .original : .template)
-                        .frame(width: L.tabIcon, height: L.tabIcon)
+        if index == 2 {
+            Button {
+                SystemHaptics.selection()
+                selection = index
+            } label: {
+                VStack(spacing: 1) {
+                    ZStack {
+                        RaisedVideoDockSurface(selected: selected,
+                                               surface: surface)
+                        Image(uiImage: icon(index, selected: selected))
+                            .renderingMode(.template)
+                            .frame(width: L.tabIcon, height: L.tabIcon)
+                    }
+                    .frame(width: L.tabIcon + 16,
+                           height: L.tabIcon + 2)
+                    .offset(y: -7)
 
-                    badgeView(index)
+                    Text(titles[index])
+                        .font(.system(size: L.tabLabel,
+                                      weight: selected ? .semibold : .regular))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.82)
+                        .frame(height: max(12, L.tabLabel + 2))
                 }
-                .frame(width: L.tabIcon + 16, height: L.tabIcon + 2)
-
-                Text(titles[index])
-                    .font(.system(size: L.tabLabel,
-                                  weight: selected ? .semibold : .regular))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.82)
-                    .frame(height: max(12, L.tabLabel + 2))
+                .foregroundStyle(selected
+                                 ? NativeTabBarVisual.selectedInk
+                                 : NativeTabBarVisual.normalInk)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
             }
-            .foregroundStyle(selected
-                             ? NativeTabBarVisual.selectedInk
-                             : NativeTabBarVisual.normalInk)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .accessibilityLabel(titles[index])
+            .accessibilityAddTraits(selected ? .isSelected : [])
+        } else {
+            Button {
+                SystemHaptics.selection()
+                selection = index
+            } label: {
+                VStack(spacing: 2) {
+                    ZStack(alignment: .topTrailing) {
+                        Image(uiImage: icon(index, selected: selected))
+                            .renderingMode(index == 4 && hasAvatarImage ? .original : .template)
+                            .frame(width: L.tabIcon, height: L.tabIcon)
+
+                        badgeView(index)
+                    }
+                    .frame(width: L.tabIcon + 16, height: L.tabIcon + 2)
+
+                    Text(titles[index])
+                        .font(.system(size: L.tabLabel,
+                                      weight: selected ? .semibold : .regular))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.82)
+                        .frame(height: max(12, L.tabLabel + 2))
+                }
+                .foregroundStyle(selected
+                                 ? NativeTabBarVisual.selectedInk
+                                 : NativeTabBarVisual.normalInk)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(titles[index])
+            .accessibilityAddTraits(selected ? .isSelected : [])
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(titles[index])
-        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private func icon(_ index: Int, selected: Bool) -> UIImage {
