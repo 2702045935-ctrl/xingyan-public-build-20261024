@@ -676,7 +676,7 @@ struct SearchPage: View {
                 .sorted {
                     $0.localizedStandardCompare($1) == .orderedAscending
                 }
-                return (tags, sources)
+                return (tags: tags, sources: sources)
             }.value
         guard !Task.isCancelled, let options else { return }
         contactTagOptions = options.tags
