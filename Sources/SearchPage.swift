@@ -50,6 +50,7 @@ struct SearchPage: View {
     @State private var contactRecentWindow: ContactRecentChatWindow = .any
     @State private var contactTagOptions: [String] = []
     @State private var contactSourceOptions: [String] = []
+    @State private var contactRecentDates: [String: Date] = [:]
 
     private enum ContactAddedWindow: String, CaseIterable, Identifiable {
         case any
@@ -517,6 +518,7 @@ struct SearchPage: View {
                 await loadHot()
             } else {
                 await loadContactFilterOptions()
+                contactRecentDates = contactRecentChatDates()
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { notice in
@@ -1420,7 +1422,20 @@ struct SearchPage: View {
     }
 
     private func xhsPersonCard(_ user: User) -> some View {
-        Button {
+        let displayName = (user.remark ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let title = displayName.isEmpty ? user.name : displayName
+        let tagLine = (user.tags ?? [])
+            .prefix(2)
+            .joined(separator: " · ")
+        let sourceLine = (user.source ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let detail = contactsOnly
+            ? (tagLine.isEmpty ? sourceLine : tagLine)
+            : (user.username?.isEmpty == false
+                ? "@\(user.username ?? "")"
+                : Tr("联系人"))
+        return Button {
             remember(key)
             openUser(user)
         } label: {
@@ -1430,16 +1445,22 @@ struct SearchPage: View {
                        radius: SearchResultMetrics.avatarSide / 2,
                        circle: true)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(user.name)
+                    Text(title)
                         .nicknameStyle(.contact)
                         .foregroundStyle(C.label)
                         .lineLimit(1)
-                    Text(user.username?.isEmpty == false ? "@\(user.username ?? "")" : Tr("联系人"))
+                    Text(detail.isEmpty ? Tr("联系人") : detail)
                         .font(pfStyled(size: 13.5, weight: .regular))
                         .foregroundStyle(C.subLabel)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 8)
+                if contactsOnly {
+                    Text(contactRecentChatLabel(contactRecentDates[user.id]))
+                        .font(pfStyled(size: 11.5, weight: .regular))
+                        .foregroundStyle(C.subLabel.opacity(0.74))
+                        .lineLimit(1)
+                }
                 Image(systemName: "chevron.right")
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(C.subLabel.opacity(0.70))
@@ -1450,6 +1471,20 @@ struct SearchPage: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+
+    private func contactRecentChatLabel(_ date: Date?) -> String {
+        guard let date else { return Tr("未聊天") }
+        let calendar = Calendar.current
+        if calendar.isDateInToday(date) {
+            return date.formatted(.dateTime.hour().minute())
+        }
+        if calendar.isDate(date, equalTo: Date(), toGranularity: .year) {
+            return date.formatted(.dateTime.month().day())
+        }
+        return date.formatted(
+            .dateTime.year().month().day()
+        )
     }
 
     private func xhsRemotePersonCard(_ person: SearchAllData.Person) -> some View {

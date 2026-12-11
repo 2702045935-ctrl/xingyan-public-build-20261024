@@ -45,6 +45,8 @@ require(
     and "ContactRecentChatWindow" in PAGE
     and "private func contactRecentChatDates() -> [String: Date]" in PAGE
     and "private func loadContactFilterOptions() async" in PAGE
+    and "private func contactRecentChatLabel(_ date: Date?) -> String" in PAGE
+    and "contactRecentDates = contactRecentChatDates()" in PAGE
     and 'title: Tr("标签")' in PAGE
     and 'title: Tr("来源")' in PAGE
     and 'title: Tr("添加时间")' in PAGE
