@@ -106,6 +106,7 @@ jobs:
           python3 tools/verify-video-kernel.py
           python3 tools/verify-music-kernel.py
           python3 tools/verify-music-recommendation-douyin.py
+          python3 tools/verify-music-distinct-covers.py
           python3 tools/verify-music-ball-chat-overlay.py
           python3 tools/verify-tab-background-load.py
           python3 tools/verify-tab-apple-transparency.py

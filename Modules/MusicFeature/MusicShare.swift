@@ -66,6 +66,10 @@ public struct MusicTrack: Codable, Identifiable, Hashable {
         (artist ?? "").isEmpty ? "未知歌手" : (artist ?? "")
     }
 
+    public var artworkSeed: String {
+        [title, artistText, id].joined(separator: "|")
+    }
+
     public var categoryText: String {
         let c = (category ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         if !c.isEmpty { return c }
@@ -311,6 +315,11 @@ public struct FriendNowPlaying: Decodable, Identifiable, Equatable {
     public var asTrack: MusicTrack {
         MusicTrack(id: trackId.isEmpty ? id : trackId, title: title,
                    artist: artist, cover: cover, url: url, at: nil)
+    }
+
+    public var artworkSeed: String {
+        [title, artist ?? "", trackId.isEmpty ? id : trackId]
+            .joined(separator: "|")
     }
 
     public var line: String {
@@ -658,6 +667,10 @@ public struct MusicCardInfo {
             url: url,
             at: nil
         )
+    }
+
+    public var artworkSeed: String {
+        [title, artist, id].joined(separator: "|")
     }
 }
 
@@ -1274,26 +1287,213 @@ func musicTime(_ s: Double) -> String {
     return String(format: "%02d:%02d", t / 60, t % 60)
 }
 
-struct MusicCover: View {
-    var path: String
-    var size: CGFloat
-    var radius: CGFloat = 8
+public struct MusicCover: View {
+    public var path: String
+    public var size: CGFloat
+    public var radius: CGFloat
+    public var seed: String
 
-    var body: some View {
+    public init(path: String,
+                size: CGFloat,
+                radius: CGFloat = 8,
+                seed: String = "") {
+        self.path = path
+        self.size = size
+        self.radius = radius
+        self.seed = seed
+    }
+
+    private var artworkSeed: String {
+        let identity = seed.trimmingCharacters(in: .whitespacesAndNewlines)
+        return identity.isEmpty ? path : identity
+    }
+
+    public var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .fill(LinearGradient(colors: [Color(hex: 0xB98CFF), Color(hex: 0x7A45D6)],
-                                     startPoint: .topLeading, endPoint: .bottomTrailing))
-            Image(systemName: "music.note")
-                .font(.system(size: size * 0.42, weight: .semibold))
-                .foregroundColor(.white.opacity(0.92))
+            MusicGeneratedCover(seed: artworkSeed,
+                                size: size,
+                                radius: radius)
             if !path.isEmpty {
-                RemoteImage(path: path, icon: "music.note")
+                RemoteImage(path: path,
+                            icon: "music.note",
+                            placeholder: .clear)
                     .frame(width: size, height: size)
                     .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
             }
         }
         .frame(width: size, height: size)
+    }
+}
+
+private struct MusicGeneratedCover: View {
+    let seed: String
+    let size: CGFloat
+    let radius: CGFloat
+
+    private var style: MusicCoverStyle {
+        MusicCoverStyle(seed: seed)
+    }
+
+    private var monogram: String {
+        for scalar in seed.unicodeScalars {
+            if !CharacterSet.whitespacesAndNewlines.contains(scalar) {
+                return String(Character(scalar)).uppercased()
+            }
+        }
+        return "♪"
+    }
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [style.top, style.bottom],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+
+            glow(style.highlight,
+                 side: size * 0.94,
+                 x: size * style.primaryX,
+                 y: size * style.primaryY)
+            glow(style.accent,
+                 side: size * 0.72,
+                 x: size * style.secondaryX,
+                 y: size * style.secondaryY)
+
+            motif
+                .foregroundStyle(.white.opacity(0.78))
+
+            Text(monogram)
+                .font(.system(size: size * 0.25,
+                              weight: .bold,
+                              design: .serif))
+                .foregroundStyle(.white.opacity(0.88))
+                .shadow(color: .black.opacity(0.18),
+                        radius: size * 0.02,
+                        y: size * 0.01)
+                .offset(x: size * style.markX,
+                        y: size * style.markY)
+
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .strokeBorder(.white.opacity(0.16),
+                              lineWidth: max(0.5, size * 0.008))
+        }
+        .frame(width: size, height: size)
+        .clipShape(RoundedRectangle(cornerRadius: radius,
+                                    style: .continuous))
+    }
+
+    private func glow(_ color: Color,
+                      side: CGFloat,
+                      x: CGFloat,
+                      y: CGFloat) -> some View {
+        Circle()
+            .fill(
+                RadialGradient(
+                    colors: [color.opacity(0.78), color.opacity(0)],
+                    center: .center,
+                    startRadius: 0,
+                    endRadius: side * 0.5
+                )
+            )
+            .frame(width: side, height: side)
+            .offset(x: x, y: y)
+    }
+
+    @ViewBuilder
+    private var motif: some View {
+        switch style.motif {
+        case 0:
+            ZStack {
+                Circle()
+                    .stroke(.white.opacity(0.22),
+                            lineWidth: max(0.5, size * 0.012))
+                    .frame(width: size * 0.58, height: size * 0.58)
+                Circle()
+                    .fill(.white.opacity(0.16))
+                    .frame(width: size * 0.16, height: size * 0.16)
+            }
+            .offset(x: size * 0.18, y: -size * 0.14)
+        case 1:
+            Capsule()
+                .fill(.white.opacity(0.18))
+                .frame(width: size * 0.84, height: size * 0.13)
+                .rotationEffect(.degrees(-34))
+                .offset(x: -size * 0.06, y: size * 0.10)
+        case 2:
+            VStack(spacing: size * 0.055) {
+                Capsule().frame(width: size * 0.54, height: size * 0.035)
+                Capsule().frame(width: size * 0.38, height: size * 0.035)
+                Capsule().frame(width: size * 0.48, height: size * 0.035)
+            }
+            .offset(x: -size * 0.12, y: size * 0.24)
+        default:
+            HStack(alignment: .bottom, spacing: size * 0.055) {
+                Capsule().frame(width: size * 0.06, height: size * 0.14)
+                Capsule().frame(width: size * 0.06, height: size * 0.27)
+                Capsule().frame(width: size * 0.06, height: size * 0.20)
+                Capsule().frame(width: size * 0.06, height: size * 0.36)
+            }
+            .offset(x: size * 0.18, y: size * 0.16)
+        }
+    }
+}
+
+private struct MusicCoverStyle {
+    let top: Color
+    let bottom: Color
+    let accent: Color
+    let highlight: Color
+    let motif: Int
+    let primaryX: CGFloat
+    let primaryY: CGFloat
+    let secondaryX: CGFloat
+    let secondaryY: CGFloat
+    let markX: CGFloat
+    let markY: CGFloat
+
+    init(seed: String) {
+        let palettes: [(UInt32, UInt32, UInt32, UInt32)] = [
+            (0x1C2A44, 0x0A111E, 0x5F9DFF, 0x79E5D5),
+            (0x4B1E2B, 0x171016, 0xE8788A, 0xF2B96A),
+            (0x263B31, 0x0B1712, 0x59C98B, 0xD7E67A),
+            (0x342647, 0x120E1A, 0xA77BFF, 0xE78DCE),
+            (0x47351C, 0x171008, 0xD9A34E, 0xF0D8A2),
+            (0x153A40, 0x071517, 0x45C7C2, 0x91DFE4),
+            (0x30333A, 0x101113, 0xB8C0CC, 0xE8EDF2),
+            (0x262C58, 0x0D1024, 0x7C8EFF, 0xB7A7FF),
+            (0x4A281F, 0x170D0A, 0xE48361, 0xF4C48B),
+            (0x243B50, 0x0A141D, 0x66B7E8, 0xA9D8F3),
+            (0x3C2344, 0x140B17, 0xD67BD8, 0x8ED7E8),
+            (0x2B3A2A, 0x0C130B, 0x91C96B, 0xE2E39A)
+        ]
+        let hash = MusicCoverHash.stable(seed)
+        let palette = palettes[Int(hash % UInt64(palettes.count))]
+        top = Color(hex: palette.0)
+        bottom = Color(hex: palette.1)
+        accent = Color(hex: palette.2)
+        highlight = Color(hex: palette.3)
+        motif = Int((hash >> 5) % 4)
+        primaryX = CGFloat(Int((hash >> 8) % 41) - 20) / 100
+        primaryY = CGFloat(Int((hash >> 14) % 41) - 20) / 100
+        secondaryX = CGFloat(Int((hash >> 20) % 41) - 20) / 100
+        secondaryY = CGFloat(Int((hash >> 26) % 41) - 20) / 100
+        markX = CGFloat(Int((hash >> 32) % 25) - 12) / 100
+        markY = CGFloat(Int((hash >> 38) % 25) - 12) / 100
+    }
+}
+
+private enum MusicCoverHash {
+    static func stable(_ value: String) -> UInt64 {
+        var hash: UInt64 = 14_695_981_039_346_656_037
+        for byte in value.utf8 {
+            hash ^= UInt64(byte)
+            hash &*= 1_099_511_628_211
+        }
+        return hash
     }
 }
 
@@ -1342,7 +1542,10 @@ public struct MusicBubble: View {
         WeChatMessageCard(mine: mine, showTail: showTail) {
             HStack(spacing: 10) {
                 ZStack(alignment: .bottomTrailing) {
-                    MusicCover(path: info.cover, size: 56, radius: 12)
+                    MusicCover(path: info.cover,
+                               size: 56,
+                               radius: 12,
+                               seed: info.artworkSeed)
                     MusicPlayButton(playing: player.isPlaying(info.id),
                                     loading: player.loadingId == info.id, size: 21)
                         .offset(x: 3, y: 3)
@@ -2125,7 +2328,8 @@ public struct ListenView: View {
                 ZStack(alignment: .bottomTrailing) {
                     MusicCover(path: track.cover ?? "",
                                size: discoveryArtworkSide,
-                               radius: 16)
+                               radius: 16,
+                               seed: track.artworkSeed)
                     if player.isPlaying(track.id) {
                         Image(systemName: "waveform")
                             .font(.system(size: 11, weight: .bold))
@@ -2243,7 +2447,10 @@ public struct ListenView: View {
             playRecommended(track)
         } label: {
             HStack(spacing: 10) {
-                MusicCover(path: track.cover ?? "", size: 48, radius: 8)
+                MusicCover(path: track.cover ?? "",
+                           size: 48,
+                           radius: 8,
+                           seed: track.artworkSeed)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(track.title)
                         .font(pfStyled(size: 16, weight: .medium))
@@ -2372,7 +2579,10 @@ public struct ListenView: View {
             playCategoryTrack(track)
         } label: {
             ZStack(alignment: .bottomLeading) {
-                MusicCover(path: track.cover ?? "", size: side, radius: 22)
+                MusicCover(path: track.cover ?? "",
+                           size: side,
+                           radius: 22,
+                           seed: track.artworkSeed)
 
                 LinearGradient(
                     colors: [.clear, .black.opacity(0.10), .black.opacity(0.78)],
@@ -2913,7 +3123,10 @@ public struct ListenView: View {
         Button { choose(track) } label: {
             VStack(alignment: .leading, spacing: 9) {
                 ZStack(alignment: .bottomTrailing) {
-                    MusicCover(path: track.cover ?? "", size: 184, radius: 20)
+                    MusicCover(path: track.cover ?? "",
+                               size: 184,
+                               radius: 20,
+                               seed: track.artworkSeed)
                         .shadow(color: .black.opacity(0.14), radius: 12, y: 7)
 
                     MusicPlayButton(
@@ -3033,7 +3246,10 @@ public struct ListenView: View {
                 }
 
                 ZStack(alignment: .bottomTrailing) {
-                    MusicCover(path: track.cover ?? "", size: 56, radius: 11)
+                    MusicCover(path: track.cover ?? "",
+                               size: 56,
+                               radius: 11,
+                               seed: track.artworkSeed)
                     if player.isPlaying(track.id) {
                         Circle()
                             .fill(OrbitTheme.jade)
@@ -3137,7 +3353,10 @@ public struct ListenView: View {
         } label: {
             HStack(spacing: 14) {
                 ZStack(alignment: .bottomLeading) {
-                    MusicCover(path: track.cover ?? "", size: 68, radius: 14)
+                    MusicCover(path: track.cover ?? "",
+                               size: 68,
+                               radius: 14,
+                               seed: track.artworkSeed)
                     Avatar(path: friend.avatar ?? "", size: 28, radius: 14)
                         .overlay(Circle().stroke(Color(uiColor: .systemBackground), lineWidth: 2))
                         .offset(x: -6, y: 6)
@@ -3302,7 +3521,10 @@ public struct ListenView: View {
                                          ? OrbitTheme.jade : Color(uiColor: .secondaryLabel))
                 }
 
-                MusicCover(path: track.cover ?? "", size: 54, radius: 8)
+                MusicCover(path: track.cover ?? "",
+                           size: 54,
+                           radius: 8,
+                           seed: track.artworkSeed)
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(track.title)
@@ -3589,7 +3811,10 @@ public struct ListenView: View {
                                 HStack(spacing: 16) {
                                     ForEach(Array(artists.enumerated()), id: \.offset) { _, a in
                                         VStack(spacing: 6) {
-                                            MusicCover(path: a.1, size: 58, radius: 29)
+                                            MusicCover(path: a.1,
+                                                       size: 58,
+                                                       radius: 29,
+                                                       seed: a.0)
                                             Text(a.0).font(pf(12.5)).foregroundColor(C.label).lineLimit(1)
                                                 .frame(width: 68)
                                         }
@@ -3841,7 +4066,10 @@ public struct ListenView: View {
         } label: {
             VStack(alignment: .leading, spacing: 7) {
                 ZStack(alignment: .topLeading) {
-                    MusicCover(path: t.cover ?? "", size: side, radius: 14)
+                    MusicCover(path: t.cover ?? "",
+                               size: side,
+                               radius: 14,
+                               seed: t.artworkSeed)
                     if let rank { rankBadge(rank) }
 
                     MusicPlayButton(playing: player.isPlaying(t.id), loading: player.loadingId == t.id,
@@ -3876,7 +4104,10 @@ public struct ListenView: View {
             HStack(spacing: 12) {
                 if manageMode { checkDot(t) }
                 ZStack(alignment: .topLeading) {
-                    MusicCover(path: t.cover ?? "", size: 58, radius: 12)
+                    MusicCover(path: t.cover ?? "",
+                               size: 58,
+                               radius: 12,
+                               seed: t.artworkSeed)
 
                     if let rank, !manageMode { rankBadge(rank) }
                 }
@@ -4245,7 +4476,10 @@ struct KTVSongPickerView: View {
                     .foregroundStyle(selected?.id == track.id ? OrbitTheme.jade : .white.opacity(0.34))
                     .frame(width: 22)
 
-                MusicCover(path: track.cover ?? "", size: 54, radius: 10)
+                MusicCover(path: track.cover ?? "",
+                           size: 54,
+                           radius: 10,
+                           seed: track.artworkSeed)
 
                 VStack(alignment: .leading, spacing: 5) {
                     Text(track.title)
@@ -4294,7 +4528,10 @@ struct KTVSongPickerView: View {
     private var selectionDock: some View {
         HStack(spacing: 12) {
             if let selected {
-                MusicCover(path: selected.cover ?? "", size: 44, radius: 9)
+                MusicCover(path: selected.cover ?? "",
+                           size: 44,
+                           radius: 9,
+                           seed: selected.artworkSeed)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(selected.title)
                         .font(pfStyled(size: 15, weight: .semibold))
@@ -5352,7 +5589,10 @@ public struct MusicPlayingView: View {
             MusicPlayer.shared.play(track)
         } label: {
             HStack(spacing: 12) {
-                MusicCover(path: track.cover ?? "", size: 46, radius: 10)
+                MusicCover(path: track.cover ?? "",
+                           size: 46,
+                           radius: 10,
+                           seed: track.artworkSeed)
                     .overlay {
                         RoundedRectangle(cornerRadius: 10, style: .continuous)
                             .strokeBorder(.white.opacity(0.18), lineWidth: 0.6)
@@ -5463,7 +5703,10 @@ public struct MusicPlayingView: View {
     private func artworkPanel(side: CGFloat) -> some View {
         ZStack {
             Group {
-                MusicCover(path: t?.cover ?? "", size: side, radius: 24)
+                MusicCover(path: t?.cover ?? "",
+                           size: side,
+                           radius: 24,
+                           seed: t?.artworkSeed ?? "")
                     .overlay {
                         RoundedRectangle(cornerRadius: 24, style: .continuous)
                             .stroke(.white.opacity(0.18), lineWidth: 0.7)
@@ -6091,7 +6334,8 @@ public struct MusicPlayingView: View {
             MusicCover(
                 path: t?.cover ?? "",
                 size: min(width * 0.68, height * 0.62),
-                radius: 26
+                radius: 26,
+                seed: t?.artworkSeed ?? ""
             )
             .shadow(color: .black.opacity(0.30), radius: 28, y: 16)
 

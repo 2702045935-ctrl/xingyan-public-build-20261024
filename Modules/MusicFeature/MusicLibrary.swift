@@ -11,6 +11,10 @@ public struct MusicRecent: Codable, Identifiable, Hashable {
     public var asTrack: MusicTrack {
         MusicTrack(id: id, title: title, artist: artist, cover: cover, url: url, at: nil)
     }
+
+    public var artworkSeed: String {
+        [title, artist ?? "", id].joined(separator: "|")
+    }
 }
 
 public struct MusicPlaylist: Codable, Identifiable, Hashable {
@@ -193,7 +197,10 @@ struct MusicSongRow: View {
                 MusicSheet.shared.open(track)
             } label: {
                 HStack(spacing: 12) {
-                    MusicCover(path: track.cover ?? "", size: 52, radius: 10)
+                    MusicCover(path: track.cover ?? "",
+                               size: 52,
+                               radius: 10,
+                               seed: track.artworkSeed)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(track.title).font(pf(15.5, .medium)).foregroundColor(C.label).lineLimit(1)
                         Text(track.artistText).font(pf(12.5)).foregroundColor(C.subLabel).lineLimit(1)
@@ -628,7 +635,10 @@ struct MusicPlaylistPage: View {
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .fill(LinearGradient(colors: [Color(hex: 0xB98CFF), Color(hex: 0x7A45D6)],
                                          startPoint: .topLeading, endPoint: .bottomTrailing))
-                MusicCover(path: songs.first?.cover ?? "", size: 62, radius: 10)
+                MusicCover(path: songs.first?.cover ?? "",
+                           size: 62,
+                           radius: 10,
+                           seed: songs.first?.artworkSeed ?? (pl?.name ?? ""))
             }
             .frame(width: 62, height: 62)
 
@@ -750,7 +760,10 @@ struct MusicPickPage: View {
             if on { lib.remove(t.id, from: listId) } else { lib.add(t.id, to: listId) }
         } label: {
             HStack(spacing: 12) {
-                MusicCover(path: t.cover ?? "", size: 46, radius: 9)
+                MusicCover(path: t.cover ?? "",
+                           size: 46,
+                           radius: 9,
+                           seed: t.artworkSeed)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(t.title).font(pf(15, .medium)).foregroundColor(C.label).lineLimit(1)
                     Text(t.artistText).font(pf(12.5)).foregroundColor(C.subLabel).lineLimit(1)

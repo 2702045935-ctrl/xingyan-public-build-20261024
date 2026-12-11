@@ -619,6 +619,7 @@ struct RemoteImage: View {
     var mode: ContentMode = .fill
     var maxSide: CGFloat = 1600
     var onLoaded: ((UIImage) -> Void)?
+    var placeholder: Color?
 
     @State private var image: UIImage?
 
@@ -635,6 +636,7 @@ struct RemoteImage: View {
         self.mode = mode
         self.maxSide = maxSide
         self.onLoaded = onLoaded
+        self.placeholder = placeholder
         _image = State(
             initialValue: ImageStore.shared.getBestAvailable(
                 ImageCacheKey.stablePath(path)
@@ -649,6 +651,8 @@ struct RemoteImage: View {
                     Image(uiImage: image)
                         .resizable()
                         .aspectRatio(contentMode: mode)
+                } else if let placeholder {
+                    placeholder
                 } else {
                     ZStack {
                         Color.dyn(0xE9E9E9, 0x202226)

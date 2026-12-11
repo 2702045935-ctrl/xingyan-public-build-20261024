@@ -29,7 +29,10 @@ public struct MusicDockedPlayerBar: View {
 
     public var body: some View {
         HStack(spacing: 12) {
-            MusicCover(path: player.current?.cover ?? "", size: 40, radius: 8)
+            MusicCover(path: player.current?.cover ?? "",
+                       size: 40,
+                       radius: 8,
+                       seed: player.current?.artworkSeed ?? "")
             VStack(alignment: .leading, spacing: 3) {
                 Text(player.current?.title ?? "")
                     .font(pfStyled(size: 16, weight: .medium))
@@ -180,7 +183,8 @@ public struct MiniPlayerBall: View {
                 MusicCover(
                     path: player.current?.cover ?? "",
                     size: dia,
-                    radius: dia / 2
+                    radius: dia / 2,
+                    seed: player.current?.artworkSeed ?? ""
                 )
                 .overlay {
                     Circle().stroke(Color.white.opacity(0.9),

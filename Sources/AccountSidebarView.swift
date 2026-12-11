@@ -673,23 +673,17 @@ private struct AccountSidebarPanel: View {
 
     private func sidebarMusicCover(_ recent: MusicRecent) -> some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 11, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [Color(hex: 0x6E4932), Color(hex: 0x231912)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-            Image(systemName: musicPlayer.current?.id == recent.id
-                  && musicPlayer.playing ? "waveform" : "music.note")
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.94))
-            if let cover = recent.cover, !cover.isEmpty {
-                RemoteImage(path: cover, mode: .fill, maxSide: 180)
-                    .frame(width: 42, height: 42)
-                    .clipShape(RoundedRectangle(cornerRadius: 11,
-                                                style: .continuous))
+            MusicCover(path: recent.cover ?? "",
+                       size: 42,
+                       radius: 11,
+                       seed: recent.artworkSeed)
+            if musicPlayer.current?.id == recent.id && musicPlayer.playing {
+                Image(systemName: "waveform")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(.white)
+                    .shadow(color: .black.opacity(0.34),
+                            radius: 2,
+                            y: 1)
             }
         }
         .frame(width: 42, height: 42)
