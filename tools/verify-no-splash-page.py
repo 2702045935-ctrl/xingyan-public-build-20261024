@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
+STARTUP = (ROOT / "Sources" / "AppStartupView.swift").read_text(encoding="utf-8")
 INFO = (ROOT / "Info.plist").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
@@ -13,39 +14,43 @@ MAC_BUILD = (ROOT / "mac-build.sh").read_text(encoding="utf-8")
 
 def require(condition: bool, message: str) -> None:
     if not condition:
-        raise SystemExit("no-splash verification failed: " + message)
+        raise SystemExit("branded-splash verification failed: " + message)
 
-
-for relative in (
-    "Sources/SplashView.swift",
-    "tools/verify-splash-premium.py",
-    "splash.original-1260x2021.png",
-    "splash.planet-1290x2796.jpg",
-):
-    require(
-        not (ROOT / relative).exists(),
-        "obsolete startup asset must be deleted: " + relative,
-    )
 
 require(
-    "SplashView" not in APP
-    and "LaunchView" not in APP
-    and "splashDone" not in APP
-    and "if !app.booting {" in APP,
-    "the app must render its first real destination directly after boot",
+    "AppStartupView" in APP
+    and "startupFinished" in APP
+    and "AppStartupView(ready: !app.booting)" in APP,
+    "the branded SwiftUI startup surface must cover boot and fade into the app",
+)
+require(
+    'UIImage(named: "LaunchLogo")' in STARTUP
+    and "Color.black" in STARTUP
+    and "aura(" in STARTUP
+    and "onFinished()" in STARTUP,
+    "the startup surface must render a centered logo, black canvas and colour aura",
 )
 require(
     "<key>UILaunchScreen</key>" in INFO
     and "<key>UIColorName</key><string>LaunchBg</string>" in INFO
-    and "UIImageName" not in INFO
-    and "LaunchLogo" not in INFO,
-    "the required native launch surface must be a blank solid colour without branding",
+    and "<key>UIImageName</key><string>LaunchLogo</string>" in INFO,
+    "the native launch surface must include the centered LaunchLogo brand asset",
 )
 require(
-    "LaunchLogo" not in WORKFLOW
-    and "LaunchLogo" not in MAC_BUILD
+    all((ROOT / name).is_file() for name in (
+        "LaunchLogo.png",
+        "LaunchLogo@2x.png",
+        "LaunchLogo@3x.png",
+    )),
+    "all launch logo scales must exist",
+)
+require(
+    "LaunchLogo.imageset" in WORKFLOW
+    and "LaunchLogo.imageset" in MAC_BUILD
+    and "cp LaunchLogo.png Assets.xcassets/LaunchLogo.imageset/LaunchLogo.png" in WORKFLOW
+    and "cp LaunchLogo.png Assets.xcassets/LaunchLogo.imageset/LaunchLogo.png" in MAC_BUILD
     and "python3 tools/verify-no-splash-page.py" in WORKFLOW,
-    "build pipelines must not package or reintroduce the startup logo page",
+    "both build pipelines must package the branded launch asset",
 )
 
-print("no-splash-page: passed")
+print("branded-splash: passed")

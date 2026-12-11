@@ -3136,6 +3136,7 @@ struct CHRISApp: App {
     @StateObject private var app = AppState()
     @StateObject private var externalFiles = ExternalFileInbox.shared
     @StateObject private var launchCover = LaunchCoverStore.shared
+    @State private var startupFinished = false
 
     @UIApplicationDelegateAdaptor(PushCenter.self) private var push
 
@@ -3209,6 +3210,14 @@ struct CHRISApp: App {
                     LaunchCoverOverlay(path: launchCover.image)
                         .transition(.opacity)
                         .zIndex(30)
+                }
+
+                if !startupFinished {
+                    AppStartupView(ready: !app.booting) {
+                        startupFinished = true
+                    }
+                    .transition(.opacity)
+                    .zIndex(100)
                 }
 
                 Color.clear
@@ -4218,10 +4227,10 @@ struct LoginView: View {
                 }
                 .foregroundColor(.white)
                 .frame(maxWidth: .infinity)
-                .frame(height: 52)
+                .frame(height: 56)
                 .background(
                     LoginTheme.accent.opacity(quickBusy ? 0.66 : 1),
-                    in: RoundedRectangle(cornerRadius: 15, style: .continuous)
+                    in: Capsule()
                 )
             }
             .buttonStyle(LoginPressStyle())
@@ -4674,9 +4683,8 @@ struct AccountLoginSheet: View {
                             Text(busy ? Tr("请稍候…") : Tr("登 录")).font(pfStyled(size: 16, weight: .medium))
                         }
                         .foregroundColor(.white)
-                        .frame(maxWidth: .infinity, minHeight: 52)
-                        .background(LoginTheme.accent)
-                        .cornerRadius(16)
+                        .frame(maxWidth: .infinity, minHeight: 56)
+                        .background(LoginTheme.accent, in: Capsule())
                     }
                     .disabled(busy)
                     .padding(.top, 20)
@@ -4825,9 +4833,8 @@ struct UnbanSheet: View {
                             Text(busy ? Tr("正在核验…") : Tr("提交并解封")).font(pfStyled(size: 16, weight: .medium))
                         }
                         .foregroundColor(.white)
-                        .frame(maxWidth: .infinity, minHeight: 52)
-                        .background(LoginTheme.accent)
-                        .cornerRadius(16)
+                        .frame(maxWidth: .infinity, minHeight: 56)
+                        .background(LoginTheme.accent, in: Capsule())
                     }
                     .disabled(busy)
                     .padding(.top, 20)
@@ -5319,9 +5326,11 @@ struct RegisterSheet: View {
                     .font(pfStyled(size: 16, weight: .medium))
             }
             .foregroundColor(.white)
-            .frame(maxWidth: .infinity, minHeight: 52)
-            .background(canSubmit ? registrationGreen : LoginTheme.disabledGray.opacity(0.72))
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .frame(maxWidth: .infinity, minHeight: 56)
+            .background(
+                canSubmit ? registrationGreen : LoginTheme.disabledGray.opacity(0.72),
+                in: Capsule()
+            )
             .shadow(color: canSubmit ? registrationGreen.opacity(0.20) : .clear,
                     radius: 10, y: 4)
         }
@@ -5723,9 +5732,11 @@ struct PhoneLoginView: View {
                                 .font(pfStyled(size: 16, weight: .medium))
                         }
                         .foregroundColor(.white)
-                        .frame(maxWidth: .infinity, minHeight: 52)
-                        .background(canSubmit ? LoginTheme.accent2 : LoginTheme.disabledGray)
-                        .cornerRadius(16)
+                        .frame(maxWidth: .infinity, minHeight: 56)
+                        .background(
+                            canSubmit ? LoginTheme.accent2 : LoginTheme.disabledGray,
+                            in: Capsule()
+                        )
                     }
                     .disabled(!canSubmit)
 

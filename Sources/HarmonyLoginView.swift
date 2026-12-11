@@ -211,14 +211,13 @@ struct HarmonyLoginView: View {
     }
 
     private var loginMethods: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 10) {
             if let savedAccount {
                 savedAccountButton(savedAccount)
             }
 
             loginMethodButton(
                 title: Tr("手机号登录"),
-                subtitle: Tr("使用短信验证码登录"),
                 symbol: "iphone"
             ) {
                 requireAgreement { showPhone = true }
@@ -226,7 +225,6 @@ struct HarmonyLoginView: View {
 
             loginMethodButton(
                 title: Tr("账号密码登录"),
-                subtitle: Tr("使用星言号或账号登录"),
                 symbol: "person.crop.circle"
             ) {
                 requireAgreement { showPassword = true }
@@ -234,7 +232,6 @@ struct HarmonyLoginView: View {
 
             loginMethodButton(
                 title: Tr("其他登录方式"),
-                subtitle: Tr("人脸、声音锁与账号恢复"),
                 symbol: "ellipsis"
             ) {
                 showHelp = true
@@ -288,7 +285,6 @@ struct HarmonyLoginView: View {
 
     private func loginMethodButton(
         title: String,
-        subtitle: String,
         symbol: String,
         action: @escaping () -> Void
     ) -> some View {
@@ -296,36 +292,25 @@ struct HarmonyLoginView: View {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
             action()
         } label: {
-            HStack(spacing: 14) {
+            HStack(spacing: 8) {
                 Image(systemName: symbol)
-                    .font(.system(size: 20, weight: .medium))
+                    .font(.system(size: 18, weight: .medium))
                     .foregroundStyle(.primary)
-                    .frame(width: 34)
+                    .frame(width: 22)
 
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title)
-                        .font(.system(size: 16.5, weight: .semibold))
-                        .foregroundStyle(.primary)
-                    Text(subtitle)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-
-                Spacer(minLength: 8)
-
-                Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.tertiary)
+                Text(title)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(.primary)
             }
-            .padding(.horizontal, 16)
-            .frame(height: 66)
-            .background(cardFill)
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .padding(.horizontal, 22)
+            .frame(maxWidth: .infinity)
+            .frame(height: 56)
+            .background(cardFill, in: Capsule())
             .overlay {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                Capsule()
                     .stroke(Color.primary.opacity(0.065), lineWidth: 0.7)
             }
-            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .contentShape(Capsule())
         }
         .buttonStyle(HarmonyLoginPressStyle())
     }

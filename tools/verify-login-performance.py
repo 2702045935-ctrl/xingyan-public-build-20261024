@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
+LOGIN = (ROOT / "Sources" / "HarmonyLoginView.swift").read_text(encoding="utf-8")
+STARTUP = (ROOT / "Sources" / "AppStartupView.swift").read_text(encoding="utf-8")
+WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
+    encoding="utf-8"
+)
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise SystemExit("login-performance verification failed: " + message)
+
+
+for source, name in ((LOGIN, "HarmonyLoginView"), (STARTUP, "AppStartupView")):
+    require(
+        "TimelineView" not in source,
+        name + " must not install a per-frame timeline",
+    )
+    require(
+        "repeatForever" not in source,
+        name + " must not run a perpetual animation",
+    )
+    require(
+        ".blur(" not in source,
+        name + " must avoid live blur passes",
+    )
+
+require(
+    'UIImage(named: "LaunchLogo")' in STARTUP,
+    "startup must use the packaged local brand asset",
+)
+require(
+    "reduceMotion" in LOGIN and "reduceMotion" in STARTUP,
+    "login motions must respect Reduce Motion",
+)
+require(
+    "frame(height: 56)" in LOGIN
+    and ".background(cardFill, in: Capsule())" in LOGIN,
+    "primary login capsules must use the 56pt system scale",
+)
+require(
+    "minHeight: 56" in APP
+    and ".background(LoginTheme.accent, in: Capsule())" in APP,
+    "login submission controls must use the same 56pt capsule",
+)
+require(
+    "python3 tools/verify-login-performance.py" in WORKFLOW,
+    "the iOS workflow must enforce login performance",
+)
+
+print("login-performance: passed")

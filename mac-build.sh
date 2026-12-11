@@ -49,6 +49,7 @@ cp AppIcon60x60@2x.png AppIcon60x60@3x.png "$APP/" 2>/dev/null || true
 
 rm -rf Assets.xcassets
 mkdir -p Assets.xcassets/LaunchBg.colorset
+mkdir -p Assets.xcassets/LaunchLogo.imageset
 cat > Assets.xcassets/Contents.json <<'JSON'
 { "info": { "version": 1, "author": "xcode" } }
 JSON
@@ -59,9 +60,22 @@ cat > Assets.xcassets/LaunchBg.colorset/Contents.json <<'JSON'
       "idiom": "universal",
       "color": {
         "color-space": "srgb",
-        "components": { "red": "0.016", "green": "0.031", "blue": "0.024", "alpha": "1.000" }
+        "components": { "red": "0.000", "green": "0.000", "blue": "0.000", "alpha": "1.000" }
       }
     }
+  ],
+  "info": { "version": 1, "author": "xcode" }
+}
+JSON
+cp LaunchLogo.png Assets.xcassets/LaunchLogo.imageset/LaunchLogo.png
+cp LaunchLogo@2x.png Assets.xcassets/LaunchLogo.imageset/LaunchLogo@2x.png
+cp LaunchLogo@3x.png Assets.xcassets/LaunchLogo.imageset/LaunchLogo@3x.png
+cat > Assets.xcassets/LaunchLogo.imageset/Contents.json <<'JSON'
+{
+  "images": [
+    { "filename": "LaunchLogo.png", "idiom": "universal", "scale": "1x" },
+    { "filename": "LaunchLogo@2x.png", "idiom": "universal", "scale": "2x" },
+    { "filename": "LaunchLogo@3x.png", "idiom": "universal", "scale": "3x" }
   ],
   "info": { "version": 1, "author": "xcode" }
 }
