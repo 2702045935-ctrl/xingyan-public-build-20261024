@@ -2613,7 +2613,6 @@ struct MomentsView: View {
             BottomChoiceSheet(
                 title: Tr("更换相册封面"),
                 headerSymbol: "photo.on.rectangle.angled",
-                showsIcons: false,
                 items: [
                     BottomChoiceItem(
                         id: "photo",
@@ -2643,7 +2642,8 @@ struct MomentsView: View {
                         symbol: "video.fill",
                         tint: Color(hex: 0x5ED2E8)
                     )
-                ]
+                ],
+                showsIcons: false
             ) { selected in
                 switch selected {
                 case "photo": queueCoverSheet(.photo)

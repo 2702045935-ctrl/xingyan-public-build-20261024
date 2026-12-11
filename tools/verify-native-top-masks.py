@@ -95,14 +95,18 @@ require("NativeTopGlassMask(" in CONTACTS
         and "else if y < 0.5" in CONTACTS
         and "contactsCanvas.opacity(" not in CONTACTS
         and "NativeTopScrollObserver" in CONTACTS
-        and "NativeScrollEdgeElementBridge(" not in CONTACTS
+        and "NativeScrollEdgeElementBridge(" in CONTACTS
+        and ".saturation(0.30)" in CONTACTS
+        and ".brightness(-0.16)" in CONTACTS
+        and ".opacity(0.08)" in CONTACTS
+        and ".blendMode(.multiply)" in CONTACTS
         and "NativeTopScrollRegistry.shared.contacts = scroll" in CONTACTS
         and "onScrollViewReady:" in NAV
         and "var retries = 80" in NAV
         and "topScrollTracking($navScrolled" not in CONTACTS
         and "TopGlassBar(" not in CONTACTS
         and "TopGlassLine(" not in CONTACTS,
-    "contacts must use a neutral mask without avatar-colour highlights")
+    "contacts must sample avatar colour as a very dark, desaturated tint")
 require(
     "guard let window = view.window else { return nil }" in NAV
     and "let reference = view.convert(view.bounds, to: window)" in NAV
