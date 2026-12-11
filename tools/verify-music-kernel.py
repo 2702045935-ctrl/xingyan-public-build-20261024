@@ -132,13 +132,17 @@ require(
     and "return min(size.height - 24, size.width * 0.46)" in PLAYER
     and ".padding(.leading, max(6, size.width * 0.008))" in PLAYER
     and "ZStack(alignment: .bottomTrailing)" in PLAYER
-    and "MusicPresenceSeal(" in PLAYER
-    and "lyricsViewport" in portrait
+    and "MusicPulseBars(level: player.level, playing: player.playing)" in PLAYER
+    and "SmoothLyricWindow(" in portrait
+    and 'Tr("歌词 · 沉浸声场")' in PLAYER
+    and "private struct QCoverMusicNote: View" in PLAYER
+    and "QCoverMusicNote(" in PLAYER
+    and 'Image(systemName: "music.note")' in PLAYER
+    and "accessibilityLabel(playing ? Tr(\"暂停\") : Tr(\"播放\"))" in PLAYER
     and "artworkPanel" not in portrait
     and "private struct SmoothLyricWindow: View" in PLAYER
     and "TimelineView(.animation(minimumInterval: 1.0 / 30.0" in PLAYER
     and "MusicLyricsCache.shared.lines" in PLAYER
-    and ".fill(.ultraThinMaterial)" in PLAYER
     and 'Tr("翻到歌词")' in PLAYER
     and "MusicPlayer.shared.next()" in PLAYER
     and "MusicPlayer.shared.prev()" in PLAYER
@@ -160,9 +164,13 @@ require(
     and "Canvas(opaque: false, rendersAsynchronously: true)" in PLAYER
     and "onCommit: { value in\n                    MusicPlayer.shared.seek(value)" in PLAYER
     and 'Image(systemName: player.playing\n                              ? "pause.fill" : "play.fill")' in PLAYER
-    and 'Image(systemName: "backward.end.fill")' in PLAYER
-    and 'Image(systemName: "forward.end.fill")' in PLAYER,
-    "the playlist and transport controls must share the full-player atmosphere",
+    and "private func transportControls(" in PLAYER
+    and "MusicPlayer.shared.prev()" in PLAYER
+    and "MusicPlayer.shared.next()" in PLAYER
+    and 'Image(systemName: "backward.end.fill")' not in PLAYER
+    and 'Image(systemName: "forward.end.fill")' not in PLAYER,
+    "the playlist must keep the full-player atmosphere while track changes "
+    "are handled by vertical swipes",
 )
 ambient_start = PLAYER.index("private struct FullPlayerAmbient")
 ambient_end = PLAYER.index("private struct MusicPrimaryTransportStyle", ambient_start)

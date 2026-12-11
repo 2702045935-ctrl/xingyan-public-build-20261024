@@ -4773,6 +4773,68 @@ private struct MusicControlPressStyle: ButtonStyle {
     }
 }
 
+private struct QCoverMusicNote: View {
+    let playing: Bool
+    let primary: Color
+    let secondary: Color
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            ZStack {
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [
+                                primary.opacity(0.22),
+                                secondary.opacity(0.08),
+                                .clear
+                            ],
+                            center: .center,
+                            startRadius: 0,
+                            endRadius: 34
+                        )
+                    )
+                    .frame(width: 64, height: 64)
+                    .blur(radius: 5)
+
+                Image(systemName: "music.note")
+                    .font(.system(size: 34, weight: .bold))
+                    .foregroundStyle(.white)
+                    .shadow(color: .black.opacity(0.50), radius: 4, y: 2)
+                    .offset(x: -1, y: -3)
+
+                HStack(spacing: 3) {
+                    Circle()
+                        .fill(Color.black.opacity(0.72))
+                        .frame(width: 2.2, height: 2.2)
+                    Circle()
+                        .fill(Color.black.opacity(0.72))
+                        .frame(width: 2.2, height: 2.2)
+                }
+                .offset(x: -5.5, y: 13)
+
+                Capsule()
+                    .fill(Color.black.opacity(0.64))
+                    .frame(width: 5.2, height: 1.25)
+                    .offset(x: -5.5, y: 16.5)
+
+                if playing {
+                    Image(systemName: "sparkle")
+                        .font(.system(size: 8.5, weight: .bold))
+                        .foregroundStyle(primary.opacity(0.92))
+                        .offset(x: 19, y: -19)
+                        .transition(.opacity.combined(with: .scale(scale: 0.5)))
+                }
+            }
+            .frame(width: 64, height: 64)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(playing ? Tr("暂停") : Tr("播放"))
+    }
+}
+
 private struct MusicTriangleFacet: Shape {
     func path(in rect: CGRect) -> Path {
         let inset = min(rect.width, rect.height) * 0.07
@@ -5892,20 +5954,7 @@ public struct MusicPlayingView: View {
     }
 
     private func transportControls(playSize: CGFloat) -> some View {
-        HStack(spacing: max(28, playSize * 0.48)) {
-            Button {
-                UISelectionFeedbackGenerator().selectionChanged()
-                MusicPlayer.shared.prev()
-            } label: {
-                Image(systemName: "backward.end.fill")
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(chromeInk.opacity(0.88))
-                    .frame(width: 44, height: 44)
-                    .contentShape(Circle())
-            }
-            .buttonStyle(MusicControlPressStyle(pressedScale: 0.90))
-            .accessibilityLabel(Tr("上一首"))
-
+        HStack(spacing: 0) {
             Button {
                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
                 if let t { MusicPlayer.shared.toggle(t) }
@@ -5952,19 +6001,6 @@ public struct MusicPlayingView: View {
             }
             .buttonStyle(MusicPrimaryTransportStyle())
             .accessibilityLabel(player.playing ? Tr("暂停") : Tr("播放"))
-
-            Button {
-                UISelectionFeedbackGenerator().selectionChanged()
-                MusicPlayer.shared.next()
-            } label: {
-                Image(systemName: "forward.end.fill")
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(chromeInk.opacity(0.88))
-                    .frame(width: 44, height: 44)
-                    .contentShape(Circle())
-            }
-            .buttonStyle(MusicControlPressStyle(pressedScale: 0.90))
-            .accessibilityLabel(Tr("下一首"))
         }
         .frame(maxWidth: .infinity)
     }
@@ -6071,28 +6107,49 @@ public struct MusicPlayingView: View {
             .shadow(color: .black.opacity(0.30), radius: 28, y: 16)
 
             VStack {
-                HStack {
+                HStack(alignment: .top) {
                     Spacer()
+                    if let t {
+                        QCoverMusicNote(
+                            playing: player.playing && player.current?.id == t.id,
+                            primary: palette.primary,
+                            secondary: palette.secondary
+                        ) {
+                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            MusicPlayer.shared.toggle(t)
+                        }
+                        .padding(.trailing, 2)
+                    }
+                }
+                Spacer()
+                HStack(alignment: .bottom, spacing: 10) {
                     Button {
                         withAnimation(.spring(response: 0.52, dampingFraction: 0.86)) {
                             flipped = true
                         }
                     } label: {
-                        Image(systemName: "text.alignleft")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(.white)
-                            .frame(width: 36, height: 36)
-                            .background(.white.opacity(0.14), in: Circle())
-                            .overlay(Circle().stroke(.white.opacity(0.18), lineWidth: 0.6))
+                        HStack(spacing: 5) {
+                            Image(systemName: "text.alignleft")
+                                .font(.system(size: 12, weight: .semibold))
+                            Text(Tr("歌词"))
+                                .font(pf(11.5, .semibold))
+                        }
+                        .foregroundColor(.white.opacity(0.88))
+                        .padding(.horizontal, 10)
+                        .frame(height: 30)
+                        .background(.black.opacity(0.20), in: Capsule())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(Tr("翻到歌词"))
+
+                    Spacer(minLength: 8)
+
+                    Text(Tr("上滑下一首 · 下滑上一首"))
+                        .font(pf(10.5, .medium))
+                        .foregroundColor(.white.opacity(0.64))
+                        .lineLimit(1)
                 }
-                Spacer()
-                Text(Tr("上滑下一首 · 下滑上一首 · 左缘右滑返回"))
-                    .font(pf(11.5, .medium))
-                    .foregroundColor(.white.opacity(0.68))
-                    .padding(.bottom, 12)
+                .padding(.bottom, 12)
             }
             .padding(14)
         }
@@ -6133,10 +6190,6 @@ public struct MusicPlayingView: View {
                     endPoint: .bottomTrailing
                 )
             }
-
-            RoundedRectangle(cornerRadius: corner, style: .continuous)
-                .fill(.ultraThinMaterial)
-                .opacity(scheme == .dark ? 0.38 : 0.44)
 
             LinearGradient(
                 colors: scheme == .dark
@@ -6182,14 +6235,58 @@ public struct MusicPlayingView: View {
             )
             .allowsHitTesting(false)
 
-            lyricsViewport(active: flipped)
-                .padding(.vertical, 8)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 7) {
+                    Circle()
+                        .fill(palette.primary)
+                        .frame(width: 7, height: 7)
+                        .shadow(color: palette.primary.opacity(0.42), radius: 8)
+                    Text(Tr("歌词 · 沉浸声场"))
+                        .font(pf(10.5, .semibold))
+                        .tracking(1.15)
+                        .foregroundColor(.white.opacity(0.68))
+                    Spacer()
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 18)
 
-            MusicPresenceSeal(
-                playing: player.playing
-            )
-            .padding(.trailing, 8)
-            .padding(.bottom, 12)
+                if lyricLines.isEmpty {
+                    VStack(spacing: 10) {
+                        Image(systemName: "text.alignleft")
+                            .font(.system(size: 24, weight: .light))
+                        Text(Tr("这首歌还没有歌词"))
+                            .font(pf(14, .medium))
+                    }
+                    .foregroundStyle(.white.opacity(0.64))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    SmoothLyricWindow(
+                        lines: lyricLines,
+                        rowHeight: max(54, height * 0.125),
+                        sidePadding: 20,
+                        activeSize: 22,
+                        idleSize: 16.5,
+                        activeColor: palette.highlight,
+                        textColor: .white,
+                        active: true
+                    ) { seekTo($0) }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+
+                HStack(spacing: 9) {
+                    MusicPulseBars(level: player.level, playing: player.playing)
+                    Text(t.map { $0.title + " · " + $0.artistText } ?? "")
+                        .font(pf(10.5, .medium))
+                        .foregroundColor(.white.opacity(0.62))
+                        .lineLimit(1)
+                    Spacer(minLength: 6)
+                    Image(systemName: "keyboard.chevron.compact.down")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(.white.opacity(0.52))
+                }
+                .padding(.horizontal, 20)
+                .padding(.bottom, 18)
+            }
         }
         .frame(width: width, height: height)
         .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
@@ -6214,12 +6311,16 @@ public struct MusicPlayingView: View {
                     flipped = false
                 }
             } label: {
-                Image(systemName: "rectangle.on.rectangle")
-                    .font(.system(size: 12.5, weight: .semibold))
-                    .foregroundColor(.white.opacity(0.88))
-                    .frame(width: 34, height: 34)
-                    .background(.ultraThinMaterial, in: Circle())
-                    .overlay(Circle().stroke(.white.opacity(0.18), lineWidth: 0.6))
+                HStack(spacing: 5) {
+                    Image(systemName: "rectangle.on.rectangle")
+                        .font(.system(size: 11, weight: .semibold))
+                    Text(Tr("封面"))
+                        .font(pf(10.5, .medium))
+                }
+                .foregroundColor(.white.opacity(0.76))
+                .padding(.horizontal, 9)
+                .frame(height: 28)
+                .background(.black.opacity(0.18), in: Capsule())
             }
             .buttonStyle(.plain)
             .padding(12)
