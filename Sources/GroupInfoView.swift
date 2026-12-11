@@ -131,6 +131,11 @@ private struct GroupInfoSyncState: Equatable {
 }
 
 struct GroupInfoView: View {
+    private enum InlineField: Hashable {
+        case groupName
+        case alias
+    }
+
     @ObservedObject private var lang = LangStore.shared
     let chat: Chat
     var onExitChat: () -> Void = {}
@@ -164,6 +169,7 @@ struct GroupInfoView: View {
     @State private var aliasDraft = ""
     @State private var aliasTarget: User?
     @State private var aliasTitle = "设置群昵称"
+    @FocusState private var inlineField: InlineField?
 
     @State private var cardUser: User?
 
@@ -256,14 +262,21 @@ struct GroupInfoView: View {
             syncLiveGroupState(live)
             await loadInitialMembers()
             announce = chatAnnounceFromList()
+            nameDraft = liveChat.name
+            aliasDraft = myAlias
             loading = false
         }
         .onChange(of: liveChat) { live in
             syncLiveGroupState(live)
+            if inlineField != .groupName {
+                nameDraft = live.name
+            }
+            if inlineField != .alias {
+                aliasDraft = myAlias
+            }
         }
 
         .navigationDestination(isPresented: $showAnnounce) { announceEditor }
-        .sheet(isPresented: $showRename) { renameEditor }
         .sheet(isPresented: $showAlias) { aliasEditor }
 
         .navigationDestination(isPresented: Binding(
@@ -479,9 +492,14 @@ struct GroupInfoView: View {
     private func saveAlias() {
         let target = aliasTarget?.id ?? (app.me?.id ?? "")
         let text = aliasDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        if target == app.me?.id, text == myAlias {
+            inlineField = nil
+            return
+        }
         Task {
             let ok = await API.shared.setGroupAlias(chatId: chat.id, userId: target, alias: text)
             showAlias = false
+            inlineField = nil
             guard ok else { app.show(Tr("没保存上，再试一次")); return }
 
             if let i = members.firstIndex(where: { $0.id == target }) { members[i].alias = text }
@@ -639,11 +657,16 @@ struct GroupInfoView: View {
     private func saveName() {
         let n = nameDraft.trimmingCharacters(in: .whitespaces)
         if n.isEmpty { app.show(Tr("群名称不能为空")); return }
+        if n == liveChat.name {
+            inlineField = nil
+            return
+        }
         Task {
             if let err = await API.shared.updateChatInfo(chatId: chat.id, name: n, announce: announce) {
                 app.show(err)
             } else {
                 showRename = false
+                inlineField = nil
                 await app.loadChats()
                 app.show(Tr("群名称已修改"))
             }
@@ -1005,7 +1028,12 @@ struct GroupInfoView: View {
                             Button { cardUser = u } label: { Label(Tr("查看资料"), systemImage: "person.crop.circle") }
                             if u.id == app.me?.id || isOwner {
                                 Button {
-                                    editAlias(u.id == app.me?.id ? nil : u)
+                                    if u.id == app.me?.id {
+                                        aliasDraft = myAlias
+                                        inlineField = .alias
+                                    } else {
+                                        editAlias(u)
+                                    }
                                 } label: { Label(Tr(u.id == app.me?.id ? "我在本群的昵称" : "设置群昵称"),
                                                  systemImage: "character.cursor.ibeam") }
                             }
@@ -1076,20 +1104,9 @@ struct GroupInfoView: View {
 
     private var infoCard: some View {
         GroupCard {
-            ChatInfoTextRow(title: Tr("群聊名称"), value: liveChat.name,
-                            symbol: "person.3.fill",
-                            symbolTint: Color(hex: 0x34C759)) {
-                nameDraft = liveChat.name
-                if isOwner { showRename = true }
-                else { app.show(Tr("只有群主能改群名称")) }
-            }
+            groupNameInlineRow
             ChatInfoDivider()
-            ChatInfoTextRow(title: Tr("我在本群的昵称"),
-                            value: myAlias.isEmpty ? Tr("未设置") : myAlias,
-                            symbol: "at",
-                            symbolTint: Color(hex: 0x0A84FF)) {
-                editAlias(nil)
-            }
+            aliasInlineRow
             ChatInfoDivider()
             ChatInfoTextRow(title: Tr("群公告"),
                             subtitle: announce.isEmpty ? nil : announce,
@@ -1103,6 +1120,70 @@ struct GroupInfoView: View {
             ChatInfoTextRow(title: Tr("群主"), value: ownerName,
                             symbol: "crown.fill",
                             symbolTint: Color(hex: 0xFFD60A)) { }
+        }
+    }
+
+    private var groupNameInlineRow: some View {
+        HStack(spacing: 12) {
+            Text(Tr("群聊名称"))
+                .font(pf(16))
+                .foregroundStyle(C.label)
+                .lineLimit(1)
+            Spacer(minLength: 12)
+            if isOwner {
+                TextField(Tr("群名称"), text: $nameDraft)
+                    .font(pf(15))
+                    .foregroundStyle(C.subLabel)
+                    .multilineTextAlignment(.trailing)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .submitLabel(.done)
+                    .focused($inlineField, equals: .groupName)
+                    .onSubmit { saveName() }
+            } else {
+                Text(liveChat.name)
+                    .font(pf(15))
+                    .foregroundStyle(C.subLabel)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+        }
+        .padding(.horizontal, 16)
+        .frame(minHeight: 54)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            guard isOwner else {
+                app.show(Tr("只有群主能改群名称"))
+                return
+            }
+            nameDraft = liveChat.name
+            inlineField = .groupName
+        }
+    }
+
+    private var aliasInlineRow: some View {
+        HStack(spacing: 12) {
+            Text(Tr("我在本群的昵称"))
+                .font(pf(16))
+                .foregroundStyle(C.label)
+                .lineLimit(1)
+            Spacer(minLength: 12)
+            TextField(Tr("未设置"), text: $aliasDraft)
+                .font(pf(15))
+                .foregroundStyle(C.subLabel)
+                .multilineTextAlignment(.trailing)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .submitLabel(.done)
+                .focused($inlineField, equals: .alias)
+                .onSubmit { saveAlias() }
+        }
+        .padding(.horizontal, 16)
+        .frame(minHeight: 54)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            aliasDraft = myAlias
+            inlineField = .alias
         }
     }
 

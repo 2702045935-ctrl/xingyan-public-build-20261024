@@ -271,6 +271,7 @@ jobs:
           python3 tools/verify-chat-mention-performance.py
           python3 tools/verify-group-invite-whatsapp.py
           python3 tools/verify-group-announce-document.py
+          python3 tools/verify-group-info-inline-edit.py
           python3 tools/verify-chat-virtual-scrollbar.py
           python3 tools/verify-realtime-chat-state.py
           python3 tools/verify-realtime-failover.py
