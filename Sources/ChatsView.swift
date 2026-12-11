@@ -1636,6 +1636,10 @@ struct ChatsView: View {
         return "聊天"
     }
 
+    private var chatTopControlInk: Color {
+        chatsIsDark ? Color.white : ChatListVisual.iconInk
+    }
+
     private var chatTopHeader: some View {
         ZStack {
             Button {
@@ -1717,11 +1721,9 @@ struct ChatsView: View {
                 } label: {
                     Image(systemName: "magnifyingglass")
                         .font(.system(size: 17.5, weight: .medium))
-                        .foregroundStyle(
-                            ChatListVisual.iconInk.opacity(
-                                chatsIsDark ? 0.88 : 0.82
-                            )
-                        )
+                        .foregroundStyle(chatTopControlInk.opacity(
+                            chatsIsDark ? 1 : 0.82
+                        ))
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
@@ -1734,7 +1736,7 @@ struct ChatsView: View {
                 NativeNavMenuButton(
                     title: Tr("更多"),
                     symbol: "line.3.horizontal",
-                    tint: UIColor(ChatListVisual.iconInk),
+                    tint: UIColor(chatTopControlInk),
                     items: [
                         NativeNavMenuAction(
                             id: "filter",

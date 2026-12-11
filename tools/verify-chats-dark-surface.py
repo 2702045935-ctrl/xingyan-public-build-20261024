@@ -144,6 +144,13 @@ require(
     "dark conversation text must keep a measured three-level hierarchy on #191919",
 )
 require(
+    "private var chatTopControlInk: Color" in CHATS
+    and "chatsIsDark ? Color.white : ChatListVisual.iconInk" in CHATS
+    and ".foregroundStyle(chatTopControlInk.opacity(" in CHATS
+    and "tint: UIColor(chatTopControlInk)" in CHATS,
+    "dark conversation search and menu controls must use highlight white",
+)
+require(
     "static let avatarSize: CGFloat = 48" in CHATS
     and "static let avatarGap: CGFloat = 12" in CHATS
     and "max(72, (72 + (combinedScale - 1) * 34).rounded())" in ROW
