@@ -35,5 +35,17 @@ require(
     and "CGPoint(x: 0.44, y: 0.73)" in MOSAIC,
     "shared mosaic must use diagonal overlap for two and three members only",
 )
+require(
+    "private struct GroupAvatarSphereShading: View" in MOSAIC
+    and "RadialGradient(" in MOSAIC
+    and "center: UnitPoint(x: 0.31, y: 0.24)" in MOSAIC
+    and "GroupAvatarSphereShading(shape: shape)" in MOSAIC
+    and "private final class NativeGroupSphereOverlayView: UIView" in NATIVE
+    and "highlight.type = .radial" in NATIVE
+    and "sphereOverlay.isHidden = !group" in NATIVE
+    and "sphereOverlay.setDark(dark)" in NATIVE,
+    "group avatars must share one static spherical lighting material "
+    "without touching personal avatars",
+)
 
 print("group-avatar-three: passed")

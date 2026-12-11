@@ -1865,6 +1865,12 @@ struct Avatar: View {
                 .allowsHitTesting(false)
         }
         .overlay {
+            if group {
+                GroupAvatarSphereShading(shape: shape)
+                    .allowsHitTesting(false)
+            }
+        }
+        .overlay {
             if level >= 4, size >= 56, GrowthFlags.avatarFrame != false {
                 QQAvatarFrame(
                     level: level,
@@ -1925,6 +1931,74 @@ private struct AvatarSystemEdge: View {
                 : Color.black.opacity(0.10),
             lineWidth: 0.5
         )
+    }
+}
+
+private struct GroupAvatarSphereShading: View {
+    let shape: AnyShape
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        GeometryReader { geo in
+            let side = min(geo.size.width, geo.size.height)
+            ZStack {
+                shape.fill(
+                    RadialGradient(
+                        stops: [
+                            .init(
+                                color: Color.white.opacity(
+                                    scheme == .dark ? 0.22 : 0.30
+                                ),
+                                location: 0
+                            ),
+                            .init(color: Color.white.opacity(0.075),
+                                  location: 0.30),
+                            .init(color: .clear, location: 0.60),
+                            .init(
+                                color: Color.black.opacity(
+                                    scheme == .dark ? 0.24 : 0.17
+                                ),
+                                location: 1
+                            )
+                        ],
+                        center: UnitPoint(x: 0.31, y: 0.24),
+                        startRadius: 0,
+                        endRadius: side * 0.76
+                    )
+                )
+                shape.fill(
+                    LinearGradient(
+                        stops: [
+                            .init(color: Color.white.opacity(0.11),
+                                  location: 0),
+                            .init(color: .clear, location: 0.46),
+                            .init(color: Color.black.opacity(0.13),
+                                  location: 1)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                shape.stroke(
+                    LinearGradient(
+                        stops: [
+                            .init(color: Color.white.opacity(
+                                scheme == .dark ? 0.30 : 0.48
+                            ), location: 0),
+                            .init(color: Color.white.opacity(0.04),
+                                  location: 0.52),
+                            .init(color: Color.black.opacity(
+                                scheme == .dark ? 0.26 : 0.14
+                            ), location: 1)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 0.8
+                )
+            }
+        }
+        .compositingGroup()
     }
 }
 
@@ -2133,6 +2207,9 @@ struct GroupAvatarMosaic: View {
         .clipShape(shape)
         .overlay {
             AvatarSystemEdge(shape: shape)
+        }
+        .overlay {
+            GroupAvatarSphereShading(shape: shape)
         }
         .drawingGroup(opaque: false, colorMode: .nonLinear)
         .task(id: memberIds) {
