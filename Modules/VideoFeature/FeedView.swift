@@ -114,6 +114,7 @@ public struct ChannelsView: View {
     var active = true
     var startingItems: [FeedItem]? = nil
     var startingItemID: String? = nil
+    var openPublisherOnAppear = false
 
     @State private var items: [FeedItem] = []
 
@@ -163,11 +164,13 @@ public struct ChannelsView: View {
     public init(embedded: Bool = false,
                 active: Bool = true,
                 startingItems: [FeedItem]? = nil,
-                startingItemID: String? = nil) {
+                startingItemID: String? = nil,
+                openPublisherOnAppear: Bool = false) {
         self.embedded = embedded
         self.active = active
         self.startingItems = startingItems
         self.startingItemID = startingItemID
+        self.openPublisherOnAppear = openPublisherOnAppear
     }
 
     public var body: some View {
@@ -318,6 +321,9 @@ public struct ChannelsView: View {
 
         .onAppear {
             if active { activatePlaybackSession() }
+            if openPublisherOnAppear {
+                pickOpen = true
+            }
         }
         .onChange(of: active) { on in
             if on {

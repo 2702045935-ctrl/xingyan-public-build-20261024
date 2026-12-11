@@ -3,8 +3,12 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-FEED = (ROOT / "Sources" / "FeedView.swift").read_text(encoding="utf-8")
-VIDEO = (ROOT / "Sources" / "VideoTabView.swift").read_text(encoding="utf-8")
+FEED = (ROOT / "Modules" / "VideoFeature" / "FeedView.swift").read_text(
+    encoding="utf-8"
+)
+VIDEO = (ROOT / "Modules" / "VideoFeature" / "VideoTabView.swift").read_text(
+    encoding="utf-8"
+)
 PAGES = (ROOT / "Sources" / "MiscPages.swift").read_text(encoding="utf-8")
 SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(

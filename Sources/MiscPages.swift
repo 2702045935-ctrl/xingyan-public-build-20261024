@@ -1886,6 +1886,7 @@ struct WorksView: View {
     @State private var coverPreview: UIImage?
     @State private var coverBusy = false
     @State private var social: API.FeedSocialStats?
+    @State private var showPublisher = false
     @Environment(\.colorScheme) private var scheme
 
     private let cols = Array(
@@ -1986,18 +1987,38 @@ struct WorksView: View {
                 .padding(.bottom, 28)
             }
             .background(C.pageBg)
-            .ignoresSafeArea(edges: .top)
+            .clipShape(
+                RoundedRectangle(cornerRadius: 28, style: .continuous)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: 28, style: .continuous)
+                    .stroke(C.hairline.opacity(0.58), lineWidth: 0.6)
+            }
+            .shadow(
+                color: Color.black.opacity(scheme == .dark ? 0.24 : 0.08),
+                radius: 16,
+                y: 7
+            )
+            .padding(.horizontal, 6)
+            .padding(.top, 6)
+            .padding(.bottom, max(6, L.safeBottom))
             .refreshable { await reload() }
 
         }
-        .background(C.pageBg.ignoresSafeArea(edges: .bottom))
-        .background(C.pageBg.ignoresSafeArea(edges: .top))
+        .background(C.pageBg.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .swipeBack { dismiss() }
         .hidesTabBar()
         .fullScreenCover(item: $playing) { w in
             ChannelsView(startingItems: visibleWorks,
                          startingItemID: w.id)
+                .environmentObject(app)
+        }
+        .fullScreenCover(
+            isPresented: $showPublisher,
+            onDismiss: { Task { await reload() } }
+        ) {
+            ChannelsView(openPublisherOnAppear: true)
                 .environmentObject(app)
         }
         .sheet(isPresented: $showCoverPicker) {
@@ -2014,14 +2035,49 @@ struct WorksView: View {
             coverBanner
 
             HStack(alignment: .top, spacing: 14) {
-                Avatar(path: app.me?.avatarPath ?? "",
-                       size: 88,
-                       radius: 44,
-                       circle: true,
-                       level: GrowthStore.shared.shownLevel)
-                    .overlay(Circle().stroke(C.pageBg, lineWidth: 4))
-                    .shadow(color: .black.opacity(scheme == .dark ? 0.42 : 0.16),
-                            radius: 12, y: 5)
+                ZStack(alignment: .bottomTrailing) {
+                    Button { showPublisher = true } label: {
+                        Avatar(path: app.me?.avatarPath ?? "",
+                               size: 88,
+                               radius: 44,
+                               circle: true,
+                               level: GrowthStore.shared.shownLevel)
+                            .overlay {
+                                Circle().stroke(
+                                    Color.primary.opacity(
+                                        scheme == .dark ? 0.20 : 0.12
+                                    ),
+                                    lineWidth: 0.75
+                                )
+                            }
+                            .shadow(
+                                color: .black.opacity(
+                                    scheme == .dark ? 0.34 : 0.13
+                                ),
+                                radius: 10,
+                                y: 4
+                            )
+                    }
+                    .buttonStyle(.plain)
+
+                    Button { showPublisher = true } label: {
+                        Image(systemName: "plus")
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 24, height: 24)
+                            .background(
+                                Color(hex: 0x9A6BFF),
+                                in: Circle()
+                            )
+                            .overlay {
+                                Circle().stroke(C.pageBg, lineWidth: 2)
+                            }
+                    }
+                    .buttonStyle(.plain)
+                    .offset(x: 2, y: 2)
+                    .accessibilityLabel(Tr("发布作品"))
+                }
+                .frame(width: 88, height: 88, alignment: .bottomTrailing)
 
                 VStack(alignment: .leading, spacing: 5) {
                     Text(app.me?.name ?? Tr("星言用户"))
@@ -2128,7 +2184,7 @@ struct WorksView: View {
             .disabled(coverBusy)
             .padding(12)
         }
-        .frame(height: 208 + L.safeTop)
+        .frame(height: 208)
         .clipped()
     }
 

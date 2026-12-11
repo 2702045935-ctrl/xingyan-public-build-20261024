@@ -4,7 +4,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MISC = (ROOT / "Sources" / "MiscPages.swift").read_text(encoding="utf-8")
-FEED = (ROOT / "Sources" / "FeedView.swift").read_text(encoding="utf-8")
+FEED = (ROOT / "Modules" / "VideoFeature" / "FeedView.swift").read_text(
+    encoding="utf-8"
+)
 ME = (ROOT / "Sources" / "MeView.swift").read_text(encoding="utf-8")
 
 
@@ -27,11 +29,22 @@ require("private let cols = Array(" in MISC
 require("private var profileCover: String" in MISC
         and "private var coverBanner: some View" in MISC,
         "works profile must have the Douyin-style cover and overlapping avatar")
-require(".ignoresSafeArea(edges: .top)" in MISC
-        and ".frame(height: 208 + L.safeTop)" in MISC
+require("RoundedRectangle(cornerRadius: 28, style: .continuous)" in MISC
+        and ".padding(.top, 6)" in MISC
+        and ".padding(.bottom, max(6, L.safeBottom))" in MISC
+        and ".frame(height: 208)" in MISC
         and "private var topBar" not in MISC
         and ".swipeBack { dismiss() }" in MISC,
-        "works cover must extend behind the status bar with no top button row and left-swipe exit")
+        "works content must have rounded top and bottom edges with left-swipe exit")
+require(
+    "lineWidth: 0.75" in MISC
+    and "Color(hex: 0x9A6BFF)" in MISC
+    and 'Image(systemName: "plus")' in MISC
+    and ".offset(x: 2, y: 2)" in MISC
+    and "@State private var showPublisher = false" in MISC
+    and "ChannelsView(openPublisherOnAppear: true)" in MISC,
+    "the works avatar must have a fine ring and an attached purple add button",
+)
 require("@State private var showCoverPicker" in MISC
         and "PhotosPicker(limit: 1)" in MISC
         and 'updateMeChecked(["momentCover": url])' in MISC
