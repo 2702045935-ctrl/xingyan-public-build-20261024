@@ -283,6 +283,18 @@ struct NativeMediaGlassSurface: View {
             }
         }
         .overlay {
+            // All native glass surfaces share the same smoky-black dark base.
+            // Keep it as a translucent veil so wallpaper and content still
+            // travel through the material instead of turning it into a slab.
+            if scheme == .dark {
+                shape.fill(
+                    Color(hex: 0x080A0C)
+                        .opacity(reduceTransparency ? 0.82 : 0.26)
+                )
+                .allowsHitTesting(false)
+            }
+        }
+        .overlay {
             if showsEdge {
                 shape.stroke(
                     LinearGradient(

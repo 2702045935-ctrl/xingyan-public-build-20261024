@@ -7,6 +7,7 @@ import QuickLookThumbnailing
 import CoreImage
 import ImageIO
 import LinkPresentation
+import XingyanMusicFeature
 
 private struct ChatTypingDots: View {
     let color: Color
@@ -3407,7 +3408,7 @@ struct ChatDetailView: View {
         }
 
         .sheet(isPresented: $showPickMusic) {
-            ListenView(sendTo: chat) { t in sendMusic(t) }
+            ListenView(sendMode: true) { t in sendMusic(t) }
                 .environmentObject(app)
         }
 
@@ -6555,7 +6556,7 @@ struct ChatDetailView: View {
 
     private var composerGlassTint: Color {
         composerUsesLightInk
-            ? Color(hex: 0x111813).opacity(0.18)
+            ? Color(hex: 0x080A0C).opacity(0.54)
             : Color.white.opacity(0.20)
     }
 

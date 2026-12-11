@@ -130,6 +130,23 @@ xcrun --sdk iphoneos swiftc \
   -swift-version 5 \
   -parse-as-library \
   -O \
+  -emit-module \
+  -emit-library -static \
+  -module-name XingyanMusicFeature \
+  -emit-module-path /tmp/XingyanModules/XingyanMusicFeature.swiftmodule \
+  -o /tmp/XingyanModules/libXingyanMusicFeature.a \
+  -I /tmp/XingyanModules \
+  Modules/MusicFeature/*.swift \
+  -lXingyanMusicLyricsCore \
+  -framework SwiftUI -framework UIKit -framework Foundation \
+  -framework AVFoundation -framework MediaPlayer -framework PhotosUI \
+  -framework Speech -framework CoreImage
+xcrun --sdk iphoneos swiftc \
+  -sdk "$SDK" \
+  -target arm64-apple-ios16.0 \
+  -swift-version 5 \
+  -parse-as-library \
+  -O \
   -whole-module-optimization \
   -F "$SDK/System/Library/Frameworks" \
   -F WebRTCKit/WebRTC.xcframework/ios-arm64 \
@@ -140,12 +157,14 @@ xcrun --sdk iphoneos swiftc \
   -lXingyanMallCore \
   -lXingyanPerformanceCore \
   -lXingyanMusicLyricsCore \
+  -lXingyanMusicFeature \
   -lXingyanNearbyCore \
   -framework SwiftUI -framework UIKit -framework Foundation \
   -framework LocalAuthentication -framework AVFoundation \
   -framework WebRTC \
   -framework AudioToolbox -framework CoreTelephony -framework CoreMedia \
   -framework MediaPlayer -framework MessageUI -framework CarPlay \
+  -framework PhotosUI -framework Speech \
   -framework LinkPresentation \
   -framework CoreVideo -framework VideoToolbox -framework MetalKit -framework Metal \
   -framework Accelerate -framework SystemConfiguration -framework ReplayKit \

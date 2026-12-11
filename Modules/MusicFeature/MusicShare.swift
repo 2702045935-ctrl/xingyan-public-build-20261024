@@ -6,30 +6,66 @@ import UniformTypeIdentifiers
 import UIKit
 import XingyanMusicLyricsCore
 
-struct MusicTrack: Codable, Identifiable, Hashable {
-    var id: String
-    var title: String
-    var artist: String?
-    var cover: String?
-    var url: String
+public struct MusicTrack: Codable, Identifiable, Hashable {
+    public var id: String
+    public var title: String
+    public var artist: String?
+    public var cover: String?
+    public var url: String
 
-    var lyrics: String? = nil
+    public var lyrics: String? = nil
 
-    var category: String? = nil
+    public var category: String? = nil
 
-    var likes: [String]? = nil
-    var likeCount: Int? = nil
-    var shareCount: Int? = nil
-    var at: Double?
-    var recommendScore: Double? = nil
-    var completionRate: Double? = nil
-    var skipRate: Double? = nil
-    var likeRate: Double? = nil
-    var trafficPool: String? = nil
+    public var likes: [String]? = nil
+    public var likeCount: Int? = nil
+    public var shareCount: Int? = nil
+    public var at: Double?
+    public var recommendScore: Double? = nil
+    public var completionRate: Double? = nil
+    public var skipRate: Double? = nil
+    public var likeRate: Double? = nil
+    public var trafficPool: String? = nil
 
-    var artistText: String { (artist ?? "").isEmpty ? "未知歌手" : (artist ?? "") }
+    public init(id: String,
+                title: String,
+                artist: String? = nil,
+                cover: String? = nil,
+                url: String,
+                lyrics: String? = nil,
+                category: String? = nil,
+                likes: [String]? = nil,
+                likeCount: Int? = nil,
+                shareCount: Int? = nil,
+                at: Double? = nil,
+                recommendScore: Double? = nil,
+                completionRate: Double? = nil,
+                skipRate: Double? = nil,
+                likeRate: Double? = nil,
+                trafficPool: String? = nil) {
+        self.id = id
+        self.title = title
+        self.artist = artist
+        self.cover = cover
+        self.url = url
+        self.lyrics = lyrics
+        self.category = category
+        self.likes = likes
+        self.likeCount = likeCount
+        self.shareCount = shareCount
+        self.at = at
+        self.recommendScore = recommendScore
+        self.completionRate = completionRate
+        self.skipRate = skipRate
+        self.likeRate = likeRate
+        self.trafficPool = trafficPool
+    }
 
-    var categoryText: String {
+    public var artistText: String {
+        (artist ?? "").isEmpty ? "未知歌手" : (artist ?? "")
+    }
+
+    public var categoryText: String {
         let c = (category ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         if !c.isEmpty { return c }
         return (lyrics ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "纯音乐" : "人声"
@@ -37,7 +73,7 @@ struct MusicTrack: Codable, Identifiable, Hashable {
 }
 
 extension MusicTrack {
-    var displayCategory: String {
+    public var displayCategory: String {
         let explicit = (category ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         if !explicit.isEmpty { return Tr(explicit) }
         if (lyrics ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -219,32 +255,32 @@ private func recommendedMusicQueue(_ tracks: [MusicTrack],
     return output
 }
 
-struct FriendNowPlaying: Decodable, Identifiable, Equatable {
-    var id: String
-    var name: String
-    var avatar: String?
-    var trackId: String
-    var title: String
-    var artist: String?
-    var cover: String?
-    var url: String
-    var at: Double?
-    var playing: Bool?
-    var position: Double?
-    var duration: Double?
-    var deviceId: String?
+public struct FriendNowPlaying: Decodable, Identifiable, Equatable {
+    public var id: String
+    public var name: String
+    public var avatar: String?
+    public var trackId: String
+    public var title: String
+    public var artist: String?
+    public var cover: String?
+    public var url: String
+    public var at: Double?
+    public var playing: Bool?
+    public var position: Double?
+    public var duration: Double?
+    public var deviceId: String?
 
-    var asTrack: MusicTrack {
+    public var asTrack: MusicTrack {
         MusicTrack(id: trackId.isEmpty ? id : trackId, title: title,
                    artist: artist, cover: cover, url: url, at: nil)
     }
 
-    var line: String {
+    public var line: String {
         let a = (artist ?? "").trimmingCharacters(in: .whitespaces)
         return "在听《" + title + "》" + (a.isEmpty ? "" : " · " + a)
     }
 
-    var livePosition: Double {
+    public var livePosition: Double {
         let base = max(0, position ?? 0)
         guard playing == true, let stamp = at, stamp > 0 else { return base }
         let elapsed = max(0, (Date().timeIntervalSince1970 * 1000 - stamp) / 1000)
@@ -252,13 +288,15 @@ struct FriendNowPlaying: Decodable, Identifiable, Equatable {
         return min(max(0, limit), base + elapsed)
     }
 
-    var liveProgress: Double {
+    public var liveProgress: Double {
         guard let duration, duration > 0 else { return 0 }
         return min(1, max(0, livePosition / duration))
     }
 }
 
-struct NowPlayingPayload: Decodable { var list: [FriendNowPlaying]? }
+public struct NowPlayingPayload: Decodable {
+    public var list: [FriendNowPlaying]?
+}
 
 struct MusicLyricLine: Identifiable, Equatable {
     var id: Int
@@ -555,14 +593,14 @@ struct MusicLyricsView: View {
     }
 }
 
-struct MusicCardInfo {
-    var id = ""
-    var title = ""
-    var artist = ""
-    var cover = ""
-    var url = ""
+public struct MusicCardInfo {
+    public var id = ""
+    public var title = ""
+    public var artist = ""
+    public var cover = ""
+    public var url = ""
 
-    init?(json: String) {
+    public init?(json: String) {
         guard let d = json.data(using: .utf8),
               let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return nil }
         id = (o["id"] as? String) ?? ""
@@ -573,21 +611,31 @@ struct MusicCardInfo {
         guard !title.isEmpty, !url.isEmpty else { return nil }
     }
 
-    var asTrack: MusicTrack { MusicTrack(id: id, title: title, artist: artist, cover: cover, url: url, at: nil) }
+    public var asTrack: MusicTrack {
+        MusicTrack(
+            id: id,
+            title: title,
+            artist: artist,
+            cover: cover,
+            url: url,
+            at: nil
+        )
+    }
 }
 
 @MainActor
-final class MusicPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate, SystemMusicHost {
-    static let shared = MusicPlayer()
+public final class MusicPlayer: NSObject, ObservableObject,
+                                AVAudioPlayerDelegate, SystemMusicHost {
+    public static let shared = MusicPlayer()
 
-    @Published private(set) var current: MusicTrack?
+    @Published public private(set) var current: MusicTrack?
 
-    @Published var playing = false
-    @Published private(set) var progress: Double = 0
-    @Published private(set) var seconds: Double = 0
-    @Published private(set) var total: Double = 0
-    @Published private(set) var loadingId = ""
-    @Published private(set) var level: CGFloat = 0
+    @Published public var playing = false
+    @Published public private(set) var progress: Double = 0
+    @Published public private(set) var seconds: Double = 0
+    @Published public private(set) var total: Double = 0
+    @Published public private(set) var loadingId = ""
+    @Published public private(set) var level: CGFloat = 0
 
     var player: AVAudioPlayer?
 
@@ -606,7 +654,7 @@ final class MusicPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate, Syst
 
     private var listenedSeconds: Double = 0
 
-    var queue: [MusicTrack] = []
+    public var queue: [MusicTrack] = []
     private var adaptiveRecommendations = false
     private var adaptiveRefreshTask: Task<Void, Never>?
 
@@ -615,7 +663,7 @@ final class MusicPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate, Syst
         kernel.attach(self)
     }
 
-    func applyLike(id: String, myId: String, liked: Bool, count: Int) {
+    public func applyLike(id: String, myId: String, liked: Bool, count: Int) {
         func patch(_ t: MusicTrack) -> MusicTrack {
             var x = t
             var list = x.likes ?? []
@@ -634,7 +682,7 @@ final class MusicPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate, Syst
         }
         queue = queue.map { $0.id == id ? patch($0) : $0 }
     }
-    func setQueue(_ list: [MusicTrack], adaptive: Bool = false) {
+    public func setQueue(_ list: [MusicTrack], adaptive: Bool = false) {
         queue = list
         adaptiveRecommendations = adaptive
         if !adaptive {
@@ -644,9 +692,9 @@ final class MusicPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate, Syst
         kernel.queueChanged()
     }
 
-    var loopOne = false
+    public var loopOne = false
 
-    var playMode = 0
+    public var playMode = 0
 
     private var sleepLeftSec: Double = 0
 
@@ -654,9 +702,9 @@ final class MusicPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate, Syst
 
     private var sleepStopped = false
 
-    var sleepLeft: Int { max(0, Int(sleepLeftSec.rounded())) }
+    public var sleepLeft: Int { max(0, Int(sleepLeftSec.rounded())) }
 
-    func setSleep(minutes: Int) {
+    public func setSleep(minutes: Int) {
         sleepLeftSec = minutes > 0 ? Double(minutes) * 60 : 0
         sleepTickAt = minutes > 0 ? Date() : nil
     }
@@ -672,16 +720,16 @@ final class MusicPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate, Syst
         return false
     }
 
-    @Published private(set) var rate: Float = 1
+    @Published public private(set) var rate: Float = 1
 
-    func setRate(_ r: Float) {
+    public func setRate(_ r: Float) {
         let v = min(max(0.5, r), 2.0)
         rate = v
         if let p = player { p.enableRate = true; p.rate = v }
         if let st = stream, playing { st.rate = v }
     }
 
-    func recordPlaybackOutcome() {
+    public func recordPlaybackOutcome() {
         guard let current else { return }
         if listenedSeconds >= 10, progress >= 0.78 {
             RecommendationEventStore.shared.record(current.id, .complete)
@@ -690,7 +738,7 @@ final class MusicPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate, Syst
         }
     }
 
-    func next() {
+    public func next() {
         recordPlaybackOutcome()
         guard let cur = current, let i = queue.firstIndex(where: { $0.id == cur.id }) else { return }
         if playMode == 2, queue.count > 1,
@@ -702,7 +750,7 @@ final class MusicPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate, Syst
         play(n)
     }
 
-    func prev() {
+    public func prev() {
         recordPlaybackOutcome()
         guard let cur = current, let i = queue.firstIndex(where: { $0.id == cur.id }) else { return }
         if playMode == 2, queue.count > 1,
@@ -720,9 +768,11 @@ final class MusicPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate, Syst
         setupRemoteControls()
     }
 
-    func isPlaying(_ id: String) -> Bool { playing && current?.id == id }
+    public func isPlaying(_ id: String) -> Bool {
+        playing && current?.id == id
+    }
 
-    func toggle(_ t: MusicTrack) {
+    public func toggle(_ t: MusicTrack) {
         if current?.id == t.id {
             if playing {
                 pause()
@@ -751,7 +801,7 @@ final class MusicPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate, Syst
         }
     }
 
-    func localURL(_ t: MusicTrack) -> URL? {
+    public func localURL(_ t: MusicTrack) -> URL? {
         guard let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return nil }
         let dir = caches.appendingPathComponent("music", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -760,7 +810,7 @@ final class MusicPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate, Syst
         return dir.appendingPathComponent("\(t.id).\(ext)")
     }
 
-    func play(_ t: MusicTrack) {
+    public func play(_ t: MusicTrack) {
 
         guard let url = API.shared.assetURL(t.url) else { return }
         LyricCacheCore.shared.prewarm(id: t.id, raw: t.lyrics ?? "")
@@ -913,7 +963,7 @@ final class MusicPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate, Syst
         syncNowPlaying()
     }
 
-    func pause() {
+    public func pause() {
         pause(userInitiated: true)
     }
 
@@ -927,7 +977,7 @@ final class MusicPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate, Syst
         syncNowPlaying()
     }
 
-    func stop() {
+    public func stop() {
         recordPlaybackOutcome()
         adaptiveRefreshTask?.cancel()
         adaptiveRefreshTask = nil
@@ -948,7 +998,7 @@ final class MusicPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate, Syst
         syncNowPlaying()
     }
 
-    func seek(_ ratio: Double) {
+    public func seek(_ ratio: Double) {
         let r = min(max(0, ratio), 1)
         if let p = player, p.duration > 0 {
             let v = r * p.duration
@@ -1219,7 +1269,7 @@ struct MusicPlayButton: View {
     }
 }
 
-struct MusicBubble: View {
+public struct MusicBubble: View {
     let info: MusicCardInfo
     var mine: Bool = false
     var showTail: Bool = false
@@ -1227,7 +1277,17 @@ struct MusicBubble: View {
     var onOpen: () -> Void
     @ObservedObject private var player = MusicPlayer.shared
 
-    var body: some View {
+    public init(info: MusicCardInfo,
+                mine: Bool = false,
+                showTail: Bool = false,
+                onOpen: @escaping () -> Void) {
+        self.info = info
+        self.mine = mine
+        self.showTail = showTail
+        self.onOpen = onOpen
+    }
+
+    public var body: some View {
         WeChatMessageCard(mine: mine, showTail: showTail) {
             HStack(spacing: 10) {
                 ZStack(alignment: .bottomTrailing) {
@@ -1261,15 +1321,30 @@ struct MusicBubble: View {
     }
 }
 
-struct ListenView: View {
-    @EnvironmentObject var app: AppState
+public struct ListenView: View {
+    @ObservedObject private var app = AppState.shared
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
     @Environment(\.scenePhase) private var scenePhase
 
-    var sendTo: Chat? = nil
+    private var sendMode = false
     var onSend: ((MusicTrack) -> Void)? = nil
     var onLeave: (() -> Void)? = nil
+
+    public init(sendMode: Bool = false,
+                onSend: ((MusicTrack) -> Void)? = nil,
+                onLeave: (() -> Void)? = nil) {
+        self.sendMode = sendMode
+        self.onSend = onSend
+        self.onLeave = onLeave
+    }
+
+    public init(sendMode: Bool,
+                onSend: @escaping (MusicTrack) -> Void) {
+        self.sendMode = sendMode
+        self.onSend = onSend
+        self.onLeave = nil
+    }
 
     @State private var tracks: [MusicTrack] = API.shared.cachedMusicTracks()
     @State private var loading = API.shared.cachedMusicTracks().isEmpty
@@ -1304,7 +1379,6 @@ struct ListenView: View {
     @ObservedObject private var musicDock = MusicDockState.shared
     @ObservedObject private var copyVoice = CopyVoiceStore.shared
 
-    private var sendMode: Bool { sendTo != nil }
     private var isAdmin: Bool { app.me?.ops == true }
 
     private var matched: [MusicTrack] {
@@ -1365,7 +1439,7 @@ struct ListenView: View {
         return h
     }
 
-    var body: some View {
+    public var body: some View {
         if sendMode {
             libraryBody
         } else if showMusicLibrary {
@@ -4139,14 +4213,17 @@ struct KTVSongPickerView: View {
 }
 
 @MainActor
-final class MusicSheet: ObservableObject {
-    static let shared = MusicSheet()
-    @Published var open = false
-    @Published var track: MusicTrack?
-    func open(_ t: MusicTrack) { track = t; open = true }
-    func close() { open = false }
+public final class MusicSheet: ObservableObject {
+    public static let shared = MusicSheet()
+    @Published public var open = false
+    @Published public var track: MusicTrack?
+    public func open(_ t: MusicTrack) { track = t; open = true }
+    public func close() { open = false }
 
-    func applyLike(id: String, myId: String, liked: Bool, count: Int) {
+    public func applyLike(id: String,
+                          myId: String,
+                          liked: Bool,
+                          count: Int) {
         guard var t = track, t.id == id else { return }
         var list = t.likes ?? []
         if liked {
@@ -4777,8 +4854,8 @@ private struct MusicArtTimeline: View {
     }
 }
 
-struct MusicPlayingView: View {
-    @EnvironmentObject private var app: AppState
+public struct MusicPlayingView: View {
+    @ObservedObject private var app = AppState.shared
     @ObservedObject private var player = MusicPlayer.shared
     @ObservedObject private var sheet = MusicSheet.shared
     @ObservedObject private var copyVoice = CopyVoiceStore.shared
@@ -4810,6 +4887,12 @@ struct MusicPlayingView: View {
 
     @State private var loopTick = false
     @State private var isLandscape = false
+
+    public init(onExit: (() -> Void)? = nil,
+                onSearch: (() -> Void)? = nil) {
+        self.onExit = onExit
+        self.onSearch = onSearch
+    }
 
     private var t: MusicTrack? { player.current ?? sheet.track }
     private var palette: MusicArtworkPalette {
@@ -6144,7 +6227,7 @@ struct MusicPlayingView: View {
         }
     }
 
-    var body: some View {
+    public var body: some View {
         NavigationStack {
             GeometryReader { geo in
                 let landscape = geo.size.width > geo.size.height

@@ -1,23 +1,23 @@
 import SwiftUI
 
-struct MusicRecent: Codable, Identifiable, Hashable {
-    var id: String
-    var title: String
-    var artist: String?
-    var cover: String?
-    var url: String
-    var at: Double
+public struct MusicRecent: Codable, Identifiable, Hashable {
+    public var id: String
+    public var title: String
+    public var artist: String?
+    public var cover: String?
+    public var url: String
+    public var at: Double
 
-    var asTrack: MusicTrack {
+    public var asTrack: MusicTrack {
         MusicTrack(id: id, title: title, artist: artist, cover: cover, url: url, at: nil)
     }
 }
 
-struct MusicPlaylist: Codable, Identifiable, Hashable {
-    var id: String
-    var name: String
-    var songs: [String]
-    var at: Double
+public struct MusicPlaylist: Codable, Identifiable, Hashable {
+    public var id: String
+    public var name: String
+    public var songs: [String]
+    public var at: Double
 }
 
 enum MusicMineKind: String, CaseIterable, Identifiable {
@@ -45,11 +45,11 @@ enum MusicMineKind: String, CaseIterable, Identifiable {
 }
 
 @MainActor
-final class MusicLibrary: ObservableObject {
-    static let shared = MusicLibrary()
+public final class MusicLibrary: ObservableObject {
+    public static let shared = MusicLibrary()
 
-    @Published private(set) var recents: [MusicRecent] = []
-    @Published private(set) var playlists: [MusicPlaylist] = []
+    @Published public private(set) var recents: [MusicRecent] = []
+    @Published public private(set) var playlists: [MusicPlaylist] = []
 
     private struct Disk: Codable {
         var recents: [MusicRecent]?
@@ -78,7 +78,7 @@ final class MusicLibrary: ObservableObject {
         try? d.write(to: f, options: .atomic)
     }
 
-    func markPlayed(_ t: MusicTrack) {
+    public func markPlayed(_ t: MusicTrack) {
         guard !t.id.isEmpty, !t.title.isEmpty else { return }
         recents.removeAll { $0.id == t.id }
         recents.insert(MusicRecent(id: t.id, title: t.title, artist: t.artist,
@@ -88,7 +88,7 @@ final class MusicLibrary: ObservableObject {
         save()
     }
 
-    func clearRecents() {
+    public func clearRecents() {
         recents = []
         save()
     }
@@ -310,7 +310,7 @@ struct MusicMinePage: View {
 }
 
 struct MusicLikesPage: View {
-    @EnvironmentObject var app: AppState
+    @ObservedObject private var app = AppState.shared
     @Environment(\.dismiss) private var dismiss
     @State private var tracks: [MusicTrack] = []
     @State private var loading = true

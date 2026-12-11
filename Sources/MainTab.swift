@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import XingyanMusicFeature
 
 struct MainTabView: View {
     @EnvironmentObject var app: AppState
@@ -1013,6 +1014,40 @@ struct TabBar: View {
                             }
                         }
                         .frame(width: L.tabIconBox + 10, height: L.tabIconBox + 3)
+                        .overlay(alignment: .bottomTrailing) {
+                            if i == 0 && selection == 0 {
+                                Image(systemName: "face.smiling.fill")
+                                    .font(.system(size: 9, weight: .semibold))
+                                    .foregroundStyle(activeColor(i))
+                                    .frame(width: 14, height: 14)
+                                    .background(
+                                        Circle().fill(
+                                            scheme == .dark
+                                                ? Color.black.opacity(0.72)
+                                                : Color.white.opacity(0.88)
+                                        )
+                                    )
+                                    .overlay {
+                                        Circle().stroke(
+                                            scheme == .dark
+                                                ? Color.white.opacity(0.20)
+                                                : Color.black.opacity(0.08),
+                                            lineWidth: 0.5
+                                        )
+                                    }
+                                    .offset(x: 7, y: 5)
+                                    .transition(
+                                        .scale(scale: 0.62)
+                                            .combined(with: .opacity)
+                                    )
+                                    .allowsHitTesting(false)
+                                    .accessibilityHidden(true)
+                            }
+                        }
+                        .animation(
+                            .spring(response: 0.24, dampingFraction: 0.76),
+                            value: selection
+                        )
                         .matchedGeometryEffect(id: "tab-loupe-\(i)", in: tabLoupeNS,
                                                isSource: dragIndex != i)
                         .opacity(dragIndex == i ? 0.05 : 1)

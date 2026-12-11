@@ -3,10 +3,10 @@ import Foundation
 import SwiftUI
 
 @MainActor
-final class MusicPresenceStore: ObservableObject {
-    static let shared = MusicPresenceStore()
+public final class MusicPresenceStore: ObservableObject {
+    public static let shared = MusicPresenceStore()
 
-    @Published private(set) var byUser: [String: FriendNowPlaying] = [:]
+    @Published public private(set) var byUser: [String: FriendNowPlaying] = [:]
     private var observer: NSObjectProtocol?
     private var refreshTask: Task<Void, Never>?
     private var loopTask: Task<Void, Never>?
@@ -36,7 +36,7 @@ final class MusicPresenceStore: ObservableObject {
         loopTask?.cancel()
     }
 
-    func merge(_ list: [FriendNowPlaying]) {
+    public func merge(_ list: [FriendNowPlaying]) {
         let now = Date().timeIntervalSince1970 * 1000
         let cutoff = now - 2 * 60 * 60 * 1000
         var next = byUser.filter { _, item in
@@ -65,23 +65,28 @@ final class MusicPresenceStore: ObservableObject {
         refreshTask = nil
     }
 
-    func item(for userId: String) -> FriendNowPlaying? {
+    public func item(for userId: String) -> FriendNowPlaying? {
         byUser[userId]
     }
 }
 
-struct MusicListeningRing: View {
+public struct MusicListeningRing: View {
     var size: CGFloat
     var active: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.surfaceMotionActive) private var surfaceMotionActive
     @State private var rotating = false
 
+    public init(size: CGFloat, active: Bool) {
+        self.size = size
+        self.active = active
+    }
+
     private var shouldRotate: Bool {
         active && surfaceMotionActive && !reduceMotion
     }
 
-    var body: some View {
+    public var body: some View {
         ZStack {
             Circle()
                 .stroke(

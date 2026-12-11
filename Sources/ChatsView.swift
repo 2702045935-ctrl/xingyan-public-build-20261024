@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import Darwin
+import XingyanMusicFeature
 
 func normalizedConversationLine(_ input: String, limit: Int = 96) -> String {
     let collapsed = input

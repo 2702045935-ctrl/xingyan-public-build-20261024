@@ -1,5 +1,6 @@
 import CarPlay
 import UIKit
+import XingyanMusicFeature
 
 @objc(CarPlaySceneDelegate)
 @MainActor

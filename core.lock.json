@@ -3,13 +3,13 @@
   "files": [
     {
       "path": "Sources/API.swift",
-      "size": 250664,
-      "sha256": "62a9ea1d4fd347f79b6579a1ba3c6eb65b173568ca63fa8f9a11d6d1aa26b6c7"
+      "size": 253937,
+      "sha256": "214563d6330c515ee53bfc245051f8440f51fddef4c30210bbae01b2d35fe3a8"
     },
     {
       "path": "Sources/App.swift",
-      "size": 217401,
-      "sha256": "526ffee1ca8ae7a479dba50d7766f316fe0d6bbee04f93da1b8e5b35cde0d3fb"
+      "size": 227308,
+      "sha256": "bfc6c43d2b1a18dbdf3841cd50c8e085a6156e641b13da0963aba21133631f49"
     },
     {
       "path": "Sources/Realtime.swift",
@@ -102,9 +102,9 @@
       "sha256": "512c47fd8564a42bddf5260ee114b1aeb3c56cc4130b4f59cebd0b4690d66b0b"
     },
     {
-      "path": "Sources/SystemMusicKernel.swift",
-      "size": 10147,
-      "sha256": "1c2f8a8f4b3c755db0b51df79e3018d16565450ca5e948cb59267dbe0c81e38f"
+      "path": "Modules/MusicFeature/SystemMusicKernel.swift",
+      "size": 10365,
+      "sha256": "a15d4face0f7fbf415b3433160d1231fcf9b7cb2ba8acb83f925f0040ba7a636"
     },
     {
       "path": "Sources/MultiImageMosaic.swift",
@@ -117,9 +117,9 @@
       "sha256": "562371fb4fed94789adb9aa5ea9ee869e82ee75ab9717acc4cba0e7b2298c835"
     },
     {
-      "path": "Sources/RecommendationEngine.swift",
-      "size": 4078,
-      "sha256": "41e36e809143a11150cdbe7101d09f3e07f425c31de5db14614cf179514da38f"
+      "path": "Modules/MusicFeature/RecommendationEngine.swift",
+      "size": 6519,
+      "sha256": "a31a93392719193a9f23e594c4f593199d29db738253ef19ace975c03fc06a9a"
     },
     {
       "path": "Sources/ChatUnreadKernel.swift",

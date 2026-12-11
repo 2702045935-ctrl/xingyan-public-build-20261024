@@ -3,6 +3,7 @@ import UniformTypeIdentifiers
 import CoreLocation
 import MapKit
 import AVFoundation
+import XingyanMusicFeature
 
 private struct WorldGroupCard<Content: View>: View {
     let content: Content

@@ -52,6 +52,10 @@ struct GlassBackground<S: Shape>: View {
     var body: some View {
         ZStack {
             shape.fill(C.floatingSurface)
+            if scheme == .dark {
+                shape.fill(Color(hex: 0x080A0C)
+                    .opacity(reduceTransparency ? 0.82 : 0.24))
+            }
             if let tint {
                 shape.fill(tint.opacity(scheme == .dark ? 0.14 : 0.10))
             }

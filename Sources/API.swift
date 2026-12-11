@@ -5,6 +5,7 @@ import AVFoundation
 import CryptoKit
 import Security
 import XingyanNearbyCore
+import XingyanMusicFeature
 
 private enum APICatalogCache {
     static func load<T: Decodable>(_ type: T.Type, key: String) -> [T] {

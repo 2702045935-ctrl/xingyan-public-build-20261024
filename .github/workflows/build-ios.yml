@@ -563,6 +563,23 @@ jobs:
               -o "/tmp/XingyanModules/lib$module_name.a" \
               "$module_source"
           done
+          xcrun --sdk iphoneos swiftc \
+            -sdk "$SDK" \
+            -target arm64-apple-ios16.0 \
+            -swift-version 5 \
+            -parse-as-library \
+            -O \
+            -emit-module \
+            -emit-library -static \
+            -module-name XingyanMusicFeature \
+            -emit-module-path /tmp/XingyanModules/XingyanMusicFeature.swiftmodule \
+            -o /tmp/XingyanModules/libXingyanMusicFeature.a \
+            -I /tmp/XingyanModules \
+            Modules/MusicFeature/*.swift \
+            -lXingyanMusicLyricsCore \
+            -framework SwiftUI -framework UIKit -framework Foundation \
+            -framework AVFoundation -framework MediaPlayer -framework PhotosUI \
+            -framework Speech -framework CoreImage
           SWIFT_OPT="-O"
           if [ "$FAST_BUILD_INPUT" = "true" ]; then
             SWIFT_OPT="$SWIFT_OPT -enable-batch-mode"
@@ -584,12 +601,14 @@ jobs:
             -lXingyanMallCore \
             -lXingyanPerformanceCore \
             -lXingyanMusicLyricsCore \
+            -lXingyanMusicFeature \
             -lXingyanNearbyCore \
             -framework SwiftUI -framework UIKit -framework Foundation \
             -framework LocalAuthentication -framework AVFoundation \
             -framework WebRTC \
             -framework AudioToolbox -framework CoreTelephony -framework CoreMedia \
             -framework MediaPlayer -framework MessageUI -framework CarPlay \
+            -framework PhotosUI -framework Speech \
             -framework LinkPresentation \
             -framework CoreVideo -framework VideoToolbox -framework MetalKit -framework Metal \
             -framework Accelerate -framework SystemConfiguration -framework ReplayKit \

@@ -19,11 +19,15 @@ final class MusicDockState: ObservableObject {
     func setForegroundTab(_ value: Int) { foregroundTab = value }
 }
 
-struct MusicDockedPlayerBar: View {
+public struct MusicDockedPlayerBar: View {
     @ObservedObject private var player = MusicPlayer.shared
     var fadesBackgroundWhilePlaying = false
 
-    var body: some View {
+    public init(fadesBackgroundWhilePlaying: Bool = false) {
+        self.fadesBackgroundWhilePlaying = fadesBackgroundWhilePlaying
+    }
+
+    public var body: some View {
         HStack(spacing: 12) {
             MusicCover(path: player.current?.cover ?? "", size: 40, radius: 8)
             VStack(alignment: .leading, spacing: 3) {
@@ -79,13 +83,17 @@ struct MusicDockedPlayerBar: View {
     }
 }
 
-struct MiniPlayerBall: View {
+public struct MiniPlayerBall: View {
     @ObservedObject private var player = MusicPlayer.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var barStyle: Bool { UIConfig.num("miniBallStyle", 0) > 0 }
 
     var hidden: Bool = false
+
+    public init(hidden: Bool = false) {
+        self.hidden = hidden
+    }
 
     @AppStorage("miniBallSide") private var side: Int = 1
     @AppStorage("miniBallBottom") private var storedBottom: Double = -1
@@ -107,7 +115,7 @@ struct MiniPlayerBall: View {
     private var on: Bool { UIConfig.num("miniBallOn", 1) > 0 }
     private var showing: Bool { on && !hidden && player.current != nil }
 
-    var body: some View {
+    public var body: some View {
         if barStyle {
             miniBar
         } else {

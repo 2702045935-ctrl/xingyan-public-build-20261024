@@ -31,8 +31,8 @@ protocol SystemMusicHost: AnyObject {
 }
 
 @MainActor
-final class SystemMusicKernel: ObservableObject {
-    static let shared = SystemMusicKernel()
+public final class SystemMusicKernel: ObservableObject {
+    public static let shared = SystemMusicKernel()
 
     @Published private(set) var state: MusicKernelState = .idle
     @Published private(set) var networkConstrained = false
@@ -72,7 +72,8 @@ final class SystemMusicKernel: ObservableObject {
     }
 
     @discardableResult
-    func activateSession() -> Bool {
+    @discardableResult
+    public func activateSession() -> Bool {
         let session = AVAudioSession.sharedInstance()
         do {
             try session.setCategory(
@@ -200,9 +201,14 @@ final class SystemMusicKernel: ObservableObject {
                 self.host?.systemMusicResume()
             }
         })
-        callCancellable = CallCenter.shared.$phase.sink { [weak self] phase in
+        callCancellable = NotificationCenter.default.publisher(
+            for: MusicFeatureNotifications.callActiveChanged
+        )
+        .map { ($0.object as? NSNumber)?.boolValue ?? false }
+        .removeDuplicates()
+        .sink { [weak self] active in
             Task { @MainActor in
-                self?.host?.systemMusicDucking(phase == .active)
+                self?.host?.systemMusicDucking(active)
             }
         }
 

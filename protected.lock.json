@@ -3,8 +3,8 @@
   "files": [
     {
       "path": "Sources/ChatDetailView.swift",
-      "size": 532744,
-      "sha256": "e16c09e80a9b341c5085338b4bc2b55be20ebd4dcd96ef466f0ef1bef576edd0"
+      "size": 533844,
+      "sha256": "737bf4a53f910c09414aa03ea310f343145c6f8b99d2568cec38e72234851442"
     },
     {
       "path": "Sources/ChatDeferred.swift",
@@ -92,9 +92,9 @@
       "sha256": "8871ada2cc3206d561eac41913f3ed0fd8407ee6b6ecbf32e3f0458f4f59fc0d"
     },
     {
-      "path": "Sources/MusicPresenceStore.swift",
-      "size": 4236,
-      "sha256": "87c21a3c6211bfa808da3d2c5cdd452ecc9a5500fab5abd881fe30cfa6958a96"
+      "path": "Modules/MusicFeature/MusicPresenceStore.swift",
+      "size": 4393,
+      "sha256": "76a593905bc15a530075bd183631e73f5b6cf6c907b67e4c1bf026371382c0c7"
     },
     {
       "path": "Sources/NativeStaticList.swift",

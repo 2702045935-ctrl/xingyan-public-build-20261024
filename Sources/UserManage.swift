@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
+import XingyanMusicFeature
 
 struct ManageData: Decodable {
     var music: [MusicTrack]?

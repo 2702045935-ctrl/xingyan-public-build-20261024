@@ -8426,9 +8426,9 @@ function createDirectChat(aId, bId) {
 const SYS_ACCOUNT_ID = 'u_faf7c87fbaf3af67';
 /* ---------- 官方号（星言团队 / 星联世界 …）的名字和头像 ----------
    data/official.json：{ "team": {"name":"星言团队","avatar":"/uploads/xxx.png"} }
-   key：team = 系统通知号；其余就是机器人的 username（qqnews / ai / housekeeper / kefu） */
+   key：team = 系统通知号；其余就是机器人的 username（qqnews / ai / kefu） */
 const OFFICIAL_FILE = 'official.json';
-const OFFICIAL_KEYS = ['team', 'qqnews', 'ai', 'housekeeper', 'kefu'];
+const OFFICIAL_KEYS = ['team', 'qqnews', 'ai', 'kefu'];
 function readOfficial() {
   const j = readJson(path.join(DATA_DIR, OFFICIAL_FILE), null);
   return (j && typeof j === 'object') ? j : {};
@@ -8447,7 +8447,7 @@ function officialList() {
     out.push({ key: 'team', name: sys.nickname || '星言团队', avatar: sys.avatar || '',
       desc: '系统通知（登录 / 安全 / 支付 / 公告）', sys: true });
   }
-  ['qqnews', 'ai', 'housekeeper', 'kefu'].forEach((un) => {
+  ['qqnews', 'ai', 'kefu'].forEach((un) => {
     const b = findBot(un);
     if (!b) return;
     out.push({ key: un, name: b.nickname || un, avatar: b.avatar || '', desc: b.bio || '', sys: false });
@@ -13985,7 +13985,6 @@ function ensureBots() {
   const IDX = buildBotIndexes();
   const bots = [
     { username: AI_USERNAME, nickname: 'AI 助手', avatar: '/uploads/bot-ai.png', bio: '有问题随时问我，还能帮你查最新资讯～' },
-    { username: 'housekeeper', nickname: '小星', avatar: '/uploads/bot-housekeeper-v2.png', bio: '您的私人助理：提醒、天气、记账、代发消息，随时为您效劳' },
     { username: 'qqnews', nickname: '星联世界', avatar: '/uploads/bot-news-v2.png', bio: '热点新闻、时事资讯，想听哪条跟我说' }
   ];
   let changed = false;
@@ -14058,6 +14057,41 @@ function ensureBots() {
   });
   if (chatChanged) saveChats();
   return findBot(AI_USERNAME);
+}
+
+/* 小星官方号已经下线。直接清理旧账号、好友、单聊和消息文件，
+   不在客户端做隐藏兼容，也不会在下次启动时重新补回来。 */
+function purgeRetiredHousekeeper() {
+  const bot = findBot('housekeeper');
+  if (!bot) return;
+  const retiredChatIds = new Set(
+    db.chats
+      .filter((chat) => chat.type === 'direct'
+        && Array.isArray(chat.memberIds)
+        && chat.memberIds.includes(bot.id))
+      .map((chat) => chat.id)
+  );
+  const before = {
+    users: db.users.length,
+    friendships: db.friendships.length,
+    chats: db.chats.length
+  };
+  db.users = db.users.filter((user) => user.id !== bot.id);
+  db.friendships = db.friendships.filter(
+    (friendship) => friendship.fromId !== bot.id
+      && friendship.toId !== bot.id
+  );
+  db.chats = db.chats.filter((chat) => !retiredChatIds.has(chat.id));
+  saveUsers();
+  saveFriendships();
+  saveChats();
+  retiredChatIds.forEach((chatId) => {
+    try { fs.rmSync(messagesFile(chatId), { force: true }); } catch (error) {}
+  });
+  console.log('[official] 已删除小星官方号：users -'
+    + (before.users - db.users.length)
+    + '，friendships -' + (before.friendships - db.friendships.length)
+    + '，chats -' + (before.chats - db.chats.length));
 }
 
 /* ---------------- 大模型 ---------------- */
@@ -14161,7 +14195,7 @@ function scheduleReminderTick() {
       if (r.done || r.at > t) return;
       r.done = true;
       changed = true;
-      const bot = findBot('housekeeper');
+      const bot = findBot(AI_USERNAME);
       const user = findUser(r.userId);
       if (!bot || !user) return;
       let chat = directChatBetween(bot.id, user.id);
@@ -29572,7 +29606,8 @@ if (process.env.DISABLE_STARTUP_BOT_BACKFILL === '1') {
 } else {
   setTimeout(() => {
     try {
-      ensureBots();        // 建「AI 助手 / 管家 / 星联世界」几个机器人账号，并和所有人加好友
+      purgeRetiredHousekeeper();
+      ensureBots();        // 建「AI 助手 / 星联世界」机器人账号，并和所有人加好友
       try { dropSysFriendships(); } catch (e) {}   // 「星言团队」不是好友，只占会话列表一条
       /* 一次性补齐：所有还没有机器人会话的用户（含之前注册的），都给他们开好欢迎会话 */
       db.users.filter((u) => !u.bot).forEach((u) => { try { attachBotsFor(u); } catch (e) { } try { ensureSysChat(u); } catch (e) { } });

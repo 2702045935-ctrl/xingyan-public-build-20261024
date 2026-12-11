@@ -3,13 +3,14 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-KERNEL = (ROOT / "Sources" / "SystemMusicKernel.swift").read_text(encoding="utf-8")
-PLAYER = (ROOT / "Sources" / "MusicShare.swift").read_text(encoding="utf-8")
+FEATURE = ROOT / "Modules" / "MusicFeature"
+KERNEL = (FEATURE / "SystemMusicKernel.swift").read_text(encoding="utf-8")
+PLAYER = (FEATURE / "MusicShare.swift").read_text(encoding="utf-8")
 MAIN_TAB = (ROOT / "Sources" / "MainTab.swift").read_text(encoding="utf-8")
-BALL = (ROOT / "Sources" / "MiniPlayerBall.swift").read_text(encoding="utf-8")
+BALL = (FEATURE / "MiniPlayerBall.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
-PRESENCE = (ROOT / "Sources" / "MusicPresenceStore.swift").read_text(encoding="utf-8")
+PRESENCE = (FEATURE / "MusicPresenceStore.swift").read_text(encoding="utf-8")
 NATIVE_CHAT = (ROOT / "Sources" / "NativeChatRowCell.swift").read_text(encoding="utf-8")
 API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
 REALTIME = (ROOT / "Sources" / "Realtime.swift").read_text(encoding="utf-8")
@@ -53,7 +54,7 @@ require(
     "system music must expose route, queue, rate and lock-screen seek metadata",
 )
 require(
-    "CallCenter.shared.$phase" in KERNEL
+    "MusicFeatureNotifications.callActiveChanged" in KERNEL
     and "systemMusicDucking" in KERNEL
     and "systemMusicDucking" in PLAYER,
     "an active call must duck rather than abruptly replace music audio",
@@ -88,7 +89,7 @@ require(
     "friend music cards must refresh in real time and render live progress",
 )
 require(
-    "final class MusicPresenceStore" in PRESENCE
+    "public final class MusicPresenceStore" in PRESENCE
     and "struct MusicListeningRing" in PRESENCE
     and "musicOrbit.layer.add(spin" in NATIVE_CHAT
     and "musicListening" in NATIVE_CHAT

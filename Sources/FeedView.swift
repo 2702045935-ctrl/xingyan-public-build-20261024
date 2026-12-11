@@ -2,6 +2,7 @@ import SwiftUI
 import AVKit
 import PhotosUI
 import UIKit
+import XingyanMusicFeature
 
 private struct PublishLocalVideoPreview: UIViewRepresentable {
     let url: URL

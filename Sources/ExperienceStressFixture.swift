@@ -26,28 +26,3 @@ enum GameStressFixture {
         )
     }
 }
-
-enum MusicStressFixture {
-    static let count = StressTestConfiguration.musicTrackCount
-    static let isActive = count > 0
-    static let previewCount = min(count, 120)
-
-    private static let categories = ["华语", "欧美", "日语", "韩语", "纯音乐"]
-
-    static let preview: [MusicTrack] = (0..<previewCount).map(track(at:))
-
-    static func track(at index: Int) -> MusicTrack {
-        let safeIndex = max(0, index)
-        return MusicTrack(
-            id: "stress-music-\(safeIndex)",
-            title: "压力歌曲 \(safeIndex + 1)",
-            artist: "压力歌手 \(safeIndex % 500 + 1)",
-            cover: StressAvatarFixture.path(3_000_000 + safeIndex),
-            url: "",
-            category: categories[safeIndex % categories.count],
-            likeCount: safeIndex % 99_999,
-            shareCount: safeIndex % 7_777,
-            at: Date(timeIntervalSince1970: 1_700_000_000 + Double(safeIndex % 86_400)).timeIntervalSince1970 * 1000
-        )
-    }
-}

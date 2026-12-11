@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import XingyanMusicFeature
 
 private struct FavoriteDateGroup: Identifiable {
     let title: String

@@ -1,5 +1,6 @@
 import Foundation
 import AVFoundation
+import XingyanMusicFeature
 
 @MainActor
 final class KeepAlive {
