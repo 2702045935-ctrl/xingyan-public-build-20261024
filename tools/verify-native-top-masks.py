@@ -96,12 +96,13 @@ require("NativeTopGlassMask(" in CONTACTS
         and "contactsCanvas.opacity(" not in CONTACTS
         and "NativeTopScrollObserver" in CONTACTS
         and "NativeScrollEdgeElementBridge(" in CONTACTS
+        and ".opacity(0.16)" in CONTACTS
         and "NativeTopScrollRegistry.shared.contacts = scroll" in CONTACTS
         and "onScrollViewReady:" in NAV
         and "topScrollTracking($navScrolled" not in CONTACTS
         and "TopGlassBar(" not in CONTACTS
         and "TopGlassLine(" not in CONTACTS,
-        "contacts must observe the native scroll view and remove its custom top material")
+    "contacts must retain only a faint avatar-colour edge reflection")
 require(
     "guard let window = view.window else { return nil }" in NAV
     and "let reference = view.convert(view.bounds, to: window)" in NAV

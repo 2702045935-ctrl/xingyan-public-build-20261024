@@ -491,6 +491,8 @@ private var funcs: [(String, String, Color, String)] {
                                 NativeScrollEdgeElementBridge(
                                     scrollView: { NativeTopScrollRegistry.shared.contacts }
                                 )
+                                .opacity(0.16)
+                                .allowsHitTesting(false)
                             }
                         }
                         .ignoresSafeArea(edges: .top)
