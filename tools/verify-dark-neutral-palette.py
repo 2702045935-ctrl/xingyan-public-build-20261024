@@ -86,6 +86,10 @@ require(
     and "static var selectedInk: Color { Color.dyn(0x117A58, 0x42C693) }" in TAB
     and "let normalIcon = UIColor(NativeTabBarVisual.normalGlyphInk)" in TAB
     and "let selectedIcon = UIColor(NativeTabBarVisual.selectedInk)" in TAB
+    and "private func glyphStyle(_ selected: Bool) -> AnyShapeStyle" in TAB
+    and "Color(hex: 0xFFFFFF)" in TAB
+    and "Color(hex: 0x080808)" in TAB
+    and ": NativeTabBarVisual.normalGlyphInk)" in TAB
     and "appearance.inlineLayoutAppearance" in TAB
     and "appearance.compactInlineLayoutAppearance" in TAB
     and ".withRenderingMode(.alwaysTemplate)" in TAB

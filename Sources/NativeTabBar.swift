@@ -443,9 +443,7 @@ struct SolidNativeTabBar: View {
                                                surface: surface)
                         Image(uiImage: icon(index, selected: selected))
                             .renderingMode(.template)
-                            .foregroundStyle(selected
-                                             ? NativeTabBarVisual.selectedInk
-                                             : NativeTabBarVisual.normalGlyphInk)
+                            .foregroundStyle(glyphStyle(selected))
                             .frame(width: L.tabIcon, height: L.tabIcon)
                     }
                     .frame(width: L.tabIcon + 16,
@@ -457,7 +455,7 @@ struct SolidNativeTabBar: View {
                                       weight: selected ? .semibold : .regular))
                         .foregroundStyle(selected
                                          ? NativeTabBarVisual.selectedInk
-                                         : NativeTabBarVisual.normalInk)
+                                         : NativeTabBarVisual.normalGlyphInk)
                         .lineLimit(1)
                         .minimumScaleFactor(0.82)
                         .frame(height: max(12, L.tabLabel + 2))
@@ -477,9 +475,7 @@ struct SolidNativeTabBar: View {
                     ZStack(alignment: .topTrailing) {
                         Image(uiImage: icon(index, selected: selected))
                             .renderingMode(index == 4 && hasAvatarImage ? .original : .template)
-                            .foregroundStyle(selected
-                                             ? NativeTabBarVisual.selectedInk
-                                             : NativeTabBarVisual.normalGlyphInk)
+                            .foregroundStyle(glyphStyle(selected))
                             .frame(width: L.tabIcon, height: L.tabIcon)
 
                         badgeView(index)
@@ -491,7 +487,7 @@ struct SolidNativeTabBar: View {
                                       weight: selected ? .semibold : .regular))
                         .foregroundStyle(selected
                                          ? NativeTabBarVisual.selectedInk
-                                         : NativeTabBarVisual.normalInk)
+                                         : NativeTabBarVisual.normalGlyphInk)
                         .lineLimit(1)
                         .minimumScaleFactor(0.82)
                         .frame(height: max(12, L.tabLabel + 2))
@@ -517,6 +513,34 @@ struct SolidNativeTabBar: View {
             return Self.circularAvatar(avatar, selected: selected)
         }
         return NativeTabGlyph.image(index: index, selected: selected) ?? UIImage()
+    }
+
+    private func glyphStyle(_ selected: Bool) -> AnyShapeStyle {
+        if selected {
+            return AnyShapeStyle(NativeTabBarVisual.selectedInk)
+        }
+        if scheme == .dark {
+            return AnyShapeStyle(
+                LinearGradient(
+                    colors: [
+                        Color(hex: 0xFFFFFF),
+                        Color(hex: 0xD9DDE2)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            )
+        }
+        return AnyShapeStyle(
+            LinearGradient(
+                colors: [
+                    Color(hex: 0x080808),
+                    Color(hex: 0x313131)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        )
     }
 
     @ViewBuilder
@@ -655,7 +679,7 @@ struct NativeTabBar: UIViewRepresentable {
         appearance.backgroundColor = UIColor(themed)
         bar.isOpaque = true
         let normalTitle: [NSAttributedString.Key: Any] = [
-            .foregroundColor: UIColor(NativeTabBarVisual.normalInk),
+            .foregroundColor: UIColor(NativeTabBarVisual.normalGlyphInk),
             .font: XDesign.uiFont(.tab)
         ]
         let selectedTitle: [NSAttributedString.Key: Any] = [
