@@ -186,6 +186,13 @@ require(
     "contact rows and controls must expose a restrained pressed state",
 )
 require(
+    "@State private var activeContactLetter: String?" in VIEW
+    and "activeContactLetter == section.letter" in VIEW
+    and "ContactVisual.indexFill.opacity(0.13)" in VIEW
+    and "onHighlight: { letter in\n                                     activeContactLetter = letter" in VIEW,
+    "the picked alphabet letter must highlight its matching contact section",
+)
+require(
     "withSystemAnimation(.easeOut(duration: 0.12))" not in VIEW
     and "jumpToContactSection(L, proxy: proxy)" in VIEW
     and "stressContactController.scroll(to: targetIndex)" in VIEW

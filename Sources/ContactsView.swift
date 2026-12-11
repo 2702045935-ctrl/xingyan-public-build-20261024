@@ -191,6 +191,7 @@ struct ContactsView: View {
     @State private var path = NavigationPath()
     @State private var bubble: String?
     @State private var bubbleTask: Task<Void, Never>?
+    @State private var activeContactLetter: String?
     @State private var showScan = false
     @State private var showPhoneContacts = false
     @State private var phoneSelectedUser: User?
@@ -544,7 +545,26 @@ private var funcs: [(String, String, Color, String)] {
                                             Text(section.letter)
                                                  .font(contactsFont(13, .semibold))
                                                  .tracking(0.35)
-                                                 .foregroundStyle(contactsSecondary)
+                                                 .foregroundStyle(
+                                                    activeContactLetter == section.letter
+                                                        ? ContactVisual.indexFill
+                                                        : contactsSecondary
+                                                 )
+                                                 .padding(.horizontal, 8)
+                                                 .frame(height: 22)
+                                                 .background {
+                                                     if activeContactLetter == section.letter {
+                                                         Capsule(style: .continuous)
+                                                             .fill(ContactVisual.indexFill.opacity(0.13))
+                                                             .overlay {
+                                                                 Capsule(style: .continuous)
+                                                                     .stroke(
+                                                                         ContactVisual.indexFill.opacity(0.20),
+                                                                         lineWidth: 0.6
+                                                                     )
+                                                             }
+                                                     }
+                                                 }
                                                  .accessibilityAddTraits(.isHeader)
                                             Spacer(minLength: 0)
                                         }
@@ -605,7 +625,9 @@ private var funcs: [(String, String, Color, String)] {
                                  onSearch: {
                                      showSearch = true
                                  },
-                                 onHighlight: { _ in }
+                                 onHighlight: { letter in
+                                     activeContactLetter = letter
+                                 }
                              )
                             .frame(maxHeight: .infinity, alignment: .center)
                         }
