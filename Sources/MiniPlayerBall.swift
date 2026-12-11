@@ -81,6 +81,7 @@ struct MusicDockedPlayerBar: View {
 
 struct MiniPlayerBall: View {
     @ObservedObject private var player = MusicPlayer.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var barStyle: Bool { UIConfig.num("miniBallStyle", 0) > 0 }
 
@@ -94,6 +95,13 @@ struct MiniPlayerBall: View {
     @State private var dx: CGFloat = 0
     @State private var dy: CGFloat = 0
     @State private var dragging = false
+    @State private var coverRotation: Double = 0
+
+    private static let rotationTimer = Timer.publish(
+        every: 1.0 / 30.0,
+        on: .main,
+        in: .common
+    ).autoconnect()
 
     private var dia: CGFloat { max(42, min(76, UIConfig.num("miniBallSize", 54))) }
     private var on: Bool { UIConfig.num("miniBallOn", 1) > 0 }
@@ -145,6 +153,12 @@ struct MiniPlayerBall: View {
                 .highPriorityGesture(drag(w: w, h: h))
                 .position(x: cx, y: cy)
         }
+        .onReceive(Self.rotationTimer) { _ in
+            guard showing, player.playing,
+                  !reduceMotion, !dragging else { return }
+            coverRotation = (coverRotation + 2.4)
+                .truncatingRemainder(dividingBy: 360)
+        }
         .ignoresSafeArea()
         .opacity(showing ? 1 : 0)
         .allowsHitTesting(showing)
@@ -154,14 +168,32 @@ struct MiniPlayerBall: View {
 
     private var ball: some View {
         ZStack {
-            MusicCover(path: player.current?.cover ?? "", size: dia, radius: dia / 2)
-                .overlay(Circle().stroke(Color.white.opacity(0.9), lineWidth: 1))
+            ZStack {
+                MusicCover(
+                    path: player.current?.cover ?? "",
+                    size: dia,
+                    radius: dia / 2
+                )
+                .overlay {
+                    Circle().stroke(Color.white.opacity(0.9),
+                                    lineWidth: 1)
+                }
 
-            Circle()
-                .trim(from: 0, to: max(0.02, min(1, player.progress)))
-                .stroke(C.green, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-                .frame(width: dia - 1.5, height: dia - 1.5)
+                Circle()
+                    .trim(from: 0,
+                          to: max(0.02, min(1, player.progress)))
+                    .stroke(
+                        C.green,
+                        style: StrokeStyle(
+                            lineWidth: 2.5,
+                            lineCap: .round
+                        )
+                    )
+                    .rotationEffect(.degrees(-90))
+                    .frame(width: dia - 1.5,
+                           height: dia - 1.5)
+            }
+            .rotationEffect(.degrees(coverRotation))
 
             MusicPlayButton(playing: player.playing,
                             loading: !player.loadingId.isEmpty && player.loadingId == (player.current?.id ?? ""),
