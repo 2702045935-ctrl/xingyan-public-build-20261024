@@ -1736,6 +1736,28 @@ function normalizePhone(v) {
   return String(v == null ? '' : v).replace(/[^0-9]/g, '').replace(/^86(?=1[3-9]\d{9}$)/, '');
 }
 
+function contactPhoneHash(v) {
+  const normalized = normalizePhone(v);
+  if (normalized.length < 7) return '';
+  return crypto.createHash('sha256').update(normalized).digest('hex');
+}
+
+let contactPhoneIndexCache = { at: 0, map: new Map() };
+function contactPhoneIndex() {
+  const now = Date.now();
+  if (now - contactPhoneIndexCache.at < 5 * 60 * 1000) {
+    return contactPhoneIndexCache.map;
+  }
+  const map = new Map();
+  for (const user of db.users) {
+    if (!user || user.bot || user.banned) continue;
+    const hash = contactPhoneHash(openPii(user.phone));
+    if (hash && !map.has(hash)) map.set(hash, user);
+  }
+  contactPhoneIndexCache = { at: now, map };
+  return map;
+}
+
 /* 手机号登录的验证码（内存里存，5 分钟有效） */
 const phoneCodes = new Map();
 /* 注册请求超时重发时，用同一手机号 + 验证码返回同一账号，避免重复占号。 */
@@ -25711,6 +25733,45 @@ async function handleApi(req, res, pathname, query) {
       });
     observeShardShadow('users.search', { userId: user.id, query: q, count: list.length });
     ok(res, { users: list });
+    return;
+  }
+
+  /* 手机通讯录整本匹配：客户端只上传规范化号码的 SHA-256 哈希，
+     服务端不回传手机号，仅返回已注册账号的最小公开资料和关系状态。 */
+  if (parts[0] === 'contacts' && parts[1] === 'match' && method === 'POST') {
+    const me = currentUser(req);
+    if (!me) return fail(res, 401, '请先登录');
+    const body = await readBody(req);
+    if (!Array.isArray(body.hashes) || !body.hashes.length) {
+      return fail(res, 422, '缺少联系人哈希');
+    }
+    if (body.hashes.length > 10_000) {
+      return fail(res, 413, '一次最多匹配 10000 位手机联系人');
+    }
+    const hashes = Array.from(new Set(body.hashes
+      .map((hash) => String(hash || '').toLowerCase())
+      .filter((hash) => /^[a-f0-9]{64}$/.test(hash))));
+    const index = contactPhoneIndex();
+    const friends = new Set(friendIds(me.id));
+    const matches = [];
+    for (const hash of hashes) {
+      const user = index.get(hash);
+      if (!user || user.id === me.id) continue;
+      if (blockedByUser(me.id, user.id) || blockedByUser(user.id, me.id)) {
+        continue;
+      }
+      matches.push({
+        hash,
+        user: publicUserBrief(user, me.id, friends),
+        friend: friends.has(user.id),
+        status: friends.has(user.id) ? 'friend' : 'registered'
+      });
+    }
+    ok(res, {
+      matches,
+      uploaded: hashes.length,
+      matched: matches.length
+    });
     return;
   }
 

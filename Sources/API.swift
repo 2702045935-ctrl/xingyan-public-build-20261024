@@ -3311,6 +3311,28 @@ final class API {
         return payload.users
     }
 
+    struct PhoneContactMatch: Decodable, Identifiable {
+        var hash: String
+        var user: User
+        var friend: Bool?
+        var status: String?
+        var id: String { hash }
+    }
+
+    func matchPhoneContacts(hashes: [String]) async throws -> [PhoneContactMatch] {
+        struct Payload: Decodable {
+            var matches: [PhoneContactMatch]?
+            var uploaded: Int?
+            var matched: Int?
+        }
+        let p: Payload = try await post(
+            "/api/contacts/match",
+            ["hashes": Array(hashes.prefix(10_000))],
+            as: Payload.self
+        )
+        return p.matches ?? []
+    }
+
     @discardableResult
     func addFriend(username: String, note: String) async throws -> (accepted: Bool, friend: User?, chat: Chat?) {
         var body: [String: Any] = ["username": username]

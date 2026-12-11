@@ -1,4 +1,5 @@
 import Contacts
+import CryptoKit
 import MessageUI
 import SwiftUI
 import UIKit
@@ -11,12 +12,10 @@ private struct LocalPhoneContact: Identifiable {
     let id: String
     let name: String
     let phone: String
-}
-
-private struct PhoneContactSection: Identifiable {
-    var id: String { letter }
-    let letter: String
-    let contacts: [LocalPhoneContact]
+    let hash: String
+    var matchedUser: User? = nil
+    var friend = false
+    var invited = false
 }
 
 private struct QRInvite: Identifiable {
@@ -80,9 +79,10 @@ struct PhoneContactsView: View {
     @State private var state: PhoneContactLoadState = .idle
     @State private var contacts: [LocalPhoneContact] = []
     @State private var keyword = ""
-    @State private var searchingPhone = ""
     @State private var qrInvite: QRInvite?
     @State private var errorText = ""
+    @State private var matching = false
+    @State private var matchProgress = ""
 
     private var filteredContacts: [LocalPhoneContact] {
         let q = keyword.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -94,19 +94,28 @@ struct PhoneContactsView: View {
         }
     }
 
-    private var groupedContacts: [PhoneContactSection] {
-        var order: [String] = []
-        var map: [String: [LocalPhoneContact]] = [:]
-        for contact in filteredContacts {
-            let letter = pinyinInitial(contact.name)
-            if map[letter] == nil { order.append(letter) }
-            map[letter, default: []].append(contact)
-        }
-        return order.sorted { a, b in
-            if a == "#" { return false }
-            if b == "#" { return true }
-            return a < b
-        }.map { PhoneContactSection(letter: $0, contacts: map[$0] ?? []) }
+    private var registeredContacts: [LocalPhoneContact] {
+        filteredContacts
+            .filter { $0.matchedUser != nil }
+            .sorted {
+                if $0.friend != $1.friend {
+                    return $0.friend && !$1.friend
+                }
+                return $0.name.localizedCompare($1.name)
+                    == .orderedAscending
+            }
+    }
+
+    private var inviteContacts: [LocalPhoneContact] {
+        filteredContacts
+            .filter { $0.matchedUser == nil }
+            .sorted {
+                if $0.invited != $1.invited {
+                    return !$0.invited && $1.invited
+                }
+                return $0.name.localizedCompare($1.name)
+                    == .orderedAscending
+            }
     }
 
     var body: some View {
@@ -132,6 +141,19 @@ struct PhoneContactsView: View {
 
                     case .ready:
                         phoneSearchBar
+                        if matching {
+                            HStack(spacing: 9) {
+                                ProgressView().controlSize(.small)
+                                Text(matchProgress.isEmpty
+                                     ? Tr("正在匹配已注册联系人…")
+                                     : matchProgress)
+                                    .font(pf(12.5))
+                                    .foregroundStyle(C.subLabel)
+                                Spacer()
+                            }
+                            .padding(.horizontal, 18)
+                            .frame(height: 34)
+                        }
 
                         if contacts.isEmpty {
                             phoneEmptyState(icon: "person.crop.circle.badge.xmark",
@@ -140,31 +162,34 @@ struct PhoneContactsView: View {
                             phoneEmptyState(icon: "magnifyingglass",
                                             title: Tr("没有找到匹配的手机联系人"))
                         } else {
-                            ForEach(groupedContacts) { section in
-                                Section {
-                                    ForEach(section.contacts) { contact in
-                                        Button {
-                                            Task { await lookUp(contact) }
-                                        } label: {
-                                            phoneContactRow(contact)
-                                        }
-                                        .buttonStyle(.plain)
-                                        .disabled(!searchingPhone.isEmpty)
+                            if !registeredContacts.isEmpty {
+                                whatsAppSectionHeader(
+                                    Tr("已使用星言"),
+                                    count: registeredContacts.count
+                                )
+                                ForEach(registeredContacts) { contact in
+                                    Button {
+                                        guard let user = contact.matchedUser else { return }
+                                        onOpenUser(user)
+                                        dismiss()
+                                    } label: {
+                                        phoneContactRow(contact)
                                     }
-                                } header: {
-                                    HStack {
-                                        Text(section.letter)
-                                            .font(pfStyled(size: 12, weight: .semibold))
-                                            .foregroundStyle(
-                                                section.letter == "#"
-                                                ? Color(hex: 0x25D366)
-                                                : C.subLabel
-                                            )
-                                        Spacer()
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                            if !inviteContacts.isEmpty {
+                                whatsAppSectionHeader(
+                                    Tr("邀请好友"),
+                                    count: inviteContacts.count
+                                )
+                                ForEach(inviteContacts) { contact in
+                                    Button {
+                                        prepareInvite(contact)
+                                    } label: {
+                                        phoneContactRow(contact)
                                     }
-                                    .padding(.horizontal, 18)
-                                    .frame(height: 28)
-                                    .background(C.pageBg)
+                                    .buttonStyle(.plain)
                                 }
                             }
                         }
@@ -180,7 +205,7 @@ struct PhoneContactsView: View {
                     }
 
                     if state == .ready {
-                        Text(Tr("仅在你选择联系人后查询号码，不会批量上传通讯录。"))
+                        Text(Tr("通讯录只在授权后批量上传规范化号码的哈希，不上传姓名、备注或原始号码。"))
                             .font(pf(12.5))
                             .foregroundStyle(C.subLabel)
                             .multilineTextAlignment(.center)
@@ -198,6 +223,7 @@ struct PhoneContactsView: View {
                              phone: invite.phone,
                              image: invite.image,
                              messageImage: invite.messageImage) {
+                markInvited(phone: invite.phone)
                 qrInvite = nil
             }
         }
@@ -252,7 +278,7 @@ struct PhoneContactsView: View {
                         .font(pfStyled(size: 13, weight: .regular))
                         .foregroundStyle(C.subLabel)
                 } else {
-                    Text(Tr("安全地查找已经在使用星言的朋友"))
+                    Text(Tr("上传号码哈希后自动区分已注册好友和待邀请联系人"))
                         .font(pfStyled(size: 13, weight: .regular))
                         .foregroundStyle(C.subLabel)
                 }
@@ -267,30 +293,52 @@ struct PhoneContactsView: View {
 
     private func phoneContactRow(_ contact: LocalPhoneContact) -> some View {
         HStack(spacing: 12) {
-            Text(String(contact.name.prefix(1)))
-                .font(pfStyled(size: 18, weight: .medium))
-                .foregroundStyle(.white)
-                .frame(width: 44, height: 44)
-                .background(phoneAvatarColor(contact.name), in: Circle())
+            if let user = contact.matchedUser {
+                Avatar(path: user.avatarPath, size: 44, radius: 22, circle: true)
+            } else {
+                Text(String(contact.name.prefix(1)))
+                    .font(pfStyled(size: 18, weight: .medium))
+                    .foregroundStyle(.white)
+                    .frame(width: 44, height: 44)
+                    .background(phoneAvatarColor(contact.name), in: Circle())
+            }
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(contact.name)
+                Text(contact.matchedUser?.name ?? contact.name)
                     .font(pfStyled(size: 16.5, weight: .regular))
                     .foregroundStyle(C.label)
                     .lineLimit(1)
-                Text(contact.phone)
+                Text(contact.matchedUser == nil
+                     ? contact.phone
+                     : (contact.friend ? Tr("已经是好友") : Tr("已注册星言")))
                     .font(pfStyled(size: 13.5, weight: .regular))
                     .foregroundStyle(C.subLabel)
                     .lineLimit(1)
             }
 
             Spacer(minLength: 6)
-            if searchingPhone == contact.phone {
-                ProgressView().tint(Color(hex: 0x25D366))
-            } else {
-                Image(systemName: "person.crop.circle.badge.plus")
-                    .font(.system(size: 19, weight: .medium))
+            if contact.matchedUser != nil {
+                Text(contact.friend ? Tr("好友") : Tr("添加"))
+                    .font(pf(12, .semibold))
                     .foregroundStyle(Color(hex: 0x25D366))
+                    .padding(.horizontal, 10)
+                    .frame(height: 28)
+                    .background(
+                        Color(hex: 0x25D366).opacity(0.10),
+                        in: Capsule(style: .continuous)
+                    )
+            } else {
+                Text(contact.invited ? Tr("已邀请") : Tr("邀请"))
+                    .font(pf(12, .semibold))
+                    .foregroundStyle(contact.invited ? C.subLabel : .white)
+                    .padding(.horizontal, 11)
+                    .frame(height: 28)
+                    .background(
+                        contact.invited
+                            ? C.fieldBg
+                            : Color(hex: 0x25D366),
+                        in: Capsule(style: .continuous)
+                    )
             }
         }
         .padding(.horizontal, 18)
@@ -305,6 +353,21 @@ struct PhoneContactsView: View {
         .contentShape(Rectangle())
     }
 
+    private func whatsAppSectionHeader(_ title: String, count: Int) -> some View {
+        HStack(spacing: 7) {
+            Text(title)
+                .font(pf(12.5, .semibold))
+                .foregroundStyle(C.subLabel)
+            Text("\(count)")
+                .font(pf(11, .semibold))
+                .foregroundStyle(C.green)
+            Spacer()
+        }
+        .padding(.horizontal, 18)
+        .frame(height: 34)
+        .background(C.pageBg)
+    }
+
     private var phonePermissionCard: some View {
         VStack(spacing: 14) {
             Image(systemName: "person.crop.circle.badge.questionmark")
@@ -313,7 +376,7 @@ struct PhoneContactsView: View {
             Text(Tr("读取手机联系人"))
                 .font(pf(17, .semibold))
                 .foregroundStyle(C.label)
-            Text(Tr("仅在你选择联系人后查询号码，不会批量上传通讯录。"))
+            Text(Tr("授权后会上传规范化号码的哈希用于整本匹配，不上传姓名、备注或原始号码。"))
                 .font(pf(13.5))
                 .foregroundStyle(C.subLabel)
                 .multilineTextAlignment(.center)
@@ -388,28 +451,65 @@ struct PhoneContactsView: View {
         do {
             contacts = try PhoneContactLoader.load()
             state = .ready
+            await matchContacts()
         } catch {
             state = .idle
             errorText = Tr("读取手机联系人失败，请稍后再试")
         }
     }
 
-    private func lookUp(_ contact: LocalPhoneContact) async {
-        guard searchingPhone.isEmpty else { return }
-        searchingPhone = contact.phone
+    private func matchContacts() async {
+        guard !contacts.isEmpty else { return }
+        matching = true
         errorText = ""
-        defer { searchingPhone = "" }
-
-        do {
-            guard let user = try await API.shared.searchUsers(contact.phone).first else {
-                errorText = Tr("这个手机联系人还没有注册星言，可以生成二维码邀请")
-                prepareInvite(contact)
-                return
+        defer {
+            matching = false
+            matchProgress = ""
+        }
+        let invited = invitedPhoneHashes()
+        var matched: [String: API.PhoneContactMatch] = [:]
+        let hashes = contacts.map(\.hash)
+        let chunkSize = 1_000
+        for start in stride(from: 0, to: hashes.count, by: chunkSize) {
+            let end = min(hashes.count, start + chunkSize)
+            matchProgress = Tr("已匹配 \(end)/\(hashes.count) 位联系人")
+            do {
+                let rows = try await API.shared.matchPhoneContacts(
+                    hashes: Array(hashes[start..<end])
+                )
+                for row in rows { matched[row.hash] = row }
+            } catch {
+                errorText = (error as? LocalizedError)?.errorDescription
+                    ?? Tr("联系人匹配失败，请稍后重试")
+                break
             }
-            onOpenUser(user)
-            dismiss()
-        } catch {
-            errorText = (error as? LocalizedError)?.errorDescription ?? Tr("查找失败，请稍后再试")
+        }
+        for index in contacts.indices {
+            let row = matched[contacts[index].hash]
+            contacts[index].matchedUser = row?.user
+            contacts[index].friend = row?.friend == true
+            contacts[index].invited = invited.contains(contacts[index].hash)
+        }
+    }
+
+    private func invitedPhoneHashes() -> Set<String> {
+        Set(UserDefaults.standard.stringArray(
+            forKey: "chris.phoneInvites." + (app.me?.id ?? "guest")
+        ) ?? [])
+    }
+
+    private func markInvited(phone: String) {
+        guard let contact = contacts.first(where: { $0.phone == phone }) else {
+            return
+        }
+        var invited = invitedPhoneHashes()
+        invited.insert(contact.hash)
+        UserDefaults.standard.set(
+            Array(invited),
+            forKey: "chris.phoneInvites." + (app.me?.id ?? "guest")
+        )
+        if let index = contacts.firstIndex(where: { $0.id == contact.id }) {
+            contacts[index].invited = true
         }
     }
 
@@ -736,7 +836,8 @@ private enum PhoneContactLoader {
                 rows.append(LocalPhoneContact(
                     id: normalized,
                     name: name.isEmpty ? normalized : name,
-                    phone: normalized
+                    phone: normalized,
+                    hash: phoneHash(normalized)
                 ))
             }
         }
@@ -748,5 +849,11 @@ private enum PhoneContactLoader {
         if digits.hasPrefix("0086") { digits.removeFirst(4) }
         else if digits.hasPrefix("86"), digits.count == 13 { digits.removeFirst(2) }
         return digits
+    }
+
+    private static func phoneHash(_ normalized: String) -> String {
+        SHA256.hash(data: Data(normalized.utf8))
+            .map { String(format: "%02x", $0) }
+            .joined()
     }
 }

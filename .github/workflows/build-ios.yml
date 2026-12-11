@@ -209,6 +209,7 @@ jobs:
           python3 tools/verify-new-friends-page.py
           python3 tools/verify-add-friend-stable-identity.py
           python3 tools/verify-friend-phone-search.py
+          python3 tools/verify-phone-contact-invite.py
           python3 tools/verify-official-account-state-machine.py
           python3 tools/verify-official-directory-search.py
           python3 tools/verify-contacts-derived-cache.py

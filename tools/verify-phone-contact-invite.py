@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+VIEW = (ROOT / "Sources" / "PhoneContactsView.swift").read_text(encoding="utf-8")
+API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
+SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
+WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
+    encoding="utf-8"
+)
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise SystemExit("phone-contact invite verification failed: " + message)
+
+
+require(
+    "import CryptoKit" in VIEW
+    and "SHA256.hash(data: Data(normalized.utf8))" in VIEW
+    and "uploadedPhoneHashes" not in VIEW
+    and "API.shared.matchPhoneContacts(" in VIEW
+    and "chunkSize = 1_000" in VIEW,
+    "the complete phone book must be matched through normalized SHA-256 "
+    "hashes in bounded chunks",
+)
+require(
+    'parts[0] === \'contacts\' && parts[1] === \'match\'' in SERVER
+    and "contactPhoneHash(openPii(user.phone))" in SERVER
+    and "body.hashes.length > 10_000" in SERVER
+    and "matches.push" in SERVER
+    and "publicUserBrief(user, me.id, friends)" in SERVER,
+    "the server must match phone hashes efficiently and never return phone numbers",
+)
+require(
+    "private var registeredContacts:" in VIEW
+    and "private var inviteContacts:" in VIEW
+    and 'Tr("已使用星言")' in VIEW
+    and 'Tr("邀请好友")' in VIEW
+    and "contact.invited ? Tr(\"已邀请\") : Tr(\"邀请\")" in VIEW
+    and '"chris.phoneInvites." + (app.me?.id ?? "guest")' in VIEW,
+    "registered and unregistered contacts must follow WhatsApp-style invite states",
+)
+require(
+    "func matchPhoneContacts(hashes: [String])" in API
+    and '"/api/contacts/match"' in API,
+    "the client API must expose one batch contact matching contract",
+)
+require(
+    "python3 tools/verify-phone-contact-invite.py" in WORKFLOW,
+    "phone-contact invite regression must run in the iOS gate",
+)
+
+print("phone-contact-invite: passed")
