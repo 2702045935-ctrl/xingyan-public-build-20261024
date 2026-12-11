@@ -2098,6 +2098,10 @@ struct GroupCreateView: View {
     @State private var showFaceGroup = false
     @State private var showExistingGroups = false
     @State private var groupPickerStressApplied = false
+    @State private var displayedContactSections: [GroupPickerContactSection] = []
+    @State private var displayedContactCount = 0
+    @State private var selectedContactCache: [User] = []
+    @State private var groupDirectoryTask: Task<Void, Never>?
     @FocusState private var nameFocused: Bool
 
     private var groupPickerStressTarget: Int {
@@ -2118,7 +2122,7 @@ struct GroupCreateView: View {
     }
 
     private var selectedContacts: [User] {
-        pickerContacts.filter { picked.contains($0.id) }
+        selectedContactCache
     }
 
     private var filteredContacts: [User] {
@@ -2133,21 +2137,7 @@ struct GroupCreateView: View {
     }
 
     private var contactSections: [GroupPickerContactSection] {
-        var order: [String] = []
-        var groups: [String: [User]] = [:]
-        for user in filteredContacts {
-            let letter = pinyinInitial(user.name)
-            if groups[letter] == nil { order.append(letter) }
-            groups[letter, default: []].append(user)
-        }
-        order.sort {
-            if $0 == "#" { return false }
-            if $1 == "#" { return true }
-            return $0 < $1
-        }
-        return order.map {
-            GroupPickerContactSection(letter: $0, users: groups[$0] ?? [])
-        }
+        displayedContactSections
     }
     private var pageCanvas: Color { Color.dyn(0xFFFFFF, 0x000000) }
     private var pageChrome: Color { C.pageBg }
@@ -2182,6 +2172,16 @@ struct GroupCreateView: View {
         }
         .onAppear {
             applyGroupPickerStressIfNeeded()
+            rebuildGroupDirectory()
+        }
+        .onChange(of: keyword) { _ in
+            rebuildGroupDirectory()
+        }
+        .onChange(of: app.contacts.count) { _ in
+            rebuildGroupDirectory()
+        }
+        .onDisappear {
+            groupDirectoryTask?.cancel()
         }
     }
 
@@ -2257,7 +2257,7 @@ struct GroupCreateView: View {
                                 app.show(Tr("企业微信联系人暂不可用"))
                             }
 
-                            if filteredContacts.isEmpty {
+                            if displayedContactCount == 0 {
                                 Text(Tr("没有找到联系人"))
                                     .font(pfStyled(size: 15, weight: .regular))
                                     .foregroundColor(C.subLabel)
@@ -2269,7 +2269,7 @@ struct GroupCreateView: View {
                                 Section {
                                     ForEach(section.users) { user in
                                         Button {
-                                            toggle(user.id)
+                                            toggle(user)
                                         } label: {
                                             contactRow(user)
                                         }
@@ -2500,7 +2500,9 @@ struct GroupCreateView: View {
 
                 if !picked.isEmpty {
                     Button {
-                        withAnimation(.easeOut(duration: 0.18)) { picked.removeAll() }
+                        withAnimation(.easeOut(duration: 0.18)) {
+                            clearSelectedContacts()
+                        }
                     } label: {
                         Text(Tr("清除"))
                             .font(pf(13, .semibold))
@@ -2517,7 +2519,7 @@ struct GroupCreateView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ForEach(selectedContacts) { user in
-                            Button { toggle(user.id) } label: {
+                            Button { toggle(user) } label: {
                                 HStack(spacing: 7) {
                                     Avatar(path: user.avatarPath, size: 30, circle: true)
                                     Text(user.name)
@@ -2567,7 +2569,9 @@ struct GroupCreateView: View {
                     .foregroundColor(C.subLabel)
                 Spacer(minLength: 0)
                 Button {
-                    withAnimation(.easeOut(duration: 0.18)) { picked.removeAll() }
+                    withAnimation(.easeOut(duration: 0.18)) {
+                        clearSelectedContacts()
+                    }
                 } label: {
                     Text(Tr("清除"))
                         .font(pf(12.5, .semibold))
@@ -2582,7 +2586,7 @@ struct GroupCreateView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(visible) { user in
-                        Button { toggle(user.id) } label: {
+                        Button { toggle(user) } label: {
                             HStack(spacing: 7) {
                                 Avatar(path: user.avatarPath, size: 30, circle: true)
                                 Text(user.name)
@@ -2872,9 +2876,61 @@ struct GroupCreateView: View {
         }
     }
 
-    private func toggle(_ id: String) {
-        if picked.contains(id) { picked.remove(id) }
-        else { picked.insert(id) }
+    private func toggle(_ user: User) {
+        if picked.contains(user.id) {
+            picked.remove(user.id)
+            selectedContactCache.removeAll { $0.id == user.id }
+        } else {
+            picked.insert(user.id)
+            selectedContactCache.append(user)
+        }
+        UISelectionFeedbackGenerator().selectionChanged()
+    }
+
+    private func clearSelectedContacts() {
+        picked.removeAll()
+        selectedContactCache.removeAll()
+    }
+
+    private func rebuildGroupDirectory() {
+        groupDirectoryTask?.cancel()
+        let source = pickerContacts
+        let query = keyword.trimmingCharacters(in: .whitespacesAndNewlines)
+        groupDirectoryTask = Task {
+            if !query.isEmpty {
+                try? await Task.sleep(nanoseconds: 120_000_000)
+            }
+            guard !Task.isCancelled else { return }
+            let built = await Task.detached(priority: .userInitiated) {
+                var rows = query.isEmpty ? source : source.filter { user in
+                    [user.name, user.username ?? "", user.phone ?? "", user.bio ?? ""]
+                        .contains { $0.localizedCaseInsensitiveContains(query) }
+                }
+                rows.sort {
+                    $0.name.localizedCompare($1.name) == .orderedAscending
+                }
+                var order: [String] = []
+                var groups: [String: [User]] = [:]
+                for user in rows {
+                    let letter = pinyinInitial(user.name)
+                    if groups[letter] == nil { order.append(letter) }
+                    groups[letter, default: []].append(user)
+                }
+                order.sort {
+                    if $0 == "#" { return false }
+                    if $1 == "#" { return true }
+                    return $0 < $1
+                }
+                let sections = order.map {
+                    GroupPickerContactSection(letter: $0,
+                                              users: groups[$0] ?? [])
+                }
+                return (sections, rows.count)
+            }.value
+            guard !Task.isCancelled else { return }
+            displayedContactSections = built.0
+            displayedContactCount = built.1
+        }
     }
 
     private func applyGroupPickerStressIfNeeded() {
@@ -2883,7 +2939,9 @@ struct GroupCreateView: View {
         let count = min(groupPickerStressTarget, pickerContacts.count)
         guard count > 0 else { return }
         groupPickerStressApplied = true
-        picked = Set(pickerContacts.prefix(count).map(\.id))
+        let selected = Array(pickerContacts.prefix(count))
+        picked = Set(selected.map(\.id))
+        selectedContactCache = selected
     }
 
     private func create() {
