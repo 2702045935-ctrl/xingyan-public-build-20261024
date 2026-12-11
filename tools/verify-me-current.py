@@ -62,9 +62,12 @@ require(
     "private struct NotesBookGlyph: View" in ME
     and "notes: item.action == \"favorites\"" in ME
     and "NotesBookGlyph(size: 29)" in ME
-    and "Color(hex: 0xF1C34F)" in ME
-    and "Color(hex: 0x0A5C42)" in ME,
-    "the Notes entry must use the dedicated physical-book glyph",
+    and "Color(hex: 0x42D08B)" in ME
+    and "Color(hex: 0xF3EBDD)" in ME
+    and "Color(hex: 0x0A5F45)" in ME
+    and "Color(hex: 0xFFE08A)" in ME
+    and "ForEach(0..<3, id: \\.self)" in ME,
+    "the Notes entry must use the detailed cloth-bound book glyph",
 )
 require(
     "private func meSectionTitle" in ME,

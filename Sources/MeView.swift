@@ -29,43 +29,122 @@ private struct NotesBookGlyph: View {
     var body: some View {
         let scale = size / 29
         ZStack {
+            // Page block and its visible fore-edge.
             RoundedRectangle(cornerRadius: 4 * scale, style: .continuous)
-                .fill(Color(hex: 0xE9E3D3))
-                .frame(width: 21 * scale, height: 25 * scale)
-                .offset(x: 3 * scale, y: 1 * scale)
+                .fill(Color(hex: 0xF3EBDD))
+                .frame(width: 21 * scale, height: 24 * scale)
+                .offset(x: 3.3 * scale, y: 1.2 * scale)
+                .shadow(color: .black.opacity(0.10),
+                        radius: 0.7 * scale, y: 0.5 * scale)
 
+            VStack(spacing: 1.4 * scale) {
+                Spacer(minLength: 0)
+                ForEach(0..<3, id: \.self) { _ in
+                    Rectangle()
+                        .fill(Color(hex: 0xD6CCB8).opacity(0.82))
+                        .frame(width: 19 * scale, height: 0.45 * scale)
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(width: 19 * scale, height: 22 * scale)
+            .offset(x: 4.1 * scale, y: 1.8 * scale)
+
+            // Cloth-bound cover.
             RoundedRectangle(cornerRadius: 5 * scale, style: .continuous)
                 .fill(
                     LinearGradient(
                         colors: [
-                            Color(hex: 0x42C889),
-                            Color(hex: 0x16875D)
+                            Color(hex: 0x42D08B),
+                            Color(hex: 0x15966A),
+                            Color(hex: 0x0B684B)
                         ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
                 )
-                .frame(width: 21 * scale, height: 26 * scale)
-                .offset(x: -1.5 * scale)
+                .frame(width: 21.5 * scale, height: 26 * scale)
+                .offset(x: -1.6 * scale)
+                .overlay {
+                    RoundedRectangle(
+                        cornerRadius: 5 * scale,
+                        style: .continuous
+                    )
+                    .stroke(Color.white.opacity(0.28),
+                            lineWidth: 0.45 * scale)
+                    .frame(width: 21.5 * scale, height: 26 * scale)
+                    .offset(x: -1.6 * scale)
+                }
 
-            RoundedRectangle(cornerRadius: 1.5 * scale, style: .continuous)
-                .fill(Color(hex: 0x0A5C42))
-                .frame(width: 2.8 * scale, height: 23 * scale)
-                .offset(x: -9.6 * scale)
+            RoundedRectangle(
+                cornerRadius: 2 * scale,
+                style: .continuous
+            )
+            .fill(
+                LinearGradient(
+                    colors: [
+                        Color(hex: 0x0A5F45),
+                        Color(hex: 0x074A37)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            )
+            .frame(width: 3.1 * scale, height: 23.5 * scale)
+            .offset(x: -9.8 * scale)
+            .overlay {
+                VStack(spacing: 5 * scale) {
+                    Capsule()
+                        .fill(Color(hex: 0xDDBB68).opacity(0.72))
+                        .frame(width: 2.3 * scale, height: 0.55 * scale)
+                    Capsule()
+                        .fill(Color(hex: 0xDDBB68).opacity(0.56))
+                        .frame(width: 2.3 * scale, height: 0.55 * scale)
+                }
+                .offset(x: -9.8 * scale)
+            }
 
-            Image(systemName: "line.3.horizontal")
-                .font(.system(size: 8.5 * scale, weight: .bold))
-                .foregroundStyle(.white.opacity(0.88))
-                .offset(x: -0.5 * scale, y: 2 * scale)
+            // Blind-stamped inset frame and title rules.
+            RoundedRectangle(
+                cornerRadius: 3.2 * scale,
+                style: .continuous
+            )
+            .stroke(Color.white.opacity(0.16),
+                    lineWidth: 0.4 * scale)
+            .frame(width: 14.5 * scale, height: 18 * scale)
+            .offset(x: -0.8 * scale, y: 0.4 * scale)
+
+            VStack(spacing: 1.75 * scale) {
+                Capsule()
+                    .fill(Color.white.opacity(0.88))
+                    .frame(width: 8.5 * scale, height: 0.65 * scale)
+                Capsule()
+                    .fill(Color.white.opacity(0.66))
+                    .frame(width: 7 * scale, height: 0.55 * scale)
+                Capsule()
+                    .fill(Color.white.opacity(0.52))
+                    .frame(width: 8 * scale, height: 0.55 * scale)
+            }
+            .offset(x: 0.1 * scale, y: 2.2 * scale)
 
             RoundedRectangle(cornerRadius: 1 * scale, style: .continuous)
-                .fill(Color(hex: 0xF1C34F))
-                .frame(width: 2.2 * scale, height: 8 * scale)
-                .offset(x: 5.5 * scale, y: -8 * scale)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(hex: 0xFFE08A),
+                            Color(hex: 0xE8A91E)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .frame(width: 2.1 * scale, height: 8.4 * scale)
+                .offset(x: 5.8 * scale, y: -8.3 * scale)
+                .shadow(color: .black.opacity(0.14),
+                        radius: 0.5 * scale, y: 0.6 * scale)
         }
         .frame(width: size, height: size)
         .rotationEffect(.degrees(-2))
-        .shadow(color: .black.opacity(0.16), radius: 1.4, y: 0.8)
+        .shadow(color: .black.opacity(0.20), radius: 1.7, y: 1)
         .accessibilityHidden(true)
     }
 }
