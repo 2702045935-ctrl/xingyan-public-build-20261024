@@ -3446,12 +3446,11 @@ struct MomentsView: View {
 
     private var momentsNavigationControls: some View {
         ZStack {
-
-            if solid {
-                Text(Tr("生活圈"))
-                    .font(pf(17, .medium))
-                    .foregroundStyle(C.label.opacity(0.96))
-            }
+            Text(Tr("生活圈"))
+                .font(pf(17, .medium))
+                .foregroundStyle(C.label.opacity(0.96))
+                .opacity(solid ? 1 : 0)
+                .allowsHitTesting(false)
 
             HStack(spacing: 0) {
 
@@ -3526,22 +3525,22 @@ struct MomentsView: View {
         VStack(spacing: 0) {
             momentsNavigationControls
 
-            if solid, !momentTimeMarks.isEmpty {
-                MomentTimeCompass(
-                    marks: momentTimeMarks,
-                    selectedKey: visibleMomentDayKey ?? momentTimeMarks.first?.id,
-                    dark: momentsIsDark,
-                    onSelect: selectMomentTime
-                )
-                .transition(.opacity)
-            }
+            MomentTimeCompass(
+                marks: momentTimeMarks,
+                selectedKey: visibleMomentDayKey ?? momentTimeMarks.first?.id,
+                dark: momentsIsDark,
+                onSelect: selectMomentTime
+            )
+            .frame(height: solid ? MomentTimeCompass.height : 0)
+            .clipped()
+            .opacity(solid && !momentTimeMarks.isEmpty ? 1 : 0)
+            .allowsHitTesting(solid && !momentTimeMarks.isEmpty)
         }
         .frame(maxWidth: .infinity)
         .background {
-            if solid {
-                ScrollActiveGlassMask(base: momentsBackground, active: momentsScrollActive)
-                    .ignoresSafeArea(edges: .top)
-            }
+            ScrollActiveGlassMask(base: momentsBackground, active: solid)
+                .opacity(solid ? 1 : 0)
+                .ignoresSafeArea(edges: .top)
         }
         .animation(.easeOut(duration: 0.18), value: solid)
         .zIndex(25)

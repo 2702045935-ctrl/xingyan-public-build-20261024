@@ -665,7 +665,7 @@ struct ScrollActiveGlassMask: View {
             base
                 .opacity(active && !reduceTransparency ? 0 : 1)
 
-            if active && !reduceTransparency {
+            if !reduceTransparency {
                 ZStack(alignment: .bottom) {
                     NativeGlassHeaderMaterial()
                     LinearGradient(
@@ -682,7 +682,7 @@ struct ScrollActiveGlassMask: View {
                         endPoint: .bottom)
 
                 }
-                .transition(.opacity)
+                .opacity(active ? 1 : 0)
             }
         }
         .animation(reduceMotion ? nil : .easeOut(duration: active ? 0.18 : 0.22),

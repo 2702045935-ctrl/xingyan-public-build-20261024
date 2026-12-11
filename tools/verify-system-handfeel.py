@@ -25,6 +25,7 @@ chat = read("ChatDetailView.swift")
 tab = read("NativeTabBar.swift")
 discover = read("DiscoverView.swift")
 moment_feed = read("NativeMomentFeed.swift")
+nav_glass = read("NavGlass.swift")
 native_bubble = read("NativeChatBubbleCell.swift")
 
 require(
@@ -75,7 +76,15 @@ require(
     and "ScrollActiveGlassMask(base: momentsBackground" in discover
     and "onVisibleMomentChange" in moment_feed
     and "applyScrollRequest" in moment_feed
-    and "momentID: mark.momentID" in discover,
+    and "momentID: mark.momentID" in discover
+    and ".frame(height: solid ? MomentTimeCompass.height : 0)" in discover
+    and "ScrollActiveGlassMask(base: momentsBackground, active: solid)" in discover
+    and ".opacity(solid ? 1 : 0)" in discover
+    and "if active && !reduceTransparency" not in nav_glass
+    and ".opacity(active ? 1 : 0)" in nav_glass
+    and "let releaseOffset = max(0, collapseOffset - 24)" in moment_feed
+    and "collapsed = lastCollapsed\n                ? offset > releaseOffset\n                : offset > collapseOffset"
+    in moment_feed,
     "the moments time compass must read native scroll position and share the dock mask",
 )
 require(

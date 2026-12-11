@@ -753,7 +753,11 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
 
         func scrollViewDidScroll(_ scrollView: UIScrollView) {
             let pull = max(0, -scrollView.contentOffset.y)
-            let collapsed = scrollView.contentOffset.y > collapseOffset
+            let offset = max(0, scrollView.contentOffset.y)
+            let releaseOffset = max(0, collapseOffset - 24)
+            let collapsed = lastCollapsed
+                ? offset > releaseOffset
+                : offset > collapseOffset
             if collapsed != lastCollapsed {
                 lastCollapsed = collapsed
                 onCollapseChange(collapsed)
