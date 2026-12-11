@@ -8,6 +8,10 @@ CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
 GROUP = (ROOT / "Sources" / "GroupInfoView.swift").read_text(encoding="utf-8")
 SHARE = (ROOT / "Sources" / "CardShareView.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+PROFILE = (ROOT / "Sources" / "Profile.swift").read_text(encoding="utf-8")
+DESIGN = (ROOT / "Sources" / "GroupInviteDesign.swift").read_text(
+    encoding="utf-8"
+)
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -45,6 +49,17 @@ require(
     and "SelectionCheck(" in SHARE
     and "SelectionCheck(" in CHAT,
     "selected circles must show a filled tint and a high-contrast white check",
+)
+require(
+    "struct GroupInviteHero: View" in DESIGN
+    and "struct GroupInvitePrimaryButton: View" in DESIGN
+    and "GroupInviteVisual.accent" in DESIGN
+    and "GroupInviteHero(" in PROFILE
+    and "GroupInviteHero(" in GROUP
+    and "GroupInvitePrimaryButton(" in PROFILE
+    and "GroupInvitePrimaryButton(" in GROUP,
+    "face-to-face group creation and friend invitation must share one visual "
+    "language and one highlighted primary action",
 )
 require(
     "python3 tools/verify-group-invite-whatsapp.py" in WORKFLOW,

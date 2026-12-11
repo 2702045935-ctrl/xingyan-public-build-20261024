@@ -2541,17 +2541,17 @@ struct GroupAddMembersView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            NavBar(title: Tr("加人"), back: { dismiss() }) {
-                Button { submit() } label: {
-                    Text(busy ? Tr("加入中…") : Tr("完成"))
-                        .font(pf(17))
-                        .foregroundColor(picked.isEmpty ? C.subLabel : C.green)
-                        .frame(height: L.navH)
-                        .padding(.trailing, 16)
-                }
-                .buttonStyle(.plain)
-                .disabled(picked.isEmpty || busy)
-            }
+            NavBar(title: Tr("邀请好友"), back: { dismiss() }) { EmptyView() }
+
+            GroupInviteHero(
+                kicker: "GROUP INVITE",
+                title: Tr("邀请好友加入群聊"),
+                subtitle: Tr("选择好友后统一发送邀请"),
+                symbol: "person.badge.plus",
+                badge: picked.isEmpty ? "" : "\(picked.count)"
+            )
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
 
             SearchBoxCenter(text: $keyword)
                 .padding(L.searchPad)
@@ -2574,7 +2574,8 @@ struct GroupAddMembersView: View {
                                     Spacer(minLength: 0)
                                     SelectionCheck(
                                         selected: picked.contains(u.id),
-                                        size: 21
+                                        size: 21,
+                                        tint: GroupInviteVisual.accent
                                     )
                                 }
                                 .padding(.horizontal, 16)
@@ -2611,12 +2612,27 @@ struct GroupAddMembersView: View {
                         }
                     }
                 }
-                .background(C.pageBg)
+                .background(GroupInviteVisual.pageFill)
             }
         }
-        .background(C.pageBg.ignoresSafeArea(edges: .bottom))
+        .background(GroupInviteVisual.pageFill.ignoresSafeArea(edges: .bottom))
         .toolbar(.hidden, for: .navigationBar)
         .swipeBack { dismiss() }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            GroupInvitePrimaryButton(
+                title: busy
+                    ? Tr("加入中…")
+                    : (picked.isEmpty
+                       ? Tr("选择好友")
+                       : Tr("邀请") + " \(picked.count) " + Tr("人")),
+                busy: busy,
+                enabled: !picked.isEmpty
+            ) { submit() }
+            .padding(.horizontal, 16)
+            .padding(.top, 10)
+            .padding(.bottom, max(8, L.safeBottom * 0.34))
+            .background(.ultraThinMaterial)
+        }
     }
 
     private func submit() {

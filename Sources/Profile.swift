@@ -2210,7 +2210,9 @@ struct GroupCreateView: View {
                 } label: {
                     Text(Tr("完成"))
                         .font(pfStyled(size: 16, weight: .semibold))
-                        .foregroundColor(picked.isEmpty ? C.subLabel : Color(hex: 0x07C160))
+                        .foregroundColor(picked.isEmpty
+                                         ? C.subLabel
+                                         : GroupInviteVisual.accent)
                         .frame(minWidth: 62, minHeight: 44, alignment: .trailing)
                 }
                 .buttonStyle(.plain)
@@ -2280,7 +2282,7 @@ struct GroupCreateView: View {
                                             .font(pfStyled(size: 13, weight: .semibold))
                                             .foregroundColor(
                                                 highlightedGroupLetter == section.letter
-                                                    ? Color(hex: 0x07C160)
+                                                    ? GroupInviteVisual.accent
                                                     : C.subLabel
                                             )
                                         Spacer(minLength: 0)
@@ -2644,9 +2646,12 @@ struct GroupCreateView: View {
         return HStack(spacing: 0) {
             ZStack {
                 Circle()
-                    .fill(selected ? C.green : Color.clear)
+                    .fill(selected ? GroupInviteVisual.accent : Color.clear)
                 Circle()
-                    .stroke(selected ? C.green : C.subLabel.opacity(0.46), lineWidth: 1.5)
+                    .stroke(selected
+                            ? GroupInviteVisual.accent
+                            : C.subLabel.opacity(0.46),
+                            lineWidth: selected ? 0 : 1.3)
                 if selected {
                     Image(systemName: "checkmark")
                         .font(.system(size: 12, weight: .bold))
@@ -2654,6 +2659,12 @@ struct GroupCreateView: View {
                 }
             }
             .frame(width: 24, height: 24)
+            .overlay {
+                if selected {
+                    Circle()
+                        .stroke(.white.opacity(0.22), lineWidth: 0.6)
+                }
+            }
             .padding(.leading, 16)
 
             Avatar(path: user.avatarPath, size: 40, radius: 6)
@@ -3032,24 +3043,11 @@ struct FaceGroupView: View {
                         .transition(.opacity)
                     }
 
-                    Button { enter() } label: {
-                        HStack(spacing: 8) {
-                            if busy {
-                                ProgressView().tint(.white).scaleEffect(0.8)
-                            }
-                            Text(busy ? Tr("正在进入…") : Tr("进入群聊"))
-                                .font(pf(17, .semibold))
-                        }
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 50)
-                        .background(
-                            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                .fill(digits.count == 4 ? C.green : C.subLabel.opacity(0.28))
-                        )
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(digits.count != 4 || busy)
+                    GroupInvitePrimaryButton(
+                        title: busy ? Tr("正在进入…") : Tr("进入群聊"),
+                        busy: busy,
+                        enabled: digits.count == 4
+                    ) { enter() }
 
                     keypad
                         .padding(.top, 2)
@@ -3062,37 +3060,20 @@ struct FaceGroupView: View {
             }
             .scrollIndicators(.hidden)
         }
-        .background(C.pageBg.ignoresSafeArea())
+        .background(GroupInviteVisual.pageFill.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .swipeBack { dismiss() }
         .hidesTabBar()
     }
 
     private var hero: some View {
-        VStack(spacing: 11) {
-            ZStack {
-                Circle()
-                    .fill(C.green.opacity(0.12))
-                    .frame(width: 92, height: 92)
-                Circle()
-                    .stroke(C.green.opacity(0.20), lineWidth: 8)
-                    .frame(width: 68, height: 68)
-                Image(systemName: "person.3.fill")
-                    .font(.system(size: 28, weight: .semibold))
-                    .foregroundColor(C.green)
-            }
-
-            Text(Tr("和附近的人一起进群"))
-                .font(pf(22, .semibold))
-                .foregroundColor(C.label)
-                .multilineTextAlignment(.center)
-
-            Text(Tr("输入同样的 4 位数字"))
-                .font(pf(14.5))
-                .foregroundColor(C.subLabel)
-                .multilineTextAlignment(.center)
-        }
-        .padding(.top, 8)
+        GroupInviteHero(
+            kicker: "FACE GROUP",
+            title: Tr("和附近的人一起进群"),
+            subtitle: Tr("输入同样的 4 位数字"),
+            symbol: "person.3.fill",
+            badge: "4 DIGIT"
+        )
     }
 
     private var codeEntry: some View {
