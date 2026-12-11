@@ -1947,6 +1947,15 @@ final class AppState: ObservableObject {
         if (out.senderName ?? "").isEmpty { out.senderName = local.senderName }
         if (out.kind ?? "").isEmpty { out.kind = local.kind }
         if (out.createdAt ?? "").isEmpty { out.createdAt = local.createdAt }
+        if out.kind == "sticker" {
+            if (out.sticker ?? "").isEmpty { out.sticker = local.sticker }
+            let preview = (out.preview ?? "")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if preview.isEmpty || preview == "sticker"
+                || preview == "[动画表情]" {
+                out.preview = local.preview ?? "[动画表情]"
+            }
+        }
 
         let serverMentioned = serverUnread > 0 && out.mentionMe == true
         let localMentioned = localUnread > 0 && local.mentionMe == true
@@ -2202,6 +2211,8 @@ final class AppState: ObservableObject {
                     senderName: latest.senderName,
                     kind: latest.kind,
                     preview: previewText(for: latest),
+                    sticker: latest.kindName == "sticker"
+                        ? imageRefPath(latest.body) : nil,
                     createdAt: latest.createdAt,
                     mentionMe: false
                 )
@@ -2795,6 +2806,8 @@ final class AppState: ObservableObject {
                     senderName: message.senderName,
                     kind: message.kindName,
                     preview: preview,
+                    sticker: message.kindName == "sticker"
+                        ? imageRefPath(message.body) : nil,
                     createdAt: message.createdAt,
                     mentionMe: message.mentionsUser(me?.id ?? "")
                         || (row.unreadCount > 0

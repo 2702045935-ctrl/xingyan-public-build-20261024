@@ -506,6 +506,11 @@ struct ChatRow: View, Equatable {
         if kind == "pat" || value.contains("一束星光") {
             return (patPreviewText(value), mentioned)
         }
+        if kind == "sticker",
+           value.isEmpty || value == "sticker" || value == "[动画表情]"
+            || value.contains("/") || value.lowercased().hasSuffix(".gif") {
+            return (fallbackPreview(kind), mentioned)
+        }
         guard !value.isEmpty else { return (fallbackPreview(kind), mentioned) }
         if looksLikeStructuredPayload(value) {
             return (fallbackPreview(kind), mentioned)
@@ -3180,6 +3185,17 @@ struct ChatsView: View {
     }
 
     private func nativeLocalizedPreview(_ input: String, kind: String) -> String {
+        if kind == "sticker" {
+            let clean = input.trimmingCharacters(in: .whitespacesAndNewlines)
+            if clean.isEmpty || clean == "sticker" || clean == "[动画表情]"
+                || clean.contains("/") || clean.lowercased().hasSuffix(".gif") {
+                return sessionCopy(
+                    zh: "[动画表情]",
+                    en: "[Animated Sticker]",
+                    ru: "[Анимированный стикер]"
+                )
+            }
+        }
         guard Lang.isEnglish || Lang.isRussian else { return input }
         let translations: [String: (String, String)] = [
             "[图片]": ("[Photo]", "[Фото]"),

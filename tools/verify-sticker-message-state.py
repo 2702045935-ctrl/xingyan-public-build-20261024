@@ -9,6 +9,7 @@ ROW = (ROOT / "Sources" / "NativeChatRowCell.swift").read_text(encoding="utf-8")
 API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
 SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
 MEDIA = (ROOT / "Sources" / "ChatMediaBubbles.swift").read_text(encoding="utf-8")
+APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
 
 
 def require(condition: bool, message: str) -> None:
@@ -43,6 +44,19 @@ require(
     and "StickerImageCache.decodeAsync(" in ROW
     and "previewStickerView.startAnimating()" in ROW,
     "only sticker previews in the conversation list must animate",
+)
+require(
+    'latest.kindName == "sticker"\n                        ? imageRefPath(latest.body) : nil'
+    in APP
+    and 'message.kindName == "sticker"\n                        ? imageRefPath(message.body) : nil'
+    in APP
+    and "if (out.sticker ?? \"\").isEmpty { out.sticker = local.sticker }" in APP
+    and "preview == \"[动画表情]\"" in APP
+    and "if kind == \"sticker\",\n           value.isEmpty || value == \"sticker\""
+    in CHATS
+    and 'en: "[Animated Sticker]"' in CHATS,
+    "sticker previews must retain their asset path through optimistic "
+    "and server-confirmed summaries without falling back to raw payload text",
 )
 require(
     'case "image":\n            model.style = .media' in CHAT
