@@ -56,7 +56,9 @@ require(
     and "highlight: palette.highlight" in SHARE
     and "private var ambientPaletteKey: String" in SHARE
     and "return track?.artworkSeed ?? \"music\"" in SHARE
-    and "palettes.palette(for: ambientPaletteKey)" in SHARE,
+    and "palettes.palette(for: ambientPaletteKey)" in SHARE
+    and "let presets: [(UInt32, UInt32, UInt32, UInt32)]" in SHARE
+    and "highlight: Color(hex: preset.3)" in SHARE,
     "the cover note and full-player ambience must follow each track's "
     "strong palette",
 )

@@ -4769,23 +4769,28 @@ private struct MusicArtworkPalette {
     let highlight: Color
 
     static func fallback(_ key: String) -> Self {
-        let presets: [(UInt32, UInt32, UInt32)] = [
-            (0x2D6A5A, 0x1B3444, 0x9CCFBC),
-            (0x6A4A2D, 0x2E263B, 0xE0C49C),
-            (0x264A73, 0x172634, 0xA8D3FF),
-            (0x6B355D, 0x2E1C36, 0xE7B6D7),
-            (0x5C5A2D, 0x29291B, 0xE7E0A4)
+        let presets: [(UInt32, UInt32, UInt32, UInt32)] = [
+            (0x2D6A5A, 0x1B3444, 0x9CCFBC, 0xB8FFE1),
+            (0x6A4A2D, 0x2E263B, 0xE0C49C, 0xFFD6A1),
+            (0x264A73, 0x172634, 0xA8D3FF, 0x8FD7FF),
+            (0x6B355D, 0x2E1C36, 0xE7B6D7, 0xFF9AD5),
+            (0x5C5A2D, 0x29291B, 0xE7E0A4, 0xF6EE8F),
+            (0x513A69, 0x1D1930, 0xD2B8FF, 0xC2A8FF),
+            (0x244C52, 0x12252B, 0x91E5E3, 0x7DFFF2),
+            (0x5F2F28, 0x281815, 0xF0A18B, 0xFFB59F),
+            (0x354A22, 0x172312, 0xB9DE83, 0xD8FF8A),
+            (0x3D355F, 0x171427, 0xB7A8FF, 0xD3C7FF),
+            (0x603A45, 0x271821, 0xE9A6B7, 0xFFB8CA),
+            (0x284357, 0x111D27, 0x8ECAE6, 0x9BE7FF)
         ]
-        let value = key.unicodeScalars.reduce(UInt32(0)) {
-            $0 &+ UInt32($1.value)
-        }
-        let preset = presets[Int(value % UInt32(presets.count))]
+        let hash = MusicCoverHash.stable(key)
+        let preset = presets[Int(hash % UInt64(presets.count))]
         return Self(
             key: key,
             primary: Color(hex: preset.0),
             secondary: Color(hex: preset.1),
             tertiary: Color(hex: preset.2),
-            highlight: Color(hex: 0xF1F7F3)
+            highlight: Color(hex: preset.3)
         )
     }
 
