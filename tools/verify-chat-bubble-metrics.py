@@ -64,6 +64,8 @@ require(
     and "if activeGlass {" not in CHAT
     and ".fill(ChatTheme.bubbleMine)" in CHAT
     and ".fill(ChatTheme.bubbleOther)" in CHAT
+    and "case .whatsapp: return Color.dyn(0x245D55, 0x205D55)" in THEMES
+    and "case .whatsapp: return Color.dyn(0xF6F7F4, 0x242628)" in THEMES
     and "BubbleFill(mine: mine, tail: showTail, glass: false)" in CHAT,
     "default and wallpaper bubbles must retain the opaque 11/22 material",
 )

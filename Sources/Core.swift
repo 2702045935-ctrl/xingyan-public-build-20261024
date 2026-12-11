@@ -539,8 +539,8 @@ enum C {
 
     static var meCardBg    : Color { UIConfig.fixedDark("meCardBg", 0xFAFBF9, 0x1C1C1E) }
 
-    static var bubbleMine  : Color { UIConfig.color("bubbleMineColor", 0x0C7A70, 0x0D5C56) }
-    static var bubbleOther : Color { UIConfig.fixedDark("bubbleOtherColor", 0xFAFBF9, 0x262629) }
+    static var bubbleMine  : Color { UIConfig.color("bubbleMineColor", 0x245D55, 0x205D55) }
+    static var bubbleOther : Color { UIConfig.fixedDark("bubbleOtherColor", 0xF6F7F4, 0x242628) }
     static var bubbleText  : Color { UIConfig.fixedDark("bubbleTextColor", 0x171A18, 0xFFFFFF) }
 
     static var msgTime     : Color { UIConfig.fixedDark("msgTimeColor", 0x858D88, 0x8E8E93) }
