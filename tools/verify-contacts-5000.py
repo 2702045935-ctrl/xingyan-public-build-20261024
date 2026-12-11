@@ -50,8 +50,9 @@ require(
     and "final class AvatarAmbientColorCache" in CORE
     and "enum AvatarAmbientColorSampler" in CORE
     and 'CIFilter(name: "CIAreaAverage")' in CORE
-    and "center: UnitPoint(x: 0.12, y: 0.22)" in CORE
-    and "width: min(250, geo.size.width * 0.62)" in CORE
+    and "center: UnitPoint(x: 0.34, y: 0.38)" in CORE
+    and "width: min(168, geo.size.width * 0.38)" in CORE
+    and "height: min(120, geo.size.height * 0.86)" in CORE
     and "onLoaded: { image in" in CORE
     and ".animation(.easeInOut(duration: 0.36), value: tint)" in CORE
     and "if path.isEmpty {\n            tint = nil" in CORE

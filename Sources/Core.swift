@@ -572,12 +572,13 @@ struct AvatarAmbientCornerGlow: View {
                                   location: 0.46),
                             .init(color: .clear, location: 1)
                         ],
-                        center: UnitPoint(x: 0.12, y: 0.22),
+                        center: UnitPoint(x: 0.34, y: 0.38),
                         startRadius: 2,
-                        endRadius: min(160, geo.size.width * 0.41)
+                        endRadius: min(86, geo.size.width * 0.18)
                     )
-                    .frame(width: min(250, geo.size.width * 0.62),
-                           height: geo.size.height)
+                    .frame(width: min(168, geo.size.width * 0.38),
+                           height: min(120, geo.size.height * 0.86))
+                    .offset(y: -10)
                     .blendMode(dark ? .screen : .softLight)
                 }
 
