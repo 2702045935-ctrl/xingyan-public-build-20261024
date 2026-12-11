@@ -2839,7 +2839,8 @@ final class API {
                   requirePhoneCode: Bool = false,
                   captchaId: String = "",
                   captcha: String = "",
-                  quick: Bool = true) async throws -> User {
+                  quick: Bool = true,
+                  requestId: String = UUID().uuidString) async throws -> User {
         var body: [String: Any] = [
             "username": username,
             "nickname": nickname,
@@ -2847,7 +2848,7 @@ final class API {
             "captchaId": captchaId,
             "captcha": captcha,
             "quick": quick,
-            "requestId": UUID().uuidString
+            "requestId": requestId
         ]
         if requirePhoneCode {
             body["code"] = smsCode

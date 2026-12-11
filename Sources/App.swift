@@ -4654,6 +4654,7 @@ struct RegisterSheet: View {
     @State private var sliderTicket = ""
     @State private var sliderSeed = 0
     @State private var showSlider = false
+    @State private var registrationRequestId = UUID().uuidString
     @State private var countdownTask: Task<Void, Never>?
     @FocusState private var focus: Field?
 
@@ -4671,9 +4672,6 @@ struct RegisterSheet: View {
         case .account:
             return validUsername
                 && password.count >= 6
-                && validPhone
-                && codeSent
-                && code.count == 6
         case .phone:
             return validPhone && codeSent && code.count == 6
         }
@@ -4884,8 +4882,6 @@ struct RegisterSheet: View {
                         error = nil
                     }
             }
-
-            accountPhoneFields
 
             if needsManualCaptcha {
                 VStack(alignment: .leading, spacing: 7) {
@@ -5146,11 +5142,13 @@ struct RegisterSheet: View {
                         username: account,
                         password: password,
                         nickname: nickname,
-                        phone: phone,
-                        smsCode: code,
-                        requirePhoneCode: true,
-                        quick: true
+                        phone: "",
+                        smsCode: "",
+                        requirePhoneCode: false,
+                        quick: true,
+                        requestId: registrationRequestId
                     )
+                    registrationRequestId = UUID().uuidString
                     UserDefaults.standard.set(account, forKey: "chris.lastUser")
                     await app.adoptRegistered(user)
                 } else {
