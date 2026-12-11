@@ -5640,26 +5640,73 @@ struct DialRegion: Identifiable, Hashable {
     let flag: String
     let name: String
     let dial: String
+
+    var indexKey: String {
+        let english = Locale(identifier: "en_US")
+            .localizedString(forRegionCode: id) ?? name
+        return String(english.first ?? "#").uppercased()
+    }
 }
 
 let dialRegions: [DialRegion] = [
     .init(id: "CN", flag: "🇨🇳", name: "中国大陆", dial: "86"),
     .init(id: "HK", flag: "🇭🇰", name: "中国香港", dial: "852"),
     .init(id: "MO", flag: "🇲🇴", name: "中国澳门", dial: "853"),
+    .init(id: "TW", flag: "🇹🇼", name: "中国台湾", dial: "886"),
     .init(id: "US", flag: "🇺🇸", name: "美国 / 加拿大", dial: "1"),
     .init(id: "JP", flag: "🇯🇵", name: "日本", dial: "81"),
     .init(id: "KR", flag: "🇰🇷", name: "韩国", dial: "82"),
     .init(id: "SG", flag: "🇸🇬", name: "新加坡", dial: "65"),
     .init(id: "MY", flag: "🇲🇾", name: "马来西亚", dial: "60"),
     .init(id: "TH", flag: "🇹🇭", name: "泰国", dial: "66"),
+    .init(id: "VN", flag: "🇻🇳", name: "越南", dial: "84"),
+    .init(id: "PH", flag: "🇵🇭", name: "菲律宾", dial: "63"),
+    .init(id: "ID", flag: "🇮🇩", name: "印度尼西亚", dial: "62"),
+    .init(id: "IN", flag: "🇮🇳", name: "印度", dial: "91"),
+    .init(id: "PK", flag: "🇵🇰", name: "巴基斯坦", dial: "92"),
+    .init(id: "BD", flag: "🇧🇩", name: "孟加拉国", dial: "880"),
+    .init(id: "LK", flag: "🇱🇰", name: "斯里兰卡", dial: "94"),
+    .init(id: "MM", flag: "🇲🇲", name: "缅甸", dial: "95"),
+    .init(id: "KH", flag: "🇰🇭", name: "柬埔寨", dial: "855"),
+    .init(id: "LA", flag: "🇱🇦", name: "老挝", dial: "856"),
+    .init(id: "NP", flag: "🇳🇵", name: "尼泊尔", dial: "977"),
+    .init(id: "AE", flag: "🇦🇪", name: "阿联酋", dial: "971"),
+    .init(id: "SA", flag: "🇸🇦", name: "沙特阿拉伯", dial: "966"),
+    .init(id: "IL", flag: "🇮🇱", name: "以色列", dial: "972"),
+    .init(id: "TR", flag: "🇹🇷", name: "土耳其", dial: "90"),
+    .init(id: "RU", flag: "🇷🇺", name: "俄罗斯", dial: "7"),
     .init(id: "GB", flag: "🇬🇧", name: "英国", dial: "44"),
-    .init(id: "AU", flag: "🇦🇺", name: "澳大利亚", dial: "61")
+    .init(id: "FR", flag: "🇫🇷", name: "法国", dial: "33"),
+    .init(id: "DE", flag: "🇩🇪", name: "德国", dial: "49"),
+    .init(id: "IT", flag: "🇮🇹", name: "意大利", dial: "39"),
+    .init(id: "ES", flag: "🇪🇸", name: "西班牙", dial: "34"),
+    .init(id: "NL", flag: "🇳🇱", name: "荷兰", dial: "31"),
+    .init(id: "CH", flag: "🇨🇭", name: "瑞士", dial: "41"),
+    .init(id: "SE", flag: "🇸🇪", name: "瑞典", dial: "46"),
+    .init(id: "NO", flag: "🇳🇴", name: "挪威", dial: "47"),
+    .init(id: "DK", flag: "🇩🇰", name: "丹麦", dial: "45"),
+    .init(id: "FI", flag: "🇫🇮", name: "芬兰", dial: "358"),
+    .init(id: "PL", flag: "🇵🇱", name: "波兰", dial: "48"),
+    .init(id: "UA", flag: "🇺🇦", name: "乌克兰", dial: "380"),
+    .init(id: "AU", flag: "🇦🇺", name: "澳大利亚", dial: "61"),
+    .init(id: "NZ", flag: "🇳🇿", name: "新西兰", dial: "64"),
+    .init(id: "BR", flag: "🇧🇷", name: "巴西", dial: "55"),
+    .init(id: "MX", flag: "🇲🇽", name: "墨西哥", dial: "52"),
+    .init(id: "AR", flag: "🇦🇷", name: "阿根廷", dial: "54"),
+    .init(id: "CL", flag: "🇨🇱", name: "智利", dial: "56"),
+    .init(id: "CO", flag: "🇨🇴", name: "哥伦比亚", dial: "57"),
+    .init(id: "ZA", flag: "🇿🇦", name: "南非", dial: "27"),
+    .init(id: "EG", flag: "🇪🇬", name: "埃及", dial: "20"),
+    .init(id: "NG", flag: "🇳🇬", name: "尼日利亚", dial: "234"),
+    .init(id: "KE", flag: "🇰🇪", name: "肯尼亚", dial: "254")
 ]
 
 struct CountryPickerView: View {
     @Environment(\.dismiss) var dismiss
+    @Environment(\.colorScheme) private var scheme
     @Binding var index: Int
     @State private var q = ""
+    @State private var activeSection = ""
 
     private var list: [Int] {
         dialRegions.indices.filter { i in
@@ -5671,40 +5718,181 @@ struct CountryPickerView: View {
         }
     }
 
+    private var sections: [(letter: String, rows: [Int])] {
+        Dictionary(grouping: list) { dialRegions[$0].indexKey }
+            .map { entry in
+                (
+                    letter: entry.key,
+                    rows: entry.value.sorted { left, right in
+                        dialRegions[left].name.localizedCompare(
+                            dialRegions[right].name
+                        ) == .orderedAscending
+                    }
+                )
+            }
+            .sorted { $0.letter < $1.letter }
+    }
+
+    private var canvas: Color {
+        scheme == .dark ? Color(hex: 0x151517) : LoginTheme.lightCanvas
+    }
+
     var body: some View {
         NavigationStack {
-            List {
-                ForEach(list, id: \.self) { i in
-                    let r = dialRegions[i]
-                    Button {
-                        index = i
-                        dismiss()
-                    } label: {
-                        HStack(spacing: 12) {
-                            Text(r.flag).font(pfStyled(size: 20))
-                            Text(r.name).foregroundColor(C.label)
-                            Spacer(minLength: 0)
-                            Text("+" + r.dial).foregroundColor(C.subLabel)
-                            if i == index {
-                                Image(systemName: "checkmark")
-                                    .foregroundColor(CheckmarkVisual.blue)
+            ZStack(alignment: .trailing) {
+                canvas.ignoresSafeArea()
+
+                VStack(spacing: 0) {
+                    countrySearch
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 8)
+
+                    ScrollViewReader { proxy in
+                        ZStack(alignment: .trailing) {
+                            ScrollView(showsIndicators: false) {
+                                LazyVStack(alignment: .leading,
+                                           spacing: 0) {
+                                    ForEach(sections, id: \.letter) { section in
+                                        Text(section.letter)
+                                            .font(.system(
+                                                size: 12,
+                                                weight: .semibold
+                                            ))
+                                            .foregroundStyle(C.subLabel)
+                                            .padding(.horizontal, 18)
+                                            .padding(.top, 12)
+                                            .padding(.bottom, 6)
+                                            .id(section.letter)
+
+                                        VStack(spacing: 0) {
+                                            ForEach(
+                                                Array(section.rows.enumerated()),
+                                                id: \.element
+                                            ) { offset, i in
+                                                countryRow(i)
+                                                if offset
+                                                    < section.rows.count - 1 {
+                                                    HairLine(inset: 56)
+                                                }
+                                            }
+                                        }
+                                        .background(C.cardBg)
+                                        .clipShape(
+                                            RoundedRectangle(
+                                                cornerRadius: 16,
+                                                style: .continuous
+                                            )
+                                        )
+                                        .padding(.horizontal, 16)
+                                    }
+                                }
+                                .padding(.bottom, 20)
+                            }
+                            .onChange(of: q) { _ in
+                                activeSection = sections.first?.letter ?? ""
+                            }
+
+                            if q.isEmpty && sections.count > 1 {
+                                indexRail(proxy)
                             }
                         }
                     }
-                    .buttonStyle(.plain)
                 }
             }
-            .searchable(text: $q, prompt: Tr("搜索国家或区号"))
             .navigationTitle(Tr("选择国家和地区"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button(Tr("取消")) { dismiss() } } }
         }
+    }
+
+    private var countrySearch: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(C.subLabel)
+            TextField(Tr("搜索国家或区号"), text: $q)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .font(.system(size: 15))
+            if !q.isEmpty {
+                Button {
+                    q = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(C.subLabel.opacity(0.62))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 42)
+        .background(C.fieldBg, in: Capsule())
+    }
+
+    private func countryRow(_ i: Int) -> some View {
+        let r = dialRegions[i]
+        return Button {
+            index = i
+            dismiss()
+        } label: {
+            HStack(spacing: 12) {
+                Text(r.flag).font(pfStyled(size: 21))
+                Text(r.name)
+                    .font(.system(size: 16))
+                    .foregroundStyle(C.label)
+                Spacer(minLength: 8)
+                Text("+" + r.dial)
+                    .font(.system(size: 15, design: .rounded))
+                    .foregroundStyle(C.subLabel)
+                    .monospacedDigit()
+                if i == index {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(CheckmarkVisual.blue)
+                }
+            }
+            .padding(.horizontal, 14)
+            .frame(height: 50)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func indexRail(
+        _ proxy: ScrollViewProxy
+    ) -> some View {
+        VStack(spacing: 1) {
+            ForEach(sections.map(\.letter), id: \.self) { letter in
+                Button {
+                    UISelectionFeedbackGenerator().selectionChanged()
+                    activeSection = letter
+                    withAnimation(.easeOut(duration: 0.18)) {
+                        proxy.scrollTo(letter, anchor: .top)
+                    }
+                } label: {
+                    Text(letter)
+                        .font(.system(size: 9.5, weight: .semibold))
+                        .foregroundStyle(
+                            activeSection == letter
+                                ? CheckmarkVisual.blue
+                                : C.subLabel
+                        )
+                        .frame(width: 20, height: 14)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.vertical, 6)
+        .padding(.horizontal, 2)
+        .background(.thinMaterial, in: Capsule())
+        .padding(.trailing, 4)
     }
 }
 
 struct PhoneLoginView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) var dismiss
+    var onSwitchToPassword: (() -> Void)? = nil
 
     @Environment(\.colorScheme) private var colorScheme
     @State private var phone = ""
@@ -5730,133 +5918,196 @@ struct PhoneLoginView: View {
     private var phoneLenOK: Bool {
         dial.dial == "86" ? phone.count == 11 : (phone.count >= 5 && phone.count <= 15)
     }
+
+    private var canvas: Color {
+        colorScheme == .dark
+            ? LoginTheme.darkCanvas
+            : LoginTheme.lightCanvas
+    }
+
+    private var cardFill: Color {
+        LoginTheme.cardBg(colorScheme)
+    }
+
     private var hairline: some View {
-        Rectangle().fill(Color.dyn(0xE2E2E6, 0x2C2C2E)).frame(height: 1.2)
+        Rectangle()
+            .fill(Color.primary.opacity(0.075))
+            .frame(height: 0.6)
+            .padding(.leading, 16)
     }
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    Spacer(minLength: 30)
-                    Text(Tr("手机号登录"))
-                        .font(pfStyled(size: 24, weight: .semibold))
+            ZStack {
+                canvas.ignoresSafeArea()
 
-                    VStack(spacing: 0) {
-                        Button { showCountryPicker = true } label: {
-                            HStack(spacing: 10) {
-                                Text(dial.flag).font(pfStyled(size: 19))
-                                Text(dial.name)
-                                    .font(pfStyled(size: 16.5))
-                                    .foregroundColor(C.label)
-                                Spacer(minLength: 0)
-                                Text("+" + dial.dial)
-                                    .font(pfStyled(size: 15.5))
-                                    .foregroundColor(C.subLabel)
-                                Image(systemName: "chevron.down")
-                                    .font(.system(size: 11, weight: .semibold))
-                                    .foregroundColor(Color.dyn(0xC0C0C6, 0x6B6B70))
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        phoneHeader
+
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(Tr("输入手机号"))
+                                .font(.system(size: 28,
+                                              weight: .bold))
+                                .tracking(-0.45)
+                                .foregroundStyle(C.label)
+                            Text(Tr("使用短信验证码安全登录"))
+                                .font(.system(size: 14.5))
+                                .foregroundStyle(C.subLabel)
+                        }
+                        .padding(.top, 28)
+
+                        phoneForm
+                            .padding(.top, 28)
+
+                        Text(Tr("获取验证码后会收到一条短信，把 6 位数字填在上面"))
+                            .font(.system(size: 12))
+                            .foregroundStyle(C.subLabel)
+                            .padding(.horizontal, 4)
+                            .padding(.top, 10)
+
+                        Button {
+                            phoneLogin()
+                        } label: {
+                            HStack(spacing: 8) {
+                                if busy {
+                                    ProgressView()
+                                        .controlSize(.small)
+                                        .tint(.white)
+                                }
+                                Text(Tr("登录"))
+                                    .font(.system(size: 16.5,
+                                                  weight: .semibold))
                             }
-                            .frame(height: 54)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .overlay(alignment: .bottom) { hairline }
-
-                        TextField(Tr("请输入手机号"), text: $phone)
-                            .keyboardType(.numberPad)
-                            .font(pfStyled(16.5))
-                            .frame(height: 54)
-                            .focused($focused)
-                            .overlay(alignment: .bottom) { hairline }
-
-                        HStack(spacing: 10) {
-                            TextField(Tr("请输入验证码"), text: $code)
-                                .keyboardType(.numberPad)
-                                .font(pfStyled(16.5))
-                            Button { sendCode() } label: {
-                                Text(countDown > 0 ? "\(countDown)s" : Tr("获取验证码"))
-                                    .font(pfStyled(size: 14.5, weight: .semibold))
-                                    .foregroundColor(countDown > 0 || !phoneLenOK
-                                                     ? LoginTheme.disabledGray : LoginTheme.accent2)
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(countDown > 0 || !phoneLenOK)
-                        }
-                        .frame(height: 54)
-                        .overlay(alignment: .bottom) { hairline }
-                    }
-
-                    Text(Tr("获取验证码后会收到一条短信，把 6 位数字填在上面"))
-                        .font(pfStyled(size: 12))
-                        .foregroundColor(LoginTheme.inkSub(colorScheme))
-
-                    Button {
-                        phoneLogin()
-                    } label: {
-                        HStack(spacing: 8) {
-                            if busy { ProgressView().progressViewStyle(.circular).tint(.white) }
-                            Text(Tr("登录"))
-                                .font(pfStyled(size: 16, weight: .medium))
-                        }
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity, minHeight: 56)
-                        .background(
-                            canSubmit ? LoginTheme.accent2 : LoginTheme.disabledGray,
-                            in: Capsule()
-                        )
-                    }
-                    .disabled(!canSubmit)
-
-                    if let e = error {
-                        Text(e).font(pfStyled(size: 13)).foregroundColor(C.red)
-                    }
-
-                    HStack(alignment: .top, spacing: 8) {
-                        Button { isAgree.toggle() } label: {
-                            RoundedRectangle(cornerRadius: 3)
-                                .stroke(
-                                    isAgree
-                                        ? CheckmarkVisual.blue
-                                        : LoginTheme.disabledGray,
-                                    lineWidth: 1.4
-                                )
-                                .background(RoundedRectangle(cornerRadius: 3)
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 60)
+                            .background {
+                                Capsule(style: .continuous)
                                     .fill(
+                                        canSubmit
+                                            ? LoginTheme.accent2
+                                            : LoginTheme.disabledGray
+                                    )
+                                    .overlay {
+                                        Capsule(style: .continuous)
+                                            .fill(
+                                                LinearGradient(
+                                                    stops: [
+                                                        .init(
+                                                            color: .white.opacity(0.16),
+                                                            location: 0
+                                                        ),
+                                                        .init(color: .clear,
+                                                              location: 0.44),
+                                                        .init(
+                                                            color: .black.opacity(0.06),
+                                                            location: 1
+                                                        )
+                                                    ],
+                                                    startPoint: .top,
+                                                    endPoint: .bottom
+                                                )
+                                            )
+                                    }
+                            }
+                            .overlay {
+                                Capsule(style: .continuous)
+                                    .strokeBorder(
+                                        Color.white.opacity(canSubmit ? 0.14 : 0),
+                                        lineWidth: 0.7
+                                    )
+                            }
+                            .shadow(
+                                color: canSubmit
+                                    ? LoginTheme.accent2.opacity(0.22)
+                                    : .clear,
+                                radius: 12,
+                                y: 6
+                            )
+                        }
+                        .buttonStyle(PhoneLoginPressStyle())
+                        .disabled(!canSubmit)
+                        .padding(.top, 22)
+
+                        if let e = error {
+                            Label(e, systemImage: "exclamationmark.circle.fill")
+                                .font(.system(size: 13))
+                                .foregroundStyle(C.red)
+                                .padding(.top, 14)
+                        }
+
+                        HStack(alignment: .top, spacing: 9) {
+                            Button {
+                                isAgree.toggle()
+                                UISelectionFeedbackGenerator()
+                                    .selectionChanged()
+                            } label: {
+                                RoundedRectangle(cornerRadius: 4)
+                                    .stroke(
                                         isAgree
                                             ? CheckmarkVisual.blue
-                                            : Color.clear
-                                    ))
-                                .frame(width: 16, height: 16)
-                                .overlay(isAgree
-                                         ? Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).foregroundColor(.white)
-                                         : nil)
+                                            : LoginTheme.disabledGray,
+                                        lineWidth: 1.4
+                                    )
+                                    .background(
+                                        RoundedRectangle(cornerRadius: 4)
+                                            .fill(
+                                                isAgree
+                                                    ? CheckmarkVisual.blue
+                                                    : Color.clear
+                                            )
+                                    )
+                                    .frame(width: 18, height: 18)
+                                    .overlay {
+                                        if isAgree {
+                                            Image(systemName: "checkmark")
+                                                .font(.system(
+                                                    size: 11,
+                                                    weight: .bold
+                                                ))
+                                                .foregroundStyle(.white)
+                                        }
+                                    }
+                            }
+                            .buttonStyle(.plain)
+                            .padding(.top, 1)
+
+                            Text(.init("我已阅读并同意 [《用户协议》](terms://0)、[《隐私政策》](terms://1) 和 [《未成年人个人信息保护规则》](terms://2)"))
+                                .font(.system(size: 12))
+                                .foregroundStyle(C.subLabel)
+                                .tint(LoginTheme.accent2)
+                                .environment(\.openURL,
+                                             OpenURLAction { url in
+                                    if url.scheme == "terms" {
+                                        termsKind = Int(url.host ?? "0") ?? 0
+                                        showTerms = true
+                                    }
+                                    return .handled
+                                })
                         }
-                        .padding(.top, 1)
+                        .padding(.top, 20)
 
-                        Text(.init("我已阅读并同意 [《用户协议》](terms://0)、[《隐私政策》](terms://1) 和 [《未成年人个人信息保护规则》](terms://2)"))
-                            .font(pfStyled(size: 12))
-                            .tint(LoginTheme.accent2)
-                            .environment(\.openURL, OpenURLAction { url in
-                                if url.scheme == "terms" {
-                                    termsKind = Int(url.host ?? "0") ?? 0
-                                    showTerms = true
-                                }
-                                return .handled
-                            })
+                        Button {
+                            switchToPassword()
+                        } label: {
+                            Text(Tr("账号密码登录"))
+                                .font(.system(size: 13.5,
+                                              weight: .semibold))
+                                .foregroundStyle(LoginTheme.accent2)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 42)
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.top, 14)
+
+                        Spacer(minLength: 24)
                     }
-
-                    Spacer()
-                }
-                .padding(.horizontal, 20)
-            }
-            .navigationTitle("")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button { dismiss() } label: { Image(systemName: "chevron.left") }
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, max(20, L.safeBottom))
                 }
             }
+            .toolbar(.hidden, for: .navigationBar)
         }
         .sheet(isPresented: $showTerms) { TermsSheet(kind: termsKind) }
         .sheet(isPresented: $showCountryPicker) { CountryPickerView(index: $dialIdx) }
@@ -5870,6 +6121,125 @@ struct PhoneLoginView: View {
         .onDisappear {
             timer?.invalidate()
         }
+    }
+
+    private var phoneHeader: some View {
+        HStack {
+            Button {
+                dismiss()
+            } label: {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(C.label)
+                    .frame(width: 40, height: 40)
+            }
+            .buttonStyle(.plain)
+
+            Spacer()
+
+            Text(Tr("手机号登录"))
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(C.label)
+
+            Spacer()
+
+            Color.clear.frame(width: 40, height: 40)
+        }
+        .frame(height: 48)
+        .padding(.top, 6)
+    }
+
+    private var phoneForm: some View {
+        VStack(spacing: 0) {
+            Button {
+                showCountryPicker = true
+            } label: {
+                HStack(spacing: 10) {
+                    Text(dial.flag)
+                        .font(pfStyled(size: 21))
+                    Text(dial.name)
+                        .font(.system(size: 16))
+                        .foregroundStyle(C.label)
+                    Spacer(minLength: 8)
+                    Text("+" + dial.dial)
+                        .font(.system(size: 15, design: .rounded))
+                        .foregroundStyle(C.subLabel)
+                        .monospacedDigit()
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(C.subLabel.opacity(0.62))
+                }
+                .padding(.horizontal, 16)
+                .frame(height: 58)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            hairline
+
+            TextField(Tr("请输入手机号"), text: $phone)
+                .keyboardType(.numberPad)
+                .textContentType(.telephoneNumber)
+                .font(.system(size: 16.5))
+                .foregroundStyle(C.label)
+                .padding(.horizontal, 16)
+                .frame(height: 58)
+                .focused($focused)
+
+            hairline
+
+            HStack(spacing: 10) {
+                TextField(Tr("请输入验证码"), text: $code)
+                    .keyboardType(.numberPad)
+                    .textContentType(.oneTimeCode)
+                    .font(.system(size: 16.5))
+                    .foregroundStyle(C.label)
+
+                Button {
+                    sendCode()
+                } label: {
+                    Text(countDown > 0
+                         ? "\(countDown)s"
+                         : Tr("获取验证码"))
+                        .font(.system(size: 13.5, weight: .semibold))
+                        .foregroundStyle(
+                            countDown > 0 || !phoneLenOK
+                                ? LoginTheme.disabledGray
+                                : LoginTheme.accent2
+                        )
+                        .padding(.horizontal, 12)
+                        .frame(height: 34)
+                        .background(
+                            LoginTheme.accent2.opacity(
+                                countDown > 0 || !phoneLenOK ? 0.04 : 0.10
+                            ),
+                            in: Capsule()
+                        )
+                }
+                .buttonStyle(.plain)
+                .disabled(countDown > 0 || !phoneLenOK)
+            }
+            .padding(.horizontal, 16)
+            .frame(height: 58)
+        }
+        .background(
+            cardFill,
+            in: RoundedRectangle(cornerRadius: 20, style: .continuous)
+        )
+        .clipShape(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+        )
+        .shadow(
+            color: Color.black.opacity(colorScheme == .dark ? 0.14 : 0.05),
+            radius: 14,
+            y: 6
+        )
+    }
+
+    private func switchToPassword() {
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        onSwitchToPassword?()
+        dismiss()
     }
 
     var canSubmit: Bool {
@@ -5920,5 +6290,15 @@ struct PhoneLoginView: View {
             }
             busy = false
         }
+    }
+}
+
+private struct PhoneLoginPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .brightness(configuration.isPressed ? -0.025 : 0)
+            .opacity(configuration.isPressed ? 0.92 : 1)
+            .animation(.easeOut(duration: 0.12),
+                       value: configuration.isPressed)
     }
 }

@@ -119,7 +119,12 @@ struct HarmonyLoginView: View {
             }
         }
         .sheet(isPresented: $showPhone) {
-            PhoneLoginView()
+            PhoneLoginView {
+                showPhone = false
+                withAnimation(.easeOut(duration: 0.18)) {
+                    inlinePassword = true
+                }
+            }
                 .environmentObject(app)
         }
         .sheet(isPresented: $showPair) {
