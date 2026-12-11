@@ -49,6 +49,14 @@ require(
     "the conversation search entry must use a quiet, fully query-driven landing state",
 )
 require(
+    'Image(systemName: "magnifyingglass")' in CHATS
+    and "ChatListVisual.iconInk.opacity(" in CHATS
+    and ".opacity(chatTopScrolled > 0 ? 1 : 0)" in CHATS
+    and ".allowsHitTesting(chatTopScrolled > 0)" in CHATS
+    and "showSearch = true" in CHATS,
+    "the scrolled conversation mask must expose a right-side search control",
+)
+require(
     "python3 tools/verify-search-recommendation.py" in WORKFLOW
     and "node server/test/search-ranking.test.js" in WORKFLOW,
     "search ranking tests must run in the iOS gate",

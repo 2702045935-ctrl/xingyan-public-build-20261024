@@ -1711,6 +1711,26 @@ struct ChatsView: View {
                     .buttonStyle(ChatChromeIconPressStyle())
                 }
 
+                Button {
+                    UISelectionFeedbackGenerator().selectionChanged()
+                    showSearch = true
+                } label: {
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(size: 17.5, weight: .medium))
+                        .foregroundStyle(
+                            ChatListVisual.iconInk.opacity(
+                                chatsIsDark ? 0.88 : 0.82
+                            )
+                        )
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(ChatChromeIconPressStyle())
+                .opacity(chatTopScrolled > 0 ? 1 : 0)
+                .allowsHitTesting(chatTopScrolled > 0)
+                .animation(.easeOut(duration: 0.14), value: chatTopScrolled)
+                .accessibilityLabel(Tr("搜索"))
+
                 NativeNavMenuButton(
                     title: Tr("更多"),
                     symbol: "line.3.horizontal",
