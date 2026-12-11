@@ -243,7 +243,14 @@ final class AppState: ObservableObject {
     func loadBadges() async {
         badges = await API.shared.badgeConfig()
     }
+    private static let deletedGroupAnnouncementsKey =
+        "chris.groupAnnouncement.deleted"
     @Published var chats: [Chat] = []
+    @Published private var deletedGroupAnnouncements: Set<String> = Set(
+        UserDefaults.standard.stringArray(
+            forKey: AppState.deletedGroupAnnouncementsKey
+        ) ?? []
+    )
     @Published private var authoritativeUnreadTotal: Int?
 
     @Published var contacts: [User] = [] {
@@ -670,6 +677,12 @@ final class AppState: ObservableObject {
 
             if let message = ev.message {
                 collectAdminSticker(from: message)
+            }
+            if let chat = ev.chat, let announce = chat.announce {
+                reconcileGroupAnnouncement(
+                    chatId: chat.id,
+                    announce: announce
+                )
             }
             let applied = applyRealtimeDelivery(
                 chat: ev.chat,
@@ -2291,11 +2304,48 @@ final class AppState: ObservableObject {
     }
 
     func applyChatAnnouncementLocally(chatId: String, announce: String) {
-        guard let index = chats.firstIndex(where: { $0.id == chatId }) else { return }
-        chats[index].announce = announce
+        let value = announce.trimmingCharacters(in: .whitespacesAndNewlines)
+        if value.isEmpty {
+            deletedGroupAnnouncements.insert(chatId)
+        } else {
+            deletedGroupAnnouncements.remove(chatId)
+        }
+        persistDeletedGroupAnnouncements()
+        guard let index = chats.firstIndex(where: { $0.id == chatId }) else {
+            return
+        }
+        chats[index].announce = value
         if let userId = me?.id, !userId.isEmpty {
             LocalStore.saveChatList(chats, userId: userId)
         }
+    }
+
+    func effectiveGroupAnnouncement(chatId: String,
+                                    fallback: String? = nil) -> String {
+        if deletedGroupAnnouncements.contains(chatId) { return "" }
+        if let live = chats.first(where: { $0.id == chatId })?.announce {
+            return live.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        return (fallback ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private func reconcileGroupAnnouncement(chatId: String,
+                                            announce: String) {
+        let value = announce.trimmingCharacters(in: .whitespacesAndNewlines)
+        if value.isEmpty {
+            deletedGroupAnnouncements.insert(chatId)
+        } else {
+            deletedGroupAnnouncements.remove(chatId)
+        }
+        persistDeletedGroupAnnouncements()
+    }
+
+    private func persistDeletedGroupAnnouncements() {
+        UserDefaults.standard.set(
+            Array(deletedGroupAnnouncements),
+            forKey: Self.deletedGroupAnnouncementsKey
+        )
     }
 
     func applyGroupMemberRemovalLocally(chatId: String, userId: String) {

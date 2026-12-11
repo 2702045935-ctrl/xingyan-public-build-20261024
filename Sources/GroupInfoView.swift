@@ -268,6 +268,7 @@ struct GroupInfoView: View {
         }
         .onChange(of: liveChat) { live in
             syncLiveGroupState(live)
+            announce = chatAnnounceFromList()
             if inlineField != .groupName {
                 nameDraft = live.name
             }
@@ -442,7 +443,12 @@ struct GroupInfoView: View {
         }
     }
 
-    private func chatAnnounceFromList() -> String { liveChat.announce ?? "" }
+    private func chatAnnounceFromList() -> String {
+        app.effectiveGroupAnnouncement(
+            chatId: chat.id,
+            fallback: liveChat.announce
+        )
+    }
 
     private var announceEditor: some View {
         GroupAnnounceView(

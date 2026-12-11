@@ -19,6 +19,17 @@ require(
     "the app state must expose a deterministic local announcement update",
 )
 require(
+    'private static let deletedGroupAnnouncementsKey =\n        "chris.groupAnnouncement.deleted"' in APP
+    and "deletedGroupAnnouncements.insert(chatId)" in APP
+    and "deletedGroupAnnouncements.remove(chatId)" in APP
+    and "func effectiveGroupAnnouncement(chatId: String," in APP
+    and "if deletedGroupAnnouncements.contains(chatId) { return \"\" }" in APP
+    and "reconcileGroupAnnouncement(" in APP
+    and "app.effectiveGroupAnnouncement(" in CHAT
+    and "guard !groupAnnouncementDocument.isEmpty else { return [] }" in CHAT,
+    "deleted announcements need a persistent tombstone that wins over stale history",
+)
+require(
     "app.applyChatAnnouncementLocally(chatId: chat.id, announce: text)" in INFO,
     "publishing an announcement must update the live chat row immediately",
 )

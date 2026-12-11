@@ -2684,8 +2684,10 @@ struct ChatDetailView: View {
 
     private var groupAnnouncementDocument: String {
         guard isGroup else { return "" }
-        let live = app.chats.first(where: { $0.id == chat.id })?.announce ?? chat.announce ?? ""
-        return live.trimmingCharacters(in: .whitespacesAndNewlines)
+        return app.effectiveGroupAnnouncement(
+            chatId: chat.id,
+            fallback: chat.announce
+        )
     }
 
     private var groupAnnouncement: String {
@@ -2695,6 +2697,7 @@ struct ChatDetailView: View {
     }
 
     private var groupAnnouncementHistory: [String] {
+        guard !groupAnnouncementDocument.isEmpty else { return [] }
         var seen = Set<String>()
         var result: [String] = []
         for message in messages.reversed()
