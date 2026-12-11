@@ -57,12 +57,6 @@ struct MainTabView: View {
             && !musicSheet.open
     }
 
-    private var videoCanvas: Color {
-        AppCanvas.isDark(appearance: app.appearance, scheme: scheme)
-            ? C.chatRowBg
-            : .black
-    }
-
     private var ambientMotionAllowed: Bool {
         scenePhase == .active
             && !reduceMotion
@@ -112,7 +106,7 @@ struct MainTabView: View {
                              momentsDot: app.showDot("discover", auto: app.momentsUnread > 0),
                              meDot: app.showDot("me", auto: false),
                              avatarPath: tabAvatarPath,
-                             surface: tab == 2 ? videoCanvas : C.tabBg)
+                             surface: C.tabBg)
                     .frame(height: SolidNativeTabBar.standardHeight + L.safeBottom)
                     .offset(y: L.safeBottom)
                     .ignoresSafeArea(edges: .bottom)
