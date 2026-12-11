@@ -44,6 +44,8 @@ require(
     and 'Image(systemName: "megaphone.fill")' in CHAT
     and "announcePage = groupAnnouncement" in CHAT
     and "Text(groupAnnouncement)" in CHAT
+    and "foregroundStyle(C.red)" in CHAT
+    and "foregroundStyle(C.red.opacity(0.82))" in CHAT
     and 'return Tr("群邀请")' in CHAT
     and "let highlight = usesLightInk" in CHAT
     and "Text(inviter).foregroundColor(highlight)" in CHAT
