@@ -201,6 +201,21 @@ struct GroupInfoView: View {
         nonmutating set { syncState.reduce(.announce(newValue)) }
     }
 
+    private var announcementHistory: [String] {
+        guard !announce.isEmpty else { return [] }
+        var seen = Set<String>()
+        let records = (liveChat.announces ?? []).sorted {
+            ($0.createdAt ?? "") > ($1.createdAt ?? "")
+        }
+        return ([announce] + records.map(\.text)).compactMap { raw in
+            let value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !value.isEmpty, seen.insert(value).inserted else {
+                return nil
+            }
+            return value
+        }
+    }
+
     private var memberCount: Int {
         get { snapshot.memberCount }
         nonmutating set { syncState.reduce(.members(newValue)) }
@@ -453,6 +468,7 @@ struct GroupInfoView: View {
     private var announceEditor: some View {
         GroupAnnounceView(
             text: announce,
+            announcements: announcementHistory,
             groupName: liveChat.name,
             editable: isOwner,
             onSave: { value in
@@ -628,7 +644,10 @@ struct GroupInfoView: View {
         let text = announceDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         if text.isEmpty { app.show(Tr("群公告不能为空")); return }
         Task {
-            if let err = await API.shared.updateChatInfo(chatId: chat.id, name: liveChat.name, announce: text) {
+            if let err = await API.shared.publishChatAnnouncement(
+                chatId: chat.id,
+                text: text
+            ) {
                 app.show(err)
             } else {
                 announce = text

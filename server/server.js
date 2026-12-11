@@ -9220,6 +9220,9 @@ function chatSummary(chat, forUserId, lastHint, summaryContext) {
     flagged: (chat.flaggedUnread || []).includes(forUserId),
     ownerId: chat.ownerId || '',
     announce: chat.type === 'group' ? (chat.announce || '') : '',
+    announces: chat.type === 'group' && Array.isArray(chat.announces)
+      ? chat.announces
+      : [],
     /* 群禁言：全员禁言 / 我有没有被单独禁言 */
     muteAll: chat.type === 'group' ? !!chat.muteAll : false,
     meMuted: chat.type === 'group' ? (chat.muteMembers || []).includes(forUserId) : false,
@@ -9307,6 +9310,7 @@ function fanoutGroupSummary(chat, userId, message, summaryContext,
     flagged,
     ownerId: chat.ownerId || '',
     announce: chat.announce || '',
+    announces: Array.isArray(chat.announces) ? chat.announces : [],
     muteAll: !!chat.muteAll,
     meMuted,
     updatedAt: message.createdAt
@@ -27902,6 +27906,35 @@ async function handleApi(req, res, pathname, query) {
       type: 'chat', action: 'updated', chat: chatSummary(chat, id)
     }));
     ok(res, { name: chat.name, announce: chat.announce || '' });
+    return;
+  }
+
+  // 群主发布多条公告：最新一条置顶为挂条，历史记录永久保留
+  if (parts[0] === 'chats' && parts[2] === 'announce' && method === 'POST') {
+    refreshChatAccessStateFromDisk(false);
+    const chat = db.chats.find((c) => c.id === parts[1]);
+    if (!chat) return fail(res, 404, '会话不存在');
+    if (!chat.memberIds.includes(user.id)) return fail(res, 403, '你不在这个会话里');
+    if (chat.type !== 'group') return fail(res, 422, '只有群聊才有群公告');
+    if (chat.ownerId !== user.id) return fail(res, 403, '只有群主能发布群公告');
+    const body = await readBody(req);
+    const text = str(body.text, 500).trim();
+    if (!text) return fail(res, 422, '群公告不能为空');
+    if (!Array.isArray(chat.announces)) chat.announces = [];
+    const record = {
+      id: uid('ga'),
+      text,
+      senderId: user.id,
+      createdAt: now()
+    };
+    chat.announces.unshift(record);
+    chat.announces = chat.announces.slice(0, 100);
+    chat.announce = text;
+    saveChats();
+    onlineMembersOfChat(chat).forEach((id) => sendTo(id, {
+      type: 'chat', action: 'updated', chat: chatSummary(chat, id)
+    }));
+    ok(res, { announcement: record, announce: text });
     return;
   }
 

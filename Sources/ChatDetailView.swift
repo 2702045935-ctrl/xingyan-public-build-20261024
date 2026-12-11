@@ -2716,6 +2716,26 @@ struct ChatDetailView: View {
         guard !groupAnnouncementDocument.isEmpty else { return [] }
         var seen = Set<String>()
         var result: [String] = []
+        let current = groupAnnouncementDocument.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        if !current.isEmpty {
+            seen.insert(current)
+            result.append(current)
+        }
+        let records = (app.chats.first(where: {
+            $0.id == chat.id
+        })?.announces ?? []).sorted {
+            ($0.createdAt ?? "") > ($1.createdAt ?? "")
+        }
+        for record in records {
+            let value = record.text.trimmingCharacters(
+                in: .whitespacesAndNewlines
+            )
+            if !value.isEmpty, seen.insert(value).inserted {
+                result.append(value)
+            }
+        }
         for message in messages.reversed()
             where message.kindName == "announce" {
             let value = message.body.trimmingCharacters(

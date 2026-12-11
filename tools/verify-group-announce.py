@@ -7,6 +7,8 @@ APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
 INFO = (ROOT / "Sources" / "GroupInfoView.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 MEDIA = (ROOT / "Sources" / "ChatMediaBubbles.swift").read_text(encoding="utf-8")
+API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
+SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
 
 
 def require(condition: bool, message: str) -> None:
@@ -48,6 +50,17 @@ require(
 require(
     "app.applyChatAnnouncementLocally(chatId: chat.id, announce: \"\")" in INFO,
     "deleting an announcement must clear the live local chat row",
+)
+require(
+    "struct ChatAnnouncement: Codable, Hashable, Identifiable" in API
+    and "var announces: [ChatAnnouncement]?" in API
+    and "func publishChatAnnouncement(chatId: String," in API
+    and "chat.announces.unshift(record)" in SERVER
+    and "chat.announces = chat.announces.slice(0, 100)" in SERVER
+    and "announcements: announcementHistory" in INFO
+    and "?.announces ?? []" in CHAT,
+    "publishing announcements must append durable records instead of "
+    "overwriting the only visible announcement",
 )
 require(
     "private var groupEventNotice: some View" in CHAT

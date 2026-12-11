@@ -159,6 +159,13 @@ struct LastMessage: Codable, Hashable {
     var mentionMe: Bool?
 }
 
+struct ChatAnnouncement: Codable, Hashable, Identifiable {
+    var id: String
+    var text: String
+    var createdAt: String?
+    var senderId: String?
+}
+
 struct Chat: Codable, Identifiable, Hashable {
     var id: String
     var type: String?
@@ -198,6 +205,7 @@ struct Chat: Codable, Identifiable, Hashable {
     var ownerId: String?
 
     var announce: String?
+    var announces: [ChatAnnouncement]?
 
     var muteAll: Bool?
     var meMuted: Bool?
@@ -5287,6 +5295,24 @@ private struct StarredPayload: Decodable {
                                                      ["name": name, "announce": announce], as: ChatInfoPayload.self)
             return nil
         } catch { return (error as? APIError)?.errorDescription ?? "保存失败" }
+    }
+
+    @discardableResult
+    func publishChatAnnouncement(chatId: String,
+                                 text: String) async -> String? {
+        struct Payload: Decodable {
+            var announcement: ChatAnnouncement?
+        }
+        do {
+            let _: Payload = try await post(
+                "/api/chats/\(chatId)/announce",
+                ["text": text],
+                as: Payload.self
+            )
+            return nil
+        } catch {
+            return (error as? APIError)?.errorDescription ?? "公告发布失败"
+        }
     }
 
     @discardableResult
