@@ -68,6 +68,21 @@ require(
     "all primary payment pages must share the Apple Pay header, margins and grouped-card system",
 )
 require(
+    "enum PaymentBrand: String, CaseIterable, Identifiable" in PAY
+    and "case xingyan" in PAY
+    and "case alipay" in PAY
+    and "case wechat" in PAY
+    and "struct PaymentBrandMark: View" in PAY
+    and 'Text("支")' in PAY
+    and 'Image(systemName: "bubble.left.fill")' in PAY
+    and "@AppStorage(\"starpay.preferredChannel.v1\")" in PAY
+    and "private var paymentChannelsSection: some View" in PAY
+    and "paymentChannelsSection" in PAY
+    and "RadialGradient(" in PAY
+    and 'Tr("实际可用方式以收银台返回为准")' in PAY,
+    "the payment center must expose immersive Xingyan, Alipay and WeChat channel choices",
+)
+require(
     "python3 tools/verify-payment-me-entry-and-layout.py" in WORKFLOW,
     "the payment entry regression must run in the iOS gate",
 )

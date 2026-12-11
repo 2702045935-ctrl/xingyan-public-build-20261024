@@ -22,6 +22,91 @@ enum PayVisual {
     static var secondaryInk: Color { Color.dyn(0x6C6C70, 0x98989F) }
 }
 
+enum PaymentBrand: String, CaseIterable, Identifiable {
+    case xingyan
+    case alipay
+    case wechat
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .xingyan: return Tr("星言支付")
+        case .alipay: return Tr("支付宝")
+        case .wechat: return Tr("微信支付")
+        }
+    }
+
+    var subtitle: String {
+        switch self {
+        case .xingyan: return Tr("零钱与设备卡")
+        case .alipay: return Tr("支付宝收银台")
+        case .wechat: return Tr("微信收银台")
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .xingyan: return PayVisual.tint
+        case .alipay: return Color(hex: 0x1677FF)
+        case .wechat: return Color(hex: 0x07C160)
+        }
+    }
+}
+
+struct PaymentBrandMark: View {
+    let brand: PaymentBrand
+    var size: CGFloat = 44
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: size * 0.25,
+                             style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [brand.tint.opacity(0.92), brand.tint],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+
+            switch brand {
+            case .xingyan:
+                Image(systemName: "star.fill")
+                    .font(.system(size: size * 0.43,
+                                  weight: .bold))
+                    .foregroundStyle(.white)
+            case .alipay:
+                Text("支")
+                    .font(.system(size: size * 0.50,
+                                  weight: .bold,
+                                  design: .rounded))
+                    .foregroundStyle(.white)
+            case .wechat:
+                ZStack(alignment: .bottomTrailing) {
+                    Image(systemName: "bubble.left.fill")
+                        .font(.system(size: size * 0.48,
+                                      weight: .bold))
+                        .foregroundStyle(.white)
+                    Image(systemName: "checkmark")
+                        .font(.system(size: size * 0.20,
+                                      weight: .black))
+                        .foregroundStyle(brand.tint)
+                        .padding(size * 0.07)
+                        .background(.white, in: Circle())
+                        .offset(x: size * 0.10, y: size * 0.08)
+                }
+            }
+        }
+        .frame(width: size, height: size)
+        .overlay {
+            RoundedRectangle(cornerRadius: size * 0.25,
+                             style: .continuous)
+                .stroke(.white.opacity(0.20), lineWidth: 0.7)
+        }
+    }
+}
+
 enum PayAppleLayout {
     static let pageInset: CGFloat = 16
     static let sectionSpacing: CGFloat = 20
@@ -1218,6 +1303,8 @@ struct PayOfficialView: View {
     @State private var showTransferPicker = false
     @State private var paymentPage = 0
     @AppStorage("starpay.guide.seen.v2") private var payGuideSeen = false
+    @AppStorage("starpay.preferredChannel.v1")
+    private var preferredChannel = PaymentBrand.xingyan.rawValue
 
     private var balance: Double { app.me?.balance ?? ledger?.balance ?? 0 }
     private static let goldThreshold = 50_000.0
@@ -1323,6 +1410,7 @@ struct PayOfficialView: View {
         ScrollView(showsIndicators: false) {
             VStack(spacing: 14) {
                 financeAccountCard
+                paymentChannelsSection
 
                 financeSection(Tr("快捷服务")) {
                     financeQuickActions
@@ -1399,6 +1487,127 @@ struct PayOfficialView: View {
             .padding(.bottom, max(34, L.safeBottom + 20))
         }
         .background(PayVisual.canvas)
+    }
+
+    private var paymentChannelsSection: some View {
+        let selected = PaymentBrand(rawValue: preferredChannel)
+            ?? .xingyan
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text(Tr("支付方式"))
+                    .font(pf(13, .semibold))
+                    .foregroundStyle(PayVisual.secondaryInk)
+                Spacer()
+                Text(Tr("收银台偏好"))
+                    .font(pf(11.5, .medium))
+                    .foregroundStyle(PayVisual.secondaryInk.opacity(0.76))
+            }
+            .padding(.horizontal, 4)
+
+            HStack(spacing: 8) {
+                ForEach(PaymentBrand.allCases) { brand in
+                    Button {
+                        preferredChannel = brand.rawValue
+                        UISelectionFeedbackGenerator()
+                            .selectionChanged()
+                    } label: {
+                        VStack(spacing: 9) {
+                            ZStack(alignment: .topTrailing) {
+                                PaymentBrandMark(brand: brand, size: 44)
+                                if selected == brand {
+                                    Image(systemName: "checkmark")
+                                        .font(.system(size: 8.5,
+                                                      weight: .black))
+                                        .foregroundStyle(.white)
+                                        .frame(width: 17, height: 17)
+                                        .background(brand.tint, in: Circle())
+                                        .overlay {
+                                            Circle().stroke(
+                                                PayVisual.card,
+                                                lineWidth: 1.5
+                                            )
+                                        }
+                                        .offset(x: 4, y: -4)
+                                }
+                            }
+
+                            VStack(spacing: 2) {
+                                Text(brand.title)
+                                    .font(pf(12.5, .semibold))
+                                    .foregroundStyle(C.label)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.78)
+                                Text(brand.subtitle)
+                                    .font(pf(9.5, .regular))
+                                    .foregroundStyle(
+                                        PayVisual.secondaryInk
+                                    )
+                                    .lineLimit(1)
+                            }
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background {
+                            RoundedRectangle(cornerRadius: 16,
+                                             style: .continuous)
+                                .fill(
+                                    selected == brand
+                                        ? brand.tint.opacity(
+                                            scheme == .dark ? 0.13 : 0.07
+                                        )
+                                        : PayVisual.card
+                                )
+                        }
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 16,
+                                             style: .continuous)
+                                .stroke(
+                                    selected == brand
+                                        ? brand.tint.opacity(0.34)
+                                        : PayVisual.separator,
+                                    lineWidth: selected == brand ? 0.9 : 0.6
+                                )
+                        }
+                        .contentShape(
+                            RoundedRectangle(cornerRadius: 16,
+                                             style: .continuous)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(10)
+            .background {
+                RoundedRectangle(cornerRadius: 20,
+                                 style: .continuous)
+                    .fill(PayVisual.card.opacity(scheme == .dark ? 0.88 : 0.94))
+                    .overlay {
+                        RadialGradient(
+                            colors: [
+                                selected.tint.opacity(0.10),
+                                .clear
+                            ],
+                            center: .topLeading,
+                            startRadius: 4,
+                            endRadius: 220
+                        )
+                        .clipShape(
+                            RoundedRectangle(cornerRadius: 20,
+                                             style: .continuous)
+                        )
+                    }
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: 20,
+                                 style: .continuous)
+                    .stroke(PayVisual.separator, lineWidth: 0.7)
+            }
+
+            Text(Tr("实际可用方式以收银台返回为准"))
+                .font(pf(10.5))
+                .foregroundStyle(PayVisual.secondaryInk.opacity(0.72))
+                .padding(.horizontal, 4)
+        }
     }
 
     private var financeAccountCard: some View {
