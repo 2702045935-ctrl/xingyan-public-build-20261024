@@ -35,6 +35,39 @@ require(
     "account sidebar must keep the fixed identity, scrolling actions and fixed footer",
 )
 require(
+    'sectionTitle(Tr("游戏"))' in SIDEBAR
+    and "private var playedGamesPanel: some View" in SIDEBAR
+    and "GameRecentStore.ids.compactMap" in SIDEBAR
+    and "ForEach(Array(recentGames.prefix(3)))" in SIDEBAR
+    and "MiniAppArtwork(app: game, preferIcon: true" in SIDEBAR
+    and "GameWebPage(game: game)" in SIDEBAR
+    and "GamesPageView()" in SIDEBAR,
+    "frequently played games must appear in the sidebar and launch directly "
+    "from the shared recent-game store",
+)
+require(
+    'sectionTitle(Tr("音乐"))' in SIDEBAR
+    and "private var listenedMusicPanel: some View" in SIDEBAR
+    and "@ObservedObject private var musicLibrary = MusicLibrary.shared" in SIDEBAR
+    and "Array(musicLibrary.recents.prefix(3))" in SIDEBAR
+    and "private func playRecentMusic(_ recent: MusicRecent)" in SIDEBAR
+    and "MusicSheet.shared.open(track)" in SIDEBAR
+    and "ListenView(onLeave: { showMusic = false })" in SIDEBAR,
+    "frequently listened music must appear in the sidebar and resume playback "
+    "from the shared music library",
+)
+require(
+    'sectionTitle(Tr("小程序"))' in SIDEBAR
+    and "private var recentMiniAppsPanel: some View" in SIDEBAR
+    and "MiniAppRecentStore.ids.compactMap" in SIDEBAR
+    and "MiniAppArtwork(app: mini, preferIcon: true" in SIDEBAR
+    and "app.launchMiniApp(mini)" in SIDEBAR
+    and "MiniAppsView(modal: true)" in SIDEBAR
+    and "await refreshRecentMiniApps()" in SIDEBAR,
+    "mini apps must be a separate sidebar category with recent launches and "
+    "a full catalog entry",
+)
+require(
     "AccountSidebarOverlay(" in MAIN
     and ".onReceive(NotificationCenter.default.publisher(for: .chrisOpenAccountSidebar))" in MAIN
     and "NotificationCenter.default.post(\n                        name: .chrisOpenAccountSidebar" in CHATS

@@ -20,6 +20,9 @@ struct FavoriteNoteComposeSheet: View {
     @State private var picBusy = false
     @State private var pics: [String] = []
     @State private var bodyStyle = 0
+    @State private var showLinkPrompt = false
+    @State private var linkTitle = ""
+    @State private var linkURL = ""
 
     init(editingId: String = "", initial: String = "", onSaved: @escaping SaveHandler) {
         self.editingId = editingId
@@ -28,9 +31,17 @@ struct FavoriteNoteComposeSheet: View {
 
         var body: [String] = []
         var imgs: [String] = []
+        var style = 0
         for line in initial.components(separatedBy: "\n") {
-            if line.hasPrefix("[图]") { imgs.append(String(line.dropFirst(3))) }
-            else { body.append(line) }
+            if line.hasPrefix("[图]") {
+                imgs.append(String(line.dropFirst(3)))
+            } else if line.hasPrefix("[样式]"),
+                      let value = Int(line.dropFirst(4)),
+                      (0...2).contains(value) {
+                style = value
+            } else {
+                body.append(line)
+            }
         }
         while body.first?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == true {
             body.removeFirst()
@@ -40,6 +51,7 @@ struct FavoriteNoteComposeSheet: View {
         _bodyText = State(initialValue: body.dropFirst().joined(separator: "\n")
             .trimmingCharacters(in: .whitespacesAndNewlines))
         _pics = State(initialValue: imgs)
+        _bodyStyle = State(initialValue: style)
     }
 
     private var canSave: Bool {
@@ -146,10 +158,8 @@ struct FavoriteNoteComposeSheet: View {
                                 .disabled(picBusy)
                             noteTool("photo", Tr("照片")) { showPic = true }
                                 .disabled(picBusy)
-                            noteTool("doc.viewfinder", Tr("扫描文稿")) { showCamera = true }
-                                .disabled(picBusy)
-                            noteTool("pencil.tip.crop.circle", Tr("标记")) {
-                                bodyStyle = bodyStyle == 2 ? 0 : 2
+                            noteTool("list.bullet", Tr("项目符号")) {
+                                insertBullet()
                             }
                             Menu {
                                 Button(Tr("正文")) { bodyStyle = 0 }
@@ -162,7 +172,11 @@ struct FavoriteNoteComposeSheet: View {
                                     .contentShape(Rectangle())
                             }
                             .accessibilityLabel(Tr("文字格式"))
-                            noteTool("link", Tr("链接")) { insertLink() }
+                            noteTool("link", Tr("链接")) {
+                                linkTitle = ""
+                                linkURL = ""
+                                showLinkPrompt = true
+                            }
                             noteTool("minus", Tr("分隔线")) { insertSeparator() }
                         }
                         .padding(.horizontal, 14)
@@ -199,6 +213,16 @@ struct FavoriteNoteComposeSheet: View {
         .sheet(isPresented: $showCamera) {
             CameraPicker { img in insertImage(img) }
         }
+        .alert(Tr("插入链接"), isPresented: $showLinkPrompt) {
+            TextField(Tr("链接文字"), text: $linkTitle)
+            TextField("https://", text: $linkURL)
+                .keyboardType(.URL)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            Button(Tr("取消"), role: .cancel) {}
+            Button(Tr("插入")) { insertLink() }
+                .disabled(linkURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        }
     }
 
     private func insertImage(_ img: UIImage) {
@@ -233,9 +257,22 @@ struct FavoriteNoteComposeSheet: View {
         focused = true
     }
 
-    private func insertLink() {
+    private func insertBullet() {
         let separator = bodyText.isEmpty || bodyText.hasSuffix("\n") ? "" : "\n"
-        bodyText += separator + "[]()"
+        bodyText += separator + "• "
+        focused = true
+    }
+
+    private func insertLink() {
+        let raw = linkURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !raw.isEmpty else { return }
+        let url = raw.contains("://") ? raw : "https://" + raw
+        let label = linkTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        let safeLabel = label.isEmpty ? raw : label
+        let separator = bodyText.isEmpty || bodyText.hasSuffix("\n") ? "" : "\n"
+        bodyText += separator + "[\(safeLabel)](\(url))"
+        linkTitle = ""
+        linkURL = ""
         focused = true
     }
 
@@ -261,13 +298,17 @@ struct FavoriteNoteComposeSheet: View {
             let imgs = pics.map { "[图]" + $0 }.joined(separator: "\n")
             parts.append(imgs)
         }
-        let body = parts.joined(separator: "\n")
+        var body = parts.joined(separator: "\n")
+        if bodyStyle != 0 {
+            body = "[样式]\(bodyStyle)\n" + body
+        }
         guard !body.isEmpty else { return }
         busy = true
         msg = ""
 
         let firstLine = cleanTitle.isEmpty
-            ? (body.split(separator: "\n").first.map(String.init) ?? body)
+            ? (cleanBody.split(separator: "\n").first.map(String.init)
+               ?? (pics.isEmpty ? Tr("备忘录") : Tr("图片")))
             : cleanTitle
         let title = String(firstLine.prefix(24))
 
@@ -293,10 +334,10 @@ struct FavoriteNoteDetailSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     let id: String
-    let content: String
-    var createdAt: String = ""
+    @State private var content: String
+    let createdAt: String
 
-    var pinned: Bool = false
+    let pinned: Bool
 
     let onChanged: () -> Void
 
@@ -304,8 +345,21 @@ struct FavoriteNoteDetailSheet: View {
     @State private var copied = false
     @State private var isPinned = false
     @State private var showForward = false
+    @State private var togglingChecklist = false
 
     @State private var viewerPath: String?
+
+    init(id: String,
+         content: String,
+         createdAt: String = "",
+         pinned: Bool = false,
+         onChanged: @escaping () -> Void) {
+        self.id = id
+        _content = State(initialValue: content)
+        self.createdAt = createdAt
+        self.pinned = pinned
+        self.onChanged = onChanged
+    }
 
     private var hasPic: Bool {
         content.components(separatedBy: "\n").contains { $0.hasPrefix("[图]") }
@@ -315,9 +369,26 @@ struct FavoriteNoteDetailSheet: View {
         content.components(separatedBy: "\n")
     }
 
+    private var bodyStyle: Int {
+        guard let line = lines.first(where: { $0.hasPrefix("[样式]") }),
+              let value = Int(line.dropFirst(4)),
+              (0...2).contains(value) else { return 0 }
+        return value
+    }
+
+    private var bodyFont: Font {
+        switch bodyStyle {
+        case 1: return .title3.weight(.semibold)
+        case 2: return .body.monospaced()
+        default: return .body
+        }
+    }
+
     private var titleText: String {
         lines.first(where: {
-            !$0.hasPrefix("[图]") && !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            !$0.hasPrefix("[图]")
+                && !$0.hasPrefix("[样式]")
+                && !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         }) ?? Tr("备忘录")
     }
 
@@ -337,28 +408,44 @@ struct FavoriteNoteDetailSheet: View {
                             .monospacedDigit()
                     }
 
-                    let titleIndex = lines.firstIndex(of: titleText)
+                    let titleIndex = lines.firstIndex(where: {
+                        !$0.hasPrefix("[图]")
+                            && !$0.hasPrefix("[样式]")
+                            && !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    })
                     ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
                         if index == titleIndex { EmptyView() }
+                        else if line.hasPrefix("[样式]") { EmptyView() }
                         else if line.hasPrefix("[图]") {
                             NoteImageBlock(path: String(line.dropFirst(3))) { p in viewerPath = p }
                         } else if line.hasPrefix("☐") || line.hasPrefix("☑") {
-                            HStack(alignment: .top, spacing: 9) {
-                                Image(systemName: line.hasPrefix("☑")
-                                      ? "checkmark.square.fill" : "square")
-                                    .font(.system(size: 18, weight: .medium))
-                                    .foregroundStyle(line.hasPrefix("☑")
-                                                     ? Color.accentColor : Color.secondary)
-                                Text(String(line.dropFirst()).trimmingCharacters(in: .whitespaces))
-                                    .font(.body)
-                                    .textSelection(.enabled)
-                                    .fixedSize(horizontal: false, vertical: true)
+                            Button {
+                                toggleChecklist(at: index)
+                            } label: {
+                                HStack(alignment: .top, spacing: 9) {
+                                    Image(systemName: line.hasPrefix("☑")
+                                          ? "checkmark.square.fill" : "square")
+                                        .font(.system(size: 18, weight: .medium))
+                                        .foregroundStyle(line.hasPrefix("☑")
+                                                         ? Color.accentColor : Color.secondary)
+                                    Text(String(line.dropFirst()).trimmingCharacters(in: .whitespaces))
+                                        .font(bodyFont)
+                                        .foregroundStyle(C.label)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    Spacer(minLength: 0)
+                                }
+                                .contentShape(Rectangle())
                             }
+                            .buttonStyle(.plain)
+                            .disabled(togglingChecklist)
                         } else if line.trimmingCharacters(in: .whitespacesAndNewlines) == "————————" {
                             Divider().padding(.vertical, 6)
+                        } else if line.contains("|"),
+                                  !isTableRule(line) {
+                            noteTableRow(line)
                         } else if !line.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                            Text(line)
-                                .font(.body)
+                            linkedText(line)
+                                .font(bodyFont)
                                 .textSelection(.enabled)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -424,11 +511,82 @@ struct FavoriteNoteDetailSheet: View {
                 .environmentObject(app)
         }
         .sheet(isPresented: $editing) {
-            FavoriteNoteComposeSheet(editingId: id, initial: content) { _, _, _ in
+            FavoriteNoteComposeSheet(editingId: id, initial: content) { body, _, _ in
+                content = body
                 onChanged()
-                dismiss()
             }
             .environmentObject(app)
+        }
+    }
+
+    private func linkedText(_ raw: String) -> Text {
+        if let attributed = try? AttributedString(
+            markdown: raw,
+            options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)
+        ) {
+            return Text(attributed)
+        }
+        return Text(raw)
+    }
+
+    private func tableCells(_ line: String) -> [String] {
+        let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
+        var body = trimmed
+        if body.hasPrefix("|") { body.removeFirst() }
+        if body.hasSuffix("|") { body.removeLast() }
+        return body.split(separator: "|", omittingEmptySubsequences: false)
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+    }
+
+    private func isTableRule(_ line: String) -> Bool {
+        let cells = tableCells(line)
+        return !cells.isEmpty && cells.allSatisfy {
+            !$0.isEmpty && $0.allSatisfy { $0 == "-" || $0 == ":" }
+        }
+    }
+
+    private func noteTableRow(_ line: String) -> some View {
+        let cells = tableCells(line)
+        return HStack(spacing: 0) {
+            ForEach(Array(cells.enumerated()), id: \.offset) { _, value in
+                Text(value.isEmpty ? " " : value)
+                    .font(pf(13.5))
+                    .foregroundStyle(C.label)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 9)
+                    .frame(minHeight: 36)
+                    .overlay {
+                        Rectangle()
+                            .stroke(C.hairline.opacity(0.8), lineWidth: 0.5)
+                    }
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func toggleChecklist(at index: Int) {
+        var next = lines
+        guard next.indices.contains(index) else { return }
+        let line = next[index]
+        guard line.hasPrefix("☐") || line.hasPrefix("☑") else { return }
+        let mark = line.hasPrefix("☐") ? "☑" : "☐"
+        next[index] = mark + String(line.dropFirst())
+        let previous = content
+        content = next.joined(separator: "\n")
+        togglingChecklist = true
+        Task {
+            let ok = await API.shared.updateFavorite(
+                id: id,
+                content: content,
+                title: titleText
+            )
+            if ok {
+                onChanged()
+            } else {
+                content = previous
+                app.show(Tr("清单状态保存失败"))
+            }
+            togglingChecklist = false
         }
     }
 

@@ -111,6 +111,7 @@ jobs:
           python3 tools/verify-tab-apple-transparency.py
           python3 tools/verify-module-isolation.py
           python3 tools/verify-game-runtime.py
+          python3 tools/verify-games-immersive.py
           python3 tools/verify-star-map.py
           python3 tools/verify-browser.py
           python3 tools/verify-scan-service-links.py
@@ -240,6 +241,7 @@ jobs:
           python3 tools/verify-video-publish-douyin.py
           python3 tools/verify-works-douyin.py
           python3 tools/verify-note-performance.py
+          python3 tools/verify-note-toolbar-native.py
           python3 tools/verify-direct-content-actions.py
           python3 tools/verify-phone-theme-previews.py
           python3 tools/verify-photo-picker-performance.py

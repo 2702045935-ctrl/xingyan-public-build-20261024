@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import XingyanMusicFeature
 
 extension Notification.Name {
     static let chrisOpenAccountSidebar = Notification.Name("chris.openAccountSidebar")
@@ -146,6 +147,8 @@ private struct AccountSidebarPanel: View {
     @Environment(\.colorScheme) private var scheme
     @ObservedObject private var lang = LangStore.shared
     @ObservedObject private var realtime = Realtime.shared
+    @ObservedObject private var musicLibrary = MusicLibrary.shared
+    @ObservedObject private var musicPlayer = MusicPlayer.shared
 
     let active: Bool
     let onClose: () -> Void
@@ -157,6 +160,22 @@ private struct AccountSidebarPanel: View {
     @State private var showDevices = false
     @State private var showSettings = false
     @State private var showFeedback = false
+    @State private var showGames = false
+    @State private var showMusic = false
+    @State private var showMiniApps = false
+    @State private var launchedGame: MiniApp?
+    @State private var recentGames: [MiniApp] = {
+        let catalog = API.shared.cachedMiniApps(kind: "game")
+        return GameRecentStore.ids.compactMap { id in
+            catalog.first(where: { $0.id == id })
+        }
+    }()
+    @State private var recentMiniApps: [MiniApp] = {
+        let catalog = API.shared.cachedMiniApps(kind: "")
+        return MiniAppRecentStore.ids.compactMap { id in
+            catalog.first(where: { $0.id == id && !$0.isGame })
+        }
+    }()
     @State private var loggingOut = false
     @State private var social: API.FeedSocialStats?
     @State private var socialLoaded = false
@@ -224,6 +243,15 @@ private struct AccountSidebarPanel: View {
 
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 0) {
+                    sectionTitle(Tr("游戏"))
+                    playedGamesPanel
+
+                    sectionTitle(Tr("音乐"))
+                    listenedMusicPanel
+
+                    sectionTitle(Tr("小程序"))
+                    recentMiniAppsPanel
+
                     sectionTitle(Tr("快捷"))
                     actionGroup {
                         actionRow(
@@ -325,12 +353,32 @@ private struct AccountSidebarPanel: View {
             SupportView()
                 .environmentObject(app)
         }
+        .fullScreenCover(isPresented: $showGames) {
+            GamesPageView()
+                .environmentObject(app)
+        }
+        .fullScreenCover(isPresented: $showMusic) {
+            ListenView(onLeave: { showMusic = false })
+                .environmentObject(app)
+        }
+        .fullScreenCover(isPresented: $showMiniApps) {
+            NavigationStack {
+                MiniAppsView(modal: true)
+                    .environmentObject(app)
+            }
+        }
+        .fullScreenCover(item: $launchedGame) { game in
+            GameWebPage(game: game)
+                .environmentObject(app)
+        }
         .task(id: active) {
             guard active else {
                 socialRefreshTask?.cancel()
                 return
             }
             scheduleSocialRefresh(immediate: true)
+            await refreshRecentGames()
+            await refreshRecentMiniApps()
         }
         .onChange(of: app.me?.id) { _ in
             social = nil
@@ -382,6 +430,421 @@ private struct AccountSidebarPanel: View {
         .padding(.horizontal, AccountSidebarMetrics.horizontal)
         .padding(.top, 2)
         .frame(height: 48)
+    }
+
+    private var playedGamesPanel: some View {
+        VStack(alignment: .leading, spacing: 13) {
+            Button {
+                route { showGames = true }
+            } label: {
+                HStack(spacing: 11) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(
+                                LinearGradient(
+                                    colors: [Color(hex: 0x6C5CE7),
+                                             Color(hex: 0x24B8A6)],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
+                        Image(systemName: "gamecontroller.fill")
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(.white)
+                    }
+                    .frame(width: 42, height: 42)
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(Tr("常玩"))
+                            .font(pf(16, .semibold))
+                            .foregroundStyle(primaryInk)
+                        Text(recentGames.isEmpty
+                             ? Tr("探索游戏")
+                             : "\(recentGames.count) " + Tr("款常玩"))
+                            .font(pf(11))
+                            .foregroundStyle(tertiaryInk)
+                    }
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(tertiaryInk)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(AccountSidebarPressStyle())
+
+            if recentGames.isEmpty {
+                Button {
+                    route { showGames = true }
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "sparkles")
+                        Text(Tr("进入游戏中心"))
+                        Spacer(minLength: 0)
+                    }
+                    .font(pf(13, .semibold))
+                    .foregroundStyle(primaryInk)
+                    .padding(.horizontal, 12)
+                    .frame(height: 38)
+                    .background(Color.white.opacity(scheme == .dark ? 0.07 : 0.34),
+                                in: RoundedRectangle(cornerRadius: 11,
+                                                     style: .continuous))
+                }
+                .buttonStyle(.plain)
+            } else {
+                HStack(spacing: 8) {
+                    ForEach(Array(recentGames.prefix(3))) { game in
+                        Button {
+                            route {
+                                GameRecentStore.record(game.id)
+                                launchedGame = game
+                            }
+                        } label: {
+                            VStack(spacing: 7) {
+                                sidebarGameIcon(game)
+                                Text(game.name)
+                                    .font(pf(10.5, .medium))
+                                    .foregroundStyle(primaryInk)
+                                    .lineLimit(1)
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .padding(.vertical, 8)
+                            .frame(maxWidth: .infinity)
+                            .background(
+                                Color.white.opacity(scheme == .dark ? 0.06 : 0.32),
+                                in: RoundedRectangle(cornerRadius: 12,
+                                                     style: .continuous)
+                            )
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(AccountSidebarCardPressStyle())
+                    }
+                }
+            }
+        }
+        .padding(13)
+        .background {
+            ZStack {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(cardFill)
+                Circle()
+                    .fill(Color(hex: 0x5A45FF).opacity(scheme == .dark ? 0.22 : 0.10))
+                    .frame(width: 120, height: 120)
+                    .blur(radius: 34)
+                    .offset(x: 102, y: -54)
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(cardStroke, lineWidth: 0.6)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .padding(.horizontal, 12)
+    }
+
+    private func sidebarGameIcon(_ game: MiniApp) -> some View {
+        MiniAppArtwork(app: game, preferIcon: true, emojiSize: 18)
+        .frame(width: 42, height: 42)
+        .background(
+            LinearGradient(
+                colors: [Color(hex: 0x30396B), Color(hex: 0x12151F)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+    }
+
+    private var listenedMusicPanel: some View {
+        let recents = Array(musicLibrary.recents.prefix(3))
+        return VStack(alignment: .leading, spacing: 13) {
+            Button {
+                route { showMusic = true }
+            } label: {
+                HStack(spacing: 11) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(
+                                LinearGradient(
+                                    colors: [Color(hex: 0xFFB65C),
+                                             Color(hex: 0xD96C4B)],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
+                        Image(systemName: "waveform")
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundStyle(.white)
+                    }
+                    .frame(width: 42, height: 42)
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(Tr("常听"))
+                            .font(pf(16, .semibold))
+                            .foregroundStyle(primaryInk)
+                        Text(recents.isEmpty
+                             ? Tr("打开音乐")
+                             : "\(recents.count) " + Tr("首常听"))
+                            .font(pf(11))
+                            .foregroundStyle(tertiaryInk)
+                    }
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(tertiaryInk)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(AccountSidebarPressStyle())
+
+            if recents.isEmpty {
+                Button {
+                    route { showMusic = true }
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "music.note")
+                        Text(Tr("去听一首"))
+                        Spacer(minLength: 0)
+                    }
+                    .font(pf(13, .semibold))
+                    .foregroundStyle(primaryInk)
+                    .padding(.horizontal, 12)
+                    .frame(height: 38)
+                    .background(Color.white.opacity(scheme == .dark ? 0.07 : 0.34),
+                                in: RoundedRectangle(cornerRadius: 11,
+                                                     style: .continuous))
+                }
+                .buttonStyle(.plain)
+            } else {
+                HStack(spacing: 8) {
+                    ForEach(recents) { recent in
+                        Button {
+                            playRecentMusic(recent)
+                        } label: {
+                            VStack(spacing: 7) {
+                                sidebarMusicCover(recent)
+                                Text(recent.title)
+                                    .font(pf(10.5, .medium))
+                                    .foregroundStyle(primaryInk)
+                                    .lineLimit(1)
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .padding(.vertical, 8)
+                            .frame(maxWidth: .infinity)
+                            .background(
+                                Color.white.opacity(scheme == .dark ? 0.06 : 0.32),
+                                in: RoundedRectangle(cornerRadius: 12,
+                                                     style: .continuous)
+                            )
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(AccountSidebarCardPressStyle())
+                    }
+                }
+            }
+        }
+        .padding(13)
+        .background {
+            ZStack {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(cardFill)
+                Circle()
+                    .fill(Color(hex: 0xFF9F43).opacity(scheme == .dark ? 0.18 : 0.09))
+                    .frame(width: 120, height: 120)
+                    .blur(radius: 34)
+                    .offset(x: 104, y: -54)
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(cardStroke, lineWidth: 0.6)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .padding(.horizontal, 12)
+    }
+
+    private func sidebarMusicCover(_ recent: MusicRecent) -> some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [Color(hex: 0x6E4932), Color(hex: 0x231912)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+            Image(systemName: musicPlayer.current?.id == recent.id
+                  && musicPlayer.playing ? "waveform" : "music.note")
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.94))
+            if let cover = recent.cover, !cover.isEmpty {
+                RemoteImage(path: cover, mode: .fill, maxSide: 180)
+                    .frame(width: 42, height: 42)
+                    .clipShape(RoundedRectangle(cornerRadius: 11,
+                                                style: .continuous))
+            }
+        }
+        .frame(width: 42, height: 42)
+        .overlay {
+            if musicPlayer.current?.id == recent.id {
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .stroke(Color(hex: 0xFFC76B), lineWidth: 1.2)
+            }
+        }
+    }
+
+    private func playRecentMusic(_ recent: MusicRecent) {
+        let queue = musicLibrary.recents.map(\.asTrack)
+        let track = recent.asTrack
+        route {
+            MusicPlayer.shared.setQueue(queue)
+            MusicPlayer.shared.play(track)
+            MusicSheet.shared.open(track)
+        }
+    }
+
+    private var recentMiniAppsPanel: some View {
+        let recents = Array(recentMiniApps.prefix(3))
+        return VStack(alignment: .leading, spacing: 13) {
+            Button {
+                route { showMiniApps = true }
+            } label: {
+                HStack(spacing: 11) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(
+                                LinearGradient(
+                                    colors: [Color(hex: 0x2979FF),
+                                             Color(hex: 0x19A7CE)],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
+                        Image(systemName: "square.grid.2x2.fill")
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(.white)
+                    }
+                    .frame(width: 42, height: 42)
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(Tr("最近使用"))
+                            .font(pf(16, .semibold))
+                            .foregroundStyle(primaryInk)
+                        Text(recents.isEmpty
+                             ? Tr("打开小程序")
+                             : "\(recents.count) " + Tr("个小程序"))
+                            .font(pf(11))
+                            .foregroundStyle(tertiaryInk)
+                    }
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(tertiaryInk)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(AccountSidebarPressStyle())
+
+            if recents.isEmpty {
+                Button {
+                    route { showMiniApps = true }
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "square.stack.3d.up")
+                        Text(Tr("浏览小程序"))
+                        Spacer(minLength: 0)
+                    }
+                    .font(pf(13, .semibold))
+                    .foregroundStyle(primaryInk)
+                    .padding(.horizontal, 12)
+                    .frame(height: 38)
+                    .background(Color.white.opacity(scheme == .dark ? 0.07 : 0.34),
+                                in: RoundedRectangle(cornerRadius: 11,
+                                                     style: .continuous))
+                }
+                .buttonStyle(.plain)
+            } else {
+                HStack(spacing: 8) {
+                    ForEach(recents) { mini in
+                        Button {
+                            route {
+                                MiniAppRecentStore.record(mini.id)
+                                app.launchMiniApp(mini)
+                            }
+                        } label: {
+                            VStack(spacing: 7) {
+                                sidebarMiniAppIcon(mini)
+                                Text(mini.name)
+                                    .font(pf(10.5, .medium))
+                                    .foregroundStyle(primaryInk)
+                                    .lineLimit(1)
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .padding(.vertical, 8)
+                            .frame(maxWidth: .infinity)
+                            .background(
+                                Color.white.opacity(scheme == .dark ? 0.06 : 0.32),
+                                in: RoundedRectangle(cornerRadius: 12,
+                                                     style: .continuous)
+                            )
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(AccountSidebarCardPressStyle())
+                    }
+                }
+            }
+        }
+        .padding(13)
+        .background {
+            ZStack {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(cardFill)
+                Circle()
+                    .fill(Color(hex: 0x2D8CFF).opacity(scheme == .dark ? 0.20 : 0.10))
+                    .frame(width: 120, height: 120)
+                    .blur(radius: 34)
+                    .offset(x: 104, y: -54)
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(cardStroke, lineWidth: 0.6)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .padding(.horizontal, 12)
+    }
+
+    private func sidebarMiniAppIcon(_ mini: MiniApp) -> some View {
+        MiniAppArtwork(app: mini, preferIcon: true, emojiSize: 18)
+        .frame(width: 42, height: 42)
+        .background(
+            LinearGradient(
+                colors: [Color(hex: 0x264A73), Color(hex: 0x121D2A)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+    }
+
+    @MainActor
+    private func refreshRecentMiniApps() async {
+        var catalog = API.shared.cachedMiniApps(kind: "")
+        if catalog.isEmpty {
+            catalog = await API.shared.miniApps()
+        }
+        let byID = Dictionary(
+            catalog.filter { !$0.isGame }.map { ($0.id, $0) },
+            uniquingKeysWith: { _, latest in latest }
+        )
+        recentMiniApps = MiniAppRecentStore.ids.compactMap { byID[$0] }
+    }
+
+    @MainActor
+    private func refreshRecentGames() async {
+        var catalog = API.shared.cachedMiniApps(kind: "game")
+        if catalog.isEmpty {
+            catalog = await API.shared.miniApps(kind: "game")
+        }
+        let byID = Dictionary(
+            catalog.map { ($0.id, $0) },
+            uniquingKeysWith: { _, latest in latest }
+        )
+        recentGames = GameRecentStore.ids.compactMap { byID[$0] }
     }
 
     private func scheduleSocialRefresh(immediate: Bool = false) {

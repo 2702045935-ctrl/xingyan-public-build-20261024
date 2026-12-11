@@ -21,6 +21,20 @@ struct GameTable: Decodable, Identifiable {
     var seatNames: [String?] { (seats ?? []).map { $0?.name } }
 }
 
+enum GameRecentStore {
+    static let key = "chris.games.recent"
+
+    static var ids: [String] {
+        UserDefaults.standard.stringArray(forKey: key) ?? []
+    }
+
+    static func record(_ id: String) {
+        var next = ids.filter { $0 != id }
+        next.insert(id, at: 0)
+        UserDefaults.standard.set(Array(next.prefix(8)), forKey: key)
+    }
+}
+
 func miniAppSharePayload(_ g: MiniApp) -> String {
     var d: [String: Any] = ["id": g.id, "name": g.name, "kind": g.kind ?? "game", "url": g.url]
     if let v = g.desc, !v.isEmpty { d["desc"] = v }
@@ -59,13 +73,13 @@ struct GamesPageView: View {
 
     private let tick = Timer.publish(every: 4, on: .main, in: .common).autoconnect()
 
-    private let recentKey = "chris.games.recent"
+    private let recentKey = GameRecentStore.key
     @State private var recentIds: [String] = []
 
-    private let pageBg = Color.dyn(0xEDEDED, 0x111114)
-    private let cardBg = Color.dyn(0xFFFFFF, 0x1B1B1D)
-    private let ink = C.label
-    private let subInk = C.subLabel
+    private let pageBg = Color(hex: 0x090B12)
+    private let cardBg = Color.white.opacity(0.085)
+    private let ink = Color.white.opacity(0.96)
+    private let subInk = Color.white.opacity(0.58)
 
     @State private var loading = API.shared.cachedMiniApps(kind: "game").isEmpty
     @State private var isVisible = false
@@ -75,51 +89,18 @@ struct GamesPageView: View {
     @State private var showAdmin = false
 
     var body: some View {
-        VStack(spacing: 0) {
-            ZStack {
-                HStack(spacing: 12) {
-                    Button { dismiss() } label: {
-                        Image(systemName: "chevron.left")
-                            .font(.system(size: 19, weight: .medium))
-                            .foregroundColor(ink)
-                            .frame(width: 44, height: L.navH)
-                    }
-                    .buttonStyle(.plain)
-
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(Tr("游戏中心"))
-                            .font(pf(24, .bold))
-                            .foregroundColor(ink)
-                        Text(list.isEmpty
-                             ? Tr("正在同步游戏内容")
-                             : (stressMode
-                                ? "\(Tr("压力夹")) · \(displayedGameCount) " + Tr("款游戏")
-                                : "\(displayedGameCount) " + Tr("款游戏 · 好友排行")))
-                            .font(pf(11.5))
-                            .foregroundColor(subInk)
-                    }
-
-                    Spacer(minLength: 0)
-
-                    if app.me?.ops == true {
-                        Button { showAdmin = true } label: {
-                            Image(systemName: "slider.horizontal.3")
-                                .font(.system(size: 17, weight: .medium))
-                                .foregroundColor(ink)
-                                .frame(width: 44, height: L.navH)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-                .padding(.trailing, 12)
-            }
-            .frame(height: L.navH + 18)
-            .background(pageBg)
-
+        ZStack(alignment: .top) {
+            gameWorldBackdrop
             ScrollView {
                 LazyVStack(spacing: 0) {
-
-                    if !bannerGames.isEmpty { banner }
+                    if !bannerGames.isEmpty {
+                        banner
+                            .scrollTransition(.interactive, axis: .vertical) { content, phase in
+                                content
+                                    .scaleEffect(phase.isIdentity ? 1 : 0.955)
+                                    .opacity(phase.isIdentity ? 1 : 0.72)
+                            }
+                    }
 
                     if !recentGames.isEmpty { recentRow }
 
@@ -129,21 +110,8 @@ struct GamesPageView: View {
                         stressPosterGrid
                     } else {
                         ForEach(groups, id: \.0) { g in
-                            HStack(spacing: 6) {
-                                Text(g.0).font(pf(15, .medium)).foregroundColor(ink)
-                                Spacer(minLength: 0)
-                                Text(Lang.isEnglish ? "\(g.1.count)" : "\(g.1.count) 款")
-                                    .font(pf(11)).foregroundColor(subInk)
-                            }
-                            .padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 9)
-
-                            LazyVGrid(columns: [
-                                GridItem(.flexible(), spacing: 10),
-                                GridItem(.flexible(), spacing: 10)
-                            ], alignment: .leading, spacing: 10) {
-                                ForEach(g.1) { g2 in posterCard(g2) }
-                            }
-                            .padding(.horizontal, 16)
+                            gameWorldShelf(title: g.0, games: g.1)
+                                .padding(.top, 24)
                         }
                     }
 
@@ -169,8 +137,10 @@ struct GamesPageView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.top, 30)
                     }
+                    Color.clear.frame(height: max(34, L.safeBottom + 20))
                 }
             }
+            .scrollIndicators(.hidden)
             .simultaneousGesture(
                 DragGesture(minimumDistance: 8)
                     .onChanged { _ in isInteracting = true }
@@ -179,6 +149,8 @@ struct GamesPageView: View {
                         lastInteraction = Date()
                     }
             )
+
+            topBar
         }
         .background(pageBg.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
@@ -244,6 +216,58 @@ struct GamesPageView: View {
         }
     }
 
+    private var topBar: some View {
+        HStack(spacing: 12) {
+            Button { dismiss() } label: {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundColor(ink)
+                    .frame(width: 38, height: 38)
+                    .background(.ultraThinMaterial, in: Circle())
+                    .overlay {
+                        Circle().stroke(Color.white.opacity(0.12), lineWidth: 0.6)
+                    }
+            }
+            .buttonStyle(.plain)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(Tr("游戏中心"))
+                    .font(pf(25, .bold))
+                    .foregroundColor(ink)
+                Text(list.isEmpty
+                     ? Tr("正在同步游戏内容")
+                     : (stressMode
+                        ? "\(Tr("压力夹")) · \(displayedGameCount) " + Tr("款游戏")
+                        : "\(displayedGameCount) " + Tr("款游戏 · 好友排行")))
+                    .font(pf(11.5, .medium))
+                    .foregroundColor(subInk)
+            }
+
+            Spacer(minLength: 0)
+
+            if app.me?.ops == true {
+                Button { showAdmin = true } label: {
+                    Image(systemName: "slider.horizontal.3")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundColor(ink)
+                        .frame(width: 38, height: 38)
+                        .background(.ultraThinMaterial, in: Circle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 12)
+        .frame(height: L.navH + 12)
+        .background {
+            LinearGradient(
+                colors: [pageBg.opacity(0.90), pageBg.opacity(0.22), .clear],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea(edges: .top)
+        }
+    }
+
     @MainActor
     private func loadGames() async {
         if GameStressFixture.isActive {
@@ -282,16 +306,54 @@ struct GamesPageView: View {
         return Array(list.prefix(3))
     }
 
+    private var activeHero: MiniApp? {
+        guard !bannerGames.isEmpty else { return nil }
+        return bannerGames[max(0, min(bannerIndex, bannerGames.count - 1))]
+    }
+
+    private var gameWorldBackdrop: some View {
+        ZStack {
+            wallpaperBg
+            if let cover = activeHero?.cover, !cover.isEmpty {
+                RemoteImage(path: cover, mode: .fill, maxSide: 1200)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .scaleEffect(1.14)
+                    .blur(radius: 42)
+                    .clipped()
+                    .opacity(0.48)
+                    .id(cover)
+                    .animation(.easeInOut(duration: 0.65), value: bannerIndex)
+            }
+            Circle()
+                .fill(Color(hex: 0x5A45FF).opacity(0.20))
+                .frame(width: 330, height: 330)
+                .blur(radius: 90)
+                .offset(x: -150, y: -250)
+            Circle()
+                .fill(Color(hex: 0x00C9B7).opacity(0.13))
+                .frame(width: 290, height: 290)
+                .blur(radius: 100)
+                .offset(x: 170, y: 110)
+            LinearGradient(
+                colors: [Color.black.opacity(0.08), .clear, Color.black.opacity(0.72)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+    }
+
     @ViewBuilder private var wallpaperBg: some View {
         let wp = UIConfig.text("gamesWallpaper", "").trimmingCharacters(in: .whitespaces)
         ZStack {
-            LinearGradient(colors: [Color(hex: 0x1B1E26), Color(hex: 0x0E1015)],
+            LinearGradient(colors: [Color(hex: 0x15162A), Color(hex: 0x080A11)],
                            startPoint: .top, endPoint: .bottom)
             if !wp.isEmpty {
                 RemoteImage(path: wp, mode: .fill, maxSide: 1000)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .clipped()
-                    .overlay(Color.black.opacity(0.35))
+                    .overlay(Color.black.opacity(0.52))
             }
         }
         .ignoresSafeArea()
@@ -299,35 +361,36 @@ struct GamesPageView: View {
 
     private var banner: some View {
         let items = bannerGames
-        return VStack(spacing: 7) {
+        return VStack(spacing: 9) {
             TabView(selection: $bannerIndex) {
                 ForEach(Array(items.enumerated()), id: \.element.id) { i, g in
                     Button { openDetail(g) } label: { bannerCard(g) }
                         .buttonStyle(.plain)
-                        .padding(.horizontal, 16)
                         .tag(i)
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
-            .frame(height: 178)
+            .frame(height: 418)
 
             if items.count > 1 {
-                HStack(spacing: 5) {
+                HStack(spacing: 6) {
                     ForEach(0..<items.count, id: \.self) { i in
-                        Circle()
+                        Capsule()
                             .fill(i == min(bannerIndex, items.count - 1)
-                                  ? C.label.opacity(0.7) : C.subLabel.opacity(0.3))
-                            .frame(width: 5.5, height: 5.5)
+                                  ? Color.white.opacity(0.92)
+                                  : Color.white.opacity(0.28))
+                            .frame(width: i == min(bannerIndex, items.count - 1) ? 18 : 5,
+                                   height: 5)
                     }
                 }
             }
         }
-        .padding(.top, 12)
+        .padding(.top, 0)
     }
 
     private func bannerCard(_ g: MiniApp) -> some View {
         ZStack(alignment: .bottomLeading) {
-            LinearGradient(colors: [Color(hex: 0x2B2F3A), Color(hex: 0x171B22)],
+            LinearGradient(colors: [Color(hex: 0x39428A), Color(hex: 0x121522)],
                            startPoint: .topLeading, endPoint: .bottomTrailing)
             if let cv = g.cover, !cv.isEmpty {
                 RemoteImage(path: cv, mode: .fill, maxSide: 1200)
@@ -343,32 +406,78 @@ struct GamesPageView: View {
                             .clipped()
                             .overlay(Color.black.opacity(0.30))
                     }
-                    Text(g.iconText).font(pfStyled(size: 66))
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    MiniAppArtwork(app: g, preferIcon: true, emojiSize: 66)
+                        .frame(width: 126, height: 126)
+                        .clipShape(RoundedRectangle(cornerRadius: 28,
+                                                    style: .continuous))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 28,
+                                             style: .continuous)
+                                .stroke(Color.white.opacity(0.18), lineWidth: 0.8)
+                        }
+                        .shadow(color: .black.opacity(0.35), radius: 18, y: 9)
                 }
             }
 
-            LinearGradient(colors: [.clear, .black.opacity(0.55)],
-                           startPoint: .center, endPoint: .bottom)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(g.name).font(pf(19, .semibold)).foregroundColor(.white).lineLimit(1)
-                Text(g.desc ?? "").font(pf(12.5)).foregroundColor(.white.opacity(0.85))
+            LinearGradient(colors: [.clear, .black.opacity(0.10), .black.opacity(0.86)],
+                           startPoint: .top, endPoint: .bottom)
+            VStack(alignment: .leading, spacing: 9) {
+                Text(g.name)
+                    .font(pf(34, .bold))
+                    .foregroundColor(.white)
                     .lineLimit(1)
+                Text(g.desc ?? "")
+                    .font(pf(14.5))
+                    .foregroundColor(.white.opacity(0.78))
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 7) {
+                    Image(systemName: "play.fill")
+                        .font(.system(size: 9, weight: .bold))
+                    Text(g.actionText)
+                        .font(pf(12.5, .semibold))
+                }
+                .foregroundStyle(Color(hex: 0x10131C))
+                .padding(.horizontal, 13)
+                .frame(height: 34)
+                .background(Color.white, in: Capsule())
             }
-            .padding(.horizontal, 14)
-            .padding(.bottom, 12)
+            .padding(.horizontal, 22)
+            .padding(.bottom, 28)
         }
         .frame(maxWidth: .infinity)
-        .frame(height: 178)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .frame(height: 418)
+        .clipShape(
+            UnevenRoundedRectangle(
+                topLeadingRadius: 0,
+                bottomLeadingRadius: 34,
+                bottomTrailingRadius: 34,
+                topTrailingRadius: 0,
+                style: .continuous
+            )
+        )
+        .overlay {
+            UnevenRoundedRectangle(
+                topLeadingRadius: 0,
+                bottomLeadingRadius: 34,
+                bottomTrailingRadius: 34,
+                topTrailingRadius: 0,
+                style: .continuous
+            )
+                .stroke(Color.white.opacity(0.14), lineWidth: 0.7)
+        }
+        .shadow(color: Color.black.opacity(0.46), radius: 26, y: 14)
         .overlay(alignment: .topLeading) {
             Text(Tr("精选"))
-                .font(pf(10.5, .medium))
+                .font(pf(10.5, .semibold))
                 .foregroundColor(.white)
-                .padding(.horizontal, 8)
-                .frame(height: 22)
-                .background(Capsule().fill(Color.black.opacity(0.32)))
-                .padding(12)
+                .padding(.horizontal, 10)
+                .frame(height: 24)
+                .background(.ultraThinMaterial, in: Capsule())
+                .overlay {
+                    Capsule().stroke(Color.white.opacity(0.15), lineWidth: 0.5)
+                }
+                .padding(15)
         }
     }
 
@@ -396,24 +505,24 @@ struct GamesPageView: View {
                             .padding(.leading, 6)
                             .padding(.trailing, 13)
                             .frame(height: 44)
-                            .background(Capsule().fill(cardBg))
-                            .overlay(Capsule().stroke(C.hairline, lineWidth: 0.5))
+                            .background(.ultraThinMaterial, in: Capsule())
+                            .overlay(Capsule().stroke(Color.white.opacity(0.13),
+                                                       lineWidth: 0.5))
                         }
                         .buttonStyle(.plain)
                     }
                 }
+                .scrollTargetLayout()
                 .padding(.horizontal, 16)
             }
+            .scrollTargetBehavior(.viewAligned)
         }
         .padding(.top, 14)
     }
 
     private func recordPlayed(_ g: MiniApp) {
-        var ids = recentIds.filter { $0 != g.id }
-        ids.insert(g.id, at: 0)
-        if ids.count > 8 { ids = Array(ids.prefix(8)) }
-        recentIds = ids
-        UserDefaults.standard.set(ids, forKey: recentKey)
+        GameRecentStore.record(g.id)
+        recentIds = GameRecentStore.ids
     }
 
     private func openDetail(_ g: MiniApp) {
@@ -433,7 +542,7 @@ struct GamesPageView: View {
                     .font(pfStyled(size: 19))
                     .frame(width: 36, height: 36)
                     .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(Color.dyn(0xFFF3D6, 0x2A2417)))
+                        .fill(Color(hex: 0xFFC857).opacity(0.16)))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(Tr("游戏排行榜")).font(pf(15, .medium)).foregroundColor(ink)
                     Text(Tr("看看好友在每款游戏里的最高分")).font(pf(12)).foregroundColor(subInk)
@@ -443,7 +552,14 @@ struct GamesPageView: View {
             }
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(cardBg))
+            .background {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(.ultraThinMaterial)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 18, style: .continuous)
+                            .stroke(Color.white.opacity(0.12), lineWidth: 0.6)
+                    }
+            }
         }
         .buttonStyle(.plain)
         .padding(.horizontal, 16)
@@ -459,6 +575,37 @@ struct GamesPageView: View {
             map[k]?.append(g)
         }
         return order.map { ($0, map[$0] ?? []) }
+    }
+
+    private func gameWorldShelf(title: String, games: [MiniApp]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                Text(title)
+                    .font(pf(20, .bold))
+                    .foregroundColor(ink)
+                Spacer(minLength: 0)
+                Text(Lang.isEnglish ? "\(games.count)" : "\(games.count) 款")
+                    .font(pf(10.5, .semibold))
+                    .foregroundColor(.white.opacity(0.66))
+                    .padding(.horizontal, 8)
+                    .frame(height: 22)
+                    .background(Color.white.opacity(0.08), in: Capsule())
+            }
+            .padding(.horizontal, 17)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(spacing: 12) {
+                    ForEach(games) { game in
+                        posterCard(game)
+                            .frame(width: 182)
+                    }
+                }
+                .scrollTargetLayout()
+                .padding(.horizontal, 17)
+                .padding(.bottom, 16)
+            }
+            .scrollTargetBehavior(.viewAligned)
+        }
     }
 
     private var stressPosterGrid: some View {
@@ -481,57 +628,75 @@ struct GamesPageView: View {
             Circle()
                 .fill(LinearGradient(colors: [Color(hex: 0x2B2F3A), Color(hex: 0x171B22)],
                                      startPoint: .topLeading, endPoint: .bottomTrailing))
-            Text(g.iconText).font(pfStyled(size: size * 0.42))
-            if let cv = g.cover, !cv.isEmpty {
-                RemoteImage(path: cv, mode: .fill, maxSide: max(96, size * 3))
-                    .frame(width: size, height: size)
-                    .clipShape(Circle())
-            }
+            MiniAppArtwork(app: g, preferIcon: true,
+                           emojiSize: size * 0.42)
+                .frame(width: size, height: size)
+                .clipShape(Circle())
         }
         .frame(width: size, height: size)
     }
 
     private func posterCard(_ g: MiniApp) -> some View {
         Button { openDetail(g) } label: {
-            VStack(alignment: .leading, spacing: 0) {
-                ZStack(alignment: .bottomLeading) {
-                    LinearGradient(colors: [Color(hex: 0x2B2F3A), Color(hex: 0x171B22)],
-                                   startPoint: .topLeading, endPoint: .bottomTrailing)
-                    Text(g.iconText).font(pfStyled(size: 46))
+            ZStack(alignment: .bottomLeading) {
+                LinearGradient(
+                    colors: [Color(hex: 0x283467), Color(hex: 0x111520)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+                if let cv = g.cover, !cv.isEmpty {
+                    RemoteImage(path: cv, mode: .fill, maxSide: 640)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    if let cv = g.cover, !cv.isEmpty {
-                        RemoteImage(path: cv, mode: .fill, maxSide: 640)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .clipped()
+                        .clipped()
+                } else {
+                    ZStack {
+                        MiniAppArtwork(app: g, preferIcon: true, emojiSize: 50)
+                            .frame(width: 88, height: 88)
+                            .clipShape(RoundedRectangle(cornerRadius: 20,
+                                                        style: .continuous))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 20,
+                                                 style: .continuous)
+                                    .stroke(Color.white.opacity(0.15),
+                                            lineWidth: 0.6)
+                            }
                     }
-                    LinearGradient(colors: [.clear, .black.opacity(0.62)],
-                                   startPoint: .center, endPoint: .bottom)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                .frame(height: 112)
-                .clipped()
-                .allowsHitTesting(false)
-
+                LinearGradient(
+                    colors: [.clear, .black.opacity(0.18), .black.opacity(0.84)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(g.name).font(pf(15, .medium)).foregroundColor(ink).lineLimit(1)
+                    Text(g.name)
+                        .font(pf(16, .semibold))
+                        .foregroundColor(.white)
+                        .lineLimit(1)
                     Text((g.desc?.isEmpty == false) ? (g.desc ?? "") : Tr("小游戏"))
-                        .font(pf(11.5)).foregroundColor(subInk).lineLimit(1)
+                        .font(pf(11.5))
+                        .foregroundColor(.white.opacity(0.68))
+                        .lineLimit(1)
                     HStack(spacing: 4) {
-                        Text(g.actionText).font(pf(11.5)).foregroundColor(Color(hex: 0x576B95))
+                        Text(g.actionText)
+                            .font(pf(11.5, .semibold))
+                            .foregroundColor(.white.opacity(0.90))
                         Spacer(minLength: 0)
-                        Image(systemName: "chevron.right")
+                        Image(systemName: "arrow.up.right")
                             .font(.system(size: 9, weight: .semibold))
-                            .foregroundColor(subInk)
+                            .foregroundColor(.white.opacity(0.72))
                     }
                 }
-                .padding(.horizontal, 11)
-                .padding(.vertical, 8)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 13)
+                .padding(.bottom, 12)
             }
             .frame(height: 184)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(cardBg))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(C.hairline, lineWidth: 0.5))
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 19, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 19, style: .continuous)
+                    .stroke(Color.white.opacity(0.13), lineWidth: 0.6)
+            }
+            .shadow(color: .black.opacity(0.28), radius: 12, y: 7)
         }
         .buttonStyle(.plain)
     }

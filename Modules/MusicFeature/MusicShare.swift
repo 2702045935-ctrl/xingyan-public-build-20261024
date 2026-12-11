@@ -1550,113 +1550,143 @@ public struct ListenView: View {
             }
         )
         let content = AnyView(musicList)
-        return AnyView(
+        let base = AnyView(
             ZStack(alignment: .top) {
                 backdrop
                 content
             }
-        .background((tab == 0 && !sendMode
-                     ? Color.black
-                     : Color(uiColor: .systemGroupedBackground)).ignoresSafeArea())
-        .navigationTitle(Tr(sendMode
-                            ? "选择音乐"
-                            : (showMusicLibrary ? "音乐" : "听一听")))
-        .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden(true)
-        .toolbar(.visible, for: .navigationBar)
-        .toolbarBackground(.hidden, for: .navigationBar)
-        .toolbarColorScheme(tab == 0 && !sendMode ? .dark : nil, for: .navigationBar)
-        .toolbar { musicToolbar }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if !sendMode && player.current != nil {
-                MusicDockedPlayerBar(fadesBackgroundWhilePlaying: !isAdmin)
-                    .padding(.horizontal, 10)
-                    .padding(.bottom, 8)
-            }
-        }
-        .hidesTabBar()
-        .swipeBack { leaveLibrary() }
-        .task {
-            await refreshTracks(force: true)
-        }
-
-        .fullScreenCover(item: $mine) { k in
-            ZStack {
-                NavigationStack {
-                    MusicMinePage(kind: k).environmentObject(app)
-                }
+            .background(
+                (tab == 0 && !sendMode
+                 ? Color.black
+                 : Color(uiColor: .systemGroupedBackground))
+                    .ignoresSafeArea()
+            )
+        )
+        let chrome = AnyView(
+            base
+                .navigationTitle(Tr(sendMode
+                                    ? "选择音乐"
+                                    : (showMusicLibrary ? "音乐" : "听一听")))
+                .navigationBarTitleDisplayMode(.inline)
+                .navigationBarBackButtonHidden(true)
+                .toolbar(.visible, for: .navigationBar)
+                .toolbarBackground(.hidden, for: .navigationBar)
+                .toolbarColorScheme(tab == 0 && !sendMode ? .dark : nil,
+                                    for: .navigationBar)
+                .toolbar { musicToolbar }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    if player.current != nil {
+                    if !sendMode && player.current != nil {
                         MusicDockedPlayerBar(fadesBackgroundWhilePlaying: !isAdmin)
                             .padding(.horizontal, 10)
                             .padding(.bottom, 8)
                     }
                 }
-
-                if musicSheet.open {
-                    MusicPlayingView(onExit: leaveMineAndListen)
-                        .transition(.move(edge: .bottom))
-                        .zIndex(60)
+        )
+        let lifecycle = AnyView(
+            chrome
+                .hidesTabBar()
+                .swipeBack { leaveLibrary() }
+                .task {
+                    await refreshTracks(force: true)
                 }
-            }
-            .animation(.easeOut(duration: 0.22), value: musicSheet.open)
-        }
-        .overlay {
-            if !sendMode && musicSheet.open && mine == nil {
-                MusicPlayingView(onExit: leaveListen)
-                    .transition(.move(edge: .bottom))
-                    .zIndex(60)
-            }
-        }
-        .animation(.easeOut(duration: 0.22), value: musicSheet.open)
-        .onAppear {
-            if !sendMode { musicDock.attach() }
-        }
-        .onDisappear {
-            if !sendMode { musicDock.detach() }
-        }
-        .onChange(of: scenePhase) { phase in
-            guard phase == .active else { return }
-            Task { await refreshTracks() }
-            if tab == 2 { Task { await loadFriends() } }
-        }
-        .task(id: tab) {
-            guard tab == 2 else { return }
-            while !Task.isCancelled {
-                await loadFriends()
-                try? await Task.sleep(nanoseconds: 15_000_000_000)
-            }
-        }
-        .onReceive(NotificationCenter.default.publisher(
-            for: .chrisMusicPresenceChanged
-        )) { _ in
-            guard tab == 2 else { return }
-            Task { await loadFriends() }
-        }
-        .sheet(isPresented: $showIconPick) {
-            PhotoPicker { img in
-                let id = iconPickFor
-                Task {
-                    if let url = try? await API.shared.upload(image: img) {
-                        try? await API.shared.manageSetIcon(kind: "music", id: id, cover: url)
-                        tracks = await API.shared.musicTracks()
+                .fullScreenCover(item: $mine) { k in
+                    ZStack {
+                        NavigationStack {
+                            MusicMinePage(kind: k).environmentObject(app)
+                        }
+                        .safeAreaInset(edge: .bottom, spacing: 0) {
+                            if player.current != nil {
+                                MusicDockedPlayerBar(
+                                    fadesBackgroundWhilePlaying: !isAdmin
+                                )
+                                .padding(.horizontal, 10)
+                                .padding(.bottom, 8)
+                            }
+                        }
+
+                        if musicSheet.open {
+                            MusicPlayingView(onExit: leaveMineAndListen)
+                                .transition(.move(edge: .bottom))
+                                .zIndex(60)
+                        }
+                    }
+                    .animation(.easeOut(duration: 0.22), value: musicSheet.open)
+                }
+                .overlay {
+                    if !sendMode && musicSheet.open && mine == nil {
+                        MusicPlayingView(onExit: leaveListen)
+                            .transition(.move(edge: .bottom))
+                            .zIndex(60)
                     }
                 }
-            }
-        }
-        .fileImporter(isPresented: $showBatchPick, allowedContentTypes: [.item],
-                      allowsMultipleSelection: true) { result in
-            if case .success(let urls) = result { importFiles(urls) }
-        }
-        .fileImporter(isPresented: $showFolderPick, allowedContentTypes: [.folder],
-                      allowsMultipleSelection: false) { result in
-            if case .success(let urls) = result, let dir = urls.first { importFolder(dir) }
-        }
-        .fullScreenCover(isPresented: $showKTVSearch) {
-            KTVSongPickerView(tracks: tracks, mode: copyVoice.mode,
-                              myId: app.me?.id ?? "",
-                              recentIds: musicLibrary.recents.map(\.id))
-        }
+                .animation(.easeOut(duration: 0.22), value: musicSheet.open)
+        )
+        let listeners = AnyView(
+            lifecycle
+                .onAppear {
+                    if !sendMode { musicDock.attach() }
+                }
+                .onDisappear {
+                    if !sendMode { musicDock.detach() }
+                }
+                .onChange(of: scenePhase) { phase in
+                    guard phase == .active else { return }
+                    Task { await refreshTracks() }
+                    if tab == 2 { Task { await loadFriends() } }
+                }
+                .task(id: tab) {
+                    guard tab == 2 else { return }
+                    while !Task.isCancelled {
+                        await loadFriends()
+                        try? await Task.sleep(nanoseconds: 15_000_000_000)
+                    }
+                }
+                .onReceive(NotificationCenter.default.publisher(
+                    for: .chrisMusicPresenceChanged
+                )) { _ in
+                    guard tab == 2 else { return }
+                    Task { await loadFriends() }
+                }
+        )
+        return AnyView(
+            listeners
+                .sheet(isPresented: $showIconPick) {
+                    PhotoPicker { img in
+                        let id = iconPickFor
+                        Task {
+                            if let url = try? await API.shared.upload(image: img) {
+                                try? await API.shared.manageSetIcon(
+                                    kind: "music", id: id, cover: url
+                                )
+                                tracks = await API.shared.musicTracks()
+                            }
+                        }
+                    }
+                }
+                .fileImporter(
+                    isPresented: $showBatchPick,
+                    allowedContentTypes: [.item],
+                    allowsMultipleSelection: true
+                ) { result in
+                    if case .success(let urls) = result { importFiles(urls) }
+                }
+                .fileImporter(
+                    isPresented: $showFolderPick,
+                    allowedContentTypes: [.folder],
+                    allowsMultipleSelection: false
+                ) { result in
+                    if case .success(let urls) = result, let dir = urls.first {
+                        importFolder(dir)
+                    }
+                }
+                .fullScreenCover(isPresented: $showKTVSearch) {
+                    KTVSongPickerView(
+                        tracks: tracks,
+                        mode: copyVoice.mode,
+                        myId: app.me?.id ?? "",
+                        recentIds: musicLibrary.recents.map(\.id)
+                    )
+                }
         )
     }
 

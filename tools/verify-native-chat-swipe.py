@@ -16,9 +16,11 @@ def require(condition: bool, message: str) -> None:
 require(
     "UISwipeActionsConfiguration" in LIST
     and "trailingSwipeActionsConfigurationForRowAt" in LIST
-    and "leadingSwipeActionsConfigurationForRowAt" not in LIST
+    and "leadingSwipeActionsConfigurationForRowAt" in LIST
+    and "Conversation rows intentionally expose no leading actions" in LIST
     and "UITableViewDelegate" in LIST,
-    "chat rows must use the native table-view trailing swipe actions",
+    "chat rows must expose native trailing actions only and explicitly reject "
+    "leading actions",
 )
 require(
     'nativeChatSwipeText("删除", "Delete", "Удалить")' in LIST
@@ -76,12 +78,16 @@ require(
     "delaysContentTouches = false" not in LIST
     and "canCancelContentTouches = true" not in LIST
     and "panGestureRecognizer.delaysTouchesBegan = false" not in LIST
-    and "panGestureRecognizer.maximumNumberOfTouches = 1" not in LIST,
+    and "panGestureRecognizer.maximumNumberOfTouches = 1" in LIST,
     "the conversation list must keep UIKit's native touch and swipe arbitration",
 )
 require(
-    "collection.isDirectionalLockEnabled" not in LIST,
-    "directional lock must not compete with the system horizontal swipe recognizer",
+    "table.isDirectionalLockEnabled = true" in LIST
+    and "willBeginEditingRowAt indexPath" in LIST
+    and "didEndEditingRowAt indexPath" in LIST
+    and "closeActiveSwipe(tableView, animated: true)" in LIST,
+    "conversation swipe state must lock one axis and close cleanly before a "
+    "row tap or direction reversal",
 )
 require(
     "rowTap" not in ROW

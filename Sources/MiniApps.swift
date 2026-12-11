@@ -29,6 +29,59 @@ struct MiniApp: Codable, Identifiable, Hashable {
     var groupText: String { (group?.isEmpty == false) ? group! : "推荐小游戏" }
 }
 
+enum MiniAppRecentStore {
+    static let key = "mini.recent"
+
+    static var ids: [String] {
+        UserDefaults.standard.stringArray(forKey: key) ?? []
+    }
+
+    static func record(_ id: String) {
+        var next = ids.filter { $0 != id }
+        next.insert(id, at: 0)
+        UserDefaults.standard.set(Array(next.prefix(8)), forKey: key)
+    }
+}
+
+struct MiniAppArtwork: View {
+    let app: MiniApp
+    var preferIcon = false
+    var emojiSize: CGFloat = 22
+
+    private var iconReference: String? {
+        let raw = (app.icon ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !raw.isEmpty else { return nil }
+        if raw.hasPrefix("http://") || raw.hasPrefix("https://")
+            || raw.hasPrefix("data:") || raw.hasPrefix("/")
+            || raw.contains("/uploads/")
+            || (raw.contains(".") && !raw.contains(" ")) {
+            return raw
+        }
+        return nil
+    }
+
+    private var coverReference: String? {
+        let raw = (app.cover ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return raw.isEmpty ? nil : raw
+    }
+
+    private var reference: String? {
+        preferIcon ? (iconReference ?? coverReference) : (coverReference ?? iconReference)
+    }
+
+    var body: some View {
+        if let reference {
+            RemoteImage(path: reference, mode: .fill, maxSide: 1200)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .clipped()
+        } else {
+            Text(app.iconText)
+                .font(pfStyled(size: emojiSize))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+}
+
 struct MiniAppCapabilityCategory: Identifiable {
     let id: String
     let title: String
@@ -196,7 +249,7 @@ struct MiniAppsView: View {
     var modal: Bool = false
 
     private let favKey = "mini.favorites"
-    private let recentKey = "mini.recent"
+    private let recentKey = MiniAppRecentStore.key
 
     private var filtered: [MiniApp] {
         let q = search.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -416,20 +469,9 @@ struct MiniAppsView: View {
     }
 
     private func appIcon(_ item: MiniApp) -> some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(Color(uiColor: .tertiarySystemFill))
-
-            Text(item.iconText)
-                .font(pfStyled(size: 22))
-
-            if let cover = item.cover, !cover.isEmpty {
-                RemoteImage(path: cover)
-                    .frame(width: 44, height: 44)
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-            }
-        }
+        MiniAppArtwork(app: item, preferIcon: true, emojiSize: 22)
         .frame(width: 44, height: 44)
+        .background(Color(uiColor: .tertiarySystemFill))
         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 
@@ -450,10 +492,8 @@ struct MiniAppsView: View {
     }
 
     private func runApp(_ it: MiniApp) {
-        recentIds.removeAll { $0 == it.id }
-        recentIds.insert(it.id, at: 0)
-        recentIds = Array(recentIds.prefix(8))
-        UserDefaults.standard.set(recentIds, forKey: recentKey)
+        MiniAppRecentStore.record(it.id)
+        recentIds = MiniAppRecentStore.ids
         app.launchMiniApp(it)
     }
 
