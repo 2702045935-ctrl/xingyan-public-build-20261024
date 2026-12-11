@@ -3,6 +3,7 @@ import UIKit
 
 private enum NativeTabBarVisual {
     static var normalInk: Color { Color.dyn(0x757D78, 0x8E8E93) }
+    static var normalGlyphInk: Color { Color.dyn(0x111111, 0xF2F2F7) }
     static var selectedInk: Color { Color.dyn(0x117A58, 0x42C693) }
     static let badge = ChatNotificationVisual.ui
 }
@@ -442,6 +443,9 @@ struct SolidNativeTabBar: View {
                                                surface: surface)
                         Image(uiImage: icon(index, selected: selected))
                             .renderingMode(.template)
+                            .foregroundStyle(selected
+                                             ? NativeTabBarVisual.selectedInk
+                                             : NativeTabBarVisual.normalGlyphInk)
                             .frame(width: L.tabIcon, height: L.tabIcon)
                     }
                     .frame(width: L.tabIcon + 16,
@@ -451,13 +455,13 @@ struct SolidNativeTabBar: View {
                     Text(titles[index])
                         .font(.system(size: L.tabLabel,
                                       weight: selected ? .semibold : .regular))
+                        .foregroundStyle(selected
+                                         ? NativeTabBarVisual.selectedInk
+                                         : NativeTabBarVisual.normalInk)
                         .lineLimit(1)
                         .minimumScaleFactor(0.82)
                         .frame(height: max(12, L.tabLabel + 2))
                 }
-                .foregroundStyle(selected
-                                 ? NativeTabBarVisual.selectedInk
-                                 : NativeTabBarVisual.normalInk)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(Rectangle())
             }
@@ -473,6 +477,9 @@ struct SolidNativeTabBar: View {
                     ZStack(alignment: .topTrailing) {
                         Image(uiImage: icon(index, selected: selected))
                             .renderingMode(index == 4 && hasAvatarImage ? .original : .template)
+                            .foregroundStyle(selected
+                                             ? NativeTabBarVisual.selectedInk
+                                             : NativeTabBarVisual.normalGlyphInk)
                             .frame(width: L.tabIcon, height: L.tabIcon)
 
                         badgeView(index)
@@ -482,13 +489,13 @@ struct SolidNativeTabBar: View {
                     Text(titles[index])
                         .font(.system(size: L.tabLabel,
                                       weight: selected ? .semibold : .regular))
+                        .foregroundStyle(selected
+                                         ? NativeTabBarVisual.selectedInk
+                                         : NativeTabBarVisual.normalInk)
                         .lineLimit(1)
                         .minimumScaleFactor(0.82)
                         .frame(height: max(12, L.tabLabel + 2))
                 }
-                .foregroundStyle(selected
-                                 ? NativeTabBarVisual.selectedInk
-                                 : NativeTabBarVisual.normalInk)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(Rectangle())
             }
@@ -637,7 +644,7 @@ struct NativeTabBar: UIViewRepresentable {
     private func applyColors(_ bar: UITabBar) {
         bar.overrideUserInterfaceStyle = scheme == .dark ? .dark : .light
         bar.tintColor = UIColor(NativeTabBarVisual.selectedInk)
-        bar.unselectedItemTintColor = UIColor(NativeTabBarVisual.normalInk)
+        bar.unselectedItemTintColor = UIColor(NativeTabBarVisual.normalGlyphInk)
 
         let appearance = UITabBarAppearance()
         appearance.configureWithOpaqueBackground()
@@ -659,7 +666,7 @@ struct NativeTabBar: UIViewRepresentable {
             .foregroundColor: UIColor(NativeTabBarVisual.selectedInk),
             .font: XDesign.uiFont(.tab)
         ]
-        let normalIcon = UIColor(NativeTabBarVisual.normalInk)
+        let normalIcon = UIColor(NativeTabBarVisual.normalGlyphInk)
         let selectedIcon = UIColor(NativeTabBarVisual.selectedInk)
         for itemAppearance in [
             appearance.stackedLayoutAppearance,

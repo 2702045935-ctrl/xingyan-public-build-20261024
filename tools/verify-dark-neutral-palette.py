@@ -82,8 +82,9 @@ require(
 require(
     "private enum NativeTabBarVisual" in TAB
     and "static var normalInk: Color { Color.dyn(0x757D78, 0x8E8E93) }" in TAB
+    and "static var normalGlyphInk: Color { Color.dyn(0x111111, 0xF2F2F7) }" in TAB
     and "static var selectedInk: Color { Color.dyn(0x117A58, 0x42C693) }" in TAB
-    and "let normalIcon = UIColor(NativeTabBarVisual.normalInk)" in TAB
+    and "let normalIcon = UIColor(NativeTabBarVisual.normalGlyphInk)" in TAB
     and "let selectedIcon = UIColor(NativeTabBarVisual.selectedInk)" in TAB
     and "appearance.inlineLayoutAppearance" in TAB
     and "appearance.compactInlineLayoutAppearance" in TAB
