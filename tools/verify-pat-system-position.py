@@ -26,10 +26,14 @@ require(
     "pat messages must render as centered warm system capsules without avatars",
 )
 require(
-    "Color.dyn(0xFFF7EC, 0x2A241F)" in CELL
-    and "UIColor(hex: 0xD9772B)" in CELL
+    "resolvedPatSurface = UIColor(ChatTheme.bubbleOther)" in CELL
+    and "private static func patPalette(on background: UIColor)" in CELL
+    and "UIColor(hex: 0xFFC56B)" in CELL
+    and "UIColor(hex: 0x9B4A00)" in CELL
+    and "bubbleLayer.fillColor = resolvedPatSurface.cgColor" in CELL
     and "bubbleLayer.strokeColor = model.style == .pat" in CELL,
-    "pat messages must keep a restrained two-tone warm texture",
+    "pat messages must derive readable ink and accents from the active "
+    "theme surface",
 )
 require(
     "python3 tools/verify-pat-system-position.py" in WORKFLOW,

@@ -116,6 +116,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private var linkToken = UUID()
     private var mapToken = UUID()
     private var requestedImage = ""
+    private var resolvedPatSurface = UIColor.clear
+    private var resolvedPatBorder = UIColor.clear
     private var onTap: ((String) -> Void)?
     private var onLongPress: ((String, CGRect) -> Void)?
     private var onAvatarTap: ((String) -> Void)?
@@ -508,6 +510,16 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             mood: ""
         )
         let isPat = model.style == .pat
+        if isPat {
+            let traits = UITraitCollection(
+                userInterfaceStyle: dark ? .dark : .light
+            )
+            resolvedPatSurface = UIColor(ChatTheme.bubbleOther)
+                .resolvedColor(with: traits)
+            resolvedPatBorder = UIColor(ChatTheme.bubbleBorder)
+                .resolvedColor(with: traits)
+                .withAlphaComponent(dark ? 0.30 : 0.20)
+        }
         avatarView.isHidden = model.style == .system || isPat
 
         let systemCard = model.style == .file || model.style == .card
@@ -531,7 +543,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         if model.style == .system || isPat {
             systemLabel.attributedText = Self.nativeSystemText(
                 model.title,
-                pat: isPat
+                pat: isPat,
+                background: isPat ? resolvedPatSurface : .clear
             )
         }
         imageView.isHidden = true
@@ -844,9 +857,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         } else if model.sticker {
             bubbleLayer.fillColor = UIColor.clear.cgColor
         } else if model.style == .pat {
-            bubbleLayer.fillColor = UIColor(
-                Color.dyn(0xFFF7EC, 0x2A241F)
-            ).cgColor
+            bubbleLayer.fillColor = resolvedPatSurface.cgColor
         } else if model.style == .file || model.style == .card {
             bubbleLayer.fillColor = UIColor.secondarySystemGroupedBackground.cgColor
         } else {
@@ -855,7 +866,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             ).cgColor
         }
         bubbleLayer.strokeColor = model.style == .pat
-            ? UIColor(Color.dyn(0xEED9BF, 0x46392F)).cgColor
+            ? resolvedPatBorder.cgColor
             : UIColor.clear.cgColor
         bubbleLayer.lineWidth = model.style == .pat ? 0.6 : 0
         let radius: CGFloat = model.style == .audio || model.style == .pat
@@ -1487,7 +1498,11 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                     : 118)
             )
         case .pat:
-            let attributed = nativeSystemText(model.title, pat: true)
+            let attributed = nativeSystemText(
+                model.title,
+                pat: true,
+                background: resolvedPatSurface
+            )
             let rect = attributed.boundingRect(
                 with: CGSize(
                     width: max(1, maxBubble - 24),
@@ -1661,8 +1676,11 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         return output
     }
 
-    private static func nativeSystemText(_ text: String,
-                                         pat: Bool) -> NSAttributedString {
+    private static func nativeSystemText(
+        _ text: String,
+        pat: Bool,
+        background: UIColor = .clear
+    ) -> NSAttributedString {
         let baseFont = UIFontMetrics(forTextStyle: .footnote).scaledFont(
             for: .systemFont(ofSize: 12, weight: .medium)
         )
@@ -1672,7 +1690,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         let paragraph = NSMutableParagraphStyle()
         paragraph.alignment = .center
         paragraph.lineSpacing = 1.5
-        let baseColor: UIColor = pat ? .label : .secondaryLabel
+        let palette = patPalette(on: background)
+        let baseColor: UIColor = pat ? palette.ink : .secondaryLabel
         let attributed = NSMutableAttributedString(
             string: text,
             attributes: [
@@ -1682,13 +1701,12 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             ]
         )
         if pat {
-            let patAccent = UIColor(hex: 0xD9772B)
             attributed.insert(
                 NSAttributedString(
                     string: "✦ ",
                     attributes: [
                         .font: emphasisFont,
-                        .foregroundColor: UIColor.systemTeal
+                        .foregroundColor: palette.accent
                     ]
                 ),
                 at: 0
@@ -1699,7 +1717,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 attributed.addAttributes(
                     [
                         .font: emphasisFont,
-                        .foregroundColor: patAccent
+                        .foregroundColor: palette.accent
                     ],
                     range: NSRange(
                         location: range.location + 2,
@@ -1744,6 +1762,39 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             }
         }
         return attributed
+    }
+
+    private static func patPalette(on background: UIColor)
+        -> (ink: UIColor, accent: UIColor) {
+        var red: CGFloat = 0
+        var green: CGFloat = 0
+        var blue: CGFloat = 0
+        var alpha: CGFloat = 0
+        guard background.getRed(
+            &red,
+            green: &green,
+            blue: &blue,
+            alpha: &alpha
+        ) else {
+            return (
+                UIColor.label,
+                UIColor(Color.dyn(0x9B4A00, 0xFFC56B))
+            )
+        }
+        func linear(_ value: CGFloat) -> CGFloat {
+            value <= 0.04045
+                ? value / 12.92
+                : pow((value + 0.055) / 1.055, 2.4)
+        }
+        let luminance = 0.2126 * linear(red)
+            + 0.7152 * linear(green)
+            + 0.0722 * linear(blue)
+        if luminance < 0.42 {
+            return (UIColor.white.withAlphaComponent(0.96),
+                    UIColor(hex: 0xFFC56B))
+        }
+        return (UIColor(hex: 0x1C1D1F),
+                UIColor(hex: 0x9B4A00))
     }
 
     func textView(
