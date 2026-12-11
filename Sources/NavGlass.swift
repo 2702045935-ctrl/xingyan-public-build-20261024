@@ -554,7 +554,7 @@ struct NativeTopScrollObserver: UIViewRepresentable {
     final class Coordinator {
         weak var scroll: UIScrollView?
         var observation: NSKeyValueObservation?
-        var retries = 20
+        var retries = 80
         var onChange: (CGFloat) -> Void = { _ in }
         var onScrollViewReady: ((UIScrollView) -> Void)? = nil
 
@@ -640,6 +640,12 @@ struct NativeTopScrollObserver: UIViewRepresentable {
     func updateUIView(_ view: UIView, context: Context) {
         context.coordinator.onChange = onChange
         context.coordinator.onScrollViewReady = onScrollViewReady
+        if context.coordinator.scroll == nil {
+            context.coordinator.retries = max(
+                1,
+                context.coordinator.retries
+            )
+        }
         context.coordinator.attach(view)
     }
 }

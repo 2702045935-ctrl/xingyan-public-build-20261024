@@ -91,14 +91,15 @@ require("NativeTopGlassMask(" in CONTACTS
         and "base: contactsCanvas" in CONTACTS
         and "baseFrosted: usesDarkContacts" in CONTACTS
         and "private func updateContactsScrollMask" in CONTACTS
-        and "if y > 6" in CONTACTS
-        and "else if y < 1" in CONTACTS
+        and "if y > 2" in CONTACTS
+        and "else if y < 0.5" in CONTACTS
         and "contactsCanvas.opacity(" not in CONTACTS
         and "NativeTopScrollObserver" in CONTACTS
         and "NativeScrollEdgeElementBridge(" in CONTACTS
         and ".opacity(0.16)" in CONTACTS
         and "NativeTopScrollRegistry.shared.contacts = scroll" in CONTACTS
         and "onScrollViewReady:" in NAV
+        and "var retries = 80" in NAV
         and "topScrollTracking($navScrolled" not in CONTACTS
         and "TopGlassBar(" not in CONTACTS
         and "TopGlassLine(" not in CONTACTS,

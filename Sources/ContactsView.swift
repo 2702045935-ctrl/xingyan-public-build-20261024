@@ -368,9 +368,9 @@ private var funcs: [(String, String, Color, String)] {
 
     private func updateContactsScrollMask(_ y: CGFloat) {
         let next: CGFloat
-        if y > 6 {
+        if y > 2 {
             next = 1
-        } else if y < 1 {
+        } else if y < 0.5 {
             next = 0
         } else {
             return
