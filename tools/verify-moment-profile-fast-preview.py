@@ -21,19 +21,21 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "onOpenMoments: { _ in\n                                        nextMoments = u" in CORE
-    and "navigationDestination(isPresented: Binding(" in CORE
+    "onOpenMoments: { _ in\n                                        pendingMoments = u" in CORE
+    and ".fullScreenCover(item: $nextMoments) { target in" in CORE
     and "MomentsView(target: target)" in CORE
-    and "pendingMoments" not in CORE,
-    "moments must push directly from the contact card without a second modal handoff",
+    and "nextMoments = moments" in CORE,
+    "the contact card must dismiss before presenting the target moments route",
 )
 require(
     "onAppear {\n            seedMomentPreview()" in CONTACTS
     and "private func seedMomentPreview()" in CONTACTS
     and "thumbs = Array(images.prefix(5))" in CONTACTS
-    and "async let momentList: [Moment]? = try? await API.shared.moments(" in CONTACTS
+    and "if let list = try? await API.shared.moments(" in CONTACTS
+    and "Keep the cached" in CONTACTS
+    and "async let momentList" not in CONTACTS
     and "ImageStore.shared.prefetchImage(cover, maxSide: 720)" in CONTACTS,
-    "contact cards must seed and prefetch the moments preview before remote completion",
+    "contact cards must seed locally and load remote previews serially",
 )
 require(
     "private func seedTargetMomentsIfNeeded()" in DISCOVER

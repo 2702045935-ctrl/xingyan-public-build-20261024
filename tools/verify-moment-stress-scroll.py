@@ -123,8 +123,7 @@ require(
     "moment rows must disable the iOS 26 deforming scroll-edge effect",
 )
 require(
-    "actionPill.backgroundColor = UIColor(Color.dyn(0xF2F2F2, 0x1F1F20))" in ROW
-    and "actionPill.layer.cornerRadius = 14" in ROW
+    "actionPill.backgroundColor = .clear" in ROW
     and "actionPill.trailingAnchor.constraint(equalTo: actionHost.trailingAnchor)" in ROW
     and "UIImage.SymbolConfiguration(pointSize: 16, weight: .medium)" in ROW
     and "UIImage.SymbolConfiguration(pointSize: 15, weight: .medium)" in ROW

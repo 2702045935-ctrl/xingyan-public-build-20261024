@@ -2534,8 +2534,12 @@ struct MomentsView: View {
             dark: scheme == .dark,
             mineOnly: mineOnly,
             dayKey: "\(Lang.code)-\(scheme)-\(app.contacts.count)",
-            headerHeight: L.coverH + (coverLocked ? coverLockPull : 0),
-            collapseOffset: L.coverH - 52,
+            headerHeight: L.coverH
+                + personalAlbumHeaderHeight
+                + (coverLocked ? coverLockPull : 0),
+            collapseOffset: L.coverH
+                + personalAlbumHeaderHeight
+                - 52,
             onScrollActive: handleMomentScrollActive,
             onCollapseChange: handleMomentCollapse,
             onPullChange: handleMomentPullChange,
@@ -2564,7 +2568,12 @@ struct MomentsView: View {
             },
             scrollRequest: momentScrollRequest,
             header: { extra in
-                coverView(coverLocked ? coverLockPull : extra)
+                VStack(spacing: 0) {
+                    coverView(coverLocked ? coverLockPull : extra)
+                    if mineOnly {
+                        personalAlbumShelf
+                    }
+                }
             }
         )
         .background(momentsBackground)
@@ -2670,6 +2679,79 @@ struct MomentsView: View {
                 coverLockPull = min(420, max(240, coverPullBox.value))
                 coverLocked = true
             }
+        }
+    }
+
+    private var personalAlbumShelf: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(Tr("我的生活圈"))
+                    .font(pf(22, .bold))
+                    .foregroundStyle(C.label)
+                Spacer(minLength: 8)
+                Text("\(displayedMoments.count)")
+                    .font(pf(18, .semibold))
+                    .foregroundStyle(C.label)
+                Text(Tr("条动态"))
+                    .font(pf(11.5, .medium))
+                    .foregroundStyle(C.subLabel)
+                Text("·")
+                    .font(pf(11.5))
+                    .foregroundStyle(C.subLabel.opacity(0.48))
+                Text("\(personalAlbumPhotoCount)")
+                    .font(pf(13.5, .semibold))
+                    .foregroundStyle(C.label)
+                Text(Tr("张照片"))
+                    .font(pf(11.5, .medium))
+                    .foregroundStyle(C.subLabel)
+            }
+
+            GeometryReader { geo in
+                let gap: CGFloat = 5
+                let side = max(1, (geo.size.width - gap * 3) / 4)
+                HStack(spacing: gap) {
+                    ForEach(0..<4, id: \.self) { index in
+                        Group {
+                            if personalAlbumPhotos.indices.contains(index) {
+                                RemoteImage(
+                                    path: personalAlbumPhotos[index],
+                                    icon: "photo",
+                                    mode: .fill,
+                                    maxSide: 480
+                                )
+                            } else {
+                                Color.dyn(0xF3F4F3, 0x202020)
+                                    .overlay {
+                                        Image(systemName: "photo")
+                                            .font(.system(size: 12, weight: .regular))
+                                            .foregroundStyle(
+                                                C.subLabel.opacity(0.34)
+                                            )
+                                    }
+                            }
+                        }
+                        .frame(width: side, height: side)
+                        .clipped()
+                        .clipShape(
+                            RoundedRectangle(
+                                cornerRadius: 7,
+                                style: .continuous
+                            )
+                        )
+                    }
+                }
+            }
+            .frame(height: 67)
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 17)
+        .padding(.bottom, 18)
+        .background(C.cardBg)
+        .overlay(alignment: .top) {
+            Rectangle()
+                .fill(C.hairline.opacity(0.60))
+                .frame(height: 0.5)
+                .padding(.horizontal, 16)
         }
     }
 
@@ -2972,6 +3054,29 @@ struct MomentsView: View {
 
     private var displayedMoments: [Moment] {
         MomentStressFixture.isActive ? [] : moments
+    }
+
+    private var personalAlbumHeaderHeight: CGFloat {
+        mineOnly ? 142 : 0
+    }
+
+    private var personalAlbumPhotos: [String] {
+        var result: [String] = []
+        for moment in displayedMoments {
+            result.append(contentsOf: moment.images ?? [])
+            if let cover = moment.videoCover, !cover.isEmpty {
+                result.append(cover)
+            }
+            if result.count >= 4 { break }
+        }
+        return Array(result.prefix(4))
+    }
+
+    private var personalAlbumPhotoCount: Int {
+        displayedMoments.reduce(0) { total, moment in
+            total + (moment.images?.count ?? 0)
+                + ((moment.videoCover?.isEmpty == false) ? 1 : 0)
+        }
     }
 
     private var momentTimeMarks: [MomentTimeMark] {

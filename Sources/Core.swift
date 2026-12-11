@@ -3239,13 +3239,20 @@ struct TapAvatarCard: ViewModifier {
     @State private var nextChat: Chat?
     @State private var nextMoments: User?
     @State private var pendingChat: Chat?
+    @State private var pendingMoments: User?
 
     func body(content: Content) -> some View {
         content
             .fullScreenCover(
                 item: $cardUser,
                 onDismiss: {
-                    if let chat = pendingChat {
+                    if let moments = pendingMoments {
+                        pendingMoments = nil
+                        Task { @MainActor in
+                            await Task.yield()
+                            nextMoments = moments
+                        }
+                    } else if let chat = pendingChat {
                         pendingChat = nil
                         nextChat = chat
                     }
@@ -3259,18 +3266,16 @@ struct TapAvatarCard: ViewModifier {
                                         cardUser = nil
                                     },
                                     onOpenMoments: { _ in
-                                        nextMoments = u
+                                        pendingMoments = u
+                                        cardUser = nil
                                     })
                         .environmentObject(app)
-                        .navigationDestination(isPresented: Binding(
-                            get: { nextMoments != nil },
-                            set: { if !$0 { nextMoments = nil } }
-                        )) {
-                            if let target = nextMoments {
-                                MomentsView(target: target)
-                                    .environmentObject(app)
-                            }
-                        }
+                }
+            }
+            .fullScreenCover(item: $nextMoments) { target in
+                NavigationStack {
+                    MomentsView(target: target)
+                        .environmentObject(app)
                 }
             }
             .navigationDestination(isPresented: Binding(

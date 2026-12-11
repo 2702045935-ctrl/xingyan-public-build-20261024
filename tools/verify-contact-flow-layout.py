@@ -49,7 +49,7 @@ require(
     and ".frame(height: 36)" in GROUP
     and ".frame(height: 33)" in GROUP
     and GROUP.count(".frame(height: 64)") >= 3
-    and ".frame(width: 24, height: 24)" in GROUP
+    and "SelectionCheck(\n                selected: selected,\n                size: 24" in GROUP
     and "Avatar(path: user.avatarPath, size: 40, radius: 6)" in GROUP
     and ".padding(.leading, 16)" in GROUP
     and ".padding(.leading, 109)" in GROUP,
