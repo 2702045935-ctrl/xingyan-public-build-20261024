@@ -25,6 +25,7 @@ chat = read("ChatDetailView.swift")
 tab = read("NativeTabBar.swift")
 discover = read("DiscoverView.swift")
 moment_feed = read("NativeMomentFeed.swift")
+native_bubble = read("NativeChatBubbleCell.swift")
 
 require(
     "static let press = 0.075" in design
@@ -54,6 +55,14 @@ require(
 require(
     "private func openRow(_ chat: Chat) {\n        SystemHaptics.selection()" in chats,
     "conversation rows must fire one low-latency selection haptic before navigation",
+)
+require(
+    "let purple = UIColor(hex: 0xA98BFF)" in native_bubble
+    and "iconView.layer.shadowColor = purple.cgColor" in native_bubble
+    and "iconView.backgroundColor = purple.withAlphaComponent(0.14)" in native_bubble
+    and "Color(hex: 0xA98BFF)" in chat
+    and "playing ? playingAccent" in chat,
+    "voice playback must expose a distinct purple speaker state",
 )
 require(
     "private final class MomentTimeCompassControl: UIControl" in discover

@@ -701,12 +701,20 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                     : "speaker.wave.2.fill"
             )
             if model.voicePlaying {
-                let purple = UIColor(hex: 0xB69CFF)
+                let purple = UIColor(hex: 0xA98BFF)
                 iconView.tintColor = purple
                 iconView.layer.shadowColor = purple.cgColor
-                iconView.layer.shadowOpacity = 0.55
-                iconView.layer.shadowRadius = 5
+                iconView.layer.shadowOpacity = 0.72
+                iconView.layer.shadowRadius = 6
                 iconView.layer.shadowOffset = .zero
+                iconView.backgroundColor = purple.withAlphaComponent(0.14)
+                iconView.layer.cornerRadius = 11
+            } else {
+                iconView.tintColor = primary
+                iconView.layer.shadowOpacity = 0
+                iconView.layer.shadowColor = nil
+                iconView.backgroundColor = .clear
+                iconView.layer.cornerRadius = 0
             }
             detailLabel.isHidden = model.detail.isEmpty
         case .file:

@@ -11873,7 +11873,7 @@ struct MessageRow: View {
     }
 
     private func voicePlayGlyph(mine: Bool, playing: Bool) -> some View {
-        let playingAccent = Color(hex: 0xB69CFF)
+        let playingAccent = Color(hex: 0xA98BFF)
         let accent = playing
             ? playingAccent
             : (mine ? Color.white : C.green)
@@ -11938,7 +11938,10 @@ struct MessageRow: View {
 
                     HStack(spacing: 5) {
                         Text(live ? voiceClock(elapsed) : voiceClock(total))
-                            .foregroundStyle(live ? C.green : bubbleSecondaryInk)
+                            .foregroundStyle(
+                                playing ? Color(hex: 0xA98BFF)
+                                        : (live ? C.green : bubbleSecondaryInk)
+                            )
                         if live {
                             Text("/")
                                 .foregroundStyle(bubbleSecondaryInk.opacity(0.38))
