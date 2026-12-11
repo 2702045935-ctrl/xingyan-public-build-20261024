@@ -38,7 +38,7 @@ struct MeView: View {
     @Environment(\.colorScheme) private var scheme
 
     private var meCanvas: Color {
-        scheme == .dark ? C.chatRowBg : Color(uiColor: .systemGroupedBackground)
+        scheme == .dark ? C.chatRowBg : C.luminousCanvas
     }
 
     @State private var teenOn = false

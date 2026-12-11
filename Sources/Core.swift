@@ -436,7 +436,7 @@ enum AppCanvas {
     static func color(appearance: String, scheme: ColorScheme) -> Color {
         isDark(appearance: appearance, scheme: scheme)
             ? C.chatRowBg
-            : Color(uiColor: .systemGroupedBackground)
+            : C.luminousCanvas
     }
 }
 
@@ -480,17 +480,23 @@ func colorDyn(_ raw: String?, light: UInt32, dark: UInt32) -> Color {
 
 enum C {
 
-    static var pageBg      : Color { UIConfig.fixedDark("pageBg", 0xF2F4F1, 0x000000) }
+    static var luminousCanvas: Color {
+        UIConfig.fixedDark("luminousCanvas", 0xF2F2F7, 0x151517)
+    }
+    static var luminousSurface: Color {
+        UIConfig.fixedDark("luminousSurface", 0xFFFFFF, 0x1C1C1E)
+    }
+    static var pageBg      : Color { UIConfig.fixedDark("pageBg", 0xF2F2F7, 0x000000) }
     static var navBg       : Color { UIConfig.fixedDark("navBg", 0xF5F6F4, 0x000000) }
     static var tabBg       : Color { UIConfig.fixedDark("tabBg", 0xF5F6F4, 0x151517) }
-    static var cardBg      : Color { UIConfig.fixedDark("cardBg", 0xFAFBF9, 0x1C1C1E) }
-    static var chatRowBg   : Color { UIConfig.fixedDark("chatRowBg", 0xFAFBF9, 0x151517) }
+    static var cardBg      : Color { UIConfig.fixedDark("cardBg", 0xFFFFFF, 0x1C1C1E) }
+    static var chatRowBg   : Color { UIConfig.fixedDark("chatRowBg", 0xFFFFFF, 0x151517) }
     static var pinnedBg    : Color { UIConfig.fixedDark("pinnedBg", 0xEDF0EC, 0x161618) }
     static var searchBg    : Color { UIConfig.fixedDark("searchBg", 0xE9EDE8, 0x1C1C1E) }
 
     static var fieldBg     : Color { UIConfig.fixedDark("fieldBg", 0xE9ECE8, 0x2C2C2E) }
     static var floatingSurface: Color {
-        UIConfig.fixedDark("floatingSurface", 0xFAFBF9, 0x1C1C1E)
+        UIConfig.fixedDark("floatingSurface", 0xFFFFFF, 0x1C1C1E)
     }
     static var controlSurface: Color {
         UIConfig.fixedDark("controlSurface", 0xEEF1ED, 0x2C2C2E)
