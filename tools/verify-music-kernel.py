@@ -218,8 +218,10 @@ require(
     and "value.startLocation.x <= 28" in PLAYER
     and "horizontal >= 56" in PLAYER
     and ".simultaneousGesture(edgeBackGesture)" in PLAYER
-    and ".swipeBack { closeMe() }" in PLAYER,
-    "the full music player must keep an explicit leading-edge dismiss path",
+    and ".swipeBack { closeMe() }" in PLAYER
+    and "guard !isClosingMusic else { return }" in PLAYER
+    and "MusicSheet.shared.close()\n        if let onExit" in PLAYER,
+    "the full music player must close exactly once through every dismiss path",
 )
 menu_start = PLAYER.index("private var playbackMenu")
 menu_end = PLAYER.index("private func seekTo", menu_start)

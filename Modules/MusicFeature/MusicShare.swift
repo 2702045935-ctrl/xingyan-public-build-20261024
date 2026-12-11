@@ -5063,6 +5063,7 @@ public struct MusicPlayingView: View {
     @State private var shareSystem = false
 
     @State private var showQueue = false
+    @State private var isClosingMusic = false
 
     @State private var loopTick = false
     @State private var isLandscape = false
@@ -5107,13 +5108,15 @@ public struct MusicPlayingView: View {
     }
 
     private func closeMe() {
+        guard !isClosingMusic else { return }
+        isClosingMusic = true
         PushCenter.setMusicLandscape(false)
+        MusicSheet.shared.close()
         if let onExit {
             onExit()
         } else {
             dismiss()
         }
-        MusicSheet.shared.close()
     }
 
     private var liked: Bool {
