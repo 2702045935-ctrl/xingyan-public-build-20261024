@@ -6713,6 +6713,71 @@ function loadMessages(chatId) {
   return trimmed;
 }
 
+function searchStoredMessages(chatId, options) {
+  const opts = options || {};
+  if (shardAuthorityRuntime
+      && typeof shardAuthorityRuntime.searchMessages === 'function') {
+    const result = shardAuthorityRuntime.searchMessages(chatId, opts);
+    if (result) return result;
+  }
+  if (messageReliability
+      && typeof messageReliability.searchMessages === 'function') {
+    return messageReliability.searchMessages(chatId, opts);
+  }
+
+  const kindAliases = {
+    image: ['image', 'images'],
+    video: ['video', 'livephoto'],
+    audio: ['audio', 'voice'],
+    voice: ['audio', 'voice'],
+    file: ['file'],
+    link: ['link', 'oa'],
+    music: ['music', 'audio', 'voice'],
+    trade: ['redpacket', 'transfer', 'gift', 'call', 'wallet'],
+    miniapp: ['miniapp', 'mini', 'mall'],
+    channels: ['channels', 'channel', 'feed']
+  };
+  const kind = String(opts.kind || '').toLowerCase();
+  const kinds = kindAliases[kind] || (kind ? [kind] : []);
+  const query = String(opts.query || '').toLowerCase();
+  const memberId = String(opts.memberId || '');
+  const minimumSeq = Math.max(0, Number(opts.minimumSeq) || 0);
+  const fromMs = Math.max(0, Number(opts.fromMs) || 0);
+  const toMs = Math.max(0, Number(opts.toMs) || 0);
+  const before = Math.max(0, Number(opts.before) || 0);
+  const limit = Math.max(1, Math.min(200, Number(opts.limit) || 100));
+  const all = readLegacyMessageFile(chatId)
+    .filter((message) => {
+      if (!message || Number(message.seq || 0) <= minimumSeq
+          || message.recalled || message.kind === 'system') return false;
+      if (memberId && String(message.senderId || '') !== memberId) return false;
+      if (kinds.length
+          && !kinds.includes(String(message.kind || 'text').toLowerCase())) {
+        return false;
+      }
+      const at = Date.parse(String(message.createdAt || ''));
+      if (fromMs && (!Number.isFinite(at) || at < fromMs)) return false;
+      if (toMs && (!Number.isFinite(at) || at >= toMs)) return false;
+      if (query) {
+        const text = String(message.content || '').toLowerCase();
+        if (!text.includes(query)) return false;
+      }
+      return true;
+    })
+    .sort((left, right) => Number(right.seq || 0) - Number(left.seq || 0));
+  const total = all.length;
+  const remaining = before > 0
+    ? all.filter((message) => Number(message.seq || 0) < before)
+    : all;
+  const messages = remaining.slice(0, limit);
+  return {
+    messages,
+    total,
+    hasMore: remaining.length > messages.length,
+    nextBefore: messages.length ? Number(messages[messages.length - 1].seq) || 0 : 0
+  };
+}
+
 function invalidateMentionIndex(chatId) {
   if (chatId) mentionIndexCache.delete(chatId);
 }
@@ -27703,22 +27768,42 @@ async function handleApi(req, res, pathname, query) {
     const chat = db.chats.find((c) => c.id === parts[1]);
     if (!chat || !chat.memberIds.includes(user.id)) return fail(res, 404, '会话不存在');
     const q = str(query.get('q'), 40);
-    if (!q) return ok(res, { messages: [] });
+    const kind = str(query.get('kind'), 24).toLowerCase();
+    const memberId = str(query.get('memberId'), 96);
+    const from = Math.max(0, Number(query.get('from')) || 0);
+    const to = Math.max(0, Number(query.get('to')) || 0);
+    const before = Math.max(0, Number(query.get('before')) || 0);
+    const limit = Math.max(1, Math.min(200, Number(query.get('limit')) || 100));
+    if (!q && !kind && !memberId && !from && !to) {
+      return ok(res, { messages: [], hasMore: false, total: 0 });
+    }
     const clearedSeq = clearedSeqFor(user.id, chat.id);
-    const kw = q.toLowerCase();
-    const hit = loadMessages(chat.id)
-      .filter((m) => m.seq > clearedSeq && !m.recalled && m.kind !== 'system'
-        && String(m.content || '').toLowerCase().indexOf(kw) >= 0)
-      .slice(-60)
-      .reverse();
+    const result = searchStoredMessages(chat.id, {
+      query: q,
+      kind,
+      memberId,
+      fromMs: from,
+      toMs: to,
+      before,
+      limit,
+      minimumSeq: clearedSeq
+    });
+    const hit = result.messages || [];
     ok(res, {
       messages: hit.map((m) => {
         const sender = findUser(m.senderId) || {};
         return {
           id: m.id, seq: m.seq, kind: m.kind, content: m.content, createdAt: m.createdAt,
-          senderId: m.senderId, senderName: sender.nickname || ''
+          senderId: m.senderId,
+          senderName: chat.type === 'group'
+            ? groupNameFor(chat, user.id, sender)
+            : (displayNameFor(user.id, sender) || sender.nickname || ''),
+          senderAvatar: sender.avatar || ''
         };
-      })
+      }),
+      hasMore: result.hasMore === true,
+      total: Number(result.total) || 0,
+      nextBefore: Number(result.nextBefore) || 0
     });
     return;
   }

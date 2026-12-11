@@ -1739,6 +1739,7 @@ struct ChatDetailView: View {
 
     @State private var loadingAllGroupHistory = false
     @State private var holdScroll = false
+    @State private var isJumpingToSearchResult = false
     @State private var allowSettledBottom = false
     @State private var atBottom = true
 
@@ -3355,7 +3356,9 @@ struct ChatDetailView: View {
                     .environmentObject(app)
             }
         }
-        .sheet(isPresented: $showSearch) { ChatSearchView(chat: chat) }
+        .fullScreenCover(isPresented: $showSearch) {
+            ChatSearchView(chat: chat)
+        }
         .onReceive(NotificationCenter.default.publisher(for: ChatSearchJump.didRequest)) { note in
             guard let target = ChatSearchJump.destination(from: note),
                   target.chatId == chat.id else { return }
@@ -3746,6 +3749,7 @@ struct ChatDetailView: View {
             }
         )
         .onChange(of: messages.count) { _ in
+            if isJumpingToSearchResult { return }
             seedUnreadMessageIDsIfNeeded()
             backfillVoiceText()
             if initialOpenSettling {
@@ -9155,7 +9159,7 @@ struct ChatDetailView: View {
         Task { @MainActor in
             if let targetSeq, targetSeq > 0,
                targetSeq < (messages.first?.seq ?? Int.max) {
-                await loadHistory(to: id, targetSeq: targetSeq)
+                await loadAroundSearchResult(id: id, targetSeq: targetSeq)
             } else {
                 var tries = 0
                 while hasOlder, tries < 12, !messages.contains(where: { $0.id == id }) {
@@ -9164,11 +9168,76 @@ struct ChatDetailView: View {
                 }
             }
             guard messages.contains(where: { $0.id == id }) else {
-                app.show(Tr("那条消息在更早的记录里，往上翻就能看到"))
+                app.show(Tr("这条聊天记录暂时无法定位，请重试"))
                 return
             }
             try? await Task.sleep(nanoseconds: 80_000_000)
             nativeMessageController.scrollToID(id, at: .centeredVertically, animated: true)
+        }
+    }
+
+    /// 搜索结果自带 seq，直接取目标前后各一页。不能从最新消息一页页倒着
+    /// 翻到目标，否则深层历史会碰到 2 万条保护上限，点了结果也落不到原气泡。
+    private func loadAroundSearchResult(id: String, targetSeq: Int) async {
+        guard !loadingOlder, targetSeq > 0 else { return }
+        isJumpingToSearchResult = true
+        loadingOlder = true
+        holdScroll = true
+        defer {
+            loadingOlder = false
+            isJumpingToSearchResult = false
+        }
+        do {
+            async let olderResult = API.shared.messages(
+                chatId: chat.id,
+                limit: chatHistoryPageSize,
+                before: targetSeq + 1
+            )
+            async let newerResult = API.shared.messagesSince(
+                chatId: chat.id,
+                since: max(0, targetSeq - 1),
+                limit: chatHistoryPageSize
+            )
+            let older = try await olderResult
+            let newer = try await newerResult
+            var merged: [String: Message] = [:]
+            for message in older.messages { merged[message.id] = message }
+            for message in newer.messages { merged[message.id] = message }
+            let rows = visibleMessages(
+                merged.values.sorted(by: messageSortsBefore)
+            )
+            guard rows.contains(where: { $0.id == id }) else {
+                holdScroll = false
+                app.show(Tr("这条聊天记录暂时无法定位，请重试"))
+                return
+            }
+            messages = rows
+            hasOlder = older.hasMore
+            hasNewer = newer.hasMore
+            rebuildIndex()
+            await Task.yield()
+
+            var located = false
+            for _ in 0..<5 where !located {
+                try? await Task.sleep(nanoseconds: 70_000_000)
+                located = nativeMessageController.scrollToID(
+                    id,
+                    at: .centeredVertically,
+                    animated: false
+                )
+            }
+            holdScroll = false
+            atBottom = false
+            wasAtBottom = false
+            if located {
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            } else {
+                app.show(Tr("这条聊天记录暂时无法定位，请重试"))
+            }
+        } catch {
+            holdScroll = false
+            lastOlderLoad = Date.distantPast
+            app.show(Tr("聊天记录加载失败，请重试"))
         }
     }
 

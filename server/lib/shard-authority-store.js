@@ -181,6 +181,7 @@ class ShardAuthorityStore {
       `).run(messageId, chatId, senderId, clientId || null, seq,
         encodedPayload.blob, encodedPayload.codec,
         encodedPayload.originalBytes, eventSeq, createdAt);
+      this.messages.upsertSearchMessage(persisted);
 
       const previous = this.db.prepare(
         'SELECT payload_json FROM chat_state WHERE chat_id = ?'
@@ -302,6 +303,10 @@ class ShardAuthorityStore {
         }
         throw new Error('conflicting snapshot for chat ' + chat);
       }
+      this.db.prepare('DELETE FROM chat_search_docs WHERE chat_id = ?').run(chat);
+      this.db.prepare(
+        'DELETE FROM reliability_metadata WHERE key = ?'
+      ).run('chat-search-backfill-v1:' + chat);
 
       const insert = this.db.prepare(`
         INSERT INTO reliable_messages
@@ -325,6 +330,12 @@ class ShardAuthorityStore {
           eventSeq,
           String(message.createdAt || this.messages.now())
         );
+        this.messages.upsertSearchMessage(Object.assign({}, message, {
+          chatId: chat,
+          senderId: String(message.senderId || 'unknown'),
+          seq: Number(message.seq),
+          createdAt: String(message.createdAt || this.messages.now())
+        }));
       }
       const lastSeq = rows.length;
       const updatedAt = this.messages.now();
@@ -475,6 +486,10 @@ class ShardAuthorityStore {
       this.db.prepare('DELETE FROM reliable_messages WHERE chat_id = ?').run(chat);
       this.db.prepare('DELETE FROM archived_message_segments WHERE chat_id = ?').run(chat);
       this.db.prepare('DELETE FROM archived_message_overlays WHERE chat_id = ?').run(chat);
+      this.db.prepare('DELETE FROM chat_search_docs WHERE chat_id = ?').run(chat);
+      this.db.prepare(
+        'DELETE FROM reliability_metadata WHERE key = ?'
+      ).run('chat-search-backfill-v1:' + chat);
       const insert = this.db.prepare(`
         INSERT INTO reliable_messages
           (message_id, chat_id, sender_id, client_id, seq, payload_json,
@@ -497,6 +512,12 @@ class ShardAuthorityStore {
           eventSeq,
           String(message.createdAt || this.messages.now())
         );
+        this.messages.upsertSearchMessage(Object.assign({}, message, {
+          chatId: chat,
+          senderId: String(message.senderId || 'unknown'),
+          seq: Number(message.seq),
+          createdAt: String(message.createdAt || this.messages.now())
+        }));
       }
       const lastSeq = rows.length
         ? Math.max(...rows.map((message) => Number(message.seq)))

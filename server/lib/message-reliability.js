@@ -8,6 +8,75 @@ const { DatabaseSync } = require('node:sqlite');
 
 const MESSAGE_PAYLOAD_CODEC = 'zstd-v1';
 const MESSAGE_CORE_FIELDS = ['id', 'chatId', 'senderId', 'clientId', 'seq', 'createdAt'];
+const SEARCH_KIND_ALIASES = Object.freeze({
+    image: ['image', 'images'],
+    video: ['video', 'livephoto'],
+    audio: ['audio', 'voice'],
+    voice: ['audio', 'voice'],
+    file: ['file'],
+    link: ['link', 'oa'],
+    music: ['music', 'audio', 'voice'],
+    trade: ['redpacket', 'transfer', 'gift', 'call', 'wallet'],
+    miniapp: ['miniapp', 'mini', 'mall'],
+    channels: ['channels', 'channel', 'feed']
+});
+const SEARCH_TEXT_KEYS = new Set([
+    'title', 'name', 'text', 'desc', 'description', 'note', 'caption',
+    'content', 'address', 'artist', 'album', 'merchant', 'product',
+    'summary', 'subtitle', 'displayName', 'nickname'
+]);
+
+function normalizeSearchKinds(kind) {
+    const value = String(kind || '').trim().toLowerCase();
+    if (!value) return [];
+    return SEARCH_KIND_ALIASES[value] || [value];
+}
+
+function collectSearchStrings(value, output, depth) {
+    if (depth > 5 || value == null) return;
+    if (typeof value === 'string') {
+        const text = value.trim();
+        if (text) output.push(text);
+        return;
+    }
+    if (Array.isArray(value)) {
+        value.forEach((item) => collectSearchStrings(item, output, depth + 1));
+        return;
+    }
+    if (typeof value !== 'object') return;
+    Object.keys(value).forEach((key) => {
+        if (SEARCH_TEXT_KEYS.has(key)) {
+            collectSearchStrings(value[key], output, depth + 1);
+        }
+    });
+}
+
+function searchTextForMessage(message) {
+    const m = message || {};
+    const kind = String(m.kind || 'text').toLowerCase();
+    const content = String(m.content || '');
+    if (!content) return '';
+    if (kind === 'text') return content;
+    let parsed = null;
+    if (/^[\s]*[\[{]/.test(content)) {
+        try { parsed = JSON.parse(content); } catch (_) { parsed = null; }
+    }
+    if (!parsed) return content;
+    const output = [];
+    collectSearchStrings(parsed, output, 0);
+    if (kind === 'link' || kind === 'oa') {
+        try {
+            const url = new URL(String(parsed.url || parsed.link || ''));
+            if (url.hostname) output.push(url.hostname);
+        } catch (_) { /* non-URL link cards are still searchable by title */ }
+    }
+    return Array.from(new Set(output)).join('\n');
+}
+
+function searchCreatedMs(message) {
+    const parsed = Date.parse(String(message && message.createdAt || ''));
+    return Number.isFinite(parsed) ? parsed : 0;
+}
 
 function stableJson(value) {
     if (Array.isArray(value)) return '[' + value.map(stableJson).join(',') + ']';
@@ -244,6 +313,57 @@ class MessageReliabilityStore {
                 PRIMARY KEY(chat_id, message_id)
             );
         `);
+        this.db.exec(`
+            CREATE TABLE IF NOT EXISTS chat_search_docs (
+                chat_id TEXT NOT NULL,
+                message_id TEXT NOT NULL,
+                seq INTEGER NOT NULL,
+                kind TEXT NOT NULL,
+                content TEXT NOT NULL,
+                search_text TEXT NOT NULL,
+                sender_id TEXT NOT NULL,
+                created_ms INTEGER NOT NULL DEFAULT 0,
+                recalled INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY(chat_id, message_id)
+            );
+
+            CREATE INDEX IF NOT EXISTS chat_search_docs_cursor
+                ON chat_search_docs(chat_id, seq DESC, message_id);
+            CREATE INDEX IF NOT EXISTS chat_search_docs_kind
+                ON chat_search_docs(chat_id, kind, seq DESC);
+            CREATE INDEX IF NOT EXISTS chat_search_docs_sender
+                ON chat_search_docs(chat_id, sender_id, seq DESC);
+            CREATE INDEX IF NOT EXISTS chat_search_docs_date
+                ON chat_search_docs(chat_id, created_ms, seq DESC);
+
+            CREATE VIRTUAL TABLE IF NOT EXISTS chat_search_fts
+            USING fts5(
+                search_text,
+                content='chat_search_docs',
+                content_rowid='rowid',
+                tokenize='trigram'
+            );
+
+            CREATE TRIGGER IF NOT EXISTS chat_search_docs_ai
+            AFTER INSERT ON chat_search_docs BEGIN
+                INSERT INTO chat_search_fts(rowid, search_text)
+                VALUES (new.rowid, new.search_text);
+            END;
+
+            CREATE TRIGGER IF NOT EXISTS chat_search_docs_ad
+            AFTER DELETE ON chat_search_docs BEGIN
+                INSERT INTO chat_search_fts(chat_search_fts, rowid, search_text)
+                VALUES ('delete', old.rowid, old.search_text);
+            END;
+
+            CREATE TRIGGER IF NOT EXISTS chat_search_docs_au
+            AFTER UPDATE ON chat_search_docs BEGIN
+                INSERT INTO chat_search_fts(chat_search_fts, rowid, search_text)
+                VALUES ('delete', old.rowid, old.search_text);
+                INSERT INTO chat_search_fts(rowid, search_text)
+                VALUES (new.rowid, new.search_text);
+            END;
+        `);
         this.db.exec('DROP INDEX IF EXISTS reliable_messages_sync');
         const messageColumns = new Set(
             this.db.prepare('PRAGMA table_info(reliable_messages)').all()
@@ -310,6 +430,228 @@ class MessageReliabilityStore {
             try { this.execBusy('ROLLBACK;'); } catch (_) { /* preserve original error */ }
             throw error;
         }
+    }
+
+    upsertSearchMessage(message) {
+        const m = message || {};
+        const chatId = String(m.chatId || '');
+        const messageId = String(m.id || '');
+        const seq = Math.max(0, Math.floor(Number(m.seq) || 0));
+        if (!chatId || !messageId || !seq) return false;
+        const kind = String(m.kind || 'text').toLowerCase();
+        const content = String(m.content || '');
+        const searchText = searchTextForMessage(m).toLowerCase();
+        this.db.prepare(`
+            INSERT INTO chat_search_docs
+                (chat_id, message_id, seq, kind, content, search_text,
+                 sender_id, created_ms, recalled)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(chat_id, message_id) DO UPDATE SET
+                seq = excluded.seq,
+                kind = excluded.kind,
+                content = excluded.content,
+                search_text = excluded.search_text,
+                sender_id = excluded.sender_id,
+                created_ms = excluded.created_ms,
+                recalled = excluded.recalled
+        `).run(
+            chatId,
+            messageId,
+            seq,
+            kind,
+            content,
+            searchText,
+            String(m.senderId || ''),
+            searchCreatedMs(m),
+            m.recalled === true ? 1 : 0
+        );
+        return true;
+    }
+
+    deleteSearchMessages(chatId, messageIds) {
+        const chat = String(chatId || '');
+        const ids = (Array.isArray(messageIds) ? messageIds : [])
+            .map((id) => String(id || ''))
+            .filter(Boolean);
+        if (!chat || !ids.length) return 0;
+        const statement = this.db.prepare(
+            'DELETE FROM chat_search_docs WHERE chat_id = ? AND message_id = ?'
+        );
+        let deleted = 0;
+        this.transaction(() => {
+            ids.forEach((id) => {
+                deleted += Number(statement.run(chat, id).changes) || 0;
+            });
+        });
+        return deleted;
+    }
+
+    deleteChatSearchIndex(chatId) {
+        const chat = String(chatId || '');
+        if (!chat) return 0;
+        return this.transaction(() => {
+            const deleted = Number(this.db.prepare(
+                'DELETE FROM chat_search_docs WHERE chat_id = ?'
+            ).run(chat).changes) || 0;
+            this.db.prepare(
+                'DELETE FROM reliability_metadata WHERE key = ?'
+            ).run('chat-search-backfill-v1:' + chat);
+            return deleted;
+        });
+    }
+
+    backfillChatSearchIndex(chatId, options) {
+        const chat = String(chatId || '');
+        if (!chat) return { indexed: 0, complete: false };
+        const marker = 'chat-search-backfill-v1:' + chat;
+        if (this.metadata(marker)) {
+            return { indexed: 0, complete: true, cached: true };
+        }
+        const maxMessages = Math.max(
+            1,
+            Number(options && options.maxMessages) || Number.MAX_SAFE_INTEGER
+        );
+        let indexed = 0;
+        const hot = this.db.prepare(`
+            SELECT * FROM reliable_messages
+            WHERE chat_id = ?
+            ORDER BY seq ASC
+        `).all(chat);
+        for (const row of hot) {
+            if (indexed >= maxMessages) {
+                return { indexed, complete: false };
+            }
+            if (this.upsertSearchMessage(decodeMessagePayload(row))) indexed += 1;
+        }
+        const segments = this.db.prepare(`
+            SELECT * FROM archived_message_segments
+            WHERE chat_id = ?
+            ORDER BY first_seq ASC
+        `).all(chat);
+        for (const segment of segments) {
+            let entries = [];
+            try {
+                entries = decodeMessageSegment(segment.blob, segment.codec);
+            } catch (_) {
+                continue;
+            }
+            for (const entry of entries) {
+                if (indexed >= maxMessages) {
+                    return { indexed, complete: false };
+                }
+                if (this.upsertSearchMessage(entry.message)) indexed += 1;
+            }
+        }
+        const deleted = this.db.prepare(`
+            SELECT message_id FROM archived_message_overlays
+            WHERE chat_id = ? AND deleted = 1
+        `).all(chat);
+        deleted.forEach((row) => {
+            this.db.prepare(`
+                DELETE FROM chat_search_docs
+                WHERE chat_id = ? AND message_id = ?
+            `).run(chat, String(row.message_id || ''));
+        });
+        this.setMetadata(marker, JSON.stringify({
+            indexed,
+            completedAt: this.now()
+        }));
+        return { indexed, complete: true };
+    }
+
+    searchMessages(chatId, options) {
+        const chat = String(chatId || '');
+        const opts = options || {};
+        const limit = Math.max(1, Math.min(200, Number(opts.limit) || 100));
+        const before = Math.max(0, Number(opts.before) || 0);
+        const minimumSeq = Math.max(0, Number(opts.minimumSeq) || 0);
+        const fromMs = Math.max(0, Number(opts.fromMs) || 0);
+        const toMs = Math.max(0, Number(opts.toMs) || 0);
+        const memberId = String(opts.memberId || '');
+        const kinds = normalizeSearchKinds(opts.kind);
+        const query = String(opts.query || '').trim().toLowerCase();
+        if (!chat) {
+            return { messages: [], total: 0, hasMore: false, nextBefore: 0 };
+        }
+
+        this.backfillChatSearchIndex(chat);
+
+        const useFts = Array.from(query).length >= 3;
+        const source = useFts
+            ? `chat_search_fts
+               JOIN chat_search_docs d ON d.rowid = chat_search_fts.rowid`
+            : 'chat_search_docs d';
+        const conditions = [
+            'd.chat_id = ?',
+            'd.seq > ?',
+            'd.recalled = 0',
+            "d.kind <> 'system'"
+        ];
+        const params = [chat, minimumSeq];
+        if (query) {
+            conditions.push(useFts
+                ? 'chat_search_fts MATCH ?'
+                : 'instr(d.search_text, ?) > 0');
+            params.push(useFts
+                ? '"' + query.replace(/"/g, '""') + '"'
+                : query);
+        }
+        if (memberId) {
+            conditions.push('d.sender_id = ?');
+            params.push(memberId);
+        }
+        if (kinds.length) {
+            conditions.push(
+                'd.kind IN (' + kinds.map(() => '?').join(',') + ')'
+            );
+            params.push(...kinds);
+        }
+        if (fromMs) {
+            conditions.push('d.created_ms >= ?');
+            params.push(fromMs);
+        }
+        if (toMs) {
+            conditions.push('d.created_ms < ?');
+            params.push(toMs);
+        }
+        const totalRow = this.db.prepare(`
+            SELECT COUNT(*) AS count
+            FROM ${source}
+            WHERE ${conditions.join(' AND ')}
+        `).get(...params);
+        const pageConditions = conditions.slice();
+        const pageParams = params.slice();
+        if (before) {
+            pageConditions.push('d.seq < ?');
+            pageParams.push(before);
+        }
+        const rows = this.db.prepare(`
+            SELECT d.message_id, d.seq, d.kind, d.content, d.sender_id,
+                   d.created_ms
+            FROM ${source}
+            WHERE ${pageConditions.join(' AND ')}
+            ORDER BY d.seq DESC
+            LIMIT ?
+        `).all(...pageParams, limit + 1);
+        const hasMore = rows.length > limit;
+        const messages = rows.slice(0, limit).map((row) => ({
+            id: String(row.message_id),
+            seq: Number(row.seq) || 0,
+            kind: String(row.kind || 'text'),
+            content: String(row.content || ''),
+            senderId: String(row.sender_id || ''),
+            createdAt: Number(row.created_ms) > 0
+                ? new Date(Number(row.created_ms)).toISOString()
+                : ''
+        }));
+        return {
+            messages,
+            total: Number(totalRow && totalRow.count) || 0,
+            hasMore,
+            nextBefore: messages.length
+                ? Number(messages[messages.length - 1].seq) || 0
+                : 0
+        };
     }
 
     nextEventSequence() {
@@ -431,6 +773,7 @@ class MessageReliabilityStore {
                 encodedPayload.originalBytes,
                 eventSeq,
                 createdAt);
+            this.upsertSearchMessage(persisted);
             const eventId = 'message-created-' + eventSeq;
             return { duplicate: false, message: persisted, seq, eventId };
         });
@@ -494,6 +837,7 @@ class MessageReliabilityStore {
                 insert.run(id, chat, senderId, clientId, seq,
                     encodedPayload.blob, encodedPayload.codec,
                     encodedPayload.originalBytes, createdAt);
+                this.upsertSearchMessage(persisted);
                 imported += 1;
             });
 
@@ -746,6 +1090,9 @@ class MessageReliabilityStore {
                         this.now()
                     );
                 }
+                this.upsertSearchMessage(Object.assign({}, message, {
+                    chatId: chat
+                }));
             });
         });
         return updated;
@@ -780,6 +1127,7 @@ class MessageReliabilityStore {
                 }
             });
         });
+        this.deleteSearchMessages(chat, ids);
         return deleted;
     }
 
@@ -845,6 +1193,12 @@ class MessageReliabilityStore {
             this.db.prepare(
                 'DELETE FROM archived_message_overlays WHERE chat_id = ?'
             ).run(chat);
+            this.db.prepare(
+                'DELETE FROM chat_search_docs WHERE chat_id = ?'
+            ).run(chat);
+            this.db.prepare(
+                'DELETE FROM reliability_metadata WHERE key = ?'
+            ).run('chat-search-backfill-v1:' + chat);
             return Math.max(0,
                 hot
                 + (Number(archived && archived.count) || 0)

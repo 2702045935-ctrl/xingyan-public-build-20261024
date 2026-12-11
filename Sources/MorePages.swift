@@ -454,6 +454,42 @@ struct ChatSearchView: View {
         hits
     }
 
+    private struct SearchDateGroup: Identifiable {
+        let id: String
+        let title: String
+        let rows: [FoundMessage]
+    }
+
+    private var groupedRows: [SearchDateGroup] {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "zh_CN")
+        formatter.dateFormat = "yyyy年M月d日"
+        var order: [String] = []
+        var values: [String: [FoundMessage]] = [:]
+        for row in rows {
+            let raw = row.createdAt ?? ""
+            let date = TimeFmt.date(raw)
+            let key = date.map {
+                ISO8601DateFormatter().string(from: Calendar.current.startOfDay(for: $0))
+            } ?? (raw.isEmpty ? "unknown" : raw)
+            if values[key] == nil { order.append(key) }
+            values[key, default: []].append(row)
+        }
+        return order.map { key in
+            let list = values[key] ?? []
+            let title: String
+            if key == "unknown" {
+                title = Tr("较早记录")
+            } else if let text = list.first?.createdAt,
+                      let date = TimeFmt.date(text) {
+                title = formatter.string(from: date)
+            } else {
+                title = Tr("聊天记录")
+            }
+            return SearchDateGroup(id: key, title: title, rows: list)
+        }
+    }
+
     @ViewBuilder
     private var resultArea: some View {
         if busy && hits.isEmpty {
@@ -474,30 +510,46 @@ struct ChatSearchView: View {
                 emptyState
             }
         } else {
-            ScrollView(showsIndicators: false) {
-                VStack(spacing: 0) {
+            List {
+                Section {
                     resultHeader
-                    PanelCard {
-                        ForEach(Array(rows.enumerated()), id: \.element.id) { idx, m in
-                            resultRow(m)
-                            if idx < rows.count - 1 { PanelDivider() }
-                        }
-                    }
-                    if hasMore {
-                        Button { loadMore() } label: {
-                            Text(busy ? Tr("正在加载…") : Tr("加载更多"))
-                                .font(pf(13))
-                                .foregroundColor(C.green)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 12)
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(busy)
-                    }
-                    Spacer().frame(height: 30)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
                 }
-                .padding(.horizontal, 14)
+
+                ForEach(groupedRows) { group in
+                    Section {
+                        ForEach(group.rows) { message in
+                            resultRow(message)
+                                .onAppear {
+                                    if message.id == rows.last?.id, hasMore {
+                                        loadMore()
+                                    }
+                                }
+                        }
+                    } header: {
+                        Text(group.title)
+                            .font(pf(12.5, .semibold))
+                            .foregroundStyle(C.subLabel)
+                            .textCase(nil)
+                    }
+                }
+
+                if hasMore && busy {
+                    HStack {
+                        Spacer()
+                        ProgressView()
+                        Text(Tr("正在加载更多聊天记录…"))
+                            .font(pf(12))
+                            .foregroundStyle(C.subLabel)
+                        Spacer()
+                    }
+                    .listRowBackground(Color.clear)
+                }
             }
+            .listStyle(.insetGrouped)
+            .scrollContentBackground(.hidden)
         }
     }
 
@@ -509,6 +561,15 @@ struct ChatSearchView: View {
             Text("· \(total) 条")
                 .font(pf(12.5, .medium))
                 .foregroundColor(C.subLabel)
+            if !filter.isEmpty || !memberId.isEmpty || dateFrom != nil {
+                Button(action: clearActiveFilter) {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 13))
+                        .foregroundColor(C.subLabel.opacity(0.72))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Tr("清除筛选"))
+            }
             Spacer(minLength: 0)
             if rows.count < total {
                 Text(Tr("已显示 ") + "\(rows.count)")
@@ -519,6 +580,23 @@ struct ChatSearchView: View {
         .padding(.horizontal, 6)
         .padding(.top, 12)
         .padding(.bottom, 6)
+    }
+
+    private func clearActiveFilter() {
+        filter = ""
+        memberId = ""
+        memberName = ""
+        dateFrom = nil
+        dateTo = nil
+        dateLabel = ""
+        if trimmed.isEmpty {
+            hits = []
+            total = 0
+            hasMore = false
+            done = false
+        } else {
+            typingChanged()
+        }
     }
 
     private func resultRow(_ m: FoundMessage) -> some View {
@@ -545,8 +623,7 @@ struct ChatSearchView: View {
                     }
                 }
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
+            .padding(.vertical, 6)
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
         }

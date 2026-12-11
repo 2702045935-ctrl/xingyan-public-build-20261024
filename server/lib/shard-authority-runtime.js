@@ -30,6 +30,11 @@ class ShardAuthorityRuntime {
     return this.store.allMessages(chatId, limit);
   }
 
+  searchMessages(chatId, options) {
+    if (!this.readEnabled || !this.appliesTo(chatId)) return null;
+    return this.store.messages.searchMessages(chatId, options);
+  }
+
   appendMessage(chatId, message, chatState) {
     if (!this.writeEnabled || !this.appliesTo(chatId)) {
       return { status: 'bypass' };
