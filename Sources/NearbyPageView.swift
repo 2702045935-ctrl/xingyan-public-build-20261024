@@ -46,6 +46,7 @@ private struct NearbyGlobeGrid: View {
                     .frame(width: 0.7)
             }
             .blendMode(.softLight)
+            .drawingGroup(opaque: false, colorMode: .linear)
             .allowsHitTesting(false)
         }
     }
@@ -243,6 +244,20 @@ struct NearbyPageView: View {
     private let subInk = Color(hex: 0x929292)
 
     private var stressMode: Bool { NearbyStressFixture.isActive }
+
+    private var featuredPeople: [NearbyPerson] {
+        let limit = min(8, displayedPeopleCount)
+        if stressMode {
+            return (0..<limit).compactMap {
+                stressPerson(rank: $0)
+            }
+        }
+        return Array(people.prefix(limit))
+    }
+
+    private var featuredCardHeight: CGFloat {
+        min(470, max(360, L.width * 1.20)) + 72
+    }
 
     private var displayedPeopleCount: Int {
         stressMode ? virtualCount : people.count
@@ -1030,7 +1045,7 @@ struct NearbyPageView: View {
                     )
                     .frame(width: globeSide + 52,
                            height: globeSide + 52)
-                    .blur(radius: 18)
+                    .allowsHitTesting(false)
 
                 Map(coordinateRegion: $region,
                     showsUserLocation: true,
@@ -1248,11 +1263,27 @@ struct NearbyPageView: View {
                         : tip
                 )
             } else {
-                if let lead = people.first {
-                    nearbyFeatureCard(lead)
-                        .padding(.vertical, 8)
+                if !featuredPeople.isEmpty {
+                    TabView {
+                        ForEach(featuredPeople) { person in
+                            nearbyFeatureCard(person)
+                        }
+                    }
+                    .tabViewStyle(.page(indexDisplayMode: .never))
+                    .frame(height: featuredCardHeight)
+                    .padding(.vertical, 8)
+
+                    HStack(spacing: 6) {
+                        Image(systemName: "hand.draw.fill")
+                            .font(.system(size: 10.5, weight: .semibold))
+                        Text(Tr("左右轻扫，认识下一位"))
+                            .font(pf(11.5, .medium))
+                    }
+                    .foregroundStyle(C.subLabel)
+                    .frame(maxWidth: .infinity)
+                    .padding(.bottom, 4)
                 }
-                if displayedPeopleCount > 1 {
+                if displayedPeopleCount > featuredPeople.count {
                     LazyVGrid(
                         columns: [
                             GridItem(.flexible(), spacing: 10),
@@ -1261,13 +1292,17 @@ struct NearbyPageView: View {
                         spacing: 10
                     ) {
                         if stressMode {
-                            ForEach(1..<virtualCount, id: \.self) { rank in
+                            ForEach(featuredPeople.count..<virtualCount,
+                                    id: \.self) { rank in
                                 if let person = stressPerson(rank: rank) {
                                     nearbyMatchCard(person)
                                 }
                             }
                         } else {
-                            ForEach(Array(people.dropFirst()), id: \.id) {
+                            ForEach(
+                                Array(people.dropFirst(featuredPeople.count)),
+                                id: \.id
+                            ) {
                                 person in
                                 nearbyMatchCard(person)
                             }
@@ -1297,9 +1332,9 @@ struct NearbyPageView: View {
             ZStack(alignment: .bottomLeading) {
                 RemoteImage(
                     path: person.avatar ?? "",
-                    icon: "person.fill",
-                    mode: .fill,
-                    maxSide: 1500
+                icon: "person.fill",
+                mode: .fill,
+                maxSide: 900
                 )
                 .frame(maxWidth: .infinity)
                 .frame(height: cardHeight)
@@ -1438,7 +1473,7 @@ struct NearbyPageView: View {
                     path: person.avatar ?? "",
                     icon: "person.fill",
                     mode: .fill,
-                    maxSide: 900
+                    maxSide: 600
                 )
                 .frame(maxWidth: .infinity)
                 .frame(height: 218)

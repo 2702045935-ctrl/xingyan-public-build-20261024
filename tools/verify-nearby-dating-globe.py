@@ -20,12 +20,22 @@ require(
     and ".frame(width: globeSide, height: globeSide)" in VIEW
     and ".clipShape(Circle())" in VIEW
     and "NearbyGlobeGrid()" in VIEW
-    and "悬浮附近" in VIEW,
+    and "悬浮附近" in VIEW
+    and ".drawingGroup(opaque: false, colorMode: .linear)" in VIEW
+    and "annotationItems: Array(people.prefix(18))" in VIEW
+    and "maxSide: 900" in VIEW
+    and "maxSide: 600" in VIEW
+    and ".blur(radius: 18)" not in VIEW,
     "the map must read as a floating globe instead of a flat rectangular panel",
 )
 require(
     "private func nearbyFeatureCard(" in VIEW
     and "private func nearbyMatchCard(" in VIEW
+    and "private var featuredPeople: [NearbyPerson]" in VIEW
+    and "let limit = min(8, displayedPeopleCount)" in VIEW
+    and "TabView {" in VIEW
+    and ".tabViewStyle(.page(indexDisplayMode: .never))" in VIEW
+    and 'Text(Tr("左右轻扫，认识下一位"))' in VIEW
     and "RemoteImage(" in VIEW
     and "cardHeight = min(470, max(360, L.width * 1.20))" in VIEW
     and "frame(height: 218)" in VIEW
