@@ -107,6 +107,9 @@ struct ChatThemeBackdrop: View {
     @Environment(\.colorScheme) private var scheme
 
     private var dark: Bool { scheme == .dark }
+    private var conversationCanvas: Color {
+        dark ? C.chatRowBg : Color(uiColor: .systemGroupedBackground)
+    }
 
     var body: some View {
         GeometryReader { geo in
@@ -164,13 +167,7 @@ struct ChatThemeBackdrop: View {
 
     private func whatsappScene(size: CGSize) -> some View {
         ZStack {
-            LinearGradient(
-                colors: dark
-                    ? [Color(hex: 0x000000), Color(hex: 0x050706), Color(hex: 0x080A09)]
-                    : [Color(hex: 0xFFFFFF), Color(hex: 0xF8F9F8), Color(hex: 0xF0F2F1)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
+            conversationCanvas
 
             RadialGradient(
                 colors: [Color(hex: 0x25D366).opacity(dark ? 0.052 : 0.085), Color.clear],
