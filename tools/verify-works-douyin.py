@@ -59,8 +59,14 @@ require("@State private var showCoverPicker" in MISC
         "works cover must be replaceable from the page and persist through momentCover")
 require("let entries: [(String, Int)]" in MISC
         and "pinnedViews: [.sectionHeaders]" in MISC
-        and "metric(entry.1)" in MISC,
-        "works, likes and private tabs with counts must pin above the cover grid")
+        and "metric(entry.1)" in MISC
+        and "@Namespace private var worksTabsNS" in MISC
+        and "matchedGeometryEffect(" in MISC
+        and "id: \"works-tab-indicator\"" in MISC
+        and ".monospacedDigit()" in MISC
+        and "weight: tab == i ? .semibold : .regular" in MISC,
+        "works, likes and private tabs must use the system-style measured "
+        "segmented hierarchy")
 require("isPrivate($0)" in MISC and "tag.contains(\"draft\")" in MISC,
         "private and draft works must not leak into the public works tab")
 require("mineFromAll" in MISC and "$0.author?.id == myId" in MISC,

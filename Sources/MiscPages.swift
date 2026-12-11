@@ -1887,6 +1887,7 @@ struct WorksView: View {
     @State private var coverBusy = false
     @State private var social: API.FeedSocialStats?
     @State private var showPublisher = false
+    @Namespace private var worksTabsNS
     @Environment(\.colorScheme) private var scheme
 
     private let cols = Array(
@@ -2308,28 +2309,54 @@ struct WorksView: View {
         return HStack(spacing: 0) {
             ForEach(Array(entries.enumerated()), id: \.offset) { i, entry in
                 Button {
-                    withAnimation(.easeOut(duration: 0.16)) { tab = i }
+                    guard tab != i else { return }
+                    UISelectionFeedbackGenerator().selectionChanged()
+                    withAnimation(.spring(response: 0.26,
+                                          dampingFraction: 0.90)) {
+                        tab = i
+                    }
                 } label: {
-                    VStack(spacing: 7) {
-                        HStack(spacing: 4) {
-                            Text(entry.0)
-                                .font(pf(14, tab == i ? .semibold : .regular))
-                                .foregroundColor(tab == i ? C.label : C.subLabel)
-                            Text(metric(entry.1))
-                                .font(pf(10.5, .semibold))
-                                .foregroundColor(tab == i
-                                                 ? C.label.opacity(0.72)
-                                                 : C.subLabel.opacity(0.62))
-                        }
-                        Capsule()
-                            .fill(tab == i ? C.label : .clear)
-                            .frame(width: 28, height: 2)
+                    HStack(spacing: 5) {
+                        Text(entry.0)
+                            .font(.system(
+                                size: 14.5,
+                                weight: tab == i ? .semibold : .regular
+                            ))
+                            .foregroundStyle(
+                                tab == i ? C.label : C.subLabel
+                            )
+                        Text(metric(entry.1))
+                            .font(.system(
+                                size: 10.5,
+                                weight: .medium,
+                                design: .rounded
+                            ))
+                            .monospacedDigit()
+                            .foregroundStyle(
+                                tab == i
+                                    ? C.label.opacity(0.66)
+                                    : C.subLabel.opacity(0.52)
+                            )
                     }
                     .frame(maxWidth: .infinity)
-                    .frame(height: 50)
+                    .frame(height: 46)
+                    .contentShape(Rectangle())
+                    .overlay(alignment: .bottom) {
+                        if tab == i {
+                            Capsule(style: .continuous)
+                                .fill(C.label)
+                                .frame(width: 24, height: 2)
+                                .padding(.bottom, 2)
+                                .matchedGeometryEffect(
+                                    id: "works-tab-indicator",
+                                    in: worksTabsNS
+                                )
+                        }
+                    }
                     .background(worksCanvas)
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(tab == i ? .isSelected : [])
             }
         }
         .background(worksCanvas)
