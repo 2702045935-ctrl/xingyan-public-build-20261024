@@ -35,7 +35,7 @@ require(
     "tab bar must use the standard fixed opaque dock without a glass material",
 )
 require(
-    "chatsIsDark ? Color(hex: 0x151517) : chatsTopFill" in CHATS
+    "chatsIsDark ? Color(hex: 0x191919) : chatsTopFill" in CHATS
     and "base: chatsChromeFill" in CHATS,
     "dark conversation chrome must use the near-row blue-black",
 )
