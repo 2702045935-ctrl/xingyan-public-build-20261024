@@ -410,10 +410,7 @@ struct ChatSearchView: View {
             let start = cal.startOfDay(for: day)
             dateFrom = start
             dateTo = cal.date(byAdding: .day, value: 1, to: start)
-            let f = DateFormatter()
-            f.locale = Locale(identifier: "zh_CN")
-            f.dateFormat = "yyyy年M月d日"
-            dateLabel = f.string(from: day)
+            dateLabel = TimeFmt.yearMonthDay(day)
             filter = "date"
             search()
         }
@@ -461,9 +458,6 @@ struct ChatSearchView: View {
     }
 
     private var groupedRows: [SearchDateGroup] {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_CN")
-        formatter.dateFormat = "yyyy年M月d日"
         var order: [String] = []
         var values: [String: [FoundMessage]] = [:]
         for row in rows {
@@ -482,7 +476,7 @@ struct ChatSearchView: View {
                 title = Tr("较早记录")
             } else if let text = list.first?.createdAt,
                       let date = TimeFmt.date(text) {
-                title = formatter.string(from: date)
+                title = TimeFmt.yearMonthDay(date)
             } else {
                 title = Tr("聊天记录")
             }

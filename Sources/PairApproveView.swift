@@ -113,10 +113,9 @@ struct PairApproveView: View {
         if !os.isEmpty { bits.append(os) }
         if !province.isEmpty { bits.append(province) }
         if let ms = d.at, ms > 0 {
-            let f = DateFormatter()
-            f.locale = Locale(identifier: "zh_CN")
-            f.dateFormat = "M月d日 HH:mm"
-            bits.append(f.string(from: Date(timeIntervalSince1970: ms / 1000)))
+            bits.append(TimeFmt.messageTimestamp(
+                Date(timeIntervalSince1970: ms / 1000)
+            ))
         }
         return bits.joined(separator: " · ")
     }

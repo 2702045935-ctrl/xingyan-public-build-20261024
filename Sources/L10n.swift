@@ -19,7 +19,7 @@ func Tr(_ zh: String) -> String {
 }
 
 enum L10n {
-    static let dict: [String: String] = [
+    private static let baseDict: [String: String] = [
         "[卡片消息]": "[Card]",
         "[名片]": "[Contact card]",
         "[商品]": "[Product]",
@@ -2042,4 +2042,9 @@ enum L10n {
         "全屏预览": "Full-screen preview",
 
     ]
+
+    static let dict: [String: String] = baseDict.merging(
+        L10nEnglishSupplement.dict,
+        uniquingKeysWith: { _, supplement in supplement }
+    )
 }

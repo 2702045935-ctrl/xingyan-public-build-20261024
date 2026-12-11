@@ -1762,14 +1762,12 @@ struct SearchPage: View {
         guard let date else { return Tr("未聊天") }
         let calendar = Calendar.current
         if calendar.isDateInToday(date) {
-            return date.formatted(.dateTime.hour().minute())
+            return TimeFmt.messageClock(date)
         }
         if calendar.isDate(date, equalTo: Date(), toGranularity: .year) {
-            return date.formatted(.dateTime.month().day())
+            return TimeFmt.monthDay(date)
         }
-        return date.formatted(
-            .dateTime.year().month().day()
-        )
+        return TimeFmt.yearMonthDay(date)
     }
 
     private func xhsRemotePersonCard(_ person: SearchAllData.Person) -> some View {

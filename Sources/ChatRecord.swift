@@ -513,7 +513,7 @@ struct ChatRecordDetailView: View {
 
     private static func dayLabel(_ raw: String) -> String {
         guard let date = TimeFmt.date(raw) else { return Tr("更早") }
-        return date.formatted(.dateTime.year().month().day())
+        return TimeFmt.yearMonthDay(date)
     }
 }
 
@@ -726,7 +726,7 @@ private struct ChatRecordDetailRow: View {
 
     private static func clock(_ raw: String) -> String {
         guard let date = TimeFmt.date(raw) else { return "" }
-        return date.formatted(.dateTime.hour().minute())
+        return TimeFmt.messageClock(date)
     }
 }
 

@@ -1051,9 +1051,7 @@ struct UsernameChangeSheet: View {
         guard let t else { return "" }
         let can = t.addingTimeInterval(365 * 24 * 60 * 60)
         if can <= Date() { return "" }
-        let f = DateFormatter()
-        f.dateFormat = "yyyy年M月d日"
-        return "下次可改：" + f.string(from: can)
+        return Tr("下次可改：") + TimeFmt.yearMonthDay(can)
     }
 
     var body: some View {

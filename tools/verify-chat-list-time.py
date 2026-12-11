@@ -24,9 +24,10 @@ require(
     and 'return "\\(max(1, Int(age / 60)))分钟前"' in CORE
     and 'return "昨天 " + clock' in CORE
     and 'if days == 2 { return "前天 " + clock }' in CORE
-    and 'fSystemMonthDay.string(from: d)' in CORE
-    and 'fSystemYearMonthDay.string(from: d)' in CORE
-    and 'fSystemWeekday.string(from: d)' in CORE,
+    and 'if Lang.code != "zh" { return listApple(s) }' in CORE
+    and 'formatter(template: "MMMd", fallback: "M月d日")' in CORE
+    and 'formatter(template: "yMMMd", fallback: "yyyy年M月d日")' in CORE
+    and 'formatter(template: "EEEE", fallback: "EEEE")' in CORE,
     "conversation time must cover just-now, yesterday, two days, "
     "this week, this year and previous years",
 )

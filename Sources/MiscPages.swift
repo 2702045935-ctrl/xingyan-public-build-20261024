@@ -1650,10 +1650,9 @@ struct FriendsStatusView: View {
         let days = cal.dateComponents([.day], from: cal.startOfDay(for: d),
                                       to: cal.startOfDay(for: Date())).day ?? 99
         if days == 2 { return Tr("前天") }
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "zh_CN")
-        f.dateFormat = cal.isDate(d, equalTo: Date(), toGranularity: .year) ? "M月d日" : "yyyy年M月d日"
-        return f.string(from: d)
+        return cal.isDate(d, equalTo: Date(), toGranularity: .year)
+            ? TimeFmt.monthDay(d)
+            : TimeFmt.yearMonthDay(d)
     }
 
     private func dayHeader(_ t: String) -> some View {

@@ -345,13 +345,10 @@ struct ChatOnlyFriendsView: View {
         let calendar = Calendar.current
         if calendar.isDateInToday(date) { return Tr("今天") }
         if calendar.isDateInYesterday(date) { return Tr("昨天") }
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_CN")
-        formatter.dateFormat = calendar.isDate(date,
-                                              equalTo: Date(),
-                                              toGranularity: .year)
-            ? "M月d日"
-            : "yyyy年M月d日"
-        return formatter.string(from: date)
+        return calendar.isDate(date,
+                               equalTo: Date(),
+                               toGranularity: .year)
+            ? TimeFmt.monthDay(date)
+            : TimeFmt.yearMonthDay(date)
     }
 }

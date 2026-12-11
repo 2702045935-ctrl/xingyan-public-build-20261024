@@ -127,10 +127,9 @@ struct MemberCenterView: View {
 
     private func expireAfterPay() -> String {
         guard let t = store.me?.expireAt, t > 0 else { return "-" }
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "zh_CN")
-        f.dateFormat = "yyyy年M月d日"
-        return f.string(from: Date(timeIntervalSince1970: t / 1000))
+        return TimeFmt.yearMonthDay(
+            Date(timeIntervalSince1970: t / 1000)
+        )
     }
 
     private var heroCard: some View {

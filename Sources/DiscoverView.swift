@@ -2175,36 +2175,6 @@ struct MomentsView: View {
         formatter.dateFormat = "yyyy-MM-dd"
         return formatter
     }()
-    private static let timeCompassMonthFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(
-            identifier: Lang.code == "en"
-                ? "en_US"
-                : (Lang.code == "ru" ? "ru_RU" : "zh_CN")
-        )
-        formatter.setLocalizedDateFormatFromTemplate("MMM")
-        return formatter
-    }()
-    private static let timeCompassDayFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(
-            identifier: Lang.code == "en"
-                ? "en_US"
-                : (Lang.code == "ru" ? "ru_RU" : "zh_CN")
-        )
-        formatter.dateFormat = "d"
-        return formatter
-    }()
-    private static let timeCompassWeekdayFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(
-            identifier: Lang.code == "en"
-                ? "en_US"
-                : (Lang.code == "ru" ? "ru_RU" : "zh_CN")
-        )
-        formatter.dateFormat = "EEE"
-        return formatter
-    }()
     private static let momentTimeQueryFormatter: ISO8601DateFormatter = {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
@@ -3369,9 +3339,9 @@ struct MomentsView: View {
                 MomentTimeMark(
                     id: key,
                     momentID: momentID,
-                    month: Self.timeCompassMonthFormatter.string(from: date),
-                    day: Self.timeCompassDayFormatter.string(from: date),
-                    weekday: Self.timeCompassWeekdayFormatter.string(from: date),
+                    month: TimeFmt.monthAbbreviated(date),
+                    day: TimeFmt.dayNumber(date),
+                    weekday: TimeFmt.weekdayAbbreviated(date),
                     hasContent: hasContent,
                     isMonthStart: calendar.component(.day, from: date) == 1
                 )

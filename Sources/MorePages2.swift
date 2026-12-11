@@ -3,16 +3,9 @@ import SwiftUI
 final class LangStore: ObservableObject {
     static let shared = LangStore()
     static let key = "chris.lang"
+    static let supportedCodes = ["zh", "en", "ru"]
 
-    @Published var code: String {
-        didSet {
-            guard oldValue != code else { return }
-            UserDefaults.standard.set(code, forKey: LangStore.key)
-            // @Published fires before the stored value changes. Send again after
-            // assignment so the current page translates without being reopened.
-            objectWillChange.send()
-        }
-    }
+    @Published private(set) var code: String
     @Published var copyVersion = 0
 
     var locale: Locale {
@@ -23,7 +16,7 @@ final class LangStore: ObservableObject {
 
     private init() {
         if let saved = UserDefaults.standard.string(forKey: LangStore.key) {
-            code = saved
+            code = Self.normalize(saved)
         } else {
 
             let sys = Locale.preferredLanguages.first?.lowercased() ?? "zh"
@@ -36,12 +29,28 @@ final class LangStore: ObservableObject {
             }
         }
     }
+
+    func setLanguage(_ next: String) {
+        let normalized = Self.normalize(next)
+        guard code != normalized else { return }
+        UserDefaults.standard.set(normalized, forKey: Self.key)
+        code = normalized
+        // @Published emits before assignment; one post-assignment signal keeps
+        // every open page on the new language without tearing down its state.
+        objectWillChange.send()
+    }
+
+    private static func normalize(_ raw: String) -> String {
+        let clean = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+        return supportedCodes.contains(clean) ? clean : "zh"
+    }
 }
 
 enum Lang {
     static var code: String {
         get { LangStore.shared.code }
-        set { LangStore.shared.code = newValue }
+        set { LangStore.shared.setLanguage(newValue) }
     }
     static var isEnglish: Bool { LangStore.shared.code != "zh" }
     static var isRussian: Bool { LangStore.shared.code == "ru" }
@@ -53,6 +62,12 @@ enum Lang {
         case "ru": return "Русский"
         default: return "简体中文"
         }
+    }
+}
+
+enum AppTypography {
+    static var usesWesternSystemFace: Bool {
+        Lang.code == "en" || Lang.code == "ru"
     }
 }
 

@@ -16,9 +16,7 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "nativeMessageTime(message.createdAt)" in CHAT
-    and "date.formatted(.dateTime.hour().minute())" in CHAT
-    and "date.formatted(.dateTime.month().day().hour().minute())" in CHAT
-    and "date.formatted(.dateTime.year().month().day().hour().minute())" in CHAT
+    and "return TimeFmt.messageTimestamp(date)" in CHAT
     and ".font(.system(.caption, design: .default, weight: .medium).monospacedDigit())" in CHAT
     and "Text(TimeFmt.bubble(message.createdAt))" not in CHAT,
     "chat separators must use localized system date formatting and Dynamic Type",

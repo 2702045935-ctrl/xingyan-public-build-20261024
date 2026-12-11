@@ -11,6 +11,10 @@ SETTINGS = (ROOT / "Sources" / "AppleSettingsView.swift").read_text(
 LANGUAGE = (ROOT / "Sources" / "PrivacyView.swift").read_text(
     encoding="utf-8"
 )
+CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
+CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(
+    encoding="utf-8"
+)
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -22,10 +26,15 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "guard oldValue != code else { return }" in LANG
+    "@Published private(set) var code: String" in LANG
+    and 'static let supportedCodes = ["zh", "en", "ru"]' in LANG
+    and "func setLanguage(_ next: String)" in LANG
+    and "guard code != normalized else { return }" in LANG
     and "objectWillChange.send()" in LANG
-    and "var locale: Locale" in LANG,
-    "language changes must publish after the new code is stored and expose a Locale",
+    and "var locale: Locale" in LANG
+    and ".id(Lang.code)" not in LANG,
+    "language changes must publish one normalized post-assignment update "
+    "without rebuilding the app tree",
 )
 require(
     "@ObservedObject private var lang = LangStore.shared" in APP
@@ -41,6 +50,28 @@ require(
 require(
     "python3 tools/verify-language-immediate.py" in WORKFLOW,
     "immediate language switching must stay in the iOS gate",
+)
+require(
+    "enum AppTypography" in LANG
+    and "Lang.code == \"en\" || Lang.code == \"ru\"" in LANG
+    and "guard !AppTypography.usesWesternSystemFace else { return nil }" in CORE
+    and "if !AppFontPrefs.family.isEmpty" in CORE,
+    "English and Russian must use the native Western system face unless "
+    "the user explicitly selected a custom family",
+)
+require(
+    "L10nEnglishSupplement.dict" in (ROOT / "Sources" / "L10n.swift").read_text(
+        encoding="utf-8"
+    )
+    and "private static var localizedFormatters" in CORE
+    and "formatter(template: \"jm\", fallback: \"HH:mm\")" in CORE
+    and "static func messageTimestamp(_ date: Date)" in CORE
+    and "return TimeFmt.messageTimestamp(date)" in CHAT
+    and "TimeFmt.monthAbbreviated(date)" in (
+        ROOT / "Sources" / "DiscoverView.swift"
+    ).read_text(encoding="utf-8"),
+    "English and Russian copy and date/time layout must switch together "
+    "without restarting the app",
 )
 
 print("language-immediate: passed")

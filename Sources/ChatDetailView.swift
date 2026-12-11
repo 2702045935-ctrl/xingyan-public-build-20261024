@@ -5814,14 +5814,7 @@ struct ChatDetailView: View {
         guard let date = TimeFmt.date(raw) else {
             return raw ?? ""
         }
-        let calendar = Calendar.current
-        if calendar.isDateInToday(date) {
-            return date.formatted(.dateTime.hour().minute())
-        }
-        if calendar.isDate(date, equalTo: Date(), toGranularity: .year) {
-            return date.formatted(.dateTime.month().day().hour().minute())
-        }
-        return date.formatted(.dateTime.year().month().day().hour().minute())
+        return TimeFmt.messageTimestamp(date)
     }
 
     @ViewBuilder

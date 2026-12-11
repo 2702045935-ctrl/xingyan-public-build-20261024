@@ -884,6 +884,7 @@ func pfName(_ weight: Font.Weight) -> String? {
        UIFont(name: name, size: 12) != nil {
         return name
     }
+    guard !AppTypography.usesWesternSystemFace else { return nil }
 
     var want = "PingFangSC-Regular"
     if weight == .medium {
@@ -2854,6 +2855,9 @@ enum TimeFmt {
 
     private static var dateMemo: [String: Date] = [:]
     private static let dateMemoLock = NSLock()
+    private static var localizedFormatters: [String: DateFormatter] = [:]
+    private static var localizedRelativeFormatters: [String: RelativeDateTimeFormatter] = [:]
+    private static let localizedFormatterLock = NSLock()
 
     static func date(_ s: String?) -> Date? {
         guard let s = s, !s.isEmpty else { return nil }
@@ -2881,14 +2885,88 @@ enum TimeFmt {
     private static let fMonthDay = make("M月d日")
     private static let fYearMonthDay = make("yyyy年M月d日")
 
-    private static let fClock: DateFormatter = {
-        let f = DateFormatter()
-        f.locale = Locale.current
-        f.calendar = Calendar.current
-        f.timeZone = TimeZone.current
-        f.dateFormat = DateFormatter.dateFormat(fromTemplate: "jm", options: 0, locale: Locale.current) ?? "HH:mm"
-        return f
-    }()
+    private static func formatter(template: String,
+                                  fallback: String) -> DateFormatter {
+        let key = "\(Lang.code)|\(template)"
+        localizedFormatterLock.lock()
+        if let hit = localizedFormatters[key] {
+            localizedFormatterLock.unlock()
+            return hit
+        }
+        localizedFormatterLock.unlock()
+        let locale = LangStore.shared.locale
+        let formatter = DateFormatter()
+        formatter.locale = locale
+        formatter.calendar = Calendar.current
+        formatter.timeZone = TimeZone.current
+        formatter.dateFormat = DateFormatter.dateFormat(
+            fromTemplate: template,
+            options: 0,
+            locale: locale
+        ) ?? fallback
+        localizedFormatterLock.lock()
+        localizedFormatters[key] = formatter
+        localizedFormatterLock.unlock()
+        return formatter
+    }
+
+    private static func relativeFormatter() -> RelativeDateTimeFormatter {
+        let key = Lang.code
+        localizedFormatterLock.lock()
+        if let hit = localizedRelativeFormatters[key] {
+            localizedFormatterLock.unlock()
+            return hit
+        }
+        localizedFormatterLock.unlock()
+        let formatter = RelativeDateTimeFormatter()
+        formatter.locale = LangStore.shared.locale
+        formatter.calendar = Calendar.current
+        formatter.dateTimeStyle = .named
+        formatter.unitsStyle = .short
+        localizedFormatterLock.lock()
+        localizedRelativeFormatters[key] = formatter
+        localizedFormatterLock.unlock()
+        return formatter
+    }
+
+    private static func clock(_ date: Date) -> String {
+        formatter(template: "jm", fallback: "HH:mm").string(from: date)
+    }
+
+    static func monthAbbreviated(_ date: Date) -> String {
+        formatter(template: "MMM", fallback: "M月").string(from: date)
+    }
+
+    static func dayNumber(_ date: Date) -> String {
+        formatter(template: "d", fallback: "d").string(from: date)
+    }
+
+    static func weekdayAbbreviated(_ date: Date) -> String {
+        formatter(template: "EEE", fallback: "EEE").string(from: date)
+    }
+
+    static func monthDay(_ date: Date) -> String {
+        formatter(template: "MMMd", fallback: "M月d日").string(from: date)
+    }
+
+    static func yearMonthDay(_ date: Date) -> String {
+        formatter(template: "yMMMd", fallback: "yyyy年M月d日")
+            .string(from: date)
+    }
+
+    static func messageTimestamp(_ date: Date) -> String {
+        let calendar = Calendar.current
+        if calendar.isDateInToday(date) {
+            return formatter(template: "jm", fallback: "HH:mm")
+                .string(from: date)
+        }
+        if calendar.isDate(date, equalTo: Date(), toGranularity: .year) {
+            return formatter(template: "MMMdjm", fallback: "M月d日 HH:mm")
+                .string(from: date)
+        }
+        return formatter(template: "yMMMdjm", fallback: "yyyy年M月d日 HH:mm")
+            .string(from: date)
+    }
     private static let fConversationClock: DateFormatter = {
         let f = DateFormatter()
         f.locale = Locale(identifier: "zh_CN")
@@ -2897,58 +2975,38 @@ enum TimeFmt {
         f.dateFormat = "h:mm"
         return f
     }()
-    private static func systemDateFormatter(_ template: String,
-                                            fallback: String) -> DateFormatter {
-        let locale = Locale.current
-        let f = DateFormatter()
-        f.locale = locale
-        f.calendar = Calendar.current
-        f.timeZone = TimeZone.current
-        f.dateFormat = DateFormatter.dateFormat(
-            fromTemplate: template,
-            options: 0,
-            locale: locale
-        ) ?? fallback
-        return f
-    }
-    private static let fSystemWeekday = systemDateFormatter("EEEE", fallback: "EEEE")
-    private static let fSystemMonthDay = systemDateFormatter("MMMd", fallback: "M月d日")
-    private static let fSystemYearMonthDay = systemDateFormatter("yMMMd", fallback: "yyyy年M月d日")
-    private static let fSystemRelative: RelativeDateTimeFormatter = {
-        let f = RelativeDateTimeFormatter()
-        f.locale = Locale.current
-        f.calendar = Calendar.current
-        f.dateTimeStyle = .named
-        f.unitsStyle = .short
-        return f
-    }()
     private static let fBill = make("yyyy年M月d日 H:mm:ss")
 
     static func listApple(_ s: String?) -> String {
         guard let d = date(s) else { return "" }
         let cal = Calendar.current
-        let clock = fClock.string(from: d)
+        let clock = clock(d)
         let age = max(0, Date().timeIntervalSince(d))
         if age < 60 { return Tr("刚刚") }
         if age < 3600 {
-            return fSystemRelative.localizedString(for: d, relativeTo: Date())
+            return relativeFormatter().localizedString(for: d, relativeTo: Date())
         }
         if cal.isDateInToday(d) { return clock }
         if cal.isDateInYesterday(d) {
-            return fSystemRelative.localizedString(for: d, relativeTo: Date())
+            return relativeFormatter().localizedString(for: d, relativeTo: Date())
                 + " " + clock
         }
         let days = cal.dateComponents([.day],
                                       from: cal.startOfDay(for: d),
                                       to: cal.startOfDay(for: Date())).day ?? 99
         if days == 2 {
-            return fSystemRelative.localizedString(for: d, relativeTo: Date())
+            return relativeFormatter().localizedString(for: d, relativeTo: Date())
                 + " " + clock
         }
-        if days < 7 { return fSystemWeekday.string(from: d) + " " + clock }
+        if days < 7 {
+            return formatter(template: "EEEE", fallback: "EEEE")
+                .string(from: d) + " " + clock
+        }
         return cal.isDate(d, equalTo: Date(), toGranularity: .year)
-            ? fSystemMonthDay.string(from: d) + " " + clock
-            : fSystemYearMonthDay.string(from: d) + " " + clock
+            ? formatter(template: "MMMd", fallback: "M月d日")
+                .string(from: d) + " " + clock
+            : formatter(template: "yMMMd", fallback: "yyyy年M月d日")
+                .string(from: d) + " " + clock
     }
 
     static func listConversation(_ s: String?) -> String {
@@ -2975,13 +3033,16 @@ enum TimeFmt {
                                       to: cal.startOfDay(for: Date())).day ?? 99
         if days == 2 { return "前天 " + clock }
         if days < 7 {
-            return fSystemWeekday.string(from: d)
+            return formatter(template: "EEEE", fallback: "EEEE")
+                .string(from: d)
                 + " " + fConversationClock.string(from: d)
         }
         return cal.isDate(d, equalTo: Date(), toGranularity: .year)
-            ? fSystemMonthDay.string(from: d)
+            ? formatter(template: "MMMd", fallback: "M月d日")
+                .string(from: d)
                 + " " + fConversationClock.string(from: d)
-            : fSystemYearMonthDay.string(from: d)
+            : formatter(template: "yMMMd", fallback: "yyyy年M月d日")
+                .string(from: d)
                 + " " + fConversationClock.string(from: d)
     }
 
@@ -2999,30 +3060,37 @@ enum TimeFmt {
 
     static func list(_ s: String?) -> String {
         guard let d = date(s) else { return "" }
+        if Lang.code != "zh" { return listApple(s) }
         let cal = Calendar.current
         if cal.isDateInToday(d) {
-            return fClock.string(from: d)
+            return clock(d)
         }
         if cal.isDateInYesterday(d) {
-            return fSystemRelative.localizedString(for: d, relativeTo: Date())
+            return relativeFormatter().localizedString(for: d, relativeTo: Date())
         }
         let days = cal.dateComponents([.day],
                                       from: cal.startOfDay(for: d),
                                       to: cal.startOfDay(for: Date())).day ?? 99
 
         if days == 2 {
-            return fSystemRelative.localizedString(for: d, relativeTo: Date())
+            return relativeFormatter().localizedString(for: d, relativeTo: Date())
         }
-        if days < 7 { return fSystemWeekday.string(from: d) }
+        if days < 7 {
+            return formatter(template: "EEEE", fallback: "EEEE")
+                .string(from: d)
+        }
         return cal.isDate(d, equalTo: Date(), toGranularity: .year)
-            ? fSystemMonthDay.string(from: d)
-            : fSystemYearMonthDay.string(from: d)
+            ? formatter(template: "MMMd", fallback: "M月d日")
+                .string(from: d)
+            : formatter(template: "yMMMd", fallback: "yyyy年M月d日")
+                .string(from: d)
     }
 
     static func bubble(_ s: String?) -> String {
         guard let d = date(s) else { return "" }
+        if Lang.code != "zh" { return listApple(s) }
         let cal = Calendar.current
-        let clock = fClock.string(from: d)
+        let clock = clock(d)
         if cal.isDateInToday(d) {
             return clock
         }
@@ -3041,11 +3109,11 @@ enum TimeFmt {
 
     static func messageClock(_ s: String?) -> String {
         guard let d = date(s) else { return "" }
-        return fClock.string(from: d)
+        return clock(d)
     }
 
     static func messageClock(_ date: Date) -> String {
-        fClock.string(from: date)
+        clock(date)
     }
 
     static func minutesBetween(_ a: String?, _ b: String?) -> Int {
@@ -3055,6 +3123,10 @@ enum TimeFmt {
 
     static func bill(_ s: String?) -> String {
         guard let d = date(s) else { return "" }
+        if Lang.code != "zh" {
+            return formatter(template: "yMMMdHms", fallback: "yyyy年M月d日 H:mm:ss")
+                .string(from: d)
+        }
         return fBill.string(from: d)
     }
 
@@ -3062,6 +3134,10 @@ enum TimeFmt {
 
     static func billDay(_ s: String?) -> String {
         guard let d = date(s) else { return "" }
+        if Lang.code != "zh" {
+            return formatter(template: "MMMdEEEE", fallback: "M月d日 EEEE")
+                .string(from: d)
+        }
         let cal = Calendar.current
         if cal.isDateInToday(d) { return "今天" }
         if cal.isDateInYesterday(d) { return "昨天" }
@@ -3081,11 +3157,17 @@ enum TimeFmt {
 
     static func billClock(_ s: String?) -> String {
         guard let d = date(s) else { return "" }
-        return fClock.string(from: d)
+        return clock(d)
     }
 
     static func ago(_ s: String?) -> String {
         guard let d = date(s) else { return "" }
+        if Lang.code != "zh" {
+            return relativeFormatter().localizedString(
+                for: d,
+                relativeTo: Date()
+            )
+        }
 
         let cal = Calendar.current
         let secs = Date().timeIntervalSince(d)
