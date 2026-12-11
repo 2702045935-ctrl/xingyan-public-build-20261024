@@ -7,6 +7,9 @@ FEED = (ROOT / "Modules" / "VideoFeature" / "FeedView.swift").read_text(
     encoding="utf-8"
 )
 API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
+SUPPORT = (
+    ROOT / "Modules" / "VideoFeature" / "VideoFeatureSupport.swift"
+).read_text(encoding="utf-8")
 SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
@@ -66,6 +69,12 @@ require(
 require(
     "python3 tools/verify-video-publish-douyin.py" in WORKFLOW,
     "the full-screen publishing regression must run in the iOS gate",
+)
+require(
+    "static func writeOutboxData(_ data: Data," in SUPPORT
+    and "VideoFeature/Outbox" in SUPPORT
+    and "options: .atomic" in SUPPORT,
+    "the video module must provide durable local staging for picks and covers",
 )
 
 print("video-publish-douyin: passed")

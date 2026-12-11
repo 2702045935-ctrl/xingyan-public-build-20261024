@@ -509,6 +509,35 @@ enum LocalStore {
         if FileManager.default.fileExists(atPath: target.path) { return }
         try? FileManager.default.copyItem(at: source, to: target)
     }
+
+    static func writeOutboxData(_ data: Data,
+                                kind: String,
+                                name: String) -> URL? {
+        guard !data.isEmpty, !name.isEmpty,
+              let support = FileManager.default.urls(
+                for: .applicationSupportDirectory,
+                in: .userDomainMask
+              ).first else { return nil }
+        let safeName = String(name.map {
+            $0.isLetter || $0.isNumber || $0 == "_" || $0 == "-" || $0 == "."
+                ? $0
+                : "_"
+        })
+        let directory = support
+            .appendingPathComponent("VideoFeature/Outbox", isDirectory: true)
+            .appendingPathComponent(kind, isDirectory: true)
+        let destination = directory.appendingPathComponent(safeName)
+        do {
+            try FileManager.default.createDirectory(
+                at: directory,
+                withIntermediateDirectories: true
+            )
+            try data.write(to: destination, options: .atomic)
+            return destination
+        } catch {
+            return nil
+        }
+    }
 }
 
 enum CrashCatcher {
