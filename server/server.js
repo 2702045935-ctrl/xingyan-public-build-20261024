@@ -47,6 +47,11 @@ const { PaymentKeyRing } = require('./lib/payment-keyring');
 const { PaymentIntentEngine } = require('./lib/payment-intent-engine');
 const { VideoRecommendationKernel } = require('./lib/video-recommendation');
 const { SearchRankingKernel } = require('./lib/search-ranking');
+const {
+  buildLookCurated,
+  safeItem: safeLookItem
+} = require('./lib/look-curated');
+const { LookRankingKernel } = require('./lib/look-ranking');
 const { PaymentSettlementScheduler } = require('./lib/payment-settlement-scheduler');
 const {
   normalizeBillTimeZone,
@@ -124,6 +129,9 @@ function compactLargeChatMemory() {
 }
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(ROOT, 'data');
+const lookRankingKernel = new LookRankingKernel({
+  file: path.join(DATA_DIR, 'look-events.json')
+});
 let mallInventoryDatabase = null;
 function mallInventory() {
   if (!mallInventoryDatabase) {
@@ -13943,6 +13951,51 @@ async function fetchTencentNews(limit) {
   return r.list;
 }
 
+const LOOK_CURATED_FILE = 'look-curated.json';
+
+function lookCuratedPath() {
+  return path.join(DATA_DIR, LOOK_CURATED_FILE);
+}
+
+function readLookCurated() {
+  const data = readJson(lookCuratedPath(), {
+    version: 1,
+    generatedAt: 0,
+    items: []
+  });
+  return {
+    version: Number(data.version) || 1,
+    generatedAt: Number(data.generatedAt) || 0,
+    items: Array.isArray(data.items)
+      ? data.items.map(safeLookItem).filter(Boolean).slice(0, 100)
+      : []
+  };
+}
+
+async function refreshLookCurated() {
+  try {
+    const data = await buildLookCurated({ limit: 100 });
+    if (data.items.length) {
+      writeJson(lookCuratedPath(), data);
+      console.log('[看一看] 已更新正规公开内容 ' + data.items.length + ' 条');
+    }
+  } catch (error) {
+    console.log('[看一看] 内容更新失败：' + String(error && error.message || error));
+  }
+}
+
+function scheduleLookCuratedRefresh() {
+  const current = readLookCurated();
+  const age = Date.now() - current.generatedAt;
+  const initialDelay = current.items.length && age < 24 * 3600 * 1000
+    ? Math.max(60 * 1000, 24 * 3600 * 1000 - age)
+    : 8 * 1000;
+  const startup = setTimeout(refreshLookCurated, initialDelay);
+  if (startup.unref) startup.unref();
+  const daily = setInterval(refreshLookCurated, 24 * 3600 * 1000);
+  if (daily.unref) daily.unref();
+}
+
 /* ==================================================================== 机器人
    两个账号：ai（AI 助手）· housekeeper（管家）
    · AI 助手：聊天问答，需要最新信息时自动联网搜索
@@ -21056,11 +21109,46 @@ async function handleApi(req, res, pathname, query) {
     const friendRecent = visible.filter((m) => m.authorId !== me.id && friends.has(m.authorId))
       .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
       .slice(0, 20).map(pick);
+    const curated = readLookCurated();
+    const articles = lookRankingKernel.rank(me.id, curated.items, {
+      friendIds: Array.from(friends),
+      limit: 100
+    });
+    const friendArticles = articles
+      .filter((item) => item.reason === 'friend')
+      .slice(0, 30);
     ok(res, {
       videos: friendVideos, hot: hotVideos, moments: friendMoments,
       hotMoments: hotMoments, friendRecent: friendRecent,
+      articles: articles, friendArticles: friendArticles,
+      curatedAt: curated.generatedAt,
       nearbyReady: nearbyReady, nearbyRadiusKm: NEARBY_MAX_KM
     });
+    return;
+  }
+
+  /* 看一看反馈：曝光、点击、阅读、看完、跳过和不感兴趣共同塑造兴趣画像。 */
+  if (parts[0] === 'look' && parts[1] === 'events' && method === 'POST') {
+    const me = currentUser(req);
+    if (!me) return fail(res, 401, '请先登录');
+    const body = await readBody(req);
+    if (!Array.isArray(body.events) || !body.events.length) {
+      return fail(res, 422, '缺少看一看反馈事件');
+    }
+    if (body.events.length > 100) return fail(res, 413, '一次最多上报 100 条事件');
+    const curated = readLookCurated();
+    const byId = new Map(curated.items.map((item) => [String(item.id), item]));
+    const enriched = body.events.map((event) => {
+      const item = byId.get(String(event && event.itemId || ''));
+      return {
+        itemId: String(event && event.itemId || ''),
+        type: String(event && event.type || ''),
+        at: Number(event && event.at) || Date.now(),
+        category: item ? item.category : '',
+        source: item ? item.source : ''
+      };
+    });
+    ok(res, lookRankingKernel.record(me.id, enriched));
     return;
   }
 
@@ -29595,6 +29683,7 @@ migrateAllUserSecrets(); // 密码只存 scrypt 哈希：老账号/机器人里�
 migrateMessagesToEncrypted(); // 聊天内容落盘加密：磁盘上剩下的明文消息一次性改成 AES-256-GCM 密文
 migrateUploadsToEncrypted();  // 图片/语音/视频/文件同样加密落盘（AES-256-CTR + "LUC1" 头）
 scheduleReminderTick();// 管家的定时提醒
+scheduleLookCuratedRefresh();
 /* 机器人相关要等模块全部加载完再做：给用户开欢迎会话时会走违规词检查，
    而违规检查用的 opsStore 在文件更下面才定义。原来在启动时就调用，会报
    「Cannot access 'opsStore' before initialization」——日志刷屏、欢迎语也发不出去。 */

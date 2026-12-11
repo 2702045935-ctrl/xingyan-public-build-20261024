@@ -447,6 +447,7 @@ jobs:
           node server/test/video-recommendation-server.test.js
           node server/test/music-presence-server.test.js
           node server/test/search-ranking.test.js
+          node server/test/look-curated.test.js
 
       - name: 客户端本地事务库测试
         run: python3 tools/test-local-client-storage.py

@@ -2081,6 +2081,15 @@ final class API {
         try await get("/api/lookaround", as: LookAroundData.self)
     }
 
+    func lookEvents(_ events: [[String: Any]]) async {
+        guard !events.isEmpty else { return }
+        _ = try? await request(
+            "POST",
+            "/api/look/events",
+            body: ["events": events]
+        )
+    }
+
     func searchAll(_ q: String, scope: String = "all") async throws -> SearchAllData {
         let path = "/api/search?q="
             + (q.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "")

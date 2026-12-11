@@ -69,16 +69,16 @@ require(
     "the server must aggregate physical shards, calculate bearing and avoid leaking exact peer coordinates",
 )
 require(
-    "@StateObject private var locator = NearbyLocator()" in LOOK
-    and "API.shared.nearbyReport(" in LOOK
-    and "API.shared.nearbyClear()" in LOOK
-    and "nearbyReady: Bool?" in LOOK
+    "@StateObject private var locator = NearbyLocator()" not in LOOK
+    and "API.shared.lookEvents(" in LOOK
+    and "var articles: [Article]?" in LOOK
+    and "var friendArticles: [Article]?" in LOOK
     and "nearbySnapshotAcrossShards()" in SERVER
-    and "nearbyAuthors.has(String(v.authorId || ''))" in SERVER
-    and "nearbyAuthors.has(String(m.authorId || ''))" in SERVER
-    and "nearbyReady: nearbyReady" in SERVER
+    and "lookRankingKernel.rank(" in SERVER
+    and "friendArticles: friendArticles" in SERVER
     and "(u.gender || '') !== gender" in SERVER,
-    "look-around must report live location, reject non-nearby authors and never guess unknown gender",
+    "look-around must use friend and interest ranking without location gating, "
+    "while nearby itself keeps strict privacy rules",
 )
 require(
     "python3 tools/verify-nearby-real.py" in WORKFLOW,

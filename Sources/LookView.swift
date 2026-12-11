@@ -1,7 +1,12 @@
 import SwiftUI
 
 struct LookAroundData: Decodable {
-    struct Friend: Decodable, Hashable { var id: String?; var name: String?; var avatar: String? }
+    struct Friend: Decodable, Hashable {
+        var id: String?
+        var name: String?
+        var avatar: String?
+    }
+
     struct Video: Decodable, Hashable, Identifiable {
         var id: String
         var title: String?
@@ -14,6 +19,7 @@ struct LookAroundData: Decodable {
         var friendsCount: Int?
         var friends: [Friend]?
     }
+
     struct Post: Decodable, Hashable, Identifiable {
         var id: String
         var author: String?
@@ -25,158 +31,337 @@ struct LookAroundData: Decodable {
         var commentCount: Int?
         var whoLiked: [Friend]?
     }
+
+    struct Article: Decodable, Hashable, Identifiable {
+        var id: String
+        var title: String
+        var summary: String?
+        var source: String?
+        var url: String
+        var cover: String?
+        var category: String?
+        var hot: Double?
+        var publishedAt: Double?
+        var rankScore: Double?
+        var reason: String?
+        var friendsCount: Int?
+    }
+
     var videos: [Video]?
     var hot: [Video]?
     var moments: [Post]?
     var hotMoments: [Post]?
     var friendRecent: [Post]?
-    var nearbyReady: Bool?
-    var nearbyRadiusKm: Double?
+    var articles: [Article]?
+    var friendArticles: [Article]?
+    var curatedAt: Double?
+}
+
+private struct LookArticleOpen: Identifiable {
+    let id = UUID()
+    let url: URL
 }
 
 struct LookView: View {
-    @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
-    @StateObject private var locator = NearbyLocator()
+    @Environment(\.colorScheme) private var scheme
     @State private var data: LookAroundData?
     @State private var loading = true
     @State private var tab = 0
+    @State private var articleOpen: LookArticleOpen?
+    @State private var recordedImpressions = Set<String>()
+
+    private var articles: [LookAroundData.Article] {
+        data?.articles ?? []
+    }
+
+    private var friendArticles: [LookAroundData.Article] {
+        data?.friendArticles ?? []
+    }
 
     var body: some View {
         VStack(spacing: 0) {
             NavBar(title: Tr("看一看"), back: { dismiss() })
-            Picker("", selection: $tab) {
-                Text(Tr("朋友在看")).tag(0)
-                Text(Tr("精选")).tag(1)
-            }
-            .pickerStyle(.segmented)
-            .padding(.horizontal, 12)
-            .padding(.bottom, 6)
+            tabBar
 
-            nearbyScope
-                .padding(.horizontal, 12)
-                .padding(.bottom, 7)
-
-            ScrollView {
-                VStack(spacing: 0) {
-                    if loading {
-                        ProgressView().padding(.top, 60)
+            ScrollView(showsIndicators: false) {
+                LazyVStack(spacing: 0, pinnedViews: []) {
+                    if loading && data == nil {
+                        loadingState
                     } else {
                         content
                     }
-                    Spacer().frame(height: 30)
+                    Color.clear.frame(height: 26)
                 }
             }
+            .refreshable { await load(force: true) }
             .background(C.pageBg)
         }
         .background(C.pageBg.ignoresSafeArea(edges: .top))
         .toolbar(.hidden, for: .navigationBar)
         .swipeBack { dismiss() }
         .hidesTabBar()
-        .task { await load() }
-        .onDisappear {
-            locator.stop()
-            Task { try? await API.shared.nearbyClear() }
-        }
-    }
-
-    private var nearbyScope: some View {
-        HStack(spacing: 7) {
-            Image(systemName: data?.nearbyReady == true
-                  ? "location.fill" : "location.slash")
-                .font(.system(size: 11, weight: .semibold))
-            Text(data?.nearbyReady == true
-                 ? Tr("仅显示 \(Int(data?.nearbyRadiusKm ?? 5)) 公里内的人")
-                 : Tr("打开定位后，才能看到真实附近的内容"))
-                .font(pf(11.5, .medium))
-            Spacer(minLength: 0)
-        }
-        .foregroundColor(data?.nearbyReady == true ? C.green : C.subLabel)
-        .padding(.horizontal, 11)
-        .frame(height: 30)
-        .background(C.cardBg, in: Capsule())
-    }
-
-    private var friendVideos: [LookAroundData.Video] {
-        tab == 0 ? (data?.videos ?? []) : (data?.hot ?? [])
-    }
-
-    @ViewBuilder private var content: some View {
-        let vids = friendVideos
-        let liked = data?.moments ?? []
-        let hotPosts = data?.hotMoments ?? []
-        let recent = data?.friendRecent ?? []
-        if vids.isEmpty && liked.isEmpty && hotPosts.isEmpty && recent.isEmpty {
-            VStack(spacing: 10) {
-                Image(systemName: data?.nearbyReady == true
-                      ? "location.magnifyingglass" : "location.slash")
-                    .font(.system(size: 34, weight: .light))
-                    .foregroundColor(C.subLabel)
-                Text(data?.nearbyReady == true
-                     ? Tr("附近暂时没有可看的内容")
-                     : Tr("需要真实定位"))
-                    .font(pf(15, .medium))
-                    .foregroundColor(C.subLabel)
-                Text(data?.nearbyReady == true
-                     ? Tr("只有在你附近、并且也打开看一看的人，才会出现在这里")
-                     : Tr("打开位置权限后，才能看到 5 公里内的人发布的内容"))
-                    .font(pf(12.5))
-                    .foregroundColor(C.subLabel)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 36)
+        .task { await load(force: false) }
+        .onChange(of: tab) { _ in recordVisibleImpressions() }
+        .fullScreenCover(item: $articleOpen) { item in
+            ScannedWebBrowserView(url: item.url) {
+                articleOpen = nil
             }
-            .frame(maxWidth: .infinity).padding(.top, 70)
-        }
-        if !vids.isEmpty {
-            sectionTitle(tab == 0 ? Tr("朋友在看") : Tr("精选"))
-            ForEach(vids) { v in videoCard(v) }
-        }
-        if tab == 0 && !liked.isEmpty {
-            sectionTitle(Tr("朋友点赞的"))
-            ForEach(liked) { p in postCard(p, friends: p.whoLiked ?? []) }
-        }
-        if tab == 1 && !hotPosts.isEmpty {
-            sectionTitle(Tr("大家都在看"))
-            ForEach(hotPosts) { p in postCard(p, friends: []) }
-        }
-        if tab == 0 && !recent.isEmpty {
-            sectionTitle(Tr("朋友最近发的"))
-            ForEach(recent) { p in postCard(p, friends: []) }
+            .ignoresSafeArea()
         }
     }
 
-    private func sectionTitle(_ t: String) -> some View {
+    private var tabBar: some View {
+        HStack(spacing: 0) {
+            tabButton("朋友在看", index: 0)
+            tabButton("精选", index: 1)
+        }
+        .frame(height: 42)
+        .background(C.navBg.opacity(scheme == .dark ? 0.92 : 0.96))
+        .overlay(alignment: .bottom) {
+            HairLine()
+        }
+    }
+
+    private func tabButton(_ title: String, index: Int) -> some View {
+        Button {
+            withAnimation(.easeOut(duration: 0.18)) {
+                tab = index
+            }
+        } label: {
+            VStack(spacing: 7) {
+                Text(Tr(title))
+                    .font(pf(16, tab == index ? .semibold : .regular))
+                    .foregroundStyle(tab == index ? C.label : C.subLabel)
+                Capsule()
+                    .fill(tab == index ? C.green : .clear)
+                    .frame(width: 22, height: 2.5)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var loadingState: some View {
+        VStack(spacing: 10) {
+            ProgressView()
+            Text(Tr("正在准备今天的内容"))
+                .font(pf(13))
+                .foregroundStyle(C.subLabel)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 80)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if tab == 0 {
+            friendTab
+        } else {
+            selectedTab
+        }
+    }
+
+    @ViewBuilder
+    private var friendTab: some View {
+        let friendVideos = data?.videos ?? []
+        let liked = data?.moments ?? []
+        let recent = data?.friendRecent ?? []
+
+        if !friendArticles.isEmpty {
+            sectionTitle(Tr("朋友都在看"))
+            ForEach(friendArticles) { article in
+                articleCard(article)
+            }
+        }
+        if !friendVideos.isEmpty {
+            sectionTitle(Tr("朋友在看视频"))
+            ForEach(friendVideos) { video in
+                videoCard(video)
+            }
+        }
+        if !liked.isEmpty {
+            sectionTitle(Tr("朋友点赞的文章"))
+            ForEach(liked) { post in
+                postCard(post, friends: post.whoLiked ?? [])
+            }
+        }
+        if !recent.isEmpty {
+            sectionTitle(Tr("朋友最近发布"))
+            ForEach(recent) { post in
+                postCard(post, friends: [])
+            }
+        }
+        if friendArticles.isEmpty && friendVideos.isEmpty
+            && liked.isEmpty && recent.isEmpty {
+            emptyState
+        }
+        if !articles.isEmpty {
+            sectionTitle(Tr("大家也在看"))
+            ForEach(Array(articles.prefix(12))) { article in
+                articleCard(article)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var selectedTab: some View {
+        if articles.isEmpty {
+            emptyState
+        } else {
+            let categories = Array(
+                Set(articles.compactMap(\.category).filter { !$0.isEmpty })
+            ).prefix(5)
+            if !categories.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(Array(categories), id: \.self) { category in
+                            Text(category)
+                                .font(pf(11.5, .semibold))
+                                .foregroundStyle(C.subLabel)
+                                .padding(.horizontal, 11)
+                                .frame(height: 28)
+                                .background(
+                                    C.floatingSurface,
+                                    in: Capsule(style: .continuous)
+                                )
+                        }
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                }
+            }
+            ForEach(articles) { article in
+                articleCard(article)
+            }
+        }
+    }
+
+    private var emptyState: some View {
+        VStack(spacing: 10) {
+            Image(systemName: "eye.slash")
+                .font(.system(size: 34, weight: .light))
+                .foregroundStyle(C.subLabel)
+            Text(Tr("今天还没有新内容"))
+                .font(pf(15, .medium))
+                .foregroundStyle(C.subLabel)
+            Text(Tr("稍后下拉刷新，我们会继续更新正规公开内容"))
+                .font(pf(12.5))
+                .foregroundStyle(C.subLabel)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 78)
+    }
+
+    private func sectionTitle(_ value: String) -> some View {
         HStack {
-            Text(t).font(pf(13)).foregroundColor(C.subLabel)
-            Spacer(minLength: 0)
+            Text(value)
+                .font(pf(13.5, .semibold))
+                .foregroundStyle(C.label)
+            Spacer()
         }
         .padding(.horizontal, 16)
-        .frame(height: 34)
+        .frame(height: 44)
+        .background(C.pageBg.opacity(0.96))
     }
 
-    private func videoCard(_ v: LookAroundData.Video) -> some View {
+    private func articleCard(_ article: LookAroundData.Article) -> some View {
+        Button {
+            guard let url = URL(string: article.url) else { return }
+            recordEvent(article, type: "click")
+            recordEvent(article, type: "read")
+            articleOpen = LookArticleOpen(url: url)
+        } label: {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 7) {
+                    Text(article.title)
+                        .font(pf(16, .semibold))
+                        .foregroundStyle(C.label)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                    if let summary = article.summary, !summary.isEmpty {
+                        Text(summary)
+                            .font(pf(12.5))
+                            .foregroundStyle(C.subLabel)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+                    }
+                    HStack(spacing: 6) {
+                        Text(article.source ?? Tr("看点中国"))
+                            .lineLimit(1)
+                        Text("·")
+                        Text(article.category ?? Tr("资讯"))
+                            .lineLimit(1)
+                        if article.reason == "friend",
+                           (article.friendsCount ?? 0) > 0 {
+                            Text("·")
+                            Text("\((article.friendsCount ?? 0)) 位朋友在看")
+                                .foregroundStyle(C.green)
+                        } else if article.reason == "interest" {
+                            Text("·")
+                            Text(Tr("你可能感兴趣"))
+                                .foregroundStyle(C.green)
+                        }
+                    }
+                    .font(pf(11.5))
+                    .foregroundStyle(C.subLabel)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                if let cover = article.cover, !cover.isEmpty {
+                    RemoteImage(path: cover, mode: .fill, maxSide: 480)
+                        .frame(width: 98, height: 74)
+                        .clipShape(
+                            RoundedRectangle(cornerRadius: 9,
+                                             style: .continuous)
+                        )
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 13)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .overlay(alignment: .bottom) {
+            HairLine(inset: 16)
+        }
+    }
+
+    private func videoCard(_ video: LookAroundData.Video) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 6) {
-                ForEach(Array((v.friends ?? []).prefix(3).enumerated()), id: \.offset) { _, f in
-                    Avatar(path: f.avatar ?? "", size: 20, radius: 10)
+                ForEach(
+                    Array((video.friends ?? []).prefix(3).enumerated()),
+                    id: \.offset
+                ) { _, friend in
+                    Avatar(path: friend.avatar ?? "", size: 20, radius: 10)
                 }
-                Text((v.friendsCount ?? 0) > 0
-                     ? Tr("\((v.friendsCount ?? 0)) 位朋友在看")
-                     : Tr("\((v.watched ?? 0)) 人看过"))
-                    .font(pf(12.5)).foregroundColor(C.subLabel)
-                Spacer(minLength: 0)
+                Text((video.friendsCount ?? 0) > 0
+                     ? Tr("\((video.friendsCount ?? 0)) 位朋友在看")
+                     : Tr("\((video.watched ?? 0)) 人看过"))
+                    .font(pf(12.5))
+                    .foregroundColor(C.subLabel)
             }
-            Text(v.title ?? "").font(pf(15.5, .medium)).foregroundColor(C.label).lineLimit(2)
-            if let cover = v.cover, !cover.isEmpty {
+            Text(video.title ?? "")
+                .font(pf(15.5, .medium))
+                .foregroundColor(C.label)
+                .lineLimit(2)
+            if let cover = video.cover, !cover.isEmpty {
                 RemoteImage(path: cover, mode: .fill, maxSide: 900)
                     .frame(height: 180)
-                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .clipShape(
+                        RoundedRectangle(cornerRadius: 8,
+                                         style: .continuous)
+                    )
             }
-            HStack(spacing: 12) {
-                Text(v.author ?? "").font(pf(12.5)).foregroundColor(C.subLabel)
-                Spacer(minLength: 0)
-                Text("♡ \((v.likes ?? 0))").font(pf(12.5)).foregroundColor(C.subLabel)
+            HStack {
+                Text(video.author ?? "")
+                Spacer()
+                Text("♡ \(video.likes ?? 0)")
             }
+            .font(pf(12.5))
+            .foregroundColor(C.subLabel)
         }
         .padding(14)
         .background(C.cardBg)
@@ -185,42 +370,62 @@ struct LookView: View {
         .padding(.bottom, 10)
     }
 
-    private func postCard(_ p: LookAroundData.Post, friends: [LookAroundData.Friend]) -> some View {
+    private func postCard(_ post: LookAroundData.Post,
+                          friends: [LookAroundData.Friend]) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             if !friends.isEmpty {
                 HStack(spacing: 6) {
-                    ForEach(Array(friends.prefix(3).enumerated()), id: \.offset) { _, f in
-                        Avatar(path: f.avatar ?? "", size: 20, radius: 10)
+                    ForEach(
+                        Array(friends.prefix(3).enumerated()),
+                        id: \.offset
+                    ) { _, friend in
+                        Avatar(path: friend.avatar ?? "", size: 20, radius: 10)
                     }
-                    Text(friends.compactMap { $0.name }.joined(separator: "、") + Tr(" 在看"))
-                        .font(pf(12.5)).foregroundColor(C.subLabel)
-                    Spacer(minLength: 0)
+                    Text(
+                        friends.compactMap(\.name).joined(separator: "、")
+                            + Tr(" 在看")
+                    )
+                    .font(pf(12.5))
+                    .foregroundColor(C.subLabel)
                 }
             }
             HStack(spacing: 8) {
                 Avatar(path: "", size: 30, radius: 15)
-                Text(p.author ?? "").font(pf(14, .medium)).foregroundColor(C.label)
-                Spacer(minLength: 0)
-                Text(fmtShort(p.createdAt)).font(pf(12)).foregroundColor(C.subLabel)
+                Text(post.author ?? "")
+                    .font(pf(14, .medium))
+                    .foregroundColor(C.label)
+                Spacer()
+                Text(fmtShort(post.createdAt))
+                    .font(pf(12))
+                    .foregroundColor(C.subLabel)
             }
-            if let c = p.content, !c.isEmpty {
-                Text(c).font(pf(15)).foregroundColor(C.label).lineLimit(3)
+            if let content = post.content, !content.isEmpty {
+                Text(content)
+                    .font(pf(15))
+                    .foregroundColor(C.label)
+                    .lineLimit(3)
             }
-            if let imgs = p.images, !imgs.isEmpty {
+            if let images = post.images, !images.isEmpty {
                 HStack(spacing: 4) {
-                    ForEach(Array(imgs.prefix(3).enumerated()), id: \.offset) { _, s in
-                        RemoteImage(path: s, mode: .fill, maxSide: 600)
+                    ForEach(
+                        Array(images.prefix(3).enumerated()),
+                        id: \.offset
+                    ) { _, path in
+                        RemoteImage(path: path, mode: .fill, maxSide: 600)
                             .frame(width: 96, height: 96)
-                            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                            .clipShape(
+                                RoundedRectangle(cornerRadius: 6,
+                                                 style: .continuous)
+                            )
                     }
-                    Spacer(minLength: 0)
                 }
             }
             HStack(spacing: 14) {
-                Text("♡ \(p.likeCount ?? 0)").font(pf(12.5)).foregroundColor(C.subLabel)
-                Text("💬 \(p.commentCount ?? 0)").font(pf(12.5)).foregroundColor(C.subLabel)
-                Spacer(minLength: 0)
+                Text("♡ \(post.likeCount ?? 0)")
+                Text("评论 \(post.commentCount ?? 0)")
             }
+            .font(pf(12.5))
+            .foregroundColor(C.subLabel)
         }
         .padding(14)
         .background(C.cardBg)
@@ -229,28 +434,67 @@ struct LookView: View {
         .padding(.bottom, 10)
     }
 
-    private func fmtShort(_ s: String?) -> String {
-        guard let s = s, s.count >= 16 else { return "" }
-        let i = s.index(s.startIndex, offsetBy: 10)
-        return String(s[s.index(s.startIndex, offsetBy: 5)..<i])
+    private func fmtShort(_ raw: String?) -> String {
+        guard let raw, raw.count >= 16 else { return "" }
+        let start = raw.index(raw.startIndex, offsetBy: 5)
+        let end = raw.index(raw.startIndex, offsetBy: 16)
+        return String(raw[start..<end]).replacingOccurrences(of: "T", with: " ")
     }
 
-    private func load() async {
+    private func recordVisibleImpressions() {
+        let visible = tab == 0
+            ? Array(friendArticles.prefix(20))
+            : Array(articles.prefix(20))
+        let fresh = visible.filter {
+            !recordedImpressions.contains($0.id)
+        }
+        guard !fresh.isEmpty else { return }
+        fresh.forEach { recordedImpressions.insert($0.id) }
+        let events = fresh.map {
+            [
+                "itemId": $0.id,
+                "type": "impression",
+                "at": Date().timeIntervalSince1970 * 1000
+            ]
+        }
+        Task { await API.shared.lookEvents(events) }
+    }
+
+    private func recordEvent(_ article: LookAroundData.Article,
+                             type: String) {
+        Task {
+            await API.shared.lookEvents([
+                [
+                    "itemId": article.id,
+                    "type": type,
+                    "at": Date().timeIntervalSince1970 * 1000
+                ]
+            ])
+        }
+    }
+
+    private func load(force: Bool) async {
+        if !force, data != nil { return }
         loading = true
-        locator.start()
-        for _ in 0..<20 {
-            if locator.lat != nil && locator.lng != nil { break }
-            if locator.denied { break }
-            try? await Task.sleep(nanoseconds: 200_000_000)
+        do {
+            data = try await API.shared.lookAround()
+        } catch {
+            if data == nil { data = LookAroundData() }
         }
-        if let lat = locator.lat, let lng = locator.lng {
-            try? await API.shared.nearbyReport(
-                lat: lat,
-                lng: lng,
-                accuracy: locator.accuracy ?? 0
-            )
-        }
-        data = try? await API.shared.lookAround()
         loading = false
+        recordVisibleImpressions()
+    }
+}
+
+private extension LookAroundData {
+    init() {
+        videos = nil
+        hot = nil
+        moments = nil
+        hotMoments = nil
+        friendRecent = nil
+        articles = nil
+        friendArticles = nil
+        curatedAt = nil
     }
 }
