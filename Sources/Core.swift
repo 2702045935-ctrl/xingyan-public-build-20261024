@@ -2562,6 +2562,9 @@ enum TimeFmt {
         let clock = fClock.string(from: d)
         let age = max(0, Date().timeIntervalSince(d))
         if age < 60 { return Tr("刚刚") }
+        if age < 3600 {
+            return fSystemRelative.localizedString(for: d, relativeTo: Date())
+        }
         if cal.isDateInToday(d) { return clock }
         if cal.isDateInYesterday(d) {
             return fSystemRelative.localizedString(for: d, relativeTo: Date())
@@ -2588,6 +2591,9 @@ enum TimeFmt {
         let cal = Calendar.current
         let age = max(0, Date().timeIntervalSince(d))
         if age < 60 { return "刚刚" }
+        if age < 3600 {
+            return "\(max(1, Int(age / 60)))分钟前"
+        }
         let clock = conversationPeriod(for: d)
             + fConversationClock.string(from: d)
         if cal.isDateInToday(d) {

@@ -20,6 +20,8 @@ require(
     and "private static func conversationPeriod(for date: Date)" in CORE
     and 'case 6..<9: return "早上"' in CORE
     and 'case 12..<13: return "中午"' in CORE
+    and "if age < 3600" in CORE
+    and 'return "\\(max(1, Int(age / 60)))分钟前"' in CORE
     and 'return "昨天 " + clock' in CORE
     and 'if days == 2 { return "前天 " + clock }' in CORE
     and 'fSystemMonthDay.string(from: d)' in CORE
