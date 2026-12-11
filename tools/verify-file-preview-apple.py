@@ -4,6 +4,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+MISC = (ROOT / "Sources" / "MiscPages.swift").read_text(encoding="utf-8")
+SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -47,6 +49,15 @@ require(
 require(
     "FileTransferProgressCard(transfer: transfer)" in BODY,
     "upload progress must remain visible while previewing an outgoing file",
+)
+require(
+    "['text', 'image', 'images', 'transfer', 'file']" in SERVER
+    and "private func openFavoriteFile(_ item: API.FavoriteItem)" in MISC
+    and "private func isFileFavorite(_ item: API.FavoriteItem) -> Bool" in MISC
+    and "if isFileFavorite(item) {\n            openFavoriteFile(item)" in MISC
+    and "RemoteFileCache.shared.file(path: f.url" in MISC
+    and "fullScreenCover(item: $favoriteFilePreview)" in MISC,
+    "saved file favorites, including legacy text-kind payloads, must open in Quick Look",
 )
 require(
     "fileIdentityBadge" in BODY

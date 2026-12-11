@@ -57,7 +57,9 @@ struct FavoritesView: View {
     }
 
     private func favoriteRow(_ item: API.FavoriteItem) -> some View {
-        let kind = item.kind ?? "text"
+        let originalKind = item.kind ?? "text"
+        let fileFavorite = isFileFavorite(item)
+        let kind = fileFavorite ? "file" : originalKind
         let content = item.content ?? ""
         let title = (item.title ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -316,7 +318,9 @@ struct FavoritesView: View {
 
     private func openFavorite(_ item: API.FavoriteItem) {
         let kind = item.kind ?? "text"
-        if kind == "text" || kind == "transfer" {
+        if isFileFavorite(item) {
+            openFavoriteFile(item)
+        } else if kind == "text" || kind == "transfer" {
             noteDetail = item
         } else if kind == "file" {
             openFavoriteFile(item)
@@ -409,6 +413,18 @@ struct FavoritesView: View {
         let name = (o["name"] as? String) ?? (title.isEmpty ? "文件" : title)
         let bytes = (o["bytes"] as? Int) ?? 0
         return (name, url, bytes)
+    }
+
+    private func isFileFavorite(_ item: API.FavoriteItem) -> Bool {
+        guard fileInfo(item) != nil else { return false }
+        if (item.kind ?? "") == "file" { return true }
+        guard (item.kind ?? "text") == "text",
+              let data = (item.content ?? "").data(using: .utf8),
+              let object = try? JSONSerialization.jsonObject(with: data)
+                as? [String: Any] else { return false }
+        return object["name"] != nil
+            || object["bytes"] != nil
+            || object["mime"] != nil
     }
 
     private func openFavoriteFile(_ item: API.FavoriteItem) {

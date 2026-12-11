@@ -108,7 +108,7 @@ struct ChatThemeBackdrop: View {
 
     private var dark: Bool { scheme == .dark }
     private var conversationCanvas: Color {
-        dark ? C.chatRowBg : C.luminousCanvas
+        dark ? Color(hex: 0x151517) : C.luminousCanvas
     }
 
     var body: some View {

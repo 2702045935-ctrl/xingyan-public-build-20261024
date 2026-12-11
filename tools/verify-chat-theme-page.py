@@ -42,6 +42,10 @@ require(
     "theme depth must use one restrained static edge without animated effects",
 )
 require(
+    "dark ? Color(hex: 0x151517) : C.luminousCanvas" in SCENE,
+    "the dark chat canvas must use the requested 151517 backdrop",
+)
+require(
     "frame(width: 214, height: 408)" not in THEME
     and "Text(\"9:41\")" not in THEME
     and "RoundedRectangle(cornerRadius: 26, style: .continuous)\n                .stroke(Color.black.opacity(0.82), lineWidth: 5)"

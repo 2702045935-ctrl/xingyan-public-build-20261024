@@ -25161,7 +25161,8 @@ async function handleApi(req, res, pathname, query) {
   }
   if (parts[0] === 'favorites' && method === 'POST') {
     const body = await readBody(req);
-    const kind = ['text', 'image', 'images', 'transfer'].indexOf(body.kind) >= 0 ? body.kind : 'text';
+    const kind = ['text', 'image', 'images', 'transfer', 'file']
+      .indexOf(body.kind) >= 0 ? body.kind : 'text';
     /* 单条收藏最多 2 万字：以前能塞 200 万字 × 300 条，一个人就能把数据库撑爆 */
     const content = str(body.content, 20000);
     if (!content) return fail(res, 422, '内容为空，收藏不了');
