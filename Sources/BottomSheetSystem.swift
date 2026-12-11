@@ -12,6 +12,7 @@ struct BottomChoiceSheet: View {
     let title: String
     let headerSymbol: String
     let items: [BottomChoiceItem]
+    var showsIcons: Bool = true
     let onSelect: (String) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -29,9 +30,11 @@ struct BottomChoiceSheet: View {
 
             VStack(spacing: 0) {
                 HStack(spacing: 10) {
-                    Image(systemName: headerSymbol)
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(C.green)
+                    if showsIcons {
+                        Image(systemName: headerSymbol)
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(C.green)
+                    }
 
                     Text(title)
                         .font(XDesign.font(.pageTitle))
@@ -52,7 +55,7 @@ struct BottomChoiceSheet: View {
                     if index < items.count - 1 {
                         Divider()
                             .overlay(C.hairline.opacity(0.72))
-                            .padding(.leading, 55)
+                            .padding(.leading, showsIcons ? 55 : 17)
                     }
                 }
             }
@@ -131,10 +134,12 @@ struct BottomChoiceSheet: View {
             }
         } label: {
             HStack(spacing: 14) {
-                Image(systemName: item.symbol)
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundColor(item.tint)
-                    .frame(width: 24)
+                if showsIcons {
+                    Image(systemName: item.symbol)
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundColor(item.tint)
+                        .frame(width: 24)
+                }
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.title)

@@ -2443,6 +2443,7 @@ struct MomentsView: View {
             BottomChoiceSheet(
                 title: Tr("更换相册封面"),
                 headerSymbol: "photo.on.rectangle.angled",
+                showsIcons: false,
                 items: [
                     BottomChoiceItem(
                         id: "photo",

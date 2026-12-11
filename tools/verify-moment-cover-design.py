@@ -68,10 +68,13 @@ require(
 )
 require(
     "struct BottomChoiceSheet: View" in BOTTOM
+    and "var showsIcons: Bool = true" in BOTTOM
+    and "if showsIcons {" in BOTTOM
     and "sheet(item: $coverSheet)" in DISCOVER
     and "private func queueCoverSheet" in DISCOVER
     and "case .crop(let img):" in DISCOVER
     and "BottomChoiceSheet(" in DISCOVER
+    and "showsIcons: false" in DISCOVER
     and ".height(BottomChoiceSheet.preferredHeight(itemCount: 4))" in DISCOVER
     and ".presentationDetents([.fraction(0.78), .large])" in DISCOVER
     and "confirmationDialog(Tr(\"更换相册封面\")" not in DISCOVER,
