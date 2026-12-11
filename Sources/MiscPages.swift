@@ -1991,7 +1991,7 @@ struct WorksView: View {
                 }
                 .padding(.bottom, 28)
             }
-            .background(worksCanvas)
+            .background(worksCanvas.ignoresSafeArea(edges: .top))
             .clipShape(
                 RoundedRectangle(cornerRadius: 28, style: .continuous)
             )
@@ -2011,6 +2011,7 @@ struct WorksView: View {
 
         }
         .background(worksCanvas.ignoresSafeArea())
+        .ignoresSafeArea(edges: .top)
         .toolbar(.hidden, for: .navigationBar)
         .swipeBack { dismiss() }
         .hidesTabBar()
@@ -2048,7 +2049,7 @@ struct WorksView: View {
         VStack(spacing: 0) {
             coverBanner
 
-            HStack(alignment: .top, spacing: 14) {
+            HStack(alignment: .center, spacing: 12) {
                 ZStack(alignment: .bottomTrailing) {
                     Button { showPublisher = true } label: {
                         Avatar(path: app.me?.avatarPath ?? "",
@@ -2098,35 +2099,43 @@ struct WorksView: View {
                         .nicknameStyle(.profile)
                         .foregroundColor(C.label)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.78)
                     Text("@" + (app.me?.username ?? "—"))
                         .font(pf(12.5, .medium))
                         .foregroundColor(C.subLabel)
                         .lineLimit(1)
                 }
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+                .layoutPriority(1)
                 .padding(.top, 12)
-                Spacer(minLength: 8)
 
                 Button { showProfileEdit = true } label: {
-                    Text(Tr("编辑主页"))
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(C.label)
-                        .padding(.horizontal, 12)
-                        .frame(height: 32)
-                        .background(C.fieldBg, in: Capsule())
-                        .overlay {
-                            Capsule()
-                                .stroke(
-                                    C.hairline.opacity(0.68),
-                                    lineWidth: 0.55
-                                )
-                        }
+                    HStack(spacing: 5) {
+                        Image(systemName: "square.and.pencil")
+                            .font(.system(size: 10.5, weight: .semibold))
+                        Text(Tr("编辑主页"))
+                            .font(.system(size: 12.5, weight: .semibold))
+                            .lineLimit(1)
+                    }
+                    .foregroundStyle(C.label)
+                    .padding(.horizontal, 11)
+                    .frame(minWidth: 88, minHeight: 34)
+                    .background(C.fieldBg, in: Capsule())
+                    .overlay {
+                        Capsule()
+                            .stroke(
+                                C.hairline.opacity(0.68),
+                                lineWidth: 0.55
+                            )
+                    }
                 }
                 .buttonStyle(.plain)
-                .padding(.top, 10)
+                .padding(.top, 8)
+                .layoutPriority(2)
                 .accessibilityLabel(Tr("编辑主页"))
             }
             .padding(.horizontal, 16)
-            .padding(.top, -44)
+            .padding(.top, -50)
 
             profileIntroSection
 
@@ -2164,7 +2173,7 @@ struct WorksView: View {
     }
 
     private var coverBanner: some View {
-        ZStack(alignment: .bottomTrailing) {
+        ZStack(alignment: .topTrailing) {
             LinearGradient(
                 colors: [Color(hex: 0x202329), Color(hex: 0x0D0E10)],
                 startPoint: .topLeading,
@@ -2193,6 +2202,18 @@ struct WorksView: View {
                 startPoint: .top,
                 endPoint: .bottom
             )
+            LinearGradient(
+                colors: [
+                    .clear,
+                    worksCanvas.opacity(scheme == .dark ? 0.18 : 0.10),
+                    worksCanvas
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .frame(height: 86)
+            .frame(maxHeight: .infinity, alignment: .bottom)
+            .allowsHitTesting(false)
             let province = (app.me?.ipProvince ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             if !province.isEmpty {
                 Text(province)
@@ -2201,8 +2222,13 @@ struct WorksView: View {
                     .padding(.horizontal, 8)
                     .padding(.vertical, 5)
                     .background(.black.opacity(0.26), in: Capsule())
-                    .padding(12)
-                    .padding(.bottom, 46)
+                    .padding(.leading, 14)
+                    .padding(.bottom, 18)
+                    .frame(
+                        maxWidth: .infinity,
+                        maxHeight: .infinity,
+                        alignment: .bottomLeading
+                    )
             }
 
             Button {
@@ -2220,15 +2246,19 @@ struct WorksView: View {
                 }
                 .foregroundColor(.white)
                 .padding(.horizontal, 11)
-                .frame(height: 30)
-                .background(C.floatingSurface, in: Capsule())
+                .frame(height: 32)
+                .background(.ultraThinMaterial, in: Capsule())
+                .overlay {
+                    Capsule().fill(Color.black.opacity(0.18))
+                }
                 .overlay(Capsule().stroke(Color.white.opacity(0.22), lineWidth: 0.6))
             }
             .buttonStyle(.plain)
             .disabled(coverBusy)
-            .padding(12)
+            .padding(.top, 12)
+            .padding(.trailing, 12)
         }
-        .frame(height: 208)
+        .frame(height: 236)
         .clipped()
     }
 

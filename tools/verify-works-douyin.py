@@ -33,7 +33,7 @@ require("private var profileCover: String" in MISC
 require("RoundedRectangle(cornerRadius: 28, style: .continuous)" in MISC
         and ".padding(.top, 6)" in MISC
         and ".padding(.bottom, max(6, L.safeBottom))" in MISC
-        and ".frame(height: 208)" in MISC
+    and ".frame(height: 236)" in MISC
         and "private var topBar" not in MISC
         and ".swipeBack { dismiss() }" in MISC,
         "works content must have rounded top and bottom edges with left-swipe exit")
@@ -68,7 +68,9 @@ require(
     and "ProfileEditView()" in MISC
     and "showProfileEdit = true" in MISC
     and ".background(C.fieldBg, in: Capsule())" in MISC
-    and ".padding(.top, 10)" in MISC,
+    and ".padding(.top, 8)" in MISC
+    and ".layoutPriority(2)" in MISC
+    and ".padding(.top, -50)" in MISC,
     "the works identity row must expose a compact system edit-profile action",
 )
 require(
