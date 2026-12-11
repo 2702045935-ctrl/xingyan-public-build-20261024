@@ -1761,6 +1761,10 @@ struct ChatDetailView: View {
     @State private var settleTask: Task<Void, Never>? = nil
     @State private var hasOlder = false
     @State private var loadingOlder = false
+    @State private var historicalLeadMessages: [Message] = []
+    @State private var historicalLeadHasMore = false
+    @State private var historicalLeadAnchorSeq = 0
+    @State private var historicalLeadTask: Task<Void, Never>?
     @State private var hasNewer = false
     @State private var loadingNewer = false
 
@@ -3666,6 +3670,8 @@ struct ChatDetailView: View {
             }
             historySyncTask?.cancel()
             historySyncTask = nil
+            historicalLeadTask?.cancel()
+            historicalLeadTask = nil
             persistTask?.cancel()
             persistTask = nil
             draftSaveTask?.cancel()
@@ -3748,6 +3754,9 @@ struct ChatDetailView: View {
             onVisibleRange: { firstID, lastID in
                 trackVisibleUnreadProgress(firstID: firstID, lastID: lastID)
             },
+            onPrefetchingStart: {
+                prefetchHistoricalLead()
+            },
             onApproachingStart: { autoLoadOlder() },
             onApproachingEnd: { autoLoadNewer() },
             onSizeChange: {
@@ -3771,6 +3780,7 @@ struct ChatDetailView: View {
             initiallyPinnedToBottom: true,
             desiredPageSize: chatHistoryPageSize,
             prefetchRows: 40,
+            prefetchOlderRows: 96,
             signature: nativeGroupSignature,
             prependDetector: { oldItems, nextItems in
                 let oldMessageIDs = Set(oldItems.compactMap { item -> String? in
@@ -4837,6 +4847,76 @@ struct ChatDetailView: View {
             initialOpenSettling = false
             allowSettledBottom = true
         }
+    }
+
+    private func resetHistoricalLead() {
+        historicalLeadTask?.cancel()
+        historicalLeadTask = nil
+        historicalLeadMessages.removeAll(keepingCapacity: false)
+        historicalLeadHasMore = false
+        historicalLeadAnchorSeq = 0
+    }
+
+    private func prefetchHistoricalLead() {
+        guard userScrolledSinceEntry,
+              hasOlder, !loadingOlder, !loadingAllGroupHistory, !loading,
+              oldestHistorySeq > 0 else { return }
+        let seq = oldestHistorySeq
+        guard historicalLeadTask == nil else { return }
+        if historicalLeadAnchorSeq == seq,
+           !historicalLeadMessages.isEmpty || !historicalLeadHasMore {
+            return
+        }
+
+        let chatId = chat.id
+        historicalLeadTask = Task { @MainActor in
+            defer { historicalLeadTask = nil }
+            do {
+                let cached = await Task.detached(priority: .utility) {
+                    LocalStore.cachedMessages(
+                        chatId,
+                        before: seq,
+                        limit: chatHistoryPageSize
+                    )
+                }.value
+                let page: (messages: [Message], hasMore: Bool)
+                if cached.messages.count >= chatHistoryPageSize {
+                    page = (cached.messages, cached.hasMore)
+                } else {
+                    let roam = try await API.shared.roamMessages(
+                        chatId: chatId,
+                        anchorSeq: seq,
+                        direction: "older",
+                        limit: chatHistoryPageSize
+                    )
+                    page = (roam.messages, roam.hasMore)
+                }
+                guard !Task.isCancelled,
+                      hasOlder,
+                      oldestHistorySeq == seq else { return }
+                let rows = visibleMessages(page.messages)
+                historicalLeadMessages = rows
+                historicalLeadHasMore = rows.isEmpty ? false : page.hasMore
+                historicalLeadAnchorSeq = seq
+            } catch {
+                historicalLeadAnchorSeq = 0
+                ChatScrollDiag.shared.note("历史预取失败，等待用户到达顶部再重试")
+            }
+        }
+    }
+
+    private func takeHistoricalLead(
+        for seq: Int
+    ) -> (messages: [Message], hasMore: Bool)? {
+        guard historicalLeadAnchorSeq == seq else { return nil }
+        let result = (
+            messages: historicalLeadMessages,
+            hasMore: historicalLeadHasMore
+        )
+        historicalLeadMessages.removeAll(keepingCapacity: false)
+        historicalLeadHasMore = false
+        historicalLeadAnchorSeq = 0
+        return result
     }
 
     private func autoLoadOlder() {
@@ -9437,6 +9517,9 @@ struct ChatDetailView: View {
     }
 
     private func load(initial: Bool) async {
+        if initial {
+            resetHistoricalLead()
+        }
         if initial, messages.isEmpty, let cached = app.prefetched[chat.id], !cached.isEmpty {
             let rows = visibleMessages(cached)
             if !rows.isEmpty {
@@ -9673,6 +9756,9 @@ struct ChatDetailView: View {
             nativeMessageController.finishOlderPageRequest()
             return
         }
+        if let historicalLeadTask {
+            await historicalLeadTask.value
+        }
         let seq = oldestHistorySeq
         loadingOlder = true
         lastOlderLoad = Date()
@@ -9685,28 +9771,32 @@ struct ChatDetailView: View {
         }
         do {
             let chatId = chat.id
-            let cached = await Task.detached(priority: .userInitiated) {
-                LocalStore.cachedMessages(
-                    chatId,
-                    before: seq,
-                    limit: chatHistoryPageSize
-                )
-            }.value
             let page: (chat: Chat?, messages: [Message], hasMore: Bool)
-            if cached.messages.count >= chatHistoryPageSize {
-                page = (nil, cached.messages, cached.hasMore)
+            if let lead = takeHistoricalLead(for: seq) {
+                page = (nil, lead.messages, lead.hasMore)
             } else {
-                let roam = try await API.shared.roamMessages(
-                    chatId: chat.id,
-                    anchorSeq: seq,
-                    direction: "older",
-                    limit: chatHistoryPageSize
-                )
-                page = (
-                    chat: roam.chat,
-                    messages: roam.messages,
-                    hasMore: roam.hasMore
-                )
+                let cached = await Task.detached(priority: .userInitiated) {
+                    LocalStore.cachedMessages(
+                        chatId,
+                        before: seq,
+                        limit: chatHistoryPageSize
+                    )
+                }.value
+                if cached.messages.count >= chatHistoryPageSize {
+                    page = (nil, cached.messages, cached.hasMore)
+                } else {
+                    let roam = try await API.shared.roamMessages(
+                        chatId: chatId,
+                        anchorSeq: seq,
+                        direction: "older",
+                        limit: chatHistoryPageSize
+                    )
+                    page = (
+                        chat: roam.chat,
+                        messages: roam.messages,
+                        hasMore: roam.hasMore
+                    )
+                }
             }
             var olderIds = Set<String>()
             var older: [Message] = []
