@@ -1854,6 +1854,9 @@ struct Avatar: View {
                     .id(ImageCacheKey.stablePath(path))
                     .frame(width: size, height: size)
                     .clipShape(shape)
+                    .saturation(1.08)
+                    .brightness(0.015)
+                    .contrast(1.02)
             }
         }
 
@@ -1880,6 +1883,34 @@ struct Avatar: View {
     private var shape: AnyShape {
         if circle || UIConfig.avatarCircle { return AnyShape(Circle()) }
         return AnyShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+    }
+}
+
+enum AvatarImageTone {
+    private static let context = CIContext(options: [
+        .cacheIntermediates: false,
+        .useSoftwareRenderer: false
+    ])
+
+    static func enhanced(_ image: UIImage) -> UIImage {
+        guard let input = CIImage(image: image),
+              let filter = CIFilter(name: "CIColorControls") else {
+            return image
+        }
+        filter.setValue(input, forKey: kCIInputImageKey)
+        filter.setValue(1.08, forKey: kCIInputSaturationKey)
+        filter.setValue(0.015, forKey: kCIInputBrightnessKey)
+        filter.setValue(1.02, forKey: kCIInputContrastKey)
+        guard let output = filter.outputImage,
+              let cg = context.createCGImage(output, from: input.extent)
+        else {
+            return image
+        }
+        return UIImage(
+            cgImage: cg,
+            scale: image.scale,
+            orientation: image.imageOrientation
+        )
     }
 }
 

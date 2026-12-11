@@ -1240,11 +1240,22 @@ final class NativeChatAvatarView: UIView {
                       cacheKey: String,
                       completion: @escaping (UIImage?) -> Void) {
         let thumbnailKey = cacheKey + "#150"
-        if let hit = ImageStore.shared.get(thumbnailKey)
+        let toneKey = thumbnailKey + "#wechat-tone"
+        if let hit = ImageStore.shared.get(toneKey) {
+            completion(hit)
+            return
+        }
+        if let source = ImageStore.shared.get(thumbnailKey)
             ?? ImageStore.shared.get(cacheKey)
             ?? ImageStore.shared.get(path + "#150")
             ?? ImageStore.shared.get(path) {
-            completion(hit)
+            Task {
+                let hit = await Task.detached(priority: .userInitiated) {
+                    AvatarImageTone.enhanced(source)
+                }.value
+                ImageStore.shared.put(toneKey, hit)
+                await MainActor.run { completion(hit) }
+            }
             return
         }
         Task {
@@ -1268,10 +1279,13 @@ final class NativeChatAvatarView: UIView {
                 return
             }
             let image = await Task.detached(priority: .userInitiated) {
-                RemoteImage.downsampled(data, maxSide: 150) ?? UIImage(data: data)
+                let raw = RemoteImage.downsampled(data, maxSide: 150)
+                    ?? UIImage(data: data)
+                return raw.map(AvatarImageTone.enhanced)
             }.value
             if let image {
                 ImageStore.shared.put(thumbnailKey, image)
+                ImageStore.shared.put(toneKey, image)
                 Task.detached(priority: .background) {
                     ImageStore.shared.diskWrite(cacheKey, data)
                 }

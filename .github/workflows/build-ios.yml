@@ -324,6 +324,7 @@ jobs:
           python3 tools/verify-dark-neutral-palette.py
           python3 tools/verify-design-system.py
           python3 tools/verify-q-eyes.py
+          python3 tools/verify-avatar-brightness.py
           python3 tools/verify-system-handfeel.py
           python3 tools/verify-scale-foundation.py
           python3 tools/verify-moment-editorial.py
