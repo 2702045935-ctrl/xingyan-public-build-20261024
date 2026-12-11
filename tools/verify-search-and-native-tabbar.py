@@ -60,13 +60,29 @@ require(
     and "accessibilityReduceMotion" in TAB
     and "surfaceMotionActive" in TAB
     and "let selectedWorld = index == 3 && selected" in TAB
-    and ".scaleEffect(selectedWorld ? 0.76 : 1)" in TAB
+    and ".scaleEffect(selectedWorld ? 0.78 : 1)" in TAB
     and "if selectedWorld {" in TAB
     and "Path(\n                    ellipseIn:" in TAB
     and "cos(phase) * radiusX" in TAB
     and "sin(phase) * radiusY" in TAB,
     "only the selected World tab may animate, with its orb travelling "
     "along the visible orbit instead of spinning in place",
+)
+require(
+    "index == 3 ? .alwaysOriginal : .alwaysTemplate" in TAB
+    and "let usesOriginalArtwork = index == 3" in TAB
+    and "UIColor(hex: 0x51C7FF)" in TAB
+    and "UIColor(hex: 0xA8E168)" in TAB
+    and "let northAmerica = landPath" in TAB
+    and "let southAmerica = landPath" in TAB
+    and "let eurasia = landPath" in TAB
+    and "let africa = landPath" in TAB
+    and "let australia = landPath" in TAB
+    and "drawLinearGradient(" in TAB
+    and "drawRadialGradient(" in TAB
+    and "UIColor(hex: 0x6CEBC8)" in TAB,
+    "the World tab must render a colourful textured Earth with oceans, "
+    "continents and clouds, while selection adds a luminous contour",
 )
 require(
     "configuration.isLight ? .medium : .regular" in ROW

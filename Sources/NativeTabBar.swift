@@ -156,7 +156,9 @@ private enum NativeTabGlyph {
             }
             context.restoreGState()
         }
-        return image.withRenderingMode(.alwaysTemplate)
+        return image.withRenderingMode(
+            index == 3 ? .alwaysOriginal : .alwaysTemplate
+        )
     }
 
     private static func conversation(_ context: CGContext, selected: Bool) {
@@ -246,40 +248,161 @@ private enum NativeTabGlyph {
     }
 
     private static func world(_ context: CGContext, selected: Bool) {
-        let globe = UIBezierPath(
-            ovalIn: CGRect(x: 2.7, y: 2.7, width: 19.6, height: 19.6)
+        let globeRect = CGRect(x: 2.35, y: 2.35, width: 20.3, height: 20.3)
+        let globe = UIBezierPath(ovalIn: globeRect)
+
+        context.saveGState()
+        globe.addClip()
+        drawGradient(
+            context,
+            colors: selected
+                ? [UIColor(hex: 0x51C7FF), UIColor(hex: 0x126AB8),
+                   UIColor(hex: 0x073B78)]
+                : [UIColor(hex: 0x75A7C4), UIColor(hex: 0x2E6B98),
+                   UIColor(hex: 0x194A72)],
+            from: CGPoint(x: 4, y: 3),
+            to: CGPoint(x: 21, y: 22)
         )
-        let meridian = UIBezierPath(
-            ovalIn: CGRect(x: 8.8, y: 2.8, width: 7.4, height: 19.4)
-        )
-        let equator = UIBezierPath()
-        equator.move(to: CGPoint(x: 3.3, y: 12.5))
-        equator.addCurve(
-            to: CGPoint(x: 21.7, y: 12.5),
-            controlPoint1: CGPoint(x: 7.1, y: 8.8),
-            controlPoint2: CGPoint(x: 17.9, y: 8.8)
-        )
-        if selected {
-            globe.fill()
-            context.setBlendMode(.clear)
-            meridian.lineWidth = Spec.fineStroke
-            meridian.stroke()
-            equator.lineWidth = Spec.fineStroke
-            equator.stroke()
-            context.setBlendMode(.normal)
-        } else {
-            for path in [globe, meridian, equator] {
-                path.lineWidth = Spec.fineStroke
-                path.stroke()
-            }
+
+        let landColors = selected
+            ? [UIColor(hex: 0xA8E168), UIColor(hex: 0x3A9D68),
+               UIColor(hex: 0x1E704F)]
+            : [UIColor(hex: 0x9DB681), UIColor(hex: 0x52785C),
+               UIColor(hex: 0x365B4A)]
+
+        let northAmerica = landPath([
+            (5.2, 6.1), (6.4, 4.3), (8.2, 4.0), (10.5, 4.8),
+            (10.0, 6.4), (11.2, 8.1), (9.3, 9.7), (8.4, 11.2),
+            (7.0, 9.8), (5.3, 8.5)
+        ])
+        let southAmerica = landPath([
+            (8.1, 10.8), (10.1, 11.7), (10.9, 13.7), (10.1, 16.1),
+            (8.8, 19.9), (7.5, 18.1), (7.7, 15.3), (6.8, 13.1),
+            (7.1, 11.6)
+        ])
+        let eurasia = landPath([
+            (11.5, 4.2), (14.6, 4.7), (17.5, 4.1), (21.6, 6.1),
+            (22.3, 8.8), (20.4, 10.5), (18.0, 9.8), (16.7, 11.1),
+            (14.2, 10.5), (12.4, 8.5), (10.9, 7.3)
+        ])
+        let africa = landPath([
+            (12.0, 10.1), (15.7, 9.7), (17.5, 11.2), (16.8, 14.2),
+            (15.1, 18.1), (12.8, 17.3), (11.7, 14.4), (11.8, 12.1)
+        ])
+        let australia = landPath([
+            (18.2, 16.1), (21.4, 16.2), (21.8, 18.0), (19.8, 19.5),
+            (17.7, 18.2)
+        ])
+
+        for land in [northAmerica, southAmerica, eurasia,
+                     africa, australia] {
+            context.saveGState()
+            land.addClip()
+            drawGradient(
+                context,
+                colors: landColors,
+                from: CGPoint(x: 5, y: 4),
+                to: CGPoint(x: 22, y: 20)
+            )
+            land.lineWidth = 0.35
+            land.stroke(with: UIColor.white.withAlphaComponent(0.18),
+                        alpha: 1)
+            context.restoreGState()
         }
-        let spark = UIBezierPath(
-            ovalIn: CGRect(x: 10.7, y: 10.7, width: 3.6, height: 3.6)
+
+        let cloud = UIBezierPath()
+        cloud.move(to: CGPoint(x: 3.8, y: 8.1))
+        cloud.addCurve(
+            to: CGPoint(x: 21.2, y: 10.6),
+            controlPoint1: CGPoint(x: 8.0, y: 5.4),
+            controlPoint2: CGPoint(x: 15.7, y: 12.6)
         )
-        if selected {
-            UIColor.black.setFill()
+        cloud.lineWidth = 1.25
+        cloud.stroke(with: UIColor.white.withAlphaComponent(
+            selected ? 0.24 : 0.14
+        ), alpha: 1)
+
+        let cloud2 = UIBezierPath()
+        cloud2.move(to: CGPoint(x: 5.2, y: 16.3))
+        cloud2.addCurve(
+            to: CGPoint(x: 19.4, y: 6.6),
+            controlPoint1: CGPoint(x: 9.2, y: 18.1),
+            controlPoint2: CGPoint(x: 15.1, y: 7.1)
+        )
+        cloud2.lineWidth = 0.8
+        cloud2.stroke(with: UIColor.white.withAlphaComponent(
+            selected ? 0.16 : 0.09
+        ), alpha: 1)
+
+        if let gradient = CGGradient(
+            colorsSpace: CGColorSpaceCreateDeviceRGB(),
+            colors: [
+                UIColor.white.withAlphaComponent(
+                    selected ? 0.34 : 0.20
+                ).cgColor,
+                UIColor.white.withAlphaComponent(0).cgColor
+            ] as CFArray,
+            locations: [0, 1]
+        ) {
+            context.drawRadialGradient(
+                gradient,
+                startCenter: CGPoint(x: 7.3, y: 6.4),
+                startRadius: 0.2,
+                endCenter: CGPoint(x: 7.3, y: 6.4),
+                endRadius: 8.2,
+                options: []
+            )
         }
-        spark.fill()
+        context.restoreGState()
+
+        context.saveGState()
+        if selected {
+            context.setShadow(
+                offset: .zero,
+                blur: 2.8,
+                color: UIColor(hex: 0x55E5C1).withAlphaComponent(0.58).cgColor
+            )
+        }
+        globe.lineWidth = selected ? 1.45 : 1.05
+        globe.stroke(
+            with: selected
+                ? UIColor(hex: 0x6CEBC8)
+                : UIColor(hex: 0xA6BBC7).withAlphaComponent(0.80),
+            alpha: 1
+        )
+        context.restoreGState()
+    }
+
+    private static func landPath(
+        _ points: [(CGFloat, CGFloat)]
+    ) -> UIBezierPath {
+        let path = UIBezierPath()
+        guard let first = points.first else { return path }
+        path.move(to: CGPoint(x: first.0, y: first.1))
+        for point in points.dropFirst() {
+            path.addLine(to: CGPoint(x: point.0, y: point.1))
+        }
+        path.close()
+        return path
+    }
+
+    private static func drawGradient(
+        _ context: CGContext,
+        colors: [UIColor],
+        from start: CGPoint,
+        to end: CGPoint
+    ) {
+        guard let gradient = CGGradient(
+            colorsSpace: CGColorSpaceCreateDeviceRGB(),
+            colors: colors.map(\.cgColor) as CFArray,
+            locations: nil
+        ) else { return }
+        context.drawLinearGradient(
+            gradient,
+            start: start,
+            end: end,
+            options: [.drawsBeforeStartLocation, .drawsAfterEndLocation]
+        )
     }
 
     private static func profile(_ context: CGContext, selected: Bool) {
@@ -625,12 +748,13 @@ struct SolidNativeTabBar: View {
 
     private func tabGlyph(_ index: Int, selected: Bool) -> some View {
         let selectedWorld = index == 3 && selected
+        let usesOriginalArtwork = index == 3
+            || (index == 4 && hasAvatarImage)
         ZStack {
             Image(uiImage: icon(index, selected: selected))
-                .renderingMode(index == 4 && hasAvatarImage
-                               ? .original : .template)
+                .renderingMode(usesOriginalArtwork ? .original : .template)
                 .foregroundStyle(glyphStyle(selected))
-                .scaleEffect(selectedWorld ? 0.76 : 1)
+                .scaleEffect(selectedWorld ? 0.78 : 1)
 
             if index == 0 && selected {
                 SelectedChatMouths()
