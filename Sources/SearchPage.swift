@@ -44,6 +44,7 @@ struct SearchPage: View {
 
     var voiceBall: Bool = false
     var contactsOnly: Bool = false
+    var showsDiscovery: Bool = true
 
     @State private var q = ""
     @State private var scope = "all"
@@ -556,7 +557,9 @@ struct SearchPage: View {
         .task {
             if !contactsOnly {
                 await officialAccounts.refreshIfNeeded()
-                await loadHot()
+                if showsDiscovery {
+                    await loadHot()
+                }
             } else {
                 if app.contacts.isEmpty {
                     await app.loadContacts()
@@ -934,6 +937,22 @@ struct SearchPage: View {
                     .padding(.top, 54)
                 }
 
+                if !contactsOnly && !showsDiscovery && history.isEmpty {
+                    VStack(spacing: 12) {
+                        Image(systemName: "magnifyingglass")
+                            .font(.system(size: 32, weight: .light))
+                            .foregroundStyle(C.subLabel)
+                        Text(Tr("搜索会话、联系人和内容"))
+                            .font(pfStyled(size: 16, weight: .semibold))
+                            .foregroundStyle(C.label)
+                        Text(Tr("聊天记录、公众号和生活圈都可以直接搜到"))
+                            .font(pfStyled(size: 13))
+                            .foregroundStyle(C.subLabel)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 54)
+                }
+
                 if !history.isEmpty {
                     VStack(alignment: .leading, spacing: 12) {
                         HStack {
@@ -958,7 +977,7 @@ struct SearchPage: View {
                     }
                 }
 
-                if !contactsOnly && !hot.isEmpty {
+                if !contactsOnly && showsDiscovery && !hot.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
                         xhsSectionTitle(Tr("热门搜索"))
                         VStack(spacing: 0) {
@@ -1003,7 +1022,7 @@ struct SearchPage: View {
                     }
                 }
 
-                if !contactsOnly {
+                if !contactsOnly && showsDiscovery {
                     VStack(alignment: .leading, spacing: 10) {
                         xhsSectionTitle(Tr("灵感发现"))
                         LazyVGrid(columns: [GridItem(.flexible(), spacing: 10),

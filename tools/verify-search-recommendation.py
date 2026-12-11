@@ -7,6 +7,7 @@ KERNEL = (ROOT / "server" / "lib" / "search-ranking.js").read_text(encoding="utf
 SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
 API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
 SEARCH = (ROOT / "Sources" / "SearchPage.swift").read_text(encoding="utf-8")
+CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -38,6 +39,14 @@ require(
     and "func searchEvents" in API
     and "recordSearchHit" in SEARCH,
     "client search must forward scope and report result clicks",
+)
+require(
+    "var showsDiscovery: Bool = true" in SEARCH
+    and "showsDiscovery: false" in CHATS
+    and "!contactsOnly && showsDiscovery && !hot.isEmpty" in SEARCH
+    and 'Tr("搜索会话、联系人和内容")' in SEARCH
+    and "!showsDiscovery" in SEARCH,
+    "the conversation search entry must use a quiet, fully query-driven landing state",
 )
 require(
     "python3 tools/verify-search-recommendation.py" in WORKFLOW

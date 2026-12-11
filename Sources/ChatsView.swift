@@ -3371,7 +3371,7 @@ struct ChatsView: View {
             .fullScreenCover(isPresented: $showSearch) {
                 SearchPage(onOpenChat: { c in
                     pushChatRoute(c)
-                })
+                }, showsDiscovery: false)
                     .environmentObject(app)
             }
             .fullScreenCover(isPresented: $showGroupCreate) {
