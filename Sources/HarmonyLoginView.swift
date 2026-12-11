@@ -192,7 +192,17 @@ struct HarmonyLoginView: View {
                 if savedAccount == nil {
                     brandAura
                 }
-                heroIdentity
+                if let account = savedAccount {
+                    Button {
+                        requireAgreement { quickLogin(account) }
+                    } label: {
+                        heroIdentity
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Tr("使用已保存账号继续登录"))
+                } else {
+                    heroIdentity
+                }
             }
 
             Text(brandName)
@@ -206,6 +216,12 @@ struct HarmonyLoginView: View {
                 .multilineTextAlignment(.center)
                 .lineSpacing(3)
                 .lineLimit(2)
+
+            if savedAccount != nil {
+                Text(Tr("点击头像继续登录"))
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(Color(hex: 0x0A84FF))
+            }
         }
         .frame(maxWidth: .infinity)
     }
@@ -328,10 +344,6 @@ struct HarmonyLoginView: View {
 
     private var loginMethods: some View {
         VStack(spacing: 10) {
-            if let savedAccount {
-                savedAccountButton(savedAccount)
-            }
-
             primaryLoginCapsule(
                 title: Tr("微信登录"),
                 symbol: "message.fill",
