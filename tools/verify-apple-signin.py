@@ -22,10 +22,22 @@ def require(condition: bool, message: str) -> None:
 require(
     "ASAuthorizationAppleIDProvider" in APPLE
     and "request.nonce = Self.sha256(rawNonce)" in APPLE
+    and "private var authorizationController: ASAuthorizationController?"
+    in APPLE
+    and "authorizationController = controller" in APPLE
+    and "authorizationController = nil" in APPLE
     and "credential.identityToken" in APPLE
     and "loginWithApple(" in APPLE
     and "startAppleLogin()" in LOGIN,
     "the client must use native AuthenticationServices with a hashed nonce",
+)
+require(
+    "private static func authorizationError(_ error: Error) -> Error" in APPLE
+    and "Sign in with Apple capability" in APPLE
+    and "activationState == .foregroundActive" in APPLE
+    and "windows.first(where: \\.isKeyWindow)" in APPLE,
+    "Apple authorization must stay retained through the system sheet, "
+    "anchor to the active foreground window and explain missing capability",
 )
 require(
     '"/api/auth/apple"' in API

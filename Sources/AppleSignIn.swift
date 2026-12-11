@@ -9,6 +9,7 @@ final class AppleSignInCoordinator: NSObject, ObservableObject {
     @Published private(set) var busy = false
 
     private var rawNonce = ""
+    private var authorizationController: ASAuthorizationController?
     private var completion: ((Result<User, Error>) -> Void)?
 
     func start(completion: @escaping (Result<User, Error>) -> Void) {
@@ -24,6 +25,7 @@ final class AppleSignInCoordinator: NSObject, ObservableObject {
         let controller = ASAuthorizationController(
             authorizationRequests: [request]
         )
+        authorizationController = controller
         controller.delegate = self
         controller.presentationContextProvider = self
         controller.performRequests()
@@ -32,6 +34,7 @@ final class AppleSignInCoordinator: NSObject, ObservableObject {
     private func finish(_ result: Result<User, Error>) {
         busy = false
         rawNonce = ""
+        authorizationController = nil
         let callback = completion
         completion = nil
         callback?(result)
@@ -100,8 +103,28 @@ extension AppleSignInCoordinator: ASAuthorizationControllerDelegate {
                authorizationError.code == .canceled {
                 finish(.failure(CancellationError()))
             } else {
-                finish(.failure(error))
+                finish(.failure(
+                    Self.authorizationError(error)
+                ))
             }
+        }
+    }
+
+    private static func authorizationError(_ error: Error) -> Error {
+        guard let appleError = error as? ASAuthorizationError else {
+            return error
+        }
+        switch appleError.code {
+        case .unknown, .notHandled, .failed:
+            return APIError.message(
+                "Apple 授权没有完成。当前安装包的签名需要启用 Sign in with Apple capability；未启用的签名会在这里被系统拒绝。"
+            )
+        case .invalidResponse:
+            return APIError.message("Apple 返回了无效授权，请重新登录")
+        case .canceled:
+            return CancellationError()
+        default:
+            return error
         }
     }
 }
@@ -112,10 +135,14 @@ extension AppleSignInCoordinator: ASAuthorizationControllerPresentationContextPr
     ) -> ASPresentationAnchor {
         let scenes = UIApplication.shared.connectedScenes
             .compactMap { $0 as? UIWindowScene }
-        return scenes
-            .flatMap(\.windows)
-            .first(where: \.isKeyWindow)
-            ?? scenes.first?.windows.first
+        let active = scenes.first {
+            $0.activationState == .foregroundActive
+        }
+        return active?.windows.first(where: \.isKeyWindow)
+            ?? active?.windows.first
+            ?? scenes.first {
+                $0.activationState == .foregroundInactive
+            }?.windows.first
             ?? UIWindow()
     }
 }
