@@ -76,7 +76,8 @@ require(
     and "ScrollActiveGlassMask(base: momentsBackground" in discover
     and "onVisibleMomentChange" in moment_feed
     and "applyScrollRequest" in moment_feed
-    and "momentID: mark.momentID" in discover
+    and "if let momentID = mark.momentID" in discover
+    and "await loadMomentTime(mark.id)" in discover
     and ".frame(height: solid ? MomentTimeCompass.height : 0)" in discover
     and "ScrollActiveGlassMask(base: momentsBackground, active: solid)" in discover
     and ".opacity(solid ? 1 : 0)" in discover

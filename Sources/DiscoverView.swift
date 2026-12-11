@@ -1844,12 +1844,25 @@ private struct MomentCoverPlayerLayerView: UIViewRepresentable {
 
 private struct MomentTimeMark: Identifiable, Equatable {
     let id: String
-    let momentID: String
+    let momentID: String?
     let month: String
     let day: String
     let weekday: String
     let hasContent: Bool
     let isMonthStart: Bool
+}
+
+private final class MomentTimeMarkCache {
+    private var signature = ""
+    private var value: [MomentTimeMark] = []
+
+    func marks(signature next: String,
+               build: () -> [MomentTimeMark]) -> [MomentTimeMark] {
+        guard signature != next else { return value }
+        value = build()
+        signature = next
+        return value
+    }
 }
 
 private final class MomentTimeCompassControl: UIControl {
@@ -2192,6 +2205,11 @@ struct MomentsView: View {
         formatter.dateFormat = "EEE"
         return formatter
     }()
+    private static let momentTimeQueryFormatter: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter
+    }()
 
     @ObservedObject private var lang = LangStore.shared
     @EnvironmentObject var app: AppState
@@ -2213,6 +2231,10 @@ struct MomentsView: View {
     @State private var momentsScrollActive = false
     @State private var visibleMomentDayKey: String?
     @State private var momentScrollRequest: MomentFeedScrollRequest?
+    @State private var momentTimeJumpTask: Task<Void, Never>?
+    @State private var momentTimeOldestAt: String?
+    @State private var momentTimeNewestAt: String?
+    @State private var momentTimeMarkCache = MomentTimeMarkCache()
     @State private var moments: [Moment] = []
     @State private var stressLoadedMoments: [Moment] = []
     @State private var momentFeedRevision = 0
@@ -2454,6 +2476,7 @@ struct MomentsView: View {
         }
         .onDisappear {
             momentPrefetchTask?.cancel()
+            momentTimeJumpTask?.cancel()
             momentsScrollActive = false
             guard scrollGateActive else { return }
             scrollGateActive = false
@@ -3281,8 +3304,22 @@ struct MomentsView: View {
     }
 
     private var momentTimeMarks: [MomentTimeMark] {
+        let signature = [
+            String(momentFeedRevision),
+            momentTimeOldestAt ?? "",
+            momentTimeNewestAt ?? "",
+            Lang.code,
+            String(displayedMoments.count)
+        ].joined(separator: "|")
+        return momentTimeMarkCache.marks(signature: signature) {
+            momentTimeMarksUncached()
+        }
+    }
+
+    private func momentTimeMarksUncached() -> [MomentTimeMark] {
         struct ContentDay {
             let date: Date
+            let key: String
             let momentID: String
         }
 
@@ -3298,16 +3335,34 @@ struct MomentsView: View {
             guard seen.insert(key).inserted else { continue }
             contentDays.append(ContentDay(
                 date: day,
+                key: key,
                 momentID: moment.id
             ))
         }
         contentDays.sort { $0.date > $1.date }
-        guard !contentDays.isEmpty else { return [] }
+        let newestBoundary = TimeFmt.date(momentTimeNewestAt)
+            .map(calendar.startOfDay(for:))
+        let oldestBoundary = TimeFmt.date(momentTimeOldestAt)
+            .map(calendar.startOfDay(for:))
+        guard let newestDay = newestBoundary ?? contentDays.first?.date,
+              let oldestDay = oldestBoundary ?? contentDays.last?.date,
+              newestDay >= oldestDay else {
+            return []
+        }
+        let contentByKey = Dictionary(
+            uniqueKeysWithValues: contentDays.map { ($0.key, $0) }
+        )
 
         var result: [MomentTimeMark] = []
-        result.reserveCapacity(contentDays.count)
+        result.reserveCapacity(
+            max(1, calendar.dateComponents(
+                [.day],
+                from: oldestDay,
+                to: newestDay
+            ).day ?? contentDays.count)
+        )
         func appendMark(_ date: Date,
-                        momentID: String,
+                        momentID: String?,
                         hasContent: Bool) {
             let key = Self.timeCompassKeyFormatter.string(from: date)
             result.append(
@@ -3323,38 +3378,32 @@ struct MomentsView: View {
             )
         }
 
-        for index in contentDays.indices {
-            let newer = contentDays[index]
+        var cursor: Date? = newestDay
+        while let day = cursor, day >= oldestDay {
+            let key = Self.timeCompassKeyFormatter.string(from: day)
+            let content = contentByKey[key]
             appendMark(
-                newer.date,
-                momentID: newer.momentID,
-                hasContent: true
+                day,
+                momentID: content?.momentID,
+                hasContent: content != nil
             )
-            guard index + 1 < contentDays.count else { break }
-            let older = contentDays[index + 1]
-            var cursor = calendar.date(
+            cursor = calendar.date(
                 byAdding: .day,
                 value: -1,
-                to: newer.date
+                to: day
             )
-            while let day = cursor, day > older.date {
-                let newerDistance = newer.date.timeIntervalSince(day)
-                let olderDistance = day.timeIntervalSince(older.date)
-                appendMark(
-                    day,
-                    momentID: newerDistance <= olderDistance
-                        ? newer.momentID
-                        : older.momentID,
-                    hasContent: false
-                )
-                cursor = calendar.date(
-                    byAdding: .day,
-                    value: -1,
-                    to: day
-                )
-            }
         }
         return result
+    }
+
+    private func updateMomentTimeBounds(oldestAt: String?,
+                                        newestAt: String?) {
+        if let oldestAt, TimeFmt.date(oldestAt) != nil {
+            momentTimeOldestAt = oldestAt
+        }
+        if let newestAt, TimeFmt.date(newestAt) != nil {
+            momentTimeNewestAt = newestAt
+        }
     }
 
     private func momentDayKey(_ raw: String?) -> String? {
@@ -3365,10 +3414,54 @@ struct MomentsView: View {
     private func selectMomentTime(_ mark: MomentTimeMark) {
         SystemHaptics.selection()
         visibleMomentDayKey = mark.id
+        if let momentID = mark.momentID,
+           moments.contains(where: { $0.id == momentID }) {
+            momentScrollRequest = MomentFeedScrollRequest(
+                token: UUID(),
+                momentID: momentID
+            )
+            return
+        }
+        momentTimeJumpTask?.cancel()
+        momentTimeJumpTask = Task { @MainActor in
+            await loadMomentTime(mark.id)
+        }
+    }
+
+    private func loadMomentTime(_ dayKey: String) async {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .autoupdatingCurrent
+        guard let day = Self.timeCompassKeyFormatter.date(from: dayKey),
+              let nextDay = calendar.date(byAdding: .day, value: 1, to: day)
+        else { return }
+        let endOfDay = nextDay.addingTimeInterval(-0.001)
+        let at = Self.momentTimeQueryFormatter.string(from: endOfDay)
+        guard let feed = try? await API.shared.momentsFeed(
+            limit: Self.momentPageSize,
+            at: at,
+            userId: feedUserId
+        ), !Task.isCancelled else { return }
+        updateMomentTimeBounds(oldestAt: feed.oldestAt,
+                               newestAt: feed.newestAt)
+        let page = feed.moments.filter {
+            !locallyDeletedMomentIds.contains($0.id)
+        }
+        guard !page.isEmpty else {
+            hasMoreMoments = false
+            return
+        }
+        momentPrefetchTask?.cancel()
+        prefetchedMoments.removeAll(keepingCapacity: true)
+        prefetchedHasMore = false
+        loadingMore = false
+        momentTotal = feed.total
+        hasMoreMoments = feed.hasMore
+        setMomentsWithoutAnimation(page)
         momentScrollRequest = MomentFeedScrollRequest(
             token: UUID(),
-            momentID: mark.momentID
+            momentID: page[0].id
         )
+        scheduleMomentPrefetch()
     }
 
     private var nativeMomentActions: NativeMomentActions {
@@ -4121,6 +4214,8 @@ struct MomentsView: View {
             limit: Self.momentPageSize,
             userId: feedUserId
         ) {
+            updateMomentTimeBounds(oldestAt: feed.oldestAt,
+                                   newestAt: feed.newestAt)
             let mergedPage = applyNewestMomentPage(feed.moments)
             momentTotal = feed.total
             feedRange = feed.range

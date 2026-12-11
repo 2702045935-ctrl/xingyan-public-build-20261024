@@ -912,6 +912,8 @@ private struct MomentsPayload: Decodable {
     var hasMore: Bool?
     var unread: Int?
     var total: Int?
+    var oldestAt: String?
+    var newestAt: String?
 
     var noticeUnread: Int?
 
@@ -5870,16 +5872,22 @@ private struct StarredPayload: Decodable {
         return payload.moments
     }
 
-    func momentsFeed(limit: Int = 20, before: String? = nil, beforeId: String? = nil, userId: String? = nil)
+    func momentsFeed(limit: Int = 20,
+                     before: String? = nil,
+                     beforeId: String? = nil,
+                     at: String? = nil,
+                     userId: String? = nil)
         async throws -> (moments: [Moment], unread: Int, total: Int, hasMore: Bool, range: String,
-                         noticeUnread: Int) {
+                         noticeUnread: Int, oldestAt: String?, newestAt: String?) {
         var path = "/api/moments?limit=\(limit)"
         if let before = before, !before.isEmpty { path += "&before=\(before)" }
         if let beforeId = beforeId, !beforeId.isEmpty { path += "&beforeId=\(beforeId)" }
+        if let at = at, !at.isEmpty { path += "&at=\(at)" }
         if let userId = userId, !userId.isEmpty { path += "&userId=\(userId)" }
         let payload: MomentsPayload = try await get(path, as: MomentsPayload.self)
         return (payload.moments, payload.unread ?? 0, payload.total ?? payload.moments.count,
-                payload.hasMore ?? false, payload.range ?? "all", payload.noticeUnread ?? 0)
+                payload.hasMore ?? false, payload.range ?? "all", payload.noticeUnread ?? 0,
+                payload.oldestAt, payload.newestAt)
     }
 
     func plusPanel() async throws -> [PlusItem] {

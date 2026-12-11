@@ -7,6 +7,8 @@ VIEW = (ROOT / "Sources" / "DiscoverView.swift").read_text(encoding="utf-8")
 FEED = (ROOT / "Sources" / "NativeMomentFeed.swift").read_text(encoding="utf-8")
 ROW = (ROOT / "Sources" / "NativeMomentRowCell.swift").read_text(encoding="utf-8")
 FIXTURE = (ROOT / "Sources" / "MomentStressFixture.swift").read_text(encoding="utf-8")
+API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
+SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
 
 
 def require(condition: bool, message: str) -> None:
@@ -49,11 +51,26 @@ require(
     and "private var displayIndex: CGFloat" in VIEW
     and "onSelect?(marks[index])" in VIEW
     and "contentDays.sort { $0.date > $1.date }" in VIEW
-    and "while let day = cursor, day > older.date" in VIEW
-    and "hasContent: false" in VIEW
+    and "while let day = cursor, day >= oldestDay" in VIEW
+    and "momentID: content?.momentID" in VIEW
+    and "hasContent: content != nil" in VIEW
     and "markIndices[key]" in VIEW
+    and "private final class MomentTimeMarkCache" in VIEW
+    and "momentTimeMarkCache.marks(signature: signature)" in VIEW
     and "onVisibleMomentChange" in VIEW,
     "the Moments time compass must be a complete scroll-linked daily ruler",
+)
+require(
+    "at: String? = nil" in API
+    and "payload.oldestAt, payload.newestAt" in API
+    and "const at = str(query.get('at'), 40);" in SERVER
+    and "String(m.createdAt || '') <= at" in SERVER
+    and "oldestAt,\n      newestAt," in SERVER
+    and "private func updateMomentTimeBounds(" in VIEW
+    and "await loadMomentTime(mark.id)" in VIEW
+    and "at: at,\n            userId: feedUserId" in VIEW,
+    "the complete time ruler must load any selected historical day "
+    "through server-side date positioning",
 )
 require(
     '"虚拟滚动 · \\(MomentStressFixture.count)"' in moments,

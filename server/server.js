@@ -28580,6 +28580,7 @@ async function handleApi(req, res, pathname, query) {
     const limit = Math.min(100, Math.max(1, Number(query.get('limit')) || 20));
     const before = str(query.get('before'), 40);
     const beforeId = str(query.get('beforeId'), 40);
+    const at = str(query.get('at'), 40);
     const onlyUser = str(query.get('userId'), 40);
     /* 陌生人的朋友圈不给看：只能看自己或好友的 */
     if (onlyUser && onlyUser !== user.id && !friendSetCached(user.id).has(onlyUser)) {
@@ -28635,7 +28636,7 @@ async function handleApi(req, res, pathname, query) {
     list = list.slice().sort((a, b) => {
       /* 置顶的动态永远在最上面（自己置顶的），其余按时间倒序 —— 微信时间轴就是这个规矩 */
       const pa = a.pinned === true ? 1 : 0, pb = b.pinned === true ? 1 : 0;
-      if (pa !== pb && !before) return pb - pa;
+      if (pa !== pb && !before && !at) return pb - pa;
       const atA = String(a.createdAt || '');
       const atB = String(b.createdAt || '');
       if (atA !== atB) return atA < atB ? 1 : -1;
@@ -28644,11 +28645,19 @@ async function handleApi(req, res, pathname, query) {
       return idA === idB ? 0 : (idA < idB ? 1 : -1);
     });
     const feedProfileSortMs = Date.now() - feedProfileStartedAt;
+    const timelineDates = list
+      .map((m) => String(m.createdAt || ''))
+      .filter(Boolean)
+      .sort();
+    const oldestAt = timelineDates.length ? timelineDates[0] : null;
+    const newestAt = timelineDates.length ? timelineDates[timelineDates.length - 1] : null;
     if (before) {
       list = beforeId
         ? list.filter((m) => String(m.createdAt) < before ||
             (String(m.createdAt) === before && String(m.id) < beforeId))
         : list.filter((m) => String(m.createdAt) < before);      // 老客户端没传 id 时还按老规矩
+    } else if (at) {
+      list = list.filter((m) => String(m.createdAt || '') <= at);
     }
     const slice = list.slice(0, limit);
     const feedProfileSliceMs = Date.now() - feedProfileStartedAt;
@@ -28680,6 +28689,8 @@ async function handleApi(req, res, pathname, query) {
       /* 朋友圈「消息列表」的未读数（右上角小信封上的红点） */
       noticeUnread: momentNoticeUnread(user.id),
       total: list.length,
+      oldestAt,
+      newestAt,
       target,
       /* 看别人的朋友圈时把这个人的可见范围一起给客户端（all / 3d / 6m）——
          App 会用它显示「朋友仅展示最近三天的朋友圈」那句提示 */
