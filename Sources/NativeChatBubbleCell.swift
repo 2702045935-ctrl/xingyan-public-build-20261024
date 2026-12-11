@@ -342,6 +342,11 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         contentView.addSubview(asrLabel)
         contentView.addSubview(statusLabel)
         contentView.addSubview(selectionHitView)
+        // A pat notice uses the bubble view as its warm capsule background.
+        // Keep its label above that surface while leaving selection chrome on top.
+        contentView.bringSubviewToFront(systemLabel)
+        contentView.bringSubviewToFront(selectionView)
+        contentView.bringSubviewToFront(selectionHitView)
         galleryDeckBacks.forEach { bubbleView.addSubview($0) }
         bubbleView.addSubview(imageView)
         galleryViews.forEach { bubbleView.addSubview($0) }
@@ -502,6 +507,10 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         )
         let isPat = model.style == .pat
         avatarView.isHidden = model.style == .system || isPat
+        systemLabel.layer.zPosition = isPat ? 2 : 0
+        bubbleView.layer.zPosition = 0
+        systemLabel.backgroundColor = .clear
+        systemLabel.isOpaque = false
 
         let systemCard = model.style == .file || model.style == .card
         let primary = systemCard
