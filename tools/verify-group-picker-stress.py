@@ -30,9 +30,11 @@ require(
 require(
     "private var displayedContactSections: [GroupPickerContactSection] = []" in PROFILE
     and "private var selectedContactCache: [User] = []" in PROFILE
+    and "private var groupDirectoryBuilding = true" in PROFILE
     and "private func rebuildGroupDirectory()" in PROFILE
     and "Task.detached(priority: .userInitiated)" in PROFILE
     and "private func toggle(_ user: User)" in PROFILE
+    and 'Text(Tr("正在整理联系人…"))' in PROFILE
     and "pickerContacts.filter { picked.contains" not in PROFILE[
         PROFILE.index("struct GroupCreateView"):
         PROFILE.index("struct ServiceView",

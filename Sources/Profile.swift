@@ -2101,6 +2101,7 @@ struct GroupCreateView: View {
     @State private var displayedContactSections: [GroupPickerContactSection] = []
     @State private var displayedContactCount = 0
     @State private var selectedContactCache: [User] = []
+    @State private var groupDirectoryBuilding = true
     @State private var groupDirectoryTask: Task<Void, Never>?
     @FocusState private var nameFocused: Bool
 
@@ -2257,7 +2258,16 @@ struct GroupCreateView: View {
                                 app.show(Tr("企业微信联系人暂不可用"))
                             }
 
-                            if displayedContactCount == 0 {
+                            if groupDirectoryBuilding {
+                                HStack(spacing: 9) {
+                                    ProgressView()
+                                    Text(Tr("正在整理联系人…"))
+                                        .font(pf(13))
+                                        .foregroundColor(C.subLabel)
+                                }
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 96)
+                            } else if displayedContactCount == 0 {
                                 Text(Tr("没有找到联系人"))
                                     .font(pfStyled(size: 15, weight: .regular))
                                     .foregroundColor(C.subLabel)
@@ -2894,6 +2904,7 @@ struct GroupCreateView: View {
 
     private func rebuildGroupDirectory() {
         groupDirectoryTask?.cancel()
+        groupDirectoryBuilding = true
         let source = pickerContacts
         let query = keyword.trimmingCharacters(in: .whitespacesAndNewlines)
         groupDirectoryTask = Task {
@@ -2930,6 +2941,7 @@ struct GroupCreateView: View {
             guard !Task.isCancelled else { return }
             displayedContactSections = built.0
             displayedContactCount = built.1
+            groupDirectoryBuilding = false
         }
     }
 
