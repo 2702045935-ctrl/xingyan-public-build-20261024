@@ -143,8 +143,10 @@ require(
     and "UIImage.SymbolConfiguration(pointSize: 15, weight: .medium)" in ROW
     and "UIImage(systemName: \"ellipsis\")" in ROW
     and "moreButton" in ROW
+    and "moreButton.isHidden = !isMine" in ROW
+    and "moreButton.isUserInteractionEnabled = isMine" in ROW
     and "actions?.more(moment)" in ROW,
-    "own moments must expose one native more control for delete and visibility actions",
+    "only own moments may expose the native more control for delete and visibility actions",
 )
 require(
     "private static let momentPageSize = 70" in VIEW,
