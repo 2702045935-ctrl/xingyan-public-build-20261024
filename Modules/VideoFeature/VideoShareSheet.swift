@@ -291,7 +291,11 @@ struct VideoForwardPicker: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            NavBar(title: Tr("转发给朋友"), back: { dismiss() })
+            NavBar(
+                title: Tr("转发给朋友"),
+                back: { dismiss() },
+                right: { EmptyView() }
+            )
 
             ScrollView(showsIndicators: false) {
                 LazyVStack(alignment: .leading, spacing: 14) {
@@ -383,8 +387,9 @@ struct VideoForwardPicker: View {
     private func subtitle(for u: VideoContact) -> String {
         let username = (u.username ?? "").trimmingCharacters(in: .whitespaces)
         if !username.isEmpty { return "@" + username }
-        let mood = (u.moodText ?? "").trimmingCharacters(in: .whitespaces)
-        return mood.isEmpty ? Tr("星言好友") : mood
+        let remark = (u.remark ?? "").trimmingCharacters(in: .whitespaces)
+        if !remark.isEmpty { return remark }
+        return u.online ? Tr("在线") : Tr("星言好友")
     }
 
     private func send(to u: VideoContact) {
