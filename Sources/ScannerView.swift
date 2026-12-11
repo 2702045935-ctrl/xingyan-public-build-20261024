@@ -445,9 +445,7 @@ struct ScannerView: View {
                 liveScanner
                 .ignoresSafeArea()
 
-                ScanFrame()
-                    .frame(width: 250, height: 250)
-                ScannerMask(frameSize: 250)
+                ScannerOverlay()
                     .allowsHitTesting(false)
 
                 if !useNativeScanner, cameraStatus != .running {
@@ -735,17 +733,37 @@ private struct ScanFrame: View {
     }
 }
 
+private struct ScannerOverlay: View {
+    var body: some View {
+        GeometryReader { geo in
+            let side = min(
+                250,
+                max(180, geo.size.width - 56),
+                max(180, geo.size.height * 0.42)
+            )
+            let rect = CGRect(
+                x: (geo.size.width - side) / 2,
+                y: (geo.size.height - side) / 2,
+                width: side,
+                height: side
+            )
+            ZStack {
+                ScannerMask(rect: rect)
+                ScanFrame()
+                    .frame(width: side, height: side)
+                    .position(x: rect.midX, y: rect.midY)
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
+        }
+        .ignoresSafeArea()
+    }
+}
+
 private struct ScannerMask: View {
-    let frameSize: CGFloat
+    let rect: CGRect
 
     var body: some View {
         GeometryReader { geo in
-            let rect = CGRect(
-                x: (geo.size.width - frameSize) / 2,
-                y: (geo.size.height - frameSize) / 2,
-                width: frameSize,
-                height: frameSize
-            )
             Path { path in
                 path.addRect(CGRect(origin: .zero, size: geo.size))
                 path.addRoundedRect(in: rect, cornerSize: CGSize(width: 16, height: 16))
