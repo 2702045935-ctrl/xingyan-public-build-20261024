@@ -213,10 +213,16 @@ require(
     and 'Label(Tr("系统分享")' in overflow
     and 'Label(Tr("播放列表")' in overflow
     and 'likeIt()' in overflow
+    and "primaryMusicActions" in PLAYER
+    and PLAYER.count("primaryMusicActions") >= 3
+    and 'icon: liked ? "heart.fill" : "heart"' in PLAYER
+    and 'icon: "arrowshape.turn.up.right"' in PLAYER
+    and "likeIt()\n            }" in PLAYER
+    and "shareTo = true\n            }" in PLAYER
     and "playerActions(" not in PLAYER
     and "private func playerAction(" not in PLAYER,
-    "secondary music actions must live in one overflow menu instead of a "
-    "flat control row",
+    "like and forward must stay visible in both player bars while secondary "
+    "actions live in one overflow menu",
 )
 require(
     "python3 tools/verify-music-kernel.py" in WORKFLOW,

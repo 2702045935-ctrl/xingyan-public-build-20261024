@@ -5566,6 +5566,43 @@ public struct MusicPlayingView: View {
             .shadow(color: .black.opacity(scheme == .dark ? 0.24 : 0.10), radius: 5, y: 2)
     }
 
+    private func primaryMusicAction(
+        icon: String,
+        tint: Color,
+        accessibilityLabel: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            chromeCircle {
+                Image(systemName: icon)
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundColor(tint)
+            }
+        }
+        .buttonStyle(MusicControlPressStyle(pressedScale: 0.92))
+        .accessibilityLabel(accessibilityLabel)
+    }
+
+    private var primaryMusicActions: some View {
+        HStack(spacing: 6) {
+            primaryMusicAction(
+                icon: liked ? "heart.fill" : "heart",
+                tint: liked ? Color(hex: 0xFF4868) : chromeInk,
+                accessibilityLabel: liked ? Tr("取消喜欢") : Tr("喜欢")
+            ) {
+                likeIt()
+            }
+
+            primaryMusicAction(
+                icon: "arrowshape.turn.up.right",
+                tint: chromeInk,
+                accessibilityLabel: Tr("转发给朋友")
+            ) {
+                shareTo = true
+            }
+        }
+    }
+
     private var chromeInk: Color { scheme == .dark ? .white : C.label }
     private var chromeSecondary: Color { scheme == .dark ? .white.opacity(0.62) : C.subLabel }
     private var playerChromeBase: Color { Color(uiColor: .systemBackground) }
@@ -5657,6 +5694,8 @@ public struct MusicPlayingView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
+            primaryMusicActions
+
             playbackMenu
                 .font(pfStyled(size: 16, weight: .semibold))
                 .foregroundColor(chromeInk)
@@ -5694,6 +5733,8 @@ public struct MusicPlayingView: View {
             .accessibilityLabel(Tr("关闭"))
 
             Spacer(minLength: 8)
+
+            primaryMusicActions
 
             playbackMenu
                 .font(pfStyled(size: 16, weight: .semibold))
