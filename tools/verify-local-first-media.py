@@ -44,11 +44,13 @@ require(
     and "private func enqueueOptimisticMedia(" in CHAT
     and "pendingMediaPreviews[id] = images" in CHAT
     and "private func startPendingMediaSend(" in CHAT
-    and "outbox.first(where: { !$0.sending })" in CHAT
+    and "outbox.first(where: {" in CHAT
+    and "!attempted.contains($0.id)" in CHAT
     and "private func sendPendingMedia(" in CHAT
     and "API.shared.uploadPreparedImageForSend(" in CHAT
     and "withThrowingTaskGroup(of: (Int, String).self)" in CHAT
-    and "while next < min(6, total)" in CHAT
+    and "let maxParallel = 4" in CHAT
+    and "while next < min(maxParallel, total)" in CHAT
     and "seedLocalImage(uploaded[index], image, data: datasets[index])" in CHAT
     and "private func sendPendingMediaMessage(" in CHAT
     and "let coverTask = Task" in CHAT
@@ -98,6 +100,7 @@ require(
     and "private func enqueueOptimisticVideo(" in CHAT
     and "kind: \"video\"" in CHAT
     and "localURL: videoURL" in CHAT
+    and "LocalStore.stageOutboxFile(" in CHAT
     and "LocalStore.keepOriginal(remote, from: file)" in CHAT
     and "await coverTask.value" in CHAT
     and "var localURL: URL? = nil" in VIDEO_BUBBLE

@@ -3092,6 +3092,13 @@ struct CHRISApp: App {
     init() {
 
         CrashCatcher.install()
+        let pageCanvas = UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(hex: 0x191919)
+                : UIColor(hex: 0xF2F2F7)
+        }
+        UITableView.appearance().backgroundColor = pageCanvas
+        UICollectionView.appearance().backgroundColor = pageCanvas
         AppMetrics.shared.start()
         MusicFeature.attach(MusicFeatureHostAdapter.shared)
         VideoFeature.attach(VideoFeatureHostAdapter.shared)

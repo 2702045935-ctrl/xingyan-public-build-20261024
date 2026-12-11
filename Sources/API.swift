@@ -153,6 +153,7 @@ struct LastMessage: Codable, Hashable {
     var senderName: String?
     var kind: String?
     var preview: String?
+    var sticker: String?
     var createdAt: String?
 
     var mentionMe: Bool?

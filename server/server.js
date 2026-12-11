@@ -9076,6 +9076,9 @@ function chatSummary(chat, forUserId, lastHint, summaryContext) {
   const online = chat.type === 'group'
     ? ((summaryContext && summaryContext.online) || onlinePresenceSet())
     : null;
+  const stickerPreview = previewSrc && previewSrc.kind === 'sticker'
+    ? str(previewSrc.content, 4000)
+    : '';
   return {
     id: chat.id,
     type: chat.type,
@@ -9109,6 +9112,7 @@ function chatSummary(chat, forUserId, lastHint, summaryContext) {
       senderName: displayNameFor(forUserId, findUser((previewSrc || last).senderId)),
       kind: (previewSrc || last).kind,
       preview,
+      sticker: stickerPreview || undefined,
       mentionMe,
       /* 时间是最后一条消息的时间（不受转账预览被跳过的影响） */
       createdAt: last.createdAt
@@ -9145,6 +9149,9 @@ function fanoutGroupSummary(chat, userId, message, summaryContext,
   const shownSender = sender ? groupNameFor(chat, userId, sender) : '';
   const previewSender = message.senderId === userId ? '' : shownSender;
   let preview = previewTextOf(message);
+  const stickerPreview = message.kind === 'sticker'
+    ? str(message.content, 4000)
+    : '';
   if (message.recalled) {
     preview = (previewSender ? previewSender + ' ' : '') + '撤回了一条消息';
   } else if (previewSender && preview) {
@@ -9165,6 +9172,7 @@ function fanoutGroupSummary(chat, userId, message, summaryContext,
     previewSender,
     lastSenderName,
     preview,
+    stickerPreview,
     pinned ? 1 : 0,
     muted ? 1 : 0,
     flagged ? 1 : 0,
@@ -9196,6 +9204,7 @@ function fanoutGroupSummary(chat, userId, message, summaryContext,
       senderName: lastSenderName,
       kind: message.kind,
       preview,
+      sticker: stickerPreview || undefined,
       mentionMe,
       createdAt: message.createdAt
     },

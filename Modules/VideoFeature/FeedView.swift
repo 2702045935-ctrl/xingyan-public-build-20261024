@@ -144,6 +144,7 @@ public struct ChannelsView: View {
     @State private var pendingVideoPath = ""
     @State private var pendingVideoLocalURL: URL?
     @State private var pendingCoverPath = ""
+    @State private var pendingCoverLocalPath = ""
     @State private var publishError = ""
     @State private var publishing = false
     @State private var coverPickOpen = false
@@ -297,6 +298,11 @@ public struct ChannelsView: View {
                       let image = UIImage(data: data) else { return }
                 pendingCover = image
                 pendingCoverPath = ""
+                pendingCoverLocalPath = LocalStore.writeOutboxData(
+                    data,
+                    kind: "image",
+                    name: "feed-cover-\(UUID().uuidString).jpg"
+                )?.path ?? ""
                 coverPicked = nil
             }
         }
@@ -1226,7 +1232,11 @@ public struct ChannelsView: View {
     }
 
     private var canPublish: Bool {
-        !pendingVideoPath.isEmpty && !uploading
+        let hasVideo = !pendingVideoPath.isEmpty
+            || pendingVideoLocalURL.map {
+                FileManager.default.fileExists(atPath: $0.path)
+            } == true
+        return hasVideo && !uploading && !publishing
     }
 
     private func publishSettingRow<Accessory: View>(
@@ -1276,6 +1286,12 @@ public struct ChannelsView: View {
         }
         pendingVideoLocalURL = nil
         pendingCoverPath = ""
+        if !pendingCoverLocalPath.isEmpty {
+            try? FileManager.default.removeItem(
+                at: URL(fileURLWithPath: pendingCoverLocalPath)
+            )
+        }
+        pendingCoverLocalPath = ""
         pendingCover = nil
         publishError = ""
         publishVisibility = "public"
@@ -1298,51 +1314,29 @@ public struct ChannelsView: View {
             }
             guard uploadJobID == job else { return }
 
-            let raw = FileManager.default.temporaryDirectory.appendingPathComponent("feed-raw-\(UUID().uuidString).mov")
-            try data.write(to: raw)
-            pendingVideoLocalURL = raw
+            guard let local = LocalStore.writeOutboxData(
+                data,
+                kind: "video",
+                name: "feed-\(job.uuidString).mov"
+            ) else {
+                if uploadJobID == job {
+                    publishError = Tr("视频没有保存到本地，请检查存储空间")
+                }
+                return
+            }
+            pendingVideoLocalURL = local
+            uploadMB = Double(data.count) / 1024 / 1024
 
-            if pendingCover == nil, let img = await MediaTool.firstFrame(raw) {
+            if pendingCover == nil, let img = await MediaTool.firstFrame(local) {
                 if uploadJobID == job { pendingCover = img }
             }
-            let uploadData: Data
-            let mb = Double(data.count) / 1024 / 1024
-            if mb <= 6 {
-                uploadData = data
-            } else {
-                uploadStage = Tr("压缩中…")
-                let preset: String = mb > 18 ? "720p" : "1080p"
-                let small = await Self.compress(raw, preset: preset)
-                if let small = small, !small.isEmpty, small.count < data.count {
-                    uploadData = small
-                } else {
-                    uploadData = data
-                }
-            }
-            uploadStage = Tr("上传中…")
-            let upFile = FileManager.default.temporaryDirectory.appendingPathComponent("feed-up-\(UUID().uuidString).mp4")
-            try uploadData.write(to: upFile)
-            uploadProgress = 0
-            let url = try await API.shared.uploadBinaryFile(upFile, mime: "video/mp4", skipTranscode: true) { p in
-                DispatchQueue.main.async {
-                    if uploadJobID == job {
-                        let value = min(0.97, max(0, p))
-                        uploadProgress = value
-                        uploadStage = p >= 0.97
-                            ? Tr("服务器确认中…")
-                            : Tr("上传中…")
-                    }
-                }
-            }
-            try? FileManager.default.removeItem(at: upFile)
             guard uploadJobID == job else { return }
-            uploadProgress = 1
-            pendingVideoPath = url
-            uploadMB = Double(uploadData.count) / 1024 / 1024
+            uploadProgress = 0
+            uploadStage = ""
         } catch {
             if uploadJobID == job {
                 publishError = (error as? APIError)?.errorDescription
-                    ?? Tr("视频上传失败，请检查网络后重新选择")
+                    ?? Tr("视频没有保存到本地，请重新选择")
             }
         }
     }
@@ -1372,12 +1366,66 @@ public struct ChannelsView: View {
         let visibility = publishVisibility
         let cover = pendingCover
         let baseVideo = pendingVideoPath
+        let localVideo = pendingVideoLocalURL
+        let localCoverPath = pendingCoverLocalPath
         let crop = trim
         publishing = true
+        uploading = true
+        uploadProgress = 0.02
+        uploadStage = Tr("准备上传…")
         publishError = ""
         Task {
+            var scratch: URL?
             do {
+                if baseVideo.isEmpty {
+                    guard let localVideo,
+                          FileManager.default.fileExists(atPath: localVideo.path) else {
+                        throw APIError.message(Tr("本地视频不见了，请重新选择"))
+                    }
+                    let size = ((try? FileManager.default.attributesOfItem(
+                        atPath: localVideo.path
+                    ))?[.size] as? NSNumber)?.doubleValue ?? 0
+                    let mb = size / 1024 / 1024
+                    var uploadFile = localVideo
+                    if mb > 6 {
+                        uploadStage = Tr("压缩中…")
+                        uploadProgress = 0.06
+                        let preset = mb > 18 ? "720p" : "1080p"
+                        if let data = await Self.compress(localVideo, preset: preset),
+                           !data.isEmpty,
+                           let staged = LocalStore.writeOutboxData(
+                               data,
+                               kind: "video",
+                               name: "feed-upload-\(UUID().uuidString).mp4"
+                           ) {
+                            scratch = staged
+                            uploadFile = staged
+                            uploadMB = Double(data.count) / 1024 / 1024
+                        }
+                    } else {
+                        uploadMB = mb
+                    }
+                    uploadStage = Tr("上传中…")
+                    let uploaded = try await API.shared.uploadBinaryFile(
+                        uploadFile,
+                        mime: uploadFile.pathExtension.lowercased() == "mov"
+                            ? "video/quicktime"
+                            : "video/mp4",
+                        skipTranscode: true
+                    ) { progress in
+                        DispatchQueue.main.async {
+                            outputProgress(progress, from: 0.12, to: 0.90)
+                        }
+                    }
+                    LocalStore.keepOriginal(uploaded, from: uploadFile)
+                    pendingVideoPath = uploaded
+                }
+
                 var video = baseVideo
+                if video.isEmpty { video = pendingVideoPath }
+                guard !video.isEmpty else {
+                    throw APIError.message(Tr("视频上传没有完成，请重试"))
+                }
                 if crop > 0 {
                     let area: (top: Double, bottom: Double, left: Double, right: Double)
                     switch crop {
@@ -1386,6 +1434,8 @@ public struct ChannelsView: View {
                     case 3: area = (0, 0, 0, 0.12)
                     default: area = (0, 0.12, 0, 0.10)
                     }
+                    uploadStage = Tr("处理画面…")
+                    uploadProgress = 0.92
                     if let trimmed = try? await API.shared.feedTrim(video, top: area.top, bottom: area.bottom,
                                                                      left: area.left, right: area.right) {
                         video = trimmed
@@ -1393,8 +1443,21 @@ public struct ChannelsView: View {
                 }
                 var coverPath = pendingCoverPath
                 if coverPath.isEmpty, let cover {
+                    uploadStage = Tr("处理封面…")
+                    uploadProgress = 0.94
                     coverPath = (try? await API.shared.uploadCover(image: cover)) ?? ""
+                    if !coverPath.isEmpty {
+                        pendingCoverPath = coverPath
+                        if !localCoverPath.isEmpty {
+                            LocalStore.keepOriginal(
+                                coverPath,
+                                from: URL(fileURLWithPath: localCoverPath)
+                            )
+                        }
+                    }
                 }
+                uploadStage = Tr("发布中…")
+                uploadProgress = 0.98
                 _ = try await API.shared.feedPublish(
                     video: video,
                     desc: desc,
@@ -1410,8 +1473,20 @@ public struct ChannelsView: View {
                 publishError = (error as? APIError)?.errorDescription
                     ?? Tr("发表失败，请检查网络后重试")
             }
+            if let scratch,
+               scratch.standardizedFileURL != localVideo?.standardizedFileURL {
+                try? FileManager.default.removeItem(at: scratch)
+            }
             publishing = false
+            uploading = false
+            uploadStage = ""
         }
+    }
+
+    private func outputProgress(_ value: Double, from: Double, to: Double) {
+        let normalized = min(1, max(0, value))
+        uploadProgress = min(0.97, from + normalized * (to - from))
+        uploadStage = normalized >= 0.97 ? Tr("服务器确认中…") : Tr("上传中…")
     }
 
     private func cancelPublish() {
@@ -1426,6 +1501,12 @@ public struct ChannelsView: View {
         publishMusic = ""
         pendingCover = nil
         pendingCoverPath = ""
+        if !pendingCoverLocalPath.isEmpty {
+            try? FileManager.default.removeItem(
+                at: URL(fileURLWithPath: pendingCoverLocalPath)
+            )
+        }
+        pendingCoverLocalPath = ""
         pendingVideoPath = ""
         if let local = pendingVideoLocalURL {
             try? FileManager.default.removeItem(at: local)

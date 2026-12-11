@@ -84,6 +84,7 @@ struct NativeChatRowConfiguration {
     var isLight: Bool
     var showsOfficialMark: Bool = false
     var preview: String
+    var previewStickerPath: String = ""
     var mentionPrefix: String
     var previewKind: String
     var highlightMention: Bool
@@ -205,6 +206,7 @@ final class NativeChatRowCell: UITableViewCell {
     private let memberLabel = PaddingLabel(insets: UIEdgeInsets(top: 1, left: 4, bottom: 1, right: 4))
     private let titleRow = UIStackView()
     private let previewLabel = UILabel()
+    private let previewStickerView = UIImageView()
     private let timeLabel = UILabel()
     private let unreadFill = UIView()
     private let unreadGradient = CAGradientLayer()
@@ -217,7 +219,10 @@ final class NativeChatRowCell: UITableViewCell {
     private var openGuardUntil: TimeInterval = 0
     private var timeMinWidthConstraint: NSLayoutConstraint?
     private var previewTrailingConstraint: NSLayoutConstraint?
+    private var previewLeadingConstraint: NSLayoutConstraint?
+    private var previewStickerLeadingConstraint: NSLayoutConstraint?
     private var unreadWidthConstraint: NSLayoutConstraint?
+    private var previewStickerToken = UUID()
 
     private let rowLeading: CGFloat = 16
     private let avatarSize: CGFloat = 48
@@ -244,6 +249,12 @@ final class NativeChatRowCell: UITableViewCell {
         configuration = nil
         titleLabel.text = nil
         previewLabel.attributedText = nil
+        previewStickerToken = UUID()
+        previewStickerView.stopAnimating()
+        previewStickerView.image = nil
+        previewStickerView.isHidden = true
+        previewLeadingConstraint?.isActive = true
+        previewStickerLeadingConstraint?.isActive = false
         timeLabel.text = nil
         levelLabel.text = nil
         memberLabel.text = nil
@@ -288,6 +299,18 @@ final class NativeChatRowCell: UITableViewCell {
         previewLabel.font = NativeChatRowMetrics.font(14,
                                                      weight: .regular,
                                                      textStyle: .body)
+        let stickerPath = configuration.previewStickerPath
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        previewStickerView.isHidden = stickerPath.isEmpty
+        previewLeadingConstraint?.isActive = stickerPath.isEmpty
+        previewStickerLeadingConstraint?.isActive = !stickerPath.isEmpty
+        if stickerPath.isEmpty {
+            previewStickerToken = UUID()
+            previewStickerView.stopAnimating()
+            previewStickerView.image = nil
+        } else {
+            loadStickerPreview(stickerPath)
+        }
         timeLabel.font = NativeChatRowMetrics.font(12,
                                                   weight: .regular,
                                                   textStyle: .footnote)
@@ -528,6 +551,46 @@ final class NativeChatRowCell: UITableViewCell {
         return nil
     }
 
+    private func loadStickerPreview(_ path: String) {
+        let token = UUID()
+        previewStickerToken = token
+        previewStickerView.stopAnimating()
+        let animated = path.lowercased().hasSuffix(".gif")
+        if animated, let cached = StickerImageCache.shared.getAnimated(path) {
+            previewStickerView.image = cached
+            previewStickerView.startAnimating()
+            return
+        }
+        if !animated, let cached = StickerImageCache.shared.get(path) {
+            previewStickerView.image = cached
+            return
+        }
+        Task {
+            var data = await Task.detached(priority: .utility) {
+                StickerDiskCache.shared.data(for: path)
+            }.value
+            if data == nil, let url = API.shared.assetURL(path) {
+                data = try? await API.shared.assetData(url)
+                if !url.isFileURL, let data {
+                    StickerDiskCache.shared.store(data, for: path)
+                }
+            }
+            guard let data,
+                  let image = await StickerImageCache.decodeAsync(
+                      data,
+                      animated: animated
+                  ) else { return }
+            StickerImageCache.shared.put(path, image, animated: animated)
+            await MainActor.run {
+                guard self.previewStickerToken == token else { return }
+                self.previewStickerView.image = image
+                if animated {
+                    self.previewStickerView.startAnimating()
+                }
+            }
+        }
+    }
+
     private func setupViews() {
         selectionStyle = .none
         backgroundConfiguration = .clear()
@@ -549,6 +612,7 @@ final class NativeChatRowCell: UITableViewCell {
 
         foreground.addSubview(avatarView)
         foreground.addSubview(titleRow)
+        foreground.addSubview(previewStickerView)
         foreground.addSubview(previewLabel)
         foreground.addSubview(timeLabel)
         foreground.addSubview(unreadFill)
@@ -564,6 +628,7 @@ final class NativeChatRowCell: UITableViewCell {
             officialBadge,
             levelLabel,
             memberLabel,
+            previewStickerView,
             previewLabel,
             timeLabel,
             unreadFill,
@@ -590,6 +655,18 @@ final class NativeChatRowCell: UITableViewCell {
             constant: -rowTrailing
         )
         previewTrailingConstraint = previewTrailing
+        let previewLeading = previewLabel.leadingAnchor.constraint(
+            equalTo: titleRow.leadingAnchor
+        )
+        previewLeadingConstraint = previewLeading
+        let stickerLeading = previewLabel.leadingAnchor.constraint(
+            equalTo: previewStickerView.trailingAnchor,
+            constant: 5
+        )
+        previewStickerLeadingConstraint = stickerLeading
+        previewStickerView.contentMode = .scaleAspectFit
+        previewStickerView.clipsToBounds = true
+        previewStickerView.isHidden = true
 
         NSLayoutConstraint.activate([
             foreground.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
@@ -613,7 +690,15 @@ final class NativeChatRowCell: UITableViewCell {
             ),
             titleRow.heightAnchor.constraint(greaterThanOrEqualToConstant: 22),
 
-            previewLabel.leadingAnchor.constraint(equalTo: titleRow.leadingAnchor),
+            previewStickerView.leadingAnchor.constraint(
+                equalTo: titleRow.leadingAnchor
+            ),
+            previewStickerView.centerYAnchor.constraint(
+                equalTo: previewLabel.centerYAnchor
+            ),
+            previewStickerView.widthAnchor.constraint(equalToConstant: 18),
+            previewStickerView.heightAnchor.constraint(equalToConstant: 18),
+            previewLeading,
             previewLabel.firstBaselineAnchor.constraint(
                 equalTo: foreground.topAnchor,
                 constant: NativeChatRowMetrics.previewBaseline

@@ -239,6 +239,7 @@ jobs:
           python3 tools/verify-video-interactions.py
           python3 tools/verify-video-works-integration.py
           python3 tools/verify-video-publish-douyin.py
+          python3 tools/verify-sticker-message-state.py
           python3 tools/verify-works-douyin.py
           python3 tools/verify-note-performance.py
           python3 tools/verify-note-toolbar-native.py

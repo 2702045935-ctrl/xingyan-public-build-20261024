@@ -40,6 +40,69 @@ enum LocalStore {
         return dir
     }
 
+    /// Moves picked media into the protected outbox before any network work
+    /// starts. The partial file is renamed only after a complete copy so a
+    /// process kill or a temporary provider URL cannot leave a playable-looking
+    /// but truncated video behind.
+    static func stageOutboxFile(from source: URL,
+                                kind: String,
+                                name: String) -> URL? {
+        guard !name.isEmpty else { return nil }
+        let fm = FileManager.default
+        let directory = outboxDirectory(kind)
+        let destination = directory.appendingPathComponent(
+            sanitizeFileName(name.isEmpty ? source.lastPathComponent : name)
+        )
+        let partial = directory.appendingPathComponent(
+            ".staging-\(UUID().uuidString)-\(destination.lastPathComponent)"
+        )
+        let accessing = source.startAccessingSecurityScopedResource()
+        defer {
+            if accessing {
+                source.stopAccessingSecurityScopedResource()
+            }
+            try? fm.removeItem(at: partial)
+        }
+
+        if fm.fileExists(atPath: destination.path) {
+            if source.standardizedFileURL == destination.standardizedFileURL {
+                return destination
+            }
+            try? fm.removeItem(at: destination)
+        }
+
+        do {
+            try fm.copyItem(at: source, to: partial)
+            try fm.moveItem(at: partial, to: destination)
+            return destination
+        } catch {
+            // Some security-scoped providers reject copyItem even though their
+            // bytes remain readable. The atomic data fallback keeps the same
+            // durability contract instead of silently dropping the video.
+            if let data = try? Data(contentsOf: source, options: .mappedIfSafe),
+               !data.isEmpty,
+               (try? data.write(to: destination, options: .atomic)) != nil {
+                return destination
+            }
+            return nil
+        }
+    }
+
+    static func writeOutboxData(_ data: Data,
+                                kind: String,
+                                name: String) -> URL? {
+        guard !data.isEmpty, !name.isEmpty else { return nil }
+        let destination = outboxDirectory(kind).appendingPathComponent(
+            sanitizeFileName(name)
+        )
+        do {
+            try data.write(to: destination, options: .atomic)
+            return destination
+        } catch {
+            return nil
+        }
+    }
+
     static func privateFile(_ name: String) -> URL? {
         guard !name.isEmpty else { return nil }
         let fm = FileManager.default
@@ -274,6 +337,15 @@ enum LocalStore {
 
     private static func sanitize(_ s: String) -> String {
         String(s.map { $0.isLetter || $0.isNumber || $0 == "_" || $0 == "-" ? $0 : "_" })
+    }
+
+    private static func sanitizeFileName(_ s: String) -> String {
+        let name = (s as NSString).lastPathComponent
+        return String(name.map {
+            $0.isLetter || $0.isNumber || $0 == "_" || $0 == "-" || $0 == "."
+                ? $0
+                : "_"
+        })
     }
 
     static func text(_ bytes: Int) -> String {

@@ -491,7 +491,7 @@ struct PendingMsg: Identifiable, Hashable {
         case "redpacket": return "[红包]"
         case "gift": return "[礼物]"
         case "link": return "[链接]"
-
+        case "sticker": return "[动画表情]"
         case "note": return "[笔记]"
         default: return "[" + kind + "]"
         }
@@ -509,6 +509,8 @@ struct PendingMediaPayload: Hashable {
     var fileName: String
     var mime: String
     var byteCount: Int
+    var remotePath: String?
+    var remoteCoverPath: String?
 
     static func placeholder(kind: String, original: Bool) -> PendingMediaPayload {
         PendingMediaPayload(kind: kind, paths: [], widths: [], heights: [],
@@ -518,7 +520,8 @@ struct PendingMediaPayload: Hashable {
 
     init(kind: String, paths: [String], widths: [Int], heights: [Int],
          seconds: Int, coverPath: String?, original: Bool,
-         fileName: String = "", mime: String = "", byteCount: Int = 0) {
+         fileName: String = "", mime: String = "", byteCount: Int = 0,
+         remotePath: String? = nil, remoteCoverPath: String? = nil) {
         self.kind = kind
         self.paths = paths
         self.widths = widths
@@ -529,6 +532,8 @@ struct PendingMediaPayload: Hashable {
         self.fileName = fileName
         self.mime = mime
         self.byteCount = max(0, byteCount)
+        self.remotePath = remotePath
+        self.remoteCoverPath = remoteCoverPath
     }
 
     init?(json: String) {
@@ -551,6 +556,12 @@ struct PendingMediaPayload: Hashable {
         fileName = object["fileName"] as? String ?? ""
         mime = object["mime"] as? String ?? ""
         byteCount = (object["byteCount"] as? NSNumber)?.intValue ?? 0
+        remotePath = (object["remotePath"] as? String).flatMap {
+            $0.isEmpty ? nil : $0
+        }
+        remoteCoverPath = (object["remoteCoverPath"] as? String).flatMap {
+            $0.isEmpty ? nil : $0
+        }
     }
 
     var json: String {
@@ -565,7 +576,9 @@ struct PendingMediaPayload: Hashable {
             "original": original,
             "fileName": fileName,
             "mime": mime,
-            "byteCount": byteCount
+            "byteCount": byteCount,
+            "remotePath": remotePath ?? "",
+            "remoteCoverPath": remoteCoverPath ?? ""
         ]
         return (try? JSONSerialization.data(withJSONObject: object))
             .flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
@@ -597,13 +610,16 @@ struct PendingMediaPayload: Hashable {
         let resolvedPaths = paths.compactMap {
             resolved($0, in: primaryDirectory)
         }
-        guard resolvedPaths.count == paths.count else { return nil }
+        guard !(remotePath?.isEmpty ?? true)
+                || resolvedPaths.count == paths.count else {
+            return nil
+        }
         let resolvedCover = coverPath.flatMap {
             resolved($0, in: primaryKind == "video" ? imageDirectory : primaryDirectory)
         }
         return PendingMediaPayload(
             kind: kind,
-            paths: resolvedPaths,
+            paths: resolvedPaths.isEmpty ? paths : resolvedPaths,
             widths: widths,
             heights: heights,
             seconds: seconds,
@@ -611,7 +627,9 @@ struct PendingMediaPayload: Hashable {
             original: original,
             fileName: fileName,
             mime: mime,
-            byteCount: byteCount
+            byteCount: byteCount,
+            remotePath: remotePath,
+            remoteCoverPath: remoteCoverPath
         )
     }
 }
@@ -4183,6 +4201,13 @@ struct ChatDetailView: View {
 
         let object = nativePayload(message.body)
         switch message.kindName {
+        case "sticker":
+            model.style = .media
+            model.imagePath = message.body.trimmingCharacters(
+                in: .whitespacesAndNewlines
+            )
+            model.sticker = true
+            model.imageSize = CGSize(width: 112, height: 112)
         case "image":
             model.style = .media
             let path = message.imagePath
@@ -7231,8 +7256,7 @@ struct ChatDetailView: View {
                        onDelete: { composerBridge.deleteBackward() },
                        onInsert: { composerBridge.insert($0) },
                        onSendSticker: { url in
-
-                           send(kind: "image", content: url)
+                           sendSticker(url)
                            panel = .none
                        },
 
@@ -7352,6 +7376,18 @@ struct ChatDetailView: View {
             await API.shared.addSingleSticker(url)
             await loadMyStickers()
             app.show(Tr("已添加到我的表情"))
+        }
+    }
+
+    private func sendSticker(_ raw: String) {
+        let value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty else { return }
+        let path = (value.hasPrefix("http") || value.hasPrefix("/"))
+            ? value
+            : "/" + value
+        send(kind: "sticker", content: path)
+        Task {
+            await API.shared.markStickerUsed(path)
         }
     }
 
@@ -7769,14 +7805,7 @@ struct ChatDetailView: View {
     }
 
     private func sendRecordedVideo(_ url: URL) {
-        Task {
-            var file = url
-            let dst = FileManager.default.temporaryDirectory
-                .appendingPathComponent("shot-\(Int(Date().timeIntervalSince1970 * 1000)).mov")
-            if (try? FileManager.default.copyItem(at: url, to: dst)) != nil { file = dst }
-            let cover = await MediaTool.firstFrame(file)
-            sendMedia(.video(file, cover), live: false, original: true)
-        }
+        sendMedia(.video(url, nil), live: false, original: true)
     }
 
     private func sendNativeCameraPhoto(_ image: UIImage, data: Data) {
@@ -8054,8 +8083,14 @@ struct ChatDetailView: View {
                     let offline = chatOffline || API.shared.offline
                     outbox[index].failed = !offline
                     outbox[index].failureReason = offline ? nil : reason
+                    let checkpoint = PendingMediaPayload(
+                        json: outbox[index].content
+                    )
+                    pendingMediaProgress[pending.id] =
+                        checkpoint?.remotePath?.isEmpty == false ? 0.97 : 0.02
+                } else {
+                    pendingMediaProgress[pending.id] = 0.02
                 }
-                pendingMediaProgress[pending.id] = 0.02
             }
             persistOutboxAfterFrame()
             await app.loadChats()
@@ -8179,26 +8214,22 @@ struct ChatDetailView: View {
         }
 
         if payload.kind == "video" {
-            guard let path = payload.paths.first else {
-                throw APIError.message(Tr("视频文件还没准备好"))
+            let cachedRemote = payload.remotePath?.trimmingCharacters(
+                in: .whitespacesAndNewlines
+            ) ?? ""
+            let source = payload.paths.first.map {
+                URL(fileURLWithPath: $0)
             }
-            var file = URL(fileURLWithPath: path)
-            var uploadFrom = 0.03
-            if !payload.original, await MediaTool.needsCompress(file) {
-                uploadFrom = 0.42
-                file = (await MediaTool.compress(file) { value in
-                    DispatchQueue.main.async {
-                        pendingMediaProgress[pending.id] =
-                            min(0.42, 0.03 + value * 0.39)
-                    }
-                }) ?? file
+            guard !cachedRemote.isEmpty
+                    || source.map({ FileManager.default.fileExists(atPath: $0.path) }) == true else {
+                throw APIError.message(Tr("视频文件还没准备好"))
             }
             let seconds = max(1, payload.seconds)
             let width = payload.widths.first ?? 0
             let height = payload.heights.first ?? 0
-            let from = uploadFrom
             let coverTask = Task { () -> (url: String, data: Data, image: UIImage)? in
-                guard let path = payload.coverPath,
+                guard payload.remoteCoverPath?.isEmpty != false,
+                      let path = payload.coverPath,
                       let data = try? Data(contentsOf: URL(fileURLWithPath: path)),
                       let image = UIImage(data: data),
                       let uploaded = try? await API.shared.uploadImageForSend(
@@ -8209,28 +8240,61 @@ struct ChatDetailView: View {
                 }
                 return (uploaded.url, uploaded.data, image)
             }
-            guard let remote = await MediaTool.upload(
-                file,
-                onProgress: { value in
-                    DispatchQueue.main.async {
-                        pendingMediaProgress[pending.id] =
-                            min(0.97, from + value * (0.97 - from))
+
+            var remote = cachedRemote
+            if remote.isEmpty {
+                guard var file = source else {
+                    throw APIError.message(Tr("视频文件还没准备好"))
+                }
+                var uploadFrom = 0.03
+                if !payload.original, await MediaTool.needsCompress(file) {
+                    uploadFrom = 0.42
+                    file = (await MediaTool.compress(file) { value in
+                        DispatchQueue.main.async {
+                            pendingMediaProgress[pending.id] =
+                                min(0.42, 0.03 + value * 0.39)
+                        }
+                    }) ?? file
+                }
+                let fileExtension = file.pathExtension.lowercased()
+                let mime = fileExtension == "mov"
+                    ? "video/quicktime"
+                    : "video/mp4"
+                let from = uploadFrom
+                remote = try await API.shared.uploadBinaryFile(
+                    file,
+                    mime: mime,
+                    skipTranscode: true,
+                    onProgress: { value in
+                        DispatchQueue.main.async {
+                            pendingMediaProgress[pending.id] =
+                                min(0.97, from + value * (0.97 - from))
+                        }
                     }
-                },
-                skipServerTranscode: true
-            ) else {
-                throw APIError.message(Tr("视频上传失败"))
-            }
-            LocalStore.keepOriginal(remote, from: file)
-            await MainActor.run {
-                pendingMediaProgress[pending.id] = 1
+                )
+                LocalStore.keepOriginal(remote, from: file)
+
+                var checkpoint = payload
+                checkpoint.remotePath = remote
+                if let index = outbox.firstIndex(where: { $0.id == pending.id }) {
+                    outbox[index].content = checkpoint.json
+                    persistOutboxAfterFrame()
+                }
             }
 
-            var coverURL: String?
+            var coverURL = payload.remoteCoverPath
             if let cover = await coverTask.value {
                 seedLocalImage(cover.url, cover.image, data: cover.data)
                 coverURL = cover.url
             }
+            var readyPayload = payload
+            readyPayload.remotePath = remote
+            readyPayload.remoteCoverPath = coverURL
+            if let index = outbox.firstIndex(where: { $0.id == pending.id }) {
+                outbox[index].content = readyPayload.json
+                persistOutboxAfterFrame()
+            }
+            pendingMediaProgress[pending.id] = 0.97
 
             var body: [String: Any] = ["url": remote, "seconds": seconds]
             if width > 1, height > 1 {
@@ -8480,39 +8544,52 @@ struct ChatDetailView: View {
         let id = enqueueOptimisticMedia(kind: "video", images: images)
         Task {
             let payload = await Task.detached(priority: .userInitiated) {
-                () -> PendingMediaPayload in
-                let dir = LocalStore.outboxDirectory("video")
-                let ext = url.pathExtension.isEmpty ? "mp4" : url.pathExtension
-                let file = dir.appendingPathComponent("outbox-\(id).\(ext)")
-                try? FileManager.default.copyItem(at: url, to: file)
+                () -> PendingMediaPayload? in
+                let ext = url.pathExtension.isEmpty ? "mov" : url.pathExtension
+                guard let file = LocalStore.stageOutboxFile(
+                    from: url,
+                    kind: "video",
+                    name: "outbox-\(id).\(ext)"
+                ) else {
+                    return nil
+                }
 
+                let resolvedCover = cover ?? await MediaTool.firstFrame(file)
                 var coverPath: String?
-                if let cover,
-                   let data = cover.jpegData(compressionQuality: 0.82) {
-                    let imageDir = LocalStore.outboxDirectory("image")
-                    let coverFile = imageDir.appendingPathComponent(
-                        "outbox-\(id)-cover.jpg"
-                    )
-                    if (try? data.write(to: coverFile, options: .atomic)) != nil {
-                        coverPath = coverFile.path
-                    }
+                if let resolvedCover,
+                   let data = resolvedCover.jpegData(compressionQuality: 0.82) {
+                    coverPath = LocalStore.writeOutboxData(
+                        data,
+                        kind: "image",
+                        name: "outbox-\(id)-cover.jpg"
+                    )?.path
                 }
 
                 let wh = await MediaTool.aspect(file)
                 let seconds = await MediaTool.seconds(file)
                 return PendingMediaPayload(
                     kind: "video",
-                    paths: FileManager.default.fileExists(atPath: file.path)
-                        ? [file.path] : [],
-                    widths: [wh?.w ?? Int(cover?.size.width ?? 0)],
-                    heights: [wh?.h ?? Int(cover?.size.height ?? 0)],
+                    paths: [file.path],
+                    widths: [wh?.w ?? Int(resolvedCover?.size.width ?? 0)],
+                    heights: [wh?.h ?? Int(resolvedCover?.size.height ?? 0)],
                     seconds: seconds,
                     coverPath: coverPath,
                     original: original
                 )
             }.value
             await MainActor.run {
-                commitOptimisticMedia(id, payload: payload)
+                if let payload, !payload.paths.isEmpty {
+                    pendingMediaPreviews[id] = payload.coverPath
+                        .flatMap { UIImage(contentsOfFile: $0) }
+                        .map { [$0] } ?? images
+                    commitOptimisticMedia(id, payload: payload)
+                } else {
+                    outbox.removeAll { $0.id == id }
+                    pendingMediaPreviews.removeValue(forKey: id)
+                    pendingMediaProgress.removeValue(forKey: id)
+                    rebuildIndex()
+                    app.show(Tr("视频没有保存到本地，请重新选择"))
+                }
             }
         }
     }
@@ -10919,6 +10996,8 @@ struct MessageRow: View {
     @ViewBuilder
     private var bubble: some View {
         switch message.kindName {
+        case "sticker":
+            StickerBubble(path: message.body)
         case "image":
 
             ImageBubble(path: message.imagePath, pixel: message.imagePixelSize,

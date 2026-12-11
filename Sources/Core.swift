@@ -481,13 +481,13 @@ func colorDyn(_ raw: String?, light: UInt32, dark: UInt32) -> Color {
 enum C {
 
     static var luminousCanvas: Color {
-        UIConfig.fixedDark("luminousCanvas", 0xF2F2F7, 0x151517)
+        UIConfig.fixedDark("luminousCanvas", 0xF2F2F7, 0x191919)
     }
     static var luminousSurface: Color {
         UIConfig.fixedDark("luminousSurface", 0xFFFFFF, 0x1C1C1E)
     }
-    static var pageBg      : Color { UIConfig.fixedDark("pageBg", 0xF2F2F7, 0x000000) }
-    static var navBg       : Color { UIConfig.fixedDark("navBg", 0xF5F6F4, 0x000000) }
+    static var pageBg      : Color { UIConfig.fixedDark("pageBg", 0xF2F2F7, 0x191919) }
+    static var navBg       : Color { UIConfig.fixedDark("navBg", 0xF5F6F4, 0x191919) }
     static var tabBg       : Color { UIConfig.fixedDark("tabBg", 0xF5F6F4, 0x151517) }
     static var cardBg      : Color { UIConfig.fixedDark("cardBg", 0xFFFFFF, 0x1C1C1E) }
     static var chatRowBg   : Color { UIConfig.fixedDark("chatRowBg", 0xFFFFFF, 0x191919) }
@@ -525,14 +525,14 @@ enum C {
     static var orange      : Color { green }
     static var tabInk      : Color { UIConfig.color("tabInkColor", 0x191919, 0xB5B5B5) }
 
-    static var chatsTopBg  : Color { UIConfig.fixedDark("chatsTopBg", 0xF4F6F3, 0x000000) }
+    static var chatsTopBg  : Color { UIConfig.fixedDark("chatsTopBg", 0xF4F6F3, 0x191919) }
 
-    static var chatsPageBg : Color { UIConfig.fixedDark("chatsPageBg", 0xF2F4F1, 0x000000) }
-    static var chatsRowBg  : Color { UIConfig.fixedDark("chatsRowBg", 0xFAFBF9, 0x000000) }
+    static var chatsPageBg : Color { UIConfig.fixedDark("chatsPageBg", 0xF2F4F1, 0x191919) }
+    static var chatsRowBg  : Color { UIConfig.fixedDark("chatsRowBg", 0xFAFBF9, 0x191919) }
 
-    static var contactsBg  : Color { UIConfig.fixedDark("contactsBg", 0xF2F4F1, 0x000000) }
+    static var contactsBg  : Color { UIConfig.fixedDark("contactsBg", 0xF2F4F1, 0x191919) }
 
-    static var discoverBg  : Color { UIConfig.fixedDark("discoverBg", 0xF2F4F1, 0x000000) }
+    static var discoverBg  : Color { UIConfig.fixedDark("discoverBg", 0xF2F4F1, 0x191919) }
     static var momentsBg   : Color { UIConfig.fixedDark("momentsBg", 0xF2F4F1, 0x191919) }
 
     static var discoverCardBg: Color { UIConfig.fixedDark("discoverCardBg", 0xFAFBF9, 0x1C1C1E) }

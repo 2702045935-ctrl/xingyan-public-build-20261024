@@ -19,14 +19,16 @@ require(
 )
 require(
     "LocalStore.outboxDirectory(\"image\")" in CHAT
-    and "LocalStore.outboxDirectory(\"video\")" in CHAT
+    and "LocalStore.stageOutboxFile(" in CHAT
+    and 'kind: "video"' in CHAT
     and "LocalStore.outboxDirectory(\"file\")" in CHAT,
     "all pending media types must use the protected outbox directory",
 )
 require(
     "func rebasedToCurrentOutbox() -> PendingMediaPayload?" in CHAT
     and "FileManager.default.fileExists(atPath: path)" in CHAT
-    and "resolvedPaths.count == paths.count else { return nil }" in CHAT
+    and "resolvedPaths.count == paths.count else" in CHAT
+    and "remotePath?.isEmpty" in CHAT
     and "private static func sanitizedOutbox(" in CHAT
     and "_outbox = State(initialValue: Self.sanitizedOutbox(" in CHAT,
     "stale media placeholders must be rebased or removed before retry",

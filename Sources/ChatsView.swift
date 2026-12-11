@@ -28,7 +28,7 @@ private enum ChatListVisual {
     static let previewInk = Color.dyn(0x8E8E93, 0x9C9CA1)
     static let conversationPreviewInk = Color.dyn(0x8E8E93, 0x9C9CA1)
     static let previewAccentInk = Color.dyn(0xFA5151, 0xFA5151)
-    static let timeInk = Color.dyn(0xC7C7CC, 0x747479)
+    static let timeInk = Color.dyn(0xC7C7CC, 0x66666B)
     static let rule = Color(UIColor { trait in
         // iOS Messages uses a low-contrast 44,44,46 separator on a black canvas.
         trait.userInterfaceStyle == .dark
@@ -413,9 +413,7 @@ struct ChatRow: View, Equatable {
                 HStack(spacing: 5) {
                     Text(displayTitle)
                         .font(systemTextFont(17, .medium, relativeTo: .headline))
-                        .foregroundStyle(chat.showsOfficialMark
-                                         ? AnyShapeStyle(OfficialAccountVisual.name)
-                                         : AnyShapeStyle(ChatListVisual.ink))
+                        .foregroundStyle(ChatListVisual.ink)
                         .lineLimit(1)
                         .truncationMode(.tail)
                         .layoutPriority(1)
@@ -529,6 +527,7 @@ struct ChatRow: View, Equatable {
 
     private static let generatedPreviewTags: [(zh: String, en: String, ru: String)] = [
         ("[图片]", "[Photo]", "[Фото]"),
+        ("[动画表情]", "[Animated Sticker]", "[Анимированный стикер]"),
         ("[视频]", "[Video]", "[Видео]"),
         ("[语音]", "[Voice]", "[Голос]"),
         ("[文件]", "[File]", "[Файл]"),
@@ -676,6 +675,7 @@ struct ChatRow: View, Equatable {
     /// 旧服务端或实时推送偶尔只带 kind 不带 preview，列表仍按微信占位。
     private func fallbackPreview(_ kind: String) -> String {
         switch kind {
+        case "sticker": return sessionCopy(zh: "[动画表情]", en: "[Animated Sticker]", ru: "[Анимированный стикер]")
         case "image", "images": return sessionCopy(zh: "[图片]", en: "[Photo]", ru: "[Фото]")
         case "video", "livephoto": return sessionCopy(zh: "[视频]", en: "[Video]", ru: "[Видео]")
         case "audio", "voice": return sessionCopy(zh: "[语音]", en: "[Voice]", ru: "[Голос]")
@@ -3036,6 +3036,11 @@ struct ChatsView: View {
             isLight: !isDark,
             showsOfficialMark: chat.showsOfficialMark,
             preview: preview,
+            previewStickerPath: draft.isEmpty
+                && !showsMusicPreview
+                && kind == "sticker"
+                ? (chat.lastMessage?.sticker ?? "")
+                : "",
             mentionPrefix: mentionPrefix,
             previewKind: showsMusicPreview
                 ? "music"

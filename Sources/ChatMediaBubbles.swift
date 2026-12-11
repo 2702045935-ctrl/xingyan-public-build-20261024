@@ -173,6 +173,16 @@ func videoBubbleSize(w: Int, h: Int) -> CGSize {
     )
 }
 
+struct StickerBubble: View {
+    let path: String
+
+    var body: some View {
+        StickerThumb(url: path, fillsFrame: false)
+            .frame(width: 112, height: 112)
+            .accessibilityLabel(Tr("动画表情"))
+    }
+}
+
 struct VideoBubble: View {
     let message: Message
     let mine: Bool

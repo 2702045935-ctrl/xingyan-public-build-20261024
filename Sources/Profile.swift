@@ -2284,6 +2284,9 @@ struct GroupCreateView: View {
                                             contactRow(user)
                                         }
                                         .buttonStyle(MenuPressStyle())
+                                        .accessibilityAddTraits(
+                                            picked.contains(user.id) ? .isSelected : []
+                                        )
                                         .id(user.id)
                                     }
                                 } header: {
@@ -2658,27 +2661,12 @@ struct GroupCreateView: View {
     private func contactRow(_ user: User) -> some View {
         let selected = picked.contains(user.id)
         return HStack(spacing: 0) {
-            ZStack {
-                Circle()
-                    .fill(selected ? GroupInviteVisual.accent : Color.clear)
-                Circle()
-                    .stroke(selected
-                            ? GroupInviteVisual.accent
-                            : C.subLabel.opacity(0.46),
-                            lineWidth: selected ? 0 : 1.3)
-                if selected {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundColor(.white)
-                }
-            }
-            .frame(width: 24, height: 24)
-            .overlay {
-                if selected {
-                    Circle()
-                        .stroke(.white.opacity(0.22), lineWidth: 0.6)
-                }
-            }
+            SelectionCheck(
+                selected: selected,
+                size: 24,
+                tint: GroupInviteVisual.accent,
+                idleInk: C.subLabel
+            )
             .padding(.leading, 16)
 
             Avatar(path: user.avatarPath, size: 40, radius: 6)

@@ -33,20 +33,20 @@ require("unreadLabel.backgroundColor = .clear" in ROW
         and "unreadLabel.backgroundColor = UIColor.systemBlue" not in ROW,
         "unread counts must use one branded pink notification language")
 for key, light, dark in (
-    ("pageBg", "0xF2F4F1", "0x000000"),
-    ("navBg", "0xF5F6F4", "0x000000"),
+    ("pageBg", "0xF2F2F7", "0x191919"),
+    ("navBg", "0xF5F6F4", "0x191919"),
     ("tabBg", "0xF5F6F4", "0x151517"),
-    ("chatRowBg", "0xFAFBF9", "0x151517"),
-    ("chatsTopBg", "0xF4F6F3", "0x000000"),
-    ("chatsPageBg", "0xF2F4F1", "0x000000"),
-    ("chatsRowBg", "0xFAFBF9", "0x000000"),
-    ("contactsBg", "0xF2F4F1", "0x000000"),
-    ("discoverBg", "0xF2F4F1", "0x000000"),
+    ("chatRowBg", "0xFFFFFF", "0x191919"),
+    ("chatsTopBg", "0xF4F6F3", "0x191919"),
+    ("chatsPageBg", "0xF2F4F1", "0x191919"),
+    ("chatsRowBg", "0xFAFBF9", "0x191919"),
+    ("contactsBg", "0xF2F4F1", "0x191919"),
+    ("discoverBg", "0xF2F4F1", "0x191919"),
     ("momentsBg", "0xF2F4F1", "0x191919"),
 ):
     require(
         f'UIConfig.fixedDark("{key}", {light}, {dark})' in CORE,
-        f"{key} must use the daylight-jade surface ladder",
+        f"{key} must share the #191919 dark application canvas",
     )
 require(
     "private var fallback: some View {\n        Rectangle()\n            .fill(C.navBg)"
