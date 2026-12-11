@@ -168,6 +168,14 @@ require(
     and boot.index("Realtime.shared.start()") < boot.index("await refreshUI(force: true)"),
     "startup must begin the realtime handshake before profile and UI refresh work",
 )
+quick_start = APP.index("func quickLogin(")
+quick_end = APP.index("func contact(for id: String)", quick_start)
+quick = APP[quick_start:quick_end]
+require(
+    quick.index("API.shared.setToken(nextToken)") < quick.index("Realtime.shared.start()")
+    < quick.index("let s = try await API.shared.session()"),
+    "quick login must start realtime immediately after token install, before session refresh",
+)
 scene_start = APP.index(".onChange(of: scenePhase)")
 scene = APP[scene_start:APP.index(".onReceive(NotificationCenter.default.publisher", scene_start)]
 require(

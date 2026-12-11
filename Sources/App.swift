@@ -1148,10 +1148,10 @@ final class AppState: ObservableObject {
         let user = try await API.shared.login(username: username, password: password, sliderTicket: "")
         beginAccountTransition()
         me = user
+        Realtime.shared.start()
         restoreCachedAccountSnapshot(for: user)
         finishLoginTransition()
         rememberLastUser()
-        Realtime.shared.start()
         Task { await refreshAll(); await syncRecentMessages(); await syncDeviceChats() }
     }
 
@@ -1159,20 +1159,20 @@ final class AppState: ObservableObject {
         let user = try await API.shared.login(username: username, password: password, sliderTicket: sliderTicket)
         beginAccountTransition()
         me = user
+        Realtime.shared.start()
         restoreCachedAccountSnapshot(for: user)
         finishLoginTransition()
         rememberLastUser()
-        Realtime.shared.start()
         Task { await refreshAll(); await syncRecentMessages(); await syncDeviceChats() }
     }
 
     func adoptRegistered(_ user: User) async {
         beginAccountTransition()
         me = user
+        Realtime.shared.start()
         restoreCachedAccountSnapshot(for: user)
         finishLoginTransition()
         rememberLastUser()
-        Realtime.shared.start()
         Task { await refreshAll(); await syncRecentMessages(); await syncDeviceChats() }
     }
 
@@ -1195,20 +1195,20 @@ final class AppState: ObservableObject {
         let user = try await API.shared.loginPhone(phone: phone, code: code, register: register)
         beginAccountTransition()
         me = user
+        Realtime.shared.start()
         restoreCachedAccountSnapshot(for: user)
         finishLoginTransition()
         rememberLastUser()
-        Realtime.shared.start()
         Task { await refreshAll(); await syncRecentMessages(); await syncDeviceChats() }
     }
 
     func finishLogin(_ user: User) async {
         beginAccountTransition()
         me = user
+        Realtime.shared.start()
         restoreCachedAccountSnapshot(for: user)
         finishLoginTransition()
         rememberLastUser()
-        Realtime.shared.start()
         Task { await refreshAll(); await syncRecentMessages(); await syncDeviceChats() }
     }
 
@@ -3052,6 +3052,7 @@ final class AppState: ObservableObject {
         }
         API.shared.setToken(nextToken)
         guard !API.shared.token.isEmpty else { return false }
+        Realtime.shared.start()
         if switchingAccount,
            let username,
            !username.isEmpty,
@@ -3064,7 +3065,6 @@ final class AppState: ObservableObject {
             contacts = Self.cachedContacts(userId: cached.id)
             finishLoginTransition()
             rememberLastUser()
-            Realtime.shared.start()
             GrowthStore.shared.start()
             Task {
                 if let session = try? await API.shared.session(),
@@ -3105,7 +3105,6 @@ final class AppState: ObservableObject {
         finishLoginTransition()
         rememberLastUser()
         if switchingAccount {
-            Realtime.shared.start()
             GrowthStore.shared.start()
             Task {
                 await refreshAll()
@@ -3114,7 +3113,6 @@ final class AppState: ObservableObject {
             }
             return true
         }
-        Realtime.shared.start()
         await refreshAll()
         GrowthStore.shared.start()
         Task { await syncRecentMessages(); await syncDeviceChats() }
