@@ -45,7 +45,8 @@ require(
 )
 require(
     "private var appleWalletHeader" in PAY
-    and "Text(name)\n                    .font(pf(34, .bold))" in PAY
+    and "PayAppleHeader(title: name" in PAY
+    and "Text(title)\n                .font(pf(34, .bold))" in PAY
     and "Text(subtitle)" in PAY
     and 'Image(systemName: "plus")' in PAY
     and "private struct PayWalletManagementView" in PAY

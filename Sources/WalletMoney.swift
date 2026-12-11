@@ -19,7 +19,11 @@ struct RechargeView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            NavBar(title: Tr("充值"), back: { dismiss() })
+            PayAppleHeader(
+                title: Tr("充值"),
+                subtitle: Tr("从银行卡转入星言零钱"),
+                onBack: { dismiss() }
+            )
 
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 18) {
@@ -91,7 +95,7 @@ struct RechargeView: View {
                     .buttonStyle(PayPrimaryButtonStyle(tint: PayVisual.tint, enabled: amount > 0))
                     .disabled(busy || amount <= 0)
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, PayAppleLayout.pageInset)
                 .padding(.top, 18)
                 .padding(.bottom, max(28, L.safeBottom))
             }
@@ -197,7 +201,11 @@ struct WithdrawView: View {
     var body: some View {
         VStack(spacing: 0) {
 
-            NavBar(title: Tr("零钱提现"), back: { dismiss() })
+            PayAppleHeader(
+                title: Tr("零钱提现"),
+                subtitle: Tr("提现到已绑定的银行卡"),
+                onBack: { dismiss() }
+            )
 
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 18) {
@@ -356,7 +364,7 @@ struct WithdrawView: View {
                         }
                     }
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, PayAppleLayout.pageInset)
                 .padding(.top, 18)
                 .padding(.bottom, max(28, L.safeBottom))
             }

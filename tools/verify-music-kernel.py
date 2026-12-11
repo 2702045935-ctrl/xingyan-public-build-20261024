@@ -8,6 +8,7 @@ PLAYER = (ROOT / "Sources" / "MusicShare.swift").read_text(encoding="utf-8")
 MAIN_TAB = (ROOT / "Sources" / "MainTab.swift").read_text(encoding="utf-8")
 BALL = (ROOT / "Sources" / "MiniPlayerBall.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
 PRESENCE = (ROOT / "Sources" / "MusicPresenceStore.swift").read_text(encoding="utf-8")
 NATIVE_CHAT = (ROOT / "Sources" / "NativeChatRowCell.swift").read_text(encoding="utf-8")
 API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
@@ -216,6 +217,14 @@ require(
     "python3 tools/verify-music-kernel.py" in WORKFLOW,
     "music kernel regression must run in the iOS gate",
 )
+FEED = (ROOT / "Sources" / "FeedView.swift").read_text(encoding="utf-8")
+require(
+    "if MusicPlayer.shared.current != nil" in FEED
+    and "_ = SystemMusicKernel.shared.activateSession()" in FEED
+    and "if !CallCenter.shared.phase.isBusy" in FEED
+    and "Music and video share one app audio session" in FEED,
+    "leaving video must not deactivate the shared audio session under playing music",
+)
 require(
     'UIConfig.num("miniBallStyle", 0)' in BALL
     and 'case "miniBallX"' not in BALL
@@ -223,7 +232,8 @@ require(
     and '@AppStorage("miniBallY")' in BALL
     and "private func drag(w: CGFloat, h: CGFloat)" in BALL
     and MAIN_TAB.count("overlay(MiniPlayerBall())") >= 3
-    and ".overlay {\n            MiniPlayerBall()" in MAIN_TAB,
+    and "MiniPlayerBall(hidden: tab == 0)" in MAIN_TAB
+    and "MiniPlayerBall()" in CHATS,
     "the draggable mini player must be available from the app root and covered pages",
 )
 

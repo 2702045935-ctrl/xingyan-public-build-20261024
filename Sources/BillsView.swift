@@ -41,24 +41,27 @@ struct BillsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            NavBar(title: Tr("账单"), back: { dismiss() }) {
-                Button {
+            PayAppleHeader(
+                title: Tr("账单"),
+                subtitle: Tr("收支记录、筛选与月度汇总"),
+                onBack: { dismiss() }
+            ) {
+                PayAppleCircleAction(
+                    symbol: "ellipsis",
+                    label: Tr("更多")
+                ) {
                     withAnimation(.easeOut(duration: 0.12)) {
                         showMoreMenu.toggle()
                         showFilterMenu = false
                     }
-                } label: {
-                    WeChatDots()
-                        .frame(width: 44, height: L.navH)
                 }
-                .buttonStyle(.plain)
             }
 
             .overlay(alignment: .topTrailing) {
                 if showMoreMenu {
                     moreMenu
                         .padding(.trailing, 12)
-                        .padding(.top, L.navH + 4)
+                        .padding(.top, 100)
                 }
             }
             .zIndex(3)

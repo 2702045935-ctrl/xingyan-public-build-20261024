@@ -3310,6 +3310,10 @@ struct ChatsView: View {
             .navigationTitle(chatListBrandTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(.hidden, for: .navigationBar)
+            .overlay {
+                MiniPlayerBall()
+                    .zIndex(260)
+            }
 
             .onChange(of: path.count) { n in
                 if n == 0 {

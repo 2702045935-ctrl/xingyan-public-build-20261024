@@ -5,6 +5,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ME = (ROOT / "Sources" / "MeView.swift").read_text(encoding="utf-8")
 PAY = (ROOT / "Sources" / "PaymentUI.swift").read_text(encoding="utf-8")
+PAY_CODE = (ROOT / "Sources" / "PayCode.swift").read_text(encoding="utf-8")
+CARDS = (ROOT / "Sources" / "CardsView.swift").read_text(encoding="utf-8")
+BILLS = (ROOT / "Sources" / "BillsView.swift").read_text(encoding="utf-8")
+WALLET = (ROOT / "Sources" / "WalletMoney.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -44,6 +48,24 @@ require(
     and "Text(subtitle)" in PAY
     and ".font(pf(34, .bold))" in PAY,
     "the pay page must use one Apple Pay-style hierarchy without page-dot clutter",
+)
+require(
+    "struct PayAppleHeader<Right: View>: View" in PAY
+    and "enum PayAppleLayout" in PAY
+    and "static let pageInset: CGFloat = 16" in PAY
+    and "static let rowHeight: CGFloat = 58" in PAY
+    and "struct PayAppleCircleAction: View" in PAY
+    and "PayAppleCircleAction(" in PAY_CODE
+    and "PayAppleCircleAction(" in BILLS
+    and 'title: Tr("收付款")' in PAY_CODE
+    and 'title: Tr("二维码收款")' in PAY_CODE
+    and 'title: Tr("付款")' in PAY_CODE
+    and 'title: Tr("卡包")' in CARDS
+    and "PayGroupCard {" in CARDS
+    and 'title: Tr("账单")' in BILLS
+    and 'title: Tr("充值")' in WALLET
+    and 'title: Tr("零钱提现")' in WALLET,
+    "all primary payment pages must share the Apple Pay header, margins and grouped-card system",
 )
 require(
     "python3 tools/verify-payment-me-entry-and-layout.py" in WORKFLOW,

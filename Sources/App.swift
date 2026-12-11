@@ -3063,7 +3063,6 @@ struct CHRISApp: App {
     @StateObject private var app = AppState()
     @StateObject private var externalFiles = ExternalFileInbox.shared
     @StateObject private var launchCover = LaunchCoverStore.shared
-    @ObservedObject private var musicSheet = MusicSheet.shared
 
     @UIApplicationDelegateAdaptor(PushCenter.self) private var push
 
@@ -3095,10 +3094,6 @@ struct CHRISApp: App {
                             .environmentObject(app)
                             .environmentObject(externalFiles)
                     }
-
-                MiniPlayerBall(hidden: musicSheet.open)
-                    .zIndex(22)
-
                 if launchCover.visible, !launchCover.image.isEmpty {
                     LaunchCoverOverlay(path: launchCover.image)
                         .transition(.opacity)

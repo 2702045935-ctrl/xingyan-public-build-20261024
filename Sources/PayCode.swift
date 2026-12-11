@@ -58,15 +58,16 @@ struct PayCodePage: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            NavBar(title: Tr("收付款"), back: { dismiss() }) {
-                Button { Task { await load(force: true) } } label: {
-                    Text(Tr("刷新"))
-                        .font(pf(16))
-                        .foregroundColor(C.label)
-                        .frame(height: L.navH)
-                        .padding(.trailing, 16)
-                }
-                .buttonStyle(.plain)
+            PayAppleHeader(
+                title: Tr("收付款"),
+                subtitle: Tr("动态付款码与商家收款"),
+                onBack: { dismiss() }
+            ) {
+                PayAppleCircleAction(
+                    symbol: "arrow.clockwise",
+                    label: Tr("刷新"),
+                    action: { Task { await load(force: true) } }
+                )
             }
 
             ScrollView(showsIndicators: false) {
@@ -76,7 +77,7 @@ struct PayCodePage: View {
                     receiveButton
                     securityNote
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, PayAppleLayout.pageInset)
                 .padding(.top, 16)
                 .padding(.bottom, max(28, L.safeBottom))
             }
@@ -240,7 +241,11 @@ struct ReceiveCodePage: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            NavBar(title: Tr("二维码收款"), back: { dismiss() })
+            PayAppleHeader(
+                title: Tr("二维码收款"),
+                subtitle: Tr("收款到星言零钱"),
+                onBack: { dismiss() }
+            )
 
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 18) {
@@ -271,7 +276,7 @@ struct ReceiveCodePage: View {
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 20)
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, PayAppleLayout.pageInset)
                 .padding(.top, 18)
                 .padding(.bottom, max(28, L.safeBottom))
             }
@@ -429,7 +434,11 @@ struct PayConfirmPage: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            NavBar(title: Tr("付款"), back: { dismiss() })
+            PayAppleHeader(
+                title: Tr("付款"),
+                subtitle: Tr("确认收款方、金额与安全验证"),
+                onBack: { dismiss() }
+            )
 
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 18) {
@@ -544,7 +553,7 @@ struct PayConfirmPage: View {
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 30)
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, PayAppleLayout.pageInset)
                 .padding(.bottom, max(28, L.safeBottom))
             }
             .background(PayVisual.canvas)

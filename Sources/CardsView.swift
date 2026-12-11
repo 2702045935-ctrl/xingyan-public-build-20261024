@@ -70,7 +70,11 @@ struct CardsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            NavBar(title: Tr("卡包"), back: { dismiss() })
+            PayAppleHeader(
+                title: Tr("卡包"),
+                subtitle: Tr("可用卡券、票证与已使用记录"),
+                onBack: { dismiss() }
+            )
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 10) {
                     if loading && cards.isEmpty {
@@ -125,7 +129,7 @@ struct CardsView: View {
     }
 
     private func cardList(_ list: [WalletCard]) -> some View {
-        GroupCard {
+        PayGroupCard {
             ForEach(Array(list.enumerated()), id: \.element.id) { i, c in
                 if i > 0 { HairLine(inset: 16) }
                 Button { open = c } label: {
@@ -356,7 +360,11 @@ struct CardsView: View {
 
     private func cardDetail(_ c: WalletCard) -> some View {
         VStack(spacing: 0) {
-            NavBar(title: c.title ?? Tr("卡券"), back: { open = nil })
+            PayAppleHeader(
+                title: c.title ?? Tr("卡券"),
+                subtitle: c.kindName,
+                onBack: { open = nil }
+            )
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 14) {
 

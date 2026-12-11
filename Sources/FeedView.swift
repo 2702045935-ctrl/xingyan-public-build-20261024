@@ -368,7 +368,19 @@ struct ChannelsView: View {
         } else {
             PlayerPool.shared.suspend()
         }
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        if MusicPlayer.shared.current != nil {
+            // Music and video share one app audio session. Deactivating it here
+            // sends an interruption and pauses the global music player whenever
+            // the user changes tabs. Restore the long-form music policy instead.
+            _ = SystemMusicKernel.shared.activateSession()
+            return
+        }
+        if !CallCenter.shared.phase.isBusy {
+            try? AVAudioSession.sharedInstance().setActive(
+                false,
+                options: .notifyOthersOnDeactivation
+            )
+        }
     }
 
     private var topBar: some View {

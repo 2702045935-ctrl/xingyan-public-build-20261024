@@ -173,7 +173,7 @@ struct MainTabView: View {
             .zIndex(200)
         }
         .overlay {
-            MiniPlayerBall()
+            MiniPlayerBall(hidden: tab == 0)
                 .zIndex(150)
         }
         .overlay {

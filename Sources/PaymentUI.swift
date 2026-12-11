@@ -22,6 +22,113 @@ enum PayVisual {
     static var secondaryInk: Color { Color.dyn(0x6C6C70, 0x98989F) }
 }
 
+enum PayAppleLayout {
+    static let pageInset: CGFloat = 16
+    static let sectionSpacing: CGFloat = 20
+    static let groupRadius: CGFloat = 18
+    static let heroRadius: CGFloat = 26
+    static let rowHeight: CGFloat = 58
+}
+
+struct PayAppleHeader<Right: View>: View {
+    let title: String
+    let subtitle: String
+    let onBack: () -> Void
+    private let right: Right
+
+    init(
+        title: String,
+        subtitle: String,
+        onBack: @escaping () -> Void,
+        @ViewBuilder right: () -> Right
+    ) {
+        self.title = title
+        self.subtitle = subtitle
+        self.onBack = onBack
+        self.right = right()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 10) {
+                Button {
+                    SystemHaptics.selection()
+                    onBack()
+                } label: {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(C.label)
+                        .frame(width: 36, height: 36)
+                        .background(PayVisual.card, in: Circle())
+                        .overlay {
+                            Circle().stroke(PayVisual.separator,
+                                            lineWidth: 0.6)
+                        }
+                }
+                .buttonStyle(PayPrimaryActionPressStyle())
+                .accessibilityLabel(Tr("返回"))
+
+                Spacer(minLength: 8)
+                right
+            }
+            .frame(height: L.navH)
+
+            Text(title)
+                .font(pf(34, .bold))
+                .tracking(-0.7)
+                .foregroundStyle(C.label)
+                .lineLimit(1)
+                .minimumScaleFactor(0.78)
+
+            if !subtitle
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+                .isEmpty {
+                Text(subtitle)
+                    .font(pf(12.5, .medium))
+                    .foregroundStyle(PayVisual.secondaryInk)
+                    .lineLimit(1)
+                    .padding(.top, 2)
+            }
+        }
+        .padding(.horizontal, PayAppleLayout.pageInset)
+        .padding(.top, 4)
+        .padding(.bottom, 12)
+        .background(PayVisual.canvas)
+    }
+}
+
+extension PayAppleHeader where Right == EmptyView {
+    init(title: String, subtitle: String,
+         onBack: @escaping () -> Void) {
+        self.init(title: title, subtitle: subtitle,
+                  onBack: onBack) { EmptyView() }
+    }
+}
+
+struct PayAppleCircleAction: View {
+    let symbol: String
+    let label: String
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            SystemHaptics.selection()
+            action()
+        } label: {
+            Image(systemName: symbol)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(C.label)
+                .frame(width: 36, height: 36)
+                .background(PayVisual.card, in: Circle())
+                .overlay {
+                    Circle().stroke(PayVisual.separator, lineWidth: 0.6)
+                }
+        }
+        .buttonStyle(PayPrimaryActionPressStyle())
+        .accessibilityLabel(label)
+    }
+}
+
 enum PayBankVisual {
     static var blue: Color { PayVisual.tint }
     static var blueDeep: Color {
@@ -1671,36 +1778,8 @@ struct PayOfficialView: View {
     }
 
     private var appleWalletHeader: some View {
-        HStack(spacing: 12) {
-            Button {
-                dismiss()
-            } label: {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(C.label)
-                    .frame(width: 36, height: 36)
-                    .background(PayVisual.card, in: Circle())
-                    .overlay {
-                        Circle().stroke(PayVisual.separator, lineWidth: 0.6)
-                    }
-            }
-            .buttonStyle(PayPrimaryActionPressStyle())
-            .accessibilityLabel(Tr("返回"))
-
-            VStack(alignment: .leading, spacing: 1) {
-                Text(name)
-                    .font(pf(34, .bold))
-                    .tracking(-0.7)
-                    .foregroundStyle(C.label)
-                    .lineLimit(1)
-                Text(subtitle)
-                    .font(pf(11.5, .medium))
-                    .foregroundStyle(PayVisual.secondaryInk)
-                    .lineLimit(1)
-            }
-
-            Spacer(minLength: 8)
-
+        PayAppleHeader(title: name, subtitle: subtitle,
+                       onBack: { dismiss() }) {
             NavigationLink {
                 CardsView()
             } label: {
@@ -1716,9 +1795,6 @@ struct PayOfficialView: View {
             .buttonStyle(PayPrimaryActionPressStyle())
             .accessibilityLabel(Tr("卡包"))
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 10)
-        .padding(.bottom, 10)
     }
 
     private var paymentHero: some View {
