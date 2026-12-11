@@ -5001,6 +5001,8 @@ public struct MusicPlayingView: View {
     @State private var shareSystem = false
 
     @State private var showQueue = false
+    @State private var sidebarOpen = false
+    @State private var selectedListeningModeID = MusicListeningModes.savedID()
 
     @State private var loopTick = false
     @State private var isLandscape = false
@@ -5623,6 +5625,21 @@ public struct MusicPlayingView: View {
         }
     }
 
+    private func chooseListeningMode(_ item: MusicListeningMode) {
+        let freshModes: Set<String> = [
+            "happy-day", "party", "dj", "edm", "workout", "running",
+            "fitness", "gaming", "kpop", "happy-commute"
+        ]
+        let familiarModes: Set<String> = [
+            "night", "healing", "sleep", "heartbreak", "reading",
+            "meditation", "bedtime-story", "light-music", "late-emo"
+        ]
+        let base: CopyMode = freshModes.contains(item.id)
+            ? .fresh
+            : (familiarModes.contains(item.id) ? .familiar : .standard)
+        choosePlayerMode(base)
+    }
+
     private func playerTopBar() -> some View {
         let artist = (t?.artistText ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
 
@@ -5636,6 +5653,18 @@ public struct MusicPlayingView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Tr("关闭"))
+
+            Button {
+                withAnimation(.easeOut(duration: 0.28)) {
+                    sidebarOpen = true
+                }
+            } label: {
+                chromeCircle {
+                    Image(systemName: "line.3.horizontal")
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Tr("听歌模式"))
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(t?.title ?? Tr("听一听"))
@@ -5692,6 +5721,18 @@ public struct MusicPlayingView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Tr("关闭"))
+
+            Button {
+                withAnimation(.easeOut(duration: 0.28)) {
+                    sidebarOpen = true
+                }
+            } label: {
+                chromeCircle {
+                    Image(systemName: "line.3.horizontal")
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Tr("听歌模式"))
 
             Spacer(minLength: 8)
 
@@ -6016,7 +6057,6 @@ public struct MusicPlayingView: View {
 
             VStack {
                 HStack {
-                    Spacer()
                     Button {
                         withAnimation(.spring(response: 0.52, dampingFraction: 0.86)) {
                             flipped = true
@@ -6031,6 +6071,17 @@ public struct MusicPlayingView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(Tr("翻到歌词"))
+
+                    Spacer()
+
+                    MusicQCoverBadge(
+                        playing: player.playing,
+                        primary: palette.primary,
+                        secondary: palette.secondary
+                    ) {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        if let t { MusicPlayer.shared.toggle(t) }
+                    }
                 }
                 Spacer()
                 Text(Tr("上滑下一首 · 下滑上一首 · 左缘右滑返回"))
@@ -6249,11 +6300,37 @@ public struct MusicPlayingView: View {
                         }
                         .animation(.easeInOut(duration: 0.38), value: landscape)
                     }
+
+                    if sidebarOpen {
+                        Color.black.opacity(0.44)
+                            .ignoresSafeArea()
+                            .contentShape(Rectangle())
+                            .onTapGesture { sidebarOpen = false }
+                            .transition(.opacity)
+                            .zIndex(30)
+
+                        MusicPlayerModeSidebar(
+                            primary: palette.primary,
+                            secondary: palette.secondary,
+                            trackTitle: t?.title ?? "",
+                            trackArtist: t?.artistText ?? "",
+                            playing: player.playing,
+                            selectedModeID: $selectedListeningModeID,
+                            onSelect: chooseListeningMode,
+                            onClose: { sidebarOpen = false }
+                        )
+                        .frame(width: min(320, geo.size.width * 0.84))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .ignoresSafeArea()
+                        .transition(.move(edge: .leading))
+                        .zIndex(31)
+                    }
                 }
                 .frame(width: geo.size.width,
                        height: geo.size.height)
                 .onAppear { isLandscape = landscape }
                 .onChange(of: landscape) { value in isLandscape = value }
+                .animation(.easeOut(duration: 0.28), value: sidebarOpen)
             }
             .navigationBarBackButtonHidden(true)
             .toolbar(.hidden, for: .navigationBar)

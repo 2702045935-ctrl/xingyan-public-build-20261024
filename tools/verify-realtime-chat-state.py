@@ -124,6 +124,13 @@ require(
     "ready must not wait for the cross-shard call authority; call state follows separately",
 )
 require(
+    "ws.sendText(socket, JSON.stringify({ type: 'socketReady' }));" in SERVER
+    and SERVER.index("type: 'socketReady'")
+        < SERVER.index("const localCallActive")
+    and 'if ev.type == "socketReady"' in REALTIME,
+    "the UI ready acknowledgement must arrive before business snapshots",
+)
+require(
     "const index = (summaryContext && summaryContext.mentionIndex)" in SERVER
     and "mentionMe = hasUnreadMention(index, forUserId, readSeq);" in SERVER
     and "summaryContext.mentionIndex = mentionIndexForChat(chat.id, messageRows);"

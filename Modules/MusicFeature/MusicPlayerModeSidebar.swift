@@ -1,0 +1,292 @@
+import SwiftUI
+
+struct MusicListeningMode: Identifiable, Equatable {
+    let id: String
+    let title: String
+    let symbol: String
+    let tint: Color
+}
+
+enum MusicListeningModes {
+    static let all: [MusicListeningMode] = [
+        mode("happy-day", "快乐一天", "sun.max.fill", 0xFFD56A),
+        mode("chill", "Chill 放松", "wind", 0x78D7C0),
+        mode("happy-time", "快乐时光", "party.popper.fill", 0xFF9A62),
+        mode("night", "夜晚", "moon.fill", 0x9A8CFF),
+        mode("healing", "治愈", "heart.fill", 0x7BE3C5),
+        mode("bar", "小酒馆", "wineglass.fill", 0xE7A56D),
+        mode("dj", "DJ 模式", "waveform.path.ecg", 0x67D8FF),
+        mode("sleep", "助眠模式", "moon.stars.fill", 0xB5A8FF),
+        mode("shower", "洗澡热听", "shower.fill", 0x79C9FF),
+        mode("edm", "电音", "bolt.fill", 0x73EAFF),
+        mode("cantonese", "粤语", "globe.asia.australia.fill", 0xFFB477),
+        mode("commute", "通勤爱听", "tram.fill", 0x6DB8FF),
+        mode("heartbreak", "失恋心碎", "heart.slash.fill", 0xFF7C8D),
+        mode("drive", "驾驶模式", "car.fill", 0xFFC66D),
+        mode("workout", "运动节拍", "figure.run", 0xFF8F6A),
+        mode("focus", "专注工作", "scope", 0x8BC8FF),
+        mode("lazy-afternoon", "慵懒午后", "sofa.fill", 0xE6C57A),
+        mode("cafe", "咖啡馆", "cup.and.saucer.fill", 0xC6A47A),
+        mode("rain", "下雨天", "cloud.rain.fill", 0x78C8FF),
+        mode("seaside", "海边", "sailboat.fill", 0x62D7E8),
+        mode("walk", "散步", "figure.walk", 0x8BD49A),
+        mode("reading", "阅读", "book.fill", 0xE0C28B),
+        mode("party", "派对", "sparkles", 0xFF7EAA),
+        mode("gaming", "游戏", "gamecontroller.fill", 0xA28CFF),
+        mode("guofeng", "国风", "scroll.fill", 0xE7B57B),
+        mode("oldies", "怀旧老歌", "clock.arrow.circlepath", 0xD5B38A),
+        mode("romance", "浪漫情歌", "heart.circle.fill", 0xFF8FA5),
+        mode("alone", "独处", "person.fill", 0x9AB7AA),
+        mode("weekend", "周末", "calendar", 0x9FE0B8),
+        mode("morning", "清晨", "sunrise.fill", 0xFFD98A),
+        mode("sunset", "日落", "sunset.fill", 0xFFA46F),
+        mode("night-road", "夜晚公路", "road.lanes", 0x7CA8FF),
+        mode("running", "跑步", "figure.run.circle.fill", 0xFF9A6A),
+        mode("fitness", "健身", "dumbbell.fill", 0xFF7A73),
+        mode("yoga", "瑜伽", "figure.yoga", 0x9DE0D1),
+        mode("meditation", "冥想", "brain.head.profile", 0x8FC7BC),
+        mode("bedtime-story", "睡前故事", "book.closed.fill", 0xA6A0E8),
+        mode("white-noise", "白噪音", "speaker.wave.3.fill", 0x9BC6D9),
+        mode("piano", "钢琴", "pianokeys", 0xB8BDFF),
+        mode("guitar", "吉他", "guitars.fill", 0xD8AA75),
+        mode("jazz", "爵士", "music.quarternote.3", 0xC69A75),
+        mode("rnb", "R&B", "waveform", 0xB78BFF),
+        mode("hiphop", "嘻哈", "mic.fill", 0xFFB35F),
+        mode("rap", "说唱", "mic.circle.fill", 0xFF8B63),
+        mode("rock", "摇滚", "guitars.fill", 0xFF7070),
+        mode("folk", "民谣", "leaf.fill", 0xA6C98E),
+        mode("classical", "古典", "building.columns.fill", 0xE0C98B),
+        mode("light-music", "轻音乐", "headphones", 0x8ED8C7),
+        mode("kpop", "K-pop", "sparkle", 0xFF83B6),
+        mode("japanese", "日语", "character.book.closed.fill", 0x93D6FF),
+        mode("western", "欧美", "globe.americas.fill", 0x8DA8FF),
+        mode("chinese", "华语", "music.note.list", 0xFFA38F),
+        mode("golden-oldies", "怀旧金曲", "star.fill", 0xE6C678),
+        mode("soundtrack", "影视原声", "film.fill", 0x9CA8FF),
+        mode("game-score", "游戏配乐", "gamecontroller.fill", 0x72C8FF),
+        mode("study", "学习专注", "graduationcap.fill", 0x86CFA8),
+        mode("late-emo", "深夜 EMO", "cloud.moon.fill", 0xA493FF),
+        mode("happy-commute", "快乐通勤", "face.smiling.fill", 0xFFC95E),
+        mode("rain-window", "雨天车窗", "drop.fill", 0x78B8D9),
+        mode("star-voyage", "星空漫游", "sparkles", 0xB69CFF),
+    ]
+
+    static func savedID() -> String {
+        UserDefaults.standard.string(forKey: "music.feature.listeningMode")
+            ?? all[0].id
+    }
+
+    static func save(_ id: String) {
+        UserDefaults.standard.set(id, forKey: "music.feature.listeningMode")
+    }
+
+    private static func mode(
+        _ id: String,
+        _ title: String,
+        _ symbol: String,
+        _ hex: UInt32
+    ) -> MusicListeningMode {
+        MusicListeningMode(
+            id: id,
+            title: title,
+            symbol: symbol,
+            tint: Color(hex: hex)
+        )
+    }
+}
+
+struct MusicPlayerModeSidebar: View {
+    let primary: Color
+    let secondary: Color
+    let trackTitle: String
+    let trackArtist: String
+    let playing: Bool
+    @Binding var selectedModeID: String
+    let onSelect: (MusicListeningMode) -> Void
+    let onClose: () -> Void
+
+    private let columns = Array(
+        repeating: GridItem(.flexible(), spacing: 6),
+        count: 3
+    )
+
+    var body: some View {
+        ZStack {
+            LinearGradient(
+                colors: [
+                    Color(hex: 0x15241E),
+                    Color(hex: 0x0A0F0D),
+                    Color(hex: 0x050806)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 16) {
+                    HStack {
+                        Text(Tr("听歌模式"))
+                            .font(.system(size: 23, weight: .bold))
+                            .foregroundStyle(Color(hex: 0xF4FFF9))
+                        Spacer()
+                        Button(action: onClose) {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(Color(hex: 0xB8C7BF))
+                                .frame(width: 36, height: 36)
+                                .background(
+                                    Color.white.opacity(0.055),
+                                    in: Circle()
+                                )
+                        }
+                        .buttonStyle(.plain)
+                    }
+
+                    HStack(spacing: 12) {
+                        ZStack {
+                            Circle()
+                                .fill(
+                                    LinearGradient(
+                                        colors: [
+                                            primary.opacity(0.92),
+                                            secondary.opacity(0.78)
+                                        ],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    )
+                                )
+                            Image(systemName: "sparkles")
+                                .font(.system(size: 19, weight: .semibold))
+                                .foregroundStyle(Color(hex: 0x0C2018))
+                        }
+                        .frame(width: 48, height: 48)
+                        .shadow(color: primary.opacity(0.24), radius: 16)
+
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(Tr("此刻适合听什么？"))
+                                .font(.system(size: 15.5, weight: .semibold))
+                                .foregroundStyle(Color(hex: 0xF2FBF6))
+                            Text(Tr("根据心情与场景，实时调整推荐"))
+                                .font(.system(size: 10.5, weight: .medium))
+                                .foregroundStyle(Color(hex: 0x91A098))
+                        }
+                    }
+                    .padding(14)
+                    .background(
+                        LinearGradient(
+                            colors: [
+                                primary.opacity(0.16),
+                                Color.white.opacity(0.04)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        in: RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    )
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 22, style: .continuous)
+                            .stroke(Color.white.opacity(0.10), lineWidth: 0.7)
+                    }
+
+                    Text(Tr("所有模式"))
+                        .font(.system(size: 10.5, weight: .bold))
+                        .tracking(1.2)
+                        .foregroundStyle(Color(hex: 0x788A80))
+
+                    LazyVGrid(columns: columns, spacing: 6) {
+                        ForEach(MusicListeningModes.all) { item in
+                            modeTile(item)
+                        }
+                    }
+
+                    HStack(spacing: 10) {
+                        Image(systemName: "moon.stars.fill")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(.white.opacity(0.92))
+                            .frame(width: 40, height: 40)
+                            .background(primary.opacity(0.18), in: RoundedRectangle(cornerRadius: 11))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(Tr("正在播放"))
+                                .font(.system(size: 9.5, weight: .semibold))
+                                .tracking(0.7)
+                                .foregroundStyle(Color(hex: 0x75877D))
+                            Text(trackArtist.isEmpty ? trackTitle : "\(trackTitle) · \(trackArtist)")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(Color(hex: 0xE5F2EB))
+                                .lineLimit(1)
+                        }
+                        Spacer()
+                        Image(systemName: playing ? "waveform" : "pause.fill")
+                            .foregroundStyle(primary.opacity(0.9))
+                    }
+                    .padding(12)
+                    .background(
+                        Color.white.opacity(0.045),
+                        in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    )
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 18, style: .continuous)
+                            .stroke(Color.white.opacity(0.08), lineWidth: 0.7)
+                    }
+                }
+                .padding(20)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 32, style: .continuous))
+        .overlay(alignment: .trailing) {
+            Rectangle()
+                .fill(Color.white.opacity(0.10))
+                .frame(width: 0.7)
+        }
+        .shadow(color: .black.opacity(0.46), radius: 34, x: 12)
+    }
+
+    private func modeTile(_ item: MusicListeningMode) -> some View {
+        let selected = item.id == selectedModeID
+        return Button {
+            UISelectionFeedbackGenerator().selectionChanged()
+            selectedModeID = item.id
+            MusicListeningModes.save(item.id)
+            onSelect(item)
+        } label: {
+            VStack(alignment: .leading, spacing: 5) {
+                Image(systemName: item.symbol)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.97))
+                    .frame(width: 26, height: 26)
+                    .background(
+                        item.tint.opacity(selected ? 0.32 : 0.18),
+                        in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    )
+                Text(Tr(item.title))
+                    .font(.system(size: 8.5, weight: .bold))
+                    .foregroundStyle(Color(hex: 0xEAF4EE))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+            .frame(maxWidth: .infinity, minHeight: 58, alignment: .leading)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 5)
+            .background(
+                LinearGradient(
+                    colors: selected
+                        ? [item.tint.opacity(0.26), item.tint.opacity(0.07)]
+                        : [Color.white.opacity(0.05), Color.white.opacity(0.018)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ),
+                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .stroke(
+                        selected
+                            ? item.tint.opacity(0.42)
+                            : Color.white.opacity(0.07),
+                        lineWidth: 0.7
+                    )
+            }
+        }
+        .buttonStyle(.plain)
+    }
+}

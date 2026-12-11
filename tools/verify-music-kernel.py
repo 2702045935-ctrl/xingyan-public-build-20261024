@@ -11,6 +11,8 @@ BALL = (FEATURE / "MiniPlayerBall.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
 PRESENCE = (FEATURE / "MusicPresenceStore.swift").read_text(encoding="utf-8")
+SIDEBAR = (FEATURE / "MusicPlayerModeSidebar.swift").read_text(encoding="utf-8")
+Q_BADGE = (FEATURE / "MusicQCoverBadge.swift").read_text(encoding="utf-8")
 NATIVE_CHAT = (ROOT / "Sources" / "NativeChatRowCell.swift").read_text(encoding="utf-8")
 API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
 REALTIME = (ROOT / "Sources" / "Realtime.swift").read_text(encoding="utf-8")
@@ -204,6 +206,24 @@ require(
     and "private struct MusicPlayBubbleField: View" not in PLAYER
     and ".opacity(playing ? 1 : 0.72)" in PLAYER,
     "the background orbit may remain decorative but controls stay native",
+)
+require(
+    SIDEBAR.count("mode(\"") >= 60
+    and "count: 3" in SIDEBAR
+    and 'Text(Tr("听歌模式"))' in SIDEBAR
+    and 'Text(Tr("所有模式"))' in SIDEBAR
+    and "MusicPlayerModeSidebar(" in PLAYER
+    and "selectedListeningModeID" in PLAYER
+    and 'Image(systemName: "line.3.horizontal")' in PLAYER,
+    "the full player must expose the designed 60-mode three-column side panel",
+)
+require(
+    "struct MusicQCoverBadge: View" in Q_BADGE
+    and 'Image(systemName: "music.note")' in Q_BADGE
+    and "MusicQCoverBadge(" in PLAYER
+    and "primary: palette.primary" in PLAYER
+    and "secondary: palette.secondary" in PLAYER,
+    "the cover must show the colour-reactive borderless Q music badge",
 )
 menu_start = PLAYER.index("private var playbackMenu")
 menu_end = PLAYER.index("private func seekTo", menu_start)

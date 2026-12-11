@@ -653,7 +653,7 @@ final class Realtime: ObservableObject {
               let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
         var ev = PushEvent()
         ev.type = (obj["type"] as? String) ?? ""
-        if ev.type == "ready" {
+        if ev.type == "socketReady" {
             directTransportFailures = 0
             SessionTokenState.shared.authenticated()
             transition(to: .ready)
@@ -662,6 +662,13 @@ final class Realtime: ObservableObject {
                 max(0, Date().timeIntervalSince(socketUpAt)) * 1000
             )
             AppLog.info("实时连接就绪 \(readyMS) ms", net: true)
+            return
+        }
+        if ev.type == "ready" {
+            directTransportFailures = 0
+            SessionTokenState.shared.authenticated()
+            transition(to: .ready)
+            API.shared.markOnline()
         }
         ev.action = (obj["action"] as? String) ?? ""
         ev.userId = (obj["userId"] as? String) ?? ""

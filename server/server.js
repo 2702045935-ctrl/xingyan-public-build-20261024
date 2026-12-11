@@ -13132,6 +13132,7 @@ function trtcRoomId(seed) {
 
 async function handleSocket(user, socket) {
   socket.__user = user;
+  ws.sendText(socket, JSON.stringify({ type: 'socketReady' }));
   if (!connections.has(user.id)) connections.set(user.id, new Set());
   const set = connections.get(user.id);
   const first = set.size === 0;
