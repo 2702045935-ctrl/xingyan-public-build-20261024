@@ -98,6 +98,13 @@ require(
     "a created group must enter immediately and refresh the list in the background",
 )
 require(
+    "let humanContacts = app.contacts.filter { $0.bot != true }" in PROFILE
+    and "guard user.bot != true else { return }" in PROFILE
+    and "let memberIds = picked.filter { humanIds.contains($0) }" in PROFILE
+    and "memberIds: Array(memberIds)" in PROFILE,
+    "official accounts must never enter group member candidates or payloads",
+)
+require(
     "private func groupCreatePrimaryButton(" in PROFILE
     and "Color(hex: 0xFF5B63)" in PROFILE
     and "Color(hex: 0xD82F4F)" in PROFILE

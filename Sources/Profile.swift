@@ -2112,13 +2112,14 @@ struct GroupCreateView: View {
     }
 
     private var pickerContacts: [User] {
-        guard groupPickerStressTarget > 0 else { return app.contacts }
+        let humanContacts = app.contacts.filter { $0.bot != true }
+        guard groupPickerStressTarget > 0 else { return humanContacts }
         let visible = min(
-            app.contacts.count,
+            humanContacts.count,
             groupPickerStressTarget + 120
         )
         return GroupPickerStressFixture.contacts(
-            from: Array(app.contacts.prefix(visible))
+            from: Array(humanContacts.prefix(visible))
         )
     }
 
@@ -2875,6 +2876,7 @@ struct GroupCreateView: View {
     }
 
     private func toggle(_ user: User) {
+        guard user.bot != true else { return }
         if picked.contains(user.id) {
             picked.remove(user.id)
             selectedContactCache.removeAll { $0.id == user.id }
@@ -2948,14 +2950,20 @@ struct GroupCreateView: View {
         guard !busy else { return }
         let groupName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         if groupName.isEmpty { app.show(Tr("先填个群名称")); return }
-        if picked.isEmpty { app.show(Tr("至少选一个好友")); return }
+        let humanIds = Set(
+            app.contacts.lazy
+                .filter { $0.bot != true }
+                .map(\.id)
+        )
+        let memberIds = picked.filter { humanIds.contains($0) }
+        if memberIds.isEmpty { app.show(Tr("至少选一个好友")); return }
         busy = true
         nameFocused = false
         Task {
             do {
                 if let chat = try await API.shared.createGroup(
                     name: groupName,
-                    memberIds: Array(picked),
+                    memberIds: Array(memberIds),
                     requestId: groupCreateRequestId
                 ) {
                     groupCreateRequestId = UUID().uuidString
