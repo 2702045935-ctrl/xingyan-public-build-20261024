@@ -106,14 +106,17 @@ struct MeView: View {
                     .shadow(color: .black.opacity(scheme == .dark ? 0.28 : 0.12),
                             radius: 12, y: 5)
 
-                HStack(spacing: 6) {
+                HStack(alignment: .center, spacing: 7) {
                     if teenOn {
                         UmbrellaIcon(color: Color(hex: 0x3E9BF0), size: 14)
                     }
                     Text(app.me?.name ?? Tr("星言用户"))
-                        .nicknameStyle(.profile)
+                        .nicknameStyle(.profileHero)
                         .foregroundStyle(.primary)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.82)
+                        .allowsTightening(true)
+                        .layoutPriority(1)
                     MemberBadge(tier: app.me?.memberTier,
                                 short: app.me?.memberShort,
                                 color: app.me?.memberColor,
@@ -121,17 +124,32 @@ struct MeView: View {
                                 height: 13)
                         .fixedSize()
                 }
-                Text(Tr("星言号") + "：" + (app.me?.username ?? "-"))
-                    .font(systemTextFont(13, .regular, relativeTo: .footnote))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .monospacedDigit()
+                HStack(spacing: 6) {
+                    Text("XINGYAN ID")
+                        .font(.system(size: 9.5, weight: .semibold,
+                                      design: .monospaced))
+                        .tracking(0.9)
+                        .foregroundStyle(.tertiary)
+                    Rectangle()
+                        .fill(Color.primary.opacity(0.10))
+                        .frame(width: 13, height: 0.5)
+                    Text(app.me?.username ?? "-")
+                        .font(systemTextFont(12.5, .medium,
+                                             relativeTo: .footnote))
+                        .tracking(0.35)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .monospacedDigit()
+                }
+                .padding(.top, 1)
                 let bio = (app.me?.bio ?? "")
                     .trimmingCharacters(in: .whitespacesAndNewlines)
                 Text(bio.isEmpty ? Tr("点击编辑个人资料") : bio)
-                    .font(systemTextFont(12, .regular, relativeTo: .caption1))
+                    .font(systemTextFont(12.5, .regular,
+                                         relativeTo: .caption1))
                     .foregroundStyle(.tertiary)
                     .lineLimit(1)
+                    .padding(.top, 1)
             }
             .frame(maxWidth: .infinity, alignment: .center)
             .multilineTextAlignment(.center)

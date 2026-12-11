@@ -32,6 +32,8 @@ require(
     and "return (12.5, .semibold, .caption1)" in CORE
     and "return (17, .regular, .body)" in CORE
     and "return (20, .semibold, .title2)" in CORE
+    and "return (23, .semibold, .title2)" in CORE
+    and "case .profileHero: return -0.36" in CORE
     and "return (16, .semibold, .headline)" in CORE
     and "return (13.5, .semibold, .subheadline)" in CORE,
     "nickname roles must map to Apple text styles and calibrated weights",
@@ -46,8 +48,9 @@ require(
 require(
     "systemTextFont(17, .medium, relativeTo: .headline)" in CHATS
     and "systemTextFont(14, .regular, relativeTo: .body)" in CHATS
-    and "NativeChatRowMetrics.font(17, weight: .medium, textStyle: .headline)"
+    and "titleLabel.font = NativeChatRowMetrics.font(\n            17,"
     in NATIVE_CHAT
+    and "textStyle: .headline" in NATIVE_CHAT
     and "NativeChatRowMetrics.font(14," in NATIVE_CHAT
     and "static var titleBaseline: CGFloat" in NATIVE_CHAT
     and "static var previewBaseline: CGFloat" in NATIVE_CHAT
@@ -59,18 +62,18 @@ require(
     and ".nicknameStyle(.identity)" in CONTACTS
     and ".nicknameStyle(.profile)" in CONTACTS
     and ".nicknameStyle(.identity)" in SIDEBAR
-    and ".nicknameStyle(.profile)" in ME,
+    and ".nicknameStyle(.profileHero)" in ME,
     "contact rows, identity cards, profile heroes and the sidebar must not drift",
 )
 require(
     "path.append(\"profile\")" in ME
     and "size: 78" in ME
     and "radius: 39" in ME
-    and "Section {\n            Button {\n                path.append(\"profile\")" in ME
-    and ".listRowBackground(Color.clear)" not in ME
-    and ".listRowSeparator(.hidden)" not in ME
-    and "RoundedRectangle(cornerRadius: 24, style: .continuous)" not in ME
-    and "private func meSummary(" in ME,
+    and "@ViewBuilder\n    private var currentMeRows" in ME
+    and "Button {\n            path.append(\"profile\")" in ME
+    and 'Text("XINGYAN ID")' in ME
+    and ".nicknameStyle(.profileHero)" in ME
+    and ".tracking(0.35)" in ME,
     "my-profile hero must use the centered Apple identity and summary hierarchy",
 )
 require(

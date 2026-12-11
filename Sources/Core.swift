@@ -742,6 +742,7 @@ enum NicknameRole {
     case contact
     case identity
     case profile
+    case profileHero
     case moment
     case participant
 }
@@ -771,6 +772,7 @@ enum NicknameTypography {
     static func tracking(_ role: NicknameRole) -> CGFloat {
         switch role {
         case .profile: return -0.28
+        case .profileHero: return -0.36
         case .conversation, .contact, .identity, .moment: return -0.12
         case .sender, .participant: return -0.04
         }
@@ -790,6 +792,8 @@ enum NicknameTypography {
             return (17, .semibold, .headline)
         case .profile:
             return (20, .semibold, .title2)
+        case .profileHero:
+            return (23, .semibold, .title2)
         case .moment:
             return (16, .semibold, .headline)
         case .participant:
