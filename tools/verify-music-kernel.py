@@ -138,7 +138,9 @@ require(
     and "lyricsViewport" in portrait
     and "artworkPanel" not in portrait
     and "private struct SmoothLyricWindow: View" in PLAYER
-    and "TimelineView(.animation(minimumInterval: 1.0 / 30.0" in PLAYER
+    and "minimumInterval: 1.0 / 24.0" in PLAYER
+    and "|| reduceMotion" in PLAYER
+    and "|| !surfaceMotionActive" in PLAYER
     and "MusicLyricsCache.shared.lines" in PLAYER
     and ".fill(.ultraThinMaterial)" in PLAYER
     and 'Tr("翻到歌词")' in PLAYER
@@ -180,7 +182,7 @@ require(
     and ".opacity(0.76)" in ambient
     and ambient.count(".mask {") >= 1
     and "detail-\\(ambientCover)" not in ambient
-    and "maxSide: 900" in ambient
+    and "maxSide: 720" in ambient
     and "duration: 14" not in ambient
     and "repeatForever" not in ambient
     and "player.level" not in ambient
@@ -202,10 +204,33 @@ require(
 )
 require(
     "private struct MusicTransportOrbit: View" in PLAYER
-    and "TimelineView(.animation(minimumInterval: 1.0 / 12.0" in PLAYER
+    and "minimumInterval: 1.0 / 12.0" in PLAYER
     and "private struct MusicPlayBubbleField: View" not in PLAYER
     and ".opacity(playing ? 1 : 0.72)" in PLAYER,
     "the background orbit may remain decorative but controls stay native",
+)
+require(
+    "private static let samplingContext = CIContext(" in PLAYER
+    and "private var artworkPaletteKey: String" in PLAYER
+    and "return cover.isEmpty ? (t?.artworkSeed ?? \"music\") : cover"
+    in PLAYER
+    and "palettes.palette(for: artworkPaletteKey)" in PLAYER
+    and "private static let palettes:" in PLAYER
+    and "paused: !playing" in PLAYER
+    and "surfaceMotionActive" in PLAYER,
+    "music presentation must reuse Core Image sampling, key fallback art "
+    "by track seed and stop decorative timelines off-surface",
+)
+require(
+    "let catalog = Array(tracks.prefix(3_000))" in PLAYER
+    and "var remaining = Array(ranked.prefix(480))" in PLAYER
+    and "minimumInterval: 1.0 / 24.0" in PLAYER
+    and ".drawingGroup()" in PLAYER[
+        PLAYER.index("private struct MusicPresenceSeal"):
+        PLAYER.index("private struct MusicTransportOrbit")
+    ],
+    "music queues and lyric motion must use bounded synchronous work so "
+    "large catalogs do not block taps or transitions",
 )
 require(
     SIDEBAR.count("mode(\"") >= 60
@@ -250,6 +275,23 @@ require(
     and "private func playerAction(" not in PLAYER,
     "secondary music actions must live in one overflow menu instead of a "
     "flat control row",
+)
+require(
+    "private func socialActionLabel(" in PLAYER
+    and "private var socialActionButtons: some View" in PLAYER
+    and '"bubble.left.fill"' in PLAYER
+    and '"arrowshape.turn.up.right.fill"' in PLAYER
+    and "private struct MusicCommentsSheet: View" in PLAYER
+    and "commentsOpen = true" in PLAYER
+    and "API.shared.musicComments" in PLAYER
+    and "API.shared.musicComment" in PLAYER
+    and "/api/music/comments" in API
+    and "/api/music/comment" in API
+    and "parts[1] === 'comments'" in SERVER
+    and "parts[1] === 'comment'" in SERVER
+    and ".ignoresSafeArea(.container, edges: .horizontal)" in PLAYER,
+    "music must expose designed like, comment and share actions, persist "
+    "comments and fill the landscape width without safe-area rails",
 )
 require(
     "python3 tools/verify-music-kernel.py" in WORKFLOW,

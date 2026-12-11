@@ -21,6 +21,7 @@ public struct MusicTrack: Codable, Identifiable, Hashable {
     public var likes: [String]? = nil
     public var likeCount: Int? = nil
     public var shareCount: Int? = nil
+    public var commentCount: Int? = nil
     public var at: Double?
     public var recommendScore: Double? = nil
     public var completionRate: Double? = nil
@@ -38,6 +39,7 @@ public struct MusicTrack: Codable, Identifiable, Hashable {
                 likes: [String]? = nil,
                 likeCount: Int? = nil,
                 shareCount: Int? = nil,
+                commentCount: Int? = nil,
                 at: Double? = nil,
                 recommendScore: Double? = nil,
                 completionRate: Double? = nil,
@@ -54,6 +56,7 @@ public struct MusicTrack: Codable, Identifiable, Hashable {
         self.likes = likes
         self.likeCount = likeCount
         self.shareCount = shareCount
+        self.commentCount = commentCount
         self.at = at
         self.recommendScore = recommendScore
         self.completionRate = completionRate
@@ -75,6 +78,201 @@ public struct MusicTrack: Codable, Identifiable, Hashable {
         if !c.isEmpty { return c }
         return (lyrics ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "纯音乐" : "人声"
     }
+}
+
+private struct MusicCommentsSheet: View {
+    let track: MusicTrack?
+    let onCountChange: (Int) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
+    @State private var comments: [MusicCommentItem] = []
+    @State private var text = ""
+    @State private var loading = true
+    @State private var sending = false
+    @State private var error = ""
+    @FocusState private var focused: Bool
+
+    private var canvas: Color {
+        scheme == .dark
+            ? Color(hex: 0x151517)
+            : Color(uiColor: .systemGroupedBackground)
+    }
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                if loading && comments.isEmpty {
+                    ProgressView()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if comments.isEmpty {
+                    VStack(spacing: 10) {
+                        Image(systemName: "bubble.left.and.bubble.right")
+                            .font(.system(size: 30, weight: .light))
+                            .foregroundStyle(.secondary)
+                        Text(Tr("还没有评论，来说第一句"))
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    ScrollView(showsIndicators: false) {
+                        LazyVStack(spacing: 0) {
+                            ForEach(comments) { comment in
+                                commentRow(comment)
+                                if comment.id != comments.last?.id {
+                                    HairLine(inset: 58)
+                                }
+                            }
+                        }
+                        .padding(.horizontal, 16)
+                    }
+                }
+
+                if !error.isEmpty {
+                    Text(error)
+                        .font(.system(size: 12))
+                        .foregroundStyle(C.red)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 18)
+                        .padding(.bottom, 6)
+                }
+
+                composer
+            }
+            .background(canvas.ignoresSafeArea())
+            .navigationTitle(Tr("评论"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button(Tr("完成")) { dismiss() }
+                        .fontWeight(.semibold)
+                }
+            }
+        }
+        .task { await load() }
+        .presentationDetents([.medium, .large])
+    }
+
+    private func commentRow(_ comment: MusicCommentItem) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Avatar(path: comment.avatar,
+                   size: 34,
+                   radius: 17,
+                   circle: true)
+
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(comment.name)
+                        .font(.system(size: 13.5, weight: .semibold))
+                        .foregroundStyle(C.label)
+                        .lineLimit(1)
+                    Spacer(minLength: 8)
+                    Text(commentTime(comment.at))
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(C.subLabel.opacity(0.78))
+                }
+                Text(comment.text)
+                    .font(.system(size: 14.5))
+                    .foregroundStyle(C.label.opacity(0.92))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.vertical, 12)
+    }
+
+    private var composer: some View {
+        HStack(alignment: .bottom, spacing: 10) {
+            TextField(Tr("说点什么…"),
+                      text: $text,
+                      axis: .vertical)
+                .lineLimit(1...4)
+                .font(.system(size: 14.5))
+                .focused($focused)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .background(
+                    C.fieldBg,
+                    in: RoundedRectangle(cornerRadius: 19,
+                                         style: .continuous)
+                )
+
+            Button {
+                submit()
+            } label: {
+                Group {
+                    if sending {
+                        ProgressView()
+                            .controlSize(.small)
+                    } else {
+                        Image(systemName: "arrow.up")
+                            .font(.system(size: 15, weight: .bold))
+                    }
+                }
+                .foregroundStyle(.white)
+                .frame(width: 38, height: 38)
+                .background(
+                    canSend ? Color(hex: 0x0A84FF)
+                        : Color.primary.opacity(0.10),
+                    in: Circle()
+                )
+            }
+            .buttonStyle(.plain)
+            .disabled(!canSend)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(.bar)
+    }
+
+    private var canSend: Bool {
+        !sending
+            && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private func load() async {
+        guard let id = track?.id else {
+            loading = false
+            return
+        }
+        comments = await API.shared.musicComments(id)
+        loading = false
+        onCountChange(comments.count)
+    }
+
+    private func submit() {
+        let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard canSend, !value.isEmpty, let id = track?.id else { return }
+        sending = true
+        error = ""
+        Task {
+            if let result = await API.shared.musicComment(id, text: value) {
+                comments.append(result.comment)
+                text = ""
+                focused = false
+                onCountChange(result.count)
+            } else {
+                error = Tr("评论没有发出去，请重试")
+            }
+            sending = false
+        }
+    }
+
+    private func commentTime(_ stamp: Double) -> String {
+        let date = Date(timeIntervalSince1970: max(0, stamp) / 1000)
+        let formatter = RelativeDateTimeFormatter()
+        formatter.unitsStyle = .short
+        return formatter.localizedString(for: date, relativeTo: Date())
+    }
+}
+
+public struct MusicCommentItem: Decodable, Identifiable, Hashable {
+    public var id: String
+    public var userId: String
+    public var name: String
+    public var avatar: String
+    public var text: String
+    public var at: Double
 }
 
 extension MusicTrack {
@@ -110,9 +308,15 @@ private func recommendedMusicQueue(_ tracks: [MusicTrack],
     let listeningMode = MusicListeningModes.all.first {
         $0.id == listeningModeID
     } ?? MusicListeningModes.all[0]
-    let liked = myId.isEmpty ? [] : tracks.filter { ($0.likes ?? []).contains(myId) }
+    /* Build a bounded radio window. The server already returns a ranked
+       catalog; sorting/removing tens of thousands of rows synchronously was
+       the source of mode-change stalls on stress libraries. */
+    let catalog = Array(tracks.prefix(3_000))
+    let liked = myId.isEmpty ? [] : catalog.filter {
+        ($0.likes ?? []).contains(myId)
+    }
     let recentSet = Set(recentIds)
-    let recentTracks = tracks.filter { recentSet.contains($0.id) }
+    let recentTracks = catalog.filter { recentSet.contains($0.id) }
     let tasteTracks = liked + recentTracks
     let likedIds = Set(liked.map(\.id))
 
@@ -140,7 +344,7 @@ private func recommendedMusicQueue(_ tracks: [MusicTrack],
         }
     }
 
-    for track in tracks {
+    for track in catalog {
         for userId in Set(track.likes ?? []) where !userId.isEmpty {
             userTracks[userId, default: []].insert(track.id)
         }
@@ -249,7 +453,7 @@ private func recommendedMusicQueue(_ tracks: [MusicTrack],
         }
     }
 
-    let ranked = tracks.enumerated()
+    let ranked = catalog.enumerated()
         .map {
             let serverOrder = max(0, 520 - $0.offset * 4)
             return (
@@ -265,7 +469,7 @@ private func recommendedMusicQueue(_ tracks: [MusicTrack],
             return la == ra ? lhs.offset < rhs.offset : la > ra
         }
 
-    var remaining = ranked
+    var remaining = Array(ranked.prefix(480))
     var output: [MusicTrack] = []
     output.reserveCapacity(remaining.count)
     let artistPenalty = mode == .familiar ? 82 : 180
@@ -417,13 +621,22 @@ private struct SmoothLyricWindow: View {
     var onSeek: (Double) -> Void
 
     @ObservedObject private var player = MusicPlayer.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.surfaceMotionActive) private var surfaceMotionActive
     @State private var anchorSeconds: Double = 0
     @State private var anchorDate = Date()
 
     var body: some View {
         GeometryReader { geo in
-            TimelineView(.animation(minimumInterval: 1.0 / 30.0,
-                                    paused: !player.playing || !active)) { timeline in
+            TimelineView(
+                .animation(
+                    minimumInterval: 1.0 / 24.0,
+                    paused: !player.playing
+                        || !active
+                        || reduceMotion
+                        || !surfaceMotionActive
+                )
+            ) { timeline in
                 let time = smoothTime(at: timeline.date)
                 let index = smoothIndex(at: time)
                 let progress = lineProgress(index: index, time: time)
@@ -512,9 +725,16 @@ private struct SmoothLyricWindow: View {
 private struct MusicPulseBars: View {
     let level: CGFloat
     let playing: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.surfaceMotionActive) private var surfaceMotionActive
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 0.08, paused: !playing)) { timeline in
+        TimelineView(
+            .animation(
+                minimumInterval: 0.08,
+                paused: !playing || reduceMotion || !surfaceMotionActive
+            )
+        ) { timeline in
             let time = timeline.date.timeIntervalSinceReferenceDate
             HStack(alignment: .center, spacing: 2.4) {
                 ForEach(0..<7, id: \.self) { index in
@@ -1448,6 +1668,21 @@ private struct MusicGeneratedCover: View {
 }
 
 private struct MusicCoverStyle {
+    private static let palettes: [(UInt32, UInt32, UInt32, UInt32)] = [
+        (0x1C2A44, 0x0A111E, 0x5F9DFF, 0x79E5D5),
+        (0x4B1E2B, 0x171016, 0xE8788A, 0xF2B96A),
+        (0x263B31, 0x0B1712, 0x59C98B, 0xD7E67A),
+        (0x342647, 0x120E1A, 0xA77BFF, 0xE78DCE),
+        (0x47351C, 0x171008, 0xD9A34E, 0xF0D8A2),
+        (0x153A40, 0x071517, 0x45C7C2, 0x91DFE4),
+        (0x30333A, 0x101113, 0xB8C0CC, 0xE8EDF2),
+        (0x262C58, 0x0D1024, 0x7C8EFF, 0xB7A7FF),
+        (0x4A281F, 0x170D0A, 0xE48361, 0xF4C48B),
+        (0x243B50, 0x0A141D, 0x66B7E8, 0xA9D8F3),
+        (0x3C2344, 0x140B17, 0xD67BD8, 0x8ED7E8),
+        (0x2B3A2A, 0x0C130B, 0x91C96B, 0xE2E39A)
+    ]
+
     let top: Color
     let bottom: Color
     let accent: Color
@@ -1461,22 +1696,10 @@ private struct MusicCoverStyle {
     let markY: CGFloat
 
     init(seed: String) {
-        let palettes: [(UInt32, UInt32, UInt32, UInt32)] = [
-            (0x1C2A44, 0x0A111E, 0x5F9DFF, 0x79E5D5),
-            (0x4B1E2B, 0x171016, 0xE8788A, 0xF2B96A),
-            (0x263B31, 0x0B1712, 0x59C98B, 0xD7E67A),
-            (0x342647, 0x120E1A, 0xA77BFF, 0xE78DCE),
-            (0x47351C, 0x171008, 0xD9A34E, 0xF0D8A2),
-            (0x153A40, 0x071517, 0x45C7C2, 0x91DFE4),
-            (0x30333A, 0x101113, 0xB8C0CC, 0xE8EDF2),
-            (0x262C58, 0x0D1024, 0x7C8EFF, 0xB7A7FF),
-            (0x4A281F, 0x170D0A, 0xE48361, 0xF4C48B),
-            (0x243B50, 0x0A141D, 0x66B7E8, 0xA9D8F3),
-            (0x3C2344, 0x140B17, 0xD67BD8, 0x8ED7E8),
-            (0x2B3A2A, 0x0C130B, 0x91C96B, 0xE2E39A)
-        ]
         let hash = MusicCoverHash.stable(seed)
-        let palette = palettes[Int(hash % UInt64(palettes.count))]
+        let palette = Self.palettes[
+            Int(hash % UInt64(Self.palettes.count))
+        ]
         top = Color(hex: palette.0)
         bottom = Color(hex: palette.1)
         accent = Color(hex: palette.2)
@@ -4647,34 +4870,43 @@ private struct MusicPresenceSeal: View {
     let playing: Bool
 
     private let jade = Color(hex: 0x51E8AE)
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.surfaceMotionActive) private var surfaceMotionActive
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 15.0,
-                                paused: !playing)) { timeline in
-            let time = timeline.date.timeIntervalSinceReferenceDate
-            ZStack {
-                Circle()
-                    .fill(jade.opacity(playing ? 0.18 : 0.08))
-                    .frame(width: 52, height: 52)
-                    .blur(radius: 12)
+        ZStack {
+            Circle()
+                .fill(jade.opacity(playing ? 0.18 : 0.08))
+                .frame(width: 52, height: 52)
+                .blur(radius: 12)
+                .drawingGroup()
 
-                Circle()
-                    .fill(.ultraThinMaterial)
-                    .frame(width: 42, height: 42)
-                    .overlay {
-                        Circle()
-                            .stroke(
-                                LinearGradient(
-                                    colors: [Color.white.opacity(0.58),
-                                             jade.opacity(0.72),
-                                             Color.white.opacity(0.12)],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                ),
-                                lineWidth: 0.8
-                            )
-                    }
+            Circle()
+                .fill(.ultraThinMaterial)
+                .frame(width: 42, height: 42)
+                .overlay {
+                    Circle()
+                        .stroke(
+                            LinearGradient(
+                                colors: [Color.white.opacity(0.58),
+                                         jade.opacity(0.72),
+                                         Color.white.opacity(0.12)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 0.8
+                        )
+                }
 
+            TimelineView(
+                .animation(
+                    minimumInterval: 1.0 / 12.0,
+                    paused: !playing
+                        || reduceMotion
+                        || !surfaceMotionActive
+                )
+            ) { timeline in
+                let time = timeline.date.timeIntervalSinceReferenceDate
                 Circle()
                     .trim(from: 0.08, to: 0.54)
                     .stroke(jade.opacity(playing ? 0.82 : 0.28),
@@ -4701,8 +4933,8 @@ private struct MusicPresenceSeal: View {
                 }
                 .shadow(color: jade.opacity(0.34), radius: 4)
             }
-            .frame(width: 52, height: 52)
         }
+        .frame(width: 52, height: 52)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -4712,10 +4944,16 @@ private struct MusicTransportOrbit: View {
     let playing: Bool
     let tint: Color
     let size: CGFloat
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.surfaceMotionActive) private var surfaceMotionActive
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 12.0,
-                                paused: !playing)) { timeline in
+        TimelineView(
+            .animation(
+                minimumInterval: 1.0 / 12.0,
+                paused: !playing || reduceMotion || !surfaceMotionActive
+            )
+        ) { timeline in
             let time = timeline.date.timeIntervalSinceReferenceDate
             let pulse = playing
                 ? CGFloat((sin(time * 2.35) + 1) * 0.5)
@@ -4774,6 +5012,10 @@ private struct MusicArtworkPalette {
     let secondary: Color
     let tertiary: Color
     let highlight: Color
+    private static let samplingContext = CIContext(options: [
+        .cacheIntermediates: false,
+        .useSoftwareRenderer: false
+    ])
 
     static func fallback(_ key: String) -> Self {
         let presets: [(UInt32, UInt32, UInt32, UInt32)] = [
@@ -4827,10 +5069,7 @@ private struct MusicArtworkPalette {
         guard let cgImage = image.cgImage else { return [] }
         let source = CIImage(cgImage: cgImage)
         let extent = source.extent
-        let context = CIContext(options: [
-            .cacheIntermediates: false,
-            .useSoftwareRenderer: false
-        ])
+        let context = Self.samplingContext
         let regions = [
             extent,
             CGRect(x: extent.minX,
@@ -4938,7 +5177,7 @@ private struct FullPlayerAmbient: View {
                     RemoteImage(
                         path: ambientCover,
                         mode: .fill,
-                        maxSide: 900,
+                        maxSide: 720,
                         onLoaded: { image in
                             palettes.analyze(key: ambientPaletteKey,
                                              image: image)
@@ -4946,7 +5185,7 @@ private struct FullPlayerAmbient: View {
                     )
                         .frame(width: max(640, geo.size.width * 1.52),
                                height: max(760, geo.size.height * 1.52))
-                        .blur(radius: 76, opaque: false)
+                        .blur(radius: 58, opaque: false)
                         .saturation(scheme == .dark ? 1.52 : 1.58)
                         .brightness(0.025)
                         .mask {
@@ -5301,6 +5540,9 @@ public struct MusicPlayingView: View {
 
     @State private var likedNow: Bool? = nil
     @State private var likeCountNow: Int? = nil
+    @State private var commentCountNow: Int? = nil
+    @State private var shareCountNow: Int? = nil
+    @State private var commentsOpen = false
     @State private var shareTo = false
     @State private var shareSystem = false
 
@@ -5326,8 +5568,14 @@ public struct MusicPlayingView: View {
     }
 
     private var t: MusicTrack? { player.current ?? sheet.track }
+    private var artworkPaletteKey: String {
+        let cover = (t?.cover ?? "").trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        return cover.isEmpty ? (t?.artworkSeed ?? "music") : cover
+    }
     private var palette: MusicArtworkPalette {
-        palettes.palette(for: t?.cover ?? "")
+        palettes.palette(for: artworkPaletteKey)
     }
     private var lyricLines: [MusicLyricLine] {
         MusicLyricsCache.shared.lines(
@@ -5368,6 +5616,14 @@ public struct MusicPlayingView: View {
         if let n = likeCountNow { return n }
         return t?.likeCount ?? (t?.likes ?? []).count
     }
+    private var commentCount: Int {
+        if let n = commentCountNow { return n }
+        return t?.commentCount ?? 0
+    }
+    private var shareCount: Int {
+        if let n = shareCountNow { return n }
+        return t?.shareCount ?? 0
+    }
 
     private func likeIt() {
         guard let track = t else { return }
@@ -5388,6 +5644,117 @@ public struct MusicPlayingView: View {
                 MusicPlayer.shared.applyLike(id: track.id, myId: mine, liked: r.liked, count: r.count)
             }
         }
+    }
+
+    private func actionCount(_ value: Int) -> String {
+        value > 9_999 ? "9999+" : "\(max(0, value))"
+    }
+
+    private func socialActionLabel(
+        _ symbol: String,
+        count: Int,
+        active: Bool = false,
+        tint: Color? = nil
+    ) -> some View {
+        let ink = tint ?? chromeInk
+        return VStack(spacing: 3) {
+            ZStack {
+                Circle()
+                    .fill(chromeButtonFill)
+                Circle()
+                    .strokeBorder(
+                        active
+                            ? palette.highlight.opacity(0.62)
+                            : chromeInk.opacity(0.10),
+                        lineWidth: 0.7
+                    )
+                Image(systemName: symbol)
+                    .font(.system(size: 15.5, weight: .semibold))
+                    .foregroundStyle(ink)
+            }
+            .frame(width: 38, height: 38)
+            .shadow(
+                color: active
+                    ? palette.primary.opacity(0.28)
+                    : .clear,
+                radius: 8,
+                y: 3
+            )
+
+            Text(actionCount(count))
+                .font(.system(size: 9.5,
+                              weight: .semibold,
+                              design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(chromeSecondary)
+                .lineLimit(1)
+        }
+        .contentShape(Rectangle())
+    }
+
+    private func socialActions(vertical: Bool = false) -> some View {
+        let spacing: CGFloat = vertical ? 11 : 16
+        return Group {
+            if vertical {
+                VStack(spacing: spacing) {
+                    socialActionButtons
+                }
+            } else {
+                HStack(spacing: spacing) {
+                    socialActionButtons
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var socialActionButtons: some View {
+        Button {
+            likeIt()
+        } label: {
+            socialActionLabel(
+                liked ? "heart.fill" : "heart",
+                count: likeCount,
+                active: liked,
+                tint: liked ? palette.highlight : chromeInk
+            )
+        }
+        .buttonStyle(MusicControlPressStyle(pressedScale: 0.92))
+        .accessibilityLabel(liked ? Tr("取消喜欢") : Tr("喜欢"))
+
+        Button {
+            UISelectionFeedbackGenerator().selectionChanged()
+            commentsOpen = true
+        } label: {
+            socialActionLabel(
+                "bubble.left.fill",
+                count: commentCount
+            )
+        }
+        .buttonStyle(MusicControlPressStyle(pressedScale: 0.92))
+        .accessibilityLabel(Tr("评论"))
+
+        Menu {
+            Button {
+                shareTo = true
+            } label: {
+                Label(Tr("转发给朋友"),
+                      systemImage: "arrowshape.turn.up.right")
+            }
+            Button {
+                shareSystem = true
+            } label: {
+                Label(Tr("系统分享"),
+                      systemImage: "square.and.arrow.up")
+            }
+        } label: {
+            socialActionLabel(
+                "arrowshape.turn.up.right.fill",
+                count: shareCount
+            )
+        }
+        .buttonStyle(MusicControlPressStyle(pressedScale: 0.92))
+        .accessibilityLabel(Tr("转发"))
     }
 
     private func refreshLike() async {
@@ -6270,6 +6637,10 @@ public struct MusicPlayingView: View {
         VStack(spacing: compact ? 7 : 9) {
             progressBlock(compact: compact)
 
+            socialActions()
+                .frame(maxWidth: .infinity)
+                .padding(.top, 1)
+
             transportControls(playSize: compact ? 56 : 64)
             .frame(maxWidth: .infinity)
         }
@@ -6551,7 +6922,10 @@ public struct MusicPlayingView: View {
                 }
 
             VStack(spacing: 8) {
-                compactTitleBlock
+                HStack(spacing: 16) {
+                    compactTitleBlock
+                    socialActions()
+                }
                 lyricsViewport(active: true)
                     .contentShape(Rectangle())
                     .simultaneousGesture(songSwitchGesture)
@@ -6652,6 +7026,7 @@ public struct MusicPlayingView: View {
                 ForwardPickerView(items: [ForwardItem(kind: "music", content: musicCardJSON)]) {
                     if let track = t {
                         RecommendationEventStore.shared.record(track.id, .share)
+                        shareCountNow = max(0, shareCount + 1)
                         Task { await API.shared.musicShareCount(track.id) }
                     }
                 }
@@ -6659,6 +7034,12 @@ public struct MusicPlayingView: View {
             }
             .sheet(isPresented: $shareSystem) {
                 ShareSheet(items: [shareText])
+            }
+            .sheet(isPresented: $commentsOpen) {
+                MusicCommentsSheet(track: t) { count in
+                    commentCountNow = count
+                }
+                .presentationDragIndicator(.visible)
             }
             .sheet(isPresented: $showQueue) {
                 queueSheet
@@ -6674,6 +7055,8 @@ public struct MusicPlayingView: View {
             .tint(OrbitTheme.jade)
         }
         .swipeBack { closeMe() }
+        .background(Color.clear)
+        .ignoresSafeArea(.container, edges: .horizontal)
         .statusBar(hidden: !isLandscape)
         .persistentSystemOverlays(isLandscape ? .automatic : .hidden)
     }

@@ -15892,6 +15892,7 @@ function musicTracks(viewerId = '', mode = 'standard') {
     likes: Array.isArray(t.likes) ? t.likes.slice(-200) : [],   // 谁赞过（App 判断我赞过没）
     likeCount: Array.isArray(t.likes) ? t.likes.length : 0,
     shareCount: Number(t.shares) || 0,
+    commentCount: Array.isArray(t.comments) ? t.comments.length : 0,
     at: Number(t.at) || 0
   })).filter((t) => t.title && t.url);
   if (!viewerId) return tracks;
@@ -22764,6 +22765,53 @@ async function handleApi(req, res, pathname, query) {
     const body = await readBody(req);
     const accepted = recordMusicEvents(user.id, body.events);
     ok(res, { accepted });
+    return;
+  }
+
+  if (parts[0] === 'music' && parts[1] === 'comments' && method === 'GET') {
+    const id = str(query.get('id'), 80);
+    const track = readMusicDb().tracks.find((item) => item.id === id);
+    if (!track) return fail(res, 404, '找不到这首歌');
+    const comments = (Array.isArray(track.comments) ? track.comments : [])
+      .slice(-300)
+      .map((comment) => ({
+        id: String(comment.id || ''),
+        userId: String(comment.userId || ''),
+        name: String(comment.name || '星言用户'),
+        avatar: String(comment.avatar || ''),
+        text: String(comment.text || ''),
+        at: Number(comment.at) || 0
+      }));
+    ok(res, { comments, count: comments.length });
+    return;
+  }
+
+  if (parts[0] === 'music' && parts[1] === 'comment' && method === 'POST') {
+    const body = await readBody(req);
+    const id = str(body.id, 80);
+    const text = str(body.text, 500).trim();
+    if (!text) return fail(res, 422, '评论不能为空');
+    const dbm = readMusicDb();
+    const track = dbm.tracks.find((item) => item.id === id);
+    if (!track) return fail(res, 404, '找不到这首歌');
+    if (!Array.isArray(track.comments)) track.comments = [];
+    const comment = {
+      id: uid('mc'),
+      userId: user.id,
+      name: user.nickname || user.username || '星言用户',
+      avatar: user.avatar || '',
+      text,
+      at: Date.now()
+    };
+    track.comments.push(comment);
+    if (track.comments.length > 300) {
+      track.comments = track.comments.slice(-300);
+    }
+    saveMusicDb(dbm);
+    ok(res, {
+      comment,
+      comments: track.comments.length
+    });
     return;
   }
 

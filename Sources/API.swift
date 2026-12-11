@@ -2714,6 +2714,35 @@ final class API {
         _ = try? await request("POST", "/api/music/share", body: ["id": id])
     }
 
+    func musicComments(_ id: String) async -> [MusicCommentItem] {
+        struct P: Decodable { var comments: [MusicCommentItem]? }
+        let encoded = id.addingPercentEncoding(
+            withAllowedCharacters: .urlQueryAllowed
+        ) ?? ""
+        guard let p: P = try? await get(
+            "/api/music/comments?id=" + encoded,
+            as: P.self
+        ) else { return [] }
+        return p.comments ?? []
+    }
+
+    func musicComment(
+        _ id: String,
+        text: String
+    ) async -> (comment: MusicCommentItem, count: Int)? {
+        struct P: Decodable {
+            var comment: MusicCommentItem?
+            var comments: Int?
+        }
+        guard let p: P = try? await post(
+            "/api/music/comment",
+            ["id": id, "text": text],
+            as: P.self
+        ),
+              let comment = p.comment else { return nil }
+        return (comment, p.comments ?? 0)
+    }
+
     func musicEvents(_ events: [[String: Any]]) async -> Bool {
         guard !events.isEmpty else { return true }
         struct P: Decodable { var accepted: Int? }
