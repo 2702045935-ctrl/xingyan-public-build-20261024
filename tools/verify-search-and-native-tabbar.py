@@ -49,11 +49,18 @@ require(
     and "FloatingNativeTabBar" not in MAIN
     and ".offset(y: L.safeBottom)" in MAIN
     and ".ignoresSafeArea(edges: .bottom)" in MAIN
-    and "private var videoCanvas: Color" in MAIN
-    and "surface: tab == 2 ? videoCanvas : C.tabBg" in MAIN
+    and "surface: C.tabBg" in MAIN
     and "let surface: Color" in TAB
     and "surface\n                .ignoresSafeArea(edges: .bottom)" in TAB,
-    "the root dock must stay solid and adopt the video canvas on the video tab",
+    "the root dock must stay solid on the shared conversation surface",
+)
+require(
+    "private struct SelectedWorldGlobeSpin: ViewModifier" in TAB
+    and ".linear(duration: 8.5)" in TAB
+    and ".repeatForever(autoreverses: false)" in TAB
+    and "active: index == 3 && selected" in TAB
+    and "accessibilityReduceMotion" in TAB,
+    "only the selected World tab globe may rotate continuously",
 )
 require(
     "configuration.isLight ? .medium : .regular" in ROW
