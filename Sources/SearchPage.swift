@@ -560,23 +560,6 @@ struct SearchPage: View {
                     .padding(.horizontal, 16)
                 }
 
-                if !matchedTools.isEmpty {
-                    xhsResultSection(Tr("官方工具"), count: matchedTools.count) {
-                        VStack(spacing: 0) {
-                            ForEach(Array(matchedTools.enumerated()), id: \.element.id) { index, tool in
-                                xhsToolRow(tool)
-                                if index < matchedTools.count - 1 {
-                                    Rectangle().fill(C.hairline)
-                                        .frame(height: 0.5)
-                                        .padding(.leading, 58)
-                                }
-                            }
-                        }
-                        .background(xhsCard)
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    }
-                }
-
                 if !directChats.isEmpty {
                     xhsGridSection(Tr("聊天"), count: directChats.count) {
                         ForEach(directChats) { chat in
@@ -618,8 +601,8 @@ struct SearchPage: View {
                 }
 
                 if !remoteMessages.isEmpty {
-                    xhsResultSection(Tr("消息命中"), count: remoteMessages.count) {
-                        VStack(spacing: 10) {
+                    xhsGridSection(Tr("消息命中"), count: remoteMessages.count) {
+                        VStack(spacing: 0) {
                             ForEach(remoteMessages) { hit in
                                 xhsMessageCard(hit)
                             }
@@ -639,6 +622,16 @@ struct SearchPage: View {
                     xhsMediaGridSection(Tr("视频号"), count: remoteVideos.count) {
                         ForEach(remoteVideos) { video in
                             xhsVideoCard(video)
+                        }
+                    }
+                }
+
+                if !matchedTools.isEmpty {
+                    xhsResultSection(Tr("官方工具"), count: matchedTools.count) {
+                        VStack(spacing: 0) {
+                            ForEach(matchedTools) { tool in
+                                xhsToolRow(tool)
+                            }
                         }
                     }
                 }
@@ -757,17 +750,9 @@ struct SearchPage: View {
         count: Int,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                xhsSectionTitle(title)
-                Spacer()
-                Text("\(count)")
-                    .font(pfStyled(size: 11, weight: .semibold))
-                    .foregroundStyle(C.subLabel)
-            }
-            content()
-        }
-        .padding(.horizontal, 14)
+        SearchResultSectionCard(title: title,
+                                count: count,
+                                content: content)
     }
 
     private func xhsGridSection<Content: View>(
@@ -775,13 +760,7 @@ struct SearchPage: View {
         count: Int,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        xhsResultSection(title, count: count) {
-            LazyVStack(spacing: 0) {
-                content()
-            }
-            .background(xhsCard)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        }
+        xhsResultSection(title, count: count, content: content)
     }
 
     private func xhsMediaGridSection<Content: View>(
@@ -801,15 +780,18 @@ struct SearchPage: View {
             default: showDrop = true
             }
         } label: {
-            HStack(spacing: 11) {
+            HStack(spacing: SearchResultMetrics.avatarGap) {
                 Image(systemName: tool.symbol)
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(xhsRed)
-                    .frame(width: 36, height: 36)
-                    .background(xhsRed.opacity(0.10), in: Circle())
-                VStack(alignment: .leading, spacing: 2) {
+                    .frame(width: SearchResultMetrics.avatarSide,
+                           height: SearchResultMetrics.avatarSide)
+                    .background(xhsRed.opacity(0.10),
+                                in: RoundedRectangle(cornerRadius: 12,
+                                                     style: .continuous))
+                VStack(alignment: .leading, spacing: 3) {
                     Text(tool.title)
-                        .font(pfStyled(size: 15.5, weight: .semibold))
+                        .font(pfStyled(size: 16, weight: .medium))
                         .foregroundStyle(C.label)
                     Text(Tr(tool.subtitle))
                         .font(pfStyled(size: 12.5))
@@ -821,9 +803,10 @@ struct SearchPage: View {
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(C.subLabel)
             }
-            .padding(.horizontal, 13)
-            .frame(height: 62)
+            .padding(.horizontal, SearchResultMetrics.rowHorizontalPadding)
+            .frame(minHeight: SearchResultMetrics.rowMinHeight)
             .contentShape(Rectangle())
+            .overlay(alignment: .bottom) { SearchResultDivider() }
         }
         .buttonStyle(.plain)
     }
@@ -834,13 +817,15 @@ struct SearchPage: View {
             onOpenChat?(chat)
             dismiss()
         } label: {
-            HStack(spacing: 12) {
-                Avatar(path: chatAvatar(chat), size: 46,
-                       radius: isGroup ? 13 : 23, group: isGroup)
+            HStack(spacing: SearchResultMetrics.avatarGap) {
+                Avatar(path: chatAvatar(chat),
+                       size: SearchResultMetrics.avatarSide,
+                       radius: isGroup ? 13 : SearchResultMetrics.avatarSide / 2,
+                       group: isGroup)
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(chatTitle(chat))
-                        .font(pfStyled(size: 16, weight: .regular))
+                        .font(pfStyled(size: 16, weight: .medium))
                         .foregroundStyle(C.label)
                         .lineLimit(1)
 
@@ -858,14 +843,9 @@ struct SearchPage: View {
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(C.subLabel.opacity(0.70))
             }
-            .padding(.horizontal, 13)
-            .frame(minHeight: 68)
-            .overlay(alignment: .bottom) {
-                Rectangle()
-                    .fill(C.hairline)
-                    .frame(height: 0.5)
-                    .padding(.leading, 71)
-            }
+            .padding(.horizontal, SearchResultMetrics.rowHorizontalPadding)
+            .frame(minHeight: SearchResultMetrics.rowMinHeight)
+            .overlay(alignment: .bottom) { SearchResultDivider() }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -876,8 +856,11 @@ struct SearchPage: View {
             remember(key)
             openUser(user)
         } label: {
-            HStack(spacing: 12) {
-                Avatar(path: user.avatarPath, size: 46, radius: 23, circle: true)
+            HStack(spacing: SearchResultMetrics.avatarGap) {
+                Avatar(path: user.avatarPath,
+                       size: SearchResultMetrics.avatarSide,
+                       radius: SearchResultMetrics.avatarSide / 2,
+                       circle: true)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(user.name)
                         .nicknameStyle(.contact)
@@ -893,14 +876,9 @@ struct SearchPage: View {
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(C.subLabel.opacity(0.70))
             }
-            .padding(.horizontal, 13)
-            .frame(minHeight: 68)
-            .overlay(alignment: .bottom) {
-                Rectangle()
-                    .fill(C.hairline)
-                    .frame(height: 0.5)
-                    .padding(.leading, 71)
-            }
+            .padding(.horizontal, SearchResultMetrics.rowHorizontalPadding)
+            .frame(minHeight: SearchResultMetrics.rowMinHeight)
+            .overlay(alignment: .bottom) { SearchResultDivider() }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -911,8 +889,11 @@ struct SearchPage: View {
             remember(key)
             pickedUser = User(id: person.id)
         } label: {
-            HStack(spacing: 12) {
-                Avatar(path: person.avatar ?? "", size: 46, radius: 23, circle: true)
+            HStack(spacing: SearchResultMetrics.avatarGap) {
+                Avatar(path: person.avatar ?? "",
+                       size: SearchResultMetrics.avatarSide,
+                       radius: SearchResultMetrics.avatarSide / 2,
+                       circle: true)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(person.name ?? Tr("联系人"))
                         .font(pfStyled(size: 16, weight: .regular))
@@ -928,14 +909,9 @@ struct SearchPage: View {
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(C.subLabel.opacity(0.70))
             }
-            .padding(.horizontal, 13)
-            .frame(minHeight: 68)
-            .overlay(alignment: .bottom) {
-                Rectangle()
-                    .fill(C.hairline)
-                    .frame(height: 0.5)
-                    .padding(.leading, 71)
-            }
+            .padding(.horizontal, SearchResultMetrics.rowHorizontalPadding)
+            .frame(minHeight: SearchResultMetrics.rowMinHeight)
+            .overlay(alignment: .bottom) { SearchResultDivider() }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -946,8 +922,11 @@ struct SearchPage: View {
             remember(key)
             openChat(id: group.id, isGroup: true)
         } label: {
-            HStack(spacing: 12) {
-                Avatar(path: group.avatar ?? "", size: 46, radius: 13, group: true)
+            HStack(spacing: SearchResultMetrics.avatarGap) {
+                Avatar(path: group.avatar ?? "",
+                       size: SearchResultMetrics.avatarSide,
+                       radius: 13,
+                       group: true)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(group.name ?? Tr("群聊"))
                         .font(pfStyled(size: 16, weight: .regular))
@@ -962,14 +941,9 @@ struct SearchPage: View {
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(C.subLabel.opacity(0.70))
             }
-            .padding(.horizontal, 13)
-            .frame(minHeight: 68)
-            .overlay(alignment: .bottom) {
-                Rectangle()
-                    .fill(C.hairline)
-                    .frame(height: 0.5)
-                    .padding(.leading, 71)
-            }
+            .padding(.horizontal, SearchResultMetrics.rowHorizontalPadding)
+            .frame(minHeight: SearchResultMetrics.rowMinHeight)
+            .overlay(alignment: .bottom) { SearchResultDivider() }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -988,8 +962,10 @@ struct SearchPage: View {
                      peerId: hit.peerId,
                      isGroup: hit.isGroup == true)
         } label: {
-            HStack(alignment: .top, spacing: 11) {
-                Avatar(path: avatar, size: 40, radius: 11,
+            HStack(alignment: .top, spacing: SearchResultMetrics.avatarGap) {
+                Avatar(path: avatar,
+                       size: SearchResultMetrics.avatarSide,
+                       radius: hit.isGroup == true ? 13 : SearchResultMetrics.avatarSide / 2,
                        group: hit.isGroup == true)
                 VStack(alignment: .leading, spacing: 5) {
                     HStack {
@@ -1008,13 +984,14 @@ struct SearchPage: View {
                         .lineLimit(3)
                 }
             }
-            .padding(12)
+            .padding(.horizontal, SearchResultMetrics.rowHorizontalPadding)
+            .padding(.vertical, 10)
+            .frame(minHeight: SearchResultMetrics.rowMinHeight)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(xhsCard, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .contentShape(Rectangle())
+            .overlay(alignment: .bottom) { SearchResultDivider() }
         }
         .buttonStyle(.plain)
-        .padding(.horizontal, 14)
     }
 
     private func xhsMomentCard(_ post: SearchAllData.Post) -> some View {
@@ -1022,38 +999,44 @@ struct SearchPage: View {
             remember(key)
             showMoments = true
         } label: {
-            VStack(alignment: .leading, spacing: 0) {
-                if let image = post.images?.first, !image.isEmpty {
-                    RemoteImage(path: image, mode: .fill, maxSide: 420)
-                        .frame(height: 150)
-                        .frame(maxWidth: .infinity)
-                        .clipped()
-                } else {
-                    LinearGradient(colors: [xhsRed.opacity(0.72), Color(hex: 0x7D2F3B)],
-                                   startPoint: .topLeading,
-                                   endPoint: .bottomTrailing)
-                        .frame(height: 150)
-                        .overlay {
-                            Image(systemName: "photo.on.rectangle.angled")
-                                .font(.system(size: 30, weight: .light))
-                                .foregroundStyle(.white.opacity(0.78))
-                        }
+            HStack(spacing: SearchResultMetrics.avatarGap) {
+                Group {
+                    if let image = post.images?.first, !image.isEmpty {
+                        RemoteImage(path: image, mode: .fill, maxSide: 420)
+                    } else {
+                        LinearGradient(colors: [xhsRed.opacity(0.72), Color(hex: 0x7D2F3B)],
+                                       startPoint: .topLeading,
+                                       endPoint: .bottomTrailing)
+                            .overlay {
+                                Image(systemName: "photo.on.rectangle.angled")
+                                    .font(.system(size: 18, weight: .light))
+                                    .foregroundStyle(.white.opacity(0.78))
+                            }
+                    }
                 }
+                .frame(width: 58, height: 58)
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
 
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text(post.content ?? Tr("朋友圈"))
-                        .font(pfStyled(size: 14, weight: .semibold))
+                        .font(pfStyled(size: 15.5, weight: .medium))
                         .foregroundStyle(C.label)
                         .lineLimit(2)
                     Text(post.author ?? "")
-                        .font(pfStyled(size: 11.5))
+                        .font(pfStyled(size: 12.5))
                         .foregroundStyle(C.subLabel)
+                        .lineLimit(1)
                 }
-                .padding(10)
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(C.subLabel.opacity(0.66))
             }
-            .background(xhsCard)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .padding(.horizontal, SearchResultMetrics.rowHorizontalPadding)
+            .padding(.vertical, 8)
+            .frame(minHeight: SearchResultMetrics.rowMinHeight)
             .contentShape(Rectangle())
+            .overlay(alignment: .bottom) { SearchResultDivider() }
         }
         .buttonStyle(.plain)
     }
@@ -1063,44 +1046,48 @@ struct SearchPage: View {
             remember(key)
             showChannels = true
         } label: {
-            VStack(alignment: .leading, spacing: 0) {
-                if let cover = video.cover, !cover.isEmpty {
-                    RemoteImage(path: cover, mode: .fill, maxSide: 420)
-                        .frame(height: 160)
-                        .frame(maxWidth: .infinity)
-                        .clipped()
-                        .overlay(alignment: .bottomTrailing) {
-                            Image(systemName: "play.fill")
-                                .font(.system(size: 13, weight: .bold))
-                                .foregroundStyle(.white)
-                                .frame(width: 30, height: 30)
-                                .background(Circle().fill(Color.black.opacity(0.42)))
-                                .padding(8)
-                        }
-                } else {
-                    Color.black
-                        .frame(height: 160)
+            HStack(spacing: SearchResultMetrics.avatarGap) {
+                Group {
+                    if let cover = video.cover, !cover.isEmpty {
+                        RemoteImage(path: cover, mode: .fill, maxSide: 420)
+                    } else {
+                        Color.black
+                    }
+                }
+                .frame(width: 82, height: 54)
+                .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .overlay {
+                    Circle()
+                        .fill(Color.black.opacity(0.42))
+                        .frame(width: 24, height: 24)
                         .overlay {
-                            Image(systemName: "play.rectangle.fill")
-                                .font(.system(size: 34, weight: .light))
-                                .foregroundStyle(.white.opacity(0.72))
+                            Image(systemName: "play.fill")
+                                .font(.system(size: 9, weight: .bold))
+                                .foregroundStyle(.white)
+                                .offset(x: 1)
                         }
                 }
 
-                VStack(alignment: .leading, spacing: 5) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text(video.title ?? Tr("视频号"))
-                        .font(pfStyled(size: 14, weight: .semibold))
+                        .font(pfStyled(size: 15.5, weight: .medium))
                         .foregroundStyle(C.label)
                         .lineLimit(2)
                     Text(video.author ?? "")
-                        .font(pfStyled(size: 11.5))
+                        .font(pfStyled(size: 12.5))
                         .foregroundStyle(C.subLabel)
+                        .lineLimit(1)
                 }
-                .padding(10)
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(C.subLabel.opacity(0.66))
             }
-            .background(xhsCard)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .padding(.horizontal, SearchResultMetrics.rowHorizontalPadding)
+            .padding(.vertical, 8)
+            .frame(minHeight: SearchResultMetrics.rowMinHeight)
             .contentShape(Rectangle())
+            .overlay(alignment: .bottom) { SearchResultDivider() }
         }
         .buttonStyle(.plain)
     }

@@ -178,57 +178,83 @@ struct ContactsSearchView: View {
                         .padding(.top, 60)
                     } else {
                         if !people.isEmpty {
-                            groupHeader(Tr("联系人") + "（\(people.count)）")
-                            ForEach(people, id: \.id) { u in
-                                Button {
-                                    ContactSearchHistory.add(q)
-                                    onPickUser(u)
-                                } label: {
-                                    HStack(spacing: L.ctGap) {
-                                        Avatar(path: u.avatarPath, size: L.ctAvatar, radius: 6)
-                                        VStack(alignment: .leading, spacing: 2) {
-                                            highlightMatch(u.name, q)
-                                                .font(pf(L.ctNameSize))
-                                                .foregroundColor(C.label)
-                                            if let un = u.username, !un.isEmpty {
-                                                highlightMatch(un, q)
-                                                    .font(pf(13))
-                                                    .foregroundColor(C.subLabel)
+                            SearchResultSectionCard(title: Tr("联系人"),
+                                                    count: people.count) {
+                                VStack(spacing: 0) {
+                                    ForEach(people, id: \.id) { u in
+                                        Button {
+                                            ContactSearchHistory.add(q)
+                                            onPickUser(u)
+                                        } label: {
+                                            HStack(spacing: SearchResultMetrics.avatarGap) {
+                                                Avatar(path: u.avatarPath,
+                                                       size: SearchResultMetrics.avatarSide,
+                                                       radius: SearchResultMetrics.avatarSide / 2,
+                                                       circle: true)
+                                                VStack(alignment: .leading, spacing: 3) {
+                                                    highlightMatch(u.name, q)
+                                                        .font(pf(16, .medium))
+                                                        .foregroundColor(C.label)
+                                                    if let un = u.username, !un.isEmpty {
+                                                        highlightMatch(un, q)
+                                                            .font(pf(12.5))
+                                                            .foregroundColor(C.subLabel)
+                                                    }
+                                                }
+                                                Spacer(minLength: 0)
+                                                Chevron(size: 8, line: 1.4)
+                                            }
+                                            .padding(.horizontal,
+                                                     SearchResultMetrics.rowHorizontalPadding)
+                                            .frame(minHeight: SearchResultMetrics.rowMinHeight)
+                                            .contentShape(Rectangle())
+                                            .overlay(alignment: .bottom) {
+                                                SearchResultDivider()
                                             }
                                         }
-                                        Spacer(minLength: 0)
+                                        .buttonStyle(.plain)
                                     }
-                                    .padding(.horizontal, 16)
-                                    .frame(height: L.ctRowH)
-                                    .background(C.cardBg)
-                                    .contentShape(Rectangle())
                                 }
-                                .buttonStyle(.plain)
-                                HairLine(inset: L.ctTextX)
                             }
                         }
                         if !groups.isEmpty {
-                            groupHeader(Tr("群聊") + "（\(groups.count)）")
-                            ForEach(groups, id: \.id) { c in
-                                Button {
-                                    ContactSearchHistory.add(q)
-                                    onPickChat(c)
-                                } label: {
-                                    HStack(spacing: L.ctGap) {
-                                        Avatar(path: c.avatar ?? "", size: L.ctAvatar, radius: 6)
-                                        highlightMatch(c.title ?? "", q)
-                                            .font(pf(L.ctNameSize))
-                                            .foregroundColor(C.label)
-                                        Spacer(minLength: 0)
-                                        if let n = c.memberCount { Text("\(n)").font(pf(13)).foregroundColor(C.subLabel) }
+                            SearchResultSectionCard(title: Tr("群聊"),
+                                                    count: groups.count) {
+                                VStack(spacing: 0) {
+                                    ForEach(groups, id: \.id) { c in
+                                        Button {
+                                            ContactSearchHistory.add(q)
+                                            onPickChat(c)
+                                        } label: {
+                                            HStack(spacing: SearchResultMetrics.avatarGap) {
+                                                Avatar(path: c.avatar ?? "",
+                                                       size: SearchResultMetrics.avatarSide,
+                                                       radius: 13,
+                                                       group: true)
+                                                VStack(alignment: .leading, spacing: 3) {
+                                                    highlightMatch(c.title ?? "", q)
+                                                        .font(pf(16, .medium))
+                                                        .foregroundColor(C.label)
+                                                    if let n = c.memberCount {
+                                                        Text(Tr("\(n) 人"))
+                                                            .font(pf(12.5))
+                                                            .foregroundColor(C.subLabel)
+                                                    }
+                                                }
+                                                Spacer(minLength: 0)
+                                                Chevron(size: 8, line: 1.4)
+                                            }
+                                            .padding(.horizontal,
+                                                     SearchResultMetrics.rowHorizontalPadding)
+                                            .frame(minHeight: SearchResultMetrics.rowMinHeight)
+                                            .contentShape(Rectangle())
+                                            .overlay(alignment: .bottom) {
+                                                SearchResultDivider()
+                                            }
+                                        }
+                                        .buttonStyle(.plain)
                                     }
-                                    .padding(.horizontal, 16)
-                                    .frame(height: L.ctRowH)
-                                    .background(C.cardBg)
-                                    .contentShape(Rectangle())
                                 }
-                                .buttonStyle(.plain)
-                                HairLine(inset: L.ctTextX)
                             }
                         }
                     }

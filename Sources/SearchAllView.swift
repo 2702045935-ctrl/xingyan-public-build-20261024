@@ -286,106 +286,191 @@ struct SearchAllView: View {
             }
             .frame(maxWidth: .infinity).padding(.top, 60)
         }
-        if !matchedTools.isEmpty {
-            header(Tr("功能"), matchedTools.count)
-            ForEach(matchedTools) { tool in
-                row(tap: {
-                    remember()
-                    if tool.id == "browser" { showBrowser = true }
-                    else if tool.id == "drop" { showDrop = true }
-                    else { showPlugins = true }
-                }) {
-                    Image(systemName: tool.symbol)
-                        .font(.system(size: 19, weight: .medium))
-                        .foregroundColor(C.green)
-                        .frame(width: 40, height: 40)
-                        .background(C.green.opacity(0.10))
-                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    VStack(alignment: .leading, spacing: 2) {
-                        highlightMatch(tool.title, q).font(pf(15.5)).foregroundColor(C.label)
-                        Text(tool.sub).font(pf(13)).foregroundColor(C.subLabel).lineLimit(1)
-                    }
-                }
-            }
-        }
         if !people.isEmpty {
-            header(Tr("联系人"), people.count)
-            ForEach(people) { p in
-                row(tap: {
-                    remember()
-                    pickedUser = User(id: p.id)
-                }) {
-                    Avatar(path: p.avatar ?? "", size: 40, radius: 6)
-                    VStack(alignment: .leading, spacing: 2) {
-                        highlightMatch(p.name ?? "", q).font(pf(15.5)).foregroundColor(C.label)
-                        if let u = p.username, !u.isEmpty {
-                            highlightMatch(u, q).font(pf(13)).foregroundColor(C.subLabel)
+            SearchResultSectionCard(title: Tr("联系人"), count: people.count) {
+                VStack(spacing: 0) {
+                    ForEach(people) { p in
+                        row(tap: {
+                            remember()
+                            pickedUser = User(id: p.id)
+                        }) {
+                            Avatar(path: p.avatar ?? "",
+                                   size: SearchResultMetrics.avatarSide,
+                                   radius: SearchResultMetrics.avatarSide / 2,
+                                   circle: true)
+                            VStack(alignment: .leading, spacing: 3) {
+                                highlightMatch(p.name ?? "", q)
+                                    .font(pf(16, .medium))
+                                    .foregroundColor(C.label)
+                                if let u = p.username, !u.isEmpty {
+                                    highlightMatch(u, q)
+                                        .font(pf(12.5))
+                                        .foregroundColor(C.subLabel)
+                                }
+                            }
                         }
                     }
                 }
             }
         }
         if !groups.isEmpty {
-            header(Tr("群聊"), groups.count)
-            ForEach(groups) { g in
-                row(tap: {
-                    remember()
-                    openChat(g.id)
-                }) {
-                    Avatar(path: g.avatar ?? "", size: 40, radius: 6)
-                    VStack(alignment: .leading, spacing: 2) {
-                        highlightMatch(g.name ?? "", q).font(pf(15.5)).foregroundColor(C.label)
-                        Text(Tr("\((g.members ?? 0)) 人")).font(pf(12.5)).foregroundColor(C.subLabel)
+            SearchResultSectionCard(title: Tr("群聊"), count: groups.count) {
+                VStack(spacing: 0) {
+                    ForEach(groups) { g in
+                        row(tap: {
+                            remember()
+                            openChat(g.id)
+                        }) {
+                            Avatar(path: g.avatar ?? "",
+                                   size: SearchResultMetrics.avatarSide,
+                                   radius: 13,
+                                   group: true)
+                            VStack(alignment: .leading, spacing: 3) {
+                                highlightMatch(g.name ?? "", q)
+                                    .font(pf(16, .medium))
+                                    .foregroundColor(C.label)
+                                Text(Tr("\((g.members ?? 0)) 人"))
+                                    .font(pf(12.5))
+                                    .foregroundColor(C.subLabel)
+                            }
+                        }
                     }
                 }
             }
         }
         if !msgs.isEmpty {
-            header(Tr("聊天记录"), msgs.count)
-            ForEach(msgs) { m in
-                row(tap: {
-                    remember()
-                    openMessage(m)
-                }) {
-                    Avatar(path: "", size: 40, radius: 6)
-                    VStack(alignment: .leading, spacing: 2) {
-                        HStack(spacing: 6) {
-                            Text(m.chatTitle ?? "").font(pf(15)).foregroundColor(C.label).lineLimit(1)
-                            if (m.isGroup ?? false) { Text(Tr("群")).font(pf(11)).foregroundColor(C.subLabel) }
-                            Spacer(minLength: 0)
-                            Text(shortDate(m.at)).font(pf(12)).foregroundColor(C.subLabel)
+            SearchResultSectionCard(title: Tr("聊天记录"), count: msgs.count) {
+                VStack(spacing: 0) {
+                    ForEach(msgs) { m in
+                        row(tap: {
+                            remember()
+                            openMessage(m)
+                        }) {
+                            let chat = app.chats.first(where: { $0.id == m.chatId })
+                            Avatar(path: chat?.avatar ?? "",
+                                   size: SearchResultMetrics.avatarSide,
+                                   radius: (m.isGroup ?? false)
+                                        ? 13 : SearchResultMetrics.avatarSide / 2,
+                                   group: m.isGroup ?? false)
+                            VStack(alignment: .leading, spacing: 3) {
+                                HStack(spacing: 6) {
+                                    Text(m.chatTitle ?? "")
+                                        .font(pf(16, .medium))
+                                        .foregroundColor(C.label)
+                                        .lineLimit(1)
+                                    if m.isGroup ?? false {
+                                        Text(Tr("群"))
+                                            .font(pf(10.5, .semibold))
+                                            .foregroundColor(C.subLabel)
+                                            .padding(.horizontal, 5)
+                                            .frame(height: 17)
+                                            .background(C.controlSurface,
+                                                        in: Capsule())
+                                    }
+                                    Spacer(minLength: 0)
+                                    Text(shortDate(m.at))
+                                        .font(pf(11.5))
+                                        .foregroundColor(C.subLabel)
+                                }
+                                highlightMatch(m.text ?? "", q)
+                                    .font(pf(12.5))
+                                    .foregroundColor(C.subLabel)
+                                    .lineLimit(1)
+                            }
                         }
-                        highlightMatch(m.text ?? "", q).font(pf(13.5)).foregroundColor(C.subLabel).lineLimit(1)
                     }
                 }
             }
         }
         if !moments.isEmpty {
-            header(Tr("朋友圈"), moments.count)
-            ForEach(moments) { p in
-                row(tap: {
-                    remember()
-                    showMoments = true
-                }) {
-                    Avatar(path: "", size: 40, radius: 6)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(p.author ?? "").font(pf(14)).foregroundColor(C.label)
-                        highlightMatch(p.content ?? "", q).font(pf(13.5)).foregroundColor(C.subLabel).lineLimit(2)
+            SearchResultSectionCard(title: Tr("朋友圈"), count: moments.count) {
+                VStack(spacing: 0) {
+                    ForEach(moments) { p in
+                        row(tap: {
+                            remember()
+                            showMoments = true
+                        }) {
+                            Avatar(path: p.images?.first ?? "",
+                                   size: SearchResultMetrics.avatarSide,
+                                   radius: 10)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(p.author ?? Tr("生活圈"))
+                                    .font(pf(16, .medium))
+                                    .foregroundColor(C.label)
+                                highlightMatch(p.content ?? "", q)
+                                    .font(pf(12.5))
+                                    .foregroundColor(C.subLabel)
+                                    .lineLimit(1)
+                            }
+                        }
                     }
                 }
             }
         }
         if !videos.isEmpty {
-            header(Tr("视频号"), videos.count)
-            ForEach(videos) { v in
-                row(tap: {
-                    remember()
-                    showChannels = true
-                }) {
-                    Avatar(path: v.cover ?? "", size: 40, radius: 6)
-                    VStack(alignment: .leading, spacing: 2) {
-                        highlightMatch(v.title ?? "", q).font(pf(15)).foregroundColor(C.label).lineLimit(1)
-                        Text(v.author ?? "").font(pf(12.5)).foregroundColor(C.subLabel)
+            SearchResultSectionCard(title: Tr("视频号"), count: videos.count) {
+                VStack(spacing: 0) {
+                    ForEach(videos) { v in
+                        row(tap: {
+                            remember()
+                            showChannels = true
+                        }) {
+                            Avatar(path: v.cover ?? "",
+                                   size: SearchResultMetrics.avatarSide,
+                                   radius: 10)
+                                .overlay {
+                                    Circle()
+                                        .fill(Color.black.opacity(0.42))
+                                        .frame(width: 24, height: 24)
+                                        .overlay {
+                                            Image(systemName: "play.fill")
+                                                .font(.system(size: 9, weight: .bold))
+                                                .foregroundStyle(.white)
+                                                .offset(x: 1)
+                                        }
+                                }
+                            VStack(alignment: .leading, spacing: 3) {
+                                highlightMatch(v.title ?? "", q)
+                                    .font(pf(16, .medium))
+                                    .foregroundColor(C.label)
+                                    .lineLimit(1)
+                                Text(v.author ?? "")
+                                    .font(pf(12.5))
+                                    .foregroundColor(C.subLabel)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if !matchedTools.isEmpty {
+            SearchResultSectionCard(title: Tr("功能"), count: matchedTools.count) {
+                VStack(spacing: 0) {
+                    ForEach(matchedTools) { tool in
+                        row(tap: {
+                            remember()
+                            if tool.id == "browser" { showBrowser = true }
+                            else if tool.id == "drop" { showDrop = true }
+                            else { showPlugins = true }
+                        }) {
+                            Image(systemName: tool.symbol)
+                                .font(.system(size: 19, weight: .medium))
+                                .foregroundColor(C.green)
+                                .frame(width: SearchResultMetrics.avatarSide,
+                                       height: SearchResultMetrics.avatarSide)
+                                .background(C.green.opacity(0.10),
+                                            in: RoundedRectangle(cornerRadius: 12,
+                                                                 style: .continuous))
+                            VStack(alignment: .leading, spacing: 3) {
+                                highlightMatch(tool.title, q)
+                                    .font(pf(16, .medium))
+                                    .foregroundColor(C.label)
+                                Text(tool.sub)
+                                    .font(pf(12.5))
+                                    .foregroundColor(C.subLabel)
+                                    .lineLimit(1)
+                            }
+                        }
                     }
                 }
             }
@@ -404,18 +489,15 @@ struct SearchAllView: View {
 
     private func row<Content: View>(tap: @escaping () -> Void, @ViewBuilder content: () -> Content) -> some View {
         Button(action: tap) {
-            HStack(spacing: 12) {
+            HStack(spacing: SearchResultMetrics.avatarGap) {
                 content()
                 Spacer(minLength: 0)
                 Chevron(size: 8, line: 1.4)
             }
-            .padding(.horizontal, 16)
-            .frame(minHeight: 56)
-            .background(C.cardBg)
+            .padding(.horizontal, SearchResultMetrics.rowHorizontalPadding)
+            .frame(minHeight: SearchResultMetrics.rowMinHeight)
             .contentShape(Rectangle())
-            .overlay(alignment: .bottom) {
-                HairLine(inset: 68)
-            }
+            .overlay(alignment: .bottom) { SearchResultDivider() }
         }
         .buttonStyle(MenuPressStyle())
     }
