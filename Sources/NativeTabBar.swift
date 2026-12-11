@@ -8,6 +8,32 @@ private enum NativeTabBarVisual {
     static let badge = ChatNotificationVisual.ui
 }
 
+private struct SelectedChatMouths: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var open = false
+
+    var body: some View {
+        HStack(spacing: 3.2) {
+            Capsule(style: .continuous)
+                .fill(Color.white)
+                .frame(width: 3.2, height: open ? 7 : 2.8)
+            Capsule(style: .continuous)
+                .fill(Color.white)
+                .frame(width: 3.2, height: open ? 2.8 : 6.2)
+        }
+        .frame(width: 10, height: 8)
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(
+                .easeInOut(duration: 0.72)
+                    .repeatForever(autoreverses: true)
+            ) {
+                open = true
+            }
+        }
+    }
+}
+
 private enum NativeTabGlyph {
     /// Xingyan's native tab language: 25-unit optical grid, one rounded
     /// 1.55pt stroke family, circular nodes and solid selected silhouettes.
@@ -73,18 +99,6 @@ private enum NativeTabGlyph {
         bubble.append(tail)
         if selected {
             bubble.fill()
-            context.setBlendMode(.clear)
-            for x in [7.7, 12.5, 17.3] {
-                UIBezierPath(
-                    ovalIn: CGRect(
-                        x: x - Spec.node / 2,
-                        y: 10 - Spec.node / 2,
-                        width: Spec.node,
-                        height: Spec.node
-                    )
-                ).fill()
-            }
-            context.setBlendMode(.normal)
         } else {
             bubble.lineWidth = Spec.stroke
             bubble.stroke()
@@ -441,10 +455,7 @@ struct SolidNativeTabBar: View {
                     ZStack {
                         RaisedVideoDockSurface(selected: selected,
                                                surface: surface)
-                        Image(uiImage: icon(index, selected: selected))
-                            .renderingMode(.template)
-                            .foregroundStyle(glyphStyle(selected))
-                            .frame(width: L.tabIcon, height: L.tabIcon)
+                        tabGlyph(index, selected: selected)
                     }
                     .frame(width: L.tabIcon + 16,
                            height: L.tabIcon + 2)
@@ -473,10 +484,7 @@ struct SolidNativeTabBar: View {
             } label: {
                 VStack(spacing: 2) {
                     ZStack(alignment: .topTrailing) {
-                        Image(uiImage: icon(index, selected: selected))
-                            .renderingMode(index == 4 && hasAvatarImage ? .original : .template)
-                            .foregroundStyle(glyphStyle(selected))
-                            .frame(width: L.tabIcon, height: L.tabIcon)
+                        tabGlyph(index, selected: selected)
 
                         badgeView(index)
                     }
@@ -541,6 +549,22 @@ struct SolidNativeTabBar: View {
                 endPoint: .bottom
             )
         )
+    }
+
+    private func tabGlyph(_ index: Int, selected: Bool) -> some View {
+        ZStack {
+            Image(uiImage: icon(index, selected: selected))
+                .renderingMode(index == 4 && hasAvatarImage
+                               ? .original : .template)
+                .foregroundStyle(glyphStyle(selected))
+
+            if index == 0 && selected {
+                SelectedChatMouths()
+                    .blendMode(.destinationOut)
+            }
+        }
+        .compositingGroup()
+        .frame(width: L.tabIcon, height: L.tabIcon)
     }
 
     @ViewBuilder

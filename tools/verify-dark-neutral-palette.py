@@ -90,6 +90,10 @@ require(
     and "Color(hex: 0xFFFFFF)" in TAB
     and "Color(hex: 0x080808)" in TAB
     and ": NativeTabBarVisual.normalGlyphInk)" in TAB
+    and "private struct SelectedChatMouths: View" in TAB
+    and "if index == 0 && selected" in TAB
+    and ".blendMode(.destinationOut)" in TAB
+    and ".repeatForever(autoreverses: true)" in TAB
     and "appearance.inlineLayoutAppearance" in TAB
     and "appearance.compactInlineLayoutAppearance" in TAB
     and ".withRenderingMode(.alwaysTemplate)" in TAB
