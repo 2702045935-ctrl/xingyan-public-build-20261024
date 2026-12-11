@@ -125,6 +125,7 @@ require(
     and "private func lyricsCard(width: CGFloat, height: CGFloat)" in PLAYER
     and "private func portraitFlipCard(width: CGFloat, height: CGFloat)" in PLAYER
     and "private func portraitCoverFace(width: CGFloat, height: CGFloat)" in PLAYER
+    and "@State private var flipped = false" in PLAYER
     and "rotation3DEffect(.degrees(flipped ? -90 : 0)" in PLAYER
     and "rotation3DEffect(.degrees(flipped ? 0 : 90)" in PLAYER
     and "let cardWidth = max(300, min(410, size.width - 28))" in PLAYER

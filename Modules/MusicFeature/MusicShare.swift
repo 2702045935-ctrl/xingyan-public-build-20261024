@@ -5050,7 +5050,7 @@ public struct MusicPlayingView: View {
     @State private var songSwipeY: CGFloat = 0
     @State private var songSwipeOpacity: Double = 1
 
-    @State private var flipped = true
+    @State private var flipped = false
 
     @State private var aiText = ""
     @State private var aiBusy = false
