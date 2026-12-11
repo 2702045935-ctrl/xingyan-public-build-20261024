@@ -67,11 +67,11 @@ struct LookView: View {
     @Environment(\.colorScheme) private var scheme
     @State private var data: LookAroundData?
     @State private var loading = true
-    @State private var tab = 0
+    @State private var tab = 1
     @State private var articleOpen: LookArticleOpen?
     @State private var recordedImpressions = Set<String>()
     @State private var categories: [String] = []
-    @State private var visibleLimit = 32
+    @State private var visibleLimit = 100
 
     private var articles: [LookAroundData.Article] {
         data?.articles ?? []
@@ -105,7 +105,7 @@ struct LookView: View {
         .hidesTabBar()
         .task { await load(force: false) }
         .onChange(of: tab) { _ in
-            visibleLimit = 32
+            visibleLimit = 100
             recordVisibleImpressions()
         }
         .fullScreenCover(item: $articleOpen) { item in
@@ -177,7 +177,7 @@ struct LookView: View {
         if !friendArticles.isEmpty {
             sectionTitle(Tr("朋友都在看"))
             ForEach(friendArticles) { article in
-                articleCard(article)
+                articleCard(article, rank: nil)
             }
         }
         if !friendVideos.isEmpty {
@@ -205,7 +205,7 @@ struct LookView: View {
         if !articles.isEmpty {
             sectionTitle(Tr("大家也在看"))
             ForEach(Array(articles.prefix(12))) { article in
-                articleCard(article)
+                articleCard(article, rank: nil)
             }
         }
     }
@@ -234,20 +234,11 @@ struct LookView: View {
                     .padding(.vertical, 10)
                 }
             }
-            ForEach(Array(articles.prefix(visibleLimit))) { article in
-                articleCard(article)
-            }
-            if visibleLimit < articles.count {
-                ProgressView()
-                    .tint(C.subLabel)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 18)
-                    .onAppear {
-                        visibleLimit = min(
-                            articles.count,
-                            visibleLimit + 28
-                        )
-                    }
+            let visible = Array(
+                articles.prefix(visibleLimit).enumerated()
+            )
+            ForEach(visible, id: \.element.id) { row in
+                articleCard(row.element, rank: row.offset + 1)
             }
         }
     }
@@ -280,8 +271,9 @@ struct LookView: View {
         .background(C.pageBg.opacity(0.96))
     }
 
-    private func articleCard(_ article: LookAroundData.Article) -> some View {
-        LookArticleCard(article: article) {
+    private func articleCard(_ article: LookAroundData.Article,
+                             rank: Int?) -> some View {
+        LookArticleCard(article: article, rank: rank) {
             guard let url = URL(string: article.url) else { return }
             recordEvent(article, type: "click")
             recordEvent(article, type: "read")
@@ -449,7 +441,7 @@ struct LookView: View {
             .sorted()
             .prefix(5)
             .map { $0 }
-            visibleLimit = 32
+            visibleLimit = 100
         } catch {
             if data == nil { data = LookAroundData() }
         }
@@ -460,11 +452,25 @@ struct LookView: View {
 
 private struct LookArticleCard: View {
     let article: LookAroundData.Article
+    let rank: Int?
     let onOpen: () -> Void
 
     var body: some View {
         Button(action: onOpen) {
             HStack(alignment: .top, spacing: 12) {
+                if let rank {
+                    Text("\(rank)")
+                        .font(pfStyled(
+                            size: rank <= 3 ? 17 : 14,
+                            weight: rank <= 3 ? .bold : .semibold,
+                            design: .rounded
+                        ))
+                        .monospacedDigit()
+                        .foregroundStyle(rank <= 3 ? C.red : C.subLabel)
+                        .frame(width: 25, alignment: .leading)
+                        .padding(.top, rank <= 3 ? 0 : 2)
+                }
+
                 VStack(alignment: .leading, spacing: 7) {
                     Text(article.title)
                         .font(pf(16, .semibold))

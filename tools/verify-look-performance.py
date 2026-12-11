@@ -16,11 +16,12 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "LazyVStack(spacing: 0" in LOOK
-    and "@State private var visibleLimit = 32" in LOOK
-    and "ForEach(Array(articles.prefix(visibleLimit)))" in LOOK
-    and "visibleLimit + 28" in LOOK,
-    "look feed must render a bounded first page and grow only as the user "
-    "approaches the end",
+    and "@State private var tab = 1" in LOOK
+    and "@State private var visibleLimit = 100" in LOOK
+    and "articles.prefix(visibleLimit).enumerated()" in LOOK
+    and "articleCard(row.element, rank: row.offset + 1)" in LOOK
+    and "Text(\"\\(rank)\")" in LOOK,
+    "look feed must open the ranked 100-item editorial stream by default",
 )
 require(
     "private struct LookArticleCard: View" in LOOK
@@ -32,7 +33,7 @@ require(
     "@State private var categories: [String] = []" in LOOK
     and "categories = Array(" in LOOK
     and "Set(" in LOOK
-    and "visibleLimit = 32" in LOOK,
+    and "visibleLimit = 100" in LOOK,
     "categories and recommendation surfaces must be cached rather than "
     "recomputed during every view update",
 )
