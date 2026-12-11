@@ -8,6 +8,7 @@ struct CardShareView: View {
 
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
     @State private var query = ""
     @State private var picked: Set<String> = []
     @State private var sending = false
@@ -51,7 +52,7 @@ struct CardShareView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            NavBar(title: Tr("发送给"), back: { dismiss() }) {
+            NavBar(title: Tr("发送名片"), back: { dismiss() }) {
                 Button { dismiss() } label: {
                     Text(Tr("取消")).font(pf(17)).foregroundColor(C.label)
                         .frame(height: L.navH).padding(.trailing, 16)
@@ -61,6 +62,14 @@ struct CardShareView: View {
 
             ScrollView {
                 VStack(spacing: 0) {
+                    SharePreviewCard {
+                        HStack(spacing: 13) {
+                            cardPreview
+                            Spacer(minLength: 0)
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 10)
                     searchBar
                     if !recentRows.isEmpty {
                         sectionTitle(Tr("最近聊天"))
@@ -91,10 +100,12 @@ struct CardShareView: View {
                     Spacer().frame(height: 12)
                 }
             }
-            .background(C.pageBg)
+            .background(ShareSheetTheme.pageBackdrop(scheme))
             bottomBar
         }
-        .background(C.pageBg.ignoresSafeArea())
+        .background(ShareSheetTheme.pageBackdrop(scheme).ignoresSafeArea())
+        .shareSheetTranslucentBackground()
+        .presentationDetents([.fraction(0.82), .large])
         .toolbar(.hidden, for: .navigationBar)
         .swipeBack { dismiss() }
         .hidesTabBar()
@@ -192,7 +203,6 @@ struct CardShareView: View {
 
     private var bottomBar: some View {
         VStack(spacing: 10) {
-            cardPreview
             HStack {
                 Text(picked.isEmpty ? Tr("选择联系人") : Tr("已选择 \(pickedCount) 个"))
                     .font(pf(13)).foregroundColor(C.subLabel)

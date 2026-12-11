@@ -12,6 +12,7 @@ struct VideoShareSheet: View {
     var onFavorite: (() -> Void)? = nil
     var onSaveLocal: (() -> Void)? = nil
     var onHide: (() -> Void)? = nil
+    @State private var sendingContact = ""
 
     private var link: String { item.video ?? "" }
 
@@ -65,6 +66,17 @@ struct VideoShareSheet: View {
                 }
             }
             .padding(.horizontal, 16)
+
+            if !app.contacts.isEmpty {
+                VideoShareRecipientRail(
+                    contacts: Array(app.contacts.prefix(12)),
+                    sending: sendingContact
+                ) { contact in
+                    sendToContact(contact)
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 16)
+            }
 
             ShareBrandRail { brand in
                 let opened = ShareBrandAction.open(brand, text: link)
@@ -175,6 +187,83 @@ struct VideoShareSheet: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+
+    private func sendToContact(_ contact: VideoContact) {
+        guard sendingContact.isEmpty else { return }
+        sendingContact = contact.id
+        Task {
+            do {
+                let chatId = try await API.shared.directChat(userId: contact.id).id
+                if !link.isEmpty {
+                    try await API.shared.send(
+                        chatId: chatId,
+                        kind: "video",
+                        content: link
+                    )
+                } else {
+                    try await API.shared.send(
+                        chatId: chatId,
+                        kind: "text",
+                        content: item.desc ?? Tr("来自星言的视频")
+                    )
+                }
+                app.show(Tr("已发送给 ") + contact.name)
+                dismiss()
+            } catch {
+                app.show((error as? LocalizedError)?.errorDescription
+                         ?? Tr("发送失败"))
+            }
+            sendingContact = ""
+        }
+    }
+}
+
+private struct VideoShareRecipientRail: View {
+    let contacts: [VideoContact]
+    let sending: String
+    let onTap: (VideoContact) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 11) {
+            Text(Tr("最近联系人"))
+                .font(pf(12, .semibold))
+                .foregroundStyle(C.subLabel)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .top, spacing: 14) {
+                    ForEach(contacts) { contact in
+                        Button {
+                            onTap(contact)
+                        } label: {
+                            VStack(spacing: 7) {
+                                ZStack {
+                                    Avatar(
+                                        path: contact.avatarPath,
+                                        size: 50,
+                                        radius: 25,
+                                        circle: true
+                                    )
+                                    if sending == contact.id {
+                                        Circle()
+                                            .fill(Color.black.opacity(0.46))
+                                        ProgressView()
+                                            .tint(.white)
+                                    }
+                                }
+                                Text(contact.name)
+                                    .font(pf(10.5, .medium))
+                                    .foregroundStyle(C.label)
+                                    .lineLimit(1)
+                                    .frame(width: 58)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(!sending.isEmpty)
+                    }
+                }
+                .padding(.horizontal, 2)
+            }
+        }
     }
 }
 

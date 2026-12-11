@@ -4,7 +4,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SHARE = (ROOT / "Sources" / "ShareSheet.swift").read_text(encoding="utf-8")
-VIDEO = (ROOT / "Sources" / "VideoShareSheet.swift").read_text(encoding="utf-8")
+VIDEO = (
+    ROOT / "Modules" / "VideoFeature" / "VideoShareSheet.swift"
+).read_text(encoding="utf-8")
 MALL = (ROOT / "Sources" / "MallDeep.swift").read_text(encoding="utf-8")
 STAR = (ROOT / "Sources" / "StarShareComponents.swift").read_text(
     encoding="utf-8"
@@ -48,6 +50,12 @@ require(
 require(
     "SharePreviewCard" in VIDEO and "ShareActionTile" in VIDEO,
     "video sharing must use the shared preview and action hierarchy",
+)
+require(
+    "VideoShareRecipientRail" in VIDEO
+    and 'Text(Tr("最近联系人"))' in VIDEO
+    and "API.shared.directChat(userId: contact.id)" in VIDEO,
+    "video sharing must offer WhatsApp-style recent recipients before apps",
 )
 require(
     "enum ShareBrand" in SHARE
@@ -109,6 +117,13 @@ require(
     and "NativeMediaGlassSurface(" in VIDEO
     and "interactive: true" in VIDEO,
     "video sharing must expose native glass controls and actions",
+)
+require(
+    "SharePreviewCard" in CARD
+    and "shareSheetTranslucentBackground()" in CARD
+    and "ShareSheetTheme.pageBackdrop(scheme)" in CARD
+    and 'NavBar(title: Tr("发送名片")' in CARD,
+    "contact-card sharing must share the same preview, glass and hierarchy",
 )
 require(
     STAR.count("NativeMediaGlassSurface(") >= 2
