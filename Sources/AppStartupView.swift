@@ -9,6 +9,8 @@ struct AppStartupView: View {
     @State private var minimumElapsed = false
     @State private var leaving = false
     @State private var finished = false
+    @State private var eyeBlink: CGFloat = 0
+    @State private var eyeLookX: CGFloat = 0
 
     var body: some View {
         ZStack {
@@ -61,7 +63,7 @@ struct AppStartupView: View {
             .allowsHitTesting(false)
 
             startupLogo
-                .frame(width: 120, height: 120)
+                .frame(width: 132, height: 132)
                 .shadow(color: Color(hex: 0x43D8B7).opacity(0.20), radius: 22)
                 .accessibilityLabel(Tr("星言"))
         }
@@ -83,30 +85,24 @@ struct AppStartupView: View {
         .onChange(of: ready) { _ in
             dismissIfReady()
         }
+        .task(id: reduceMotion) {
+            guard !reduceMotion else {
+                withAnimation(.easeOut(duration: 0.15)) {
+                    eyeBlink = 0
+                    eyeLookX = 0
+                }
+                return
+            }
+            await runEyeLoops()
+        }
     }
 
-    @ViewBuilder
     private var startupLogo: some View {
-        if let image = UIImage(named: "LaunchLogo") {
-            Image(uiImage: image)
-                .resizable()
-                .interpolation(.high)
-                .scaledToFit()
-        } else if let icon = AppIconImage.image {
-            Image(uiImage: icon)
-                .resizable()
-                .interpolation(.high)
-                .scaledToFit()
-                .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-        } else {
-            Circle()
-                .fill(Color(hex: 0x20C997))
-                .overlay {
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 42, weight: .semibold))
-                        .foregroundStyle(.white)
-                }
-        }
+        StartupStarMark(
+            size: 132,
+            blink: eyeBlink,
+            lookX: eyeLookX
+        )
     }
 
     private func aura(color: Color, opacity: Double, size: CGFloat) -> some View {
@@ -120,6 +116,41 @@ struct AppStartupView: View {
                 )
             )
             .frame(width: size, height: size)
+    }
+
+    private func runEyeLoops() async {
+        async let blinking: Void = blinkLoop()
+        async let glancing: Void = glanceLoop()
+        _ = await (blinking, glancing)
+    }
+
+    private func blinkLoop() async {
+        while !Task.isCancelled {
+            try? await Task.sleep(
+                nanoseconds: UInt64(
+                    Double.random(in: 1.15...2.25) * 1_000_000_000
+                )
+            )
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeInOut(duration: 0.075)) {
+                eyeBlink = 1
+            }
+            try? await Task.sleep(nanoseconds: 92_000_000)
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeInOut(duration: 0.12)) {
+                eyeBlink = 0
+            }
+        }
+    }
+
+    private func glanceLoop() async {
+        while !Task.isCancelled {
+            try? await Task.sleep(nanoseconds: 780_000_000)
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeInOut(duration: 0.34)) {
+                eyeLookX = [CGFloat(-1), 1].randomElement() ?? 1
+            }
+        }
     }
 
     @MainActor
@@ -145,5 +176,217 @@ struct AppStartupView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
             onFinished()
         }
+    }
+}
+
+private struct StartupStarMark: View {
+    let size: CGFloat
+    let blink: CGFloat
+    let lookX: CGFloat
+
+    @State private var breathe = false
+
+    var body: some View {
+        ZStack {
+            StartupStarShape()
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(hex: 0x9AF4D7),
+                            Color(hex: 0x39C7A1),
+                            Color(hex: 0x16795F)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .overlay {
+                    StartupStarShape()
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    Color.white.opacity(0.28),
+                                    .clear,
+                                    Color.black.opacity(0.13)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                }
+                .overlay {
+                    StartupStarShape()
+                        .stroke(
+                            LinearGradient(
+                                colors: [
+                                    Color.white.opacity(0.62),
+                                    Color(hex: 0x91FFE5).opacity(0.28),
+                                    Color.black.opacity(0.20)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: size * 0.012
+                        )
+                }
+
+            HStack(spacing: size * 0.12) {
+                startupEye
+                startupEye
+            }
+            .offset(y: size * 0.025)
+
+            startupGlasses
+                .offset(y: size * 0.022)
+
+            Circle()
+                .fill(Color.white.opacity(0.22))
+                .frame(width: size * 0.055, height: size * 0.055)
+                .offset(x: -size * 0.25, y: -size * 0.24)
+        }
+        .frame(width: size, height: size)
+        .scaleEffect(breathe ? 1.025 : 0.985)
+        .shadow(color: Color(hex: 0x3BDFC0).opacity(0.30),
+                radius: size * 0.14,
+                y: size * 0.055)
+        .onAppear {
+            withAnimation(
+                .easeInOut(duration: 1.65)
+                    .repeatForever(autoreverses: true)
+            ) {
+                breathe = true
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private var startupEye: some View {
+        RoundedRectangle(cornerRadius: size * 0.036,
+                         style: .continuous)
+            .fill(
+                LinearGradient(
+                    colors: [
+                        Color(hex: 0x163B34),
+                        Color(hex: 0x08231F)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            )
+            .frame(width: size * 0.075,
+                   height: size * 0.112)
+            .scaleEffect(y: max(0.10, 1 - blink * 0.92))
+            .overlay(alignment: .topLeading) {
+                Circle()
+                    .fill(Color.white.opacity(0.82))
+                    .frame(width: size * 0.022,
+                           height: size * 0.022)
+                    .offset(x: size * 0.015,
+                            y: size * 0.018)
+                    .opacity(blink > 0.72 ? 0 : 1)
+            }
+            .offset(x: lookX * size * 0.010)
+    }
+
+    private var startupGlasses: some View {
+        HStack(spacing: size * 0.032) {
+            startupLens
+            Capsule()
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(hex: 0xF5D98A),
+                            Color(hex: 0xA77B2F)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .frame(width: size * 0.070,
+                       height: max(1.1, size * 0.012))
+            startupLens
+        }
+        .overlay {
+            HStack {
+                Capsule()
+                    .fill(Color(hex: 0xD5AD58).opacity(0.72))
+                    .frame(width: size * 0.035, height: max(1, size * 0.010))
+                    .offset(x: -size * 0.185)
+                Spacer()
+                Capsule()
+                    .fill(Color(hex: 0xD5AD58).opacity(0.72))
+                    .frame(width: size * 0.035, height: max(1, size * 0.010))
+                    .offset(x: size * 0.185)
+            }
+            .padding(.horizontal, size * 0.16)
+        }
+    }
+
+    private var startupLens: some View {
+        RoundedRectangle(cornerRadius: size * 0.052,
+                         style: .continuous)
+            .fill(Color.black.opacity(0.10))
+            .frame(width: size * 0.185,
+                   height: size * 0.135)
+            .overlay {
+                RoundedRectangle(cornerRadius: size * 0.052,
+                                 style: .continuous)
+                    .stroke(
+                        LinearGradient(
+                            colors: [
+                                Color(hex: 0xFFE6A1),
+                                Color(hex: 0xA87B2E)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: max(1.1, size * 0.014)
+                    )
+            }
+            .overlay(alignment: .topLeading) {
+                Capsule()
+                    .fill(Color.white.opacity(0.18))
+                    .frame(width: size * 0.075,
+                           height: max(1.2, size * 0.012))
+                    .rotationEffect(.degrees(-24))
+                    .offset(x: size * 0.032, y: size * 0.025)
+            }
+    }
+}
+
+private struct StartupStarShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let center = CGPoint(x: rect.midX, y: rect.midY)
+        let outer = min(rect.width, rect.height) * 0.48
+        let inner = outer * 0.36
+        let points = [
+            CGPoint(x: center.x, y: center.y - outer),
+            CGPoint(x: center.x + inner, y: center.y - inner),
+            CGPoint(x: center.x + outer * 0.84, y: center.y),
+            CGPoint(x: center.x + inner, y: center.y + inner),
+            CGPoint(x: center.x, y: center.y + outer),
+            CGPoint(x: center.x - inner, y: center.y + inner),
+            CGPoint(x: center.x - outer * 0.84, y: center.y),
+            CGPoint(x: center.x - inner, y: center.y - inner)
+        ]
+        var path = Path()
+        path.move(to: points[0])
+        for index in 0..<points.count {
+            let p0 = points[(index - 1 + points.count) % points.count]
+            let p1 = points[index]
+            let p2 = points[(index + 1) % points.count]
+            let p3 = points[(index + 2) % points.count]
+            let c1 = CGPoint(
+                x: p1.x + (p2.x - p0.x) / 6,
+                y: p1.y + (p2.y - p0.y) / 6
+            )
+            let c2 = CGPoint(
+                x: p2.x - (p3.x - p1.x) / 6,
+                y: p2.y - (p3.y - p1.y) / 6
+            )
+            path.addCurve(to: p2, control1: c1, control2: c2)
+        }
+        path.closeSubpath()
+        return path
     }
 }

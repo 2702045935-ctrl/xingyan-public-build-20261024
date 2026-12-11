@@ -24,13 +24,19 @@ require(
     "the branded SwiftUI startup surface must cover boot and fade into the app",
 )
 require(
-    'UIImage(named: "LaunchLogo")' in STARTUP
+    "StartupStarMark(" in STARTUP
+    and "StartupStarShape" in STARTUP
+    and "private var startupGlasses" in STARTUP
+    and "private func blinkLoop() async" in STARTUP
+    and "private func glanceLoop() async" in STARTUP
+    and "eyeBlink" in STARTUP
     and "Color.black" in STARTUP
     and "aura(" in STARTUP
     and "onFinished()" in STARTUP
     and "420_000_000" in STARTUP
     and "2_000_000_000" in STARTUP,
-    "the startup surface must render a centered logo, black canvas and colour aura",
+    "the startup surface must render the animated Q star, glasses, blink, "
+    "black canvas and colour aura",
 )
 require(
     "<key>UILaunchScreen</key>" in INFO
