@@ -50,6 +50,7 @@ struct SearchPage: View {
     @State private var scope = "all"
 
     @State private var history: [String] = []
+    @State private var historyExpanded = false
 
     @State private var hot: [String] = SearchSuggest.shown
     @FocusState private var focused: Bool
@@ -2875,12 +2876,46 @@ struct SearchPage: View {
     }
 
     private var historyBlock: some View {
+        let visibleHistory = historyExpanded
+            ? history
+            : Array(history.prefix(8))
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 OrbitSectionLabel(text: Tr("最近搜索"))
+                Spacer(minLength: 0)
+                if history.count > 8 {
+                    Button {
+                        withAnimation(.easeOut(duration: 0.20)) {
+                            historyExpanded.toggle()
+                        }
+                    } label: {
+                        HStack(spacing: 3) {
+                            Text(historyExpanded ? Tr("收起") : Tr("展开"))
+                            Image(systemName: historyExpanded
+                                  ? "chevron.up" : "chevron.down")
+                                .font(.system(size: 9, weight: .bold))
+                        }
+                        .font(pfStyled(size: 11.5, weight: .medium))
+                        .foregroundStyle(OrbitTheme.secondary)
+                        .padding(.horizontal, 8)
+                        .frame(height: 26)
+                        .background(
+                            OrbitTheme.field,
+                            in: Capsule(style: .continuous)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(
+                        historyExpanded ? Tr("收起最近搜索")
+                                        : Tr("展开最近搜索")
+                    )
+                }
                 Button {
                     SearchHistory.clear()
-                    withAnimation(.easeOut(duration: 0.18)) { history = [] }
+                    withAnimation(.easeOut(duration: 0.18)) {
+                        history = []
+                        historyExpanded = false
+                    }
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
                 } label: {
                     Image(systemName: "trash")
@@ -2894,7 +2929,7 @@ struct SearchPage: View {
             .padding(.horizontal, 16)
             StarOrbitCard {
                 ChipFlow(spacing: 9, lineSpacing: 9) {
-                    ForEach(history, id: \.self) { r in
+                    ForEach(visibleHistory, id: \.self) { r in
                         chip(r, icon: "clock.arrow.circlepath") {
                             remember(r)
                             q = r

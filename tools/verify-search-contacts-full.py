@@ -73,6 +73,15 @@ require(
     "the search keyboard must expose a polished hold-to-talk search control",
 )
 require(
+    "@State private var historyExpanded = false" in PAGE
+    and "let visibleHistory = historyExpanded" in PAGE
+    and "Array(history.prefix(8))" in PAGE
+    and 'Text(historyExpanded ? Tr("收起") : Tr("展开"))' in PAGE
+    and "ForEach(visibleHistory, id: \\.self)" in PAGE,
+    "recent search history must collapse by default and expose an "
+    "animated expand/collapse control",
+)
+require(
     "const friendSet = new Set(friendIds(me.id));" in SERVER
     and "db.users" in SERVER
     and "realNickname: u.nickname || ''" in SERVER

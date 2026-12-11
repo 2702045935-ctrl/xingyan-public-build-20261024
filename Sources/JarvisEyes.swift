@@ -30,22 +30,22 @@ struct JarvisEyesAvatar: View {
 
     @State private var alive = false
 
-    private var eyeW: CGFloat { size * 0.20 }
-    private var eyeH: CGFloat { size * 0.30 }
+    private var eyeW: CGFloat { size * 0.225 }
+    private var eyeH: CGFloat { size * 0.295 }
     private var shouldAnimate: Bool { !staticOnly && surfaceMotionActive }
 
     var body: some View {
         ZStack {
 
-            HStack(spacing: size * 0.185) {
+            HStack(spacing: size * 0.13) {
                 eye
                 eye
             }
             .offset(y: size * 0.015)
         }
         .frame(width: size, height: size)
-        .scaleEffect(1 + breathe * 0.05)
-        .offset(y: nod * size * 0.03)
+        .scaleEffect(1 + breathe * 0.035)
+        .offset(y: nod * size * 0.022)
         .task(id: shouldAnimate) {
             guard shouldAnimate else {
                 alive = false
@@ -63,25 +63,79 @@ struct JarvisEyesAvatar: View {
     }
 
     private var eye: some View {
-        Capsule()
+        let shape = RoundedRectangle(
+            cornerRadius: eyeW * 0.48,
+            style: .continuous
+        )
+        return ZStack {
+            shape
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            eyeTint.opacity(0.92),
+                            eyeTint
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
 
-            .fill(eyeTint)
-            .frame(width: eyeW, height: max(size * 0.035, eyeH * (1 - blink * 0.94)))
+            shape
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(0.18),
+                            .clear,
+                            Color.black.opacity(0.10)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
 
-            .offset(x: lookX * size * 0.055, y: -lookY * size * 0.028)
+            Ellipse()
+                .fill(
+                    customTint
+                        ? Color.white.opacity(0.70)
+                        : (scheme == .dark
+                           ? Color.black.opacity(0.30)
+                           : Color.white.opacity(0.74))
+                )
+                .frame(width: eyeW * 0.46, height: eyeW * 0.32)
+                .offset(x: -eyeW * 0.17, y: -eyeH * 0.17)
 
-            .overlay(alignment: .top) {
-                Circle()
+            Circle()
+                .fill(Color.white.opacity(customTint ? 0.54 : 0.34))
+                .frame(width: max(1.1, eyeW * 0.16),
+                       height: max(1.1, eyeW * 0.16))
+                .offset(x: eyeW * 0.18, y: eyeH * 0.15)
 
-                    .fill(customTint
-                          ? Color.white.opacity(0.6)
-                          : (scheme == .dark ? Color.black.opacity(0.35) : Color.white.opacity(0.55)))
-                    .frame(width: eyeW * 0.36, height: eyeW * 0.36)
-                    .offset(x: -eyeW * 0.14, y: eyeH * 0.10)
-                    .opacity(blink > 0.6 ? 0 : 1)
+            Capsule()
+                .fill(Color.black.opacity(0.10))
+                .frame(width: eyeW * 0.62, height: max(0.7, eyeH * 0.08))
+                .offset(y: eyeH * 0.35)
+                .blur(radius: max(0.2, size * 0.006))
+        }
+        .frame(width: eyeW, height: eyeH)
+        .scaleEffect(y: max(0.07, 1 - blink * 0.93))
+        .rotationEffect(.degrees(Double(lookX) * 2.2))
+        .offset(x: lookX * size * 0.022,
+                y: -lookY * size * 0.014)
+        .shadow(
+            color: eyeTint.opacity(customTint ? 0.42 : 0.20),
+            radius: size * 0.055,
+            y: size * 0.025
+        )
+        .overlay {
+            if blink > 0.76 {
+                Capsule()
+                    .fill(eyeTint.opacity(0.72))
+                    .frame(width: eyeW * 0.58,
+                           height: max(0.8, eyeH * 0.045))
             }
-            .animation(.easeInOut(duration: 0.42), value: lookX)
-            .animation(.easeInOut(duration: 0.42), value: lookY)
+        }
+        .animation(.easeInOut(duration: 0.42), value: lookX)
+        .animation(.easeInOut(duration: 0.42), value: lookY)
     }
 
     private func runLoops() async {
