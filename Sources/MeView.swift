@@ -58,15 +58,19 @@ struct MeView: View {
         return abs(r - r.rounded()) < 0.001 ? String(Int(r)) : String(format: "%.1f", r)
     }
 
-    private var nativeMeList: some View {
+    private var nativeMeListContent: some View {
         List {
             currentMeRows
         }
         .listStyle(.insetGrouped)
+        .environment(\.defaultMinListRowHeight, 44)
         .navigationTitle(Tr("我的"))
         .navigationBarTitleDisplayMode(.large)
         .scrollContentBackground(.hidden)
         .background(meCanvas.ignoresSafeArea())
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            Color.clear.frame(height: 16)
+        }
         .refreshable {
             if let user = try? await API.shared.me() {
                 app.applyMyProfileUser(user)
@@ -89,6 +93,16 @@ struct MeView: View {
                 }
                 .accessibilityLabel(Tr("设置"))
             }
+        }
+    }
+
+    @ViewBuilder
+    private var nativeMeList: some View {
+        if #available(iOS 17.0, *) {
+            nativeMeListContent
+                .listSectionSpacing(12)
+        } else {
+            nativeMeListContent
         }
     }
 
@@ -153,7 +167,7 @@ struct MeView: View {
             }
             .frame(maxWidth: .infinity, alignment: .center)
             .multilineTextAlignment(.center)
-            .padding(.vertical, 18)
+            .padding(.vertical, 14)
             .padding(.horizontal, 16)
             .contentShape(Rectangle())
         }
@@ -168,6 +182,9 @@ struct MeView: View {
                     NavigationLink(value: routeKey(for: item)) {
                         nativeMeItemRow(item)
                     }
+                    .listRowInsets(
+                        EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16)
+                    )
                 }
             } header: {
                 meSectionHeader(meSectionTitle(grouped[gi]))
@@ -181,11 +198,17 @@ struct MeView: View {
                                           symbol: "person.2.badge.gearshape.fill",
                                           colors: MeVisual.violet)
                 }
+                .listRowInsets(
+                    EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16)
+                )
                 NavigationLink(value: "faces") {
                     nativeSettingsIconRow(Tr("人脸比对"),
                                           symbol: "face.smiling",
                                           colors: MeVisual.green)
                 }
+                .listRowInsets(
+                    EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16)
+                )
             } header: {
                 meSectionHeader(Tr("管理"))
             }

@@ -41,6 +41,12 @@ require(
     "the Me page must use the native inset-grouped list style",
 )
 require(
+    ".environment(\\.defaultMinListRowHeight, 44)" in ME
+    and ".listSectionSpacing(12)" in ME
+    and "Color.clear.frame(height: 16)" in ME,
+    "Me rows must stay compact while keeping breathing room above the tab bar",
+)
+require(
     "private func meSectionTitle" in ME,
     "native list sections need user-facing headings",
 )
