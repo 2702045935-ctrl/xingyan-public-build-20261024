@@ -34,6 +34,16 @@ require(
     "a committed friend request must dismiss immediately and refresh chats in the background",
 )
 require(
+    "private var addFriendHero: some View" in PROFILE
+    and "private var recentSearchSection: some View" in PROFILE
+    and "friend.recentSearches" in PROFILE
+    and "private func addFriendActionTile(" in PROFILE
+    and "GridItem(.flexible(), spacing: 10)" in PROFILE
+    and 'Tr("发现朋友")' in PROFILE,
+    "the add-friend page must use the platform search hero, recent searches and "
+    "a two-level quick-action grid",
+)
+require(
     "python3 tools/verify-add-friend-stable-identity.py" in WORKFLOW,
     "stable friend-request identity regression must run in the iOS gate",
 )

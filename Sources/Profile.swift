@@ -1115,25 +1115,16 @@ struct AddFriendView: View {
     @State private var phoneSelectedUser: User?
     @State private var showShareInvite = false
     @State private var searchDebounce: Task<Void, Never>?
+    @State private var recentSearches: [String] = UserDefaults.standard
+        .stringArray(forKey: "friend.recentSearches") ?? []
 
     var body: some View {
         VStack(spacing: 0) {
             NavBar(title: Tr("添加朋友"), back: { dismiss() })
 
             ScrollView(showsIndicators: false) {
-                LazyVStack(spacing: 18) {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text(Tr("查找星言用户"))
-                            .font(pf(13, .semibold))
-                            .foregroundStyle(C.subLabel)
-                            .padding(.horizontal, 4)
-                        searchRow
-                        Text(Tr("输入星言号或手机号，确认身份后再发送朋友申请。"))
-                            .font(pf(12.5))
-                            .foregroundStyle(C.subLabel)
-                            .padding(.horizontal, 5)
-                    }
-                    .padding(.horizontal, 16)
+                LazyVStack(spacing: 16) {
+                    addFriendHero
 
                     if let errorText = errorText {
                         Text(errorText)
@@ -1156,26 +1147,23 @@ struct AddFriendView: View {
                     }
 
                     if !results.isEmpty {
-                        VStack(alignment: .leading, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 10) {
                             Text(Tr("搜索结果"))
                                 .font(pf(13, .semibold))
                                 .foregroundColor(C.subLabel)
                                 .padding(.horizontal, 4)
 
-                            addFriendSurface {
-                                VStack(spacing: 0) {
-                                    ForEach(Array(results.enumerated()),
-                                            id: \.element.id) { index, user in
-                                        resultRow(user)
-                                        if index < results.count - 1 {
-                                            HairLine(inset: 78)
-                                        }
-                                    }
+                            ForEach(results) { user in
+                                addFriendSurface {
+                                    resultRow(user)
                                 }
                             }
                         }
                         .padding(.horizontal, 16)
-                    } else {
+                    } else if keyword.isEmpty {
+                        if !recentSearches.isEmpty {
+                            recentSearchSection
+                        }
                         addFriendActions
                     }
 
@@ -1223,6 +1211,103 @@ struct AddFriendView: View {
             searchDebounce?.cancel()
             searchDebounce = nil
         }
+    }
+
+    private var addFriendHero: some View {
+        VStack(alignment: .leading, spacing: 15) {
+            HStack(spacing: 12) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 15, style: .continuous)
+                        .fill(.white.opacity(0.13))
+                    Image(systemName: "person.badge.plus")
+                        .font(.system(size: 23, weight: .semibold))
+                        .foregroundStyle(.white)
+                }
+                .frame(width: 52, height: 52)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(Tr("发现朋友"))
+                        .font(pf(23, .bold))
+                        .foregroundStyle(.white)
+                    HStack(spacing: 6) {
+                        Circle()
+                            .fill(app.friendRequests > 0
+                                  ? Color(hex: 0xFF7EA4)
+                                  : Color(hex: 0x54E5AF))
+                            .frame(width: 6, height: 6)
+                        Text(app.friendRequests > 0
+                             ? "\(app.friendRequests) " + Tr("个新申请")
+                             : Tr("通讯录已同步"))
+                            .font(pf(11.5, .medium))
+                            .foregroundStyle(.white.opacity(0.68))
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+
+            searchRow
+        }
+        .padding(17)
+        .background {
+            ZStack {
+                RoundedRectangle(cornerRadius: 23, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [Color(hex: 0x1D5949),
+                                     Color(hex: 0x102A25)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                Circle()
+                    .fill(Color(hex: 0x45E5B4).opacity(0.22))
+                    .frame(width: 160, height: 160)
+                    .blur(radius: 46)
+                    .offset(x: 126, y: -76)
+                RoundedRectangle(cornerRadius: 23, style: .continuous)
+                    .stroke(.white.opacity(0.10), lineWidth: 0.7)
+            }
+        }
+        .shadow(color: .black.opacity(0.16), radius: 18, y: 9)
+        .padding(.horizontal, 16)
+    }
+
+    private var recentSearchSection: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Text(Tr("最近搜索"))
+                .font(pf(13, .semibold))
+                .foregroundStyle(C.subLabel)
+                .padding(.horizontal, 4)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(recentSearches.prefix(6), id: \.self) { value in
+                        Button {
+                            keyword = value
+                            search()
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: "clock.arrow.circlepath")
+                                    .font(.system(size: 11, weight: .medium))
+                                Text(value)
+                                    .font(pf(12.5, .medium))
+                                    .lineLimit(1)
+                            }
+                            .foregroundStyle(C.label)
+                            .padding(.horizontal, 11)
+                            .frame(height: 34)
+                            .background(C.cardBg, in: Capsule())
+                            .overlay {
+                                Capsule().stroke(C.hairline.opacity(0.45),
+                                                 lineWidth: 0.5)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 16)
     }
 
     private var searchRow: some View {
@@ -1349,57 +1434,92 @@ struct AddFriendView: View {
                 .foregroundColor(C.subLabel)
                 .padding(.horizontal, 4)
 
-            addFriendSurface {
-                VStack(spacing: 0) {
-                    addFriendActionRow(
-                        icon: "qrcode.viewfinder",
-                        title: Tr("扫一扫"),
-                        detail: Tr("扫描二维码添加")
-                    ) {
-                        showScan = true
-                    }
-                    HairLine(inset: 62)
-
-                    addFriendActionRow(
-                        icon: "person.text.rectangle",
-                        title: Tr("手机联系人"),
-                        detail: Tr("从手机通讯录查找")
-                    ) {
-                        showPhoneContacts = true
-                    }
-                    HairLine(inset: 62)
-
-                    NavigationLink(value: "myQR") {
-                        addFriendActionLabel(
-                            icon: "qrcode",
-                            title: Tr("我的二维码"),
-                            detail: Tr("让朋友扫码添加我")
-                        )
-                    }
-                    .buttonStyle(.plain)
-                    HairLine(inset: 62)
-
-                    NavigationLink(value: "newFriends") {
-                        addFriendActionLabel(
-                            icon: "person.crop.circle.badge.clock",
-                            title: Tr("新的朋友"),
-                            detail: Tr("查看朋友申请")
-                        )
-                    }
-                    .buttonStyle(.plain)
-                    HairLine(inset: 62)
-
-                    addFriendActionRow(
-                        icon: "square.and.arrow.up",
-                        title: Tr("分享星言"),
-                        detail: Tr("通过短信或其他 App 邀请")
-                    ) {
-                        showShareInvite = true
-                    }
+            LazyVGrid(columns: [
+                GridItem(.flexible(), spacing: 10),
+                GridItem(.flexible(), spacing: 10),
+                GridItem(.flexible(), spacing: 10)
+            ], spacing: 10) {
+                addFriendActionTile(
+                    icon: "qrcode.viewfinder",
+                    title: Tr("扫一扫"),
+                    tint: Color(hex: 0x19A974)
+                ) { showScan = true }
+                addFriendActionTile(
+                    icon: "person.text.rectangle",
+                    title: Tr("手机联系人"),
+                    tint: Color(hex: 0x2F80ED)
+                ) { showPhoneContacts = true }
+                NavigationLink(value: "myQR") {
+                    addFriendTileLabel(
+                        icon: "qrcode",
+                        title: Tr("我的二维码"),
+                        tint: Color(hex: 0x8B5CF6)
+                    )
                 }
+                .buttonStyle(.plain)
+                NavigationLink(value: "newFriends") {
+                    addFriendTileLabel(
+                        icon: "person.crop.circle.badge.clock",
+                        title: Tr("新的朋友"),
+                        tint: Color(hex: 0xE79A2D)
+                    )
+                }
+                .buttonStyle(.plain)
+                addFriendActionTile(
+                    icon: "square.and.arrow.up",
+                    title: Tr("分享星言"),
+                    tint: Color(hex: 0x5D6B82)
+                ) { showShareInvite = true }
             }
         }
         .padding(.horizontal, 16)
+    }
+
+    private func addFriendActionTile(
+        icon: String,
+        title: String,
+        tint: Color,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            addFriendTileLabel(icon: icon, title: title, tint: tint)
+        }
+        .buttonStyle(MenuPressStyle())
+    }
+
+    private func addFriendTileLabel(
+        icon: String,
+        title: String,
+        tint: Color
+    ) -> some View {
+        VStack(spacing: 9) {
+            Image(systemName: icon)
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 44, height: 44)
+                .background(
+                    LinearGradient(
+                        colors: [tint.opacity(0.95), tint.opacity(0.70)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    in: RoundedRectangle(cornerRadius: 13, style: .continuous)
+                )
+            Text(title)
+                .font(pf(11.5, .medium))
+                .foregroundStyle(C.label)
+                .lineLimit(1)
+                .minimumScaleFactor(0.82)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 92)
+        .background(C.cardBg,
+                    in: RoundedRectangle(cornerRadius: 16,
+                                         style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(C.hairline.opacity(0.45), lineWidth: 0.55)
+        }
     }
 
     private func addFriendActionRow(icon: String,
@@ -1494,6 +1614,10 @@ struct AddFriendView: View {
         searchDebounce = nil
         let q = keyword.trimmingCharacters(in: .whitespaces)
         guard !q.isEmpty else { return }
+        recentSearches.removeAll { $0.caseInsensitiveCompare(q) == .orderedSame }
+        recentSearches.insert(q, at: 0)
+        recentSearches = Array(recentSearches.prefix(8))
+        UserDefaults.standard.set(recentSearches, forKey: "friend.recentSearches")
         searching = true
         errorText = nil
         Task {
