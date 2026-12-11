@@ -289,7 +289,6 @@ jobs:
           python3 tools/verify-pin-owner-routing.py
           python3 tools/verify-chat-avatar-stability.py
           python3 tools/verify-chat-seamless-prefetch.py
-          python3 tools/verify-chat-historical-lead.py
           python3 tools/verify-chat-windowed-history-model.py
           python3 tools/verify-prefetch-waiting.py
           python3 tools/verify-group-avatar-three.py
