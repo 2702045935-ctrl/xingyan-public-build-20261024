@@ -194,7 +194,7 @@ struct LookView: View {
             }
         }
         if friendArticles.isEmpty && friendVideos.isEmpty
-            && liked.isEmpty && recent.isEmpty {
+            && liked.isEmpty && recent.isEmpty && articles.isEmpty {
             emptyState
         }
         if !articles.isEmpty {
@@ -212,7 +212,7 @@ struct LookView: View {
         } else {
             let categories = Array(
                 Set(articles.compactMap(\.category).filter { !$0.isEmpty })
-            ).prefix(5)
+            ).sorted().prefix(5)
             if !categories.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
