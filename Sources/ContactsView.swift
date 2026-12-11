@@ -648,15 +648,25 @@ private var funcs: [(String, String, Color, String)] {
                                     54,
                                     L.safeTop + contactsHeaderHeight * 0.45
                                 )
-                                let best = samples
-                                    .filter { !$0.path.isEmpty }
-                                    .min {
+                                let candidates = samples.filter {
+                                    !$0.path.isEmpty
+                                }
+                                let best = candidates.min {
                                         abs($0.y - target)
                                             < abs($1.y - target)
                                     }
                                 let path = best?.path ?? ""
                                 if ambientAvatarPath != path {
                                     ambientAvatarPath = path
+                                }
+                                let prefetchEnd = (best?.y ?? target)
+                                    + contactRowHeight * 4
+                                for sample in candidates where
+                                    sample.y >= (best?.y ?? target)
+                                    && sample.y < prefetchEnd {
+                                    AvatarAmbientColorWarmup.prepare(
+                                        sample.path
+                                    )
                                 }
                             }
                             .refreshable { await app.loadContacts() }

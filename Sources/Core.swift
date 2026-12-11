@@ -499,6 +499,59 @@ enum AvatarAmbientColorSampler {
     }
 }
 
+enum AvatarAmbientColorWarmup {
+    private static let lock = NSLock()
+    private static var inFlight = Set<String>()
+
+    static func prepare(_ path: String) {
+        let value = path.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty,
+              AvatarAmbientColorCache.shared.color(for: value) == nil else {
+            return
+        }
+        lock.lock()
+        guard inFlight.insert(value).inserted else {
+            lock.unlock()
+            return
+        }
+        lock.unlock()
+
+        if let image = ImageStore.shared.getBestAvailable(
+            ImageCacheKey.stablePath(value)
+        ) {
+            sample(value, image: image)
+            return
+        }
+        guard let url = API.shared.assetURL(value) else {
+            finish(value)
+            return
+        }
+        Task {
+            if let data = try? await API.shared.assetData(url),
+               let image = RemoteImage.downsampled(data, maxSide: 96) {
+                sample(value, image: image)
+            } else {
+                finish(value)
+            }
+        }
+    }
+
+    private static func sample(_ path: String, image: UIImage) {
+        Task.detached(priority: .utility) {
+            if let color = AvatarAmbientColorSampler.color(from: image) {
+                AvatarAmbientColorCache.shared.put(color, for: path)
+            }
+            finish(path)
+        }
+    }
+
+    private static func finish(_ path: String) {
+        lock.lock()
+        inFlight.remove(path)
+        lock.unlock()
+    }
+}
+
 struct AvatarAmbientCornerGlow: View {
     let path: String
     let base: Color
@@ -513,15 +566,15 @@ struct AvatarAmbientCornerGlow: View {
                 if let tint {
                     RadialGradient(
                         stops: [
-                            .init(color: tint.opacity(dark ? 0.42 : 0.30),
+                            .init(color: tint.opacity(dark ? 0.32 : 0.22),
                                   location: 0),
-                            .init(color: tint.opacity(dark ? 0.18 : 0.12),
+                            .init(color: tint.opacity(dark ? 0.14 : 0.09),
                                   location: 0.46),
                             .init(color: .clear, location: 1)
                         ],
                         center: UnitPoint(x: 0.12, y: 0.22),
                         startRadius: 2,
-                        endRadius: min(176, geo.size.width * 0.44)
+                        endRadius: min(160, geo.size.width * 0.41)
                     )
                     .frame(width: min(250, geo.size.width * 0.62),
                            height: geo.size.height)
@@ -559,7 +612,7 @@ struct AvatarAmbientCornerGlow: View {
         }
         .clipped()
         .allowsHitTesting(false)
-        .animation(.easeOut(duration: 0.26), value: tint)
+        .animation(.easeInOut(duration: 0.36), value: tint)
         .onAppear { prepareTint() }
         .onChange(of: path) { _ in prepareTint() }
     }
@@ -574,6 +627,7 @@ struct AvatarAmbientCornerGlow: View {
             tint = Color(uiColor: cached)
             return
         }
+        AvatarAmbientColorWarmup.prepare(path)
         if let image = ImageStore.shared.getBestAvailable(
             ImageCacheKey.stablePath(path)
         ) {

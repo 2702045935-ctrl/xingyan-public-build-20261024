@@ -53,8 +53,10 @@ require(
     and "center: UnitPoint(x: 0.12, y: 0.22)" in CORE
     and "width: min(250, geo.size.width * 0.62)" in CORE
     and "onLoaded: { image in" in CORE
-    and ".animation(.easeOut(duration: 0.26), value: tint)" in CORE
+    and ".animation(.easeInOut(duration: 0.36), value: tint)" in CORE
     and "if path.isEmpty {\n            tint = nil" in CORE
+    and "enum AvatarAmbientColorWarmup" in CORE
+    and "AvatarAmbientColorWarmup.prepare(" in CONTACTS
     and "AvatarAmbientCornerGlow(" in CONTACTS
     and "ContactAmbientPreferenceKey.self" in CONTACTS
     and "geo.frame(in: .global).minY" in CONTACTS

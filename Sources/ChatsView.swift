@@ -3324,6 +3324,19 @@ struct ChatsView: View {
                                 : ""
                             if ambientChatAvatarPath != path {
                                 ambientChatAvatarPath = path
+                                let prefetchEnd = min(
+                                    ambientChatEntries.count,
+                                    index + 4
+                                )
+                                if index < prefetchEnd {
+                                    for i in index..<prefetchEnd {
+                                        if let chat = ambientChatEntries[i].chat {
+                                            AvatarAmbientColorWarmup.prepare(
+                                                ambientChatAvatarPath(for: chat)
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     },

@@ -186,6 +186,7 @@ require(
     and "Int(y / ChatListVisual.rowHeight)" in CHATS
     and "private func ambientChatAvatarPath(for chat: Chat) -> String" in CHATS
     and "AvatarAmbientCornerGlow(" in CHATS
+    and "AvatarAmbientColorWarmup.prepare(" in CHATS
     and "base: chatsChromeFill" in CHATS,
     "the conversation top mask must sample only the avatar crossing the "
     "top edge and render a localized representative-colour corner glow",
