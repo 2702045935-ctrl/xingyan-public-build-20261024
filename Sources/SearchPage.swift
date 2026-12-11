@@ -2,6 +2,37 @@ import SwiftUI
 import UIKit
 import XingyanVideoFeature
 
+private var searchPinyinMemo: [String: [String]] = [:]
+
+private func searchPinyinVariants(_ text: String) -> [String] {
+    let source = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !source.isEmpty else { return [] }
+    if let cached = searchPinyinMemo[source] { return cached }
+    let latin = source
+        .applyingTransform(.toLatin, reverse: false)?
+        .applyingTransform(.stripDiacritics, reverse: false)
+        ?? source
+    let folded = latin.folding(
+        options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive],
+        locale: .current
+    ).lowercased()
+    let words = folded.split { !$0.isLetter && !$0.isNumber }
+    let compact = words.map(String.init).joined()
+    let initials = words.compactMap(\.first).map(String.init).joined()
+    let values = Array(Set([compact, initials]))
+        .filter { !$0.isEmpty }
+    if searchPinyinMemo.count >= 8_000 {
+        searchPinyinMemo.removeAll(keepingCapacity: true)
+    }
+    searchPinyinMemo[source] = values
+    return values
+}
+
+private func searchTextContains(_ text: String, query: String) -> Bool {
+    guard !query.isEmpty else { return true }
+    return text.contains(query)
+}
+
 struct SearchPage: View {
     @ObservedObject private var lang = LangStore.shared
     @ObservedObject private var officialAccounts = OfficialAccountStore.shared
@@ -394,7 +425,15 @@ struct SearchPage: View {
             user.source ?? ""
         ]
         fields.append(contentsOf: user.tags ?? [])
-        fields.append(pinyinInitial(user.name))
+        for value in [
+            user.name,
+            user.realName ?? "",
+            user.nickname ?? "",
+            user.remark ?? "",
+            user.alias ?? ""
+        ] {
+            fields.append(contentsOf: searchPinyinVariants(value))
+        }
         return searchFieldsMatch(fields, needle: needle)
     }
 
@@ -415,9 +454,9 @@ struct SearchPage: View {
             user.name,
             user.remark ?? "",
             user.nickname ?? "",
-            user.username ?? "",
-            pinyinInitial(user.name)
-        ]
+            user.username ?? ""
+        ] + searchPinyinVariants(user.name)
+            + searchPinyinVariants(user.remark ?? "")
         for (index, value) in candidates.enumerated() {
             let text = normalizedSearch(value)
             if text == query { return 120 - index * 5 }
@@ -440,7 +479,9 @@ struct SearchPage: View {
         guard !tokens.isEmpty else { return false }
         let normalizedFields = fields.map(normalizedSearch)
         return tokens.allSatisfy { token in
-            normalizedFields.contains { $0.contains(token) }
+            normalizedFields.contains {
+                searchTextContains($0, query: token)
+            }
         }
     }
 
@@ -453,7 +494,7 @@ struct SearchPage: View {
     }
 
     private var xhsCanvas: Color {
-        C.pageBg
+        contactsOnly ? Color.dyn(0xF2F4F1, 0x151517) : C.pageBg
     }
 
     private var xhsCard: Color {

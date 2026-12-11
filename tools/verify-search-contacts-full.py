@@ -22,9 +22,12 @@ require(
     "user.remark ?? \"\"" in PAGE
     and "user.username ?? \"\"" in PAGE
     and "user.phone ?? \"\"" in PAGE
-    and "pinyinInitial(user.name)" in PAGE
+    and "searchPinyinVariants" in PAGE
+    and "searchPinyinVariants(value)" in PAGE
+    and "let initials = words.compactMap"
+    and "private func searchTextContains" in PAGE
     and "remotePeople" in PAGE,
-    "search must match remark, nickname, account, phone and pinyin locally",
+    "search must precisely match contact fields, full pinyin and initials locally",
 )
 require(
     "var contactsOnly: Bool = false" in PAGE
@@ -47,6 +50,7 @@ require(
     and "private func loadContactFilterOptions() async" in PAGE
     and "private func contactRecentChatLabel(_ date: Date?) -> String" in PAGE
     and "contactRecentDates = contactRecentChatDates()" in PAGE
+    and "contactsOnly ? Color.dyn(0xF2F4F1, 0x151517) : C.pageBg" in PAGE
     and 'title: Tr("标签")' in PAGE
     and 'title: Tr("来源")' in PAGE
     and 'title: Tr("添加时间")' in PAGE
