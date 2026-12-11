@@ -1337,7 +1337,7 @@ private struct MusicGeneratedCover: View {
     private var monogram: String {
         for scalar in seed.unicodeScalars {
             if !CharacterSet.whitespacesAndNewlines.contains(scalar) {
-                return String(Character(scalar)).uppercased()
+                return String(scalar).uppercased()
             }
         }
         return "♪"
