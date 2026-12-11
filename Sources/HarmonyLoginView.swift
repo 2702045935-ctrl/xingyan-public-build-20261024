@@ -169,14 +169,7 @@ struct HarmonyLoginView: View {
 
     private var hero: some View {
         VStack(spacing: 14) {
-            brandMark
-                .frame(width: 88, height: 88)
-                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 24, style: .continuous)
-                        .stroke(Color.primary.opacity(0.07), lineWidth: 0.7)
-                }
-                .shadow(color: Color.black.opacity(0.11), radius: 14, y: 7)
+            heroIdentity
 
             Text(brandName)
                 .font(.system(size: 28, weight: .bold))
@@ -191,6 +184,66 @@ struct HarmonyLoginView: View {
                 .lineLimit(2)
         }
         .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder
+    private var heroIdentity: some View {
+        if let account = savedAccount {
+            ZStack(alignment: .bottomTrailing) {
+                Avatar(
+                    path: account.avatar,
+                    size: 88,
+                    radius: UIConfig.avatarCircle ? 44 : 24,
+                    circle: UIConfig.avatarCircle
+                )
+                .overlay {
+                    if UIConfig.avatarCircle {
+                        Circle().stroke(Color.primary.opacity(0.07), lineWidth: 0.7)
+                    } else {
+                        RoundedRectangle(cornerRadius: 24, style: .continuous)
+                            .stroke(Color.primary.opacity(0.07), lineWidth: 0.7)
+                    }
+                }
+                .shadow(color: Color.black.opacity(0.11), radius: 14, y: 7)
+
+                compactBrandBadge
+                    .offset(x: 5, y: 5)
+            }
+        } else {
+            brandMark
+                .frame(width: 88, height: 88)
+                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 24, style: .continuous)
+                        .stroke(Color.primary.opacity(0.07), lineWidth: 0.7)
+                }
+                .shadow(color: Color.black.opacity(0.11), radius: 14, y: 7)
+        }
+    }
+
+    @ViewBuilder
+    private var compactBrandBadge: some View {
+        Group {
+            if let image = UIImage(named: "LaunchLogo") {
+                Image(uiImage: image)
+                    .resizable()
+                    .interpolation(.high)
+                    .scaledToFit()
+            } else if let icon = AppIconImage.image {
+                Image(uiImage: icon)
+                    .resizable()
+                    .interpolation(.high)
+                    .scaledToFit()
+            } else {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(accent)
+            }
+        }
+        .frame(width: 22, height: 22)
+        .padding(4)
+        .background(canvas, in: Circle())
+        .shadow(color: Color.black.opacity(0.10), radius: 4, y: 2)
     }
 
     @ViewBuilder

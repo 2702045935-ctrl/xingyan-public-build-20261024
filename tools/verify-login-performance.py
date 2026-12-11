@@ -39,6 +39,12 @@ require(
     "login motions must respect Reduce Motion",
 )
 require(
+    "private var heroIdentity" in LOGIN
+    and "Avatar(" in LOGIN
+    and 'UIImage(named: "LaunchLogo")' in LOGIN,
+    "saved accounts must show the account avatar with a local brand fallback",
+)
+require(
     "frame(height: 56)" in LOGIN
     and ".background(cardFill, in: Capsule())" in LOGIN,
     "primary login capsules must use the 56pt system scale",
