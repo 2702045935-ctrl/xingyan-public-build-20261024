@@ -59,6 +59,14 @@ require(
     "the StarPay row must use the dedicated high-saturation gold money icon",
 )
 require(
+    "private struct NotesBookGlyph: View" in ME
+    and "notes: item.action == \"favorites\"" in ME
+    and "NotesBookGlyph(size: 29)" in ME
+    and "Color(hex: 0xF1C34F)" in ME
+    and "Color(hex: 0x0A5C42)" in ME,
+    "the Notes entry must use the dedicated physical-book glyph",
+)
+require(
     "private func meSectionTitle" in ME,
     "native list sections need user-facing headings",
 )

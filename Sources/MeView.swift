@@ -23,6 +23,53 @@ private enum MeVisual {
     }
 }
 
+private struct NotesBookGlyph: View {
+    let size: CGFloat
+
+    var body: some View {
+        let scale = size / 29
+        ZStack {
+            RoundedRectangle(cornerRadius: 4 * scale, style: .continuous)
+                .fill(Color(hex: 0xE9E3D3))
+                .frame(width: 21 * scale, height: 25 * scale)
+                .offset(x: 3 * scale, y: 1 * scale)
+
+            RoundedRectangle(cornerRadius: 5 * scale, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(hex: 0x42C889),
+                            Color(hex: 0x16875D)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .frame(width: 21 * scale, height: 26 * scale)
+                .offset(x: -1.5 * scale)
+
+            RoundedRectangle(cornerRadius: 1.5 * scale, style: .continuous)
+                .fill(Color(hex: 0x0A5C42))
+                .frame(width: 2.8 * scale, height: 23 * scale)
+                .offset(x: -9.6 * scale)
+
+            Image(systemName: "line.3.horizontal")
+                .font(.system(size: 8.5 * scale, weight: .bold))
+                .foregroundStyle(.white.opacity(0.88))
+                .offset(x: -0.5 * scale, y: 2 * scale)
+
+            RoundedRectangle(cornerRadius: 1 * scale, style: .continuous)
+                .fill(Color(hex: 0xF1C34F))
+                .frame(width: 2.2 * scale, height: 8 * scale)
+                .offset(x: 5.5 * scale, y: -8 * scale)
+        }
+        .frame(width: size, height: size)
+        .rotationEffect(.degrees(-2))
+        .shadow(color: .black.opacity(0.16), radius: 1.4, y: 0.8)
+        .accessibilityHidden(true)
+    }
+}
+
 struct MeView: View {
     @ObservedObject private var lang = LangStore.shared
     @State private var showMyQR = false
@@ -239,7 +286,8 @@ struct MeView: View {
             meEntryLabel(item),
             symbol: symbol,
             colors: MeVisual.colors(for: item.action),
-            money: money
+            money: money,
+            notes: item.action == "favorites"
         )
     }
 
@@ -252,7 +300,8 @@ struct MeView: View {
         _ title: String,
         symbol: String,
         colors: [Color],
-        money: Bool = false
+        money: Bool = false,
+        notes: Bool = false
     ) -> some View {
         Label {
             Text(title)
@@ -262,6 +311,8 @@ struct MeView: View {
         } icon: {
             if money {
                 StarPayMoneyIcon(size: 29)
+            } else if notes {
+                NotesBookGlyph(size: 29)
             } else {
                 Image(systemName: symbol)
                     .font(.system(size: 13, weight: .semibold))
