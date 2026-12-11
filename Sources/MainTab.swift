@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import XingyanMusicFeature
+import XingyanVideoFeature
 
 struct MainTabView: View {
     @EnvironmentObject var app: AppState

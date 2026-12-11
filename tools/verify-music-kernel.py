@@ -136,7 +136,7 @@ require(
     and "lyricsViewport" in portrait
     and "artworkPanel" not in portrait
     and "private struct SmoothLyricWindow: View" in PLAYER
-    and "TimelineView(.animation(minimumInterval: 1.0 / 60.0" in PLAYER
+    and "TimelineView(.animation(minimumInterval: 1.0 / 30.0" in PLAYER
     and "MusicLyricsCache.shared.lines" in PLAYER
     and ".fill(.ultraThinMaterial)" in PLAYER
     and 'Tr("翻到歌词")' in PLAYER
@@ -200,36 +200,41 @@ require(
 )
 require(
     "private struct MusicTransportOrbit: View" in PLAYER
-    and "TimelineView(.animation(minimumInterval: 1.0 / 18.0" in PLAYER
+    and "TimelineView(.animation(minimumInterval: 1.0 / 12.0" in PLAYER
     and "private struct MusicPlayBubbleField: View" not in PLAYER
     and ".opacity(playing ? 1 : 0.72)" in PLAYER,
     "the background orbit may remain decorative but controls stay native",
 )
-actions_start = PLAYER.index("private func playerAction(")
-actions_end = PLAYER.index("private func controlDock", actions_start)
-actions = PLAYER[actions_start:actions_end]
-dock_start = PLAYER.index("private func controlDock", actions_start)
-dock_end = PLAYER.index("private func portraitPlayer", dock_start)
-dock = PLAYER[dock_start:dock_end]
+menu_start = PLAYER.index("private var playbackMenu")
+menu_end = PLAYER.index("private func seekTo", menu_start)
+overflow = PLAYER[menu_start:menu_end]
 require(
-    "HStack(alignment: .top, spacing: compact ? 5 : 10)" in actions
-    and ".offset(y: compact ? 3 : 5)" in actions
-    and "NativeMediaGlassSurface(\n                            shape: AnyShape(Circle())" in actions
-    and "chromeButtonFill.opacity(0.30)" in actions
-    and "Image(systemName: icon)" in actions
-    and "playerActions(compact: landscape)" in PLAYER
-    and "playerActions(" not in dock,
-    "the like, forward, queue and share controls must be native SF Symbol buttons",
+    'Label(Tr("转发给朋友")' in overflow
+    and 'Label(Tr("系统分享")' in overflow
+    and 'Label(Tr("播放列表")' in overflow
+    and 'likeIt()' in overflow
+    and "playerActions(" not in PLAYER
+    and "private func playerAction(" not in PLAYER,
+    "secondary music actions must live in one overflow menu instead of a "
+    "flat control row",
 )
 require(
     "python3 tools/verify-music-kernel.py" in WORKFLOW,
     "music kernel regression must run in the iOS gate",
 )
-FEED = (ROOT / "Sources" / "FeedView.swift").read_text(encoding="utf-8")
+FEED = (ROOT / "Modules" / "VideoFeature" / "FeedView.swift").read_text(
+    encoding="utf-8"
+)
+VIDEO_HOST = (ROOT / "Sources" / "VideoFeatureHost.swift").read_text(
+    encoding="utf-8"
+)
 require(
-    "if MusicPlayer.shared.current != nil" in FEED
-    and "_ = SystemMusicKernel.shared.activateSession()" in FEED
-    and "if !CallCenter.shared.phase.isBusy" in FEED
+    "videoMusicIsActive" in FEED
+    and "restoreMusicAudioSession" in FEED
+    and "videoCallIsBusy" in FEED
+    and "MusicPlayer.shared.current != nil" in VIDEO_HOST
+    and "_ = SystemMusicKernel.shared.activateSession()" in VIDEO_HOST
+    and "CallCenter.shared.phase.isBusy" in VIDEO_HOST
     and "Music and video share one app audio session" in FEED,
     "leaving video must not deactivate the shared audio session under playing music",
 )

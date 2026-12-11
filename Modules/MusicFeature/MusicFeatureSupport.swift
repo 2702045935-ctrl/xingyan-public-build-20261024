@@ -7,6 +7,7 @@ import PhotosUI
 import Speech
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 // MARK: - Public host boundary
 
@@ -423,6 +424,27 @@ func pfStyled(size: CGFloat,
     .system(size: max(9, size), weight: weight, design: design)
 }
 
+enum NicknameRole {
+    case identity
+    case contact
+}
+
+extension Text {
+    func nicknameStyle(_ role: NicknameRole) -> Text {
+        self
+    }
+}
+
+extension View {
+    func xPressFeedback(_ pressed: Bool,
+                        scale: CGFloat = 0.94,
+                        opacity: Double = 0.94) -> some View {
+        self
+            .scaleEffect(pressed ? scale : 1)
+            .opacity(pressed ? opacity : 1)
+    }
+}
+
 func pf(_ size: CGFloat,
         _ weight: Font.Weight = .regular,
         design: Font.Design) -> Font {
@@ -836,7 +858,9 @@ struct WeChatMessageCard<Content: View>: View {
     var padding: CGFloat = 13
     let content: Content
 
-    init(width: CGFloat = min(294, L.width * 0.72),
+    init(mine: Bool = false,
+         showTail: Bool = false,
+         width: CGFloat = min(294, L.width * 0.72),
          padding: CGFloat = 13,
          @ViewBuilder content: () -> Content) {
         self.width = width

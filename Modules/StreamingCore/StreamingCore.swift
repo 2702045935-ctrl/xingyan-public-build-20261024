@@ -2,6 +2,45 @@ import Foundation
 import AVFoundation
 import ObjectiveC
 
+public final class StreamingEnvironment {
+    public static let shared = StreamingEnvironment()
+
+    public private(set) var token = ""
+    public private(set) var build = "0"
+
+    private init() {}
+
+    public func configure(token: String, build: String) {
+        self.token = token
+        self.build = build
+    }
+}
+
+private enum StreamCache {
+    static func localURL(_ path: String) -> URL? {
+        guard !path.isEmpty,
+              let base = FileManager.default.urls(
+                for: .cachesDirectory,
+                in: .userDomainMask
+              ).first else { return nil }
+        let directory = base.appendingPathComponent("StreamingCore")
+        try? FileManager.default.createDirectory(
+            at: directory,
+            withIntermediateDirectories: true
+        )
+        let safe = path.replacingOccurrences(of: "/", with: "_")
+        return directory.appendingPathComponent(safe)
+    }
+
+    static func keep(_ path: String, from source: URL) {
+        guard let target = localURL(path) else { return }
+        guard !FileManager.default.fileExists(atPath: target.path) else {
+            return
+        }
+        try? FileManager.default.copyItem(at: source, to: target)
+    }
+}
+
 private var chrisLoaderKey: UInt8 = 0
 extension AVPlayerItem {
     fileprivate var chrisLoader: StreamLoader? {
@@ -29,6 +68,10 @@ final class StreamHub: NSObject, URLSessionDataDelegate, URLSessionDelegate {
 
     func start(_ r: URLRequest) -> URLSessionDataTask {
         session.dataTask(with: r)
+    }
+
+    func download(_ request: URLRequest) async throws -> (URL, URLResponse) {
+        try await session.download(for: request)
     }
 
     func bind(_ task: URLSessionDataTask, _ owner: StreamLoader) {
@@ -209,7 +252,7 @@ final class StreamLoader: NSObject, AVAssetResourceLoaderDelegate {
     }
 }
 
-enum StreamPlay {
+public enum StreamPlay {
 
     private static var keepAlive: [ObjectIdentifier: StreamLoader] = [:]
     private static var keepOrder: [ObjectIdentifier] = []
@@ -217,16 +260,16 @@ enum StreamPlay {
 
     static func makeAsset(_ url: URL) -> AVURLAsset? {
         guard let fake = StreamLoader.fakeURL(url) else { return nil }
-        let loader = StreamLoader(token: API.shared.token)
+        let loader = StreamLoader(token: StreamingEnvironment.shared.token)
         let asset = AVURLAsset(url: fake)
         asset.resourceLoader.setDelegate(loader, queue: loader.queue)
         keep(loader)
         return asset
     }
 
-    static func item(_ url: URL) -> AVPlayerItem? {
+    public static func item(_ url: URL) -> AVPlayerItem? {
         guard let fake = StreamLoader.fakeURL(url) else { return nil }
-        let loader = StreamLoader(token: API.shared.token)
+        let loader = StreamLoader(token: StreamingEnvironment.shared.token)
         let asset = AVURLAsset(url: fake)
         asset.resourceLoader.setDelegate(loader, queue: loader.queue)
         keep(loader)
@@ -235,13 +278,13 @@ enum StreamPlay {
         return it
     }
 
-    static func cancel(_ item: AVPlayerItem?) {
+    public static func cancel(_ item: AVPlayerItem?) {
         guard let loader = item?.chrisLoader else { return }
         loader.cancelAll()
         release(loader)
     }
 
-    static func player(_ url: URL) -> AVPlayer? {
+    public static func player(_ url: URL) -> AVPlayer? {
         guard let it = item(url) else { return nil }
         let p = AVPlayer(playerItem: it)
         p.actionAtItemEnd = .none
@@ -256,8 +299,9 @@ enum StreamPlay {
         return p
     }
 
-    static func download(_ url: URL, preferLocal: Bool = true) async -> URL? {
-        if preferLocal, let local = LocalStore.localURL(url.path),
+    public static func download(_ url: URL,
+                                preferLocal: Bool = true) async -> URL? {
+        if preferLocal, let local = StreamCache.localURL(url.path),
            FileManager.default.fileExists(atPath: local.path) {
             return local
         }
@@ -265,16 +309,25 @@ enum StreamPlay {
 
         var req = URLRequest(url: url)
         req.timeoutInterval = 120
-        req.setValue(AppInfo.build, forHTTPHeaderField: "X-App-Build")
-        if !API.shared.token.isEmpty { req.setValue("Bearer \(API.shared.token)", forHTTPHeaderField: "Authorization") }
-        guard let (tmp, resp) = try? await API.shared.session.download(for: req) else { return nil }
+        req.setValue(
+            StreamingEnvironment.shared.build,
+            forHTTPHeaderField: "X-App-Build"
+        )
+        if !StreamingEnvironment.shared.token.isEmpty {
+            req.setValue(
+                "Bearer \(StreamingEnvironment.shared.token)",
+                forHTTPHeaderField: "Authorization"
+            )
+        }
+        guard let (tmp, resp) = try? await StreamHub.shared.download(req)
+        else { return nil }
         if let http = resp as? HTTPURLResponse, http.statusCode >= 400 { return nil }
         let ext = url.pathExtension.isEmpty ? "mp4" : url.pathExtension
         let dst = FileManager.default.temporaryDirectory
             .appendingPathComponent("chris-dl-\(UUID().uuidString).\(ext)")
         try? FileManager.default.removeItem(at: dst)
         guard (try? FileManager.default.moveItem(at: tmp, to: dst)) != nil else { return nil }
-        LocalStore.keepOriginal(url.path, from: dst)
+        StreamCache.keep(url.path, from: dst)
         return dst
     }
 
@@ -299,13 +352,13 @@ enum StreamPlay {
     }
 }
 
-actor VideoPlaybackCache {
-    static let shared = VideoPlaybackCache()
+public actor VideoPlaybackCache {
+    public static let shared = VideoPlaybackCache()
 
     private var warming: [String: Task<URL?, Never>] = [:]
 
-    func warm(_ url: URL) async -> URL? {
-        if let local = LocalStore.localURL(url.path),
+    public func warm(_ url: URL) async -> URL? {
+        if let local = StreamCache.localURL(url.path),
            FileManager.default.fileExists(atPath: local.path) {
             return local
         }
@@ -323,7 +376,7 @@ actor VideoPlaybackCache {
         let downloaded = await task.value
         warming[key] = nil
 
-        if let local = LocalStore.localURL(url.path),
+        if let local = StreamCache.localURL(url.path),
            FileManager.default.fileExists(atPath: local.path) {
             if let downloaded,
                downloaded.standardizedFileURL != local.standardizedFileURL {

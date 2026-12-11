@@ -1,5 +1,6 @@
 import SwiftUI
 import XingyanMusicFeature
+import XingyanVideoFeature
 import LocalAuthentication
 import UIKit
 import CoreImage
@@ -3093,6 +3094,7 @@ struct CHRISApp: App {
         CrashCatcher.install()
         AppMetrics.shared.start()
         MusicFeature.attach(MusicFeatureHostAdapter.shared)
+        VideoFeature.attach(VideoFeatureHostAdapter.shared)
 
         CrashCatcher.note("启动", "1 App init")
 
@@ -3110,6 +3112,7 @@ struct CHRISApp: App {
                     .environmentObject(externalFiles)
                     .preferredColorScheme(app.preferredScheme)
                     .onAppear {
+                        VideoFeatureHostAdapter.shared.bind(app)
                         MusicFeature.updateSession(
                             userID: app.me?.id ?? "",
                             isAdmin: app.me?.ops == true,
@@ -3117,6 +3120,7 @@ struct CHRISApp: App {
                         )
                     }
                     .onChange(of: app.me?.id) { _ in
+                        VideoFeatureHostAdapter.shared.bind(app)
                         MusicFeature.updateSession(
                             userID: app.me?.id ?? "",
                             isAdmin: app.me?.ops == true,
@@ -3129,6 +3133,12 @@ struct CHRISApp: App {
                             isAdmin: app.me?.ops == true,
                             mode: CopyVoiceStore.shared.mode.rawValue
                         )
+                    }
+                    .onChange(of: app.contactVisualRevision) { _ in
+                        VideoFeatureHostAdapter.shared.bind(app)
+                    }
+                    .onChange(of: app.appearance) { _ in
+                        VideoFeatureHostAdapter.shared.bind(app)
                     }
                     .onOpenURL { url in
                         if url.isFileURL { ExternalFileInbox.shared.accept([url]) }

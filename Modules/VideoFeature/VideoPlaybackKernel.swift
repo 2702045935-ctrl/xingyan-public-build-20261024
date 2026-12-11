@@ -2,6 +2,7 @@ import AVFoundation
 import Foundation
 import Network
 import UIKit
+import XingyanStreamingCore
 
 struct VideoPlaybackProfile {
     var expensiveNetwork = false

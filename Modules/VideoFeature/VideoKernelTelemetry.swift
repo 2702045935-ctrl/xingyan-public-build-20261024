@@ -1,17 +1,17 @@
 import Foundation
 
-struct VideoKernelFeedbackEvent: Encodable {
-    var eventId: String
-    var itemId: String
-    var type: String
-    var at: String
-    var watchMs: Int?
-    var durationMs: Int?
-    var progress: Double?
-    var completed: Bool?
-    var source: String?
+public struct VideoKernelFeedbackEvent: Encodable {
+    public var eventId: String
+    public var itemId: String
+    public var type: String
+    public var at: String
+    public var watchMs: Int?
+    public var durationMs: Int?
+    public var progress: Double?
+    public var completed: Bool?
+    public var source: String?
 
-    var dictionary: [String: Any] {
+    public var dictionary: [String: Any] {
         var out: [String: Any] = [
             "eventId": eventId,
             "itemId": itemId,

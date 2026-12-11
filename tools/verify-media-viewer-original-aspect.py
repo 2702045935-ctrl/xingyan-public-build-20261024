@@ -4,7 +4,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
-PIP = (ROOT / "Sources" / "PiPPlayer.swift").read_text(encoding="utf-8")
+PIP = (
+    ROOT / "Modules" / "VideoFeature" / "PiPPlayer.swift"
+).read_text(encoding="utf-8")
 
 
 def require(condition: bool, message: str) -> None:
@@ -51,13 +53,13 @@ require(
 )
 require(
     "preferredPeakBitRate = 0" in (
-        ROOT / "Sources" / "StreamPlayback.swift"
+        ROOT / "Modules" / "StreamingCore" / "StreamingCore.swift"
     ).read_text(encoding="utf-8")
     and "preferredMaximumResolution = CGSize(" in (
-        ROOT / "Sources" / "StreamPlayback.swift"
+        ROOT / "Modules" / "StreamingCore" / "StreamingCore.swift"
     ).read_text(encoding="utf-8")
     and "preferredForwardBufferDuration = 3" in (
-        ROOT / "Sources" / "StreamPlayback.swift"
+        ROOT / "Modules" / "StreamingCore" / "StreamingCore.swift"
     ).read_text(encoding="utf-8")
     and "playerLayer.contentsScale = UIScreen.main.scale" in PIP,
     "video playback must request the highest source quality and native screen scale",

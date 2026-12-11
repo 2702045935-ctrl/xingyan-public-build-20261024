@@ -6,6 +6,7 @@ import CryptoKit
 import Security
 import XingyanNearbyCore
 import XingyanMusicFeature
+import XingyanVideoFeature
 
 private enum APICatalogCache {
     static func load<T: Decodable>(_ type: T.Type, key: String) -> [T] {
@@ -611,23 +612,6 @@ struct MiniGame: Decodable, Identifiable, Hashable {
     var url: String?
 }
 
-struct FeedStyle: Decodable, Hashable {
-    var avatar: Double?
-    var nameSize: Double?
-    var descSize: Double?
-    var musicSize: Double?
-    var railIcon: Double?
-    var railGap: Double?
-    var padBottom: Double?
-}
-
-struct FeedFlags: Decodable, Hashable {
-    var allowPublish: Bool?
-    var allowTrim: Bool?
-    var showRail: Bool?
-    var autoPlay: Bool?
-}
-
 private struct FeedPayload: Decodable {
     var items: [FeedItem]
     var style: FeedStyle?
@@ -639,13 +623,6 @@ private struct FeedCommentsPayload: Decodable { var comments: [FeedCommentItem]?
 private struct FeedSeriesPayload: Decodable { var series: String?; var name: String?; var items: [FeedItem]? }
 private struct FeedFavoritePayload: Decodable { var favorited: Bool?; var favorites: Int? }
 
-struct FeedCommentItem: Decodable, Hashable, Identifiable {
-    var id: String
-    var name: String?
-    var avatar: String?
-    var text: String?
-    var at: String?
-}
 private struct FeedPublishPayload: Decodable { var id: String?; var video: String? }
 private struct FeedTrimPayload: Decodable { var url: String?; var width: Int?; var height: Int? }
 

@@ -1,4 +1,5 @@
 import SwiftUI
+import XingyanVideoFeature
 
 struct SearchAllData: Decodable {
     struct Person: Decodable, Hashable, Identifiable { var id: String; var name: String?; var username: String?; var avatar: String? }

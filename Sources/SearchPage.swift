@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import XingyanVideoFeature
 
 struct SearchPage: View {
     @ObservedObject private var lang = LangStore.shared

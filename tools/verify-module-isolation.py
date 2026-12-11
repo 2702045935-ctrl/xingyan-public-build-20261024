@@ -7,12 +7,14 @@ MODULES = {
     "performance": ROOT / "Modules" / "PerformanceModule" / "PerformanceModule.swift",
     "music": ROOT / "Modules" / "MusicLyricsModule" / "MusicLyricsModule.swift",
     "nearby": ROOT / "Modules" / "NearbyModule" / "NearbyModule.swift",
+    "streaming": ROOT / "Modules" / "StreamingCore" / "StreamingCore.swift",
 }
 SOURCES = {
     "core": (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8"),
     "api": (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8"),
     "music": (ROOT / "Modules" / "MusicFeature" / "MusicShare.swift").read_text(encoding="utf-8"),
     "music_host": (ROOT / "Sources" / "MusicFeatureHost.swift").read_text(encoding="utf-8"),
+    "video_host": (ROOT / "Sources" / "VideoFeatureHost.swift").read_text(encoding="utf-8"),
     "nearby": (ROOT / "Sources" / "NearbyPageView.swift").read_text(encoding="utf-8"),
 }
 MAC = (ROOT / "mac-build.sh").read_text(encoding="utf-8")
@@ -56,6 +58,14 @@ require(
     and "projected(" in NEARBY,
     "nearby geo math and privacy projection must live in the nearby module",
 )
+STREAMING = MODULES["streaming"].read_text(encoding="utf-8")
+require(
+    "public enum StreamPlay" in STREAMING
+    and "public actor VideoPlaybackCache" in STREAMING
+    and "XingyanStreamingCore" in MAC
+    and "-lXingyanStreamingCore" in MAC,
+    "music and video must share one bounded authenticated streaming module",
+)
 MUSIC_FEATURE = ROOT / "Modules" / "MusicFeature"
 MUSIC_FEATURE_FILES = {
     path.name: path.read_text(encoding="utf-8")
@@ -72,6 +82,22 @@ require(
     and "CallCenter" not in MUSIC_FEATURE_TEXT,
     "music playback, persistence, recommendation and UI must compile behind "
     "MusicFeatureHost without app singleton dependencies",
+)
+VIDEO_FEATURE = ROOT / "Modules" / "VideoFeature"
+VIDEO_FEATURE_TEXT = "\n".join(
+    path.read_text(encoding="utf-8")
+    for path in VIDEO_FEATURE.glob("*.swift")
+)
+require(
+    "public protocol VideoFeatureHost" in VIDEO_FEATURE_TEXT
+    and "public enum VideoFeature" in VIDEO_FEATURE_TEXT
+    and "final class PlayerPool" in VIDEO_FEATURE_TEXT
+    and "final class VideoPlaybackPolicy" in VIDEO_FEATURE_TEXT
+    and "@EnvironmentObject var app: AppState" not in VIDEO_FEATURE_TEXT
+    and "CallCenter" not in VIDEO_FEATURE_TEXT
+    and "MusicPlayer" not in VIDEO_FEATURE_TEXT,
+    "video feed, playback pool, preload and sharing UI must compile behind "
+    "VideoFeatureHost without app singleton dependencies",
 )
 
 require(
@@ -114,6 +140,18 @@ for build in (MAC, WORKFLOW):
         and "-lXingyanMusicFeature" in build,
         "the complete music feature must be separately compiled and linked",
     )
+    require(
+        "module-name XingyanVideoFeature" in build
+        and "Modules/VideoFeature/*.swift" in build
+        and "-lXingyanVideoFeature" in build,
+        "the complete video feature must be separately compiled and linked",
+    )
+    require(
+        "module-name XingyanStreamingCore" in build
+        and "Modules/StreamingCore/*.swift" in build
+        and "-lXingyanStreamingCore" in build,
+        "the shared streaming module must be separately compiled and linked",
+    )
 require(
     "import XingyanNearbyCore" in SOURCES["nearby"]
     and "NearbyGeoCore.projected(" in SOURCES["nearby"],
@@ -127,6 +165,15 @@ require(
         ROOT / "Sources" / "App.swift"
     ).read_text(encoding="utf-8"),
     "the host app must consume the music module through one explicit adapter",
+)
+require(
+    "import XingyanVideoFeature" in SOURCES["video_host"]
+    and "final class VideoFeatureHostAdapter: VideoFeatureHost"
+        in SOURCES["video_host"]
+    and "VideoFeature.attach(VideoFeatureHostAdapter.shared)" in (
+        ROOT / "Sources" / "App.swift"
+    ).read_text(encoding="utf-8"),
+    "the host app must consume the video module through one explicit adapter",
 )
 require(
     "python3 tools/verify-module-isolation.py" in WORKFLOW,

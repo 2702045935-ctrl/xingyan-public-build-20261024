@@ -2,6 +2,8 @@ import SwiftUI
 import AVFoundation
 import AVKit
 import Photos
+import XingyanVideoFeature
+import XingyanStreamingCore
 
 enum ChatMediaCardMetrics {
     static let radius: CGFloat = 8

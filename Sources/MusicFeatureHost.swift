@@ -2,6 +2,7 @@ import Combine
 import Foundation
 import UIKit
 import XingyanMusicFeature
+import XingyanStreamingCore
 
 /// Keeps the music feature's host dependency deliberately small. Everything
 /// else (playback, queue, recommendation, persistence and all music screens)
@@ -22,7 +23,13 @@ final class MusicFeatureHostAdapter: MusicFeatureHost {
         }
     }
 
-    var authToken: String { API.shared.token }
+    var authToken: String {
+        StreamingEnvironment.shared.configure(
+            token: API.shared.token,
+            build: AppInfo.build
+        )
+        return API.shared.token
+    }
     var cacheNamespace: String { API.shared.cacheNamespace }
 
     func cachedMusicTracks() -> [MusicTrack] {

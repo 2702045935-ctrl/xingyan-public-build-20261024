@@ -5,6 +5,7 @@ import CoreImage
 import UniformTypeIdentifiers
 import UIKit
 import XingyanMusicLyricsCore
+import XingyanStreamingCore
 
 public struct MusicTrack: Codable, Identifiable, Hashable {
     public var id: String
@@ -376,7 +377,7 @@ private struct SmoothLyricWindow: View {
 
     var body: some View {
         GeometryReader { geo in
-            TimelineView(.animation(minimumInterval: 1.0 / 60.0,
+            TimelineView(.animation(minimumInterval: 1.0 / 30.0,
                                     paused: !player.playing || !active)) { timeline in
                 let time = smoothTime(at: timeline.date)
                 let index = smoothIndex(at: time)
@@ -1025,14 +1026,14 @@ public final class MusicPlayer: NSObject, ObservableObject,
 
     func startTimer() {
         stopTimer()
-        timer = Timer.scheduledTimer(withTimeInterval: 0.3, repeats: true) { _ in
+        timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
             Task { @MainActor in self.tick() }
         }
     }
     func stopTimer() { timer?.invalidate(); timer = nil }
     func tick() {
         if playing {
-            listenedSeconds += 0.3
+            listenedSeconds += 0.5
         }
 
         if sleepElapsed() {
@@ -1041,21 +1042,31 @@ public final class MusicPlayer: NSObject, ObservableObject,
             return
         }
         if let p = player {
-            seconds = p.currentTime
-            total = p.duration
-            progress = p.duration > 0 ? min(1, p.currentTime / p.duration) : 0
-            p.updateMeters()
-            let db = p.averagePower(forChannel: 0)
-            let normalized = CGFloat(max(0, min(1, (db + 48) / 48)))
-            level = level * 0.54 + normalized * 0.46
+            let nextSeconds = p.currentTime
+            let nextTotal = p.duration
+            let nextProgress = nextTotal > 0
+                ? min(1, nextSeconds / nextTotal)
+                : 0
+            if abs(nextSeconds - seconds) > 0.01 { seconds = nextSeconds }
+            if abs(nextTotal - total) > 0.01 { total = nextTotal }
+            if abs(nextProgress - progress) > 0.0005 {
+                progress = nextProgress
+            }
         } else if let st = stream {
 
             let cur = CMTimeGetSeconds(st.currentTime())
             let dur = CMTimeGetSeconds(st.currentItem?.duration ?? .invalid)
-            seconds = cur.isFinite ? max(0, cur) : 0
-            if dur.isFinite, dur > 0 { total = dur }
-            progress = (dur.isFinite && dur > 0) ? min(1, max(0, seconds / dur)) : 0
-            level = 0
+            let nextSeconds = cur.isFinite ? max(0, cur) : 0
+            if abs(nextSeconds - seconds) > 0.01 { seconds = nextSeconds }
+            if dur.isFinite, dur > 0, abs(dur - total) > 0.01 {
+                total = dur
+            }
+            let nextProgress = (dur.isFinite && dur > 0)
+                ? min(1, max(0, nextSeconds / dur))
+                : 0
+            if abs(nextProgress - progress) > 0.0005 {
+                progress = nextProgress
+            }
         } else {
             return
         }
@@ -1664,13 +1675,8 @@ public struct ListenView: View {
     }
 
     private func openMusicLibrarySearch() {
-        withAnimation(.easeOut(duration: 0.20)) {
-            tab = 1
-            showMusicLibrary = true
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) {
-            musicSearchFocused = true
-        }
+        guard !sendMode else { return }
+        showKTVSearch = true
     }
 
     private func leaveMineAndListen() {
@@ -1718,11 +1724,14 @@ public struct ListenView: View {
         guard let first = selected.first else { return }
         MusicPlayer.shared.setQueue(selected, adaptive: true)
         MusicPlayer.shared.play(first)
+        let selectedMode = copyVoice.mode
         Task {
-            let refreshed = await API.shared.musicTracks(mode: mode.rawValue)
+            let refreshed = await API.shared.musicTracks(
+                mode: selectedMode.rawValue
+            )
             guard !refreshed.isEmpty else { return }
             tracks = refreshed
-            MusicPlayer.shared.setQueue(queue(for: mode))
+            MusicPlayer.shared.setQueue(queue(for: selectedMode))
         }
     }
 
@@ -3882,27 +3891,19 @@ struct KTVSongPickerView: View {
     @State private var selected: MusicTrack?
     @State private var exposedIds = Set<String>()
     @FocusState private var searchFocused: Bool
+    @State private var indexedTracks: [KTVIndexedTrack] = []
+    @State private var filteredTracks: [MusicTrack] = []
+    @State private var categoryValues: [String] = []
+    @State private var filterTask: Task<Void, Never>?
 
-    private var categories: [String] {
-        var seen = Set<String>()
-        return tracks.compactMap {
-            let value = $0.displayCategory
-            return !value.isEmpty && seen.insert(value).inserted ? value : nil
-        }
-        .sorted()
+    private struct KTVIndexedTrack {
+        let track: MusicTrack
+        let searchText: String
+        let category: String
     }
 
-    private var results: [MusicTrack] {
-        let key = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        return tracks.filter { track in
-            let categoryOK = category.isEmpty || track.displayCategory == category
-            guard categoryOK else { return false }
-            guard !key.isEmpty else { return true }
-            return track.title.localizedCaseInsensitiveContains(key)
-                || track.artistText.localizedCaseInsensitiveContains(key)
-                || track.displayCategory.localizedCaseInsensitiveContains(key)
-        }
-    }
+    private var results: [MusicTrack] { filteredTracks }
+    private var categories: [String] { categoryValues }
 
     var body: some View {
         ZStack {
@@ -3912,9 +3913,9 @@ struct KTVSongPickerView: View {
                 header
                 searchField
                     .padding(.horizontal, 16)
-                    .padding(.top, 10)
+                    .padding(.top, 6)
                 categoryRail
-                    .padding(.top, 12)
+                    .padding(.top, 8)
 
                 ScrollView(showsIndicators: false) {
                     LazyVStack(spacing: 9) {
@@ -3932,7 +3933,8 @@ struct KTVSongPickerView: View {
                             .frame(maxWidth: .infinity)
                             .padding(.top, 90)
                         } else {
-                            ForEach(Array(results.enumerated()), id: \.element.id) { index, track in
+                            ForEach(results.indices, id: \.self) { index in
+                                let track = results[index]
                                 songRow(track, index: index + 1)
                             }
                         }
@@ -3950,9 +3952,100 @@ struct KTVSongPickerView: View {
         .statusBarHidden(false)
         .toolbar(.hidden, for: .navigationBar)
         .onAppear {
+            filteredTracks = tracks
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
                 searchFocused = true
             }
+        }
+        .task(id: tracks.count) {
+            await rebuildSearchIndex()
+        }
+        .onChange(of: query) { _ in
+            scheduleFilter()
+        }
+        .onChange(of: category) { _ in
+            scheduleFilter()
+        }
+        .onDisappear {
+            filterTask?.cancel()
+        }
+    }
+
+    @MainActor
+    private func rebuildSearchIndex() async {
+        let source = tracks
+        filteredTracks = source
+        let built = await Task.detached(priority: .userInitiated) {
+            var seen = Set<String>()
+            var categoryRows: [String] = []
+            var rows: [KTVSongPickerView.KTVIndexedTrack] = []
+            rows.reserveCapacity(source.count)
+            for track in source {
+                let displayCategory = track.displayCategory
+                if !displayCategory.isEmpty,
+                   seen.insert(displayCategory).inserted {
+                    categoryRows.append(displayCategory)
+                }
+                let searchText = [
+                    track.title,
+                    track.artistText,
+                    displayCategory
+                ].joined(separator: " ").lowercased()
+                rows.append(
+                    KTVIndexedTrack(
+                        track: track,
+                        searchText: searchText,
+                        category: displayCategory
+                    )
+                )
+            }
+            return (
+                rows,
+                categoryRows.sorted {
+                    $0.localizedStandardCompare($1)
+                        == .orderedAscending
+                }
+            )
+        }.value
+        guard !Task.isCancelled else { return }
+        indexedTracks = built.0
+        categoryValues = built.1
+        scheduleFilter(immediate: true)
+    }
+
+    private func scheduleFilter(immediate: Bool = false) {
+        filterTask?.cancel()
+        let key = query.trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+        let activeCategory = category
+        let source = indexedTracks
+        guard !source.isEmpty else {
+            filteredTracks = tracks
+            return
+        }
+        filterTask = Task { @MainActor in
+            if !immediate, !key.isEmpty {
+                try? await Task.sleep(nanoseconds: 110_000_000)
+            }
+            guard !Task.isCancelled else { return }
+            let next: [MusicTrack]
+            if key.isEmpty && activeCategory.isEmpty {
+                next = tracks
+            } else {
+                next = source.lazy.compactMap { row in
+                    guard activeCategory.isEmpty
+                            || row.category == activeCategory else {
+                        return nil
+                    }
+                    guard key.isEmpty
+                            || row.searchText.contains(key) else {
+                        return nil
+                    }
+                    return row.track
+                }
+            }
+            guard !Task.isCancelled else { return }
+            filteredTracks = next
         }
     }
 
@@ -4011,7 +4104,7 @@ struct KTVSongPickerView: View {
         }
         .foregroundStyle(.white)
         .padding(.horizontal, 16)
-        .padding(.top, max(8, L.safeTop + 2))
+        .padding(.top, 4)
     }
 
     private var searchField: some View {
@@ -4241,13 +4334,12 @@ public final class MusicSheet: ObservableObject {
 }
 
 private struct MusicPresenceSeal: View {
-    let level: CGFloat
     let playing: Bool
 
     private let jade = Color(hex: 0x51E8AE)
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 18.0,
+        TimelineView(.animation(minimumInterval: 1.0 / 15.0,
                                 paused: !playing)) { timeline in
             let time = timeline.date.timeIntervalSinceReferenceDate
             ZStack {
@@ -4284,7 +4376,7 @@ private struct MusicPresenceSeal: View {
                     ForEach(0..<5, id: \.self) { index in
                         let wave = (sin(time * 5.4 + Double(index) * 1.18) + 1) / 2
                         let energy = playing
-                            ? (0.24 + Double(level) * 0.76) * (0.32 + wave * 0.68)
+                            ? 0.56 * (0.32 + wave * 0.68)
                             : 0.16
                         Capsule()
                             .fill(
@@ -4312,7 +4404,7 @@ private struct MusicTransportOrbit: View {
     let size: CGFloat
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 18.0,
+        TimelineView(.animation(minimumInterval: 1.0 / 12.0,
                                 paused: !playing)) { timeline in
             let time = timeline.date.timeIntervalSinceReferenceDate
             let pulse = playing
@@ -4882,7 +4974,6 @@ public struct MusicPlayingView: View {
 
     @State private var likedNow: Bool? = nil
     @State private var likeCountNow: Int? = nil
-    @State private var heartBurst = false
     @State private var shareTo = false
     @State private var shareSystem = false
 
@@ -4894,6 +4985,14 @@ public struct MusicPlayingView: View {
     public init(onExit: (() -> Void)? = nil,
                 onSearch: (() -> Void)? = nil) {
         self.onExit = onExit
+        self.onSearch = onSearch
+    }
+
+    init(onExit: (() -> Void)? = nil,
+         onModeChange: ((CopyMode) -> Void)?,
+         onSearch: (() -> Void)? = nil) {
+        self.onExit = onExit
+        self.onModeChange = onModeChange
         self.onSearch = onSearch
     }
 
@@ -4941,69 +5040,6 @@ public struct MusicPlayingView: View {
         return t?.likeCount ?? (t?.likes ?? []).count
     }
 
-    private func playerAction(icon: String, name: String, count: Int?,
-                              tint: Color, burst: Bool = false, compact: Bool = false,
-                              tap: @escaping () -> Void) -> some View {
-        Button { tap() } label: {
-            VStack(spacing: compact ? 3 : 5) {
-                ZStack(alignment: .topTrailing) {
-                    ZStack {
-                        NativeMediaGlassSurface(
-                            shape: AnyShape(Circle()),
-                            interactive: true,
-                            showsEdge: true
-                        )
-                        Circle()
-                            .fill(chromeButtonFill.opacity(0.30))
-                    }
-                        .frame(width: compact ? 38 : 42,
-                               height: compact ? 38 : 42)
-                        .overlay {
-                            Circle()
-                                .strokeBorder(chromeInk.opacity(0.10),
-                                              lineWidth: 0.7)
-                        }
-
-                    ZStack {
-                        if burst { HeartBurst(intensity: 1.35) }
-                        Image(systemName: icon)
-                            .font(.system(size: compact ? 16 : 17.5,
-                                          weight: .semibold))
-                            .symbolRenderingMode(.hierarchical)
-                            .foregroundStyle(tint)
-                    }
-                    .frame(width: compact ? 38 : 42,
-                           height: compact ? 38 : 42)
-
-                    if let c = count, c > 0 {
-                        Text("\(c)")
-                            .font(pf(8.5, .bold))
-                            .foregroundColor(scheme == .dark ? .black : .white)
-                            .padding(.horizontal, 4.5)
-                            .frame(minWidth: 16, minHeight: 16)
-                            .background(
-                                scheme == .dark ? Color.white : Color.black,
-                                in: Capsule()
-                            )
-                            .overlay {
-                                Capsule()
-                                    .strokeBorder(.black.opacity(0.08),
-                                                  lineWidth: 0.5)
-                            }
-                            .offset(x: 5, y: -2)
-                    }
-                }
-
-                Text(name)
-                    .font(pf(compact ? 9.5 : 10.5, .semibold))
-                    .foregroundColor(chromeInk.opacity(0.72))
-            }
-            .frame(maxWidth: .infinity)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-
     private func likeIt() {
         guard let track = t else { return }
         let now = !liked
@@ -5012,10 +5048,6 @@ public struct MusicPlayingView: View {
         likeCountNow = max(0, likeCount + (now ? 1 : -1))
         if now {
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-            heartBurst = true
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
-                heartBurst = false
-            }
         }
         Task {
             if let r = await API.shared.musicLike(track.id) {
@@ -5069,6 +5101,33 @@ public struct MusicPlayingView: View {
 
     private var playbackMenu: some View {
         Menu {
+            if let onSearch {
+                Button(action: onSearch) {
+                    Label(Tr("搜索音乐"), systemImage: "magnifyingglass")
+                }
+            }
+
+            Button {
+                likeIt()
+            } label: {
+                Label(
+                    liked ? Tr("取消喜欢") : Tr("喜欢"),
+                    systemImage: liked ? "heart.fill" : "heart"
+                )
+            }
+
+            Button {
+                shareTo = true
+            } label: {
+                Label(Tr("转发给朋友"), systemImage: "arrowshape.turn.up.right")
+            }
+
+            Button {
+                shareSystem = true
+            } label: {
+                Label(Tr("系统分享"), systemImage: "square.and.arrow.up")
+            }
+
             Button {
                 toggleMode()
             } label: {
@@ -5118,6 +5177,21 @@ public struct MusicPlayingView: View {
                 showQueue = true
             } label: {
                 Label(Tr("播放列表"), systemImage: "list.bullet")
+            }
+
+            Button {
+                if isLandscape {
+                    PushCenter.forceMusicPortrait()
+                } else {
+                    PushCenter.forceMusicLandscape()
+                }
+            } label: {
+                Label(
+                    isLandscape ? Tr("退出横屏") : Tr("横屏"),
+                    systemImage: isLandscape
+                        ? "rectangle.portrait"
+                        : "rectangle.landscape.rotate"
+                )
             }
         } label: {
             Image(systemName: "ellipsis.circle")
@@ -5526,7 +5600,7 @@ public struct MusicPlayingView: View {
         }
     }
 
-    private func playerTopBar(landscape: Bool) -> some View {
+    private func playerTopBar() -> some View {
         let artist = (t?.artistText ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
 
         return HStack(spacing: 10) {
@@ -5559,43 +5633,6 @@ public struct MusicPlayingView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-
-            if let onSearch {
-                Button(action: onSearch) {
-                    chromeCircle {
-                        Image(systemName: "magnifyingglass")
-                    }
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Tr("搜索音乐"))
-            }
-
-            if landscape {
-                Button {
-                    PushCenter.forceMusicPortrait()
-                } label: {
-                    Label(Tr("退出横屏"), systemImage: "rectangle.portrait")
-                        .font(pfStyled(size: 11, weight: .semibold))
-                        .foregroundColor(chromeInk)
-                        .padding(.horizontal, 9)
-                        .frame(height: 32)
-                        .background(chromeButtonFill, in: Capsule())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Tr("退出横屏"))
-            } else {
-                Button {
-                    PushCenter.forceMusicLandscape()
-                } label: {
-                    Image(systemName: "rectangle.landscape.rotate")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundColor(chromeInk)
-                        .frame(width: 38, height: 38)
-                        .background(chromeButtonFill, in: Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Tr("横版"))
-            }
 
             playbackMenu
                 .font(pfStyled(size: 16, weight: .semibold))
@@ -5634,30 +5671,6 @@ public struct MusicPlayingView: View {
             .accessibilityLabel(Tr("关闭"))
 
             Spacer(minLength: 8)
-
-            playerModeMenu
-
-            if let onSearch {
-                Button(action: onSearch) {
-                    chromeCircle {
-                        Image(systemName: "magnifyingglass")
-                    }
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Tr("搜索音乐"))
-            }
-
-            Button {
-                PushCenter.forceMusicLandscape()
-            } label: {
-                Image(systemName: "rectangle.landscape.rotate")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(chromeInk)
-                    .frame(width: 38, height: 38)
-                    .background(chromeButtonFill, in: Circle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Tr("横版"))
 
             playbackMenu
                 .font(pfStyled(size: 16, weight: .semibold))
@@ -5877,63 +5890,6 @@ public struct MusicPlayingView: View {
         .frame(maxWidth: .infinity)
     }
 
-    private func playerActions(compact: Bool) -> some View {
-        HStack(alignment: .top, spacing: compact ? 5 : 10) {
-            playerAction(
-                icon: liked ? "heart.fill" : "heart",
-                name: Tr("赞"),
-                count: likeCount,
-                tint: liked ? Color(hex: 0xFF5A72) : chromeInk,
-                burst: heartBurst,
-                compact: compact
-            ) {
-                likeIt()
-            }
-            .offset(y: compact ? 3 : 5)
-
-            playerAction(
-                icon: "arrowshape.turn.up.right",
-                name: Tr("转发"),
-                count: t?.shareCount ?? 0,
-                tint: chromeInk,
-                compact: compact
-            ) {
-                shareTo = true
-            }
-
-            playerAction(
-                icon: "list.bullet",
-                name: Tr("播放列表"),
-                count: player.queue.count,
-                tint: chromeInk,
-                compact: compact
-            ) {
-                showQueue = true
-            }
-
-            playerAction(
-                icon: "square.and.arrow.up",
-                name: Tr("分享"),
-                count: nil,
-                tint: chromeInk,
-                compact: compact
-            ) {
-                shareSystem = true
-            }
-            .offset(y: compact ? 3 : 5)
-        }
-        .padding(.horizontal, compact ? 20 : 28)
-        .padding(.top, compact ? 1 : 3)
-        .padding(.bottom, compact ? 0 : 2)
-        .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(chromeInk.opacity(0.07))
-                .frame(maxWidth: compact ? 190 : 240, maxHeight: 0.5)
-                .offset(y: compact ? 1 : 2)
-                .allowsHitTesting(false)
-        }
-    }
-
     private func controlDock(compact: Bool) -> some View {
         VStack(spacing: compact ? 7 : 9) {
             progressBlock(compact: compact)
@@ -6151,7 +6107,6 @@ public struct MusicPlayingView: View {
                 .padding(.vertical, 8)
 
             MusicPresenceSeal(
-                level: player.level,
                 playing: player.playing
             )
             .padding(.trailing, 8)
@@ -6247,12 +6202,10 @@ public struct MusicPlayingView: View {
 
                     VStack(spacing: 0) {
                         if landscape {
-                            playerTopBar(landscape: true)
+                            playerTopBar()
                         } else {
                             lyricTopBar
                         }
-
-                        playerActions(compact: landscape)
 
                         Group {
                             if landscape {

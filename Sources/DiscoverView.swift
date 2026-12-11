@@ -4,6 +4,7 @@ import CoreLocation
 import MapKit
 import AVFoundation
 import XingyanMusicFeature
+import XingyanVideoFeature
 
 private struct WorldGroupCard<Content: View>: View {
     let content: Content

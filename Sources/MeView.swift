@@ -1,4 +1,5 @@
 import SwiftUI
+import XingyanVideoFeature
 
 private enum MeVisual {
     static let blue = [Color(hex: 0x4A9EFF), Color(hex: 0x176BD3)]

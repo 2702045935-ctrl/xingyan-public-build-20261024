@@ -2,7 +2,7 @@ import SwiftUI
 import AVKit
 import PhotosUI
 import UIKit
-import XingyanMusicFeature
+import XingyanStreamingCore
 
 private struct PublishLocalVideoPreview: UIViewRepresentable {
     let url: URL
@@ -66,47 +66,47 @@ private final class PublishVideoSurfaceView: UIView {
     }
 }
 
-struct FeedAuthor: Decodable, Hashable {
-    var id: String?
-    var name: String?
-    var avatar: String?
+public struct FeedAuthor: Decodable, Hashable {
+    public var id: String?
+    public var name: String?
+    public var avatar: String?
 }
 
-struct FeedItem: Decodable, Identifiable, Hashable {
-    var id: String
-    var video: String?
+public struct FeedItem: Decodable, Identifiable, Hashable {
+    public var id: String
+    public var video: String?
 
-    var hls: String?
-    var cover: String?
+    public var hls: String?
+    public var cover: String?
 
-    var playPath: String {
+    public var playPath: String {
         if let h = hls, !h.isEmpty { return h }
         return video ?? ""
     }
-    var desc: String?
-    var music: String?
-    var tag: String?
+    public var desc: String?
+    public var music: String?
+    public var tag: String?
 
-    var ep: String?
-    var epTotal: Int?
-    var series: String?
-    var seriesName: String?
-    var favorited: Bool?
-    var favorites: Int?
-    var author: FeedAuthor?
-    var createdAt: String?
-    var likes: Int?
-    var liked: Bool?
+    public var ep: String?
+    public var epTotal: Int?
+    public var series: String?
+    public var seriesName: String?
+    public var favorited: Bool?
+    public var favorites: Int?
+    public var author: FeedAuthor?
+    public var createdAt: String?
+    public var likes: Int?
+    public var liked: Bool?
 
-    var followed: Bool?
-    var comments: Int?
-    var shares: Int?
-    var mine: Bool?
-    var visibility: String?
+    public var followed: Bool?
+    public var comments: Int?
+    public var shares: Int?
+    public var mine: Bool?
+    public var visibility: String?
 }
 
-struct ChannelsView: View {
-    @EnvironmentObject var app: AppState
+public struct ChannelsView: View {
+    @ObservedObject private var app = VideoAppState.shared
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
 
@@ -159,7 +159,17 @@ struct ChannelsView: View {
 
     @State private var showBili = false
 
-    var body: some View {
+    public init(embedded: Bool = false,
+                active: Bool = true,
+                startingItems: [FeedItem]? = nil,
+                startingItemID: String? = nil) {
+        self.embedded = embedded
+        self.active = active
+        self.startingItems = startingItems
+        self.startingItemID = startingItemID
+    }
+
+    public var body: some View {
         GeometryReader { geo in
             ZStack {
                 videoCanvas.ignoresSafeArea()
@@ -214,9 +224,8 @@ struct ChannelsView: View {
                     .frame(height: L.navH)
                     .background(C.navBg)
                     .overlay(alignment: .bottom) { HairLine() }
-                    NewsFeedView(compact: false,
-                                 initialSource: "bili",
-                                 onlyTabs: [NewsChannel(id: "bili", label: "B站热门", desc: "哔哩哔哩热门榜")])
+                    VideoFeatureBridge.shared.host?.makeNewsView()
+                        ?? AnyView(EmptyView())
                 }
                 .background(C.cardBg.ignoresSafeArea())
             }
@@ -369,18 +378,15 @@ struct ChannelsView: View {
         } else {
             PlayerPool.shared.suspend()
         }
-        if MusicPlayer.shared.current != nil {
+        if VideoFeatureBridge.shared.host?.videoMusicIsActive() == true {
             // Music and video share one app audio session. Deactivating it here
             // sends an interruption and pauses the global music player whenever
             // the user changes tabs. Restore the long-form music policy instead.
-            _ = SystemMusicKernel.shared.activateSession()
+            VideoFeatureBridge.shared.host?.restoreMusicAudioSession()
             return
         }
-        if !CallCenter.shared.phase.isBusy {
-            try? AVAudioSession.sharedInstance().setActive(
-                false,
-                options: .notifyOthersOnDeactivation
-            )
+        if VideoFeatureBridge.shared.host?.videoCallIsBusy() == false {
+            VideoFeatureBridge.shared.host?.deactivateVideoAudioSession()
         }
     }
 

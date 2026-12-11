@@ -1,5 +1,6 @@
 import SwiftUI
 import XingyanMusicFeature
+import XingyanVideoFeature
 
 private struct StarWorldRouteIconSurface: View {
     let shape: AnyShape

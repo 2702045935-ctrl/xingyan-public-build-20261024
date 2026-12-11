@@ -3,13 +3,13 @@
   "files": [
     {
       "path": "Sources/API.swift",
-      "size": 253937,
-      "sha256": "214563d6330c515ee53bfc245051f8440f51fddef4c30210bbae01b2d35fe3a8"
+      "size": 253427,
+      "sha256": "d80923bf86bd3c19b2fcf574375967216eb7302f5f4ccc385feb7040a6310766"
     },
     {
       "path": "Sources/App.swift",
-      "size": 228263,
-      "sha256": "31191a1c7140892384e3767a9a595c34933790216ce6d5c59ff70855ad22dfb0"
+      "size": 228779,
+      "sha256": "44167f1a0395fd5dde114b33e9cc325873f008ee28bc37624e1056ff0566e680"
     },
     {
       "path": "Sources/Realtime.swift",
@@ -42,9 +42,9 @@
       "sha256": "f4c0b979abe61126f33409638ec904148ce66e4b99c3fc8c7cc2867068f77e31"
     },
     {
-      "path": "Sources/StreamPlayback.swift",
-      "size": 12569,
-      "sha256": "30930c54c51f0fb4d24c8ca324c1a90e402a26a7087666f4b69a06259017c257"
+      "path": "Modules/StreamingCore/StreamingCore.swift",
+      "size": 14065,
+      "sha256": "764f3bcfcc8737d614cf2b682fb6e21e49ae2a1f4145ca416b2950ffa12eb8f3"
     },
     {
       "path": "Sources/Keychain.swift",
@@ -97,9 +97,9 @@
       "sha256": "918c94f54647a140a0a79ed3e555b7c0790dd7c8436a8ddd3b0042356fb6f8df"
     },
     {
-      "path": "Sources/VideoPlaybackKernel.swift",
-      "size": 23142,
-      "sha256": "512c47fd8564a42bddf5260ee114b1aeb3c56cc4130b4f59cebd0b4690d66b0b"
+      "path": "Modules/VideoFeature/VideoPlaybackKernel.swift",
+      "size": 23170,
+      "sha256": "4ab6693680061a48eb0bb44ca2c0ba5aa5407cb5fd4f1c97ab8e8c525314ac47"
     },
     {
       "path": "Modules/MusicFeature/SystemMusicKernel.swift",

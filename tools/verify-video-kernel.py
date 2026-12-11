@@ -8,13 +8,16 @@ KERNEL = (ROOT / "server" / "lib" / "video-recommendation.js").read_text(
 )
 SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
 API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
-FEED = (ROOT / "Sources" / "FeedView.swift").read_text(encoding="utf-8")
-PLAYER = (ROOT / "Sources" / "FeedPlayerView.swift").read_text(encoding="utf-8")
-KERNEL_IOS = (ROOT / "Sources" / "VideoPlaybackKernel.swift").read_text(
+VIDEO_FEATURE = ROOT / "Modules" / "VideoFeature"
+FEED = (VIDEO_FEATURE / "FeedView.swift").read_text(encoding="utf-8")
+PLAYER = (VIDEO_FEATURE / "FeedPlayerView.swift").read_text(encoding="utf-8")
+KERNEL_IOS = (VIDEO_FEATURE / "VideoPlaybackKernel.swift").read_text(
     encoding="utf-8"
 )
-STREAM = (ROOT / "Sources" / "StreamPlayback.swift").read_text(encoding="utf-8")
-TELEMETRY = (ROOT / "Sources" / "VideoKernelTelemetry.swift").read_text(
+STREAM = (ROOT / "Modules" / "StreamingCore" / "StreamingCore.swift").read_text(
+    encoding="utf-8"
+)
+TELEMETRY = (VIDEO_FEATURE / "VideoKernelTelemetry.swift").read_text(
     encoding="utf-8"
 )
 MEDIA = (ROOT / "Sources" / "ChatMediaBubbles.swift").read_text(
@@ -90,9 +93,9 @@ require(
     "stream loaders must be released and retained under a hard upper bound",
 )
 require(
-    "actor VideoPlaybackCache" in STREAM
+    "public actor VideoPlaybackCache" in STREAM
     and "private var warming: [String: Task<URL?, Never>]" in STREAM
-    and "LocalStore.keepOriginal(url.path, from: dst)" in STREAM
+    and "StreamCache.keep(url.path, from: dst)" in STREAM
     and "Task { _ = await VideoPlaybackCache.shared.warm(url) }" in MEDIA
     and "automaticallyWaitsToMinimizeStalling = false" in STREAM
     and "边下边播 3 秒没画面，改用整段下载" not in MEDIA,

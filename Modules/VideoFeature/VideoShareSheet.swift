@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct VideoShareSheet: View {
-    @EnvironmentObject var app: AppState
+    @ObservedObject private var app = VideoAppState.shared
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
 
@@ -179,7 +179,7 @@ struct VideoShareSheet: View {
 }
 
 struct VideoForwardPicker: View {
-    @EnvironmentObject var app: AppState
+    @ObservedObject private var app = VideoAppState.shared
     @Environment(\.dismiss) private var dismiss
 
     let link: String
@@ -189,7 +189,7 @@ struct VideoForwardPicker: View {
     @State private var q = ""
     @State private var sending = ""
 
-    private var list: [User] {
+    private var list: [VideoContact] {
         let key = q.trimmingCharacters(in: .whitespaces)
         let all = app.contacts
         if key.isEmpty { return all }
@@ -291,14 +291,14 @@ struct VideoForwardPicker: View {
         .swipeBack { dismiss() }
     }
 
-    private func subtitle(for u: User) -> String {
+    private func subtitle(for u: VideoContact) -> String {
         let username = (u.username ?? "").trimmingCharacters(in: .whitespaces)
         if !username.isEmpty { return "@" + username }
         let mood = (u.moodText ?? "").trimmingCharacters(in: .whitespaces)
         return mood.isEmpty ? Tr("星言好友") : mood
     }
 
-    private func send(to u: User) {
+    private func send(to u: VideoContact) {
         if !sending.isEmpty { return }
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
         sending = u.id

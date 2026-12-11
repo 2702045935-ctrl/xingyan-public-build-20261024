@@ -2,19 +2,25 @@ import SwiftUI
 import AVFoundation
 import AVKit
 
-final class PiPBox: NSObject, ObservableObject, AVPictureInPictureControllerDelegate {
+public final class PiPBox: NSObject, ObservableObject,
+                          AVPictureInPictureControllerDelegate {
 
-    @Published var supported = AVPictureInPictureController.isPictureInPictureSupported()
+    @Published public var supported =
+        AVPictureInPictureController.isPictureInPictureSupported()
 
-    @Published var possible = false
+    @Published public var possible = false
 
-    @Published var active = false
+    @Published public var active = false
 
     private var pip: AVPictureInPictureController?
     private var watch: NSKeyValueObservation?
     private weak var layer: AVPlayerLayer?
 
-    func attach(_ layer: AVPlayerLayer) {
+    public override init() {
+        super.init()
+    }
+
+    public func attach(_ layer: AVPlayerLayer) {
         guard AVPictureInPictureController.isPictureInPictureSupported() else { return }
         if self.layer === layer, pip != nil { return }
         watch?.invalidate(); watch = nil
@@ -31,7 +37,7 @@ final class PiPBox: NSObject, ObservableObject, AVPictureInPictureControllerDele
         }
     }
 
-    func toggle() {
+    public func toggle() {
         guard let c = pip else { return }
         if c.isPictureInPictureActive { c.stopPictureInPicture(); return }
         guard c.isPictureInPicturePossible else { return }
@@ -43,9 +49,9 @@ final class PiPBox: NSObject, ObservableObject, AVPictureInPictureControllerDele
         c.startPictureInPicture()
     }
 
-    func stop() { pip?.stopPictureInPicture() }
+    public func stop() { pip?.stopPictureInPicture() }
 
-    func reset() {
+    public func reset() {
         if let c = pip, c.isPictureInPictureActive {
             c.stopPictureInPicture()
         }
@@ -60,15 +66,19 @@ final class PiPBox: NSObject, ObservableObject, AVPictureInPictureControllerDele
         }
     }
 
-    func pictureInPictureControllerDidStartPictureInPicture(_ c: AVPictureInPictureController) {
+    public func pictureInPictureControllerDidStartPictureInPicture(
+        _ c: AVPictureInPictureController
+    ) {
         DispatchQueue.main.async { self.active = true }
     }
 
-    func pictureInPictureControllerDidStopPictureInPicture(_ c: AVPictureInPictureController) {
+    public func pictureInPictureControllerDidStopPictureInPicture(
+        _ c: AVPictureInPictureController
+    ) {
         DispatchQueue.main.async { self.active = false; self.possible = c.isPictureInPicturePossible }
     }
 
-    func pictureInPictureController(
+    public func pictureInPictureController(
         _ c: AVPictureInPictureController,
         restoreUserInterfaceForPictureInPictureStopWithCompletionHandler
         completionHandler: @escaping (Bool) -> Void
@@ -79,22 +89,29 @@ final class PiPBox: NSObject, ObservableObject, AVPictureInPictureControllerDele
         }
     }
 
-    func pictureInPictureController(_ c: AVPictureInPictureController,
-                                    failedToStartPictureInPictureWithError error: Error) {
+    public func pictureInPictureController(
+        _ c: AVPictureInPictureController,
+        failedToStartPictureInPictureWithError error: Error
+    ) {
         DispatchQueue.main.async { self.active = false; self.possible = c.isPictureInPicturePossible }
     }
 }
 
-final class PiPLayerUIView: UIView {
+public final class PiPLayerUIView: UIView {
     override class var layerClass: AnyClass { AVPlayerLayer.self }
     var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
 }
 
-struct PiPHostView: UIViewRepresentable {
+public struct PiPHostView: UIViewRepresentable {
     let player: AVPlayer?
     let box: PiPBox
 
-    func makeUIView(context: Context) -> PiPLayerUIView {
+    public init(player: AVPlayer?, box: PiPBox) {
+        self.player = player
+        self.box = box
+    }
+
+    public func makeUIView(context: Context) -> PiPLayerUIView {
         let v = PiPLayerUIView()
         v.backgroundColor = .black
         v.playerLayer.player = player
@@ -104,7 +121,7 @@ struct PiPHostView: UIViewRepresentable {
         return v
     }
 
-    func updateUIView(_ v: PiPLayerUIView, context: Context) {
+    public func updateUIView(_ v: PiPLayerUIView, context: Context) {
         if v.playerLayer.player !== player { v.playerLayer.player = player }
         box.attach(v.playerLayer)
     }

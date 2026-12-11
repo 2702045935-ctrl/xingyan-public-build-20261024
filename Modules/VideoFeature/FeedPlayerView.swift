@@ -2,13 +2,13 @@ import SwiftUI
 import AVFoundation
 import UIKit
 
-struct FeedPlayerView: View {
+public struct FeedPlayerView: View {
     @Environment(\.colorScheme) private var scheme
     let items: [FeedItem]
     var start: Int = 0
     var onIndexChange: ((Int) -> Void)? = nil
 
-    @EnvironmentObject var app: AppState
+    @ObservedObject private var app = VideoAppState.shared
     @Environment(\.dismiss) private var dismiss
     @State private var index: Int
     @State private var paused = false
@@ -22,16 +22,16 @@ struct FeedPlayerView: View {
     @State private var shareItems: [Any] = []
     @State private var showShare = false
 
-    init(items: [FeedItem],
-         start: Int = 0,
-         onIndexChange: ((Int) -> Void)? = nil) {
+    public init(items: [FeedItem],
+                start: Int = 0,
+                onIndexChange: ((Int) -> Void)? = nil) {
         self.items = items
         self.start = start
         self.onIndexChange = onIndexChange
         _index = State(initialValue: max(0, min(start, max(0, items.count - 1))))
     }
 
-    var body: some View {
+    public var body: some View {
         ZStack {
             (scheme == .dark ? C.chatRowBg : Color.black).ignoresSafeArea()
             if items.isEmpty {
@@ -178,12 +178,11 @@ struct FeedPlayerView: View {
 
     private func openAuthor(_ item: FeedItem) {
         guard let uid = item.author?.id, !uid.isEmpty else { return }
-        Task { @MainActor in
-            if let u = try? await API.shared.user(id: uid) {
-                app.scanCardUser = u
-            } else if let n = item.author?.name, !n.isEmpty {
-                app.show("@" + n)
-            }
+        Task {
+            await VideoFeatureBridge.shared.host?.openAuthor(
+                userId: uid,
+                fallbackName: item.author?.name ?? ""
+            )
         }
     }
 
@@ -547,7 +546,7 @@ struct FeedCommentSheet: View {
     let item: FeedItem
     var onCount: (Int) -> Void
 
-    @EnvironmentObject var app: AppState
+    @ObservedObject private var app = VideoAppState.shared
     @Environment(\.dismiss) private var dismiss
     @State private var list: [FeedCommentItem] = []
     @State private var draft = ""
