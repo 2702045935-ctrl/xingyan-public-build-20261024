@@ -95,11 +95,6 @@ struct GamesPageView: View {
                 LazyVStack(spacing: 0) {
                     if !bannerGames.isEmpty {
                         banner
-                            .scrollTransition(.interactive, axis: .vertical) { content, phase in
-                                content
-                                    .scaleEffect(phase.isIdentity ? 1 : 0.955)
-                                    .opacity(phase.isIdentity ? 1 : 0.72)
-                            }
                     }
 
                     if !recentGames.isEmpty { recentRow }
@@ -512,10 +507,8 @@ struct GamesPageView: View {
                         .buttonStyle(.plain)
                     }
                 }
-                .scrollTargetLayout()
                 .padding(.horizontal, 16)
             }
-            .scrollTargetBehavior(.viewAligned)
         }
         .padding(.top, 14)
     }
@@ -600,11 +593,9 @@ struct GamesPageView: View {
                             .frame(width: 182)
                     }
                 }
-                .scrollTargetLayout()
                 .padding(.horizontal, 17)
                 .padding(.bottom, 16)
             }
-            .scrollTargetBehavior(.viewAligned)
         }
     }
 

@@ -267,13 +267,18 @@ private struct VideoShareRecipientRail: View {
     }
 }
 
-struct VideoForwardPicker: View {
+public struct VideoForwardPicker: View {
     @ObservedObject private var app = VideoAppState.shared
     @Environment(\.dismiss) private var dismiss
 
     let link: String
 
     var videoContent: String = ""
+
+    public init(link: String, videoContent: String = "") {
+        self.link = link
+        self.videoContent = videoContent
+    }
 
     @State private var q = ""
     @State private var sending = ""

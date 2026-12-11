@@ -8578,7 +8578,8 @@ struct ChatDetailView: View {
                     return nil
                 }
 
-                let resolvedCover = cover ?? await MediaTool.firstFrame(file)
+                let detectedCover = await MediaTool.firstFrame(file)
+                let resolvedCover = cover ?? detectedCover
                 var coverPath: String?
                 if let resolvedCover,
                    let data = resolvedCover.jpegData(compressionQuality: 0.82) {

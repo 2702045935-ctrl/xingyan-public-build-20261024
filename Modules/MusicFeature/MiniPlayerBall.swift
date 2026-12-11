@@ -4,19 +4,19 @@ import MediaPlayer
 import AVFoundation
 
 @MainActor
-final class MusicDockState: ObservableObject {
-    static let shared = MusicDockState()
+public final class MusicDockState: ObservableObject {
+    public static let shared = MusicDockState()
 
-    @Published private(set) var owners = 0
-    @Published private(set) var foregroundTab = 0
-    var active: Bool { owners > 0 }
-    var foregroundActive: Bool { owners > 0 && foregroundTab == 2 }
+    @Published public private(set) var owners = 0
+    @Published public private(set) var foregroundTab = 0
+    public var active: Bool { owners > 0 }
+    public var foregroundActive: Bool { owners > 0 && foregroundTab == 2 }
 
     private init() {}
 
-    func attach() { owners += 1 }
-    func detach() { owners = max(0, owners - 1) }
-    func setForegroundTab(_ value: Int) { foregroundTab = value }
+    public func attach() { owners += 1 }
+    public func detach() { owners = max(0, owners - 1) }
+    public func setForegroundTab(_ value: Int) { foregroundTab = value }
 }
 
 public struct MusicDockedPlayerBar: View {

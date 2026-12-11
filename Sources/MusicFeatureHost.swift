@@ -4,6 +4,8 @@ import UIKit
 import XingyanMusicFeature
 import XingyanStreamingCore
 
+typealias MusicTrack = XingyanMusicFeature.MusicTrack
+
 /// Keeps the music feature's host dependency deliberately small. Everything
 /// else (playback, queue, recommendation, persistence and all music screens)
 /// is owned by XingyanMusicFeature.

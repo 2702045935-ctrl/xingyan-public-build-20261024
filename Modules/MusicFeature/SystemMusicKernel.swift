@@ -15,7 +15,7 @@ enum MusicKernelState: String {
 }
 
 extension Notification.Name {
-    static let chrisMusicPresenceChanged =
+    public static let chrisMusicPresenceChanged =
         Notification.Name("chris.music.presence-changed")
 }
 

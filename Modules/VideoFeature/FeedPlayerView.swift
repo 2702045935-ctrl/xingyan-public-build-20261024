@@ -408,14 +408,18 @@ private struct PlayerPage: View {
     }
 }
 
-final class PlayerLayerUIView: UIView {
-    override class var layerClass: AnyClass { AVPlayerLayer.self }
+public final class PlayerLayerUIView: UIView {
+    public override class var layerClass: AnyClass { AVPlayerLayer.self }
 }
 
-struct PlayerLayerView: UIViewRepresentable {
+public struct PlayerLayerView: UIViewRepresentable {
     let player: AVPlayer?
 
-    func makeUIView(context: Context) -> PlayerLayerUIView {
+    public init(player: AVPlayer?) {
+        self.player = player
+    }
+
+    public func makeUIView(context: Context) -> PlayerLayerUIView {
         let v = PlayerLayerUIView()
         v.backgroundColor = .black
         let l = v.layer as? AVPlayerLayer
@@ -424,12 +428,15 @@ struct PlayerLayerView: UIViewRepresentable {
         return v
     }
 
-    func updateUIView(_ v: PlayerLayerUIView, context: Context) {
+    public func updateUIView(_ v: PlayerLayerUIView, context: Context) {
         let l = v.layer as? AVPlayerLayer
         if l?.player !== player { l?.player = player }
     }
 
-    static func dismantleUIView(_ uiView: PlayerLayerUIView, coordinator: ()) {
+    public static func dismantleUIView(
+        _ uiView: PlayerLayerUIView,
+        coordinator: ()
+    ) {
         (uiView.layer as? AVPlayerLayer)?.player = nil
     }
 }

@@ -519,16 +519,3 @@ private struct LookArticleCard: View {
         }
     }
 }
-
-private extension LookAroundData {
-    init() {
-        videos = nil
-        hot = nil
-        moments = nil
-        hotMoments = nil
-        friendRecent = nil
-        articles = nil
-        friendArticles = nil
-        curatedAt = nil
-    }
-}
