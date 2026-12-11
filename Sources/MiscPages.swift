@@ -1894,6 +1894,10 @@ struct WorksView: View {
         count: 2
     )
 
+    private var worksCanvas: Color {
+        scheme == .dark ? Color(hex: 0x151517) : C.pageBg
+    }
+
     private var publicWorks: [FeedItem] {
         works.filter { !isPrivate($0) }
     }
@@ -1986,7 +1990,7 @@ struct WorksView: View {
                 }
                 .padding(.bottom, 28)
             }
-            .background(C.pageBg)
+            .background(worksCanvas)
             .clipShape(
                 RoundedRectangle(cornerRadius: 28, style: .continuous)
             )
@@ -2005,7 +2009,7 @@ struct WorksView: View {
             .refreshable { await reload() }
 
         }
-        .background(C.pageBg.ignoresSafeArea())
+        .background(worksCanvas.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .swipeBack { dismiss() }
         .hidesTabBar()
@@ -2070,7 +2074,7 @@ struct WorksView: View {
                                 in: Circle()
                             )
                             .overlay {
-                                Circle().stroke(C.pageBg, lineWidth: 2)
+                                Circle().stroke(worksCanvas, lineWidth: 2)
                             }
                     }
                     .buttonStyle(.plain)
@@ -2116,7 +2120,7 @@ struct WorksView: View {
                 .padding(.top, 10)
                 .padding(.bottom, 16)
         }
-        .background(C.pageBg)
+        .background(worksCanvas)
     }
 
     private var coverBanner: some View {
@@ -2323,12 +2327,12 @@ struct WorksView: View {
                     }
                     .frame(maxWidth: .infinity)
                     .frame(height: 50)
-                    .background(C.pageBg)
+                    .background(worksCanvas)
                 }
                 .buttonStyle(.plain)
             }
         }
-        .background(C.pageBg)
+        .background(worksCanvas)
         .overlay(alignment: .bottom) {
             Rectangle()
                 .fill(C.hairline)

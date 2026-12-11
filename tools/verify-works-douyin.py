@@ -45,6 +45,13 @@ require(
     and "ChannelsView(openPublisherOnAppear: true)" in MISC,
     "the works avatar must have a fine ring and an attached purple add button",
 )
+require(
+    "private var worksCanvas: Color" in MISC
+    and "scheme == .dark ? Color(hex: 0x151517) : C.pageBg" in MISC
+    and ".background(worksCanvas.ignoresSafeArea())" in MISC
+    and ".background(worksCanvas)" in MISC,
+    "the works page lower canvas must use the requested 151517 dark surface",
+)
 require("@State private var showCoverPicker" in MISC
         and "PhotosPicker(limit: 1)" in MISC
         and 'updateMeChecked(["momentCover": url])' in MISC
