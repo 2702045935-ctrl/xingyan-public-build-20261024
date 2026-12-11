@@ -585,6 +585,7 @@ final class NativeMomentRowCell: UITableViewCell {
         backgroundColor = UIColor(C.momentsBg)
         contentView.backgroundColor = UIColor(C.momentsBg)
         topInset.constant = item.isFirst ? 18 : 0
+        dividerHost.isHidden = item.isLast
 
         stressView.isHidden = stressText == nil
         stressLabel.text = stressText

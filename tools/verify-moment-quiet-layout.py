@@ -53,11 +53,12 @@ require(
     and "private let dividerHost = UIView()" in CARD
     and "private let rowDivider = UIView()" in CARD
     and "rootStack.addArrangedSubview(dividerHost)" in CARD
+    and "dividerHost.isHidden = item.isLast" in CARD
     and "equalTo: dividerHost.leadingAnchor,\n                constant: NativeMomentTimelineMetrics.contentInset"
     in CARD
     and "constant: -NativeMomentTimelineMetrics.trailingInset" in CARD
     and "withAlphaComponent(NativeMomentTimelineMetrics.dividerAlpha)" in CARD,
-    "every moment must end in one neutral content-aligned hairline",
+    "each adjacent moment pair must share one neutral content-aligned hairline",
 )
 
 print("moment-quiet-layout: passed")
