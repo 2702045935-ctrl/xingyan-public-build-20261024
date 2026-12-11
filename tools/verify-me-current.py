@@ -47,6 +47,14 @@ require(
     "Me rows must stay compact while keeping breathing room above the tab bar",
 )
 require(
+    "StarPayMoneyIcon(size: 29)" in ME
+    and 'let money = item.action == "pay" || item.action == "paycode"' in ME
+    and "struct StarPayMoneyIcon" in (
+        ROOT / "Sources" / "StarPayMoneyIcon.swift"
+    ).read_text(encoding="utf-8"),
+    "the StarPay row must use the dedicated high-saturation gold money icon",
+)
+require(
     "private func meSectionTitle" in ME,
     "native list sections need user-facing headings",
 )

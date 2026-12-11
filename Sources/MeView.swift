@@ -234,10 +234,12 @@ struct MeView: View {
 
     private func nativeMeItemRow(_ item: DiscoverItem) -> some View {
         let symbol = RowIcon.sf(action: item.action, label: item.label)
+        let money = item.action == "pay" || item.action == "paycode"
         return nativeSettingsIconRow(
             meEntryLabel(item),
             symbol: symbol,
-            colors: MeVisual.colors(for: item.action)
+            colors: MeVisual.colors(for: item.action),
+            money: money
         )
     }
 
@@ -246,44 +248,52 @@ struct MeView: View {
         return Tr(item.label)
     }
 
-    private func nativeSettingsIconRow(_ title: String, symbol: String,
-                                       colors: [Color]) -> some View {
+    private func nativeSettingsIconRow(
+        _ title: String,
+        symbol: String,
+        colors: [Color],
+        money: Bool = false
+    ) -> some View {
         Label {
             Text(title)
                 .font(systemTextFont(17, .regular, relativeTo: .body))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
         } icon: {
-            Image(systemName: symbol)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.97))
-                .frame(width: 29, height: 29)
-                .background(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: colors,
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
+            if money {
+                StarPayMoneyIcon(size: 29)
+            } else {
+                Image(systemName: symbol)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.97))
+                    .frame(width: 29, height: 29)
+                    .background(
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(
+                                LinearGradient(
+                                    colors: colors,
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
                             )
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .fill(
-                                    LinearGradient(
-                                        colors: [Color.white.opacity(0.16), .clear],
-                                        startPoint: .top,
-                                        endPoint: .center
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                    .fill(
+                                        LinearGradient(
+                                            colors: [Color.white.opacity(0.16), .clear],
+                                            startPoint: .top,
+                                            endPoint: .center
+                                        )
                                     )
                                 )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                    .stroke(Color.white.opacity(0.18), lineWidth: 0.5)
+                            )
+                            .shadow(color: colors[1].opacity(0.16),
+                                    radius: 2.5, y: 1)
                         )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .stroke(Color.white.opacity(0.18), lineWidth: 0.5)
-                        )
-                        .shadow(color: colors[1].opacity(0.16),
-                                radius: 2.5, y: 1)
-                )
+            }
         }
     }
 
