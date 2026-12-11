@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 LOOK = (ROOT / "Sources" / "LookView.swift").read_text(encoding="utf-8")
+SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -36,6 +37,17 @@ require(
     and "visibleLimit = 100" in LOOK,
     "categories and recommendation surfaces must be cached rather than "
     "recomputed during every view update",
+)
+require(
+    "private static func cachedFeed()" in LOOK
+    and "lookaround-cache-v1.json" in LOOK
+    and "nanoseconds: 6_000_000_000" in LOOK
+    and "loadFailed = true" in LOOK
+    and "const cachedNews = [];" in SERVER
+    and "articlePool.length < 12" in SERVER
+    and "data.items.length >= 12" in SERVER,
+    "look must show cached editorial content immediately and avoid an "
+    "unbounded loading state when the curated feed is empty",
 )
 require(
     "python3 tools/verify-look-performance.py" in WORKFLOW,

@@ -1,13 +1,13 @@
 import SwiftUI
 
 struct LookAroundData: Decodable {
-    struct Friend: Decodable, Hashable {
+    struct Friend: Codable, Hashable {
         var id: String?
         var name: String?
         var avatar: String?
     }
 
-    struct Video: Decodable, Hashable, Identifiable {
+    struct Video: Codable, Hashable, Identifiable {
         var id: String
         var title: String?
         var cover: String?
@@ -20,7 +20,7 @@ struct LookAroundData: Decodable {
         var friends: [Friend]?
     }
 
-    struct Post: Decodable, Hashable, Identifiable {
+    struct Post: Codable, Hashable, Identifiable {
         var id: String
         var author: String?
         var authorId: String?
@@ -32,7 +32,7 @@ struct LookAroundData: Decodable {
         var whoLiked: [Friend]?
     }
 
-    struct Article: Decodable, Hashable, Identifiable {
+    struct Article: Codable, Hashable, Identifiable {
         var id: String
         var title: String
         var summary: String?
@@ -67,11 +67,19 @@ struct LookView: View {
     @Environment(\.colorScheme) private var scheme
     @State private var data: LookAroundData?
     @State private var loading = true
+    @State private var loadFailed = false
     @State private var tab = 1
     @State private var articleOpen: LookArticleOpen?
     @State private var recordedImpressions = Set<String>()
     @State private var categories: [String] = []
     @State private var visibleLimit = 100
+
+    init() {
+        if let cached = Self.cachedFeed() {
+            _data = State(initialValue: cached)
+            _loading = State(initialValue: false)
+        }
+    }
 
     private var articles: [LookAroundData.Article] {
         data?.articles ?? []
@@ -251,7 +259,9 @@ struct LookView: View {
             Text(Tr("今天还没有新内容"))
                 .font(pf(15, .medium))
                 .foregroundStyle(C.subLabel)
-            Text(Tr("稍后下拉刷新，我们会继续更新正规公开内容"))
+            Text(loadFailed
+                 ? Tr("网络暂时不可用，下拉可以重新获取内容")
+                 : Tr("稍后下拉刷新，我们会继续更新正规公开内容"))
                 .font(pf(12.5))
                 .foregroundStyle(C.subLabel)
         }
@@ -427,10 +437,12 @@ struct LookView: View {
     }
 
     private func load(force: Bool) async {
-        if !force, data != nil { return }
-        loading = true
+        loading = data == nil
+        loadFailed = false
         do {
-            data = try await API.shared.lookAround()
+            let fresh = try await fetchWithTimeout()
+            data = fresh
+            Self.storeCachedFeed(fresh)
             categories = Array(
                 Set(
                     (data?.articles ?? [])
@@ -443,10 +455,45 @@ struct LookView: View {
             .map { $0 }
             visibleLimit = 100
         } catch {
-            if data == nil { data = LookAroundData() }
+            if data == nil {
+                data = LookAroundData()
+                loadFailed = true
+            }
         }
         loading = false
         recordVisibleImpressions()
+    }
+
+    private func fetchWithTimeout() async throws -> LookAroundData {
+        try await withThrowingTaskGroup(of: LookAroundData.self) { group in
+            group.addTask { try await API.shared.lookAround() }
+            group.addTask {
+                try await Task.sleep(nanoseconds: 6_000_000_000)
+                throw CancellationError()
+            }
+            defer { group.cancelAll() }
+            guard let first = try await group.next() else {
+                throw CancellationError()
+            }
+            return first
+        }
+    }
+
+    private static var cacheURL: URL {
+        FileManager.default.urls(
+            for: .cachesDirectory,
+            in: .userDomainMask
+        )[0].appendingPathComponent("lookaround-cache-v1.json")
+    }
+
+    private static func cachedFeed() -> LookAroundData? {
+        guard let data = try? Data(contentsOf: cacheURL) else { return nil }
+        return try? JSONDecoder().decode(LookAroundData.self, from: data)
+    }
+
+    private static func storeCachedFeed(_ value: LookAroundData) {
+        guard let data = try? JSONEncoder().encode(value) else { return }
+        try? data.write(to: cacheURL, options: .atomic)
     }
 }
 

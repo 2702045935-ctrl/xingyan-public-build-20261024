@@ -14187,12 +14187,12 @@ function readLookCurated() {
 async function refreshLookCurated() {
   try {
     const data = await buildLookCurated({ limit: 100 });
-    if (data.items.length >= 100) {
+    if (data.items.length >= 12) {
       writeJson(lookCuratedPath(), data);
       console.log('[看一看] 已更新正规公开内容 ' + data.items.length + ' 条');
     } else {
       console.log('[看一看] 只拿到 ' + data.items.length
-        + ' 条，保留上一批完整内容');
+        + ' 条，等待下一次网络恢复');
     }
   } catch (error) {
     console.log('[看一看] 内容更新失败：' + String(error && error.message || error));
@@ -21407,7 +21407,28 @@ async function handleApi(req, res, pathname, query) {
       .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
       .slice(0, 20).map(pick);
     const curated = readLookCurated();
-    const articles = lookRankingKernel.rank(me.id, curated.items, {
+    let articlePool = curated.items.slice();
+    if (articlePool.length < 12) {
+      const cachedNews = [];
+      ['qq', 'sina', 'toutiao', 'baidu'].forEach((source) => {
+        const rows = ((newsCache[source] || {}).list || []);
+        rows.forEach((row) => cachedNews.push(row));
+      });
+      const safeCached = cachedNews
+        .map(safeLookItem)
+        .filter(Boolean);
+      if (safeCached.length) articlePool = safeCached;
+    }
+    if (articlePool.length < 12) {
+      try {
+        const live = await fetchNews('qq', 100);
+        const safeLive = ((live && live.list) || [])
+          .map(safeLookItem)
+          .filter(Boolean);
+        if (safeLive.length) articlePool = safeLive;
+      } catch (_) { }
+    }
+    const articles = lookRankingKernel.rank(me.id, articlePool, {
       friendIds: Array.from(friends),
       limit: 100
     });
