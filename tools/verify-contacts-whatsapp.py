@@ -189,7 +189,8 @@ require(
     "@State private var activeContactLetter: String?" in VIEW
     and "activeContactLetter == section.letter" in VIEW
     and "ContactVisual.indexFill.opacity(0.13)" in VIEW
-    and "onHighlight: { letter in\n                                     activeContactLetter = letter" in VIEW,
+    and "onHighlight: { letter in\n                                     guard !ContactStressFixture.isActive else {" in VIEW
+    and "activeContactLetter = letter" in VIEW,
     "the picked alphabet letter must highlight its matching contact section",
 )
 require(
@@ -213,8 +214,9 @@ require(
 )
 require(
     "opacity(configuration.isPressed ? 0.045 : 0)" in MENU
-    and ".easeOut(duration: 0.08)" in MENU
-    and ".scaleEffect(configuration.isPressed ? 0.992 : 1)" in MENU
+    and ".xPressFeedback(" in MENU
+    and "scale: 0.993" in MENU
+    and "opacity: 0.94" in MENU
     and "Color.gray.opacity(0.16)" not in MENU,
     "shared menu press feedback must be subtle and animated",
 )

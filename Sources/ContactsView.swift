@@ -180,6 +180,57 @@ private struct ContactSearchPressStyle: ButtonStyle {
     }
 }
 
+private struct ContactAmbientSample: Equatable {
+    let path: String
+    let y: CGFloat
+}
+
+private struct ContactAmbientPreferenceKey: PreferenceKey {
+    static var defaultValue: [ContactAmbientSample] = []
+
+    static func reduce(value: inout [ContactAmbientSample],
+                       nextValue: () -> [ContactAmbientSample]) {
+        value.append(contentsOf: nextValue())
+    }
+}
+
+private struct ContactTopAmbientImage: View {
+    let path: String
+    let base: Color
+    let dark: Bool
+
+    var body: some View {
+        ZStack {
+            RemoteImage(
+                path: path,
+                cacheKey: ImageCacheKey.stablePath(path),
+                icon: "person.fill",
+                maxSide: 320
+            )
+            .id(ImageCacheKey.stablePath(path))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .scaleEffect(1.22)
+            .blur(radius: 28)
+            .saturation(dark ? 0.62 : 0.70)
+            .opacity(dark ? 0.15 : 0.10)
+
+            LinearGradient(
+                stops: [
+                    .init(color: base.opacity(dark ? 0.72 : 0.82),
+                          location: 0),
+                    .init(color: base.opacity(dark ? 0.32 : 0.46),
+                          location: 0.58),
+                    .init(color: .clear, location: 1)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        }
+        .clipped()
+        .allowsHitTesting(false)
+    }
+}
+
 struct ContactsView: View {
 
     @ObservedObject private var lang = LangStore.shared
@@ -199,6 +250,7 @@ struct ContactsView: View {
 
     @State private var showSearch = false
     @State private var navScrolled: CGFloat = 0
+    @State private var ambientAvatarPath = ""
     @ObservedObject private var realtime = Realtime.shared
 
     @State private var starIds: [String] = []
@@ -366,18 +418,6 @@ private var funcs: [(String, String, Color, String)] {
         proxy.scrollTo("letter-\(letter)", anchor: .top)
     }
 
-    private func updateContactsScrollMask(_ y: CGFloat) {
-        let next: CGFloat
-        if y > 2 {
-            next = 1
-        } else if y < 0.5 {
-            next = 0
-        } else {
-            return
-        }
-        if navScrolled != next { navScrolled = next }
-    }
-
     private func rebuildDirectory() {
         directoryBuildTask?.cancel()
         if ContactStressFixture.isActive {
@@ -396,6 +436,18 @@ private var funcs: [(String, String, Color, String)] {
             guard !Task.isCancelled else { return }
             directory = snapshot
             initialLoading = false
+        }
+    }
+
+    private func updateContactsScrollMask(_ y: CGFloat) {
+        let next: CGFloat = y > 8 ? 1 : 0
+        if navScrolled != next { navScrolled = next }
+        if ContactStressFixture.isActive {
+            let index = max(0, Int(y / max(1, contactRowHeight)))
+            let path = ContactStressFixture.contact(at: index)?
+                .avatarPath.trimmingCharacters(in: .whitespacesAndNewlines)
+                ?? ""
+            if ambientAvatarPath != path { ambientAvatarPath = path }
         }
     }
 
@@ -487,6 +539,14 @@ private var funcs: [(String, String, Color, String)] {
                                 baseFrosted: usesDarkContacts,
                                 matchesBaseSurface: true
                             )
+                            if navScrolled > 0, !ambientAvatarPath.isEmpty {
+                                ContactTopAmbientImage(
+                                    path: ambientAvatarPath,
+                                    base: contactsCanvas,
+                                    dark: usesDarkContacts
+                                )
+                                .transition(.opacity)
+                            }
                             if #available(iOS 26.0, *) {
                                 NativeScrollEdgeElementBridge(
                                     scrollView: { NativeTopScrollRegistry.shared.contacts }
@@ -615,6 +675,27 @@ private var funcs: [(String, String, Color, String)] {
                                     NativeTopScrollRegistry.shared.contacts = scroll
                                 }
                             }
+                            .onPreferenceChange(
+                                ContactAmbientPreferenceKey.self
+                            ) { samples in
+                                guard !ContactStressFixture.isActive else {
+                                    return
+                                }
+                                let target = max(
+                                    54,
+                                    L.safeTop + contactsHeaderHeight * 0.45
+                                )
+                                let best = samples
+                                    .filter { !$0.path.isEmpty }
+                                    .min {
+                                        abs($0.y - target)
+                                            < abs($1.y - target)
+                                    }
+                                let path = best?.path ?? ""
+                                if ambientAvatarPath != path {
+                                    ambientAvatarPath = path
+                                }
+                            }
                             .refreshable { await app.loadContacts() }
                         }
 
@@ -631,6 +712,9 @@ private var funcs: [(String, String, Color, String)] {
                                      showSearch = true
                                  },
                                  onHighlight: { letter in
+                                     guard !ContactStressFixture.isActive else {
+                                         return
+                                     }
                                      activeContactLetter = letter
                                  }
                              )
@@ -1099,6 +1183,23 @@ private var funcs: [(String, String, Color, String)] {
                 .padding(.leading, 68)
         }
         .contentShape(Rectangle())
+        .background {
+            if !ContactStressFixture.isActive {
+                GeometryReader { geo in
+                    Color.clear.preference(
+                        key: ContactAmbientPreferenceKey.self,
+                        value: [
+                            ContactAmbientSample(
+                                path: user.avatarPath.trimmingCharacters(
+                                    in: .whitespacesAndNewlines
+                                ),
+                                y: geo.frame(in: .global).minY
+                            )
+                        ]
+                    )
+                }
+            }
+        }
     }
 
     @ViewBuilder

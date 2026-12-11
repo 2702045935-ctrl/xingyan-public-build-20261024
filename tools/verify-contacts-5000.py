@@ -45,6 +45,18 @@ require(
     "large-contact stress must exercise unique avatar decode and cache keys",
 )
 require(
+    "private struct ContactTopAmbientImage" in CONTACTS
+    and "RemoteImage(" in CONTACTS
+    and ".blur(radius: 28)" in CONTACTS
+    and ".opacity(dark ? 0.15 : 0.10)" in CONTACTS
+    and "ContactAmbientPreferenceKey.self" in CONTACTS
+    and "geo.frame(in: .global).minY" in CONTACTS
+    and "ContactStressFixture.contact(at: index)" in CONTACTS
+    and "ContactTopAmbientImage(\n                                    path: ambientAvatarPath" in CONTACTS,
+    "the contacts mask must derive a restrained ambient layer from the "
+    "avatar currently passing the top edge",
+)
+require(
     "private var sections: [ContactSection] {\n        directory.sections\n    }"
     in CONTACTS
     and "directory.usersByID[id]" in CONTACTS

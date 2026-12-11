@@ -50,7 +50,7 @@ require(
     "index dragging must not mutate the page state or use the old SwiftUI rail",
 )
 require(
-    "onHighlight: { _ in }" in VIEW
+    "onHighlight: { letter in\n                                     guard !ContactStressFixture.isActive else {" in VIEW
     and "jumpToContactSection(L, proxy: proxy)" in VIEW
     and "if !ContactStressFixture.isActive {\n                                        showBubble(L)\n                                    }" in VIEW,
     "stress index updates must bypass per-letter SwiftUI body refreshes",
