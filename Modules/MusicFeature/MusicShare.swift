@@ -5679,7 +5679,6 @@ public struct MusicPlayingView: View {
             MusicPlayer.shared.play(first)
         }
     }
-    }
 
     private func playerTopBar() -> some View {
         let artist = (t?.artistText ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
