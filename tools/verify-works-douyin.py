@@ -57,9 +57,7 @@ require(
     and 'Tr("点击添加个人介绍")' in MISC
     and ".lineLimit(2)" in MISC
     and "minHeight: 36" in MISC
-    and MISC.index("profileIntroSection") < MISC.index(
-        "socialMetric(metric(social?.works ?? works.count)"
-    ),
+    and "profileIntroSection\n\n            socialMetricsBar" in MISC,
     "the works profile must reserve a Douyin-style personal intro above "
     "the social metrics",
 )
@@ -85,12 +83,15 @@ require("mineFromAll" in MISC and "$0.author?.id == myId" in MISC,
 require("errorState" in MISC and "loadError" in MISC,
         "failed works requests must show a retry state instead of a blank page")
 require(
-    all(f'Tr("{label}")' in MISC for label in ["作品", "点赞", "互关", "关注", "粉丝"])
-    and "socialMetric(metric(social?.works ?? works.count)" in MISC
-    and "socialMetric(metric(social?.mutual ?? 0)" in MISC
-    and "socialMetric(metric(social?.followers ?? 0)" in MISC
+    all(f'Tr("{label}")' in MISC for label in ["作品", "获赞", "互关", "关注", "粉丝"])
+    and "private var socialMetricsBar" in MISC
+    and "metric(social?.works ?? works.count)" in MISC
+    and "metric(social?.mutual ?? 0)" in MISC
+    and "metric(social?.followers ?? 0)" in MISC
+    and ".monospacedDigit()" in MISC
+    and "frame(width: 0.5, height: 24)" in MISC
     and "API.shared.feedSocial(" in MISC,
-    "works profile must show complete works, likes, mutual, following and follower metrics",
+    "works profile must show a measured works, likes, mutual, following and follower bar",
 )
 require(
     "FeedWorkThumbnail(item: w)" in MISC

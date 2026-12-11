@@ -2102,16 +2102,7 @@ struct WorksView: View {
 
             profileIntroSection
 
-            HStack(spacing: 0) {
-                socialMetric(metric(social?.works ?? works.count), Tr("作品"))
-                socialMetric(metric(social?.likes ?? totalLikes), Tr("点赞"))
-                socialMetric(metric(social?.mutual ?? 0), Tr("互关"))
-                socialMetric(metric(social?.following ?? 0), Tr("关注"))
-                socialMetric(metric(social?.followers ?? 0), Tr("粉丝"))
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, 16)
-            .padding(.top, 14)
+            socialMetricsBar
             .padding(.bottom, 16)
         }
         .background(worksCanvas)
@@ -2239,18 +2230,57 @@ struct WorksView: View {
     }
 
     private func socialMetric(_ value: String, _ title: String) -> some View {
-        VStack(spacing: 3) {
+        VStack(spacing: 2) {
             Text(value)
-                .font(pf(16.5, .bold))
+                .font(.system(
+                    size: 16.5,
+                    weight: .semibold
+                ))
                 .foregroundColor(C.label)
+                .monospacedDigit()
                 .minimumScaleFactor(0.72)
                 .lineLimit(1)
             Text(title)
-                .font(pf(10.5, .medium))
+                .font(.system(size: 10.5, weight: .regular))
                 .foregroundColor(C.subLabel)
                 .lineLimit(1)
         }
         .frame(maxWidth: .infinity)
+        .frame(minHeight: 40)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var socialMetricsBar: some View {
+        let items = [
+            (metric(social?.works ?? works.count), Tr("作品")),
+            (metric(social?.likes ?? totalLikes), Tr("获赞")),
+            (metric(social?.mutual ?? 0), Tr("互关")),
+            (metric(social?.following ?? 0), Tr("关注")),
+            (metric(social?.followers ?? 0), Tr("粉丝"))
+        ]
+        return HStack(spacing: 0) {
+            ForEach(Array(items.enumerated()), id: \.offset) {
+                index, item in
+                socialMetric(item.0, item.1)
+                if index < items.count - 1 {
+                    Rectangle()
+                        .fill(C.hairline.opacity(0.72))
+                        .frame(width: 0.5, height: 24)
+                }
+            }
+        }
+        .padding(.horizontal, 4)
+        .padding(.vertical, 8)
+        .background(
+            RoundedRectangle(cornerRadius: 15, style: .continuous)
+                .fill(C.cardBg)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 15, style: .continuous)
+                .stroke(C.hairline.opacity(0.55), lineWidth: 0.55)
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 14)
     }
 
     private func heroWorkCard(_ work: FeedItem) -> some View {
