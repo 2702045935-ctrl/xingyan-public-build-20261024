@@ -52,6 +52,7 @@ struct NativeChatBubbleModel {
     var asrBusy = false
     var voicePlaying = false
     var bottomGap: CGFloat = 17
+    var chatRecord = false
 }
 
 struct NativeChatQuoteModel {
@@ -733,6 +734,15 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 for: .systemFont(ofSize: 15, weight: .semibold)
             )
             detailLabel.isHidden = model.detail.isEmpty
+            if model.chatRecord {
+                iconView.isHidden = true
+                imageView.isHidden = true
+                titleLabel.numberOfLines = 2
+                detailLabel.numberOfLines = 3
+                detailLabel.font = UIFontMetrics(forTextStyle: .footnote)
+                    .scaledFont(for: .systemFont(ofSize: 12, weight: .regular))
+                detailLabel.textColor = .secondaryLabel
+            }
             if !model.footerTitle.isEmpty {
                 cardFooter.isHidden = false
                 cardFooterLabel.text = model.footerTitle
@@ -972,6 +982,67 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             if !model.footerTitle.isEmpty {
                 let footerHeight: CGFloat = 34
                 let contentHeight = max(1, bubbleView.bounds.height - footerHeight)
+                if model.chatRecord {
+                    let textX = inset
+                    let textWidth = max(1, bubbleView.bounds.width - inset * 2)
+                    titleLabel.frame = CGRect(
+                        x: textX,
+                        y: 11,
+                        width: textWidth,
+                        height: 24
+                    )
+                    detailLabel.frame = CGRect(
+                        x: textX,
+                        y: 42,
+                        width: textWidth,
+                        height: max(32, contentHeight - 50)
+                    )
+                    cardFooter.frame = CGRect(
+                        x: 0,
+                        y: bubbleView.bounds.height - footerHeight,
+                        width: bubbleView.bounds.width,
+                        height: footerHeight
+                    )
+                    cardFooter.layer.cornerRadius = 14
+                    cardFooter.layer.cornerCurve = .continuous
+                    cardFooter.layer.maskedCorners = [
+                        .layerMinXMaxYCorner,
+                        .layerMaxXMaxYCorner
+                    ]
+                    cardFooter.clipsToBounds = true
+                    cardFooterSeparator.frame = CGRect(
+                        x: 0,
+                        y: 0,
+                        width: cardFooter.bounds.width,
+                        height: 0.5
+                    )
+                    cardFooterIcon.frame = .zero
+                    cardFooterSymbol.frame = CGRect(
+                        x: 12,
+                        y: 8,
+                        width: 18,
+                        height: 18
+                    )
+                    cardFooterChevron.frame = CGRect(
+                        x: cardFooter.bounds.width - 18,
+                        y: 11,
+                        width: 6,
+                        height: 12
+                    )
+                    cardFooterAction.frame = CGRect(
+                        x: cardFooterChevron.frame.minX - 48,
+                        y: 0,
+                        width: 44,
+                        height: footerHeight
+                    )
+                    cardFooterLabel.frame = CGRect(
+                        x: 34,
+                        y: 0,
+                        width: max(1, cardFooterAction.frame.minX - 38),
+                        height: footerHeight
+                    )
+                    break
+                }
                 let previewSide: CGFloat = 56
                 let previewFrame = CGRect(
                     x: inset,
@@ -1305,9 +1376,11 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         case .card:
             bubbleSize = CGSize(
                 width: min(model.footerTitle.isEmpty ? 260 : 292, maxBubble),
-                height: model.footerTitle.isEmpty
+                height: model.chatRecord
+                    ? 164
+                    : (model.footerTitle.isEmpty
                     ? ((model.linkURL.isEmpty && model.latitude == nil) ? 64 : 74)
-                    : 118
+                    : 118)
             )
         case .pat:
             let attributed = nativeSystemText(model.title, pat: true)
@@ -1834,6 +1907,18 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
 
     @objc private func handleTap() {
         guard let id = model?.id else { return }
+        if model?.selectionMode == true {
+            let next = !(model?.selected ?? false)
+            model?.selected = next
+            UIView.performWithoutAnimation {
+                selectionView.image = UIImage(
+                    systemName: next
+                        ? "checkmark.circle.fill"
+                        : "circle"
+                )
+                selectionView.layer.removeAllAnimations()
+            }
+        }
         onTap?(id)
     }
 
@@ -1854,14 +1939,23 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             model?.selected = false
         }
         UIView.performWithoutAnimation {
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
             selectionView.isHidden = !enabled
             selectionHitView.isHidden = !enabled
             selectionHitView.isUserInteractionEnabled = enabled
-            selectionView.image = UIImage(
-                systemName: enabled && model?.selected == true
-                    ? "checkmark.circle.fill"
-                    : "circle"
-            )
+            selectionView.layer.removeAllAnimations()
+            selectionHitView.layer.removeAllAnimations()
+            if enabled {
+                selectionView.image = UIImage(
+                    systemName: model?.selected == true
+                        ? "checkmark.circle.fill"
+                        : "circle"
+                )
+            } else {
+                selectionView.image = nil
+            }
+            CATransaction.commit()
         }
     }
 

@@ -1602,10 +1602,13 @@ struct ChatDetailView: View {
     }
 
     private func exitSelectMode() {
+        nativeMessageController.setSelectionMode(false)
         selectMode = false
         selected = []
         actionMessage = nil
-        nativeMessageController.setSelectionMode(false)
+        DispatchQueue.main.async {
+            nativeMessageController.setSelectionMode(false)
+        }
     }
 
     private func mySelected() -> [Message] {
@@ -1652,15 +1655,19 @@ struct ChatDetailView: View {
         let picked = mySelected()
         guard !picked.isEmpty else { return }
         let records = picked.map { message in
-            ChatRecordEntry(
+            let normalized = ChatRecordSnapshot.normalizedRecord(
+                kind: message.kindName,
+                content: message.body
+            )
+            return ChatRecordEntry(
                 id: message.id,
                 senderId: message.senderId ?? "",
                 senderName: mineFor(message)
                     ? (app.me?.name ?? Tr("我"))
                     : displayName(message),
                 senderAvatar: senderAvatarFor(message),
-                kind: message.kindName,
-                content: message.body,
+                kind: normalized.0,
+                content: normalized.1,
                 createdAt: message.createdAt ?? ""
             )
         }
@@ -4293,16 +4300,18 @@ struct ChatDetailView: View {
             model.footerTrailing = Tr("打开")
         case "chat_record":
             model.style = .card
+            model.chatRecord = true
             model.symbol = "text.bubble.fill"
             if let snapshot = ChatRecordSnapshot(json: message.body) {
                 model.title = snapshot.title
-                model.detail = snapshot.previewLines.joined(separator: " · ")
+                model.detail = snapshot.previewLines.joined(separator: "\n")
                 model.footerTitle = Tr("聊天记录")
                 model.footerSymbol = "bubble.left.and.bubble.right.fill"
                 model.footerTrailing = "\(snapshot.records.count)" + Tr("条")
             } else {
-                model.title = Tr("聊天记录")
-                model.detail = Tr("点按查看")
+                model.title = ChatRecordSnapshot.recoverTitle(message.body)
+                    ?? Tr("聊天记录")
+                model.detail = Tr("记录内容暂时无法解析")
                 model.footerTitle = Tr("聊天记录")
                 model.footerSymbol = "bubble.left.and.bubble.right.fill"
             }

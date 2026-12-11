@@ -85,6 +85,12 @@ const { MessageOutboxService } = require('./lib/message-outbox-service');
 const { PushOutboxService } = require('./lib/push-outbox-service');
 const { MomentOutboxService } = require('./lib/moment-outbox-service');
 const {
+  SUPPORT_TEAMS,
+  createSupportCase,
+  normalizeSupportCase,
+  addSupportUpdate
+} = require('./lib/support-case');
+const {
   ShardedConnectionDirectory
 } = require('./lib/sharded-connection-directory');
 const {
@@ -13371,15 +13377,22 @@ function deliverMessage(user, chatId, kind, content, clientId, mentionHint, medi
     if (!o || !Array.isArray(o.records) || !o.records.length) {
       return { error: '聊天记录不合法' };
     }
-    const records = o.records.slice(0, 100).map((row) => ({
-      id: str(row && row.id, 80),
-      senderId: str(row && row.senderId, 80),
-      senderName: str(row && row.senderName, 60),
-      senderAvatar: str(row && row.senderAvatar, 500),
-      kind: str(row && row.kind, 30) || 'text',
-      content: str(row && row.content, 4000),
-      createdAt: str(row && row.createdAt, 60)
-    })).filter((row) => row.id);
+    const records = o.records.slice(0, 100).map((row) => {
+      let content = row && row.content;
+      if (typeof content !== 'string') {
+        try { content = JSON.stringify(content == null ? '' : content); }
+        catch (err) { content = ''; }
+      }
+      return {
+        id: str(row && row.id, 80),
+        senderId: str(row && row.senderId, 80),
+        senderName: str(row && row.senderName, 60),
+        senderAvatar: str(row && row.senderAvatar, 500),
+        kind: str(row && row.kind, 30) || 'text',
+        content: str(content, 4000),
+        createdAt: str(row && row.createdAt, 60)
+      };
+    }).filter((row) => row.id);
     if (!records.length) return { error: '聊天记录为空' };
     for (const row of records) {
       if (row.kind === 'text') {
@@ -13391,6 +13404,7 @@ function deliverMessage(user, chatId, kind, content, clientId, mentionHint, medi
       }
     }
     body = JSON.stringify({
+      version: Math.max(2, Number(o.version) || 2),
       id: str(o.id, 80) || uid('record'),
       title: str(o.title, 40) || '聊天记录',
       sourceName: str(o.sourceName, 80),
@@ -19208,11 +19222,14 @@ async function handleApi(req, res, pathname, query) {
     const me = currentUser(req);
     const cfg = readSupport();
     const agent = supportAgent();
+    const myTickets = readSupportTickets(50, me.id)
+      .map((ticket) => normalizeSupportCase(ticket))
+      .sort((left, right) => String(right.updatedAt).localeCompare(String(left.updatedAt)));
     ok(res, {
       title: cfg.title || '客服中心',
       searchHint: cfg.searchHint || '',
-      human: cfg.human !== 0,
-      ticketOn: cfg.ticketOn !== 0,
+      human: cfg.human !== 0 ? 1 : 0,
+      ticketOn: cfg.ticketOn !== 0 ? 1 : 0,
       phone: cfg.phone || '',
       email: cfg.email || '',
       workTime: cfg.workTime || '',
@@ -19225,36 +19242,93 @@ async function handleApi(req, res, pathname, query) {
         items: (c.items || []).filter((it) => it && it.q).map((it) => ({ q: it.q, a: it.a || '' }))
       })).filter((c) => c.items.length),
       agent: { id: agent.id, nickname: agent.nickname || '在线客服', avatar: agent.avatar || '' },
-      tickets: readSupportTickets(50, me.id)
+      tickets: myTickets,
+      team: SUPPORT_TEAMS.map((team) => ({
+        ...team,
+        open: myTickets.filter((ticket) =>
+          ticket.teamId === team.id
+          && ['self_service', 'queued', 'assigned', 'replied'].includes(ticket.status)
+        ).length
+      })),
+      queuePosition: myTickets.filter((ticket) =>
+        ['queued', 'assigned'].includes(ticket.status)
+      ).length,
+      generatedAt: now()
     });
     return;
   }
 
   /* 提交问题 → 生成一张工单（后台「客服中心 → 工单」里能看能回） */
-  if (parts[0] === 'support' && parts[1] === 'ticket' && method === 'POST') {
+  if (parts[0] === 'support' && parts[1] === 'ticket'
+      && parts.length === 2 && method === 'POST') {
     const me = currentUser(req);
     const cfg = readSupport();
     if (cfg.ticketOn === 0) return fail(res, 403, '暂时不能提交问题，先用在线客服');
     const body = await readBody(req);
     const content = str(body.content, 1000).trim();
     if (!content) return fail(res, 422, '把遇到的问题写一句再提交');
-    const ticket = {
-      id: uid('tk'),
+    const ticket = createSupportCase({
       userId: me.id,
       username: me.username || '',
       nickname: me.nickname || '',
       category: str(body.category, 30) || '其它问题',
       title: str(body.title, 60) || content.slice(0, 24),
-      content: content,
-      contact: str(body.contact, 60) || '',
-      status: 'pending',            // pending 待处理 / done 已处理
-      reply: '',
-      createdAt: now(),
-      repliedAt: '',
-      doneAt: ''
-    };
+      content,
+      contact: str(body.contact, 60) || ''
+    }, {
+      categories: cfg.categories,
+      now: now()
+    });
     appendSupportTicket(ticket);
-    ok(res, { ticket, tickets: readSupportTickets(50, me.id) });
+    ok(res, {
+      ticket,
+      tickets: readSupportTickets(50, me.id).map((row) =>
+        normalizeSupportCase(row)
+      )
+    });
+    return;
+  }
+
+  /* 用户侧工单状态机：补充信息 / 自行解决 / 转人工 / 重新打开 */
+  if (parts[0] === 'support' && parts[1] === 'ticket'
+      && parts[2] && method === 'POST') {
+    const me = currentUser(req);
+    const id = str(parts[2], 40);
+    const action = str(parts[3], 20) || 'reply';
+    const body = await readBody(req);
+    const source = readSupportTickets(500, me.id).find((ticket) => ticket.id === id);
+    if (!source) return fail(res, 404, '这张工单不在了');
+    let ticket = normalizeSupportCase(source);
+    if (action === 'reply') {
+      const message = str(body.message, 1000).trim();
+      if (!message) return fail(res, 422, '写一句要补充的内容');
+      ticket = addSupportUpdate(ticket, 'user', message, now());
+      ticket.status = 'queued';
+      ticket.reply = '';
+      ticket.repliedAt = '';
+      ticket.doneAt = '';
+    } else if (action === 'resolve') {
+      ticket = addSupportUpdate(ticket, 'user', '用户确认问题已解决', now());
+      ticket.status = 'closed';
+      ticket.doneAt = now();
+    } else if (action === 'reopen') {
+      ticket = addSupportUpdate(ticket, 'user', '用户重新打开了工单', now());
+      ticket.status = 'queued';
+      ticket.doneAt = '';
+    } else if (action === 'human') {
+      ticket = addSupportUpdate(ticket, 'user', '用户请求人工接管', now());
+      ticket.status = 'queued';
+      ticket.priority = ticket.priority === 'normal' ? 'high' : ticket.priority;
+    } else {
+      return fail(res, 422, '不支持的工单操作');
+    }
+    const saved = updateSupportTicket(id, ticket);
+    ok(res, {
+      ticket: saved,
+      tickets: readSupportTickets(50, me.id).map((row) =>
+        normalizeSupportCase(row)
+      )
+    });
     return;
   }
 
@@ -19265,6 +19339,24 @@ async function handleApi(req, res, pathname, query) {
     if (cfg.human === 0) return fail(res, 403, '在线客服暂时没开，先看看常见问题');
     const agent = supportAgent();
     const chat = supportChatFor(me.id);
+    const activeTicket = readSupportTickets(50, me.id)
+      .map((ticket) => normalizeSupportCase(ticket))
+      .find((ticket) =>
+        ['self_service', 'queued', 'assigned', 'replied'].includes(ticket.status)
+      );
+    let assignedTicket = null;
+    if (activeTicket) {
+      let next = addSupportUpdate(
+        activeTicket,
+        'system',
+        '已进入人工支持队列，客服会在这个会话继续处理',
+        now()
+      );
+      next.status = 'assigned';
+      next.assignedTo = agent.id;
+      next.assignedAt = now();
+      assignedTicket = updateSupportTicket(next.id, next);
+    }
     let msgs = [];
     try { msgs = loadMessages(chat.id); } catch (e) { msgs = []; }
     if (!msgs.length && cfg.greet) {
@@ -19272,7 +19364,11 @@ async function handleApi(req, res, pathname, query) {
     }
     ok(res, {
       chatId: chat.id,
-      agent: { id: agent.id, nickname: agent.nickname || '在线客服', avatar: agent.avatar || '' }
+      agent: { id: agent.id, nickname: agent.nickname || '在线客服', avatar: agent.avatar || '' },
+      ticket: assignedTicket,
+      queuePosition: readSupportTickets(200)
+        .map((ticket) => normalizeSupportCase(ticket))
+        .filter((ticket) => ticket.status === 'queued').length
     });
     return;
   }
@@ -35731,7 +35827,8 @@ async function handleOps(req, res, parts, query) {
     if (!can(admin, 'support')) return fail(res, 403, '你的角色没有客服中心的权限');
     const cfg = readSupport();
     const online = onlineUserIds();
-    const tickets = readSupportTickets(200).map((t) => {
+    const tickets = readSupportTickets(200).map((row) => {
+      const t = normalizeSupportCase(row);
       const u = findUser(t.userId) || {};
       return Object.assign({}, t, {
         nickname: u.nickname || t.nickname || '',
@@ -35744,7 +35841,9 @@ async function handleOps(req, res, parts, query) {
       support: cfg,
       defaults: DEFAULT_SUPPORT,
       tickets,
-      pending: tickets.filter((t) => (t.status || 'pending') === 'pending').length,
+      pending: tickets.filter((t) =>
+        ['self_service', 'queued', 'assigned'].includes(t.status || 'queued')
+      ).length,
       agent: (function () { const a = supportAgent(); return { id: a.id, nickname: a.nickname, avatar: a.avatar || '' }; })()
     });
     return;
@@ -35782,7 +35881,8 @@ async function handleOps(req, res, parts, query) {
     const body = await readBody(req);
     const id = str(body.id, 40);
     const action = str(body.action, 12) || 'reply';
-    const t = readSupportTickets(500).find((x) => x.id === id);
+    const source = readSupportTickets(500).find((x) => x.id === id);
+    const t = source ? normalizeSupportCase(source) : null;
     if (!t) return fail(res, 404, '这张工单不在了');
     const u = findUser(t.userId);
     const reply = str(body.reply, 1000);
@@ -35794,11 +35894,23 @@ async function handleOps(req, res, parts, query) {
       const r = deliverMessage(supportAgent(), chat.id, 'text', reply, null);
       if (r && r.error) return fail(res, 422, r.error);
     }
-    const patch = {};
+    let patch = Object.assign({}, t);
     if (reply) patch.reply = reply;
-    if (action === 'reply') { patch.status = 'replied'; patch.repliedAt = now(); }
-    if (action === 'close') { patch.status = 'done'; patch.doneAt = now(); }
-    if (action === 'reopen') { patch.status = 'pending'; patch.doneAt = ''; }
+    if (action === 'reply') {
+      patch.status = 'replied';
+      patch.repliedAt = now();
+      patch = addSupportUpdate(patch, 'agent', reply || '支持团队已处理', now());
+    }
+    if (action === 'close') {
+      patch.status = 'closed';
+      patch.doneAt = now();
+      patch = addSupportUpdate(patch, 'agent', '支持团队已结单', now());
+    }
+    if (action === 'reopen') {
+      patch.status = 'queued';
+      patch.doneAt = '';
+      patch = addSupportUpdate(patch, 'agent', '支持团队重新打开了工单', now());
+    }
     const savedTicket = updateSupportTicket(id, patch);
     audit(req, admin, 'support.ticket.' + action, t.userId, (reply || '').slice(0, 80));
     ok(res, { ticket: savedTicket, chatId });

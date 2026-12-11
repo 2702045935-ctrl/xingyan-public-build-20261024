@@ -9,10 +9,64 @@ struct ChatRecordEntry: Codable, Hashable, Identifiable {
     var kind: String
     var content: String
     var createdAt: String
+
+    enum CodingKeys: String, CodingKey {
+        case id, senderId, senderName, senderAvatar
+        case kind, content, createdAt
+    }
+
+    init(id: String,
+         senderId: String,
+         senderName: String,
+         senderAvatar: String,
+         kind: String,
+         content: String,
+         createdAt: String) {
+        self.id = id
+        self.senderId = senderId
+        self.senderName = senderName
+        self.senderAvatar = senderAvatar
+        self.kind = kind
+        self.content = content
+        self.createdAt = createdAt
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = (try? c.decodeIfPresent(String.self, forKey: .id))
+            ?? UUID().uuidString.lowercased()
+        senderId = (try? c.decodeIfPresent(String.self, forKey: .senderId))
+            ?? ""
+        senderName = (try? c.decodeIfPresent(String.self, forKey: .senderName))
+            ?? Tr("消息")
+        senderAvatar = (try? c.decodeIfPresent(String.self, forKey: .senderAvatar))
+            ?? ""
+        kind = (try? c.decodeIfPresent(String.self, forKey: .kind))
+            ?? "text"
+        content = Self.decodeContent(from: c)
+        createdAt = (try? c.decodeIfPresent(String.self, forKey: .createdAt))
+            ?? TimeFmt.isoFrac.string(from: Date())
+    }
+
+    private static func decodeContent(
+        from container: KeyedDecodingContainer<CodingKeys>
+    ) -> String {
+        if let text = try? container.decodeIfPresent(String.self, forKey: .content) {
+            return text ?? ""
+        }
+        if let object = try? container.decodeIfPresent(AnyJSON.self,
+                                                       forKey: .content),
+           let data = try? JSONEncoder().encode(object),
+           let text = String(data: data, encoding: .utf8) {
+            return text
+        }
+        return ""
+    }
 }
 
 struct ChatRecordSnapshot: Codable, Hashable, Identifiable {
     var id: String
+    var version: Int
     var title: String
     var sourceName: String
     var createdAt: String
@@ -24,6 +78,7 @@ struct ChatRecordSnapshot: Codable, Hashable, Identifiable {
          createdAt: String = TimeFmt.isoFrac.string(from: Date()),
          records: [ChatRecordEntry]) {
         self.id = id
+        self.version = 2
         self.title = title
         self.sourceName = sourceName
         self.createdAt = createdAt
@@ -31,7 +86,8 @@ struct ChatRecordSnapshot: Codable, Hashable, Identifiable {
     }
 
     init?(json: String) {
-        guard let data = json.data(using: .utf8),
+        guard let repaired = Self.repair(json),
+              let data = repaired.data(using: .utf8),
               let decoded = try? JSONDecoder().decode(
                 ChatRecordSnapshot.self,
                 from: data
@@ -42,8 +98,39 @@ struct ChatRecordSnapshot: Codable, Hashable, Identifiable {
         self = decoded
     }
 
+    private enum CodingKeys: String, CodingKey {
+        case id, version, title, sourceName, createdAt, records
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = (try? c.decodeIfPresent(String.self, forKey: .id))
+            ?? UUID().uuidString.lowercased()
+        version = (try? c.decodeIfPresent(Int.self, forKey: .version)) ?? 1
+        title = (try? c.decodeIfPresent(String.self, forKey: .title))
+            ?? Tr("聊天记录")
+        sourceName = (try? c.decodeIfPresent(String.self, forKey: .sourceName))
+            ?? ""
+        createdAt = (try? c.decodeIfPresent(String.self, forKey: .createdAt))
+            ?? TimeFmt.isoFrac.string(from: Date())
+        records = (try? c.decodeIfPresent([ChatRecordEntry].self,
+                                          forKey: .records)) ?? []
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(version, forKey: .version)
+        try c.encode(id, forKey: .id)
+        try c.encode(title, forKey: .title)
+        try c.encode(sourceName, forKey: .sourceName)
+        try c.encode(createdAt, forKey: .createdAt)
+        try c.encode(records, forKey: .records)
+    }
+
     var jsonString: String? {
-        guard let data = try? JSONEncoder().encode(self) else { return nil }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        guard let data = try? encoder.encode(self) else { return nil }
         return String(data: data, encoding: .utf8)
     }
 
@@ -78,6 +165,118 @@ struct ChatRecordSnapshot: Codable, Hashable, Identifiable {
             return Tr("[小程序]")
         default:
             return "[" + record.kind + "]"
+        }
+    }
+
+    static func normalizedRecord(kind: String, content: String) -> (String, String) {
+        let k = kind.isEmpty ? "text" : kind
+        if ["text", "image", "images", "file", "video", "livephoto",
+            "location", "link", "music", "miniapp", "note", "mall"]
+            .contains(k) {
+            return (k, content)
+        }
+        if k == "chat_record",
+           let nested = ChatRecordSnapshot(json: content) {
+            return ("text", "[\(Tr("聊天记录"))] \(nested.title)")
+        }
+        if ["sticker", "emoji"].contains(k) {
+            return ("text", Tr("[表情]"))
+        }
+        if ["redpacket", "transfer", "gift", "call", "system", "pat"]
+            .contains(k) {
+            let entry = ChatRecordEntry(
+                id: "", senderId: "", senderName: "", senderAvatar: "",
+                kind: k, content: content, createdAt: ""
+            )
+            return ("text", preview(for: entry))
+        }
+        return ("text", content.isEmpty ? "[\(k)]" : content)
+    }
+
+    static func recoverTitle(_ raw: String) -> String? {
+        guard let data = raw.data(using: .utf8),
+              let object = try? JSONSerialization.jsonObject(with: data)
+                as? [String: Any],
+              let title = object["title"] as? String,
+              !title.isEmpty else { return nil }
+        return title
+    }
+
+    private static func repair(_ raw: String) -> String? {
+        guard let data = raw.data(using: .utf8) else { return nil }
+        if let text = try? JSONDecoder().decode(String.self, from: data) {
+            return repair(text)
+        }
+        guard var root = (try? JSONSerialization.jsonObject(with: data))
+            as? [String: Any] else { return nil }
+        if let wrapped = root["snapshot"] as? String {
+            return repair(wrapped)
+        }
+        if root["version"] == nil { root["version"] = 1 }
+        if root["id"] == nil { root["id"] = UUID().uuidString.lowercased() }
+        if root["title"] == nil { root["title"] = Tr("聊天记录") }
+        if root["sourceName"] == nil { root["sourceName"] = "" }
+        if root["createdAt"] == nil {
+            root["createdAt"] = TimeFmt.isoFrac.string(from: Date())
+        }
+        let rows = (root["records"] as? [[String: Any]]) ?? []
+        root["records"] = rows.enumerated().map { index, source in
+            var row = source
+            if row["id"] == nil {
+                row["id"] = "record_\(index)_\(UUID().uuidString.lowercased())"
+            }
+            if row["senderId"] == nil { row["senderId"] = "" }
+            if row["senderName"] == nil { row["senderName"] = Tr("消息") }
+            if row["senderAvatar"] == nil { row["senderAvatar"] = "" }
+            if row["kind"] == nil { row["kind"] = "text" }
+            if row["createdAt"] == nil {
+                row["createdAt"] = TimeFmt.isoFrac.string(from: Date())
+            }
+            if !(row["content"] is String) {
+                if let value = row["content"],
+                   let encoded = try? JSONSerialization.data(
+                    withJSONObject: value,
+                    options: [.fragmentsAllowed]
+                   ),
+                   let text = String(data: encoded, encoding: .utf8) {
+                    row["content"] = text
+                } else {
+                    row["content"] = ""
+                }
+            }
+            return row
+        }
+        guard let repaired = try? JSONSerialization.data(withJSONObject: root),
+              let text = String(data: repaired, encoding: .utf8) else {
+            return nil
+        }
+        return text
+    }
+}
+
+private enum AnyJSON: Codable {
+    case string(String), number(Double), bool(Bool)
+    case object([String: AnyJSON]), array([AnyJSON]), null
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        if c.decodeNil() { self = .null }
+        else if let v = try? c.decode(String.self) { self = .string(v) }
+        else if let v = try? c.decode(Bool.self) { self = .bool(v) }
+        else if let v = try? c.decode(Double.self) { self = .number(v) }
+        else if let v = try? c.decode([AnyJSON].self) { self = .array(v) }
+        else { self = .object(try c.decode([String: AnyJSON].self)) }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        switch self {
+        case .string(let v): try c.encode(v)
+        case .number(let v): try c.encode(v)
+        case .bool(let v): try c.encode(v)
+        case .array(let v): try c.encode(v)
+        case .object(let v): try c.encode(v)
+        case .null: try c.encodeNil()
         }
     }
 }

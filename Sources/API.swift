@@ -4059,6 +4059,28 @@ private struct StarredPayload: Decodable {
         var createdAt: String?
         var repliedAt: String?
         var doneAt: String?
+        var priority: String?
+        var teamId: String?
+        var teamName: String?
+        var slaDueAt: String?
+        var updatedAt: String?
+        var aiAnswer: String?
+        var aiQuestion: String?
+        var aiConfidence: Double?
+        var assignedAt: String?
+        var updates: [SupportUpdate]?
+    }
+    struct SupportUpdate: Decodable, Identifiable {
+        var id: String
+        var actor: String?
+        var text: String?
+        var createdAt: String?
+    }
+    struct SupportTeamStatus: Decodable, Identifiable {
+        var id: String
+        var title: String?
+        var symbol: String?
+        var open: Int?
     }
     struct SupportPayload: Decodable {
         var title: String?
@@ -4073,10 +4095,14 @@ private struct StarredPayload: Decodable {
         var categories: [SupportCategory]?
         var agent: SupportAgent?
         var tickets: [SupportTicket]?
+        var team: [SupportTeamStatus]?
+        var queuePosition: Int?
     }
     struct SupportHuman: Decodable {
         var chatId: String
         var agent: SupportAgent?
+        var ticket: SupportTicket?
+        var queuePosition: Int?
     }
     struct SupportTicketResult: Decodable {
         var ticket: SupportTicket?
@@ -4089,6 +4115,17 @@ private struct StarredPayload: Decodable {
 
     func supportHuman() async throws -> SupportHuman {
         try await post("/api/support/human", [:], as: SupportHuman.self)
+    }
+
+    func supportTicketAction(id: String,
+                             action: String,
+                             message: String = "") async throws -> [SupportTicket] {
+        let payload: SupportTicketResult = try await post(
+            "/api/support/ticket/\(id)/\(action)",
+            ["message": message],
+            as: SupportTicketResult.self
+        )
+        return payload.tickets ?? []
     }
 
     func supportTicket(category: String, content: String, contact: String = "") async throws -> [SupportTicket] {

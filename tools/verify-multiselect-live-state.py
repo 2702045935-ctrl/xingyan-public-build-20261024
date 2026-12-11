@@ -30,6 +30,16 @@ require(
     "multi-select enter and exit must update visible native cells atomically",
 )
 require(
+    "if model?.selectionMode == true" in CELL
+    and "selectionView.layer.removeAllAnimations()" in CELL
+    and "CATransaction.setDisableActions(true)" in CELL
+    and CHAT.index("nativeMessageController.setSelectionMode(false)")
+    < CHAT.index("selectMode = false", CHAT.index("private func exitSelectMode"))
+    and "DispatchQueue.main.async {\n            nativeMessageController.setSelectionMode(false)\n        }" in CHAT,
+    "selection must render locally before callbacks and clear native presentation "
+    "before SwiftUI state on exit",
+)
+require(
     "var selectionID: String { model?.id ?? \"\" }" in CELL
     and "for cell in collection.visibleCells.compactMap({" in TIMELINE
     and "where cell.selectionID == id" in TIMELINE,

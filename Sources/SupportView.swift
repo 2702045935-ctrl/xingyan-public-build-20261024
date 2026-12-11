@@ -15,6 +15,7 @@ struct SupportView: View {
 
     @State private var showKefu = false
     @State private var selectedTicket: API.SupportTicket?
+    @State private var showDiagnosis = false
 
     private var cats: [API.SupportCategory] { cfg?.categories ?? [] }
     private var tickets: [API.SupportTicket] { cfg?.tickets ?? [] }
@@ -56,24 +57,55 @@ struct SupportView: View {
                         }
                     }
                 } else {
-                    if isOpenHuman {
-                        Section(Tr("联系支持")) {
-                            Button { openHuman() } label: {
+                    Section {
+                        quickAccessGrid
+                            .listRowInsets(EdgeInsets())
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
+                    }
+
+                    if !tickets.isEmpty {
+                        Section(Tr("进行中的支持")) {
+                            ForEach(tickets.prefix(3)) { ticket in
+                                Button { selectedTicket = ticket } label: {
+                                    ticketListRow(ticket)
+                                }
+                            }
+                        }
+                    }
+
+                    if let teams = cfg?.team, !teams.isEmpty {
+                        Section(Tr("团队通道")) {
+                            ForEach(teams) { team in
                                 supportActionRow(
-                                    symbol: "bubble.left.and.bubble.right.fill",
-                                    color: .accentColor,
-                                    title: cfg?.agent?.nickname ?? Tr("在线客服"),
-                                    subtitle: (cfg?.workTime?.isEmpty == false)
-                                        ? cfg!.workTime!
-                                        : Tr("通常几分钟内回复")
+                                    symbol: teamSymbol(team.id),
+                                    color: teamColor(team.id),
+                                    title: team.title ?? Tr("支持团队"),
+                                    subtitle: (team.open ?? 0) > 0
+                                        ? "\((team.open ?? 0)) " + Tr("个进行中")
+                                        : Tr("当前无进行中工单")
                                 )
                             }
-                            .disabled(busyHuman)
+                        }
+                    }
+
+                    Section(Tr("反馈与建议")) {
+                        NavigationLink {
+                            FeedbackView()
+                                .environmentObject(app)
+                        } label: {
+                            Label(Tr("提交反馈"), systemImage: "bubble.left.and.text.bubble.right")
+                        }
+                        NavigationLink {
+                            FeedbackHistoryView()
+                                .environmentObject(app)
+                        } label: {
+                            Label(Tr("反馈记录"), systemImage: "tray.full")
                         }
                     }
 
                     if !cats.isEmpty {
-                        Section(Tr("浏览支持主题")) {
+                        Section(Tr("知识库")) {
                             ForEach(Array(cats.enumerated()), id: \.element.id) { index, category in
                                 Button { openCat = category } label: {
                                     supportActionRow(
@@ -84,31 +116,6 @@ struct SupportView: View {
                                     )
                                 }
                             }
-                        }
-                    }
-
-                    Section(Tr("反馈与建议")) {
-                        NavigationLink {
-                            FeedbackView()
-                                .environmentObject(app)
-                        } label: {
-                            supportActionRow(
-                                symbol: "bubble.left.and.bubble.right.fill",
-                                color: C.green,
-                                title: Tr("意见反馈"),
-                                subtitle: Tr("报告问题、提出界面或功能建议")
-                            )
-                        }
-                        NavigationLink {
-                            FeedbackHistoryView()
-                                .environmentObject(app)
-                        } label: {
-                            supportActionRow(
-                                symbol: "tray.full.fill",
-                                color: .blue,
-                                title: Tr("我的反馈"),
-                                subtitle: Tr("查看处理进度和官方回复")
-                            )
                         }
                     }
 
@@ -196,36 +203,170 @@ struct SupportView: View {
                 .environmentObject(app)
             }
             .sheet(item: $selectedTicket) { ticket in
-                SupportTicketDetailView(ticket: ticket)
+                SupportTicketDetailView(ticket: ticket) {
+                    Task { await load() }
+                }
+                .environmentObject(app)
             }
             .sheet(isPresented: $showKefu) {
                 KefuPage().environmentObject(app)
+            }
+            .sheet(isPresented: $showDiagnosis) {
+                SupportDiagnosisSheet(categories: cats) { text in
+                    q = text
+                    showDiagnosis = false
+                }
+                .environmentObject(app)
             }
         }
         .hidesTabBar()
     }
 
     private var supportHero: some View {
-        HStack(spacing: 16) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(Color.blue.opacity(0.12))
-                Image(systemName: "lifepreserver.fill")
-                    .font(.system(size: 26, weight: .semibold))
-                    .foregroundStyle(Color.blue)
-            }
-            .frame(width: 52, height: 52)
+        VStack(alignment: .leading, spacing: 17) {
+            HStack(spacing: 12) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 15, style: .continuous)
+                        .fill(.white.opacity(0.12))
+                    Image(systemName: "person.3.sequence.fill")
+                        .font(.system(size: 23, weight: .semibold))
+                        .foregroundStyle(.white)
+                }
+                .frame(width: 52, height: 52)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 15, style: .continuous)
+                        .stroke(.white.opacity(0.14), lineWidth: 0.7)
+                }
 
-            VStack(alignment: .leading, spacing: 5) {
-                Text(Tr("需要什么帮助？"))
-                    .font(.title3.weight(.semibold))
-                Text(Tr("先搜索解决方案，或直接联系星言支持团队。"))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(Tr("星言自助团队"))
+                        .font(pf(23, .bold))
+                        .foregroundStyle(.white)
+                    HStack(spacing: 6) {
+                        Circle()
+                            .fill(isOpenHuman ? Color(hex: 0x5AF0B0)
+                                  : Color(hex: 0xFFC45A))
+                            .frame(width: 6, height: 6)
+                        Text(isOpenHuman ? Tr("团队在线") : Tr("离线值守"))
+                            .font(pf(11.5, .medium))
+                            .foregroundStyle(.white.opacity(0.74))
+                        Text(cfg?.workTime ?? "")
+                            .font(pf(11))
+                            .foregroundStyle(.white.opacity(0.48))
+                            .lineLimit(1)
+                    }
+                }
+                Spacer(minLength: 0)
             }
-            Spacer(minLength: 0)
+
+            HStack(spacing: 9) {
+                heroMetric("\(cfg?.team?.count ?? 0)", Tr("专业通道"))
+                heroMetric("\(tickets.filter { isOpenTicket($0) }.count)",
+                           Tr("进行中"))
+                heroMetric("\(cfg?.queuePosition ?? 0)", Tr("排队"))
+            }
         }
+        .padding(18)
+        .background {
+            ZStack {
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [Color(hex: 0x123B4C),
+                                     Color(hex: 0x101723)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                Circle()
+                    .fill(Color(hex: 0x2BD6C2).opacity(0.23))
+                    .frame(width: 150, height: 150)
+                    .blur(radius: 43)
+                    .offset(x: 126, y: -72)
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .stroke(.white.opacity(0.12), lineWidth: 0.7)
+            }
+        }
+        .shadow(color: .black.opacity(0.18), radius: 18, y: 9)
+    }
+
+    private func heroMetric(_ value: String, _ title: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(value)
+                .font(pf(17, .bold))
+                .foregroundStyle(.white)
+                .monospacedDigit()
+            Text(title)
+                .font(pf(10))
+                .foregroundStyle(.white.opacity(0.48))
+                .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 11)
+        .frame(height: 54)
+        .background(.white.opacity(0.075),
+                    in: RoundedRectangle(cornerRadius: 13,
+                                         style: .continuous))
+    }
+
+    private var quickAccessGrid: some View {
+        LazyVGrid(columns: [
+            GridItem(.flexible(), spacing: 9),
+            GridItem(.flexible(), spacing: 9),
+            GridItem(.flexible(), spacing: 9)
+        ], spacing: 9) {
+            quickAccess(
+                title: Tr("智能诊断"),
+                symbol: "stethoscope",
+                colors: [Color(hex: 0x2FD5B5), Color(hex: 0x0E8C7A)]
+            ) { showDiagnosis = true }
+            quickAccess(
+                title: Tr("人工接管"),
+                symbol: "headphones",
+                colors: [Color(hex: 0x4A8CFF), Color(hex: 0x2352C2)]
+            ) { openHuman() }
+            quickAccess(
+                title: Tr("提交工单"),
+                symbol: "doc.text.fill",
+                colors: [Color(hex: 0xFF9E55), Color(hex: 0xCA5A37)]
+            ) { showTicket = true }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+    }
+
+    private func quickAccess(title: String, symbol: String,
+                             colors: [Color],
+                             action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 9) {
+                Image(systemName: symbol)
+                    .font(.system(size: 19, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 38, height: 38)
+                    .background(.white.opacity(0.15),
+                                in: RoundedRectangle(cornerRadius: 11,
+                                                     style: .continuous))
+                Text(title)
+                    .font(pf(12.5, .semibold))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(12)
+            .frame(height: 103)
+            .background(
+                LinearGradient(colors: colors,
+                               startPoint: .topLeading,
+                               endPoint: .bottomTrailing),
+                in: RoundedRectangle(cornerRadius: 17, style: .continuous)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: 17, style: .continuous)
+                    .stroke(.white.opacity(0.13), lineWidth: 0.6)
+            }
+        }
+        .buttonStyle(MenuPressStyle())
     }
 
     private func supportActionRow(symbol: String, color: Color,
@@ -255,29 +396,64 @@ struct SupportView: View {
     }
 
     private func ticketListRow(_ ticket: API.SupportTicket) -> some View {
-        let status = ticket.status ?? "pending"
+        let status = ticket.status ?? "queued"
         return HStack(spacing: 12) {
-            Image(systemName: status == "done" ? "checkmark.circle.fill" : "clock.fill")
+            Image(systemName: ticketStatusSymbol(status))
                 .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(status == "done" ? Color.green :
-                                 (status == "replied" ? Color.blue : C.green))
+                .foregroundStyle(ticketStatusColor(status))
             VStack(alignment: .leading, spacing: 4) {
-                Text(ticket.category ?? Tr("其它问题"))
-                    .font(.body)
-                    .foregroundStyle(.primary)
+                HStack(spacing: 6) {
+                    Text(ticket.category ?? Tr("其它问题"))
+                        .font(.body)
+                        .foregroundStyle(.primary)
+                    if let team = ticket.teamName, !team.isEmpty {
+                        Text(team)
+                            .font(pf(10.5, .medium))
+                            .foregroundStyle(C.subLabel)
+                    }
+                }
                 Text(ticket.content ?? ticket.title ?? "")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
             Spacer(minLength: 4)
-            Text(status == "done" ? Tr("已处理") :
-                 (status == "replied" ? Tr("已回复") : Tr("待处理")))
+            Text(ticketStatusText(status))
                 .font(.caption.weight(.medium))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(ticketStatusColor(status))
         }
         .contentShape(Rectangle())
         .padding(.vertical, 2)
+    }
+
+    private func ticketStatusText(_ status: String) -> String {
+        switch status {
+        case "self_service": return Tr("自助方案")
+        case "assigned": return Tr("人工处理中")
+        case "replied": return Tr("已回复")
+        case "closed", "done": return Tr("已关闭")
+        default: return Tr("排队中")
+        }
+    }
+
+    private func ticketStatusSymbol(_ status: String) -> String {
+        switch status {
+        case "self_service": return "sparkles"
+        case "assigned": return "person.crop.circle.badge.checkmark"
+        case "replied": return "bubble.left.fill"
+        case "closed", "done": return "checkmark.circle.fill"
+        default: return "clock.fill"
+        }
+    }
+
+    private func ticketStatusColor(_ status: String) -> Color {
+        switch status {
+        case "self_service": return Color(hex: 0x17A67A)
+        case "assigned": return Color(hex: 0x2F80ED)
+        case "replied": return Color(hex: 0x8B5CF6)
+        case "closed", "done": return C.subLabel
+        default: return Color(hex: 0xE79A2D)
+        }
     }
 
     @ViewBuilder
@@ -622,6 +798,31 @@ struct SupportView: View {
         showKefu = true
     }
 
+    private func isOpenTicket(_ ticket: API.SupportTicket) -> Bool {
+        ["self_service", "queued", "assigned", "replied", "pending"]
+            .contains(ticket.status ?? "queued")
+    }
+
+    private func teamSymbol(_ id: String) -> String {
+        cfg?.team?.first(where: { $0.id == id })?.symbol
+            ?? (id == "payment" ? "creditcard.fill"
+                : (id == "account" ? "person.badge.shield.checkmark.fill"
+                   : (id == "privacy" ? "lock.shield.fill"
+                      : (id == "messaging"
+                         ? "bubble.left.and.bubble.right.fill"
+                         : "slider.horizontal.3"))))
+    }
+
+    private func teamColor(_ id: String) -> Color {
+        switch id {
+        case "payment": return Color(hex: 0xFF9F43)
+        case "account": return Color(hex: 0x2F80ED)
+        case "messaging": return Color(hex: 0x19B99A)
+        case "privacy": return Color(hex: 0x8B5CF6)
+        default: return Color(hex: 0x65758B)
+        }
+    }
+
     private func catSymbol(_ title: String) -> String {
         if title.contains("账号") || title.contains("登录") || title.contains("注册") { return "person.crop.circle" }
         if title.contains("支付") || title.contains("钱包") || title.contains("钱") || title.contains("转账") { return "creditcard" }
@@ -638,72 +839,318 @@ struct SupportView: View {
     }
 }
 
-struct SupportTicketDetailView: View {
+struct SupportDiagnosisSheet: View {
     @Environment(\.dismiss) private var dismiss
 
-    let ticket: API.SupportTicket
+    let categories: [API.SupportCategory]
+    let onUse: (String) -> Void
 
-    private var status: String { ticket.status ?? "pending" }
+    @State private var text = ""
+    @State private var category = ""
+    @FocusState private var focused: Bool
 
-    private var statusText: String {
-        if status == "done" { return Tr("已处理") }
-        if status == "replied" { return Tr("支持团队已回复") }
-        return Tr("等待支持团队处理")
+    private var suggestions: [API.SupportItem] {
+        let key = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !key.isEmpty else { return [] }
+        return categories
+            .filter { category.isEmpty || $0.title == category }
+            .flatMap { $0.items ?? [] }
+            .filter {
+                $0.q.localizedCaseInsensitiveContains(key)
+                    || $0.a.localizedCaseInsensitiveContains(key)
+            }
+            .prefix(5)
+            .map { $0 }
     }
 
     var body: some View {
         NavigationStack {
             List {
                 Section {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Label(statusText, systemImage: status == "done"
-                              ? "checkmark.circle.fill"
-                              : (status == "replied" ? "bubble.left.fill" : "clock.fill"))
-                            .font(.headline)
-                            .foregroundStyle(status == "done" ? Color.green :
-                                             (status == "replied" ? Color.blue : C.green))
-                        if let created = ticket.createdAt {
-                            Text(TimeFmt.bill(created))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 13) {
+                        HStack(spacing: 11) {
+                            Image(systemName: "stethoscope")
+                                .font(.system(size: 20, weight: .semibold))
+                                .foregroundStyle(.white)
+                                .frame(width: 42, height: 42)
+                                .background(
+                                    LinearGradient(
+                                        colors: [Color(hex: 0x2FD5B5),
+                                                 Color(hex: 0x0E8C7A)],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    ),
+                                    in: RoundedRectangle(cornerRadius: 12,
+                                                         style: .continuous)
+                                )
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(Tr("智能诊断"))
+                                    .font(pf(20, .bold))
+                                Text(Tr("按问题特征匹配团队知识库"))
+                                    .font(pf(12))
+                                    .foregroundStyle(C.subLabel)
+                            }
+                        }
+
+                        TextField(Tr("描述发生了什么"), text: $text, axis: .vertical)
+                            .font(pf(16))
+                            .lineLimit(3...7)
+                            .focused($focused)
+                            .padding(12)
+                            .background(C.searchBg,
+                                        in: RoundedRectangle(cornerRadius: 13,
+                                                             style: .continuous))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 13,
+                                                 style: .continuous)
+                                    .stroke(C.hairline.opacity(0.55),
+                                            lineWidth: 0.5)
+                            }
+                    }
+                    .padding(.vertical, 5)
+                }
+
+                Section(Tr("问题范围")) {
+                    Picker(Tr("团队"), selection: $category) {
+                        Text(Tr("全部团队")).tag("")
+                        ForEach(categories) { item in
+                            Text(item.title).tag(item.title)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                }
+
+                if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Section(Tr("可能相关")) {
+                        if suggestions.isEmpty {
+                            Button {
+                                onUse(text)
+                            } label: {
+                                Label(Tr("用这句话继续搜索"),
+                                      systemImage: "magnifyingglass")
+                            }
+                        } else {
+                            ForEach(suggestions) { item in
+                                Button {
+                                    onUse(item.q)
+                                } label: {
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text(item.q)
+                                            .font(pf(15, .medium))
+                                            .foregroundStyle(C.label)
+                                        Text(item.a)
+                                            .font(pf(12.5))
+                                            .foregroundStyle(C.subLabel)
+                                            .lineLimit(2)
+                                    }
+                                    .padding(.vertical, 3)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            .listStyle(.insetGrouped)
+            .navigationTitle(Tr("智能诊断"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(Tr("取消")) { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(Tr("诊断")) { onUse(text) }
+                        .disabled(text.trimmingCharacters(
+                            in: .whitespacesAndNewlines
+                        ).isEmpty)
+                }
+            }
+            .task {
+                try? await Task.sleep(nanoseconds: 260_000_000)
+                focused = true
+            }
+        }
+    }
+}
+
+struct SupportTicketDetailView: View {
+    @EnvironmentObject private var app: AppState
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var current: API.SupportTicket
+    @State private var message = ""
+    @State private var busy = false
+    @State private var showKefu = false
+    let onChanged: () -> Void
+
+    init(ticket: API.SupportTicket,
+         onChanged: @escaping () -> Void = {}) {
+        self._current = State(initialValue: ticket)
+        self.onChanged = onChanged
+    }
+
+    private var status: String { current.status ?? "queued" }
+    private var closed: Bool { ["closed", "done"].contains(status) }
+
+    private var statusText: String {
+        switch status {
+        case "self_service": return Tr("已提供自助方案")
+        case "assigned": return Tr("团队处理中")
+        case "replied": return Tr("团队已回复")
+        case "closed", "done": return Tr("工单已关闭")
+        default: return Tr("排队等待处理")
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    VStack(alignment: .leading, spacing: 15) {
+                        HStack(spacing: 11) {
+                            Image(systemName: statusSymbol)
+                                .font(.system(size: 18, weight: .semibold))
+                                .foregroundStyle(.white)
+                                .frame(width: 38, height: 38)
+                                .background(statusColor,
+                                            in: RoundedRectangle(cornerRadius: 10,
+                                                                 style: .continuous))
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(statusText)
+                                    .font(pf(17, .semibold))
+                                Text(current.teamName ?? Tr("支持团队"))
+                                    .font(pf(12))
+                                    .foregroundStyle(C.subLabel)
+                            }
+                            Spacer(minLength: 8)
+                            if let priority = current.priority {
+                                Text(priorityText(priority))
+                                    .font(pf(10.5, .semibold))
+                                    .foregroundStyle(priorityColor(priority))
+                                    .padding(.horizontal, 8)
+                                    .frame(height: 23)
+                                    .background(priorityColor(priority).opacity(0.10),
+                                                in: Capsule())
+                            }
+                        }
+
+                        HStack(spacing: 0) {
+                            stageDot(Tr("提交"), done: true)
+                            stageLine(done: current.aiAnswer?.isEmpty == false)
+                            stageDot(Tr("自助"), done: current.aiAnswer?.isEmpty == false)
+                            stageLine(done: status != "queued" && status != "self_service")
+                            stageDot(Tr("人工"), done: ["assigned", "replied", "closed", "done"]
+                                .contains(status))
+                            stageLine(done: closed)
+                            stageDot(Tr("完成"), done: closed)
+                        }
+
+                        if let due = current.slaDueAt {
+                            Label {
+                                Text(closed ? Tr("流程已结束") :
+                                     Tr("目标响应") + " " + TimeFmt.bubble(due))
+                            } icon: {
+                                Image(systemName: "timer")
+                            }
+                            .font(pf(11.5, .medium))
+                            .foregroundStyle(closed ? C.subLabel : statusColor)
                         }
                     }
                     .padding(.vertical, 6)
                 }
 
                 Section(Tr("问题")) {
-                    Text(ticket.content ?? ticket.title ?? "")
+                    Text(current.content ?? current.title ?? "")
                         .font(.body)
                         .textSelection(.enabled)
                         .padding(.vertical, 6)
-                    if let category = ticket.category {
+                    if let category = current.category {
                         LabeledContent(Tr("分类"), value: category)
                     }
                 }
 
-                Section(Tr("支持团队回复")) {
-                    if let reply = ticket.reply, !reply.isEmpty {
-                        Text(reply)
-                            .font(.body)
-                            .textSelection(.enabled)
-                            .padding(.vertical, 6)
-                        if let repliedAt = ticket.repliedAt {
-                            Text(TimeFmt.bill(repliedAt))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    } else {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(Tr("还没有回复"))
+                if let answer = current.aiAnswer, !answer.isEmpty {
+                    Section(Tr("自助方案")) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Label(Tr("团队知识库匹配"), systemImage: "sparkles")
+                                .font(pf(12, .semibold))
+                                .foregroundStyle(Color(hex: 0x17A67A))
+                            Text(answer)
                                 .font(.body)
-                            Text(Tr("处理完成后，回复会显示在这里。"))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .textSelection(.enabled)
                         }
                         .padding(.vertical, 6)
                     }
                 }
+
+                Section(Tr("处理时间线")) {
+                    ForEach(current.updates ?? []) { update in
+                        HStack(alignment: .top, spacing: 10) {
+                            Circle()
+                                .fill(actorColor(update.actor ?? ""))
+                                .frame(width: 8, height: 8)
+                                .padding(.top, 6)
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack {
+                                    Text(actorText(update.actor ?? ""))
+                                        .font(pf(12, .semibold))
+                                        .foregroundStyle(actorColor(update.actor ?? ""))
+                                    Spacer(minLength: 6)
+                                    Text(TimeFmt.bubble(update.createdAt))
+                                        .font(pf(10.5))
+                                        .foregroundStyle(C.subLabel)
+                                }
+                                Text(update.text ?? "")
+                                    .font(pf(14))
+                                    .textSelection(.enabled)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                        .padding(.vertical, 6)
+                    }
+                }
+
+                if !closed {
+                    Section(Tr("补充信息")) {
+                        TextField(Tr("继续补充问题"), text: $message,
+                                  axis: .vertical)
+                            .lineLimit(2...6)
+                        Button {
+                            perform("reply")
+                        } label: {
+                            Label(Tr("发送给支持团队"),
+                                  systemImage: "paperplane.fill")
+                        }
+                        .disabled(busy || message.trimmingCharacters(
+                            in: .whitespacesAndNewlines
+                        ).isEmpty)
+                    }
+                }
+
+                Section {
+                    if !closed {
+                        Button {
+                            perform("human")
+                        } label: {
+                            Label(Tr("转人工接管"),
+                                  systemImage: "person.crop.circle.badge.checkmark")
+                        }
+                        Button {
+                            perform("resolve")
+                        } label: {
+                            Label(Tr("问题已解决"), systemImage: "checkmark.circle.fill")
+                                .foregroundStyle(.green)
+                        }
+                    } else {
+                        Button {
+                            perform("reopen")
+                        } label: {
+                            Label(Tr("重新打开工单"),
+                                  systemImage: "arrow.counterclockwise")
+                        }
+                    }
+                }
             }
+            .listStyle(.insetGrouped)
             .navigationTitle(Tr("支持请求"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -711,6 +1158,100 @@ struct SupportTicketDetailView: View {
                     Button(Tr("完成")) { dismiss() }
                 }
             }
+            .sheet(isPresented: $showKefu) {
+                KefuPage().environmentObject(app)
+            }
+        }
+    }
+
+    private var statusSymbol: String {
+        switch status {
+        case "self_service": return "sparkles"
+        case "assigned": return "person.crop.circle.badge.checkmark"
+        case "replied": return "bubble.left.fill"
+        case "closed", "done": return "checkmark.circle.fill"
+        default: return "clock.fill"
+        }
+    }
+
+    private var statusColor: Color {
+        switch status {
+        case "self_service": return Color(hex: 0x17A67A)
+        case "assigned": return Color(hex: 0x2F80ED)
+        case "replied": return Color(hex: 0x8B5CF6)
+        case "closed", "done": return C.subLabel
+        default: return Color(hex: 0xE79A2D)
+        }
+    }
+
+    private func priorityText(_ value: String) -> String {
+        value == "urgent" ? Tr("紧急") : (value == "high" ? Tr("优先") : Tr("常规"))
+    }
+
+    private func priorityColor(_ value: String) -> Color {
+        value == "urgent" ? Color(hex: 0xFF4F69)
+            : (value == "high" ? Color(hex: 0xE79A2D) : C.subLabel)
+    }
+
+    private func stageDot(_ title: String, done: Bool) -> some View {
+        VStack(spacing: 5) {
+            Circle()
+                .fill(done ? statusColor : C.hairline)
+                .frame(width: 10, height: 10)
+            Text(title)
+                .font(pf(9.5, .medium))
+                .foregroundStyle(done ? C.label : C.subLabel)
+        }
+    }
+
+    private func stageLine(done: Bool) -> some View {
+        Rectangle()
+            .fill(done ? statusColor.opacity(0.75) : C.hairline)
+            .frame(height: 1)
+            .frame(maxWidth: .infinity)
+            .padding(.bottom, 17)
+    }
+
+    private func actorText(_ actor: String) -> String {
+        if actor == "assistant" { return Tr("智能助理") }
+        if actor == "agent" { return Tr("支持团队") }
+        if actor == "system" { return Tr("系统") }
+        return Tr("我")
+    }
+
+    private func actorColor(_ actor: String) -> Color {
+        if actor == "assistant" { return Color(hex: 0x17A67A) }
+        if actor == "agent" { return Color(hex: 0x2F80ED) }
+        if actor == "system" { return C.subLabel }
+        return Color(hex: 0x8B5CF6)
+    }
+
+    private func perform(_ action: String) {
+        guard !busy else { return }
+        busy = true
+        Task {
+            do {
+                let list = try await API.shared.supportTicketAction(
+                    id: current.id,
+                    action: action,
+                    message: message.trimmingCharacters(
+                        in: .whitespacesAndNewlines
+                    )
+                )
+                if let updated = list.first(where: { $0.id == current.id }) {
+                    current = updated
+                }
+                if action == "human" {
+                    _ = try? await API.shared.supportHuman()
+                    showKefu = true
+                }
+                message = ""
+                onChanged()
+            } catch {
+                app.show((error as? LocalizedError)?.errorDescription
+                         ?? Tr("操作失败，请重试"))
+            }
+            busy = false
         }
     }
 }
