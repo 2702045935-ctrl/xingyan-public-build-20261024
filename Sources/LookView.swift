@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct LookAroundData: Decodable {
+struct LookAroundData: Codable {
     struct Friend: Codable, Hashable {
         var id: String?
         var name: String?

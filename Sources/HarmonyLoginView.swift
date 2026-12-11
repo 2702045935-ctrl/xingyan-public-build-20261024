@@ -607,6 +607,10 @@ struct HarmonyLoginView: View {
         .frame(maxWidth: .infinity)
     }
 
+    private var loginFooter: some View {
+        secondaryActions
+    }
+
     private var agreement: some View {
         HStack(alignment: .top, spacing: 9) {
             Button {
