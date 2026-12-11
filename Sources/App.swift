@@ -1842,6 +1842,14 @@ final class AppState: ObservableObject {
         let pinned = pinnedConversationState.sortedPinned(
             resolvedRows.filter { $0.pinned == true }
         )
+        let pinnedPersonal = pinned.filter { !$0.isOfficialConversation }
+        let pinnedOfficial = pinned
+            .filter(\.isOfficialConversation)
+            .sorted {
+                let left = stableOfficialListRank($0)
+                let right = stableOfficialListRank($1)
+                return left == right ? $0.id < $1.id : left < right
+            }
         let normal = resolvedRows.filter { $0.pinned != true }.sorted {
             let ra = $0.botRank ?? 9
             let rb = $1.botRank ?? 9
@@ -1857,7 +1865,20 @@ final class AppState: ObservableObject {
             if ta != tb { return ta > tb }
             return $0.id < $1.id
         }
-        return pinned + normal
+        /* 官方号使用固定身份顺序，不再让新消息和刷新把整行插入到别的
+           pin 之间。普通置顶仍保留用户自己的排列顺序。 */
+        return pinnedPersonal + pinnedOfficial + normal
+    }
+
+    private func stableOfficialListRank(_ chat: Chat) -> String {
+        if chat.sysTeam == true { return "00:team" }
+        switch (chat.bot ?? "").lowercased() {
+        case "ai": return "10:ai"
+        case "qqnews": return "20:news"
+        case "kefu": return "30:support"
+        default:
+            return "40:" + (chat.stableOfficialIdentity ?? chat.id)
+        }
     }
 
     private func mergeServerChat(_ server: Chat, local: Chat) -> Chat {

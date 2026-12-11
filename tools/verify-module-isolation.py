@@ -11,7 +11,8 @@ MODULES = {
 SOURCES = {
     "core": (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8"),
     "api": (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8"),
-    "music": (ROOT / "Sources" / "MusicShare.swift").read_text(encoding="utf-8"),
+    "music": (ROOT / "Modules" / "MusicFeature" / "MusicShare.swift").read_text(encoding="utf-8"),
+    "music_host": (ROOT / "Sources" / "MusicFeatureHost.swift").read_text(encoding="utf-8"),
     "nearby": (ROOT / "Sources" / "NearbyPageView.swift").read_text(encoding="utf-8"),
 }
 MAC = (ROOT / "mac-build.sh").read_text(encoding="utf-8")
@@ -55,6 +56,23 @@ require(
     and "projected(" in NEARBY,
     "nearby geo math and privacy projection must live in the nearby module",
 )
+MUSIC_FEATURE = ROOT / "Modules" / "MusicFeature"
+MUSIC_FEATURE_FILES = {
+    path.name: path.read_text(encoding="utf-8")
+    for path in MUSIC_FEATURE.glob("*.swift")
+}
+MUSIC_FEATURE_TEXT = "\n".join(MUSIC_FEATURE_FILES.values())
+require(
+    "public protocol MusicFeatureHost" in MUSIC_FEATURE_TEXT
+    and "public enum MusicFeature" in MUSIC_FEATURE_TEXT
+    and "final class MusicPlayer" in MUSIC_FEATURE_TEXT
+    and "public final class MusicLibrary" in MUSIC_FEATURE_TEXT
+    and "SystemMusicKernel" in MUSIC_FEATURE_TEXT
+    and "AppState" not in MUSIC_FEATURE_TEXT
+    and "CallCenter" not in MUSIC_FEATURE_TEXT,
+    "music playback, persistence, recommendation and UI must compile behind "
+    "MusicFeatureHost without app singleton dependencies",
+)
 
 require(
     "import XingyanPerformanceCore" in SOURCES["core"]
@@ -90,10 +108,25 @@ for build in (MAC, WORKFLOW):
         and "-lXingyanNearbyCore" in build,
         "every module must be built as a static module and linked explicitly",
     )
+    require(
+        "module-name XingyanMusicFeature" in build
+        and "Modules/MusicFeature/*.swift" in build
+        and "-lXingyanMusicFeature" in build,
+        "the complete music feature must be separately compiled and linked",
+    )
 require(
     "import XingyanNearbyCore" in SOURCES["nearby"]
     and "NearbyGeoCore.projected(" in SOURCES["nearby"],
     "nearby UI must consume the independent nearby module",
+)
+require(
+    "import XingyanMusicFeature" in SOURCES["music_host"]
+    and "final class MusicFeatureHostAdapter: MusicFeatureHost"
+        in SOURCES["music_host"]
+    and "MusicFeature.attach(MusicFeatureHostAdapter.shared)" in (
+        ROOT / "Sources" / "App.swift"
+    ).read_text(encoding="utf-8"),
+    "the host app must consume the music module through one explicit adapter",
 )
 require(
     "python3 tools/verify-module-isolation.py" in WORKFLOW,

@@ -310,7 +310,7 @@ struct MusicMinePage: View {
 }
 
 struct MusicLikesPage: View {
-    @ObservedObject private var app = AppState.shared
+    @ObservedObject private var app = MusicSessionState.shared
     @Environment(\.dismiss) private var dismiss
     @State private var tracks: [MusicTrack] = []
     @State private var loading = true

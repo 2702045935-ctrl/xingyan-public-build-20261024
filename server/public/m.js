@@ -6655,13 +6655,13 @@
         '</div>';
       }).join('');
     }
-    /* 让贾维斯讲讲（把新闻丢给它，它会联网搜 + 总结） */
+    /* 让 AI 助手讲讲（把新闻丢给它，它会联网搜 + 总结） */
     function askJarvis(text) {
-      var bot = (S.friends || []).filter(function (f) { return f.username === 'housekeeper'; })[0];
-      if (!bot) { toast('没找到贾维斯AI'); return; }
+      var bot = (S.friends || []).filter(function (f) { return f.username === 'ai'; })[0];
+      if (!bot) { toast('没找到 AI 助手'); return; }
       chatWith(bot.id).then(function () {
         setTimeout(function () { sendText(text); }, 600);
-      }).catch(function (e) { toast(e.message || '打不开和贾维斯的聊天'); });
+      }).catch(function (e) { toast(e.message || '打不开和 AI 助手的聊天'); });
     }
     if ($('dscNews')) $('dscNews').addEventListener('click', openNews);
     if ($('newsBack')) $('newsBack').addEventListener('click', function () { $('newsScreen').hidden = true; });
@@ -6674,7 +6674,7 @@
       var it = newsList[Number(b.getAttribute('data-news'))];
       if (!it) return;
       sheet([
-        { label: '让贾维斯讲讲这条', run: function () { askJarvis('帮我讲讲这条新闻：' + it.title + (it.summary ? ('\n（大概内容：' + it.summary.slice(0, 150) + '）') : '')); } },
+        { label: '让 AI 助手讲讲这条', run: function () { askJarvis('帮我讲讲这条新闻：' + it.title + (it.summary ? ('\n（大概内容：' + it.summary.slice(0, 150) + '）') : '')); } },
         { label: '看原文（腾讯新闻）', run: function () { try { window.open(it.url, '_blank'); } catch (err) { location.href = it.url; } } },
         { label: (it.source || '腾讯新闻') + ' · ' + (newsTime(it.time) || ''), run: function () { } }
       ]);

@@ -1065,7 +1065,10 @@ public final class MusicPlayer: NSObject, ObservableObject,
         kernel.update(position: seconds, duration: total, playing: playing)
     }
 
-    nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+    public nonisolated func audioPlayerDidFinishPlaying(
+        _ player: AVAudioPlayer,
+        successfully flag: Bool
+    ) {
         Task { @MainActor in
             self.finished()
         }
@@ -1322,7 +1325,7 @@ public struct MusicBubble: View {
 }
 
 public struct ListenView: View {
-    @ObservedObject private var app = AppState.shared
+    @ObservedObject private var app = MusicSessionState.shared
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
     @Environment(\.scenePhase) private var scenePhase
@@ -4855,7 +4858,7 @@ private struct MusicArtTimeline: View {
 }
 
 public struct MusicPlayingView: View {
-    @ObservedObject private var app = AppState.shared
+    @ObservedObject private var app = MusicSessionState.shared
     @ObservedObject private var player = MusicPlayer.shared
     @ObservedObject private var sheet = MusicSheet.shared
     @ObservedObject private var copyVoice = CopyVoiceStore.shared

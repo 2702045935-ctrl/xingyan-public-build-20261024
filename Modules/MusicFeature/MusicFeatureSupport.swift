@@ -98,7 +98,10 @@ final class MusicFeatureBridge: @unchecked Sendable {
         self.userID = userID
         self.isAdmin = isAdmin
         self.mode = mode
-        AppState.shared.update(userID: userID, isAdmin: isAdmin)
+        MusicSessionState.shared.update(
+            userID: userID,
+            isAdmin: isAdmin
+        )
         CopyVoiceStore.shared.update(rawValue: mode)
     }
 
@@ -119,8 +122,8 @@ struct MusicFeatureUser {
     var ops: Bool
 }
 
-final class AppState: ObservableObject {
-    static let shared = AppState()
+final class MusicSessionState: ObservableObject {
+    static let shared = MusicSessionState()
     @Published var me: MusicFeatureUser?
 
     private init() {}
@@ -468,7 +471,7 @@ enum StressTestConfiguration {
             return max(0, min(5_000_000, value))
         }
         if let raw = Bundle.main.object(
-            forInfoKey: "XINGYAN_MUSIC_STRESS"
+            forInfoDictionaryKey: "XINGYAN_MUSIC_STRESS"
         ) as? NSNumber {
             return max(0, min(5_000_000, raw.intValue))
         }

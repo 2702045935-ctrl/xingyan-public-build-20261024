@@ -2554,17 +2554,25 @@ enum TimeFmt {
     static func listApple(_ s: String?) -> String {
         guard let d = date(s) else { return "" }
         let cal = Calendar.current
-        if cal.isDateInToday(d) { return fClock.string(from: d) }
+        let clock = fClock.string(from: d)
+        let age = max(0, Date().timeIntervalSince(d))
+        if age < 60 { return Tr("刚刚") }
+        if cal.isDateInToday(d) { return clock }
         if cal.isDateInYesterday(d) {
             return fSystemRelative.localizedString(for: d, relativeTo: Date())
+                + " " + clock
         }
         let days = cal.dateComponents([.day],
                                       from: cal.startOfDay(for: d),
                                       to: cal.startOfDay(for: Date())).day ?? 99
-        if days < 7 { return fSystemWeekday.string(from: d) }
+        if days == 2 {
+            return fSystemRelative.localizedString(for: d, relativeTo: Date())
+                + " " + clock
+        }
+        if days < 7 { return fSystemWeekday.string(from: d) + " " + clock }
         return cal.isDate(d, equalTo: Date(), toGranularity: .year)
-            ? fSystemMonthDay.string(from: d)
-            : fSystemYearMonthDay.string(from: d)
+            ? fSystemMonthDay.string(from: d) + " " + clock
+            : fSystemYearMonthDay.string(from: d) + " " + clock
     }
 
     static func listConversation(_ s: String?) -> String {
@@ -2573,6 +2581,8 @@ enum TimeFmt {
             return listApple(s)
         }
         let cal = Calendar.current
+        let age = max(0, Date().timeIntervalSince(d))
+        if age < 60 { return "刚刚" }
         let clock = conversationPeriod(for: d)
             + fConversationClock.string(from: d)
         if cal.isDateInToday(d) {
@@ -2584,10 +2594,16 @@ enum TimeFmt {
         let days = cal.dateComponents([.day],
                                       from: cal.startOfDay(for: d),
                                       to: cal.startOfDay(for: Date())).day ?? 99
-        if days < 7 { return fSystemWeekday.string(from: d) }
+        if days == 2 { return "前天 " + clock }
+        if days < 7 {
+            return fSystemWeekday.string(from: d)
+                + " " + fConversationClock.string(from: d)
+        }
         return cal.isDate(d, equalTo: Date(), toGranularity: .year)
             ? fSystemMonthDay.string(from: d)
+                + " " + fConversationClock.string(from: d)
             : fSystemYearMonthDay.string(from: d)
+                + " " + fConversationClock.string(from: d)
     }
 
     private static func conversationPeriod(for date: Date) -> String {

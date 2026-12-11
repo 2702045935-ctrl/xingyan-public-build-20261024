@@ -20,8 +20,13 @@ require(
     and "private static func conversationPeriod(for date: Date)" in CORE
     and 'case 6..<9: return "早上"' in CORE
     and 'case 12..<13: return "中午"' in CORE
-    and 'return "昨天 " + clock' in CORE,
-    "conversation time must use WeChat-style period and clock labels",
+    and 'return "昨天 " + clock' in CORE
+    and 'if days == 2 { return "前天 " + clock }' in CORE
+    and 'fSystemMonthDay.string(from: d)' in CORE
+    and 'fSystemYearMonthDay.string(from: d)' in CORE
+    and 'fSystemWeekday.string(from: d)' in CORE,
+    "conversation time must cover just-now, yesterday, two days, "
+    "this week, this year and previous years",
 )
 require(
     CHATS.count("TimeFmt.listConversation(") >= 3

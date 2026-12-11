@@ -72,7 +72,6 @@ public final class SystemMusicKernel: ObservableObject {
     }
 
     @discardableResult
-    @discardableResult
     public func activateSession() -> Bool {
         let session = AVAudioSession.sharedInstance()
         do {

@@ -8919,7 +8919,7 @@ function chatSummary(chat, forUserId, lastHint, summaryContext) {
     const other = findUser(chat.memberIds.find((id) => id !== forUserId) || '');
     /* 「在线客服」虽然是机器人账号，但会话按时间排，不跟着上面三个机器人置顶 */
     if (other && other.bot && other.username !== 'kefu') {
-      botRank = other.username === 'housekeeper' ? 0 : (other.username === AI_USERNAME ? 1 : 2);   // 贾维斯第一 → AI 助手 → 星联世界
+      botRank = other.username === AI_USERNAME ? 1 : 2;
     }
     if (other && other.bot) botName = other.username;
     if (other && other.oaId) oaId = other.oaId;
@@ -14997,7 +14997,6 @@ function attachBotsFor(user) {
   if (!user || user.bot) return;
   const hello = {
     ai: '你好，我是 AI 助手 👋\n只负责这个 App 怎么用：哪找不到、怎么操作都可以问我。',
-    housekeeper: '您好，我是 AI 助手，随时为您效劳 👋\n可以这样使唤我：\n· 提醒我 8:30 开会\n· 天气 上海\n· 记账 午饭 25\n· 给张三发消息 你好\n· 发朋友圈 今天天气真好',
     qqnews: '我是星联世界，想看什么新闻跟我说一声就行。'
   };
   let changed = false;
@@ -15091,7 +15090,6 @@ function welcomeBots() {
   if (!main) return;
   const hello = {
     ai: '你好，我是 AI 助手，只负责这个 App 的使用问题 👋\n哪找不到、怎么操作都可以问我，比如「怎么换头像」「朋友圈在哪发」。',
-    housekeeper: '您好，我是 AI 助手，随时为您效劳 👋 整个微信里的事都能使唤我：\n· 给张三发消息 你好\n· 建个群 张三 李四　· 加好友 wzy245441549\n· 提醒我 8:30 开会　· 天气 上海　· 记账 午饭 25 / 账本\n· 发朋友圈 今天天气真好 / 写条朋友圈 加班 / 改签名 岁月静好\n· 给张三的朋友圈点赞 / 评论张三的朋友圈：好看\n· 置顶 张三 / 免打扰 张三 / 删掉 张三 / 清空和张三的聊天记录\n· 我和张三聊了什么 / 找张三说过 合同\n· 给张三转 50　· 我的账单　· 谁在线　· 余额'
   };
   db.users.filter((u) => u.bot && !u.service).forEach((bot) => {
     let chat = directChatBetween(main.id, bot.id);
@@ -26248,7 +26246,7 @@ async function handleApi(req, res, pathname, query) {
           if (c.type !== 'direct') return 9;
           const other = findUser(c.memberIds.find((id) => id !== user.id) || '');
           if (!other || !other.bot) return 9;
-          return other.username === 'housekeeper' ? 0 : (other.username === AI_USERNAME ? 1 : 2);
+          return other.username === AI_USERNAME ? 1 : 2;
         };
         const ra = rankOf(a), rb = rankOf(b);
         if (ra !== rb) return ra - rb;
@@ -27781,14 +27779,13 @@ async function handleApi(req, res, pathname, query) {
     return;
   }
 
-  /* 补机器人：登录后调一次，保证「AI 助手 / 贾维斯AI / 星联世界」一定在
+  /* 补机器人：登录后调一次，保证「AI 助手 / 星联世界」一定在
      （哪怕账号是刚注册的、或者服务器还没重启过） */
   if (parts[0] === 'bots' && parts[1] === 'ensure' && method === 'POST') {
     ensureBots();
     try { ensureSysChat(currentUser(req)); } catch (e) {}
     const hello = {
       ai: '你好，我是 AI 助手，只负责这个 App 的使用问题 👋\n哪找不到、怎么操作都可以问我，比如「怎么换头像」「朋友圈在哪发」。',
-      housekeeper: '您好，我是 AI 助手，您的管家，随时为您效劳。\n整个微信里的事都能吩咐我：\n· 给张三发消息 你好　· 建个群 张三 李四　· 加好友 微信号\n· 提醒我 8:30 开会　· 天气 上海　· 记账 午饭 25 / 账本\n· 发朋友圈 今天天气真好 / 写条朋友圈 加班 / 改签名 岁月静好\n· 给张三的朋友圈点赞　· 评论张三的朋友圈：好看\n· 置顶/免打扰/删掉 张三　· 清空和张三的聊天记录\n· 我和张三聊了什么 / 找张三说过 合同\n· 给张三转 50　· 我的账单　· 谁在线　· 余额',
       qqnews: '你好，我是星联世界，只报新闻～\n发「新闻」看今天的热点，或者说「讲讲第 2 条」让我讲细一点。'
     };
     const made = [];
@@ -29601,12 +29598,13 @@ scheduleReminderTick();// 管家的定时提醒
 /* 机器人相关要等模块全部加载完再做：给用户开欢迎会话时会走违规词检查，
    而违规检查用的 opsStore 在文件更下面才定义。原来在启动时就调用，会报
    「Cannot access 'opsStore' before initialization」——日志刷屏、欢迎语也发不出去。 */
+try { purgeRetiredHousekeeper(); }
+catch (error) { console.log('[official] 小星官方号清理失败：' + error.message); }
 if (process.env.DISABLE_STARTUP_BOT_BACKFILL === '1') {
   console.log('[bots] 已锁定 11/12 基线：本次启动不批量补机器人好友和会话');
 } else {
   setTimeout(() => {
     try {
-      purgeRetiredHousekeeper();
       ensureBots();        // 建「AI 助手 / 星联世界」机器人账号，并和所有人加好友
       try { dropSysFriendships(); } catch (e) {}   // 「星言团队」不是好友，只占会话列表一条
       /* 一次性补齐：所有还没有机器人会话的用户（含之前注册的），都给他们开好欢迎会话 */

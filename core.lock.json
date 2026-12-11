@@ -8,8 +8,8 @@
     },
     {
       "path": "Sources/App.swift",
-      "size": 227308,
-      "sha256": "bfc6c43d2b1a18dbdf3841cd50c8e085a6156e641b13da0963aba21133631f49"
+      "size": 228263,
+      "sha256": "31191a1c7140892384e3767a9a595c34933790216ce6d5c59ff70855ad22dfb0"
     },
     {
       "path": "Sources/Realtime.swift",
@@ -103,8 +103,8 @@
     },
     {
       "path": "Modules/MusicFeature/SystemMusicKernel.swift",
-      "size": 10365,
-      "sha256": "a15d4face0f7fbf415b3433160d1231fcf9b7cb2ba8acb83f925f0040ba7a636"
+      "size": 10342,
+      "sha256": "214604b5abd4033755eec8a796f09f9e7528a9776db629c3d76baed8887a47c4"
     },
     {
       "path": "Sources/MultiImageMosaic.swift",
