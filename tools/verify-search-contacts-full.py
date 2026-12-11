@@ -59,6 +59,11 @@ require(
 )
 require(
     "private var searchVoiceDock: some View" in PAGE
+    and "width: min(220, max(192, L.width * 0.56))" in PAGE
+    and "height: 44)" in PAGE
+    and "Color.clear\n                        .frame(width: 36, height: 36)"
+    in PAGE
+    and 'Text(Tr("语音搜索"))' not in PAGE
     and "private var holdToTalkGesture: some Gesture" in PAGE
     and 'Text(voiceCancel\n                         ? Tr("松开取消")' in PAGE
     and "dictation.start { value in" in PAGE

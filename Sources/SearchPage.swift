@@ -694,59 +694,41 @@ struct SearchPage: View {
                 .fill(C.hairline.opacity(0.55))
                 .frame(height: 0.5)
 
-            HStack(spacing: 10) {
-                Button {
-                    focused = true
-                } label: {
-                    Image(systemName: "keyboard")
-                        .font(.system(size: 17, weight: .medium))
-                        .foregroundStyle(C.label.opacity(0.74))
-                        .frame(width: 42, height: 42)
-                        .background(xhsField, in: Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Tr("切换文字输入"))
-
-                HStack(spacing: 10) {
+            ZStack {
+                HStack(spacing: 8) {
                     if voiceHolding {
                         HStack(alignment: .center, spacing: 3) {
-                            ForEach(Array([7, 14, 9, 18, 11].enumerated()),
+                            ForEach(Array([6, 12, 8, 15, 10].enumerated()),
                                     id: \.offset) { _, height in
                                 Capsule()
-                                    .fill(Color.white.opacity(0.92))
-                                    .frame(width: 2.8, height: CGFloat(height))
+                                    .fill(Color.white.opacity(0.94))
+                                    .frame(width: 2.4,
+                                           height: CGFloat(height))
                             }
                         }
                         .transition(.opacity.combined(with: .scale(scale: 0.85)))
                     } else {
                         Image(systemName: "mic.fill")
-                            .font(.system(size: 17, weight: .semibold))
+                            .font(.system(size: 14.5, weight: .semibold))
                             .foregroundStyle(xhsRed)
                     }
 
                     Text(voiceCancel
                          ? Tr("松开取消")
                          : (voiceHolding ? Tr("松开搜索") : Tr("按住说话")))
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(voiceHolding ? .white : C.label)
-
-                    Spacer(minLength: 0)
-
-                    if !voiceHolding {
-                        Text(Tr("语音搜索"))
-                            .font(.system(size: 10.5, weight: .medium))
-                            .foregroundStyle(C.subLabel.opacity(0.72))
-                    }
+                        .lineLimit(1)
                 }
-                .padding(.horizontal, 18)
-                .frame(height: 52)
+                .frame(width: min(220, max(192, L.width * 0.56)),
+                       height: 44)
                 .background(
                     LinearGradient(
                         colors: voiceCancel
                             ? [Color(hex: 0xFF6B62), Color(hex: 0xD94141)]
                             : (voiceHolding
                                ? [Color(hex: 0x23C983), Color(hex: 0x0D9364)]
-                               : [xhsField, xhsField.opacity(0.92)]),
+                               : [xhsField, xhsField.opacity(0.94)]),
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     ),
@@ -758,7 +740,7 @@ struct SearchPage: View {
                             voiceHolding
                                 ? Color.white.opacity(0.18)
                                 : C.hairline.opacity(0.58),
-                            lineWidth: 0.7
+                            lineWidth: 0.65
                         )
                 }
                 .contentShape(Capsule())
@@ -767,9 +749,29 @@ struct SearchPage: View {
                 .accessibilityLabel(voiceHolding
                                     ? Tr("松开搜索")
                                     : Tr("按住说话"))
+
+                HStack {
+                    Button {
+                        focused = true
+                    } label: {
+                        Image(systemName: "keyboard")
+                            .font(.system(size: 15.5, weight: .medium))
+                            .foregroundStyle(C.label.opacity(0.72))
+                            .frame(width: 36, height: 36)
+                            .background(xhsField, in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Tr("切换文字输入"))
+
+                    Spacer(minLength: 0)
+
+                    Color.clear
+                        .frame(width: 36, height: 36)
+                        .allowsHitTesting(false)
+                }
             }
             .padding(.horizontal, 12)
-            .padding(.vertical, 8)
+            .padding(.vertical, 7)
         }
         .background(xhsCanvas.opacity(0.98))
         .animation(.easeOut(duration: 0.16), value: voiceHolding)
