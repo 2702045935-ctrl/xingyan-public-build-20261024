@@ -125,6 +125,7 @@ jobs:
           python3 tools/verify-module-isolation.py
           python3 tools/verify-game-runtime.py
           python3 tools/verify-games-immersive.py
+          python3 tools/verify-game-arcade-preview.py
           python3 tools/verify-teen-game-control.py
           python3 tools/verify-language-immediate.py
           python3 tools/verify-star-map.py

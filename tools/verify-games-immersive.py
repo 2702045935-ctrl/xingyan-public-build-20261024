@@ -35,8 +35,9 @@ require(
     and "private func gameWorldShelf(index: Int," in VIEW
     and "LazyVGrid(" in VIEW
     and "private func hallCabinet(_ g: MiniApp)" in VIEW
-    and ".frame(maxWidth: .infinity, maxHeight: .infinity)\n                        .scaleEffect(1.28)" in VIEW
-    and ".opacity(0.52)" in VIEW
+    and "private func screenArtwork(_ g: MiniApp)" in VIEW
+    and 'Text("PLAY")' in VIEW
+    and 'Label(Tr("按住试玩")' in VIEW
     and "ARCADE FLOOR" in VIEW
     and "Text(Tr(\"游戏大厅\"))" in VIEW
     and "Text(Tr(\"游戏房\"))" in VIEW

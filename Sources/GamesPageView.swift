@@ -68,6 +68,7 @@ struct GamesPageView: View {
     @State private var detail: MiniApp?
     @State private var showDetail = false
     @State private var playingGame: MiniApp?
+    @State private var previewGame: MiniApp?
 
     @State private var showRankBoard = false
 
@@ -214,6 +215,16 @@ struct GamesPageView: View {
         .fullScreenCover(item: $playingGame) { game in
             GameWebPage(game: game)
                 .environmentObject(app)
+        }
+        .fullScreenCover(item: $previewGame) { game in
+            GameWebPage(game: game, previewMode: true) { pick in
+                previewGame = nil
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: 240_000_000)
+                    play(pick)
+                }
+            }
+            .environmentObject(app)
         }
     }
 
@@ -714,97 +725,189 @@ struct GamesPageView: View {
     }
 
     private func hallCabinet(_ g: MiniApp) -> some View {
-        Button { openDetail(g) } label: {
-            ZStack(alignment: .bottomLeading) {
+        VStack(spacing: 0) {
+            HStack(spacing: 6) {
+                Text("PLAY")
+                    .font(.system(size: 8.5, weight: .black))
+                    .tracking(1.1)
+                    .foregroundStyle(Color(hex: 0x7FF5DF))
+                Text(g.name)
+                    .font(pf(13.5, .bold))
+                    .foregroundColor(.white.opacity(0.94))
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+                Circle()
+                    .fill(Color(hex: 0x62F0C6))
+                    .frame(width: 5, height: 5)
+            }
+            .padding(.horizontal, 10)
+            .frame(height: 31)
+            .background(
                 LinearGradient(
-                    colors: [Color(hex: 0x2A3564),
-                             Color(hex: 0x10141F)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-
-                if let cover = g.cover, !cover.isEmpty {
-                    RemoteImage(path: cover, mode: .fill, maxSide: 520)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .clipped()
-                } else {
-                    ZStack {
-                        RadialGradient(
-                            colors: [
-                                Color(hex: 0x6A7EFF).opacity(0.26),
-                                Color.clear
-                            ],
-                            center: .center,
-                            startRadius: 8,
-                            endRadius: 92
-                        )
-                        MiniAppArtwork(
-                            app: g,
-                            preferIcon: true,
-                            emojiSize: 96
-                        )
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .scaleEffect(1.28)
-                        .blur(radius: 20)
-                        .opacity(0.52)
-                        .clipped()
-                        LinearGradient(
-                            colors: [
-                                Color.white.opacity(0.06),
-                                Color.clear,
-                                Color.black.opacity(0.18)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    }
-                }
-
-                LinearGradient(
-                    colors: [.clear, .black.opacity(0.12),
-                             .black.opacity(0.88)],
+                    colors: [
+                        Color(hex: 0x191D2A),
+                        Color(hex: 0x0D1018)
+                    ],
                     startPoint: .top,
                     endPoint: .bottom
                 )
+            )
 
-                HStack(alignment: .bottom, spacing: 8) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(g.name)
-                            .font(pf(15.5, .semibold))
-                            .foregroundColor(.white)
-                            .lineLimit(1)
-                        Text((g.desc?.isEmpty == false)
-                             ? (g.desc ?? "") : Tr("小游戏"))
-                            .font(pf(10.5))
-                            .foregroundColor(.white.opacity(0.62))
-                            .lineLimit(1)
+            ZStack {
+                RoundedRectangle(cornerRadius: 13, style: .continuous)
+                    .fill(Color(hex: 0x05070C))
+
+                screenArtwork(g)
+                    .clipShape(
+                        RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    )
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 9, style: .continuous)
+                            .stroke(Color.white.opacity(0.08), lineWidth: 0.5)
+                    }
+
+                LinearGradient(
+                    colors: [
+                        Color.white.opacity(0.10),
+                        Color.clear,
+                        Color.black.opacity(0.22)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+                .clipShape(
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                )
+                .allowsHitTesting(false)
+
+                VStack {
+                    HStack {
+                        Spacer(minLength: 0)
+                        Label(Tr("按住试玩"), systemImage: "play.rectangle.fill")
+                            .font(pf(8.5, .semibold))
+                            .foregroundStyle(.white.opacity(0.82))
+                            .padding(.horizontal, 7)
+                            .frame(height: 21)
+                            .background(.black.opacity(0.46), in: Capsule())
                     }
                     Spacer(minLength: 0)
-                    Image(systemName: "play.fill")
-                        .font(.system(size: 9.5, weight: .bold))
-                        .foregroundColor(.white)
-                        .frame(width: 27, height: 27)
-                        .background(GameVisual.action.opacity(0.92), in: Circle())
-                        .overlay {
-                            Circle().stroke(Color.white.opacity(0.14),
-                                            lineWidth: 0.5)
-                        }
-                        .shadow(color: GameVisual.action.opacity(0.28),
-                                radius: 7, y: 3)
                 }
-                .padding(11)
+                .padding(7)
             }
-            .frame(height: 164)
-            .clipShape(
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 7)
+            .frame(height: 142)
+
+            HStack(spacing: 8) {
+                MiniAppArtwork(app: g, preferIcon: true, emojiSize: 22)
+                    .frame(width: 27, height: 27)
+                    .clipShape(
+                        RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    )
+
+                VStack(alignment: .leading, spacing: 1) {
+                    Text((g.desc?.isEmpty == false)
+                         ? (g.desc ?? "") : Tr("小游戏"))
+                        .font(pf(9.5, .medium))
+                        .foregroundColor(.white.opacity(0.66))
+                        .lineLimit(1)
+                    Text(Tr("轻点进入"))
+                        .font(pf(8.5))
+                        .foregroundColor(.white.opacity(0.34))
+                }
+
+                Spacer(minLength: 0)
+
+                ZStack {
+                    Circle()
+                        .fill(GameVisual.action.opacity(0.92))
+                    Image(systemName: "play.fill")
+                        .font(.system(size: 8, weight: .bold))
+                        .foregroundColor(.white)
+                        .offset(x: 0.6)
+                }
+                .frame(width: 25, height: 25)
+            }
+            .padding(.horizontal, 10)
+            .frame(height: 45)
+            .background(
+                LinearGradient(
+                    colors: [
+                        Color(hex: 0x1A2030).opacity(0.96),
+                        Color(hex: 0x0C0F17)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
             )
-            .overlay {
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .stroke(Color.white.opacity(0.11), lineWidth: 0.6)
-            }
-            .shadow(color: .black.opacity(0.26), radius: 10, y: 6)
         }
-        .buttonStyle(.plain)
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(0.15),
+                            Color.white.opacity(0.04),
+                            GameVisual.action.opacity(0.16)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 0.7
+                )
+        }
+        .shadow(color: .black.opacity(0.30), radius: 11, y: 7)
+        .contentShape(Rectangle())
+        .onTapGesture { openDetail(g) }
+        .simultaneousGesture(
+            LongPressGesture(minimumDuration: 0.32)
+                .onEnded { _ in
+                    SystemHaptics.selection()
+                    previewGame = g
+                }
+        )
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(g.name + "，" + Tr("轻点进入，按住试玩"))
+        .accessibilityAddTraits(.isButton)
+    }
+
+    @ViewBuilder
+    private func screenArtwork(_ g: MiniApp) -> some View {
+        if let cover = g.cover, !cover.isEmpty {
+            RemoteImage(path: cover, mode: .fill, maxSide: 520)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .clipped()
+        } else {
+            ZStack {
+                LinearGradient(
+                    colors: [
+                        Color(hex: 0x27345E),
+                        Color(hex: 0x0B101A)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+                RadialGradient(
+                    colors: [
+                        Color(hex: 0x6A7EFF).opacity(0.30),
+                        Color.clear
+                    ],
+                    center: .center,
+                    startRadius: 4,
+                    endRadius: 80
+                )
+                MiniAppArtwork(app: g, preferIcon: true, emojiSize: 54)
+                    .frame(width: 68, height: 68)
+                    .clipShape(
+                        RoundedRectangle(cornerRadius: 15, style: .continuous)
+                    )
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 15, style: .continuous)
+                            .stroke(Color.white.opacity(0.14), lineWidth: 0.6)
+                    }
+            }
+        }
     }
 
     private var stressPosterGrid: some View {
@@ -973,6 +1076,9 @@ struct GamesPageView: View {
 
 struct GameWebPage: View {
     let game: MiniApp
+    var previewMode = false
+    var onEnterPreview: ((MiniApp) -> Void)? = nil
+
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
 
@@ -1007,6 +1113,10 @@ struct GameWebPage: View {
     var body: some View {
         ZStack {
             stage
+            if previewMode {
+                previewChrome
+                    .zIndex(12)
+            }
             if teenGuard.checking || teenGuard.blockReason != nil {
                 TeenGameBlockedView(
                     checking: teenGuard.checking,
@@ -1016,14 +1126,16 @@ struct GameWebPage: View {
                 )
                 .zIndex(20)
             }
-        }
+            }
             .background(Color(hex: 0x0B0E17).ignoresSafeArea())
-            .statusBarHidden(!chromeVisible)
+            .statusBarHidden(!chromeVisible || previewMode)
 
             .onAppear {
                 GameRuntimeWarmup.warm()
                 StatusBarStyle.shared.set(light: true)
-                scheduleGameChromeHide(after: 1.8)
+                if !previewMode {
+                    scheduleGameChromeHide(after: 1.8)
+                }
             }
             .onDisappear {
                 chromeHideTask?.cancel()
@@ -1036,7 +1148,7 @@ struct GameWebPage: View {
             .task {
                 await teenGuard.begin()
                 guard teenGuard.blockReason == nil else { return }
-                Self.setGameAudio(true)
+                Self.setGameAudio(!previewMode)
                 if isRoomGame { await loadTables() }
                 await prepare()
             }
@@ -1095,6 +1207,102 @@ struct GameWebPage: View {
         s += "\n\n" + Tr("星言小游戏")
         if let g = game.group, !g.isEmpty { s += "\n" + g }
         return s
+    }
+
+    private var previewChrome: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                Button {
+                    box.shutdown()
+                    dismiss()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 34, height: 34)
+                        .background(.black.opacity(0.46), in: Circle())
+                        .overlay {
+                            Circle().stroke(
+                                Color.white.opacity(0.14),
+                                lineWidth: 0.6
+                            )
+                        }
+                }
+                .buttonStyle(.plain)
+
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(Tr("街机试玩"))
+                        .font(.system(size: 9, weight: .bold))
+                        .tracking(1.1)
+                        .foregroundStyle(Color(hex: 0x7FF5DF))
+                    Text(game.name)
+                        .font(pf(15.5, .semibold))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 0)
+
+                Button {
+                    box.shutdown()
+                    onEnterPreview?(game)
+                    dismiss()
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "play.fill")
+                            .font(.system(size: 8.5, weight: .bold))
+                        Text(Tr("进入游戏"))
+                            .font(pf(12, .semibold))
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 13)
+                    .frame(height: 34)
+                    .background(
+                        LinearGradient(
+                            colors: [
+                                GameVisual.action,
+                                GameVisual.actionDepth
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        in: Capsule()
+                    )
+                    .shadow(
+                        color: GameVisual.action.opacity(0.34),
+                        radius: 8,
+                        y: 3
+                    )
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, 14)
+            .padding(.top, 10)
+            .padding(.bottom, 16)
+            .background(
+                LinearGradient(
+                    colors: [.black.opacity(0.78), .clear],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .ignoresSafeArea(edges: .top)
+            )
+
+            Spacer(minLength: 0)
+
+            HStack(spacing: 7) {
+                Image(systemName: "hand.tap.fill")
+                    .font(.system(size: 10, weight: .semibold))
+                Text(Tr("预览模式 · 可直接试玩"))
+                    .font(pf(10.5, .medium))
+            }
+            .foregroundStyle(.white.opacity(0.62))
+            .padding(.horizontal, 12)
+            .frame(height: 29)
+            .background(.black.opacity(0.42), in: Capsule())
+            .padding(.bottom, max(12, L.safeBottom + 8))
+        }
+        .allowsHitTesting(true)
     }
 
     private var stage: some View {
