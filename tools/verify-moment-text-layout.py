@@ -44,6 +44,17 @@ require(
     "moment hashtags, mentions and links must use distinct semantic colors "
     "without recoloring normal copy or link contents",
 )
+tag_palette = CARD.split(
+    "private static let momentTagColors", 1
+)[1].split("private func momentTagColor", 1)[0]
+require(
+    tag_palette.count("UIColor(Color.dyn(") == 8
+    and "hash = hash &* 16_777_619" in CARD
+    and "momentTagColor(for: raw)" in CARD
+    and "!overlapsSemantic(match.range)" in CARD,
+    "hashtags need a stable eight-color semantic palette without random "
+    "scroll-time color changes or mentions stealing the tag color",
+)
 hashtag = re.search(
     r"[#＃][^\s#＃，。！？、,.!?;；:：]{1,40}[#＃]?",
     "今天#生活记录，顺便看这里"

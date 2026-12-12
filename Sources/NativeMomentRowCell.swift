@@ -1179,6 +1179,31 @@ final class NativeMomentRowCell: UITableViewCell {
         self.actions = actions
     }
 
+    private static let momentTagColors: [UIColor] = [
+        UIColor(Color.dyn(0x3567A8, 0x8DB7FF)),
+        UIColor(Color.dyn(0x2A785F, 0x72D4AE)),
+        UIColor(Color.dyn(0x946017, 0xF1C36A)),
+        UIColor(Color.dyn(0xA34861, 0xF19AB0)),
+        UIColor(Color.dyn(0x6A53B2, 0xBFAAFF)),
+        UIColor(Color.dyn(0x206D7E, 0x72D2E6)),
+        UIColor(Color.dyn(0x9B553C, 0xF2A184)),
+        UIColor(Color.dyn(0x4D617A, 0xAFC4DE))
+    ]
+
+    private func momentTagColor(for raw: String) -> UIColor {
+        let normalized = raw
+            .trimmingCharacters(in: CharacterSet(charactersIn: "#＃"))
+            .lowercased()
+        var hash: UInt32 = 2_166_136_261
+        for scalar in normalized.unicodeScalars {
+            hash ^= scalar.value
+            hash = hash &* 16_777_619
+        }
+        return Self.momentTagColors[
+            Int(hash % UInt32(Self.momentTagColors.count))
+        ]
+    }
+
     private func applyMomentSpecialColors(
         to value: NSMutableAttributedString,
         range: NSRange,
@@ -1193,26 +1218,45 @@ final class NativeMomentRowCell: UITableViewCell {
                 NSIntersectionRange($0, candidate).length > 0
             }
         }
-        let rules: [(String, UIColor)] = [
-            (#"[#＃][^\s#＃，。！？、,.!?;；:：]{1,40}[#＃]?"#,
-             UIColor(C.link)),
-            (#"(?<![A-Za-z0-9._%+\-])@[\p{L}\p{N}_.\-]{1,32}"#,
-             UIColor(Color.dyn(0xA64D00, 0xFFB65C)))
-        ]
-        for (pattern, color) in rules {
-            guard let regex = try? NSRegularExpression(
-                pattern: pattern,
-                options: [.caseInsensitive]
-            ) else { continue }
-            for match in regex.matches(in: value.string, range: range) {
+        var semanticRanges: [NSRange] = []
+        func overlapsSemantic(_ candidate: NSRange) -> Bool {
+            semanticRanges.contains {
+                NSIntersectionRange($0, candidate).length > 0
+            }
+        }
+        if let tags = try? NSRegularExpression(
+            pattern: #"[#＃][^\s#＃，。！？、,.!?;；:：]{1,40}[#＃]?"#,
+            options: [.caseInsensitive]
+        ) {
+            for match in tags.matches(in: value.string, range: range) {
                 guard !overlapsLink(match.range) else { continue }
+                let raw = (value.string as NSString).substring(with: match.range)
                 value.addAttributes(
                     [
-                        .foregroundColor: color,
+                        .foregroundColor: momentTagColor(for: raw),
                         .font: font
                     ],
                     range: match.range
                 )
+                semanticRanges.append(match.range)
+            }
+        }
+        if let mentions = try? NSRegularExpression(
+            pattern: #"(?<![A-Za-z0-9._%+\-])@[\p{L}\p{N}_.\-]{1,32}"#,
+            options: [.caseInsensitive]
+        ) {
+            let mentionColor = UIColor(Color.dyn(0xA64D00, 0xFFB65C))
+            for match in mentions.matches(in: value.string, range: range) {
+                guard !overlapsLink(match.range),
+                      !overlapsSemantic(match.range) else { continue }
+                value.addAttributes(
+                    [
+                        .foregroundColor: mentionColor,
+                        .font: font
+                    ],
+                    range: match.range
+                )
+                semanticRanges.append(match.range)
             }
         }
     }
