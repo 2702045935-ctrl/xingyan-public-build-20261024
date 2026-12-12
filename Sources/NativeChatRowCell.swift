@@ -216,7 +216,6 @@ final class NativeChatRowCell: UITableViewCell {
     private var configuration: NativeChatRowConfiguration?
     private var avatarSignature = ""
     private var accessibilitySignature = ""
-    private var openGuardUntil: TimeInterval = 0
     private var timeMinWidthConstraint: NSLayoutConstraint?
     private var previewTrailingConstraint: NSLayoutConstraint?
     private var previewLeadingConstraint: NSLayoutConstraint?
@@ -263,7 +262,6 @@ final class NativeChatRowCell: UITableViewCell {
         unreadLabel.isHidden = true
         unreadFill.isHidden = true
         unreadBell.isHidden = true
-        openGuardUntil = 0
         avatarView.invalidate()
         avatarSignature = ""
         accessibilitySignature = ""
@@ -821,9 +819,6 @@ final class NativeChatRowCell: UITableViewCell {
     @discardableResult
     func openFromSelection() -> Bool {
         guard let configuration else { return false }
-        let now = Date.timeIntervalSinceReferenceDate
-        guard now >= openGuardUntil else { return true }
-        openGuardUntil = now + 0.35
         configuration.onOpen()
         return true
     }

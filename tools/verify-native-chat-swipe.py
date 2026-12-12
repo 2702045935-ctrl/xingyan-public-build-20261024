@@ -69,8 +69,8 @@ require(
 require(
     "openFromSelection()" in ROW
     and "cell.openFromSelection()" in LIST
-    and "openGuardUntil = now + 0.35" in ROW,
-    "normal row taps must use table-view selection with a single-open guard",
+    and "openGuardUntil" not in ROW,
+    "normal row taps must use unmodified native table-view selection",
 )
 require(
     "contentView.isUserInteractionEnabled = false" in ROW
@@ -86,16 +86,20 @@ require(
     "delaysContentTouches = false" not in LIST
     and "canCancelContentTouches = true" not in LIST
     and "panGestureRecognizer.delaysTouchesBegan = false" not in LIST
-    and "panGestureRecognizer.maximumNumberOfTouches = 1" in LIST,
+    and "panGestureRecognizer.maximumNumberOfTouches = 1" not in LIST
+    and "isDirectionalLockEnabled" not in LIST,
     "the conversation list must keep UIKit's native touch and swipe arbitration",
 )
 require(
-    "table.isDirectionalLockEnabled = true" in LIST
-    and "willBeginEditingRowAt indexPath" in LIST
-    and "didEndEditingRowAt indexPath" in LIST
-    and "closeActiveSwipe(tableView, animated: true)" in LIST,
-    "conversation swipe state must lock one axis and close cleanly before a "
-    "row tap or direction reversal",
+    "willSelectRowAt indexPath: IndexPath" in LIST
+    and "table.allowsSelectionDuringEditing = false" in LIST
+    and "cell.isEditing" in LIST
+    and "movedHorizontally" in LIST
+    and "flickedHorizontally" in LIST
+    and "activeSwipeIndexPath" not in LIST
+    and "willBeginEditingRowAt" not in LIST,
+    "row selection must be rejected by the active horizontal pan itself "
+    "instead of a delayed selection latch",
 )
 require(
     "rowTap" not in ROW

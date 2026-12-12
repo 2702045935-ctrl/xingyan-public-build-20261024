@@ -253,13 +253,12 @@ where Item.ID: Hashable {
         table.alwaysBounceVertical = false
         table.bounces = false
         table.alwaysBounceHorizontal = false
-        table.isDirectionalLockEnabled = true
-        table.panGestureRecognizer.maximumNumberOfTouches = 1
         table.showsVerticalScrollIndicator = true
         table.contentInsetAdjustmentBehavior = .never
         table.keyboardDismissMode = .interactive
         table.scrollsToTop = true
         table.allowsSelection = true
+        table.allowsSelectionDuringEditing = false
         table.allowsMultipleSelection = false
         table.sectionHeaderTopPadding = 0
         if #available(iOS 26.0, *) {
@@ -378,8 +377,6 @@ where Item.ID: Hashable {
         private var heightCache: [Item.ID: CGFloat] = [:]
         private var heightCacheWidth: CGFloat = 0
         private var layoutObservers: [NSObjectProtocol] = []
-        private var activeSwipeIndexPath: IndexPath?
-
         init(dark: Bool,
              onOffsetChange: @escaping (CGFloat) -> Void,
              onZoneChange: @escaping (Int) -> Void,
@@ -888,10 +885,6 @@ where Item.ID: Hashable {
         func tableView(_ tableView: UITableView,
                        didSelectRowAt indexPath: IndexPath) {
             tableView.deselectRow(at: indexPath, animated: false)
-            if activeSwipeIndexPath != nil {
-                closeActiveSwipe(tableView, animated: true)
-                return
-            }
             guard let id = dataSource?.itemIdentifier(for: indexPath),
                   let entry = lookup[id],
                   let configuration = nativeRow?(entry) else { return }
@@ -900,6 +893,26 @@ where Item.ID: Hashable {
                 return
             }
             configuration.onOpen()
+        }
+
+        func tableView(_ tableView: UITableView,
+                       willSelectRowAt indexPath: IndexPath) -> IndexPath? {
+            if let cell = tableView.cellForRow(at: indexPath), cell.isEditing {
+                cell.setEditing(false, animated: true)
+                return nil
+            }
+
+            let pan = tableView.panGestureRecognizer
+            let translation = pan.translation(in: tableView)
+            let velocity = pan.velocity(in: tableView)
+            let movedHorizontally = abs(translation.x) >= 6
+                && abs(translation.x) >= abs(translation.y) * 1.15
+            let flickedHorizontally = abs(velocity.x) >= 60
+                && abs(velocity.x) >= abs(velocity.y) * 1.15
+            guard !movedHorizontally, !flickedHorizontally else {
+                return nil
+            }
+            return indexPath
         }
 
         func tableView(_ tableView: UITableView,
@@ -1013,26 +1026,6 @@ where Item.ID: Hashable {
         ) -> UISwipeActionsConfiguration? {
             // Conversation rows intentionally expose no leading actions.
             nil
-        }
-
-        func tableView(_ tableView: UITableView,
-                       willBeginEditingRowAt indexPath: IndexPath) {
-            for visible in tableView.indexPathsForVisibleRows ?? []
-            where visible != indexPath {
-                tableView.cellForRow(at: visible)?.setEditing(false, animated: false)
-            }
-            activeSwipeIndexPath = indexPath
-        }
-
-        func tableView(_ tableView: UITableView,
-                       didEndEditingRowAt indexPath: IndexPath?) {
-            activeSwipeIndexPath = nil
-        }
-
-        private func closeActiveSwipe(_ tableView: UITableView, animated: Bool) {
-            guard let active = activeSwipeIndexPath else { return }
-            activeSwipeIndexPath = nil
-            tableView.cellForRow(at: active)?.setEditing(false, animated: animated)
         }
 
         private func refreshMetrics() {
