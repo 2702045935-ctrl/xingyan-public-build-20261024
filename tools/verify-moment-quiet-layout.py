@@ -35,9 +35,9 @@ require(
     "metadata and actions must read as one quiet line without another pill surface",
 )
 require(
-    "let nameToBody: CGFloat = bodyView.isHidden ? 8 : 4" in CARD
-    and "let bodyToNext: CGFloat = mediaCanvas.isHidden ? 10 : 9" in CARD
-    and "detailStack.setCustomSpacing(10, after: mediaCanvas)" in CARD
+    "let nameToBody: CGFloat = bodyView.isHidden ? 8 : 6" in CARD
+    and "let bodyToNext: CGFloat = mediaCanvas.isHidden ? 10 : 12" in CARD
+    and "detailStack.setCustomSpacing(12, after: mediaCanvas)" in CARD
     and "socialView.isHidden ? 0 : 10" in CARD
     and "socialStack.spacing = 8" in CARD
     and "top: 10," in CARD

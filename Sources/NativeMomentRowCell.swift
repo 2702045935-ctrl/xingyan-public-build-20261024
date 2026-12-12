@@ -891,12 +891,12 @@ final class NativeMomentRowCell: UITableViewCell {
     }
 
     private func updateDetailRhythm() {
-        let nameToBody: CGFloat = bodyView.isHidden ? 8 : 4
-        let bodyToNext: CGFloat = mediaCanvas.isHidden ? 10 : 9
+        let nameToBody: CGFloat = bodyView.isHidden ? 8 : 6
+        let bodyToNext: CGFloat = mediaCanvas.isHidden ? 10 : 12
         detailStack.setCustomSpacing(nameToBody, after: nameLine)
-        detailStack.setCustomSpacing(bodyIsLong ? 1 : bodyToNext, after: bodyView)
+        detailStack.setCustomSpacing(bodyIsLong ? 2 : bodyToNext, after: bodyView)
         detailStack.setCustomSpacing(bodyToNext, after: expandHost)
-        detailStack.setCustomSpacing(10, after: mediaCanvas)
+        detailStack.setCustomSpacing(12, after: mediaCanvas)
         detailStack.setCustomSpacing(socialView.isHidden ? 0 : 10,
                                      after: metaRow)
     }
@@ -1097,18 +1097,23 @@ final class NativeMomentRowCell: UITableViewCell {
             return
         }
         let normalized = NativeMomentTextLayout.normalized(text)
-        let linked = RichText.lines(normalized, size: 16.5)
+        let linked = RichText.lines(normalized, size: 17)
         let value = NSMutableAttributedString(attributedString: NSAttributedString(linked))
         let range = NSRange(location: 0, length: value.length)
+        let bodyFont = momentUIFont(17, .regular, relativeTo: .body)
         let paragraph = NSMutableParagraphStyle()
         paragraph.alignment = .natural
         paragraph.baseWritingDirection = .natural
         paragraph.lineBreakMode = .byWordWrapping
         paragraph.lineBreakStrategy = .standard
-        paragraph.lineSpacing = 5
-        paragraph.paragraphSpacing = 4
+        paragraph.lineSpacing = 3
+        paragraph.paragraphSpacing = 7
+        paragraph.paragraphSpacingBefore = 0
+        paragraph.firstLineHeadIndent = 0
+        paragraph.headIndent = 0
+        paragraph.hyphenationFactor = 0
         value.addAttributes([
-            .font: momentUIFont(16.5, .regular, relativeTo: .body),
+            .font: bodyFont,
             .foregroundColor: UIColor(C.label),
             .paragraphStyle: paragraph
         ], range: range)
@@ -1118,11 +1123,15 @@ final class NativeMomentRowCell: UITableViewCell {
                                value: UIColor(hex: 0x576B95),
                                range: linkRange)
         }
+        applyMomentSpecialColors(
+            to: value,
+            range: range,
+            font: bodyFont
+        )
         bodyView.attributedText = value
         bodyView.linkTextAttributes = [
             .foregroundColor: UIColor(hex: 0x576B95)
         ]
-        let bodyFont = momentUIFont(16.5, .regular, relativeTo: .body)
         let availableWidth = max(
             120,
             (window?.bounds.width ?? L.width)
@@ -1134,10 +1143,50 @@ final class NativeMomentRowCell: UITableViewCell {
             options: [.usesLineFragmentOrigin, .usesFontLeading],
             context: nil
         )
-        let collapsedHeight = (bodyFont.lineHeight + paragraph.lineSpacing) * 6 + 1
+        let collapsedHeight = ceil(
+            (bodyFont.lineHeight + paragraph.lineSpacing) * 6
+        ) + 1
         bodyIsLong = textBounds.height > collapsedHeight
         applyBodyExpansion()
         self.actions = actions
+    }
+
+    private func applyMomentSpecialColors(
+        to value: NSMutableAttributedString,
+        range: NSRange,
+        font: UIFont
+    ) {
+        var linkRanges: [NSRange] = []
+        value.enumerateAttribute(.link, in: range) { link, linkRange, _ in
+            if link != nil { linkRanges.append(linkRange) }
+        }
+        func overlapsLink(_ candidate: NSRange) -> Bool {
+            linkRanges.contains {
+                NSIntersectionRange($0, candidate).length > 0
+            }
+        }
+        let rules: [(String, UIColor)] = [
+            (#"[#＃][^\s#＃]{1,32}[#＃]"#,
+             UIColor(C.link)),
+            (#"(?<![A-Za-z0-9._%+\-])@[\p{L}\p{N}_.\-]{1,32}"#,
+             UIColor(Color.dyn(0xA64D00, 0xFFB65C)))
+        ]
+        for (pattern, color) in rules {
+            guard let regex = try? NSRegularExpression(
+                pattern: pattern,
+                options: [.caseInsensitive]
+            ) else { continue }
+            for match in regex.matches(in: value.string, range: range) {
+                guard !overlapsLink(match.range) else { continue }
+                value.addAttributes(
+                    [
+                        .foregroundColor: color,
+                        .font: font
+                    ],
+                    range: match.range
+                )
+            }
+        }
     }
 
     private func applyBodyExpansion() {

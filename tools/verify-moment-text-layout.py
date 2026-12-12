@@ -18,17 +18,29 @@ def require(condition: bool, message: str) -> None:
 require(
     "enum NativeMomentTextLayout" in CARD
     and "blankRun > 1" in CARD
-    and "RichText.lines(normalized, size: 16.5)" in CARD,
+    and "RichText.lines(normalized, size: 17)" in CARD,
     "moment text must normalise line endings, trailing spaces and excessive blank lines",
 )
 require(
-    "momentUIFont(16.5, .regular, relativeTo: .body)" in CARD
+    "momentUIFont(17, .regular, relativeTo: .body)" in CARD
     and "paragraph.lineBreakMode = .byWordWrapping" in CARD
     and "paragraph.lineBreakStrategy = .standard" in CARD
-    and "paragraph.lineSpacing = 5" in CARD
-    and "paragraph.paragraphSpacing = 4" in CARD
+    and "paragraph.lineSpacing = 3" in CARD
+    and "paragraph.paragraphSpacing = 7" in CARD
+    and "paragraph.firstLineHeadIndent = 0" in CARD
+    and "paragraph.headIndent = 0" in CARD
     and "bodyView.isScrollEnabled = false" in CARD,
     "moment copy must let native TextKit wrap lines with automatic paragraph rhythm",
+)
+require(
+    "private func applyMomentSpecialColors(" in CARD
+    and "＃" in CARD
+    and "p{L}" in CARD
+    and "p{N}" in CARD
+    and "UIColor(Color.dyn(0xA64D00, 0xFFB65C))" in CARD
+    and "NSIntersectionRange($0, candidate).length > 0" in CARD,
+    "moment hashtags, mentions and links must use distinct semantic colors "
+    "without recoloring normal copy or link contents",
 )
 require(
     "private let expandHost = UIView()" in CARD

@@ -30,14 +30,14 @@ require(
 require(
     "static let gap: CGFloat = 5" in LAYOUT
     and "static let gridRadius: CGFloat = 8" in LAYOUT
-    and "static let singleRadius: CGFloat = 12" in LAYOUT
+    and "static let singleRadius: CGFloat = 10" in LAYOUT
     and "gridWidth = min(width, 177)" in LAYOUT
     and "gridWidth = min(width, 269)" in LAYOUT,
     "the 2/3-column grid must match WeChat's 86pt cells and 5pt gaps",
 )
 require(
-    "singleMaxWidth: CGFloat = 220" in LAYOUT
-    and "singleMaxHeight: CGFloat = 300" in LAYOUT
+    "singleMaxWidth: CGFloat = 184" in LAYOUT
+    and "singleMaxHeight: CGFloat = 240" in LAYOUT
     and "maxWidth / knownSize.width" in LAYOUT
     and "singleImageSize(knownSize: knownSize" in FEED,
     "single photos must preserve small source dimensions and only cap oversized media",

@@ -40,7 +40,7 @@ require(
     "single photos and video must use the premium native media treatment",
 )
 require(
-    "momentUIFont(16.5, .regular, relativeTo: .body)" in CARD,
+    "momentUIFont(17, .regular, relativeTo: .body)" in CARD,
     "moment copy must use the refined editorial type scale",
 )
 require(

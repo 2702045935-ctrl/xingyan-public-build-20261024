@@ -3,9 +3,9 @@ import CoreGraphics
 enum MomentMediaLayout {
     static let gap: CGFloat = 5
     static let gridRadius: CGFloat = 8
-    static let singleRadius: CGFloat = 12
-    static let singleMaxWidth: CGFloat = 220
-    static let singleMaxHeight: CGFloat = 300
+    static let singleRadius: CGFloat = 10
+    static let singleMaxWidth: CGFloat = 184
+    static let singleMaxHeight: CGFloat = 240
 
     static func columns(for count: Int) -> Int {
         switch count {
