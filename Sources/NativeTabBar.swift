@@ -623,7 +623,13 @@ struct SolidNativeTabBar: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            surface
+            NativeMediaGlassSurface(
+                shape: AnyShape(Rectangle()),
+                interactive: false,
+                showsEdge: false,
+                clear: true,
+                tint: surface
+            )
                 .ignoresSafeArea(edges: .bottom)
 
             HStack(spacing: 0) {

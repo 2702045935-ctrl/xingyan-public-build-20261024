@@ -27,10 +27,14 @@ def require(condition: bool, message: str) -> None:
 require(
     "struct SolidNativeTabBar: View" in SOLID
     and "let surface: Color" in SOLID
-    and "surface\n                .ignoresSafeArea(edges: .bottom)" in SOLID
+    and "NativeMediaGlassSurface(" in SOLID
+    and "shape: AnyShape(Rectangle())" in SOLID
+    and "clear: true" in SOLID
+    and "tint: surface" in SOLID
+    and ".ignoresSafeArea(edges: .bottom)" in SOLID
     and "ForEach(titles.indices" in SOLID
     and "UITabBar" not in SOLID,
-    "the rendered dock must be an ordinary fixed SwiftUI bar",
+    "the rendered dock must use the shared native glass surface",
 )
 require(
     "UIBlurEffect(" not in SOLID
@@ -38,7 +42,7 @@ require(
     and "backgroundEffect" not in SOLID
     and "systemChromeMaterial" not in SOLID
     and "ultraThinMaterial" not in SOLID,
-    "the dock must not retain a glass material layer",
+    "the dock must route glass through the centralized native material",
 )
 require(
     "C.hairline.opacity(0.72)" in SOLID,
@@ -54,7 +58,7 @@ require(
 )
 require(
     "python3 tools/verify-tab-apple-transparency.py" in WORKFLOW,
-    "the Apple dock transparency regression must run in the iOS gate",
+    "the Apple dock glass regression must run in the iOS gate",
 )
 
 print("tab-apple-transparency: passed")
