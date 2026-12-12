@@ -341,6 +341,7 @@ jobs:
           python3 tools/verify-me-current.py
           python3 tools/verify-me-native.py
           python3 tools/verify-system-settings-pages.py
+          python3 tools/verify-settings-search-glass.py
           python3 tools/verify-support-team-system.py
           node server/test/support-case.test.js
           python3 tools/verify-works-topbar.py

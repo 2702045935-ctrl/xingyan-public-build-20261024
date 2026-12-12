@@ -1229,9 +1229,9 @@ struct SettingsView: View {
     var body: some View {
         VStack(spacing: 0) {
             NavBar(title: Tr("设置"), back: { dismiss() })
-            settingsSearchBar
-            ScrollView {
-                VStack(spacing: 0) {
+            ZStack(alignment: .top) {
+                ScrollView {
+                    VStack(spacing: 0) {
 
                     settingsGroupHeader(Tr("账号"))
                     GroupCard {
@@ -1344,15 +1344,22 @@ struct SettingsView: View {
                     .disabled(busy)
                     .padding(.top, 8)
 
-                    Spacer().frame(height: 30)
+                        Spacer().frame(height: 30)
+                    }
                 }
-            }
-            .background(C.pageBg)
+                .background(C.pageBg)
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    Color.clear.frame(height: 52)
+                }
 
-            .overlay {
+                settingsSearchBar
+                    .padding(.horizontal, 14)
+                    .padding(.top, 8)
+
                 if !trimmedQuery.isEmpty {
                     searchResultList
                         .background(C.pageBg)
+                        .padding(.top, 54)
                 }
             }
         }
@@ -1544,16 +1551,10 @@ struct SettingsView: View {
                 ZStack {
                     if scheme == .dark,
                        let themed = UIConfig.colorIfSet("searchBg") {
-                        RoundedRectangle(
-                            cornerRadius: XDesign.Radius.card,
-                            style: .continuous
-                        )
+                        Capsule(style: .continuous)
                             .fill(themed)
                     }
-                    GlassBackground(shape: RoundedRectangle(
-                        cornerRadius: XDesign.Radius.card,
-                        style: .continuous
-                    ),
+                    GlassBackground(shape: Capsule(style: .continuous),
                                     opacity: 0.88,
                                     edgeAlpha: 0.55,
                                     shadow: false,
@@ -1574,8 +1575,13 @@ struct SettingsView: View {
             }
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 8)
-        .background(C.pageBg)
+        .padding(.vertical, 6)
+        .background(.clear)
+        .shadow(
+            color: Color.black.opacity(scheme == .dark ? 0.20 : 0.08),
+            radius: 9,
+            y: 3
+        )
         .systemAnimation(.easeOut(duration: 0.16), value: searchActive)
         .onChange(of: searchFocus) { f in searchActive = f }
     }
