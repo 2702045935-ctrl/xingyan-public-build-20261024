@@ -17,7 +17,9 @@ def require(condition: bool, message: str) -> None:
 require(
     "AVPlayer(url: url)" in CARD
     and "player.isMuted = true" in CARD
-    and "AVPlayerLayer(player: player)" in CARD,
+    and "AVPlayerLayer(player: player)" in CARD
+    and ".AVPlayerItemDidPlayToEndTime" in CARD
+    and "player.seek(to: .zero)" in CARD,
     "moment videos must use a muted native AVPlayerLayer rather than a static image",
 )
 require(

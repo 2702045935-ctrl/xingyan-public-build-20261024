@@ -452,6 +452,7 @@ private final class NativeMomentMediaControl: UIControl {
     private let videoSurface = UIView()
     private var playerLayer: AVPlayerLayer?
     private var player: AVPlayer?
+    private var endObserver: NSObjectProtocol?
     private var pendingVideoPath = ""
     private var playbackActive = false
     private let playCircle = UIView()
@@ -583,6 +584,7 @@ private final class NativeMomentMediaControl: UIControl {
         guard !pendingVideoPath.isEmpty else { return }
         if active {
             if let current = Self.activePlaybackControl, current !== self {
+                current.playbackActive = false
                 current.player?.pause()
             }
             Self.activePlaybackControl = self
@@ -606,6 +608,10 @@ private final class NativeMomentMediaControl: UIControl {
         player = nil
         playerLayer?.removeFromSuperlayer()
         playerLayer = nil
+        if let endObserver {
+            NotificationCenter.default.removeObserver(endObserver)
+            self.endObserver = nil
+        }
         pendingVideoPath = ""
     }
 
@@ -621,6 +627,15 @@ private final class NativeMomentMediaControl: UIControl {
         videoSurface.layer.addSublayer(layer)
         self.player = player
         playerLayer = layer
+        endObserver = NotificationCenter.default.addObserver(
+            forName: .AVPlayerItemDidPlayToEndTime,
+            object: player.currentItem,
+            queue: .main
+        ) { [weak self] _ in
+            guard let self, self.playbackActive else { return }
+            player.seek(to: .zero)
+            player.playImmediately(atRate: 1)
+        }
     }
 
     private static func videoURL(for rawPath: String) -> URL? {
