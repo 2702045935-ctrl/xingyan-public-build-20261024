@@ -400,6 +400,7 @@ private final class NativePlusTileView: UIControl {
     private let box = UIView()
     private let icon = UIImageView()
     private let label = UILabel()
+    private let fillGradient = CAGradientLayer()
     private let selectionFeedback = UISelectionFeedbackGenerator()
 
     init(item: PlusItem) {
@@ -409,25 +410,31 @@ private final class NativePlusTileView: UIControl {
 
         let tileHeight = XDesign.Layout.plusTile
         box.isUserInteractionEnabled = false
-        box.backgroundColor = .secondarySystemGroupedBackground
+        box.backgroundColor = .clear
         box.layer.cornerRadius = XDesign.Radius.card
         box.layer.cornerCurve = .continuous
-        box.layer.borderColor = UIColor.separator.withAlphaComponent(0.34).cgColor
-        box.layer.borderWidth = XDesign.Stroke.hairline
+        box.layer.insertSublayer(fillGradient, at: 0)
+        fillGradient.startPoint = CGPoint(x: 0.16, y: 0.04)
+        fillGradient.endPoint = CGPoint(x: 0.86, y: 1)
         addSubview(box)
 
+        let base = NativePlusTileView.color(for: item.action)
+        fillGradient.colors = [
+            NativePlusTileView.adjusted(base, brightness: 0.12).cgColor,
+            NativePlusTileView.adjusted(base, brightness: -0.08).cgColor
+        ]
         icon.contentMode = .scaleAspectFit
-        icon.tintColor = NativePlusTileView.color(for: item.action)
+        icon.tintColor = .white
         icon.preferredSymbolConfiguration = UIImage.SymbolConfiguration(
-            pointSize: L.v(20.5, 6.2, 23),
-            weight: .medium
+            pointSize: L.v(24, 7.2, 27),
+            weight: .semibold
         )
         icon.image = UIImage(systemName: NativePlusTileView.symbol(for: item.action))
         icon.isUserInteractionEnabled = false
         addSubview(icon)
 
         label.text = chatEntryLabel(item.label, action: item.action)
-        label.font = XDesign.uiFont(.meta)
+        label.font = .systemFont(ofSize: L.v(12.5, 3.8, 14), weight: .medium)
         label.textColor = .secondaryLabel
         label.textAlignment = .center
         label.lineBreakMode = .byTruncatingTail
@@ -461,6 +468,12 @@ private final class NativePlusTileView: UIControl {
             width: tileHeight,
             height: tileHeight
         )
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        fillGradient.frame = box.bounds
+        fillGradient.cornerRadius = box.layer.cornerRadius
+        fillGradient.cornerCurve = box.layer.cornerCurve
+        CATransaction.commit()
         icon.frame = box.frame.insetBy(dx: tileHeight * 0.18,
                                        dy: tileHeight * 0.18)
         label.frame = CGRect(
@@ -558,5 +571,25 @@ private final class NativePlusTileView: UIControl {
         case "vote": return UIColor(hex: 0x6FD3A8)
         default: return UIColor(hex: 0xA8ACB6)
         }
+    }
+
+    private static func adjusted(_ color: UIColor,
+                                 brightness delta: CGFloat) -> UIColor {
+        var hue: CGFloat = 0
+        var saturation: CGFloat = 0
+        var brightness: CGFloat = 0
+        var alpha: CGFloat = 0
+        guard color.getHue(&hue,
+                           saturation: &saturation,
+                           brightness: &brightness,
+                           alpha: &alpha) else {
+            return color
+        }
+        return UIColor(
+            hue: hue,
+            saturation: max(0, min(1, saturation - abs(delta) * 0.06)),
+            brightness: max(0, min(1, brightness + delta)),
+            alpha: alpha
+        )
     }
 }

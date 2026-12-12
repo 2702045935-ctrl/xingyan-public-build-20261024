@@ -28,8 +28,10 @@ require(
     "plus panel implementation must use the native collection view paging kernel",
 )
 require(
-    "box.backgroundColor = .secondarySystemGroupedBackground" in NATIVE
-    and "icon.tintColor = NativePlusTileView.color(for: item.action)" in NATIVE
+    "box.backgroundColor = .clear" in NATIVE
+    and "icon.tintColor = .white" in NATIVE
+    and "fillGradient.startPoint = CGPoint(x: 0.16, y: 0.04)" in NATIVE
+    and "NativePlusTileView.adjusted(base, brightness: 0.12)" in NATIVE
     and "label.textColor = .secondaryLabel" in NATIVE
     and "UIViewPropertyAnimator.runningPropertyAnimator(" in NATIVE
     and "self.box.transform = self.isHighlighted" in NATIVE
@@ -43,9 +45,10 @@ require(
     "plus tiles must not restore decorative cards or shadows",
 )
 require(
-    "pointSize: L.v(20.5, 6.2, 23)" in NATIVE
-    and "weight: .medium" in NATIVE,
-    "plus tile symbols must use the refined menu visual weight",
+    "pointSize: L.v(24, 7.2, 27)" in NATIVE
+    and "weight: .semibold" in NATIVE
+    and "systemFont(ofSize: L.v(12.5, 3.8, 14), weight: .medium)" in NATIVE,
+    "plus tile symbols must use the refined high-quality menu weight",
 )
 require(
     "private let selectionFeedback = UISelectionFeedbackGenerator()" in NATIVE

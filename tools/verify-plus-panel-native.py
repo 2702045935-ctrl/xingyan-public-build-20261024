@@ -34,8 +34,11 @@ require(
     and "private final class NativePlusPagedGridLayout: UICollectionViewFlowLayout" in NATIVE_PLUS
     and "stride(from: 0, to: max(1, items.count), by: 8)" in NATIVE_PLUS
     and "let usable = max(1, width - gridPad * 2 - gridGap * 3)" in NATIVE_PLUS
-    and "box.backgroundColor = .secondarySystemGroupedBackground" in NATIVE_PLUS
-    and "icon.tintColor = NativePlusTileView.color(for: item.action)" in NATIVE_PLUS
+    and "box.backgroundColor = .clear" in NATIVE_PLUS
+    and "icon.tintColor = .white" in NATIVE_PLUS
+    and "fillGradient.colors = [" in NATIVE_PLUS
+    and "adjusted(base, brightness: 0.12)" in NATIVE_PLUS
+    and "adjusted(base, brightness: -0.08)" in NATIVE_PLUS
     and "label.textColor = .secondaryLabel" in NATIVE_PLUS
     and "collectionView.isPagingEnabled = true" in NATIVE_PLUS
     and "collectionView.decelerationRate = .fast" in NATIVE_PLUS
