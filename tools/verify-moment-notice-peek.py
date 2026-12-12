@@ -6,6 +6,10 @@ ROOT = Path(__file__).resolve().parents[1]
 DISCOVER = (ROOT / "Sources" / "DiscoverView.swift").read_text(encoding="utf-8")
 API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
 FEED = (ROOT / "Sources" / "NativeMomentFeed.swift").read_text(encoding="utf-8")
+SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
+SERVER_TEST = (ROOT / "server" / "test" / "moment-shard-replication.test.js").read_text(
+    encoding="utf-8"
+)
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -63,6 +67,17 @@ require(
     and "table.estimatedRowHeight = 340" in FEED,
     "moment rows need measured, cached heights so scrolling cannot compress "
     "cards while automatic sizing catches up",
+)
+require(
+    "const MOMENT_NOTICE_STATES = new Set(['unread', 'seen', 'retracted'])" in SERVER
+    and "row.state = 'retracted'" in SERVER
+    and "queueMomentReplicationRecords([{ notice: row }])" in SERVER
+    and "noticeSeen: { userId: user.id, at: seenAt }" in SERVER
+    and "momentNoticeState(row) !== 'retracted'" in SERVER
+    and "both cross-shard interactions must be unread" in SERVER_TEST
+    and "every((row) => row.state === 'seen')" in SERVER_TEST,
+    "moment notices must complete the unread/seen/retracted state machine "
+    "across shards instead of writing to one cell only",
 )
 require(
     "python3 tools/verify-moment-notice-peek.py" in WORKFLOW,

@@ -85,6 +85,19 @@ async function login(base, username) {
   return cookieOf(response);
 }
 
+async function waitForNotices(base, cookie, predicate, timeoutMs = 6000) {
+  const deadline = Date.now() + timeoutMs;
+  let latest = null;
+  while (Date.now() < deadline) {
+    const response = await call(base, 'GET', '/api/moments/notices', undefined, cookie);
+    assert.strictEqual(response.status, 200, JSON.stringify(response.data));
+    latest = response.data;
+    if (predicate(latest)) return latest;
+    await new Promise((resolve) => setTimeout(resolve, 120));
+  }
+  throw new Error('moment notices did not replicate: ' + JSON.stringify(latest));
+}
+
 function socketToken(userId) {
   const payload = Buffer.from(JSON.stringify({
     sub: userId,
@@ -271,6 +284,49 @@ async function main() {
     assert.strictEqual(response.status, 200, JSON.stringify(response.data));
     assert.ok((response.data.moments || []).some((moment) => moment.id === momentId),
       'new moment must be replicated to the other shard');
+
+    response = await call(servers[1].base, 'POST',
+      '/api/moments/' + momentId + '/like', {}, bobCookie);
+    assert.strictEqual(response.status, 200, JSON.stringify(response.data));
+    response = await call(servers[1].base, 'POST',
+      '/api/moments/' + momentId + '/comments', {
+        content: '跨分片互动必须出现在铃铛里'
+      }, bobCookie);
+    assert.strictEqual(response.status, 200, JSON.stringify(response.data));
+    const comments = response.data.moment && response.data.moment.comments || [];
+    const commentId = comments[comments.length - 1] && comments[comments.length - 1].id;
+    assert.ok(commentId);
+
+    let notices = await waitForNotices(servers[0].base, aliceCookie, (data) =>
+      (data.items || []).some((row) => row.kind === 'like')
+        && (data.items || []).some((row) => row.kind === 'comment'
+          && row.text.includes('跨分片互动')));
+    assert.strictEqual(notices.unread, 2,
+      'both cross-shard interactions must be unread on the owner shard');
+
+    response = await call(servers[0].base, 'POST',
+      '/api/moments/notices/seen', {}, aliceCookie);
+    assert.strictEqual(response.status, 200, JSON.stringify(response.data));
+    notices = await waitForNotices(
+      servers[1].base,
+      aliceCookie,
+      (data) => data.unread === 0
+        && (data.items || []).length === 2
+        && (data.items || []).every((row) => row.state === 'seen')
+    );
+
+    response = await call(servers[1].base, 'POST',
+      '/api/moments/' + momentId + '/like', {}, bobCookie);
+    assert.strictEqual(response.status, 200, JSON.stringify(response.data));
+    await waitForNotices(servers[0].base, aliceCookie, (data) =>
+      !(data.items || []).some((row) => row.kind === 'like'));
+
+    response = await call(servers[1].base, 'DELETE',
+      '/api/moments/' + momentId + '/comments/' + commentId,
+      undefined, bobCookie);
+    assert.strictEqual(response.status, 200, JSON.stringify(response.data));
+    await waitForNotices(servers[0].base, aliceCookie, (data) =>
+      !(data.items || []).some((row) => row.commentId === commentId));
 
     response = await call(servers[0].base, 'DELETE', '/api/moments/' + momentId,
       undefined, aliceCookie);

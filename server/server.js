@@ -4083,8 +4083,8 @@ function momentReplicationMap() {
   const raw = readJson(path.join(DATA_DIR, MOMENT_REPLICATION_FILE), { records: [] });
   momentReplicationOutbox = new Map();
   (Array.isArray(raw.records) ? raw.records : []).forEach((record) => {
-    const id = String(record && (record.id || (record.moment && record.moment.id)) || '');
-    if (id) momentReplicationOutbox.set(id, record);
+    const key = momentReplicationRecordKey(record);
+    if (key) momentReplicationOutbox.set(key, record);
   });
   return momentReplicationOutbox;
 }
@@ -4111,10 +4111,24 @@ function scheduleMomentReplicationSave() {
   if (momentReplicationSaveTimer.unref) momentReplicationSaveTimer.unref();
 }
 
+function momentReplicationRecordKey(record) {
+  if (!record || typeof record !== 'object') return '';
+  if (record.notice && record.notice.id) {
+    return 'notice:' + String(record.notice.id);
+  }
+  if (record.noticeDeletedId) {
+    return 'notice:' + String(record.noticeDeletedId);
+  }
+  if (record.noticeSeen && record.noticeSeen.userId) {
+    return 'notice-seen:' + String(record.noticeSeen.userId);
+  }
+  return String(record.id || (record.moment && record.moment.id) || '');
+}
+
 function queueMomentReplicationRecords(records) {
   const outbox = momentReplicationMap();
   (records || []).forEach((record) => {
-    const id = String(record && (record.id || (record.moment && record.moment.id)) || '');
+    const id = momentReplicationRecordKey(record);
     if (id) outbox.set(id, record);
   });
   scheduleMomentReplicationSave();
@@ -4145,7 +4159,7 @@ function flushMomentReplication() {
       }));
       if (!allOk) break;
       records.forEach((record) => {
-        const id = String(record && (record.id || (record.moment && record.moment.id)) || '');
+        const id = momentReplicationRecordKey(record);
         if (id) outbox.delete(id);
       });
       saveMomentReplicationOutbox();
@@ -9528,13 +9542,24 @@ function queueMomentRedDot(userId, delta) {
    有未读时图标上带红点。这里就是那套后端 —— 别人动我的动态时记一条，
    自己动自己的动态不记（微信也不给自己发通知）。 */
 
+const MOMENT_NOTICE_STATES = new Set(['unread', 'seen', 'retracted']);
+
+function momentNoticeState(row) {
+  if (!row || typeof row !== 'object') return '';
+  const state = String(row.state || '');
+  if (MOMENT_NOTICE_STATES.has(state)) return state;
+  const last = String(db.momentNoticeSeen[row.toUserId] || '');
+  const migrated = String(row.at || '') > last ? 'unread' : 'seen';
+  row.state = migrated;
+  return migrated;
+}
+
 function momentNoticeUnread(userId) {
-  const last = db.momentNoticeSeen[userId] || '';
   let n = 0;
   for (let i = db.momentNotices.length - 1; i >= 0; i -= 1) {
     const r = db.momentNotices[i];
     if (r.toUserId !== userId) continue;
-    if (String(r.at) > String(last)) n += 1;
+    if (momentNoticeState(r) === 'unread') n += 1;
   }
   return n;
 }
@@ -9550,6 +9575,7 @@ function publicMomentNotice(row, viewerId) {
   return {
     id: row.id,
     kind: row.kind,                       // like / comment / reply
+    state: momentNoticeState(row),
     at: row.at,
     momentId: row.momentId,
     commentId: row.commentId || '',
@@ -9573,12 +9599,15 @@ function pushMomentNotice(toUserId, fromUserId, kind, momentId, text, extra) {
     momentId,
     commentId: (extra && extra.commentId) || '',
     text: String(text || '').slice(0, 120),
+    state: 'unread',
     at: now()
   };
   db.momentNotices.push(row);
   /* 只留最近 2000 条（和落盘保持一致，别让内存里越攒越多） */
   if (db.momentNotices.length > 2000) db.momentNotices.splice(0, db.momentNotices.length - 2000);
   saveMomentNotices();
+  queueMomentReplicationRecords([{ notice: row }]);
+  flushMomentReplication().catch(() => {});
   /* 对方在线就立刻推一条（连未读数一起带上），离线就等他下次进来拉 */
   sendTo(toUserId, {
     type: 'moment-notice',
@@ -28588,8 +28617,18 @@ async function handleApi(req, res, pathname, query) {
      POST /api/moments/notices/seen   点开这一页 = 看过，未读数清零 */
   if (parts[0] === 'moments' && parts[1] === 'notices' && parts.length === 3
       && parts[2] === 'seen' && method === 'POST') {
-    db.momentNoticeSeen[user.id] = now();
+    const seenAt = now();
+    db.momentNoticeSeen[user.id] = seenAt;
+    db.momentNotices.forEach((row) => {
+      if (row.toUserId === user.id && momentNoticeState(row) === 'unread') {
+        row.state = 'seen';
+      }
+    });
     saveMomentNotices();
+    queueMomentReplicationRecords([{
+      noticeSeen: { userId: user.id, at: seenAt }
+    }]);
+    await flushMomentReplication();
     ok(res, { unread: 0 });
     return;
   }
@@ -28600,7 +28639,8 @@ async function handleApi(req, res, pathname, query) {
     const mine = db.momentNotices.filter((r) => r.toUserId === user.id);
     /* 动态被删掉的那种通知不再显示（微信删了动态，消息列表里那条也点不开） */
     const rows = mine.slice(-limit).reverse()
-      .filter((r) => db.moments.some((m) => m.id === r.momentId))
+      .filter((r) => momentNoticeState(r) !== 'retracted'
+        && db.moments.some((m) => m.id === r.momentId))
       .map((r) => publicMomentNotice(r, user.id));
     observeShardShadow('moments.notices', { userId: user.id, count: rows.length });
     ok(res, { items: rows, unread: momentNoticeUnread(user.id), total: mine.length });
@@ -28927,11 +28967,17 @@ async function handleApi(req, res, pathname, query) {
     if (liked) {
       pushMomentNotice(m.authorId, user.id, 'like', m.id, '');
     } else {
-      for (let i = db.momentNotices.length - 1; i >= 0; i -= 1) {
-        const r = db.momentNotices[i];
-        if (r.momentId === m.id && r.fromUserId === user.id && r.kind === 'like') db.momentNotices.splice(i, 1);
-      }
+      const retracted = db.momentNotices.filter((row) =>
+        row.momentId === m.id
+          && row.fromUserId === user.id
+          && row.kind === 'like'
+          && momentNoticeState(row) !== 'retracted');
+      retracted.forEach((row) => { row.state = 'retracted'; });
       saveMomentNotices();
+      if (retracted.length) {
+        queueMomentReplicationRecords(retracted.map((notice) => ({ notice })));
+        await flushMomentReplication();
+      }
     }
     ok(res, { moment: visibleMoment(m, user.id) });
     return;
@@ -28988,10 +29034,14 @@ async function handleApi(req, res, pathname, query) {
     saveMoments();
     await flushMomentReplication();
     /* 评论删了，这条评论在「消息列表」里的那条通知也一起撤掉（微信也是删了就没） */
-    for (let i = db.momentNotices.length - 1; i >= 0; i -= 1) {
-      if (db.momentNotices[i].commentId === c.id) db.momentNotices.splice(i, 1);
-    }
+    const retracted = db.momentNotices.filter((row) =>
+      row.commentId === c.id && momentNoticeState(row) !== 'retracted');
+    retracted.forEach((row) => { row.state = 'retracted'; });
     saveMomentNotices();
+    if (retracted.length) {
+      queueMomentReplicationRecords(retracted.map((notice) => ({ notice })));
+      await flushMomentReplication();
+    }
     const audience = momentAudience(m.authorId);
     audience.forEach((id) => sendTo(id, {
       type: 'moment', action: 'comment-deleted', momentId: m.id, commentId: c.id
@@ -30515,8 +30565,75 @@ async function handleHttpRequest(req, res) {
         const records = Array.isArray(body.records) ? body.records : [];
         refreshMomentsFromDisk(false);
         let changed = 0;
+        let noticesChanged = false;
         records.forEach((record) => {
           if (!record || typeof record !== 'object') return;
+          if (record.notice && typeof record.notice === 'object') {
+            const notice = record.notice;
+            const id = str(notice.id, 80);
+            const toUserId = str(notice.toUserId, 80);
+            if (!id || !toUserId) return;
+            const normalized = Object.assign({}, notice, {
+              id,
+              toUserId,
+              fromUserId: str(notice.fromUserId, 80),
+              kind: str(notice.kind, 20),
+              momentId: str(notice.momentId, 80),
+              commentId: str(notice.commentId, 80),
+              text: String(notice.text || '').slice(0, 120),
+              at: String(notice.at || '')
+            });
+            const index = db.momentNotices.findIndex((row) =>
+              row && String(row.id) === id);
+            const incomingState = MOMENT_NOTICE_STATES.has(String(notice.state || ''))
+              ? String(notice.state)
+              : 'unread';
+            if (index >= 0) {
+              const previousState = momentNoticeState(db.momentNotices[index]);
+              normalized.state = previousState === 'retracted'
+                || (previousState === 'seen' && incomingState === 'unread')
+                ? previousState
+                : incomingState;
+              db.momentNotices[index] = normalized;
+            } else {
+              normalized.state = incomingState;
+              db.momentNotices.push(normalized);
+            }
+            noticesChanged = true;
+            changed += 1;
+            return;
+          }
+          if (record.noticeDeletedId) {
+            const id = str(record.noticeDeletedId, 80);
+            if (!id) return;
+            const row = db.momentNotices.find((notice) =>
+              notice && String(notice.id) === id);
+            if (row && momentNoticeState(row) !== 'retracted') {
+              row.state = 'retracted';
+              noticesChanged = true;
+              changed += 1;
+            }
+            return;
+          }
+          if (record.noticeSeen && typeof record.noticeSeen === 'object') {
+            const userId = str(record.noticeSeen.userId, 80);
+            const at = str(record.noticeSeen.at, 40);
+            if (!userId || !at) return;
+            const previous = String(db.momentNoticeSeen[userId] || '');
+            if (at > previous) {
+              db.momentNoticeSeen[userId] = at;
+              db.momentNotices.forEach((row) => {
+                if (row.toUserId === userId
+                    && momentNoticeState(row) === 'unread'
+                    && String(row.at || '') <= at) {
+                  row.state = 'seen';
+                }
+              });
+              noticesChanged = true;
+              changed += 1;
+            }
+            return;
+          }
           if (record.deleted === true) {
             const id = str(record.id || record.momentId, 80);
             if (!id) return;
@@ -30544,6 +30661,14 @@ async function handleHttpRequest(req, res) {
           db.moments.sort((a, b) =>
             String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
           momentsDiskSignature = momentsStorageSignature();
+        }
+        if (noticesChanged) {
+          db.momentNotices.sort((a, b) =>
+            String(a.at || '').localeCompare(String(b.at || '')));
+          if (db.momentNotices.length > 2000) {
+            db.momentNotices.splice(0, db.momentNotices.length - 2000);
+          }
+          saveMomentNotices();
         }
         return ok(res, { applied: changed });
       }

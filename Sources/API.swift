@@ -696,6 +696,7 @@ struct MomentNotice: Decodable, Identifiable, Hashable {
     var id: String
 
     var kind: String?
+    var state: String?
     var at: String?
     var momentId: String?
     var commentId: String?
@@ -710,11 +711,13 @@ struct MomentNotice: Decodable, Identifiable, Hashable {
 
     var deleted: Bool?
 
-    init(id: String, kind: String? = nil, at: String? = nil, momentId: String? = nil,
+    init(id: String, kind: String? = nil, state: String? = nil, at: String? = nil,
+         momentId: String? = nil,
          commentId: String? = nil, text: String? = nil, preview: String? = nil,
          thumb: String? = nil, userId: String? = nil, name: String? = nil,
          avatar: String? = nil, deleted: Bool? = nil) {
-        self.id = id; self.kind = kind; self.at = at; self.momentId = momentId
+        self.id = id; self.kind = kind; self.state = state; self.at = at
+        self.momentId = momentId
         self.commentId = commentId; self.text = text; self.preview = preview
         self.thumb = thumb; self.userId = userId; self.name = name
         self.avatar = avatar; self.deleted = deleted
@@ -723,6 +726,7 @@ struct MomentNotice: Decodable, Identifiable, Hashable {
     init(json: [String: Any]) {
         self.init(id: (json["id"] as? String) ?? UUID().uuidString,
                   kind: json["kind"] as? String,
+                  state: json["state"] as? String,
                   at: json["at"] as? String,
                   momentId: json["momentId"] as? String,
                   commentId: json["commentId"] as? String,
