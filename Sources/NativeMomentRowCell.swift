@@ -891,12 +891,12 @@ final class NativeMomentRowCell: UITableViewCell {
     }
 
     private func updateDetailRhythm() {
-        let nameToBody: CGFloat = bodyView.isHidden ? 8 : 6
-        let bodyToNext: CGFloat = mediaCanvas.isHidden ? 10 : 12
+        let nameToBody: CGFloat = bodyView.isHidden ? 8 : 7
+        let bodyToNext: CGFloat = mediaCanvas.isHidden ? 11 : 14
         detailStack.setCustomSpacing(nameToBody, after: nameLine)
         detailStack.setCustomSpacing(bodyIsLong ? 2 : bodyToNext, after: bodyView)
         detailStack.setCustomSpacing(bodyToNext, after: expandHost)
-        detailStack.setCustomSpacing(12, after: mediaCanvas)
+        detailStack.setCustomSpacing(14, after: mediaCanvas)
         detailStack.setCustomSpacing(socialView.isHidden ? 0 : 10,
                                      after: metaRow)
     }
@@ -1106,8 +1106,8 @@ final class NativeMomentRowCell: UITableViewCell {
         paragraph.baseWritingDirection = .natural
         paragraph.lineBreakMode = .byWordWrapping
         paragraph.lineBreakStrategy = .standard
-        paragraph.lineSpacing = 3
-        paragraph.paragraphSpacing = 7
+        paragraph.lineSpacing = 4
+        paragraph.paragraphSpacing = 9
         paragraph.paragraphSpacingBefore = 0
         paragraph.firstLineHeadIndent = 0
         paragraph.headIndent = 0
