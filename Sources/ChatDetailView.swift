@@ -2103,7 +2103,7 @@ struct ChatDetailView: View {
                                 Image(systemName: "chevron.left")
                                     .font(.system(size: 18.5, weight: .semibold))
                                     .foregroundStyle(adaptiveTopInk)
-                                    .frame(width: 38, height: 39)
+                                    .frame(width: 44, height: 44)
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
@@ -2120,7 +2120,7 @@ struct ChatDetailView: View {
                         }
                     }
                 } else {
-                    Color.clear.frame(width: 42, height: 42)
+                    Color.clear.frame(width: 44, height: 44)
                 }
 
                 Spacer(minLength: 0)
@@ -2130,11 +2130,11 @@ struct ChatDetailView: View {
                         Button {
                             startRealCall(video: true)
                         } label: {
-                            Image(systemName: "video")
-                                .font(.system(size: 17.5, weight: .medium))
-                                .foregroundStyle(adaptiveTopInk.opacity(0.82))
-                                .frame(width: 38, height: 39)
-                                .contentShape(Rectangle())
+                                Image(systemName: "video")
+                                    .font(.system(size: 17.5, weight: .medium))
+                                    .foregroundStyle(adaptiveTopInk.opacity(0.82))
+                                    .frame(width: 44, height: 44)
+                                    .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(Tr("视频通话"))
@@ -2149,7 +2149,7 @@ struct ChatDetailView: View {
                             Image(systemName: "phone")
                                 .font(.system(size: 17.5, weight: .medium))
                                 .foregroundStyle(adaptiveTopInk.opacity(0.82))
-                                .frame(width: 38, height: 39)
+                                .frame(width: 44, height: 44)
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
@@ -2194,7 +2194,7 @@ struct ChatDetailView: View {
                             Image(systemName: "ellipsis")
                                 .font(.system(size: 16.5, weight: .semibold))
                                 .foregroundStyle(adaptiveTopInk)
-                                .frame(width: 39, height: 39)
+                                .frame(width: 44, height: 44)
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
@@ -2238,7 +2238,7 @@ struct ChatDetailView: View {
                         }
                     }
                     .padding(.horizontal, 7)
-                    .frame(height: 39)
+                    .frame(height: 44)
                     .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
@@ -2247,7 +2247,7 @@ struct ChatDetailView: View {
             .frame(maxWidth: 126)
         }
         .shadow(color: adaptiveTopGlyphShadow, radius: 0.9, x: 0, y: 0.35)
-        .padding(.horizontal, 4)
+        .padding(.horizontal, 16)
         .frame(height: L.navH)
     }
 
