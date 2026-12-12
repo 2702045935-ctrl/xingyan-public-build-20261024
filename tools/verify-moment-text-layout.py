@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-import re
 from pathlib import Path
 
 
@@ -36,7 +35,11 @@ require(
 require(
     "private func applyMomentSpecialColors(" in CARD
     and "＃" in CARD
-    and r"[#＃][^\s#＃，。！？、,.!?;；:：]{1,40}[#＃]?" in CARD
+    and "private enum MomentTagPolicy" in CARD
+    and r"(?<![A-Za-z0-9_/&=])[#＃]" in CARD
+    and "CharacterSet.letters.contains($0)" in CARD
+    and "MomentTagPolicy.isTopic(raw)" in CARD
+    and "let isHexColor = [3, 4, 6, 8].contains(values.count)" in CARD
     and "p{L}" in CARD
     and "p{N}" in CARD
     and "UIColor(Color.dyn(0xA64D00, 0xFFB65C))" in CARD
@@ -55,14 +58,11 @@ require(
     "hashtags need a stable eight-color semantic palette without random "
     "scroll-time color changes or mentions stealing the tag color",
 )
-hashtag = re.search(
-    r"[#＃][^\s#＃，。！？、,.!?;；:：]{1,40}[#＃]?",
-    "今天#生活记录，顺便看这里"
-)
 require(
-    hashtag is not None and hashtag.group(0) == "#生活记录",
-    "every hashtag body after # must receive the semantic color, with or "
-    "without a closing #, while punctuation stays normal",
+    "marker must start a token" in CARD
+    and "contain at least one letter" in CARD
+    and "accept an optional closing marker" in CARD,
+    "the tag policy must document the WeChat-level topic boundary",
 )
 require(
     "private let expandHost = UIView()" in CARD

@@ -1190,6 +1190,34 @@ final class NativeMomentRowCell: UITableViewCell {
         UIColor(Color.dyn(0x4D617A, 0xAFC4DE))
     ]
 
+    private enum MomentTagPolicy {
+        /// WeChat-grade topic recognition: the marker must start a token,
+        /// contain at least one letter, stop at punctuation/whitespace and
+        /// accept an optional closing marker.
+        static let pattern =
+            #"(?<![A-Za-z0-9_/&=])[#＃][^\s#＃，。！？、,.!?;；:：]{1,40}[#＃]?"#
+
+        static func isTopic(_ raw: String) -> Bool {
+            let body = raw.trimmingCharacters(
+                in: CharacterSet(charactersIn: "#＃")
+            )
+            guard !body.isEmpty else { return false }
+            let scalars = Array(body.unicodeScalars)
+            guard scalars.contains(where: {
+                CharacterSet.letters.contains($0)
+            }) else { return false }
+            let values = scalars.map(\.value)
+            let isHexColor = [3, 4, 6, 8].contains(values.count)
+                && values.allSatisfy { value in
+                    (48...57).contains(value)
+                        || (65...70).contains(value)
+                        || (97...102).contains(value)
+                }
+                && values.contains { (48...57).contains($0) }
+            return !isHexColor
+        }
+    }
+
     private func momentTagColor(for raw: String) -> UIColor {
         let normalized = raw
             .trimmingCharacters(in: CharacterSet(charactersIn: "#＃"))
@@ -1225,12 +1253,13 @@ final class NativeMomentRowCell: UITableViewCell {
             }
         }
         if let tags = try? NSRegularExpression(
-            pattern: #"[#＃][^\s#＃，。！？、,.!?;；:：]{1,40}[#＃]?"#,
+            pattern: MomentTagPolicy.pattern,
             options: [.caseInsensitive]
         ) {
             for match in tags.matches(in: value.string, range: range) {
                 guard !overlapsLink(match.range) else { continue }
                 let raw = (value.string as NSString).substring(with: match.range)
+                guard MomentTagPolicy.isTopic(raw) else { continue }
                 value.addAttributes(
                     [
                         .foregroundColor: momentTagColor(for: raw),
