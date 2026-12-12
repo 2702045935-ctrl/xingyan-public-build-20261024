@@ -78,14 +78,16 @@ require(
 )
 require(
     "MomentPhotoReader(" in DISCOVER
+    and DISCOVER.count("MomentPhotoReader(") == 1
+    and "if mineOnly && (" in DISCOVER
     and "viewerMoment = moment" in DISCOVER
     and "private func closeMomentReader()" in DISCOVER
     and "onClose: closeMomentReader" in DISCOVER
     and ".swipeBack(viewerMoment == nil)" in DISCOVER
     and "moment.mine == true" in DISCOVER
     and "moment.authorId == app.me?.id" in DISCOVER,
-    "reading mode must be limited to the current user's own moments while "
-    "every viewer closes without dismissing the enclosing timeline",
+    "reading mode must appear only inside My Moments; public and grouped "
+    "timelines must always use the normal photo viewer",
 )
 require(
     "private func closePager() {\n        onClose()\n    }" in CORE
