@@ -35,9 +35,9 @@ require(
 )
 require(
     "private enum LoginCapsuleMetrics" in LOGIN
-    and "static let height: CGFloat = 60" in LOGIN
-    and "static let iconSize: CGFloat = 17.5" in LOGIN
-    and "VStack(spacing: 12)" in LOGIN
+    and "static let height: CGFloat = 48" in LOGIN
+    and "static let iconSize: CGFloat = 15.5" in LOGIN
+    and "VStack(spacing: 9)" in LOGIN
     and "frame(height: LoginCapsuleMetrics.height)" in LOGIN
     and "Capsule(style: .continuous)" in LOGIN
     and ".strokeBorder(border, lineWidth: 0.75)" in LOGIN

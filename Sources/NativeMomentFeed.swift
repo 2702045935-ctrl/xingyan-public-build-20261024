@@ -95,8 +95,10 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         table.estimatedRowHeight = 0
         table.contentInsetAdjustmentBehavior = .never
         table.keyboardDismissMode = .interactive
-        table.delaysContentTouches = false
+        table.delaysContentTouches = true
         table.canCancelContentTouches = true
+        table.isDirectionalLockEnabled = true
+        table.panGestureRecognizer.cancelsTouchesInView = true
         table.decelerationRate = .normal
         table.sectionHeaderTopPadding = 0
         table.showsVerticalScrollIndicator = true

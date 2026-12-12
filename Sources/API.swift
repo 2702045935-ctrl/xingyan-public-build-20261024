@@ -6656,6 +6656,14 @@ private struct StarredPayload: Decodable {
         return (p.items ?? [], p.unread ?? 0)
     }
 
+    func moment(id: String) async -> Moment? {
+        guard let p = try? await get(
+            "/api/moments/\(id)",
+            as: MomentCreatePayload.self
+        ) else { return nil }
+        return p.moment
+    }
+
     func markMomentNoticesSeen() async {
         _ = try? await request("POST", "/api/moments/notices/seen", body: [:])
     }

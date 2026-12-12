@@ -48,7 +48,7 @@ require(
     and "private var phoneForm: some View" in phone
     and 'TextField(Tr("请输入手机号")' in phone
     and 'TextField(Tr("请输入验证码")' in phone
-    and ".frame(height: 60)" in phone
+    and ".frame(height: 48)" in phone
     and "Capsule(style: .continuous)" in phone
     and "private func switchToPassword()" in phone
     and 'Text(Tr("账号密码登录"))' in phone,

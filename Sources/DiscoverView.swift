@@ -4031,6 +4031,8 @@ struct MomentsView: View {
             await pollNewMoments()
             if let hit = moments.first(where: { $0.id == mid }) {
                 openMoment(hit)
+            } else if let fetched = await API.shared.moment(id: mid) {
+                openMoment(fetched)
             } else {
                 app.show(Tr("那条动态在更下面的记录里，往下翻就能看到"))
             }

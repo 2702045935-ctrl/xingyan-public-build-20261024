@@ -5,6 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DISCOVER = (ROOT / "Sources" / "DiscoverView.swift").read_text(encoding="utf-8")
 API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
+API_SWIFT = API
 FEED = (ROOT / "Sources" / "NativeMomentFeed.swift").read_text(encoding="utf-8")
 SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
 SERVER_TEST = (ROOT / "server" / "test" / "moment-shard-replication.test.js").read_text(
@@ -56,6 +57,16 @@ require(
     and '$0.kind == "comment" || $0.kind == "reply"' in API
     and "Array(result.prefix(2))" in API,
     "the compact preview must contain one latest like and one latest comment/reply",
+)
+require(
+    "momentPreview: String((moment && moment.content) || '').slice(0, 60)" in SERVER
+    and "momentThumb: String(" in SERVER
+    and "const active = mine.filter((r) => momentNoticeState(r) !== 'retracted')" in SERVER
+    and "if (parts[0] === 'moments' && parts.length === 2 && method === 'GET')" in SERVER
+    and "func moment(id: String) async -> Moment?" in API_SWIFT
+    and "await API.shared.moment(id: mid)" in DISCOVER,
+    "notice rows need a persisted moment snapshot and a direct moment fetch "
+    "so a different owner shard cannot erase the bell contents",
 )
 require(
     "private var rowHeightCache: [String: CGFloat] = [:]\n"

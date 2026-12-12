@@ -108,6 +108,14 @@ require(
     "feed rows, reuse, diffing and prefetch must all be native UIKit",
 )
 require(
+    "table.delaysContentTouches = true" in FEED
+    and "table.canCancelContentTouches = true" in FEED
+    and "table.isDirectionalLockEnabled = true" in FEED
+    and "table.panGestureRecognizer.cancelsTouchesInView = true" in FEED,
+    "moment scrolling must own the pan before image and comment controls, "
+    "lock to the vertical direction and cancel content taps once scrolling starts",
+)
+require(
     "final class NativeMomentRowCell: UITableViewCell" in ROW
     and "UIStackView" in ROW
     and "UITextView" in ROW
@@ -183,10 +191,11 @@ require(
     and "UIImage.SymbolConfiguration(pointSize: 15, weight: .medium)" in ROW
     and "UIImage(systemName: \"ellipsis\")" in ROW
     and "moreButton" in ROW
-    and "moreButton.isHidden = !isMine" in ROW
-    and "moreButton.isUserInteractionEnabled = isMine" in ROW
+    and "moreButton.isHidden = !canManage" in ROW
+    and "moreButton.isUserInteractionEnabled = canManage" in ROW
     and "actions?.more(moment)" in ROW,
-    "only own moments may expose the native more control for delete and visibility actions",
+    "only manageable personal moments may expose the native more control; "
+    "the public feed stays free of per-post menus",
 )
 require(
     "private static let momentPageSize = 70" in VIEW,

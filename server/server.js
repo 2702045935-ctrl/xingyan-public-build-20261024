@@ -9571,7 +9571,10 @@ function publicMomentNotice(row, viewerId) {
   const m = db.moments.find((x) => x.id === row.momentId);
   let thumb = '';
   if (m && Array.isArray(m.images) && m.images.length) thumb = String(m.images[0] || '');
-  const preview = m ? String(m.content || '').slice(0, 60) : '';
+  if (!thumb) thumb = String(row.momentThumb || '').slice(0, 2000);
+  const preview = m
+    ? String(m.content || '').slice(0, 60)
+    : String(row.momentPreview || '').slice(0, 60);
   return {
     id: row.id,
     kind: row.kind,                       // like / comment / reply
@@ -9585,12 +9588,13 @@ function publicMomentNotice(row, viewerId) {
     userId: row.fromUserId,
     name: row.fromUserId === viewerId ? '我' : displayNameFor(viewerId, from),
     avatar: u.avatarPath || u.avatar || '',
-    deleted: !m
+    deleted: false
   };
 }
 
 function pushMomentNotice(toUserId, fromUserId, kind, momentId, text, extra) {
   if (!toUserId || !fromUserId || toUserId === fromUserId) return;
+  const moment = db.moments.find((row) => row && row.id === momentId);
   const row = {
     id: uid('mn'),
     toUserId,
@@ -9599,6 +9603,10 @@ function pushMomentNotice(toUserId, fromUserId, kind, momentId, text, extra) {
     momentId,
     commentId: (extra && extra.commentId) || '',
     text: String(text || '').slice(0, 120),
+    momentPreview: String((moment && moment.content) || '').slice(0, 60),
+    momentThumb: String(
+      (moment && Array.isArray(moment.images) && moment.images[0]) || ''
+    ).slice(0, 2000),
     state: 'unread',
     at: now()
   };
@@ -28638,8 +28646,7 @@ async function handleApi(req, res, pathname, query) {
     const limit = Math.min(100, Math.max(1, Number(query.get('limit')) || 60));
     const mine = db.momentNotices.filter((r) => r.toUserId === user.id);
     /* 动态被删掉的那种通知不再显示（微信删了动态，消息列表里那条也点不开） */
-    const active = mine.filter((r) => momentNoticeState(r) !== 'retracted'
-      && db.moments.some((m) => m.id === r.momentId));
+    const active = mine.filter((r) => momentNoticeState(r) !== 'retracted');
     const rows = active.slice(-limit).reverse()
       .map((r) => publicMomentNotice(r, user.id));
     observeShardShadow('moments.notices', { userId: user.id, count: rows.length });
@@ -28648,6 +28655,17 @@ async function handleApi(req, res, pathname, query) {
       unread: momentNoticeUnread(user.id),
       total: active.length
     });
+    return;
+  }
+
+  if (parts[0] === 'moments' && parts.length === 2 && method === 'GET') {
+    refreshMomentsFromDisk(false);
+    const moment = db.moments.find((row) => row && row.id === parts[1]);
+    if (!moment) return fail(res, 404, '动态不存在');
+    if (!momentAudience(moment.authorId).includes(user.id)) {
+      return fail(res, 403, '看不到这条动态');
+    }
+    ok(res, { moment: visibleMoment(moment, user.id) });
     return;
   }
 
