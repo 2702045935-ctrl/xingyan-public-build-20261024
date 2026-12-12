@@ -28,10 +28,11 @@ require(
     "shared reel must support tab embedding and a starting Works item",
 )
 require(
-    "ChannelsView(embedded: true, active: active)" in VIDEO
+    "embedded: false" in VIDEO
+    and "onBack: onExit" in VIDEO
     and ".hidesTabBar(!embedded)" in FEED
     and ".swipeBack(!embedded)" in FEED,
-    "the video tab must share the reel while preserving the main tab bar",
+    "the video tab must share the reel while owning an immersive full-screen surface",
 )
 require(
     ".fullScreenCover(item: $playing)" in PAGES

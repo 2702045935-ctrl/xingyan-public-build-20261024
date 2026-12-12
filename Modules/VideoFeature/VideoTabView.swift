@@ -1,16 +1,22 @@
 import SwiftUI
 
-/// The bottom-bar video tab and the full-screen player opened from Works use
-/// the same reel implementation. Embedded mode keeps the app tab bar visible;
-/// presentation mode keeps the back affordance and hides the tab bar.
+/// The video tab and the player opened from Works share one immersive reel.
+/// The video tab owns the whole screen and exits through the native back
+/// affordance or the leading-edge gesture.
 public struct VideoTabView: View {
     var active: Bool = true
+    var onExit: () -> Void = {}
 
-    public init(active: Bool = true) {
+    public init(active: Bool = true, onExit: @escaping () -> Void = {}) {
         self.active = active
+        self.onExit = onExit
     }
 
     public var body: some View {
-        ChannelsView(embedded: true, active: active)
+        ChannelsView(
+            embedded: false,
+            active: active,
+            onBack: onExit
+        )
     }
 }

@@ -18,8 +18,11 @@ def require(condition: bool, message: str) -> None:
         raise SystemExit("video tab verification failed: " + message)
 
 
-require("VideoTabView(active: tab == 2)" in MAIN,
-        "the video page must be mounted as an activity-aware main tab")
+require("VideoTabView(" in MAIN
+        and "active: tab == 2" in MAIN
+        and "onExit: { selectTab(lastNonVideoTab) }" in MAIN
+        and "&& tab != 2" in MAIN,
+        "the video page must be activity-aware, immersive and able to return")
 require("(0..<5).contains(next)" in MAIN, "all five tab indexes must route")
 require("NativeTabGlyph.image(index: 2, selected: false)" in BAR
         and "NativeTabGlyph.image(index: 2, selected: true)" in BAR
@@ -35,8 +38,16 @@ require("ForEach(titles.indices, id: \\.self)" in BAR
         and "[C.tabText0, C.tabText1, C.tabTextVideo, C.tabText2, C.tabText3]"
         in BAR,
         "the native tab bar must expose five items")
-require("ChannelsView(embedded: true, active: active)" in VIDEO,
-        "the video tab must mount the shared full-screen reel instead of a placeholder")
+require("ChannelsView(" in VIDEO
+        and "embedded: false" in VIDEO
+        and "active: active" in VIDEO
+        and "onBack: onExit" in VIDEO
+        and ".ignoresSafeArea()" in FEED
+        and ".preferredColorScheme(.dark)" in FEED
+        and ".padding(.top, L.safeTop + 2)" in FEED
+        and ".padding(.bottom, L.safeBottom + 94)" in FEED
+        and ".padding(.bottom, max(style.padBottom ?? 28, L.safeBottom + 30))" in FEED,
+        "the video tab must mount the shared full-screen reel with Douyin-positioned controls")
 require(
     ".background(Color.black.opacity(0.16), in: Circle())" not in (
         ROOT / "Modules" / "VideoFeature" / "FeedView.swift"

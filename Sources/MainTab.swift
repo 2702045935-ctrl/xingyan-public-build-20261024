@@ -10,6 +10,7 @@ struct MainTabView: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var tab = 0
+    @State private var lastNonVideoTab = 0
     @State private var mountedTabs: Set<Int> = [0]
     @State private var shownCrash = false
     @State private var showAccountSidebar = false
@@ -35,6 +36,9 @@ struct MainTabView: View {
         guard (0..<5).contains(next) else { return }
         mountedTabs.insert(next)
         guard tab != next else { return }
+        if tab != 2 {
+            lastNonVideoTab = tab
+        }
         var transaction = Transaction(animation: nil)
         transaction.disablesAnimations = true
         withTransaction(transaction) {
@@ -60,6 +64,7 @@ struct MainTabView: View {
             && app.openChat == nil
             && app.openMiniApp == nil
             && !musicSheet.open
+            && tab != 2
     }
 
     private var ambientMotionAllowed: Bool {
@@ -94,7 +99,12 @@ struct MainTabView: View {
         ZStack {
             mountedTab(0) { ChatsView() }
             mountedTab(1) { ContactsView(initialContacts: app.contacts) }
-            mountedTab(2) { VideoTabView(active: tab == 2) }
+            mountedTab(2) {
+                VideoTabView(
+                    active: tab == 2,
+                    onExit: { selectTab(lastNonVideoTab) }
+                )
+            }
             mountedTab(3) { StarWorldSystemView(embedded: true, active: tab == 3) }
             mountedTab(4) { MeView() }
         }

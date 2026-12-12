@@ -141,6 +141,7 @@ public struct ChannelsView: View {
     var startingItems: [FeedItem]? = nil
     var startingItemID: String? = nil
     var openPublisherOnAppear = false
+    var onBack: (() -> Void)? = nil
 
     @State private var items: [FeedItem] = []
 
@@ -185,12 +186,14 @@ public struct ChannelsView: View {
                 active: Bool = true,
                 startingItems: [FeedItem]? = nil,
                 startingItemID: String? = nil,
-                openPublisherOnAppear: Bool = false) {
+                openPublisherOnAppear: Bool = false,
+                onBack: (() -> Void)? = nil) {
         self.embedded = embedded
         self.active = active
         self.startingItems = startingItems
         self.startingItemID = startingItemID
         self.openPublisherOnAppear = openPublisherOnAppear
+        self.onBack = onBack
     }
 
     public var body: some View {
@@ -225,9 +228,17 @@ public struct ChannelsView: View {
             .allowsHitTesting(commentFor == nil)
             .contentShape(Rectangle())
         }
+        .ignoresSafeArea()
+        .preferredColorScheme(.dark)
         .toolbar(.hidden, for: .navigationBar)
         .hidesTabBar(!embedded)
-        .swipeBack(!embedded) { dismiss() }
+        .swipeBack(!embedded) {
+            if let onBack {
+                onBack()
+            } else {
+                dismiss()
+            }
+        }
 
         .overlay(alignment: .bottom) {
             if let item = commentFor {
@@ -386,7 +397,13 @@ public struct ChannelsView: View {
                     Color.clear
                         .frame(width: 44, height: L.navH)
                 } else {
-                    Button { dismiss() } label: {
+                    Button {
+                        if let onBack {
+                            onBack()
+                        } else {
+                            dismiss()
+                        }
+                    } label: {
                         Image(systemName: "chevron.left")
                             .font(.system(size: 19, weight: .semibold))
                             .foregroundColor(.white)
@@ -446,6 +463,7 @@ public struct ChannelsView: View {
                 }
             }
             .padding(.horizontal, 6)
+            .padding(.top, L.safeTop + 2)
             Spacer()
         }
     }
@@ -1487,8 +1505,8 @@ struct FeedCell: View {
                     Spacer()
                     rightRail
                 }
-                .padding(.trailing, 12)
-                .padding(.bottom, 110)
+                .padding(.trailing, 8)
+                .padding(.bottom, L.safeBottom + 94)
             }
 
             VStack(alignment: .leading, spacing: 8) {
@@ -1507,7 +1525,7 @@ struct FeedCell: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 16)
-            .padding(.bottom, max(style.padBottom ?? 28, L.safeBottom + 46))
+            .padding(.bottom, max(style.padBottom ?? 28, L.safeBottom + 30))
         }
         .scaleEffect(videoScale, anchor: .top)
         .offset(y: videoScale < 0.99 ? 10 : 0)
