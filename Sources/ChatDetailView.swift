@@ -919,8 +919,9 @@ private struct ChatHeaderGlassGroup<Content: View>: View {
                     showsEdge: true,
                     clear: true,
                     tint: lightInk
-                        ? Color(hex: 0x111813).opacity(0.18)
-                        : Color.white.opacity(0.20)
+                        ? Color(hex: 0x111813).opacity(0.09)
+                        : Color.white.opacity(0.13),
+                    veilStrength: 0.06
                 )
             }
             .environment(\.colorScheme, lightInk ? .dark : .light)
@@ -6738,8 +6739,8 @@ struct ChatDetailView: View {
 
     private var composerGlassTint: Color {
         composerUsesLightInk
-            ? Color(hex: 0x080A0C).opacity(0.54)
-            : Color.white.opacity(0.20)
+            ? Color(hex: 0x080A0C).opacity(0.16)
+            : Color.white.opacity(0.13)
     }
 
     private var draftImagesBar: some View {
@@ -7316,7 +7317,8 @@ struct ChatDetailView: View {
                     interactive: false,
                     showsEdge: true,
                     clear: true,
-                    tint: composerGlassTint
+                    tint: composerGlassTint,
+                    veilStrength: 0.06
                 )
                 .environment(
                     \.colorScheme,

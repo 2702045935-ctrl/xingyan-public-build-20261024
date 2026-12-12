@@ -265,9 +265,14 @@ struct NativeMediaGlassSurface: View {
     var showsEdge = true
     var clear = false
     var tint: Color? = nil
+    var veilStrength: Double = 0.26
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    private var veilOpacity: Double {
+        max(0, min(1, veilStrength))
+    }
 
     var body: some View {
         Group {
@@ -289,7 +294,7 @@ struct NativeMediaGlassSurface: View {
             if scheme == .dark {
                 shape.fill(
                     Color(hex: 0x080A0C)
-                        .opacity(reduceTransparency ? 0.82 : 0.26)
+                        .opacity(reduceTransparency ? 0.82 : veilOpacity)
                 )
                 .allowsHitTesting(false)
             }

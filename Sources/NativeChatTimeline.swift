@@ -820,12 +820,12 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                 edgeFeather.startPoint = CGPoint(x: 0.5, y: 0)
                 edgeFeather.endPoint = CGPoint(x: 0.5, y: 1)
                 edgeFeather.colors = [
-                    UIColor.clear.cgColor,
-                    UIColor.white.withAlphaComponent(0.16).cgColor,
+                    UIColor.white.withAlphaComponent(0.24).cgColor,
+                    UIColor.white.withAlphaComponent(0.52).cgColor,
                     UIColor.white.cgColor,
                     UIColor.white.cgColor,
-                    UIColor.white.withAlphaComponent(0.16).cgColor,
-                    UIColor.clear.cgColor
+                    UIColor.white.withAlphaComponent(0.52).cgColor,
+                    UIColor.white.withAlphaComponent(0.24).cgColor
                 ]
                 edgeFeather.locations = [0, 0.014, 0.07, 0.88, 0.986, 1]
                 collection.layer.mask = edgeFeather
