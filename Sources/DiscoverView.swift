@@ -2246,6 +2246,218 @@ private struct MomentNoticeEyes: View {
     }
 }
 
+private struct MomentNoticePeekCard: View {
+    let items: [MomentNotice]
+    let loading: Bool
+    let dark: Bool
+    let accent: Color
+    let onOpen: (MomentNotice) -> Void
+    let onSeeAll: () -> Void
+
+    private var surface: Color {
+        dark ? Color(hex: 0x1B1B1D).opacity(0.76)
+             : Color.white.opacity(0.82)
+    }
+
+    private var border: Color {
+        dark ? Color.white.opacity(0.10)
+             : Color.black.opacity(0.06)
+    }
+
+    private var divider: Color {
+        dark ? Color.white.opacity(0.075)
+             : Color.black.opacity(0.055)
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                MomentNoticeEyes(active: true, tint: accent)
+                    .scaleEffect(0.78)
+                    .frame(width: 24, height: 20)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(Tr("最近互动"))
+                        .font(pfStyled(size: 16.5, weight: .semibold))
+                        .foregroundStyle(C.label)
+                    Text(Tr("先看最近一条赞和评论"))
+                        .font(pfStyled(size: 11.5, weight: .regular))
+                        .foregroundStyle(C.subLabel.opacity(0.84))
+                }
+
+                Spacer(minLength: 8)
+
+                if loading {
+                    ProgressView()
+                        .controlSize(.small)
+                        .tint(accent)
+                }
+            }
+            .padding(.horizontal, 14)
+            .padding(.top, 13)
+            .padding(.bottom, 10)
+
+            Rectangle()
+                .fill(divider)
+                .frame(height: 0.5)
+
+            if loading && items.isEmpty {
+                HStack(spacing: 9) {
+                    ProgressView()
+                        .controlSize(.small)
+                        .tint(accent)
+                    Text(Tr("正在取最新互动…"))
+                        .font(pfStyled(size: 13.5, weight: .regular))
+                        .foregroundStyle(C.subLabel)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 14)
+                .frame(height: 72)
+            } else if items.isEmpty {
+                HStack(spacing: 10) {
+                    Image(systemName: "eye.slash")
+                        .font(.system(size: 15, weight: .regular))
+                        .foregroundStyle(C.subLabel.opacity(0.72))
+                    Text(Tr("暂时没有新的赞或评论"))
+                        .font(pfStyled(size: 13.5, weight: .regular))
+                        .foregroundStyle(C.subLabel)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 14)
+                .frame(height: 72)
+            } else {
+                ForEach(Array(items.prefix(2).enumerated()),
+                        id: \.element.id) { index, notice in
+                    if index > 0 {
+                        Rectangle()
+                            .fill(divider)
+                            .frame(height: 0.5)
+                            .padding(.leading, 58)
+                    }
+                    noticeRow(notice)
+                }
+            }
+
+            Rectangle()
+                .fill(divider)
+                .frame(height: 0.5)
+
+            Button(action: onSeeAll) {
+                HStack(spacing: 6) {
+                    Text(Tr("查看全部互动"))
+                        .font(pfStyled(size: 13.5, weight: .medium))
+                        .foregroundStyle(accent)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 10.5, weight: .semibold))
+                        .foregroundStyle(accent.opacity(0.82))
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 14)
+                .frame(height: 41)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+        .frame(width: min(306, max(272, L.width - 28)))
+        .background {
+            ZStack {
+                NativeMediaGlassMaterial(
+                    clear: true,
+                    tint: accent.opacity(dark ? 0.08 : 0.045)
+                )
+                surface
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 19, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 19, style: .continuous)
+                .strokeBorder(border, lineWidth: 0.7)
+        }
+        .shadow(
+            color: Color.black.opacity(dark ? 0.34 : 0.14),
+            radius: dark ? 18 : 14,
+            x: 0,
+            y: 8
+        )
+    }
+
+    private func noticeRow(_ notice: MomentNotice) -> some View {
+        Button { onOpen(notice) } label: {
+            HStack(alignment: .center, spacing: 10) {
+                Avatar(
+                    path: notice.avatar ?? "",
+                    size: 34,
+                    radius: 17,
+                    circle: true
+                )
+
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 4) {
+                        Text(notice.name ?? "")
+                            .font(pfStyled(size: 13.5, weight: .medium))
+                            .foregroundStyle(C.label)
+                            .lineLimit(1)
+                        Text(compactAction(notice))
+                            .font(pfStyled(size: 12.5, weight: .regular))
+                            .foregroundStyle(notice.kind == "like"
+                                             ? Color(hex: 0xFF5A73)
+                                             : accent)
+                            .lineLimit(1)
+                        Spacer(minLength: 4)
+                        Text(TimeFmt.ago(notice.at))
+                            .font(pfStyled(size: 10.5, weight: .regular))
+                            .foregroundStyle(C.time.opacity(0.76))
+                            .lineLimit(1)
+                            .fixedSize()
+                    }
+
+                    if let detail = noticeDetail(notice) {
+                        Text(detail)
+                            .font(pfStyled(size: 12.5, weight: .regular))
+                            .foregroundStyle(C.subLabel.opacity(0.92))
+                            .lineLimit(1)
+                            .multilineTextAlignment(.leading)
+                    }
+                }
+
+                if let thumb = notice.thumb, !thumb.isEmpty {
+                    RemoteImage(path: thumb, mode: .fill, maxSide: 180)
+                        .frame(width: 34, height: 34)
+                        .clipShape(
+                            RoundedRectangle(cornerRadius: 7,
+                                             style: .continuous)
+                        )
+                }
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func compactAction(_ notice: MomentNotice) -> String {
+        switch notice.kind ?? "" {
+        case "like": return Tr("赞了")
+        case "reply": return Tr("回复了")
+        default: return Tr("评论了")
+        }
+    }
+
+    private func noticeDetail(_ notice: MomentNotice) -> String? {
+        if let text = notice.text?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !text.isEmpty {
+            return text
+        }
+        if let preview = notice.preview?
+            .trimmingCharacters(in: .whitespacesAndNewlines),
+           !preview.isEmpty {
+            return preview
+        }
+        return notice.kind == "like" ? Tr("喜欢了你的这条生活圈") : nil
+    }
+}
+
 struct MomentsView: View {
     private static let momentPageSize = 70
     private static let stressMomentWindow = StressTestConfiguration.momentStressInitialCount
@@ -2401,6 +2613,12 @@ struct MomentsView: View {
     @State private var showGroupPage = false
 
     @State private var showNoticeList = false
+    @State private var showMomentNoticePeek = false
+    @State private var momentNoticePeekItems: [MomentNotice] = []
+    @State private var momentNoticePeekLoading = false
+    @State private var momentNoticePeekTask: Task<Void, Never>?
+    @State private var momentNoticePeekGeneration = UUID()
+    @AppStorage("momentNoticesClearedAt") private var momentNoticesClearedAt = 0.0
 
     private var owner: User? {
         if let target {
@@ -2479,6 +2697,34 @@ struct MomentsView: View {
                 momentViewerOverlay(startIndex: i)
             }
 
+            if showMomentNoticePeek {
+                ZStack(alignment: .topTrailing) {
+                    Color.black
+                        .opacity(momentsIsDark ? 0.18 : 0.045)
+                        .ignoresSafeArea()
+                        .contentShape(Rectangle())
+                        .onTapGesture { closeMomentNoticePeek() }
+
+                    MomentNoticePeekCard(
+                        items: momentNoticePeekItems,
+                        loading: momentNoticePeekLoading,
+                        dark: momentsIsDark,
+                        accent: momentsNoticeAccent,
+                        onOpen: { notice in
+                            openMomentNoticeFromPeek(notice)
+                        },
+                        onSeeAll: { showAllMomentNotices() }
+                    )
+                    .padding(.top, L.navH + 5)
+                    .padding(.trailing, 10)
+                    .transition(
+                        .scale(scale: 0.95, anchor: .topTrailing)
+                            .combined(with: .opacity)
+                    )
+                }
+                .zIndex(70)
+            }
+
         }
         .navigationBarBackButtonHidden(true)
         .toolbar(.hidden, for: .navigationBar)
@@ -2541,6 +2787,10 @@ struct MomentsView: View {
         .onDisappear {
             momentPrefetchTask?.cancel()
             momentTimeJumpTask?.cancel()
+            momentNoticePeekTask?.cancel()
+            momentNoticePeekTask = nil
+            showMomentNoticePeek = false
+            momentNoticePeekLoading = false
             momentsScrollActive = false
             guard scrollGateActive else { return }
             scrollGateActive = false
@@ -3625,7 +3875,7 @@ struct MomentsView: View {
                 Spacer(minLength: 0)
 
                 ZStack(alignment: .topTrailing) {
-                    Button { showNoticeList = true } label: {
+                    Button { toggleMomentNoticePeek() } label: {
                         ZStack {
                             if app.momentNoticeUnread > 0 {
                                 Circle()
@@ -3683,6 +3933,7 @@ struct MomentsView: View {
                         .shadow(color: momentsNoticeAccent.opacity(0.34),
                                 radius: 4, y: 1)
                             .offset(x: -7, y: 9)
+                            .allowsHitTesting(false)
                     }
                 }
                 .animation(
@@ -3752,6 +4003,63 @@ struct MomentsView: View {
                 app.show(Tr("那条动态在更下面的记录里，往下翻就能看到"))
             }
         }
+    }
+
+    private func toggleMomentNoticePeek() {
+        SystemHaptics.selection()
+        if showMomentNoticePeek {
+            closeMomentNoticePeek()
+            return
+        }
+        withAnimation(.easeOut(duration: 0.18)) {
+            showMomentNoticePeek = true
+        }
+        loadMomentNoticePeek()
+    }
+
+    private func closeMomentNoticePeek() {
+        momentNoticePeekTask?.cancel()
+        momentNoticePeekTask = nil
+        momentNoticePeekLoading = false
+        withAnimation(.easeOut(duration: 0.14)) {
+            showMomentNoticePeek = false
+        }
+    }
+
+    private func loadMomentNoticePeek() {
+        momentNoticePeekTask?.cancel()
+        let generation = UUID()
+        momentNoticePeekGeneration = generation
+        momentNoticePeekLoading = true
+        momentNoticePeekTask = Task { @MainActor in
+            let result = await API.shared.momentNotices()
+            guard !Task.isCancelled,
+                  generation == momentNoticePeekGeneration,
+                  showMomentNoticePeek else { return }
+            let visible = momentNoticesClearedAt > 0
+                ? result.items.filter {
+                    guard let date = TimeFmt.date($0.at) else { return true }
+                    return date.timeIntervalSince1970 > momentNoticesClearedAt
+                }
+                : result.items
+            momentNoticePeekItems = MomentNotice.recentPeekItems(visible)
+            momentNoticePeekLoading = false
+            momentNoticePeekTask = nil
+        }
+    }
+
+    private func openMomentNoticeFromPeek(_ notice: MomentNotice) {
+        closeMomentNoticePeek()
+        guard notice.deleted != true else {
+            app.show(Tr("这条动态已经删除了"))
+            return
+        }
+        openNotice(notice)
+    }
+
+    private func showAllMomentNotices() {
+        closeMomentNoticePeek()
+        showNoticeList = true
     }
 
     private var momentsNoticeAccent: Color {

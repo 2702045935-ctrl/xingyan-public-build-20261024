@@ -522,6 +522,7 @@ final class NativeMomentRowCell: UITableViewCell {
     private var bodyIsLong = false
     private var bodyExpanded = false
     private var onToggleBodyExpanded: (() -> Void)?
+    private var configuredLayoutWidth: CGFloat = 0
 
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
@@ -574,9 +575,11 @@ final class NativeMomentRowCell: UITableViewCell {
                    footerText: String?,
                    footerWaiting: Bool,
                    bodyExpanded: Bool = false,
-                   onToggleBodyExpanded: (() -> Void)? = nil) {
+                   onToggleBodyExpanded: (() -> Void)? = nil,
+                   layoutWidth: CGFloat? = nil) {
         let previousMomentID = moment?.id
         let pendingLike = optimisticLiked
+        configuredLayoutWidth = max(1, layoutWidth ?? bounds.width)
         moment = item.moment
         self.actions = actions
         self.bodyExpanded = bodyExpanded
@@ -891,8 +894,8 @@ final class NativeMomentRowCell: UITableViewCell {
     }
 
     private func updateDetailRhythm() {
-        let nameToBody: CGFloat = bodyView.isHidden ? 8 : 7
-        let bodyToNext: CGFloat = mediaCanvas.isHidden ? 11 : 14
+        let nameToBody: CGFloat = bodyView.isHidden ? 8 : 8
+        let bodyToNext: CGFloat = mediaCanvas.isHidden ? 12 : 16
         detailStack.setCustomSpacing(nameToBody, after: nameLine)
         detailStack.setCustomSpacing(bodyIsLong ? 2 : bodyToNext, after: bodyView)
         detailStack.setCustomSpacing(bodyToNext, after: expandHost)
@@ -1106,8 +1109,8 @@ final class NativeMomentRowCell: UITableViewCell {
         paragraph.baseWritingDirection = .natural
         paragraph.lineBreakMode = .byWordWrapping
         paragraph.lineBreakStrategy = .standard
-        paragraph.lineSpacing = 4
-        paragraph.paragraphSpacing = 9
+        paragraph.lineSpacing = 5
+        paragraph.paragraphSpacing = 11
         paragraph.paragraphSpacingBefore = 0
         paragraph.firstLineHeadIndent = 0
         paragraph.headIndent = 0
@@ -1134,7 +1137,7 @@ final class NativeMomentRowCell: UITableViewCell {
         ]
         let availableWidth = max(
             120,
-            (window?.bounds.width ?? L.width)
+            configuredLayoutWidth
                 - NativeMomentTimelineMetrics.contentInset
                 - NativeMomentTimelineMetrics.trailingInset
         )
@@ -1221,7 +1224,7 @@ final class NativeMomentRowCell: UITableViewCell {
 
         let cardWidth = max(
             220,
-            (window?.bounds.width ?? L.width) - NativeMomentTimelineMetrics.contentInset
+            configuredLayoutWidth - NativeMomentTimelineMetrics.contentInset
                 - NativeMomentTimelineMetrics.trailingInset
         )
         if !video.isEmpty {

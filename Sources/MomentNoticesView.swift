@@ -166,11 +166,7 @@ struct MomentNoticesView: View {
     }
 
     private func actionText(_ n: MomentNotice) -> String {
-        switch n.kind ?? "" {
-        case "like": return Tr("赞了你的朋友圈")
-        case "reply": return Tr("回复了你")
-        default: return Tr("评论了你的朋友圈")
-        }
+        n.actionTitle
     }
 
     private func load() async {

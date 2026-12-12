@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+DISCOVER = (ROOT / "Sources" / "DiscoverView.swift").read_text(encoding="utf-8")
+API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
+FEED = (ROOT / "Sources" / "NativeMomentFeed.swift").read_text(encoding="utf-8")
+WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
+    encoding="utf-8"
+)
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise SystemExit("moment notice peek verification failed: " + message)
+
+
+card = DISCOVER.split(
+    "private struct MomentNoticePeekCard: View", 1
+)[1].split("struct MomentsView: View", 1)[0]
+loader = DISCOVER.split(
+    "private func loadMomentNoticePeek()", 1
+)[1].split("private func openMomentNoticeFromPeek", 1)[0]
+all_action = DISCOVER.split(
+    "private func showAllMomentNotices()", 1
+)[1].split("private var momentsNoticeAccent", 1)[0]
+
+require(
+    "MomentNotice.recentPeekItems(visible)" in loader
+    and "await API.shared.momentNotices()" in loader
+    and "markMomentNoticesSeen" not in loader,
+    "opening the peek may preview notices but must not consume unread state",
+)
+require(
+    "Array(items.prefix(2).enumerated())" in card
+    and "noticeRow(notice)" in card
+    and "Button { onOpen(notice) }" in card
+    and "Button(action: onSeeAll)" in card
+    and 'Text(Tr("查看全部互动"))' in card,
+    "the eyes must expose at most two tappable notices plus the full list entry",
+)
+require(
+    "onOpen: { notice in\n                            openMomentNoticeFromPeek(notice)"
+    in DISCOVER
+    and "openNotice(notice)" in DISCOVER
+    and "showNoticeList = true" in all_action,
+    "a peek row must open its moment while the footer opens the complete list",
+)
+require(
+    "if let like = items.first(where: { $0.kind == \"like\" })" in API
+    and '$0.kind == "comment" || $0.kind == "reply"' in API
+    and "Array(result.prefix(2))" in API,
+    "the compact preview must contain one latest like and one latest comment/reply",
+)
+require(
+    "private var rowHeightCache: [String: CGFloat] = [:]\n"
+    "        private var rowHeightWidth: CGFloat = 0" in FEED
+    and "heightForRowAt indexPath: IndexPath" in FEED
+    and "measuredHeight(for: item, width: width)" in FEED
+    and "sizingCell.configure(" in FEED
+    and "invalidateRowHeight(for: id)" in FEED
+    and "table.estimatedRowHeight = 340" in FEED,
+    "moment rows need measured, cached heights so scrolling cannot compress "
+    "cards while automatic sizing catches up",
+)
+require(
+    "python3 tools/verify-moment-notice-peek.py" in WORKFLOW,
+    "the notice peek and stable row-height regression must run in the iOS gate",
+)
+
+print("moment-notice-peek: passed")

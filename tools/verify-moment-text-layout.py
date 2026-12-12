@@ -25,8 +25,8 @@ require(
     "momentUIFont(17, .regular, relativeTo: .body)" in CARD
     and "paragraph.lineBreakMode = .byWordWrapping" in CARD
     and "paragraph.lineBreakStrategy = .standard" in CARD
-    and "paragraph.lineSpacing = 4" in CARD
-    and "paragraph.paragraphSpacing = 9" in CARD
+    and "paragraph.lineSpacing = 5" in CARD
+    and "paragraph.paragraphSpacing = 11" in CARD
     and "paragraph.firstLineHeadIndent = 0" in CARD
     and "paragraph.headIndent = 0" in CARD
     and "bodyView.isScrollEnabled = false" in CARD,

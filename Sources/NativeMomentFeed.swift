@@ -92,7 +92,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         table.backgroundColor = .clear
         table.separatorStyle = .none
         table.rowHeight = UITableView.automaticDimension
-        table.estimatedRowHeight = 280
+        table.estimatedRowHeight = 340
         table.contentInsetAdjustmentBehavior = .never
         table.keyboardDismissMode = .interactive
         table.delaysContentTouches = false
@@ -217,6 +217,12 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         var virtualMomentAt: ((Int) -> Moment?)?
         var onVisibleMomentChange: ((Moment) -> Void)?
         var requestEnd: (() -> Void)?
+        private let sizingCell = NativeMomentRowCell(
+            style: .plain,
+            reuseIdentifier: nil
+        )
+        private var rowHeightCache: [String: CGFloat] = [:]
+        private var rowHeightWidth: CGFloat = 0
 
         private(set) var items: [NativeMomentFeedItem] = []
         private var sourceMomentCount = 0
@@ -376,8 +382,13 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                         bodyExpanded: self.expandedMomentIDs.contains(item.id),
                         onToggleBodyExpanded: { [weak self, weak tableView] in
                             guard let self, let tableView else { return }
-                            self.toggleBodyExpansion(item.id, in: tableView)
-                        }
+                            self.toggleBodyExpansion(
+                                item.id,
+                                at: indexPath.row,
+                                in: tableView
+                            )
+                        },
+                        layoutWidth: tableView.bounds.width
                     )
                 }
                 return cell
@@ -385,7 +396,9 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             dataSource = source
         }
 
-        private func toggleBodyExpansion(_ id: String, in table: UITableView) {
+        private func toggleBodyExpansion(_ id: String,
+                                         at row: Int,
+                                         in table: UITableView) {
             let expanded: Bool
             if expandedMomentIDs.contains(id) {
                 expandedMomentIDs.remove(id)
@@ -394,11 +407,11 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                 expandedMomentIDs.insert(id)
                 expanded = true
             }
-            guard let row = items.firstIndex(where: { $0.id == id }) else { return }
             let indexPath = IndexPath(row: row, section: 0)
             if let cell = table.cellForRow(at: indexPath) as? NativeMomentRowCell {
                 cell.setBodyExpanded(expanded)
             }
+            invalidateRowHeight(for: id)
             UIView.performWithoutAnimation {
                 table.beginUpdates()
                 table.endUpdates()
@@ -426,6 +439,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                 return
             }
             guard signatureChanged else { return }
+            invalidateAllRowHeights()
 
             if usingVirtualSource
                 || moments.count > nativeMomentFeedVirtualSourceThreshold {
@@ -546,6 +560,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                                           mineOnly: Bool,
                                           dayKey: String) {
             guard let table else { return }
+            invalidateAllRowHeights()
             usingVirtualSource = true
             virtualMoments.removeAll(keepingCapacity: true)
             virtualDayText.removeAll(keepingCapacity: true)
@@ -570,6 +585,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                                   mineOnly: Bool,
                                   dayKey: String) {
             guard let table else { return }
+            invalidateAllRowHeights()
             let wasVirtual = usingVirtualSource
             let previousCount = virtualMoments.count
             let previousFirstID = virtualMoments.first?.id
@@ -671,6 +687,12 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             guard let table, usingVirtualSource, virtualRowCount > 0 else {
                 return
             }
+            if let first = virtualItem(at: 0) {
+                invalidateRowHeight(for: first.id)
+            }
+            if virtualRowCount > 1, let last = virtualItem(at: virtualRowCount - 1) {
+                invalidateRowHeight(for: last.id)
+            }
             var rows = [IndexPath(row: 0, section: 0)]
             if virtualRowCount > 1 {
                 rows.append(IndexPath(row: virtualRowCount - 1, section: 0))
@@ -703,10 +725,111 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                     actions: actions,
                     stressText: item.isFirst ? stressText : nil,
                     footerText: item.isLast ? footerText : nil,
-                    footerWaiting: item.isLast && footerWaiting
+                    footerWaiting: item.isLast && footerWaiting,
+                    bodyExpanded: expandedMomentIDs.contains(item.id),
+                    onToggleBodyExpanded: { [weak self, weak tableView] in
+                        guard let self, let tableView else { return }
+                        self.toggleBodyExpansion(
+                            item.id,
+                            at: indexPath.row,
+                            in: tableView
+                        )
+                    },
+                    layoutWidth: tableView.bounds.width
                 )
             }
             return cell
+        }
+
+        func tableView(_ tableView: UITableView,
+                       heightForRowAt indexPath: IndexPath) -> CGFloat {
+            guard let item = item(at: indexPath) else {
+                return tableView.estimatedRowHeight
+            }
+            let width = max(1, tableView.bounds.width)
+            if abs(width - rowHeightWidth) > 0.5 {
+                rowHeightWidth = width
+                rowHeightCache.removeAll(keepingCapacity: true)
+            }
+            let key = rowHeightKey(item)
+            if let cached = rowHeightCache[key] {
+                return cached
+            }
+            let height = measuredHeight(for: item, width: width)
+            if rowHeightCache.count >= 4_096 {
+                rowHeightCache.removeAll(keepingCapacity: true)
+            }
+            rowHeightCache[key] = height
+            return height
+        }
+
+        private func item(at indexPath: IndexPath) -> NativeMomentFeedItem? {
+            if usingVirtualSource {
+                return virtualItem(at: indexPath.row)
+            }
+            return items.indices.contains(indexPath.row)
+                ? items[indexPath.row]
+                : nil
+        }
+
+        private func rowHeightKey(_ item: NativeMomentFeedItem) -> String {
+            let expanded = expandedMomentIDs.contains(item.id)
+                ? "expanded"
+                : "collapsed"
+            let footer = item.isLast
+                ? [footerText ?? "", footerWaiting ? "waiting" : "ready"]
+                    .joined(separator: "|")
+                : ""
+            return [
+                item.id,
+                expanded,
+                item.isFirst ? "first" : "row",
+                item.isLast ? "last" : "row",
+                footer
+            ].joined(separator: "|")
+        }
+
+        private func measuredHeight(for item: NativeMomentFeedItem,
+                                    width: CGFloat) -> CGFloat {
+            sizingCell.bounds = CGRect(x: 0, y: 0, width: width, height: 1)
+            sizingCell.contentView.bounds = CGRect(
+                x: 0,
+                y: 0,
+                width: width,
+                height: 1
+            )
+            UIView.performWithoutAnimation {
+                sizingCell.configure(
+                    item: item,
+                    actions: actions,
+                    stressText: item.isFirst ? stressText : nil,
+                    footerText: item.isLast ? footerText : nil,
+                    footerWaiting: item.isLast && footerWaiting,
+                    bodyExpanded: expandedMomentIDs.contains(item.id),
+                    layoutWidth: width
+                )
+                sizingCell.layoutIfNeeded()
+            }
+            let fitting = sizingCell.contentView.systemLayoutSizeFitting(
+                CGSize(
+                    width: width,
+                    height: UIView.layoutFittingCompressedSize.height
+                ),
+                withHorizontalFittingPriority: .required,
+                verticalFittingPriority: .fittingSizeLevel
+            )
+            return max(1, ceil(fitting.height))
+        }
+
+        private func invalidateRowHeight(for id: String) {
+            let prefix = id + "|"
+            rowHeightCache = rowHeightCache.filter {
+                !$0.key.hasPrefix(prefix)
+            }
+        }
+
+        private func invalidateAllRowHeights() {
+            rowHeightCache.removeAll(keepingCapacity: true)
         }
 
         func refreshFooterIfNeeded() {
@@ -719,6 +842,13 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             guard signature != footerSignature else { return }
             footerSignature = signature
             if usingVirtualSource {
+                if let first = virtualItem(at: 0) {
+                    invalidateRowHeight(for: first.id)
+                }
+                if virtualRowCount > 1,
+                   let last = virtualItem(at: virtualRowCount - 1) {
+                    invalidateRowHeight(for: last.id)
+                }
                 var rows = [IndexPath(row: 0, section: 0)]
                 if virtualRowCount > 1 {
                     rows.append(IndexPath(row: virtualRowCount - 1, section: 0))
@@ -728,6 +858,12 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                 return
             }
             guard let dataSource, !items.isEmpty else { return }
+            if let first = items.first {
+                invalidateRowHeight(for: first.id)
+            }
+            if let last = items.last {
+                invalidateRowHeight(for: last.id)
+            }
             var snapshot = dataSource.snapshot()
             var ids: [String] = [items[0].id]
             if items.count > 1 { ids.append(items.last!.id) }
@@ -878,8 +1014,22 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
 
         func tableView(_ tableView: UITableView,
                        prefetchRowsAt indexPaths: [IndexPath]) {
+            let width = max(1, tableView.bounds.width)
+            if abs(width - rowHeightWidth) > 0.5 {
+                rowHeightWidth = width
+                rowHeightCache.removeAll(keepingCapacity: true)
+            }
             if usingVirtualSource {
                 for indexPath in indexPaths {
+                    if let item = virtualItem(at: indexPath.row) {
+                        let key = rowHeightKey(item)
+                        if rowHeightCache[key] == nil {
+                            rowHeightCache[key] = measuredHeight(
+                                for: item,
+                                width: width
+                            )
+                        }
+                    }
                     let moment = virtualMomentAt?(indexPath.row)
                         ?? (virtualMoments.indices.contains(indexPath.row)
                             ? virtualMoments[indexPath.row]
@@ -894,7 +1044,15 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                 return
             }
             for indexPath in indexPaths where items.indices.contains(indexPath.row) {
-                NativeMomentRowCell.prefetch(items[indexPath.row].moment)
+                let item = items[indexPath.row]
+                let key = rowHeightKey(item)
+                if rowHeightCache[key] == nil {
+                    rowHeightCache[key] = measuredHeight(
+                        for: item,
+                        width: width
+                    )
+                }
+                NativeMomentRowCell.prefetch(item.moment)
             }
             guard let maximum = indexPaths.map(\.row).max() else { return }
             if maximum >= max(0, items.count - 40) {

@@ -736,6 +736,29 @@ struct MomentNotice: Decodable, Identifiable, Hashable {
     }
 }
 
+extension MomentNotice {
+    static func recentPeekItems(_ items: [MomentNotice]) -> [MomentNotice] {
+        var result: [MomentNotice] = []
+        if let like = items.first(where: { $0.kind == "like" }) {
+            result.append(like)
+        }
+        if let comment = items.first(where: {
+            $0.kind == "comment" || $0.kind == "reply"
+        }), !result.contains(where: { $0.id == comment.id }) {
+            result.append(comment)
+        }
+        return Array(result.prefix(2))
+    }
+
+    var actionTitle: String {
+        switch kind ?? "" {
+        case "like": return Tr("赞了你的生活圈")
+        case "reply": return Tr("回复了你")
+        default: return Tr("评论了你的生活圈")
+        }
+    }
+}
+
 private struct MomentNoticesPayload: Decodable {
     var items: [MomentNotice]?
     var unread: Int?
