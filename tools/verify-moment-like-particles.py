@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CARD = (ROOT / "Sources" / "NativeMomentRowCell.swift").read_text(encoding="utf-8")
+FEED = (ROOT / "Sources" / "NativeMomentFeed.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -34,6 +35,15 @@ require(
     and "bounds.insetBy(dx: -6, dy: -6)" in CARD
     and "private var likeAvatarPaths: [Int: String] = [:]" in CARD,
     "particle feedback must be tied to a new like and respect Reduce Motion",
+)
+require(
+    "var contentHeightChanged: ((Moment) -> Void)? = nil" in CARD
+    and "actions.contentHeightChanged?(moment)" in CARD
+    and "private func actions(for table: UITableView) -> NativeMomentActions" in FEED
+    and "self.invalidateRowHeight(for: moment.id)" in FEED
+    and "table.beginUpdates()\n                        table.endUpdates()" in FEED,
+    "a like that reveals the social row must invalidate the cached row height "
+    "without compressing the post content upward",
 )
 require(
     "python3 tools/verify-moment-like-particles.py" in WORKFLOW,

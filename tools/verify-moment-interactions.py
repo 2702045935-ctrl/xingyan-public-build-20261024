@@ -63,6 +63,23 @@ require(
     "comments and deletions must be optimistic with deterministic rollback",
 )
 require(
+    "private var pullRefreshIndicator" in DISCOVER
+    and "下拉回到现在" in DISCOVER
+    and "松开，回到现在" in DISCOVER
+    and "正在回到现在" in DISCOVER
+    and "ForEach(0..<5, id: \\.self)" in DISCOVER
+    and ".systemAnimation(.easeOut(duration: 0.14), value: pullY)"
+    in DISCOVER
+    and ".systemAnimation(.easeOut(duration: 0.18), value: pulling)"
+    in DISCOVER
+    and ".spring(" not in DISCOVER[
+        DISCOVER.index("private var pullRefreshIndicator"):
+        DISCOVER.index("private func momentViewerOverlay")
+    ],
+    "moments pull-to-refresh must use a quiet timeline-to-now state "
+    "with restrained, non-spring motion",
+)
+require(
     "python3 tools/verify-moment-interactions.py" in WORKFLOW,
     "moment like/comment state regressions must stay in the iOS gate",
 )

@@ -379,7 +379,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                 UIView.performWithoutAnimation {
                     cell.configure(
                         item: item,
-                        actions: self.actions,
+                        actions: self.actions(for: tableView),
                         stressText: item.isFirst ? self.stressText : nil,
                         footerText: item.isLast ? self.footerText : nil,
                         footerWaiting: item.isLast && self.footerWaiting,
@@ -726,7 +726,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             UIView.performWithoutAnimation {
                 cell.configure(
                     item: item,
-                    actions: actions,
+                    actions: actions(for: tableView),
                     stressText: item.isFirst ? stressText : nil,
                     footerText: item.isLast ? footerText : nil,
                     footerWaiting: item.isLast && footerWaiting,
@@ -831,6 +831,21 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             rowHeightCache = rowHeightCache.filter {
                 !$0.key.hasPrefix(prefix)
             }
+        }
+
+        private func actions(for table: UITableView) -> NativeMomentActions {
+            var live = actions
+            live.contentHeightChanged = { [weak self, weak table] moment in
+                guard let self, let table else { return }
+                DispatchQueue.main.async {
+                    self.invalidateRowHeight(for: moment.id)
+                    UIView.performWithoutAnimation {
+                        table.beginUpdates()
+                        table.endUpdates()
+                    }
+                }
+            }
+            return live
         }
 
         private func invalidateAllRowHeights() {

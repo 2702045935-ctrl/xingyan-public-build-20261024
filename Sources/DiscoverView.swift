@@ -3114,45 +3114,72 @@ struct MomentsView: View {
 
     @ViewBuilder
     private var pullRefreshIndicator: some View {
-        HStack(spacing: 8) {
+        let ready = pullY > 60
+        let progress = min(1, max(0, pullY / 72))
+
+        HStack(spacing: 10) {
             ZStack {
-                Circle()
-                    .stroke(C.hairline, lineWidth: 1)
-                    .frame(width: 24, height: 24)
+                Capsule(style: .continuous)
+                    .fill(C.label.opacity(0.10))
+                    .frame(width: 34, height: 2)
+
+                HStack(spacing: 4.5) {
+                    ForEach(0..<5, id: \.self) { index in
+                        Capsule(style: .continuous)
+                            .fill(C.label.opacity(index == 2 ? 0.26 : 0.13))
+                            .frame(
+                                width: 1,
+                                height: index == 2 ? 11 : 6
+                            )
+                    }
+                }
 
                 if pulling {
                     ProgressView()
+                        .controlSize(.mini)
                         .tint(C.label.opacity(0.72))
-                        .scaleEffect(0.72)
                 } else {
                     Circle()
-                        .trim(from: 0, to: min(1, pullY / 72))
-                        .stroke(
-                            C.label.opacity(0.72),
-                            style: StrokeStyle(lineWidth: 1.6, lineCap: .round)
+                        .fill(ready ? C.green : C.label.opacity(0.66))
+                        .frame(width: 7, height: 7)
+                        .shadow(
+                            color: (ready ? C.green : Color.clear).opacity(0.28),
+                            radius: 3
                         )
-                        .rotationEffect(.degrees(-90))
-                        .frame(width: 24, height: 24)
-                    Image(systemName: "arrow.down")
-                        .font(.system(size: 9.5, weight: .bold))
-                        .foregroundColor(C.subLabel)
-                        .rotationEffect(.degrees(pullY > 60 ? 180 : 0))
+                        .offset(x: -14 + 28 * progress)
                 }
             }
+            .frame(width: 38, height: 28)
 
-            Text(pulling
-                 ? Tr("正在刷新")
-                 : (pullY > 60 ? Tr("松开刷新") : Tr("下拉刷新")))
-                .font(pf(11.5, .medium))
-                .foregroundColor(C.subLabel)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(pulling
+                     ? Tr("正在回到现在")
+                     : (ready ? Tr("松开，回到现在") : Tr("下拉回到现在")))
+                    .font(pf(12, .semibold))
+                    .foregroundColor(C.label.opacity(0.88))
+                Text(pulling
+                     ? Tr("同步最新的生活圈")
+                     : (ready ? Tr("更新时间轴") : Tr("看看刚刚发生的事")))
+                    .font(pf(9.5, .medium))
+                    .foregroundColor(C.subLabel.opacity(0.82))
+            }
         }
-        .padding(.horizontal, 12)
-        .frame(height: 36)
-        .background(C.controlSurface, in: Capsule())
-        .overlay(Capsule().stroke(C.hairline, lineWidth: 0.6))
-        .scaleEffect(0.86 + min(1, pullY / 90) * 0.14)
-        .offset(y: min(96, pullY * 0.8) + L.safeTop + 6)
-        .systemAnimation(.easeOut(duration: 0.12), value: pullY)
+        .padding(.leading, 9)
+        .padding(.trailing, 13)
+        .frame(height: 44)
+        .background(
+            C.controlSurface,
+            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(C.hairline, lineWidth: 0.6)
+        )
+        .shadow(color: Color.black.opacity(0.10), radius: 10, y: 4)
+        .scaleEffect(0.92 + progress * 0.08, anchor: .top)
+        .offset(y: min(96, pullY * 0.78) + L.safeTop + 6)
+        .systemAnimation(.easeOut(duration: 0.14), value: pullY)
+        .systemAnimation(.easeOut(duration: 0.18), value: pulling)
         .allowsHitTesting(false)
         .zIndex(30)
     }

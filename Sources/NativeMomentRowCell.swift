@@ -13,6 +13,7 @@ struct NativeMomentActions {
     let isFriend: (String) -> Bool
     let like: (Moment, Bool, @escaping @MainActor (String?) -> Void) -> Void
     let more: (Moment) -> Void
+    var contentHeightChanged: ((Moment) -> Void)? = nil
     var allowsMore = true
 }
 
@@ -2058,6 +2059,7 @@ final class NativeMomentRowCell: UITableViewCell {
         if let actions {
             configureActions(moment, actions: actions)
             refreshLikePresentation(moment, actions: actions)
+            actions.contentHeightChanged?(moment)
             actions.like(moment, desired) { [weak self] error in
                 guard let self, self.likeGeneration == generation else {
                     return
@@ -2067,6 +2069,7 @@ final class NativeMomentRowCell: UITableViewCell {
                 self.optimisticLiked = base
                 self.configureActions(moment, actions: actions)
                 self.refreshLikePresentation(moment, actions: actions)
+                actions.contentHeightChanged?(moment)
             }
         }
     }
