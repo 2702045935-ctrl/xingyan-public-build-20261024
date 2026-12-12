@@ -81,6 +81,12 @@ require(
     "contacts must use the same dark row surface as conversations",
 )
 require(
+    "baseFrosted: usesDarkContacts,\n                                matchesBaseSurface: true,\n                                materialStrength: 0.78,\n                                washStrength: 0.54"
+    in VIEW,
+    "the contacts header mask must use an ultra-thin translucent system "
+    "material instead of an almost opaque frosted wash",
+)
+require(
     "AvatarSystemEdge(shape: shape)" in CORE
     and "AvatarEdgeFinish" not in CORE
     and "scheme == .dark\n                ? Color.white.opacity(0.09)\n                : Color.black.opacity(0.10)" in CORE

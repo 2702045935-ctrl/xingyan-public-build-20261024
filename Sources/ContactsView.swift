@@ -482,7 +482,9 @@ private var funcs: [(String, String, Color, String)] {
                                 active: navScrolled > 0,
                                 base: contactsTopFill,
                                 baseFrosted: usesDarkContacts,
-                                matchesBaseSurface: true
+                                matchesBaseSurface: true,
+                                materialStrength: 0.78,
+                                washStrength: 0.54
                             )
                             if #available(iOS 26.0, *) {
                                 NativeScrollEdgeElementBridge(
