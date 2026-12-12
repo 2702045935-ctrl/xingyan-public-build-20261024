@@ -39,7 +39,7 @@ require(
     "the glyph must keep a restrained top light edge",
 )
 require(
-    ".init(color: Color.white.opacity(0.13), location: 0)" in WORLD,
+    ".init(color: Color.white.opacity(0.10), location: 0)" in WORLD,
     "preview artwork must receive the shared Apple-icon material",
 )
 require(

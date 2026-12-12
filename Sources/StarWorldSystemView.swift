@@ -13,12 +13,16 @@ private struct StarWorldRouteIconSurface: View {
             shape.fill(tint)
 
             shape.fill(
+                Color.black.opacity(dark ? 0.075 : 0.04)
+            )
+
+            shape.fill(
                 LinearGradient(
                     stops: [
-                        .init(color: Color.white.opacity(dark ? 0.12 : 0.20),
+                        .init(color: Color.white.opacity(dark ? 0.10 : 0.17),
                               location: 0),
                         .init(color: Color.clear, location: 0.52),
-                        .init(color: Color.black.opacity(dark ? 0.26 : 0.18),
+                        .init(color: Color.black.opacity(dark ? 0.38 : 0.25),
                               location: 1)
                     ],
                     startPoint: .topLeading,
@@ -29,8 +33,8 @@ private struct StarWorldRouteIconSurface: View {
             shape.fill(
                 RadialGradient(
                     colors: [
-                        Color.white.opacity(dark ? 0.30 : 0.38),
-                        Color.white.opacity(0.08),
+                        Color.white.opacity(dark ? 0.24 : 0.34),
+                        Color.white.opacity(0.065),
                         Color.clear
                     ],
                     center: UnitPoint(x: 0.24, y: 0.16),
@@ -42,7 +46,7 @@ private struct StarWorldRouteIconSurface: View {
             shape.fill(
                 LinearGradient(
                     stops: [
-                        .init(color: Color.white.opacity(dark ? 0.13 : 0.20),
+                        .init(color: Color.white.opacity(dark ? 0.10 : 0.17),
                               location: 0),
                         .init(color: Color.white.opacity(0.025), location: 0.34),
                         .init(color: Color.clear, location: 0.58)
@@ -56,7 +60,7 @@ private struct StarWorldRouteIconSurface: View {
                 LinearGradient(
                     colors: [
                         Color.clear,
-                        Color.black.opacity(dark ? 0.12 : 0.08)
+                        Color.black.opacity(dark ? 0.20 : 0.12)
                     ],
                     startPoint: UnitPoint(x: 0.38, y: 0.42),
                     endPoint: UnitPoint(x: 0.88, y: 0.92)
@@ -117,9 +121,13 @@ private struct StarWorldRouteIcon: View {
                 shape.fill(
                     LinearGradient(
                         stops: [
-                            .init(color: tint.opacity(0.24), location: 0),
-                            .init(color: Color.black.opacity(0.18), location: 0.48),
-                            .init(color: Color.black.opacity(0.46), location: 1)
+                            .init(color: tint.opacity(0.20), location: 0),
+                            .init(color: Color.black.opacity(
+                                scheme == .dark ? 0.26 : 0.20
+                            ), location: 0.48),
+                            .init(color: Color.black.opacity(
+                                scheme == .dark ? 0.56 : 0.44
+                            ), location: 1)
                         ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
@@ -140,15 +148,19 @@ private struct StarWorldRouteIcon: View {
                 )
                 .shadow(color: .black.opacity(preview.isEmpty ? 0.30 : 0.24),
                         radius: size * 0.028, y: size * 0.018)
+                .shadow(color: .black.opacity(scheme == .dark ? 0.26 : 0.16),
+                        radius: size * 0.008, y: size * 0.006)
                 .shadow(color: .white.opacity(preview.isEmpty ? 0.18 : 0.10),
                         radius: size * 0.012, y: -size * 0.008)
 
             shape.fill(
                 LinearGradient(
                     stops: [
-                        .init(color: Color.white.opacity(0.13), location: 0),
+                        .init(color: Color.white.opacity(0.10), location: 0),
                         .init(color: Color.clear, location: 0.30),
-                        .init(color: Color.black.opacity(0.08), location: 1)
+                        .init(color: Color.black.opacity(
+                            scheme == .dark ? 0.15 : 0.10
+                        ), location: 1)
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
@@ -168,6 +180,13 @@ private struct StarWorldRouteIcon: View {
                 ),
                 lineWidth: 0.65
             )
+
+            iconShape
+                .inset(by: 0.65)
+                .stroke(
+                    Color.black.opacity(scheme == .dark ? 0.12 : 0.055),
+                    lineWidth: 0.55
+                )
 
             if playing {
                 HStack(spacing: 1.3) {
@@ -201,7 +220,7 @@ private struct StarWorldRouteIcon: View {
         .clipShape(iconShape)
         .compositingGroup()
         .shadow(
-            color: Color.black.opacity(scheme == .dark ? 0.30 : 0.16),
+            color: Color.black.opacity(scheme == .dark ? 0.36 : 0.19),
             radius: size * 0.12,
             y: size * 0.055
         )
