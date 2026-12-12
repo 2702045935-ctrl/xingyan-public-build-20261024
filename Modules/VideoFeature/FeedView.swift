@@ -1,8 +1,34 @@
 import SwiftUI
 import AVKit
+import CoreTransferable
 import PhotosUI
 import UIKit
+import UniformTypeIdentifiers
 import XingyanStreamingCore
+
+private enum LocalVideoPickError: Error {
+    case storageUnavailable
+}
+
+private struct PickedLocalVideo: Transferable {
+    let url: URL
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(importedContentType: .movie) { received in
+            let ext = received.file.pathExtension.isEmpty
+                ? "mov"
+                : received.file.pathExtension
+            guard let staged = LocalStore.stageOutboxFile(
+                from: received.file,
+                kind: "video",
+                name: "feed-\(UUID().uuidString).\(ext)"
+            ) else {
+                throw LocalVideoPickError.storageUnavailable
+            }
+            return Self(url: staged)
+        }
+    }
+}
 
 private struct PublishLocalVideoPreview: UIViewRepresentable {
     let url: URL
@@ -118,7 +144,6 @@ public struct ChannelsView: View {
 
     @State private var items: [FeedItem] = []
 
-    @State private var showBigPlayer = false
     @State private var index = 0
 
     @State private var tab = 2
@@ -156,11 +181,6 @@ public struct ChannelsView: View {
     @State private var style = FeedStyle()
     @State private var flags = FeedFlags()
     @State private var loadingMore = false
-    @State private var episodeFor: FeedItem?
-    @State private var seriesEpisodes: [FeedItem] = []
-
-    @State private var showBili = false
-
     public init(embedded: Bool = false,
                 active: Bool = true,
                 startingItems: [FeedItem]? = nil,
@@ -209,40 +229,6 @@ public struct ChannelsView: View {
         .hidesTabBar(!embedded)
         .swipeBack(!embedded) { dismiss() }
 
-        .fullScreenCover(isPresented: $showBili) {
-            NavigationStack {
-                VStack(spacing: 0) {
-                    ZStack {
-                        Text(Tr("B站热门")).font(pf(17, .semibold)).foregroundColor(C.label)
-                        HStack(spacing: 0) {
-                            Button { showBili = false } label: {
-                                Image(systemName: "chevron.left")
-                                    .font(.system(size: 19, weight: .medium))
-                                    .foregroundColor(C.label)
-                                    .frame(width: 44, height: L.navH)
-                            }
-                            .buttonStyle(.plain)
-                            Spacer(minLength: 0)
-                        }
-                    }
-                    .frame(height: L.navH)
-                    .background(C.navBg)
-                    .overlay(alignment: .bottom) { HairLine() }
-                    VideoFeatureBridge.shared.host?.makeNewsView()
-                        ?? AnyView(EmptyView())
-                }
-                .background(C.cardBg.ignoresSafeArea())
-            }
-        }
-
-        .fullScreenCover(isPresented: $showBigPlayer) {
-            FeedPlayerView(
-                items: items,
-                start: index,
-                onIndexChange: { index = $0 }
-            )
-            .environmentObject(app)
-        }
         .overlay(alignment: .bottom) {
             if let item = commentFor {
                 commentOverlay(item)
@@ -284,9 +270,6 @@ public struct ChannelsView: View {
         .sheet(item: $forwardItem) { item in
             VideoForwardPicker(link: item.video ?? "")
                 .environmentObject(app)
-        }
-        .sheet(item: $episodeFor) { item in
-            episodeSheet(item)
         }
         .fullScreenCover(isPresented: $showPublish) {
             publishEditor
@@ -362,12 +345,6 @@ public struct ChannelsView: View {
                          },
                          onShare: { share(item) },
                          onFollow: { follow(item) },
-                         onDelete: { remove(item) },
-                         onPickEpisode: {
-                             episodeFor = item
-                             seriesEpisodes = []
-                         },
-                         onFavorite: { toggleFavorite(item) },
                          videoScale: commentFor?.id == item.id
                             ? (commentsExpanded ? 0.56 : 0.72)
                             : 1)
@@ -456,39 +433,6 @@ public struct ChannelsView: View {
 
                 Spacer(minLength: 2)
 
-                Button {
-                    showBigPlayer = true
-                } label: {
-                    Image(systemName: "arrow.up.left.and.arrow.down.right")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundColor(.white)
-                        .frame(width: 42, height: L.navH)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Tr("全屏播放"))
-
-                Menu {
-                    Button {
-                        showBigPlayer = true
-                    } label: {
-                        Label(Tr("大屏播放"), systemImage: "rectangle.inset.filled")
-                    }
-                    Button {
-                        showBili = true
-                    } label: {
-                        Label(Tr("B站热门"), systemImage: "play.square.stack")
-                    }
-                } label: {
-                    Image(systemName: "ellipsis")
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundColor(.white)
-                        .frame(width: 42, height: L.navH)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Tr("更多"))
-
                 if flags.allowPublish != false, startingItems == nil {
                     Button { pickOpen = true } label: {
                         Image(systemName: "plus")
@@ -543,16 +487,6 @@ public struct ChannelsView: View {
         }
     }
 
-    private func toggleFavorite(_ item: FeedItem) {
-        guard let i = items.firstIndex(where: { $0.id == item.id }) else { return }
-        Task {
-            if let r = try? await API.shared.feedFavorite(item.id) {
-                items[i].favorited = r.favorited
-                items[i].favorites = r.favorites
-            }
-        }
-    }
-
     private func toggleLike(_ item: FeedItem) {
         guard let i = items.firstIndex(where: { $0.id == item.id }) else { return }
         Task {
@@ -582,14 +516,6 @@ public struct ChannelsView: View {
         }
     }
 
-    private func remove(_ item: FeedItem) {
-        Task {
-            await API.shared.feedDelete(item.id)
-            await load()
-            if index >= items.count { index = max(0, items.count - 1) }
-        }
-    }
-
     private func sendComment(_ item: FeedItem) {
         let text = commentText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
@@ -606,67 +532,6 @@ public struct ChannelsView: View {
 
     private func loadComments(_ item: FeedItem) async {
         comments = (try? await API.shared.feedComments(item.id)) ?? []
-    }
-
-    private func episodeSheet(_ item: FeedItem) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(item.seriesName?.isEmpty == false ? (item.seriesName ?? "") : Tr("选集"))
-                .font(pf(16, .semibold))
-                .padding(.top, 16)
-                .padding(.horizontal, 18)
-            Text(Tr("共\(item.epTotal ?? seriesEpisodes.count)集"))
-                .font(pf(12.5))
-                .foregroundColor(.secondary)
-                .padding(.horizontal, 18)
-            ScrollView {
-                LazyVStack(spacing: 8) {
-                    ForEach(seriesEpisodes) { ep in
-                        Button {
-                            jumpToEpisode(ep)
-                            episodeFor = nil
-                        } label: {
-                            HStack(spacing: 10) {
-                                Text(ep.ep ?? "")
-                                    .font(pf(15, .medium))
-                                    .foregroundColor(ep.id == item.id ? C.green : .primary)
-                                Text(String((ep.desc ?? "").prefix(18)))
-                                    .font(pf(13))
-                                    .foregroundColor(.secondary)
-                                    .lineLimit(1)
-                                Spacer()
-                                if ep.id == item.id {
-                                    Text(Tr("正在播放")).font(pf(12)).foregroundColor(C.green)
-                                }
-                            }
-                            .padding(.vertical, 11)
-                            .padding(.horizontal, 14)
-                            .background(RoundedRectangle(cornerRadius: 10).fill(Color.gray.opacity(0.12)))
-                        }
-                        .buttonStyle(.plain)
-                    }
-                    if seriesEpisodes.isEmpty {
-                        ProgressView().padding(.top, 20)
-                    }
-                }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 20)
-            }
-        }
-        .presentationDetents([.medium, .large])
-        .task {
-            guard let sid = item.series, !sid.isEmpty else { return }
-            if let r = try? await API.shared.feedSeries(sid) { seriesEpisodes = r.items }
-        }
-    }
-
-    private func jumpToEpisode(_ ep: FeedItem) {
-        if let i = items.firstIndex(where: { $0.id == ep.id }) {
-            index = i
-        } else {
-            let at = min(items.count, index + 1)
-            items.insert(ep, at: at)
-            index = at
-        }
     }
 
     private func commentOverlay(_ item: FeedItem) -> some View {
@@ -1310,35 +1175,58 @@ public struct ChannelsView: View {
             picked = nil
             if uploadJobID == job {
                 uploading = false
-                uploadStage = ""
+                if !uploadStage.isEmpty {
+                    uploadStage = ""
+                }
             }
         }
         do {
-            guard let data = try await v.loadTransferable(type: Data.self), !data.isEmpty else {
-                if uploadJobID == job { publishError = Tr("读不到这个视频，请重新选择") }
+            let local: URL
+            if let pickedFile = try? await v.loadTransferable(
+                type: PickedLocalVideo.self
+            ) {
+                local = pickedFile.url
+            } else {
+                let ext = v.supportedContentTypes
+                    .first(where: { $0.conforms(to: .movie) })?
+                    .preferredFilenameExtension ?? "mov"
+                guard let data = try await v.loadTransferable(type: Data.self),
+                      !data.isEmpty,
+                      let staged = LocalStore.writeOutboxData(
+                          data,
+                          kind: "video",
+                          name: "feed-\(job.uuidString).\(ext)"
+                      ) else {
+                    if uploadJobID == job {
+                        publishError = Tr("读不到这个视频，请重新选择")
+                    }
+                    return
+                }
+                local = staged
+            }
+            guard uploadJobID == job else {
+                try? FileManager.default.removeItem(at: local)
                 return
             }
-            guard uploadJobID == job else { return }
-
-            guard let local = LocalStore.writeOutboxData(
-                data,
-                kind: "video",
-                name: "feed-\(job.uuidString).mov"
-            ) else {
+            guard FileManager.default.fileExists(atPath: local.path) else {
                 if uploadJobID == job {
-                    publishError = Tr("视频没有保存到本地，请检查存储空间")
+                    publishError = Tr("读不到这个视频，请重新选择")
                 }
                 return
             }
             pendingVideoLocalURL = local
-            uploadMB = Double(data.count) / 1024 / 1024
+            let size = ((try? FileManager.default.attributesOfItem(
+                atPath: local.path
+            ))?[.size] as? NSNumber)?.doubleValue ?? 0
+            uploadMB = size / 1024 / 1024
+            uploadProgress = 0
+            uploadStage = ""
+            uploading = false
 
             if pendingCover == nil, let img = await MediaTool.firstFrame(local) {
                 if uploadJobID == job { pendingCover = img }
             }
             guard uploadJobID == job else { return }
-            uploadProgress = 0
-            uploadStage = ""
         } catch {
             if uploadJobID == job {
                 publishError = (error as? APIError)?.errorDescription
@@ -1382,6 +1270,7 @@ public struct ChannelsView: View {
         publishError = ""
         Task {
             var scratch: URL?
+            var localPlaybackSource = localVideo
             do {
                 if baseVideo.isEmpty {
                     guard let localVideo,
@@ -1406,10 +1295,14 @@ public struct ChannelsView: View {
                            ) {
                             scratch = staged
                             uploadFile = staged
+                            localPlaybackSource = staged
                             uploadMB = Double(data.count) / 1024 / 1024
                         }
                     } else {
                         uploadMB = mb
+                    }
+                    if localPlaybackSource == nil {
+                        localPlaybackSource = uploadFile
                     }
                     uploadStage = Tr("上传中…")
                     let uploaded = try await API.shared.uploadBinaryFile(
@@ -1464,17 +1357,26 @@ public struct ChannelsView: View {
                 }
                 uploadStage = Tr("发布中…")
                 uploadProgress = 0.98
-                _ = try await API.shared.feedPublish(
+                let publishedID = try await API.shared.feedPublish(
                     video: video,
                     desc: desc,
                     music: music,
                     cover: coverPath,
                     visibility: visibility
                 )
+                await load()
+                if let source = localPlaybackSource,
+                   let published = items.first(where: { $0.id == publishedID }) {
+                    let finalVideo = published.video?.isEmpty == false
+                        ? published.video!
+                        : published.playPath
+                    if !finalVideo.isEmpty {
+                        LocalStore.keepOriginal(finalVideo, from: source)
+                    }
+                }
                 app.show(Tr("发表成功"))
                 resetPublishDraft(close: true)
                 index = 0
-                await load()
             } catch {
                 publishError = (error as? APIError)?.errorDescription
                     ?? Tr("发表失败，请检查网络后重试")
@@ -1538,19 +1440,12 @@ struct FeedCell: View {
     var onComment: () -> Void
     var onShare: () -> Void
     var onFollow: () -> Void
-    var onDelete: () -> Void
-    var onPickEpisode: () -> Void = {}
-    var onFavorite: () -> Void = {}
     var videoScale: CGFloat = 1
 
     @ObservedObject private var playerPool = PlayerPool.shared
     @State private var liked = false
     @State private var likes = 0
-    @State private var favorited = false
-    @State private var favorites = 0
     @State private var bounced = false
-    @State private var progress: Double = 0
-    @State private var durationSec: Double = 0
     @State private var timeObserver: Any?
     @State private var observedPlayer: AVPlayer?
 
@@ -1560,34 +1455,17 @@ struct FeedCell: View {
             && !playerPool.hasPlayed(item.id)
             && !playerPool.failed.contains(item.id)
     }
-    private var seriesTitle: String {
-        let name = (item.seriesName ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        if !name.isEmpty {
-            return name + (item.ep.map { " · " + $0 } ?? "")
-        }
-        return Tr("选集") + (item.ep.map { " · " + $0 } ?? "")
-    }
-    private var progressTime: String {
-        guard durationSec.isFinite, durationSec > 0 else { return "" }
-        let current = max(0, min(durationSec, durationSec * progress))
-        return videoClock(current) + " / " + videoClock(durationSec)
-    }
-
-    private func videoClock(_ seconds: Double) -> String {
-        let total = max(0, Int(seconds.rounded()))
-        if total >= 3600 {
-            return String(format: "%d:%02d:%02d",
-                          total / 3600, (total % 3600) / 60, total % 60)
-        }
-        return String(format: "%02d:%02d", total / 60, total % 60)
-    }
-
     var body: some View {
         ZStack {
             Color.black
             if !(item.cover ?? "").isEmpty {
-                RemoteImage(path: item.cover ?? "")
-                    .opacity(playerPool.hasPlayed(item.id) ? 0.001 : 1)
+                RemoteImage(path: item.cover ?? "", placeholder: .black)
+                    .opacity(
+                        playerPool.hasPlayed(item.id)
+                            || playerPool.isReady(item.id)
+                            ? 0.001
+                            : 1
+                    )
             }
             if let p = player {
                 PlayerSurface(player: p)
@@ -1597,56 +1475,6 @@ struct FeedCell: View {
             }
             LinearGradient(colors: [.black.opacity(0.35), .clear, .black.opacity(0.65)],
                            startPoint: .top, endPoint: .bottom)
-
-            VStack {
-                Spacer()
-                VStack(spacing: 7) {
-                    HStack(spacing: 8) {
-                        if (item.epTotal ?? 0) > 1 || !(item.seriesName ?? "").isEmpty {
-                            Button { onPickEpisode() } label: {
-                                HStack(spacing: 5) {
-                                    Image(systemName: "rectangle.stack.fill")
-                                        .font(.system(size: 11, weight: .semibold))
-                                    Text(seriesTitle)
-                                        .font(pf(12, .semibold))
-                                        .lineLimit(1)
-                                    Image(systemName: "chevron.up")
-                                        .font(.system(size: 9, weight: .bold))
-                                }
-                                .foregroundColor(.white)
-                                .padding(.horizontal, 9)
-                                .frame(height: 25)
-                                .background(Color.black.opacity(0.42), in: Capsule())
-                            }
-                            .buttonStyle(.plain)
-                        }
-                        Spacer(minLength: 0)
-                        Text(progressTime)
-                            .font(.system(size: 10.5, weight: .medium, design: .monospaced))
-                            .foregroundColor(.white.opacity(0.82))
-                            .shadow(color: .black.opacity(0.6), radius: 2, y: 1)
-                    }
-                    .padding(.horizontal, 16)
-
-                    GeometryReader { g in
-                        ZStack(alignment: .leading) {
-                            Rectangle().fill(Color.white.opacity(0.22))
-                            Rectangle().fill(Color.white)
-                                .frame(width: max(0, min(1, progress)) * g.size.width)
-                        }
-                        .contentShape(Rectangle())
-                        .gesture(DragGesture(minimumDistance: 0).onChanged { v in
-                            let r = max(0, min(1, v.location.x / max(1, g.size.width)))
-                            progress = r
-                            if durationSec > 0 {
-                                player?.seek(to: CMTime(seconds: r * durationSec, preferredTimescale: 600),
-                                             toleranceBefore: .zero, toleranceAfter: .zero)
-                            }
-                        })
-                    }
-                }
-                .padding(.bottom, 2)
-            }
 
             if flags.showRail != false {
                 HStack(alignment: .bottom, spacing: 0) {
@@ -1698,11 +1526,12 @@ struct FeedCell: View {
 
     private func deactivate() {
         VideoKernelTelemetry.shared.finish(item.id)
-        if let obs = timeObserver, let p = observedPlayer { p.removeTimeObserver(obs) }
+        if let timeObserver, let observedPlayer {
+            observedPlayer.removeTimeObserver(timeObserver)
+        }
         timeObserver = nil
         observedPlayer = nil
         playerPool.pause(item)
-        progress = 0
     }
 
     private var rightRail: some View {
@@ -1743,20 +1572,9 @@ struct FeedCell: View {
                 onComment()
             }
 
-            railAction(icon: "star.fill", tint: favorited ? Color(hex: 0xFFC542) : .white,
-                       count: "\(favorites)", active: favorited) {
-                favorited.toggle()
-                favorites += favorited ? 1 : -1
-                VideoKernelTelemetry.shared.event(favorited ? "favorite" : "unfavorite",
-                                                   itemId: item.id)
-                onFavorite()
-            }
             railAction(icon: "arrowshape.turn.up.right.fill", tint: .white, count: "\(item.shares ?? 0)") {
                 VideoKernelTelemetry.shared.event("share", itemId: item.id)
                 onShare()
-            }
-            if item.mine == true {
-                railAction(icon: "trash.fill", tint: .white, count: Tr("删除"), action: onDelete)
             }
         }
     }
@@ -1800,25 +1618,24 @@ struct FeedCell: View {
         }
         liked = item.liked ?? false
         likes = item.likes ?? 0
-        favorited = item.favorited ?? false
-        favorites = item.favorites ?? 0
         guard let player else { return }
         observedPlayer = player
-        installObservers(player)
+        installTelemetryObserver(player)
         playerPool.play(item)
     }
 
-    private func installObservers(_ p: AVPlayer) {
-        if timeObserver != nil { return }
-        timeObserver = p.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.1, preferredTimescale: 600), queue: .main) { t in
-            let d = p.currentItem?.duration.seconds ?? 0
-            if d.isFinite, d > 0 {
-                durationSec = d
-                progress = min(1, max(0, t.seconds / d))
-                VideoKernelTelemetry.shared.update(item.id,
-                                                  progress: progress,
-                                                  duration: d)
-            }
+    private func installTelemetryObserver(_ player: AVPlayer) {
+        guard timeObserver == nil else { return }
+        timeObserver = player.addPeriodicTimeObserver(
+            forInterval: CMTime(seconds: 0.5, preferredTimescale: 600),
+            queue: .main
+        ) { time in
+            let duration = player.currentItem?.duration.seconds ?? 0
+            guard duration.isFinite, duration > 0 else { return }
+            VideoKernelTelemetry.shared.update(item.id,
+                progress: min(1, max(0, time.seconds / duration)),
+                duration: duration
+            )
         }
     }
 }

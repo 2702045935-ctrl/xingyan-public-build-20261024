@@ -247,6 +247,13 @@ final class PlayerPool: ObservableObject {
             if id != currentId { entry.player.pause() }
         }
         trimInactiveEntries(keeping: keep)
+        if let current = entries[item.id] {
+            wantsPlayback = true
+            activateAudioSession()
+            current.player.isMuted = false
+            current.player.playImmediately(atRate: 1)
+            startFirstFrameMonitor(current)
+        }
     }
 
     func play(_ item: FeedItem) {

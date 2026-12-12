@@ -3,16 +3,22 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-FEED = (ROOT / "Sources" / "FeedView.swift").read_text(encoding="utf-8")
+FEED = (ROOT / "Modules" / "VideoFeature" / "FeedView.swift").read_text(
+    encoding="utf-8"
+)
 FEED_BODY_START = FEED.index("struct ChannelsView")
 FEED_BODY = FEED[
     FEED.index("var body", FEED_BODY_START):
     FEED.index("private func load()", FEED_BODY_START)
 ]
-PLAYER = (ROOT / "Sources" / "FeedPlayerView.swift").read_text(encoding="utf-8")
+PLAYER = (ROOT / "Modules" / "VideoFeature" / "FeedPlayerView.swift").read_text(
+    encoding="utf-8"
+)
 WORKS = (ROOT / "Sources" / "MiscPages.swift").read_text(encoding="utf-8")
 MEDIA = (ROOT / "Sources" / "ChatMediaBubbles.swift").read_text(encoding="utf-8")
-PIP = (ROOT / "Sources" / "PiPPlayer.swift").read_text(encoding="utf-8")
+PIP = (ROOT / "Modules" / "VideoFeature" / "PiPPlayer.swift").read_text(
+    encoding="utf-8"
+)
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 NATIVE_CELL = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(
     encoding="utf-8"
@@ -52,10 +58,23 @@ require(
 require(
     ".font(.system(size: 29, weight: .semibold))" in FEED
     and ".font(.system(size: 29, weight: .semibold))" in PLAYER
-    and "private var seriesTitle: String" in FEED
-    and "private var progressTime: String" in FEED
-    and "onPickEpisode()" in FEED,
-    "right rail and progress bar must match TikTok hierarchy and expose series selection",
+    and "seriesTitle" not in FEED
+    and "progressTime" not in FEED
+    and "onPickEpisode" not in FEED
+    and 'railAction(icon: "star.fill"' not in FEED,
+    "the simple video page must keep only avatar, like, comment and share "
+    "on the primary rail",
+)
+require(
+    "wantsPlayback = true" in (
+        ROOT / "Modules" / "VideoFeature" / "VideoPlaybackKernel.swift"
+    ).read_text(encoding="utf-8")
+    and "current.player.playImmediately(atRate: 1)" in (
+        ROOT / "Modules" / "VideoFeature" / "VideoPlaybackKernel.swift"
+    ).read_text(encoding="utf-8")
+    and 'RemoteImage(path: item.cover ?? "", placeholder: .black)' in FEED,
+    "focus changes must explicitly resume the current video and video "
+    "covers must never expose a white image placeholder",
 )
 require(
     "private func tile(_ w: FeedItem)" in WORKS

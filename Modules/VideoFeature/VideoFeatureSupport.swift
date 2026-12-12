@@ -489,15 +489,36 @@ enum AppInfo {
 }
 
 enum LocalStore {
+    private static var playbackRoot: URL? {
+        guard let support = FileManager.default.urls(
+            for: .applicationSupportDirectory,
+            in: .userDomainMask
+        ).first else { return nil }
+        return support
+            .appendingPathComponent("VideoFeature", isDirectory: true)
+            .appendingPathComponent("Playback", isDirectory: true)
+    }
+
+    private static var legacyPlaybackRoot: URL? {
+        guard let cache = FileManager.default.urls(
+            for: .cachesDirectory,
+            in: .userDomainMask
+        ).first else { return nil }
+        return cache.appendingPathComponent("VideoFeature", isDirectory: true)
+    }
+
     static func localURL(_ path: String) -> URL? {
-        guard !path.isEmpty,
-              let base = FileManager.default.urls(
-                for: .cachesDirectory,
-                in: .userDomainMask
-              ).first else { return nil }
+        guard !path.isEmpty, let root = playbackRoot else { return nil }
         let safe = path.replacingOccurrences(of: "/", with: "_")
-        return base.appendingPathComponent("VideoFeature")
-            .appendingPathComponent(safe)
+        let preferred = root.appendingPathComponent(safe)
+        if FileManager.default.fileExists(atPath: preferred.path) {
+            return preferred
+        }
+        if let legacy = legacyPlaybackRoot?.appendingPathComponent(safe),
+           FileManager.default.fileExists(atPath: legacy.path) {
+            return legacy
+        }
+        return preferred
     }
 
     static func keepOriginal(_ path: String, from source: URL) {
@@ -508,6 +529,53 @@ enum LocalStore {
         )
         if FileManager.default.fileExists(atPath: target.path) { return }
         try? FileManager.default.copyItem(at: source, to: target)
+    }
+
+    static func stageOutboxFile(from source: URL,
+                                kind: String,
+                                name: String) -> URL? {
+        guard !name.isEmpty,
+              let support = FileManager.default.urls(
+                for: .applicationSupportDirectory,
+                in: .userDomainMask
+              ).first else { return nil }
+        let safeName = String(name.map {
+            $0.isLetter || $0.isNumber || $0 == "_" || $0 == "-" || $0 == "."
+                ? $0
+                : "_"
+        })
+        let directory = support
+            .appendingPathComponent("VideoFeature/Outbox", isDirectory: true)
+            .appendingPathComponent(kind, isDirectory: true)
+        let destination = directory.appendingPathComponent(safeName)
+        let partial = directory.appendingPathComponent(
+            ".staging-\(UUID().uuidString)-\(safeName)"
+        )
+        let accessing = source.startAccessingSecurityScopedResource()
+        defer {
+            if accessing {
+                source.stopAccessingSecurityScopedResource()
+            }
+            try? FileManager.default.removeItem(at: partial)
+        }
+        do {
+            try FileManager.default.createDirectory(
+                at: directory,
+                withIntermediateDirectories: true
+            )
+            try FileManager.default.copyItem(at: source, to: partial)
+            try FileManager.default.moveItem(at: partial, to: destination)
+            return destination
+        } catch {
+            if let data = try? Data(
+                contentsOf: source,
+                options: .mappedIfSafe
+            ), !data.isEmpty,
+               (try? data.write(to: destination, options: .atomic)) != nil {
+                return destination
+            }
+            return nil
+        }
     }
 
     static func writeOutboxData(_ data: Data,

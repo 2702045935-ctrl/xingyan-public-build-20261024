@@ -44,17 +44,13 @@ require(
     "video chrome must use plain system controls without decorative black circles",
 )
 require(
-    "arrow.up.left.and.arrow.down.right" in FEED
-    and "onIndexChange: { index = $0 }" in (
-        ROOT / "Modules" / "VideoFeature" / "FeedView.swift"
-    ).read_text(encoding="utf-8")
-    and "arrow.down.right.and.arrow.up.left" in (
-        ROOT / "Modules" / "VideoFeature" / "FeedPlayerView.swift"
-    ).read_text(encoding="utf-8")
-    and "onIndexChange?(next)" in (
-        ROOT / "Modules" / "VideoFeature" / "FeedPlayerView.swift"
-    ).read_text(encoding="utf-8"),
-    "video must support reversible large/small playback while preserving the current item",
+    "showBigPlayer" not in FEED
+    and "showBili" not in FEED
+    and 'accessibilityLabel(Tr("全屏播放"))' not in FEED
+    and 'Tr("B站热门")' not in FEED
+    and "Image(systemName: \"ellipsis\")" not in FEED,
+    "the main video page must stay focused instead of exposing fullscreen "
+    "and auxiliary content modules",
 )
 require(
     "ScrollView(.vertical, showsIndicators: false)" in FEED

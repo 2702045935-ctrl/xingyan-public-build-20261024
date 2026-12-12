@@ -32,11 +32,13 @@ require("private var profileCover: String" in MISC
         "works profile must have the Douyin-style cover and overlapping avatar")
 require("RoundedRectangle(cornerRadius: 28, style: .continuous)" in MISC
         and ".padding(.top, 6)" in MISC
-        and ".padding(.bottom, max(6, L.safeBottom))" in MISC
+        and ".safeAreaInset(edge: .bottom, spacing: 0)" in MISC
+        and "worksCanvas.ignoresSafeArea(edges: .bottom)" in MISC
     and ".frame(height: 236)" in MISC
         and "private var topBar" not in MISC
         and ".swipeBack { dismiss() }" in MISC,
-        "works content must have rounded top and bottom edges with left-swipe exit")
+        "works content must keep rounded corners while its tabs sit inside "
+        "the bottom safe area")
 require(
     "lineWidth: 0.75" in MISC
     and "Color(hex: 0x9A6BFF)" in MISC
@@ -90,7 +92,8 @@ require("@State private var showCoverPicker" in MISC
         and 'Tr("更换背景")' in MISC,
         "works cover must be replaceable from the page and persist through momentCover")
 require("let entries: [(String, Int)]" in MISC
-        and "pinnedViews: [.sectionHeaders]" in MISC
+        and "pinnedViews: [.sectionHeaders]" not in MISC
+        and ".safeAreaInset(edge: .bottom, spacing: 0) {\n            tabs" in MISC
         and "metric(entry.1)" in MISC
         and "@Namespace private var worksTabsNS" in MISC
         and "matchedGeometryEffect(" in MISC

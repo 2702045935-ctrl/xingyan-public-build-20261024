@@ -44,6 +44,16 @@ require(
     "the publishing preview must play the selected local video silently in a loop",
 )
 require(
+    "private struct PickedLocalVideo: Transferable" in FEED
+    and "FileRepresentation(importedContentType: .movie)" in FEED
+    and "LocalStore.stageOutboxFile(" in FEED
+    and "v.loadTransferable(\n                type: PickedLocalVideo.self" in FEED
+    and "let publishedID = try await API.shared.feedPublish(" in FEED
+    and "LocalStore.keepOriginal(finalVideo, from: source)" in FEED,
+    "video picks must be staged as files without loading whole assets into "
+    "memory, and the final server path must map back to the local source",
+)
+require(
     "coverPickOpen = true" in FEED
     and "API.shared.uploadCover(image: cover)" in FEED
     and "cover: coverPath" in FEED,
@@ -72,6 +82,9 @@ require(
 )
 require(
     "static func writeOutboxData(_ data: Data," in SUPPORT
+    and "static func stageOutboxFile(from source: URL," in SUPPORT
+    and '"VideoFeature", isDirectory: true' in SUPPORT
+    and '"Playback", isDirectory: true' in SUPPORT
     and "VideoFeature/Outbox" in SUPPORT
     and "options: .atomic" in SUPPORT
     and "static func date(_ raw: String?) -> Date?" in SUPPORT,

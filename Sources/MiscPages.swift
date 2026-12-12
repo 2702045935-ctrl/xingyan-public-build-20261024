@@ -1941,7 +1941,7 @@ struct WorksView: View {
     var body: some View {
         ZStack(alignment: .top) {
             ScrollView {
-                LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
+                LazyVStack(spacing: 0) {
                     profileHeader
                     Section {
                         if loading && works.isEmpty {
@@ -1985,8 +1985,6 @@ struct WorksView: View {
                                 }
                             }
                         }
-                    } header: {
-                        tabs
                     }
                 }
                 .padding(.bottom, 28)
@@ -2006,12 +2004,18 @@ struct WorksView: View {
             )
             .padding(.horizontal, 6)
             .padding(.top, 6)
-            .padding(.bottom, max(6, L.safeBottom))
+            .padding(.bottom, 6)
             .refreshable { await reload() }
 
         }
         .background(worksCanvas.ignoresSafeArea())
         .ignoresSafeArea(edges: .top)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            tabs
+                .background(
+                    worksCanvas.ignoresSafeArea(edges: .bottom)
+                )
+        }
         .toolbar(.hidden, for: .navigationBar)
         .swipeBack { dismiss() }
         .hidesTabBar()
@@ -2468,7 +2472,7 @@ struct WorksView: View {
             }
         }
         .background(worksCanvas)
-        .overlay(alignment: .bottom) {
+        .overlay(alignment: .top) {
             Rectangle()
                 .fill(C.hairline)
                 .frame(height: 0.5)
