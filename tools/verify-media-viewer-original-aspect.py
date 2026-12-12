@@ -44,12 +44,12 @@ require(
     "the full-screen video layer must preserve the encoded video aspect ratio",
 )
 require(
-    "private struct NativePhotoPager: UIViewControllerRepresentable" in CORE
-    and "transitionStyle: .scroll" in CORE
-    and "navigationOrientation: .horizontal" in CORE
-    and "$0.isPagingEnabled = true" in CORE
-    and "$0.bounces = true" in CORE,
-    "left and right photo paging must use native UIPageViewController physics",
+    "TabView(selection: $index)" in CORE
+    and "ForEach(paths.indices, id: \\.self)" in CORE
+    and ".tabViewStyle(.page(indexDisplayMode: .never))" in CORE
+    and "ZoomableRemoteImage(path: paths[page])" in CORE,
+    "left and right photo paging must create one native page for every "
+    "image in the complete moment image array",
 )
 require(
     "preferredPeakBitRate = 0" in (

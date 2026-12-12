@@ -4139,11 +4139,17 @@ struct PhotoPager: View {
 
             Color.black.ignoresSafeArea()
 
-            NativePhotoPager(
-                paths: paths,
-                startIndex: startIndex,
-                index: $index
-            )
+            TabView(selection: $index) {
+                ForEach(paths.indices, id: \.self) { page in
+                    ZStack {
+                        Color.black.ignoresSafeArea()
+                        ZoomableRemoteImage(path: paths[page])
+                    }
+                    .ignoresSafeArea()
+                    .tag(page)
+                }
+            }
+            .tabViewStyle(.page(indexDisplayMode: .never))
             .ignoresSafeArea()
             .onTapGesture {
                 if showActions {
