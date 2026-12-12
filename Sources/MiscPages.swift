@@ -1949,7 +1949,6 @@ struct WorksView: View {
             ScrollView {
                 LazyVStack(spacing: 0) {
                     profileHeader
-                    tabs
 
                     if loading && works.isEmpty {
                         loadingState
@@ -1994,6 +1993,12 @@ struct WorksView: View {
         }
         .background(worksCanvas.ignoresSafeArea(edges: .top))
         .ignoresSafeArea(edges: .top)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            tabs
+                .background(
+                    worksCanvas.ignoresSafeArea(edges: .bottom)
+                )
+        }
         .toolbar(.hidden, for: .navigationBar)
         .swipeBack { dismiss() }
         .hidesTabBar()

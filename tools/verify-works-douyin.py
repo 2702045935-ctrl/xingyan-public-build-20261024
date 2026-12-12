@@ -100,7 +100,8 @@ require("@State private var showCoverPicker" in MISC
         "works cover must be replaceable from the page and persist through momentCover")
 require("let entries: [(String, Int)]" in MISC
         and "pinnedViews: [.sectionHeaders]" not in MISC
-        and "profileHeader\n                    tabs" in MISC
+        and ".safeAreaInset(edge: .bottom, spacing: 0) {\n            tabs" in MISC
+        and "worksCanvas.ignoresSafeArea(edges: .bottom)" in MISC
         and "metric(entry.1)" in MISC
         and "@Namespace private var worksTabsNS" in MISC
         and "matchedGeometryEffect(" in MISC
