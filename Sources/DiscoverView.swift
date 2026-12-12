@@ -1902,6 +1902,7 @@ private final class MomentTimeCompassControl: UIControl {
     )
 
     var onSelect: ((MomentTimeMark) -> Void)?
+    var onOpenCalendar: (() -> Void)?
 
     private var marks: [MomentTimeMark] = []
     private var markIndices: [String: Int] = [:]
@@ -1999,6 +2000,10 @@ private final class MomentTimeCompassControl: UIControl {
                               with event: UIEvent?) {
         if let touch, dragDistance < 6, !marks.isEmpty {
             let point = touch.location(in: self)
+            if abs(point.x - bounds.midX) < 28 {
+                onOpenCalendar?()
+                return
+            }
             let tapped = displayIndex
                 + (point.x - bounds.midX) / Self.markSpacing
             displayIndex = min(
@@ -2007,6 +2012,12 @@ private final class MomentTimeCompassControl: UIControl {
             )
         }
         commitSelection()
+    }
+
+    override func accessibilityActivate() -> Bool {
+        guard onOpenCalendar != nil else { return false }
+        onOpenCalendar?()
+        return true
     }
 
     override func cancelTracking(with event: UIEvent?) {
@@ -2166,21 +2177,98 @@ private struct MomentTimeCompass: UIViewRepresentable {
     let selectedKey: String?
     let dark: Bool
     let onSelect: (MomentTimeMark) -> Void
+    let onOpenCalendar: () -> Void
 
     func makeUIView(context: Context) -> MomentTimeCompassControl {
         let control = MomentTimeCompassControl()
         control.onSelect = onSelect
+        control.onOpenCalendar = onOpenCalendar
         return control
     }
 
     func updateUIView(_ control: MomentTimeCompassControl,
                       context: Context) {
         control.onSelect = onSelect
+        control.onOpenCalendar = onOpenCalendar
         control.update(
             marks: marks,
             selectedKey: selectedKey,
             dark: dark
         )
+    }
+}
+
+private struct MomentDateJumpSheet: View {
+    @Environment(\.dismiss) private var dismiss
+
+    let range: ClosedRange<Date>
+    let onJump: (Date) -> Void
+
+    @State private var date: Date
+
+    private let accent = Color(hex: 0xFFD60A)
+
+    init(initialDate: Date,
+         range: ClosedRange<Date>,
+         onJump: @escaping (Date) -> Void) {
+        self.range = range
+        self.onJump = onJump
+        _date = State(
+            initialValue: min(range.upperBound, max(range.lowerBound, initialDate))
+        )
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Button(Tr("取消")) { dismiss() }
+                    .font(pf(15))
+                    .foregroundStyle(C.subLabel)
+                    .frame(minWidth: 54, minHeight: 44, alignment: .leading)
+
+                Spacer()
+
+                VStack(spacing: 2) {
+                    Text(Tr("跳转日期"))
+                        .font(pf(17, .semibold))
+                        .foregroundStyle(C.label)
+                    Text(Tr("选择年 / 月 / 日"))
+                        .font(pf(11))
+                        .foregroundStyle(C.subLabel)
+                }
+
+                Spacer()
+
+                Button(Tr("跳转")) {
+                    let value = date
+                    dismiss()
+                    onJump(value)
+                }
+                .font(pf(15, .semibold))
+                .foregroundStyle(Color.black.opacity(0.88))
+                .padding(.horizontal, 13)
+                .frame(height: 34)
+                .background(accent, in: Capsule(style: .continuous))
+                .frame(minWidth: 54, minHeight: 44, alignment: .trailing)
+            }
+            .padding(.horizontal, 18)
+            .padding(.top, 8)
+
+            DatePicker(
+                "",
+                selection: $date,
+                in: range,
+                displayedComponents: .date
+            )
+            .datePickerStyle(.wheel)
+            .labelsHidden()
+            .tint(accent)
+            .environment(\.locale, Locale(identifier: "zh_CN"))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(.horizontal, 20)
+            .padding(.bottom, 18)
+        }
+        .background(C.pageBg.ignoresSafeArea())
     }
 }
 
@@ -2538,6 +2626,8 @@ struct MomentsView: View {
     @State private var momentTimeJumpTask: Task<Void, Never>?
     @State private var momentTimeOldestAt: String?
     @State private var momentTimeNewestAt: String?
+    @State private var showMomentCalendar = false
+    @State private var momentCalendarDate = Date()
     @State private var momentTimeMarkCache = MomentTimeMarkCache()
     @State private var moments: [Moment] = []
     @State private var stressLoadedMoments: [Moment] = []
@@ -2783,6 +2873,16 @@ struct MomentsView: View {
         .sheet(isPresented: Binding(get: { momentVideo != nil },
                                     set: { if !$0 { momentVideo = nil } })) {
             if let u = momentVideo { VideoPlayerSheet(url: u) }
+        }
+        .sheet(isPresented: $showMomentCalendar) {
+            MomentDateJumpSheet(
+                initialDate: momentCalendarDate,
+                range: momentCalendarRange
+            ) { date in
+                jumpToMomentDate(date)
+            }
+            .presentationDetents([.height(420)])
+            .presentationDragIndicator(.visible)
         }
         .sheet(item: $commentsSheet) { moment in
             MomentCommentsSheet(moment: moment) {
@@ -3779,6 +3879,47 @@ struct MomentsView: View {
         return Self.timeCompassKeyFormatter.string(from: date)
     }
 
+    private var momentCalendarRange: ClosedRange<Date> {
+        let calendar = Calendar(identifier: .gregorian)
+        let newest = momentTimeMarks.first
+            .flatMap { Self.timeCompassKeyFormatter.date(from: $0.id) }
+            ?? TimeFmt.date(momentTimeNewestAt)
+            ?? Date()
+        let oldest = momentTimeMarks.last
+            .flatMap { Self.timeCompassKeyFormatter.date(from: $0.id) }
+            ?? TimeFmt.date(momentTimeOldestAt)
+            ?? newest
+        let lower = calendar.startOfDay(for: min(oldest, newest))
+        let upper = calendar.startOfDay(for: max(oldest, newest))
+        return lower...upper
+    }
+
+    private func openMomentCalendar() {
+        let key = visibleMomentDayKey ?? momentTimeMarks.first?.id
+        momentCalendarDate = key
+            .flatMap { Self.timeCompassKeyFormatter.date(from: $0) }
+            ?? momentCalendarRange.upperBound
+        showMomentCalendar = true
+    }
+
+    private func jumpToMomentDate(_ date: Date) {
+        let calendar = Calendar(identifier: .gregorian)
+        let target = calendar.startOfDay(for: date)
+        let candidates = momentTimeMarks.contains(where: { $0.hasContent })
+            ? momentTimeMarks.filter { $0.hasContent }
+            : momentTimeMarks
+        guard let mark = candidates.min(by: { lhs, rhs in
+            let left = Self.timeCompassKeyFormatter.date(from: lhs.id)
+                ?? .distantPast
+            let right = Self.timeCompassKeyFormatter.date(from: rhs.id)
+                ?? .distantPast
+            return abs(left.timeIntervalSince(target))
+                < abs(right.timeIntervalSince(target))
+        }) else { return }
+        visibleMomentDayKey = mark.id
+        selectMomentTime(mark)
+    }
+
     private func selectMomentTime(_ mark: MomentTimeMark) {
         SystemHaptics.selection()
         visibleMomentDayKey = mark.id
@@ -4020,7 +4161,8 @@ struct MomentsView: View {
                 marks: momentTimeMarks,
                 selectedKey: visibleMomentDayKey ?? momentTimeMarks.first?.id,
                 dark: momentsIsDark,
-                onSelect: selectMomentTime
+                onSelect: selectMomentTime,
+                onOpenCalendar: openMomentCalendar
             )
             .frame(height: solid ? MomentTimeCompass.height : 0)
             .clipped()

@@ -52,6 +52,12 @@ require(
     and "private var marksIdentity = \"\"" in VIEW
     and "private static let dayFont = UIFont.monospacedDigitSystemFont(" in VIEW
     and "let marksChanged = nextIdentity != marksIdentity" in VIEW
+    and "var onOpenCalendar: (() -> Void)?" in VIEW
+    and "private struct MomentDateJumpSheet: View" in VIEW
+    and ".datePickerStyle(.wheel)" in VIEW
+    and "displayedComponents: .date" in VIEW
+    and "let accent = Color(hex: 0xFFD60A)" in VIEW
+    and "private func jumpToMomentDate(_ date: Date)" in VIEW
     and "onSelect?(marks[index])" in VIEW
     and "contentDays.sort { $0.date > $1.date }" in VIEW
     and "while let day = cursor, day >= oldestDay" in VIEW
