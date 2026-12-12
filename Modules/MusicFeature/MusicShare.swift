@@ -1944,7 +1944,29 @@ public struct ListenView: View {
                     .allowsHitTesting(false)
             }
         }
-        .task { await refreshTracks(force: true) }
+        .onAppear { bindDirectPlayerEntry() }
+        .task {
+            await refreshTracks(force: true)
+            bindDirectPlayerEntry()
+        }
+    }
+
+    private func bindDirectPlayerEntry() {
+        guard !sendMode,
+              player.current == nil,
+              musicSheet.track == nil else { return }
+        let pool = tracks.isEmpty
+            ? API.shared.cachedMusicTracks()
+            : tracks
+        guard let first = (recommend.isEmpty ? pool : recommend).first else {
+            return
+        }
+        var next = recommend.isEmpty ? pool : recommend
+        if let index = next.firstIndex(where: { $0.id == first.id }) {
+            next.swapAt(0, index)
+        }
+        player.setQueue(next, adaptive: true)
+        musicSheet.open(first)
     }
 
     private var libraryBody: AnyView {

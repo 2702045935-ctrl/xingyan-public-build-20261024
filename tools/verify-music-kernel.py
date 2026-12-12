@@ -126,6 +126,15 @@ require(
     "of replacing it with a loading or preview page",
 )
 require(
+    "private func bindDirectPlayerEntry()" in PLAYER
+    and "player.setQueue(next, adaptive: true)" in PLAYER
+    and "musicSheet.open(first)" in PLAYER
+    and ".onAppear { bindDirectPlayerEntry() }" in player_only
+    and "await refreshTracks(force: true)\n            bindDirectPlayerEntry()" in player_only,
+    "the first frame must bind the current recommendation to the full player "
+    "before the async library refresh completes",
+)
+require(
     MAIN_TAB.count("MusicPlayingView(onExit: { musicSheet.close() })") >= 2,
     "overlay players must close through an explicit exit action",
 )
