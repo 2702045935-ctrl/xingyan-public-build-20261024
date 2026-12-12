@@ -52,11 +52,14 @@ tag_palette = CARD.split(
 )[1].split("private func momentTagColor", 1)[0]
 require(
     tag_palette.count("UIColor(Color.dyn(") == 8
+    and "0x315D8C, 0x8FB8E1" in tag_palette
+    and "0x2E654F, 0x8CC7A8" in tag_palette
+    and "0x8B3F43, 0xDFA0A2" in tag_palette
     and "hash = hash &* 16_777_619" in CARD
     and "momentTagColor(for: raw)" in CARD
     and "!overlapsSemantic(match.range)" in CARD,
-    "hashtags need a stable eight-color semantic palette without random "
-    "scroll-time color changes or mentions stealing the tag color",
+    "hashtags need a stable eight-color ballpoint-ink palette without "
+    "random scroll-time colors or mentions stealing the tag color",
 )
 require(
     "marker must start a token" in CARD

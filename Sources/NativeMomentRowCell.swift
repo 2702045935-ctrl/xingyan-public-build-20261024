@@ -1180,14 +1180,14 @@ final class NativeMomentRowCell: UITableViewCell {
     }
 
     private static let momentTagColors: [UIColor] = [
-        UIColor(Color.dyn(0x3567A8, 0x8DB7FF)),
-        UIColor(Color.dyn(0x2A785F, 0x72D4AE)),
-        UIColor(Color.dyn(0x946017, 0xF1C36A)),
-        UIColor(Color.dyn(0xA34861, 0xF19AB0)),
-        UIColor(Color.dyn(0x6A53B2, 0xBFAAFF)),
-        UIColor(Color.dyn(0x206D7E, 0x72D2E6)),
-        UIColor(Color.dyn(0x9B553C, 0xF2A184)),
-        UIColor(Color.dyn(0x4D617A, 0xAFC4DE))
+        UIColor(Color.dyn(0x2F4F6F, 0x91B4D6)), // 墨蓝
+        UIColor(Color.dyn(0x27384A, 0x9FB6C8)), // 蓝黑
+        UIColor(Color.dyn(0x315D8C, 0x8FB8E1)), // 圆珠蓝
+        UIColor(Color.dyn(0x2E654F, 0x8CC7A8)), // 墨绿
+        UIColor(Color.dyn(0x8B3F43, 0xDFA0A2)), // 暗红
+        UIColor(Color.dyn(0x5F4B78, 0xB9A8D4)), // 墨紫
+        UIColor(Color.dyn(0x2F5E63, 0x8FC2C5)), // 青黑
+        UIColor(Color.dyn(0x6B513E, 0xC5AD98))  // 棕褐
     ]
 
     private enum MomentTagPolicy {
