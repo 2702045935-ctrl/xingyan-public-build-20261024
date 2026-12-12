@@ -2731,7 +2731,7 @@ struct MomentsView: View {
         }
         .navigationBarBackButtonHidden(true)
         .toolbar(.hidden, for: .navigationBar)
-        .swipeBack(enabled: viewerMoment == nil) { dismiss() }
+        .swipeBack(viewerMoment == nil) { dismiss() }
         .hidesTabBar()
 
         .navigationDestination(isPresented: $showGroupPage) {
@@ -5889,7 +5889,7 @@ struct MomentGroupPage: View {
         }
         .background(C.pageBg.ignoresSafeArea(edges: .top))
         .toolbar(.hidden, for: .navigationBar)
-        .swipeBack(enabled: viewerMoment == nil) { dismiss() }
+        .swipeBack(viewerMoment == nil) { dismiss() }
         .hidesTabBar()
         .sheet(item: $commentsMoment) { moment in
             MomentCommentsSheet(moment: moment) {

@@ -61,7 +61,7 @@ require(
     and "viewerMoment = moment" in DISCOVER
     and "private func closeMomentReader()" in DISCOVER
     and "onClose: closeMomentReader" in DISCOVER
-    and ".swipeBack(enabled: viewerMoment == nil)" in DISCOVER
+    and ".swipeBack(viewerMoment == nil)" in DISCOVER
     and "moment.mine == true" in DISCOVER
     and "moment.authorId == app.me?.id" in DISCOVER,
     "reading mode must be limited to the current user's own moments while "
