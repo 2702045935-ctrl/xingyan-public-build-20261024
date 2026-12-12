@@ -2703,6 +2703,7 @@ struct MomentsView: View {
     @State private var stressLoadedMoments: [Moment] = []
     @State private var momentFeedRevision = 0
     @State private var locallyPostedMoments: [String: Moment] = [:]
+    @State private var confirmedMomentReplacements: [String: String] = [:]
     @State private var stressLoadedCount = min(MomentStressFixture.count,
                                                Self.stressMomentWindow)
     @State private var prefetchedMoments: [Moment] = []
@@ -4080,16 +4081,27 @@ struct MomentsView: View {
                     showMomentPublishing()
                     return
                 }
-                commentsSheet = moment
+                commentsSheet = canonicalMoment(moment)
             },
             openImage: { moment, index in
-                let paths = moment.images ?? []
+                guard !isPendingLocalMoment(moment) else {
+                    showMomentPublishing()
+                    return
+                }
+                let confirmed = canonicalMoment(moment)
+                let paths = confirmed.images ?? []
                 guard paths.indices.contains(index) else { return }
                 viewerPaths = paths
                 viewerIndex = index
-                viewerMoment = moment
+                viewerMoment = confirmed
             },
-            openVideo: { momentVideo = $0 },
+            openVideo: { moment in
+                guard !isPendingLocalMoment(moment) else {
+                    showMomentPublishing()
+                    return
+                }
+                momentVideo = canonicalMoment(moment)
+            },
             openAvatar: { cardUser = $0 },
             openLikes: { likes in
                 likesSnapshot = likes
@@ -4104,21 +4116,35 @@ struct MomentsView: View {
                     completion(Tr("正在发布，完成后即可操作"))
                     return
                 }
-                like(moment, desired: desired, completion: completion)
+                like(
+                    canonicalMoment(moment),
+                    desired: desired,
+                    completion: completion
+                )
             },
             more: { moment in
                 guard !isPendingLocalMoment(moment) else {
                     showMomentPublishing()
                     return
                 }
-                actionMoment = moment
+                actionMoment = canonicalMoment(moment)
             },
             allowsMore: !isPublicMomentFeed
         )
     }
 
     private func isPendingLocalMoment(_ moment: Moment) -> Bool {
-        moment.id.hasPrefix("local-moment-")
+        confirmedMomentReplacements[moment.id] == nil
+            && moment.id.hasPrefix("local-moment-")
+    }
+
+    private func canonicalMoment(_ moment: Moment) -> Moment {
+        guard let confirmedID = confirmedMomentReplacements[moment.id],
+              let confirmed = moments.first(where: { $0.id == confirmedID })
+                ?? locallyPostedMoments[confirmedID]
+                ?? app.moments.first(where: { $0.id == confirmedID })
+        else { return moment }
+        return confirmed
     }
 
     private func showMomentPublishing() {
@@ -5449,6 +5475,7 @@ struct MomentsView: View {
                         throw APIError.message("服务器没有确认这条生活圈")
                     }
                     await MainActor.run {
+                        confirmedMomentReplacements[optimisticID] = created.id
                         removeLocallyPostedMoment(optimisticID)
                         var confirmed = created
                         if !localVideoPath.isEmpty,
@@ -5600,6 +5627,7 @@ struct MomentsView: View {
                     throw APIError.message("服务器没有确认这条生活圈")
                 }
                 await MainActor.run {
+                    confirmedMomentReplacements[optimisticID] = created.id
                     removeLocallyPostedMoment(optimisticID)
                     insertLocallyPostedMoment(created)
                 }

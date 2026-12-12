@@ -54,6 +54,16 @@ require(
     "re-laying out unrelated moment text",
 )
 require(
+    "confirmedMomentReplacements: [String: String]" in DISCOVER
+    and "confirmedMomentReplacements[optimisticID] = created.id" in DISCOVER
+    and "private func canonicalMoment(_ moment: Moment) -> Moment" in DISCOVER
+    and "confirmedMomentReplacements[moment.id] == nil" in DISCOVER
+    and "commentsSheet = canonicalMoment(moment)" in DISCOVER
+    and "moments.first(where: { $0.id == confirmedID })" in DISCOVER,
+    "a confirmed local post must immediately stop showing the publishing "
+    "guard even if the native list still holds the optimistic card",
+)
+require(
     'let pendingID = "local-comment-" + UUID().uuidString' in COMMENTS
     and "live.comments = before + [pending]" in COMMENTS
     and "live.comments = before\n                text = value" in COMMENTS
