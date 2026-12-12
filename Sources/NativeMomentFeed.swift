@@ -91,8 +91,8 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         table.overrideUserInterfaceStyle = interfaceStyle
         table.backgroundColor = .clear
         table.separatorStyle = .none
-        table.rowHeight = UITableView.automaticDimension
-        table.estimatedRowHeight = 340
+        table.rowHeight = 1
+        table.estimatedRowHeight = 0
         table.contentInsetAdjustmentBehavior = .never
         table.keyboardDismissMode = .interactive
         table.delaysContentTouches = false
@@ -746,7 +746,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         func tableView(_ tableView: UITableView,
                        heightForRowAt indexPath: IndexPath) -> CGFloat {
             guard let item = item(at: indexPath) else {
-                return tableView.estimatedRowHeight
+                return max(44, tableView.rowHeight)
             }
             let width = max(1, tableView.bounds.width)
             if abs(width - rowHeightWidth) > 0.5 {
@@ -793,12 +793,12 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
 
         private func measuredHeight(for item: NativeMomentFeedItem,
                                     width: CGFloat) -> CGFloat {
-            sizingCell.bounds = CGRect(x: 0, y: 0, width: width, height: 1)
+            sizingCell.bounds = CGRect(x: 0, y: 0, width: width, height: 4_096)
             sizingCell.contentView.bounds = CGRect(
                 x: 0,
                 y: 0,
                 width: width,
-                height: 1
+                height: 4_096
             )
             UIView.performWithoutAnimation {
                 sizingCell.configure(
@@ -810,6 +810,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                     bodyExpanded: expandedMomentIDs.contains(item.id),
                     layoutWidth: width
                 )
+                sizingCell.setNeedsLayout()
                 sizingCell.layoutIfNeeded()
             }
             let fitting = sizingCell.contentView.systemLayoutSizeFitting(

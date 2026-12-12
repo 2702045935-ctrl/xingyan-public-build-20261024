@@ -64,9 +64,12 @@ require(
     and "measuredHeight(for: item, width: width)" in FEED
     and "sizingCell.configure(" in FEED
     and "invalidateRowHeight(for: id)" in FEED
-    and "table.estimatedRowHeight = 340" in FEED,
+    and "table.rowHeight = 1" in FEED
+    and "table.estimatedRowHeight = 0" in FEED
+    and "height: 4_096" in FEED
+    and "UITableView.automaticDimension" not in FEED,
     "moment rows need measured, cached heights so scrolling cannot compress "
-    "cards while automatic sizing catches up",
+    "cards while estimated or ambiguous sizing catches up",
 )
 require(
     "const MOMENT_NOTICE_STATES = new Set(['unread', 'seen', 'retracted'])" in SERVER
