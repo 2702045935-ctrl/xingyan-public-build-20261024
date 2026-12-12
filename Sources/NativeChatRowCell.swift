@@ -1151,8 +1151,9 @@ final class NativeChatAvatarView: UIView {
         let shown = group
             ? Array(paths.prefix(GroupMosaicGeometry.previewMemberLimit))
             : Array(paths.prefix(1))
+        let stableShown = shown.map(ImageCacheKey.stablePath)
         let nextSourceSignature = [
-            shown.joined(separator: "\u{1F}"),
+            stableShown.joined(separator: "\u{1F}"),
             chatId,
             memberIds.prefix(
                 GroupMosaicGeometry.previewMemberLimit
