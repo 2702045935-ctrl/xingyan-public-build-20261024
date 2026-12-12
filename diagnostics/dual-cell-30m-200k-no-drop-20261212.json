@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "date": "2026-12-12",
+  "scope": "Isolated WebSocket connection soak on the two physical dual-cell hosts; production systemd services were not touched",
+  "mode": "connection-only",
+  "totalLogicalAccounts": 200000,
+  "connectionStabilityPass": true,
+  "cells": {
+    "cell-a-43": {
+      "host": "43.242.194.89",
+      "userRange": [
+        "u_capacity_100000",
+        "u_capacity_199999"
+      ],
+      "connections": 100000,
+      "durationMs": 1800035,
+      "samples": 60,
+      "perfectSamples": 60,
+      "minActive": 100000,
+      "maxClosed": 0,
+      "droppedIds": [],
+      "serverProcessesAlive": 2,
+      "pass": true,
+      "log": "/opt/xingyan-soak-261212/reports/soak-100k-261212.log"
+    },
+    "cell-b-192": {
+      "host": "192.140.179.176",
+      "userRange": [
+        "u_capacity_0",
+        "u_capacity_99999"
+      ],
+      "connections": 100000,
+      "durationMs": 1800031,
+      "samples": 60,
+      "perfectSamples": 60,
+      "minActive": 100000,
+      "maxClosed": 0,
+      "droppedIds": [],
+      "serverProcessesAlive": 2,
+      "pass": true,
+      "log": "/opt/xingyan-soak-261212/reports/soak-100k-261212.log"
+    }
+  },
+  "productionServices": {
+    "cellA43": "7/7 active",
+    "cellB192": "7/7 active"
+  },
+  "notes": [
+    "Each host ran 100000 unique logical accounts for 30 minutes.",
+    "Every 30-second worker probe reported all 100000 WebSocket connections active with zero closed IDs.",
+    "This run validates connection stability only and intentionally skips HTTP warmup and post-soak broadcasts.",
+    "Isolated test processes were stopped after the run."
+  ]
+}

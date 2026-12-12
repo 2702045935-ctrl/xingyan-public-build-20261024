@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "date": "2026-12-12",
+  "scope": "Isolated connection soak on the two physical dual-cell hosts; production systemd services were not touched",
+  "totalLogicalAccounts": 100000,
+  "connectionStabilityPass": true,
+  "platformBroadcastGatePass": false,
+  "cells": {
+    "cell-a-43": {
+      "host": "43.242.194.89",
+      "userRange": [
+        "u_capacity_50000",
+        "u_capacity_99999"
+      ],
+      "connections": 50000,
+      "durationMs": 1800026,
+      "samples": 58,
+      "perfectSamples": 58,
+      "minActive": 50000,
+      "maxClosed": 0,
+      "droppedIds": [],
+      "serverProcessesAlive": 1,
+      "broadcastDelivery": {
+        "deliveredPerBroadcast": 50000,
+        "slowBroadcasts": 2,
+        "slowP99Ms": [
+          23085,
+          17956
+        ],
+        "budgetMs": 5000
+      },
+      "log": "/opt/xingyan-soak-261212/reports/soak-50k-261212-users-50000.log"
+    },
+    "cell-b-192": {
+      "host": "192.140.179.176",
+      "userRange": [
+        "u_capacity_0",
+        "u_capacity_49999"
+      ],
+      "connections": 50000,
+      "durationMs": 1800023,
+      "samples": 60,
+      "perfectSamples": 60,
+      "minActive": 50000,
+      "maxClosed": 0,
+      "droppedIds": [],
+      "serverProcessesAlive": 4,
+      "broadcastMode": "disabled-after-repeated-http-fetch-failure",
+      "log": "/opt/xingyan-soak-261212/reports/soak-50k-261212-connection-only.log"
+    }
+  },
+  "productionServices": {
+    "cellA43": "7/7 active",
+    "cellB192": "7/7 active"
+  },
+  "notes": [
+    "Both 30-minute windows used a 30-second per-ID connectivity probe.",
+    "192 repeatedly failed its first HTTP broadcast after 50000 connections became ready; that failure is not counted as a WebSocket disconnect.",
+    "43 delivered every broadcast completely, but two broadcasts exceeded the 5-second P99 budget.",
+    "Temporary network sysctl changes on 192 were restored after testing, and isolated test processes were stopped."
+  ]
+}

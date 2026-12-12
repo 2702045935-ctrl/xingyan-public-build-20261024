@@ -464,21 +464,30 @@ function waitForDelivery(clientId, users, timeoutMs) {
 }
 
 async function sendMessage(base, sender, clientId) {
-  const response = await fetch(`${base}/api/chats/${CHAT_ID}/messages`, {
-    method: 'POST',
-    headers: {
-      Cookie: `${TOKEN_COOKIE}=${encodeURIComponent(signToken(sender.id))}`,
-      'Content-Type': 'application/json',
-      'x-device-kind': 'desktop',
-      'x-device-id': 'capacity-load'
-    },
-    body: JSON.stringify({
-      kind: 'text',
-      content: `capacity message ${clientId}`,
-      clientId,
-      mentions: []
-    })
-  });
+  let response;
+  try {
+    response = await fetch(`${base}/api/chats/${CHAT_ID}/messages`, {
+      method: 'POST',
+      headers: {
+        Cookie: `${TOKEN_COOKIE}=${encodeURIComponent(signToken(sender.id))}`,
+        'Content-Type': 'application/json',
+        'x-device-kind': 'desktop',
+        'x-device-id': 'capacity-load'
+      },
+      body: JSON.stringify({
+        kind: 'text',
+        content: `capacity message ${clientId}`,
+        clientId,
+        mentions: []
+      })
+    });
+  } catch (error) {
+    const cause = error && error.cause;
+    const detail = cause
+      ? ` cause=${cause.code || cause.name || 'unknown'}:${cause.message || ''}`
+      : '';
+    throw new Error(`send fetch failed: ${error && error.message || error}${detail}`);
+  }
   if (!response.ok) {
     throw new Error(`send failed HTTP ${response.status}: ${await response.text()}`);
   }
@@ -962,6 +971,10 @@ async function runWorker() {
     .split(',')
     .filter(Boolean);
   const start = Math.max(0, Number(process.env.CAPACITY_LOAD_START) || 0);
+  const userStart = Math.max(
+    0,
+    Number(process.env.CAPACITY_LOAD_USER_START) || 0
+  );
   const count = Math.max(1, Number(process.env.CAPACITY_LOAD_COUNT) || 1);
   const batch = Math.max(1, Number(process.env.CAPACITY_LOAD_BATCH) || 200);
   const intervalMs = Math.max(
@@ -977,7 +990,10 @@ async function runWorker() {
   if (!base || typeof process.send !== 'function') {
     throw new Error('capacity worker requires an IPC parent and base URL');
   }
-  const users = Array.from({ length: count }, (_, index) => account(start + index));
+  const users = Array.from(
+    { length: count },
+    (_, index) => account(userStart + start + index)
+  );
   const connections = [];
   try {
     await openConnections(
@@ -995,14 +1011,19 @@ async function runWorker() {
     process.on('message', async (message) => {
       if (!message) return;
       if (message.type === 'probe') {
-        const alive = connections.filter(
+        const aliveConnections = connections.filter(
           (connection) => connection.ready && !connection.closed
-        ).length;
+        );
+        const alive = aliveConnections.length;
+        const closedIds = connections
+          .filter((connection) => !connection.ready || connection.closed)
+          .map((connection) => connection.userId);
         process.send({
           type: 'alive',
           probeId: message.probeId,
           alive,
-          closed: connections.length - alive
+          closed: connections.length - alive,
+          closedIds
         });
         return;
       }
@@ -1222,7 +1243,7 @@ async function probeMomentWorkers(workers, pending) {
   };
 }
 
-async function runDistributed(base, bases, users, child, workerCount, rounds,
+async function runDistributed(base, bases, users, serverChildren, workerCount, rounds,
                               holdMs = 0, holdSampleMs = 60000,
                               holdBroadcastMs = 0, p99BudgetMs = 5000,
                               soakMomentBurst = 0,
@@ -1238,9 +1259,17 @@ async function runDistributed(base, bases, users, child, workerCount, rounds,
                               blackoutMs = 5000,
                               blackoutMessages = 0,
                               blackoutMessageConcurrency = 20) {
+  const child = serverChildren[0];
   const totalConnections = users.length;
   const perWorker = Math.ceil(totalConnections / workerCount);
+  const userStart = Math.max(0, Number(arg('user-start', '0')) || 0);
+  const skipWarmup = ['1', 'true', 'yes', 'on'].includes(
+    String(arg('skip-warmup', '0')).toLowerCase()
+  );
   const sourceMode = String(arg('sources', '127.0.0.1')).toLowerCase();
+  const sourcePortsMode = String(
+    arg('source-ports', 'assigned')
+  ).toLowerCase();
   const sourcePortBase = Math.max(
     1024,
     Math.min(60000, Number(arg('source-port-base', '20000')) || 20000)
@@ -1259,6 +1288,7 @@ async function runDistributed(base, bases, users, child, workerCount, rounds,
           CAPACITY_LOAD_BASE: base,
           CAPACITY_LOAD_BASES: bases.join(','),
           CAPACITY_LOAD_START: String(start),
+          CAPACITY_LOAD_USER_START: String(userStart),
           CAPACITY_LOAD_COUNT: String(count),
           CAPACITY_LOAD_BATCH: String(
             Math.max(25, Math.min(1000, Number(arg('batch', '100'))))
@@ -1267,7 +1297,10 @@ async function runDistributed(base, bases, users, child, workerCount, rounds,
             Math.max(0, Number(arg('connect-interval-ms', '0')))
           ),
           CAPACITY_LOAD_TARGETS: String(arg('targets', '127.0.0.1')),
-          CAPACITY_LOAD_EPHEMERAL_SOURCES: sourceMode === 'unique' ? '1' : '0',
+          CAPACITY_LOAD_EPHEMERAL_SOURCES:
+            sourceMode === 'unique' || sourcePortsMode === 'ephemeral'
+              ? '1'
+              : '0',
           CAPACITY_LOAD_SOURCE_PORT_BASE: String(sourcePortBase),
           CAPACITY_LOAD_SOURCES: sourceMode === 'unique' || sourceMode === 'worker'
             ? `127.0.0.${index + 2}`
@@ -1316,16 +1349,26 @@ async function runDistributed(base, bases, users, child, workerCount, rounds,
       waitForChildMessage(record, (message) => message.type === 'ready', 600000, pending)
     ));
     const connected = ready.reduce((sum, row) => sum + Number(row.count || 0), 0);
-    const warmupClientId = `capacity-warmup-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
-    const warmup = await runDistributedBroadcast(
-      base,
-      users,
-      workers,
-      pending,
-      warmupClientId,
-      35000,
-      p99BudgetMs
-    );
+    let warmup = {
+      skipped: true,
+      expected: connected,
+      delivered: connected,
+      deliveryRate: 1,
+      p99Ms: 0,
+      pass: true
+    };
+    if (!skipWarmup) {
+      const warmupClientId = `capacity-warmup-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+      warmup = await runDistributedBroadcast(
+        base,
+        users,
+        workers,
+        pending,
+        warmupClientId,
+        35000,
+        p99BudgetMs
+      );
+    }
     console.log(`WARMUP ${JSON.stringify(warmup)}`);
     let momentBurst = null;
     if (soakMomentBurst > 0) {
@@ -1407,6 +1450,7 @@ async function runDistributed(base, bases, users, child, workerCount, rounds,
       let minActive = connected;
       let maxClosed = 0;
       let maxMemoryMb = memoryBefore;
+      const droppedIds = new Set();
       let sampleIndex = 0;
       let lastBroadcastAt = Date.now();
       let lastChaosAt = Date.now();
@@ -1432,6 +1476,14 @@ async function runDistributed(base, bases, users, child, workerCount, rounds,
         const probes = await Promise.all(probeWaiters);
         const alive = probes.reduce((sum, row) => sum + Number(row.alive || 0), 0);
         const closed = probes.reduce((sum, row) => sum + Number(row.closed || 0), 0);
+        probes.forEach((row) => {
+          (row.closedIds || []).forEach((id) => droppedIds.add(String(id)));
+        });
+        const serverProcesses = serverChildren.map((server, index) => ({
+          index,
+          pid: server.pid,
+          alive: server.exitCode === null && !server.killed
+        }));
         const memoryMb = processMemoryMb(child.pid);
         if (holdBroadcastMs > 0
             && Date.now() - lastBroadcastAt >= holdBroadcastMs) {
@@ -1609,7 +1661,8 @@ async function runDistributed(base, bases, users, child, workerCount, rounds,
           atMs: Date.now() - holdStartedAt,
           alive,
           closed,
-          memoryMb
+          memoryMb,
+          serverProcessesAlive: serverProcesses.filter((row) => row.alive).length
         };
         samples.push(sample);
         console.log(`SOAK ${JSON.stringify(sample)}`);
@@ -1619,6 +1672,12 @@ async function runDistributed(base, bases, users, child, workerCount, rounds,
         connections: connected,
         minActive,
         maxClosed,
+        droppedIds: Array.from(droppedIds),
+        serverProcessesAfter: serverChildren.map((server, index) => ({
+          index,
+          pid: server.pid,
+          alive: server.exitCode === null && !server.killed
+        })),
         memoryBeforeMb: memoryBefore,
         maxMemoryMb,
         broadcastCount: soakBroadcasts.length,
@@ -1660,6 +1719,8 @@ async function runDistributed(base, bases, users, child, workerCount, rounds,
         && (!soak || (
           soak.minActive === connected
           && soak.maxClosed === 0
+          && soak.droppedIds.length === 0
+          && soak.serverProcessesAfter.every((row) => row.alive)
           && soak.broadcasts.every((row) => row.pass)
           && soak.chaosBursts.every((row) => row.pass)
           && (!soak.blackout || soak.blackout.pass)
@@ -1707,7 +1768,8 @@ async function main() {
     .filter((value) => Number.isInteger(value) && value > 0)
     .sort((a, b) => a - b);
   const maxConnections = Math.max(...stages);
-  const rounds = Math.max(1, Number(arg('rounds', '3')));
+  const userStart = Math.max(0, Number(arg('user-start', '0')) || 0);
+  const rounds = Math.max(0, Number(arg('rounds', '3')));
   const connectionBatch = Math.max(1, Math.min(1000, Number(arg('batch', '200'))));
   const connectIntervalMs = Math.max(
     0,
@@ -1756,6 +1818,9 @@ async function main() {
     .map((value) => value.trim())
     .filter(Boolean);
   const reconnectFraction = Math.min(0.2, Math.max(0, Number(arg('reconnect', '0.1'))));
+  const skipWarmup = ['1', 'true', 'yes', 'on'].includes(
+    String(arg('skip-warmup', '0')).toLowerCase()
+  );
   const p99BudgetMs = Math.max(100, Number(arg('p99-budget-ms', '1000')));
   const productionLimits = ['1', 'true', 'yes', 'on'].includes(
     String(arg('production-limits', '0')).toLowerCase()
@@ -1814,7 +1879,7 @@ async function main() {
   activeLogs = logs;
   const users = Array.from(
     { length: maxConnections },
-    (_, index) => account(index, realProfiles)
+    (_, index) => account(userStart + index, realProfiles)
   );
   const connections = [];
   const children = [];
@@ -2050,9 +2115,9 @@ async function main() {
         base,
         bases,
         users,
-        child,
+        children,
         workerCount,
-        Math.max(1, Number(arg('rounds', '3'))),
+        Math.max(0, Number(arg('rounds', '3'))),
         holdMs,
         holdSampleMs,
         holdBroadcastMs,
@@ -2331,12 +2396,18 @@ async function main() {
       Promise.all(childExits),
       new Promise((resolve) => setTimeout(resolve, 5000))
     ]);
-    fs.rmSync(dataDir, {
-      recursive: true,
-      force: true,
-      maxRetries: 10,
-      retryDelay: 100
-    });
+    try {
+      fs.rmSync(dataDir, {
+        recursive: true,
+        force: true,
+        maxRetries: 10,
+        retryDelay: 100
+      });
+    } catch (error) {
+      console.error(
+        `capacity temporary-directory cleanup failed: ${error.message}`
+      );
+    }
   }
 }
 
