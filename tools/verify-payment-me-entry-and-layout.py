@@ -9,6 +9,9 @@ PAY_CODE = (ROOT / "Sources" / "PayCode.swift").read_text(encoding="utf-8")
 CARDS = (ROOT / "Sources" / "CardsView.swift").read_text(encoding="utf-8")
 BILLS = (ROOT / "Sources" / "BillsView.swift").read_text(encoding="utf-8")
 WALLET = (ROOT / "Sources" / "WalletMoney.swift").read_text(encoding="utf-8")
+PAY_ICON = (ROOT / "Sources" / "StarPayMoneyIcon.swift").read_text(
+    encoding="utf-8"
+)
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -48,6 +51,17 @@ require(
     and "Text(subtitle)" in PAY
     and ".font(pf(34, .bold))" in PAY,
     "the pay page must use one Apple Pay-style hierarchy without page-dot clutter",
+)
+require(
+    "private let graphiteHighlight = Color(hex: 0x35353A)" in PAY_ICON
+    and "private let graphite = Color(hex: 0x19191C)" in PAY_ICON
+    and "private let graphiteDepth = Color(hex: 0x08080A)" in PAY_ICON
+    and "private let premiumInk = Color(hex: 0xF5F5F7)" in PAY_ICON
+    and "lightGold" not in PAY_ICON
+    and "richGold" not in PAY_ICON
+    and "deepGold" not in PAY_ICON,
+    "the Xingyan Pay entry mark must use a layered graphite-black material "
+    "with a silver currency glyph rather than the former gold coin",
 )
 require(
     "struct PayAppleHeader<Right: View>: View" in PAY
