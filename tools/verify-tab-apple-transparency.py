@@ -60,9 +60,9 @@ require(
     "without animated mouths, orbit dots, raised pedestals or glossy ink",
 )
 require(
-    'static var tabIcon: CGFloat { o("tabIcon", compactPhone ? 23 : 25) }'
+    'static var tabIcon: CGFloat { o("tabIcon", compactPhone ? 24 : 26) }'
     in CORE
-    and 'static var tabIconBox: CGFloat { o("tabIconBox", compactPhone ? 24 : 26) }'
+    and 'static var tabIconBox: CGFloat { o("tabIconBox", compactPhone ? 25 : 27) }'
     in CORE,
     "the custom tab glyphs must use the larger native optical size",
 )
