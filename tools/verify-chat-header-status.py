@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
+MAIN = (ROOT / "Sources" / "MainTab.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -31,7 +32,7 @@ HEADER = CHATS[header_start:header_end]
 
 require(
     "displayedChatHeaderTitle" in HEADER
-    and ".font(pf(17, .semibold))" in HEADER
+    and ".font(systemTextFont(17, .semibold, relativeTo: .headline))" in HEADER
     and "chatHeaderStatus" not in HEADER
     and "accessibilityValue(\n                headerFlashState?.detail ?? chatHeaderState.detail\n            )"
     in HEADER
@@ -45,6 +46,12 @@ require(
     and ".onChange(of: chatHeaderState)" in CHATS
     and "updateHeaderFlash(chatHeaderState)" in CHATS,
     "terminal connected/updated states must flash once and restore the brand title",
+)
+require(
+    'Text(app.syncing ? "正在同步…" : "同步完成")' not in MAIN
+    and "Capsule().fill(C.cardBg.opacity(0.96))" not in MAIN,
+    "connection and sync state must not render as a second floating banner "
+    "outside the chat title",
 )
 require(
     "python3 tools/verify-chat-header-status.py" in WORKFLOW,

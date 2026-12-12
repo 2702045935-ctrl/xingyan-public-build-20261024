@@ -120,31 +120,6 @@ struct MainTabView: View {
             }
         }
         .overlay(alignment: .top) {
-            if tab == 0 && rootTabBarVisible &&
-               (app.syncing || !app.syncText.isEmpty) {
-                HStack(spacing: 7) {
-                    if app.syncing {
-                        ProgressView().scaleEffect(0.68)
-                    } else {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundColor(C.green)
-                    }
-                    Text(app.syncing ? "正在同步…" : "同步完成")
-                        .font(pf(12.5, .medium))
-                        .foregroundColor(C.label)
-                }
-                .padding(.horizontal, 14)
-                .frame(height: 30)
-                .background(Capsule().fill(C.cardBg.opacity(0.96)))
-                .overlay(Capsule().stroke(C.hairline, lineWidth: 0.5))
-                .shadow(color: .black.opacity(0.10), radius: 8, y: 3)
-                .padding(.top, 6)
-                .transition(.opacity)
-                .allowsHitTesting(false)
-            }
-        }
-        .overlay(alignment: .top) {
             if rootTabBarVisible {
                 StatusBarTapScrollTop()
                     .frame(height: max(20, L.safeTop))
