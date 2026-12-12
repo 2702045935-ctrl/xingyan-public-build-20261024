@@ -98,14 +98,14 @@ require(
 )
 require(
     "isDark ? UIColor(hex: 0x9C9CA1) : .secondaryLabel" in CHATS
-    and "let timeColor = isDark ? UIColor(hex: 0x66666B) : .tertiaryLabel" in CHATS
+    and "let timeColor = isDark ? UIColor(hex: 0x4D4D50) : .tertiaryLabel" in CHATS
     and "static let conversationPreviewInk = Color.dyn(0x8E8E93, 0x9C9CA1)" in CHATS
-    and "static let timeInk = Color.dyn(0xC7C7CC, 0x66666B)" in CHATS
+    and "static let timeInk = Color.dyn(0xC7C7CC, 0x4D4D50)" in CHATS
     and "let titleColor: UIColor = isDark ? UIColor(hex: 0xFAFAFC) : .label" in CHATS,
     "chat-list title, preview and time must use the Apple Messages hierarchy",
 )
 require(
-    0xF2F2F4 > 0x9C9CA1 > 0x66666B > 0,
+    0xF2F2F4 > 0x9C9CA1 > 0x4D4D50 > 0,
     "dark title, preview and time must remain strictly ordered with time weakest",
 )
 require(
@@ -140,7 +140,7 @@ require(
 )
 require(
     contrast(0xF2F2F4, 0x191919) > contrast(0x9C9CA1, 0x191919) * 2
-    and contrast(0x9C9CA1, 0x191919) > contrast(0x66666B, 0x191919) * 1.25,
+    and contrast(0x9C9CA1, 0x191919) > contrast(0x4D4D50, 0x191919) * 1.25,
     "dark conversation text must keep a measured three-level hierarchy on #191919",
 )
 require(
