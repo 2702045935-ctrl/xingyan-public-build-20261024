@@ -133,8 +133,11 @@ require(
     and "if window != nil {\n            installMediaIfNeeded()" in ROW
     and "private func installVideoPlayerIfNeeded()" in ROW
     and "private static weak var activePlaybackControl" in ROW
-    and "private static func videoCardSize(cardWidth: CGFloat)" in ROW
-    and "let width = min(240, cardWidth)" in ROW
+    and "private static func videoCardSize(for moment: Moment" in ROW
+    and "let maxWidth = min(240, cardWidth)" in ROW
+    and "let maxHeight: CGFloat = 240" in ROW
+    and "16.0 / 9.0" in ROW
+    and "9.0 / 16.0" in ROW
     and "private let socialCommentLabels = (0..<2).map" in ROW
     and "socialStack.addArrangedSubview(likesButton)" in ROW
     and "private func updateSocialHeight()" in ROW

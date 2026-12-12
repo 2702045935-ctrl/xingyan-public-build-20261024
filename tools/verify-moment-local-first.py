@@ -36,6 +36,16 @@ require(
     "confirmed card replaces the optimistic card",
 )
 require(
+    "private func stageLocalMomentVideo(_ source: URL) async -> URL" in DISCOVER
+    and '"moment-video-local"' in DISCOVER
+    and "NSFileCoordinator().coordinate(" in DISCOVER
+    and "pickedVideo = localURL" in DISCOVER
+    and "private static func videoURL(for rawPath: String) -> URL?" in CELL
+    and "return URL(fileURLWithPath: path)" in CELL,
+    "videos copied to local storage must resolve directly to file URLs and "
+    "play immediately",
+)
+require(
     "func persist(path: String, data: Data, maxSide: CGFloat = 1440)" in CELL
     and "ImageStore.shared.diskRead(rawKey)" in CELL
     and "NativeMomentImageStore.shared.persist(\n                            path: r.url" in DISCOVER

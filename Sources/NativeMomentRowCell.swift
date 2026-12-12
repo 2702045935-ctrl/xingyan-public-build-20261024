@@ -611,7 +611,7 @@ private final class NativeMomentMediaControl: UIControl {
 
     private func installVideoPlayerIfNeeded() {
         guard player == nil, !pendingVideoPath.isEmpty,
-              let url = API.shared.assetURL(pendingVideoPath) else { return }
+              let url = Self.videoURL(for: pendingVideoPath) else { return }
         let player = AVPlayer(url: url)
         player.isMuted = true
         player.actionAtItemEnd = .pause
@@ -621,6 +621,18 @@ private final class NativeMomentMediaControl: UIControl {
         videoSurface.layer.addSublayer(layer)
         self.player = player
         playerLayer = layer
+    }
+
+    private static func videoURL(for rawPath: String) -> URL? {
+        let path = rawPath.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !path.isEmpty else { return nil }
+        if path.hasPrefix("file://"), let url = URL(string: path) {
+            return url
+        }
+        if path.hasPrefix("/"), FileManager.default.fileExists(atPath: path) {
+            return URL(fileURLWithPath: path)
+        }
+        return API.shared.assetURL(path)
     }
 }
 
@@ -1507,7 +1519,7 @@ final class NativeMomentRowCell: UITableViewCell {
                 - NativeMomentTimelineMetrics.trailingInset
         )
         if !video.isEmpty {
-            let size = Self.videoCardSize(cardWidth: cardWidth)
+            let size = Self.videoCardSize(for: moment, cardWidth: cardWidth)
             mediaWidthConstraint.constant = size.width
             mediaHeightConstraint.constant = size.height
         } else if images.count == 1 {
@@ -1570,7 +1582,7 @@ final class NativeMomentRowCell: UITableViewCell {
                                    actions: NativeMomentActions,
                                    cardWidth: CGFloat) {
         let video = moment.video ?? ""
-        let size = Self.videoCardSize(cardWidth: cardWidth)
+        let size = Self.videoCardSize(for: moment, cardWidth: cardWidth)
         let control = NativeMomentMediaControl()
         control.translatesAutoresizingMaskIntoConstraints = false
         control.configureVideo(cover: moment.videoCover ?? "",
@@ -1603,9 +1615,24 @@ final class NativeMomentRowCell: UITableViewCell {
         ])
     }
 
-    private static func videoCardSize(cardWidth: CGFloat) -> CGSize {
-        let width = min(240, cardWidth)
-        return CGSize(width: width, height: ceil(width * 0.75))
+    private static func videoCardSize(for moment: Moment,
+                                      cardWidth: CGFloat) -> CGSize {
+        let maxWidth = min(240, cardWidth)
+        let maxHeight: CGFloat = 240
+        let rawWidth = CGFloat(moment.videoW ?? 0)
+        let rawHeight = CGFloat(moment.videoH ?? 0)
+        let ratio: CGFloat
+        if rawWidth > 0, rawHeight > 0 {
+            ratio = min(16.0 / 9.0, max(9.0 / 16.0, rawWidth / rawHeight))
+        } else {
+            ratio = 4.0 / 3.0
+        }
+        if ratio >= 1 {
+            let width = maxWidth
+            return CGSize(width: width, height: ceil(width / ratio))
+        }
+        let height = maxHeight
+        return CGSize(width: ceil(height * ratio), height: height)
     }
 
     private func installSingleImage(_ path: String,

@@ -5421,17 +5421,66 @@ struct MomentsView: View {
     }
 
     private func prepareVideo(_ url: URL) async {
-        let cover = await MediaTool.firstFrame(url)
-        let secs = await MediaTool.seconds(url)
-        let wh = await MediaTool.aspect(url)
+        let localURL = await stageLocalMomentVideo(url)
+        let cover = await MediaTool.firstFrame(localURL)
+        let secs = await MediaTool.seconds(localURL)
+        let wh = await MediaTool.aspect(localURL)
         await MainActor.run {
-            pickedVideo = url
+            pickedVideo = localURL
             videoCover = cover
             videoSeconds = secs
             videoWH = wh
             videoProgress = 0
             picked = []
         }
+    }
+
+    private func stageLocalMomentVideo(_ source: URL) async -> URL {
+        guard source.isFileURL else { return source }
+        return await Task.detached(priority: .userInitiated) {
+            let fm = FileManager.default
+            guard let caches = fm.urls(
+                for: .cachesDirectory,
+                in: .userDomainMask
+            ).first else { return source }
+            let dir = caches.appendingPathComponent(
+                "moment-video-local",
+                isDirectory: true
+            )
+            do {
+                try fm.createDirectory(
+                    at: dir,
+                    withIntermediateDirectories: true
+                )
+            } catch {
+                return source
+            }
+            let ext = source.pathExtension.isEmpty
+                ? "mov" : source.pathExtension.lowercased()
+            let destination = dir.appendingPathComponent(
+                "local-moment-\(UUID().uuidString).\(ext)"
+            )
+            var coordinationError: NSError?
+            var copyError: Error?
+            NSFileCoordinator().coordinate(
+                readingItemAt: source,
+                options: .withoutChanges,
+                error: &coordinationError
+            ) { readable in
+                do {
+                    try fm.copyItem(at: readable, to: destination)
+                } catch {
+                    copyError = error
+                }
+            }
+            if copyError != nil
+                || coordinationError != nil
+                || !fm.fileExists(atPath: destination.path) {
+                try? fm.removeItem(at: destination)
+                return source
+            }
+            return destination
+        }.value
     }
 
     private func changeCover(_ image: UIImage) {
