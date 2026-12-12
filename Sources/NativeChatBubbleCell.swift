@@ -702,11 +702,15 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 if let path = model.galleryPaths.first,
                    !path.isEmpty {
                     loadImage(path)
+                } else {
+                    imageView.image = nil
                 }
             } else if let image = model.image {
                 imageView.image = image
             } else if !model.imagePath.isEmpty {
                 loadImage(model.imagePath)
+            } else {
+                imageView.image = nil
             }
             playView.isHidden = model.symbol != "play.fill"
                 && model.symbol != "livephoto.play"
@@ -1827,6 +1831,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         guard !key.isEmpty else { return }
         let token = UUID()
         imageToken = token
+        if requestedImage != key {
+            imageView.image = nil
+        }
         requestedImage = key
         if let hit = ImageStore.shared.getBestAvailable(path) {
             imageView.image = hit
