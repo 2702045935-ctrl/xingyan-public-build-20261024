@@ -2141,7 +2141,7 @@ struct GroupCreateView: View {
     private var contactSections: [GroupPickerContactSection] {
         displayedContactSections
     }
-    private var pageCanvas: Color { Color.dyn(0xFFFFFF, 0x000000) }
+    private var pageCanvas: Color { C.pageBg }
     private var pageChrome: Color { C.pageBg }
     private var searchFill: Color { Color.dyn(0xF7F7F7, 0x2C2C2E) }
     private var pageRule: Color { Color.dyn(0xE5E5E5, 0x2C2C2E) }

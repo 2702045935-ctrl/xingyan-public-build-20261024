@@ -28,6 +28,17 @@ require(
     "the group picker fixture must exercise mixed names and a bounded selected strip",
 )
 require(
+    "struct GroupCreateView: View" in PROFILE
+    and PROFILE.split("struct GroupCreateView: View", 1)[1].split(
+        "struct ServiceView", 1
+    )[0].count("private var pageCanvas: Color { C.pageBg }") == 1
+    and "Color.dyn(0xFFFFFF, 0x000000)" not in PROFILE.split(
+        "struct GroupCreateView: View", 1
+    )[1].split("struct ServiceView", 1)[0],
+    "the group picker must use the shared 191919 dark canvas instead "
+    "of a separate pure-black sheet",
+)
+require(
     "private var displayedContactSections: [GroupPickerContactSection] = []" in PROFILE
     and "private var selectedContactCache: [User] = []" in PROFILE
     and "private var groupDirectoryBuilding = true" in PROFILE
