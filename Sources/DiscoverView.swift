@@ -3431,19 +3431,22 @@ struct MomentsView: View {
     }
 
     private func seedTargetMomentsIfNeeded() {
-        guard moments.isEmpty, let target else { return }
-        let cached = LocalStore.cachedMoments(userId: target.id)
+        guard moments.isEmpty, let userId = feedUserId, !userId.isEmpty else {
+            return
+        }
+        let cached = LocalStore.cachedMoments(userId: userId)
         let available = app.moments.filter {
-            $0.authorId == target.id || $0.author?.id == target.id
+            $0.authorId == userId || $0.author?.id == userId
         }
         var seen = Set<String>()
         let initial = (available + cached).filter {
             seen.insert($0.id).inserted
         }
         guard !initial.isEmpty else { return }
-        setMomentsWithoutAnimation(
-            Array(initial.prefix(Self.momentPageSize))
-        )
+        let page = Array(initial.prefix(Self.momentPageSize))
+        setMomentsWithoutAnimation(page)
+        momentTotal = max(momentTotal, initial.count)
+        hasMoreMoments = initial.count > page.count
     }
 
     private func queueCoverSheet(_ next: MomentCoverSheet) {

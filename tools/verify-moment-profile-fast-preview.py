@@ -39,10 +39,12 @@ require(
 )
 require(
     "private func seedTargetMomentsIfNeeded()" in DISCOVER
-    and "guard moments.isEmpty, let target else { return }" in DISCOVER
-    and "let cached = LocalStore.cachedMoments(userId: target.id)" in DISCOVER
+    and "guard moments.isEmpty, let userId = feedUserId, !userId.isEmpty else"
+    in DISCOVER
+    and "let cached = LocalStore.cachedMoments(userId: userId)" in DISCOVER
     and "let available = app.moments.filter {" in DISCOVER,
-    "target moments must seed from app and local cache before the network reload",
+    "target and personal moments must seed from app and local cache before "
+    "the network reload",
 )
 require(
     "let cacheUserId = feedUserId ?? app.me?.id ?? \"\"" in DISCOVER
