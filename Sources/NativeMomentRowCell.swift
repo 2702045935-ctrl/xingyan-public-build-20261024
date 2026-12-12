@@ -23,10 +23,13 @@ final class NativeMomentImageStore {
         if let memory = ImageStore.shared.get(key) ?? ImageStore.shared.getBestAvailable(path) {
             return memory
         }
-        guard let data = ImageStore.shared.diskRead(key),
+        let rawKey = ImageCacheKey.stablePath(path)
+        guard let data = ImageStore.shared.diskRead(key)
+                ?? ImageStore.shared.diskRead(rawKey),
               let image = UIImage(data: data) else { return nil }
-        ImageStore.shared.put(key, image)
-        return image
+        let display = image.momentResized(maxSide: maxSide) ?? image
+        ImageStore.shared.put(key, display)
+        return display
     }
 
     func load(path: String, maxSide: CGFloat,
@@ -73,6 +76,26 @@ final class NativeMomentImageStore {
             display
         )
         ImageStore.shared.put(normalized, display)
+    }
+
+    func persist(path: String, image: UIImage, maxSide: CGFloat = 1440) {
+        guard let data = image.jpegData(compressionQuality: 0.86) else { return }
+        persist(path: path, data: data, maxSide: maxSide)
+    }
+
+    func persist(path: String, data: Data, maxSide: CGFloat = 1440) {
+        let normalized = path.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !normalized.isEmpty, !data.isEmpty,
+              let image = UIImage(data: data) else { return }
+        let display = image.momentResized(maxSide: maxSide) ?? image
+        let sizedKey = cacheKey(normalized, maxSide: maxSide)
+        ImageStore.shared.put(sizedKey, display)
+        ImageStore.shared.put(normalized, display)
+        ImageStore.shared.diskWrite(sizedKey, data)
+        let rawKey = ImageCacheKey.stablePath(normalized)
+        if rawKey != sizedKey {
+            ImageStore.shared.diskWrite(rawKey, data)
+        }
     }
 }
 

@@ -5048,7 +5048,7 @@ struct MomentsView: View {
                     if let c = coverImg {
                         cp = (try? await API.shared.uploadCover(image: c)) ?? ""
                         if !cp.isEmpty {
-                            NativeMomentImageStore.shared.prime(
+                            NativeMomentImageStore.shared.persist(
                                 path: cp,
                                 image: c
                             )
@@ -5188,7 +5188,10 @@ struct MomentsView: View {
                 if !r.data.isEmpty {
                     let bytes = r.data
                     Task.detached(priority: .utility) {
-                        ImageStore.shared.diskWrite(r.url, bytes)
+                        NativeMomentImageStore.shared.persist(
+                            path: r.url,
+                            data: bytes
+                        )
                         LocalStore.keep(r.url, data: bytes)
                     }
                 }

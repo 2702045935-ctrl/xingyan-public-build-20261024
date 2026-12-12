@@ -26,9 +26,12 @@ require(
     "moment images must paint a cached local frame before changing the remote path",
 )
 require(
-    "NativeMomentImageStore.shared.prime(path: r.url, image: img)" in DISCOVER
-    and "NativeMomentImageStore.shared.prime(\n                                path: cp" in DISCOVER,
-    "published image and video-cover paths must be primed before replacing the optimistic card",
+    "func persist(path: String, data: Data, maxSide: CGFloat = 1440)" in CELL
+    and "ImageStore.shared.diskRead(rawKey)" in CELL
+    and "NativeMomentImageStore.shared.persist(\n                            path: r.url" in DISCOVER
+    and "NativeMomentImageStore.shared.persist(\n                                path: cp" in DISCOVER,
+    "published image and video-cover paths must stay available from local disk "
+    "after the optimistic card is replaced",
 )
 require(
     "private func isPendingLocalMoment" in DISCOVER
