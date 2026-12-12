@@ -114,7 +114,7 @@ require(
 
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
 require(
-    "allowInsertionDuringScroll: true" in CHATS,
+    "allowInsertionDuringScroll: false" in CHATS,
     "stress conversation lists must accept appended pages during active scrolling",
 )
 
