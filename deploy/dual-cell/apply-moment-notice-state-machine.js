@@ -7,7 +7,7 @@ const path = require('path');
 const target = path.resolve(
   process.argv[2] || '/opt/xingyan-dual-cell/release-r1/server.js'
 );
-const marker = '/* MOMENT_NOTICE_STATE_MACHINE_V1 */';
+const marker = '/* MOMENT_NOTICE_STATE_MACHINE_V2 */';
 let source = fs.readFileSync(target, 'utf8');
 
 function requireText(fragment, label) {
@@ -156,9 +156,10 @@ replaceOnce(
   `    const rows = mine.slice(-limit).reverse()
       .filter((r) => db.moments.some((m) => m.id === r.momentId))
       .map((r) => publicMomentNotice(r, user.id));`,
-  `    const rows = mine.slice(-limit).reverse()
-      .filter((r) => momentNoticeState(r) !== 'retracted'
-        && db.moments.some((m) => m.id === r.momentId))
+  `    const active = mine.filter((r) =>
+      momentNoticeState(r) !== 'retracted'
+        && db.moments.some((m) => m.id === r.momentId));
+    const rows = active.slice(-limit).reverse()
       .map((r) => publicMomentNotice(r, user.id));`,
   'notice list filter'
 );

@@ -28638,12 +28638,16 @@ async function handleApi(req, res, pathname, query) {
     const limit = Math.min(100, Math.max(1, Number(query.get('limit')) || 60));
     const mine = db.momentNotices.filter((r) => r.toUserId === user.id);
     /* 动态被删掉的那种通知不再显示（微信删了动态，消息列表里那条也点不开） */
-    const rows = mine.slice(-limit).reverse()
-      .filter((r) => momentNoticeState(r) !== 'retracted'
-        && db.moments.some((m) => m.id === r.momentId))
+    const active = mine.filter((r) => momentNoticeState(r) !== 'retracted'
+      && db.moments.some((m) => m.id === r.momentId));
+    const rows = active.slice(-limit).reverse()
       .map((r) => publicMomentNotice(r, user.id));
     observeShardShadow('moments.notices', { userId: user.id, count: rows.length });
-    ok(res, { items: rows, unread: momentNoticeUnread(user.id), total: mine.length });
+    ok(res, {
+      items: rows,
+      unread: momentNoticeUnread(user.id),
+      total: active.length
+    });
     return;
   }
 

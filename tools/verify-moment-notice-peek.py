@@ -74,6 +74,7 @@ require(
     and "queueMomentReplicationRecords([{ notice: row }])" in SERVER
     and "noticeSeen: { userId: user.id, at: seenAt }" in SERVER
     and "momentNoticeState(row) !== 'retracted'" in SERVER
+    and "const active = mine.filter(" in SERVER
     and "both cross-shard interactions must be unread" in SERVER_TEST
     and "every((row) => row.state === 'seen')" in SERVER_TEST,
     "moment notices must complete the unread/seen/retracted state machine "
