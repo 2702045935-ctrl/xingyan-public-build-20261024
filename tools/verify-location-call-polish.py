@@ -54,9 +54,12 @@ require(
     "MapAnnotation(coordinate:" in LOCATION
     and "private var floatingHeader" in LOCATION
     and "private var floatingPanel" in LOCATION
-    and "一起看位置" in LOCATION
+    and "NativeMediaGlassSurface(" in LOCATION
+    and "private var participantStack" in LOCATION
+    and "每 5 秒自动更新" in LOCATION
     and "停止共享" in LOCATION,
-    "live location must use an immersive map, avatar annotations and a floating control panel",
+    "live location must use a quiet map canvas, native glass chrome, "
+    "avatar annotations and compact participant controls",
 )
 require(
     "liveSessionId: String? = nil" in (

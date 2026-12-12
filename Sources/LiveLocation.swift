@@ -576,40 +576,57 @@ struct LiveLocationView: View {
                 annotationItems: peers) { p in
                 MapAnnotation(coordinate: CLLocationCoordinate2D(latitude: p.lat,
                                                                  longitude: p.lng)) {
-                    VStack(spacing: 4) {
-                        Avatar(path: p.avatar, size: 38, radius: 19, circle: true)
-                            .overlay {
-                                Circle().stroke(
-                                    p.id == app.me?.id ? OrbitTheme.jade : Color.white,
-                                    lineWidth: 2
-                                )
+                    VStack(spacing: 3) {
+                        ZStack(alignment: .bottomTrailing) {
+                            Avatar(path: p.avatar, size: 42, radius: 21, circle: true)
+                                .overlay {
+                                    Circle().stroke(
+                                        p.id == app.me?.id
+                                            ? OrbitTheme.jade
+                                            : Color.white.opacity(0.94),
+                                        lineWidth: 2.2
+                                    )
+                                }
+                            if p.id == app.me?.id {
+                                Circle()
+                                    .fill(OrbitTheme.jade)
+                                    .frame(width: 13, height: 13)
+                                    .overlay {
+                                        Circle().stroke(Color.white, lineWidth: 1.5)
+                                    }
+                                    .offset(x: 1, y: 1)
                             }
-                            .shadow(color: Color.black.opacity(0.24),
-                                    radius: 7, y: 3)
+                        }
+                        .shadow(color: Color.black.opacity(0.22),
+                                radius: 8, y: 4)
                         Text(p.name.isEmpty ? Tr("成员") : p.name)
                             .font(pf(10.5, .semibold))
                             .foregroundColor(C.label)
                             .lineLimit(1)
-                            .padding(.horizontal, 7)
-                            .frame(height: 21)
-                            .background(Capsule().fill(C.floatingSurface))
-                            .overlay(Capsule().stroke(C.hairline, lineWidth: 0.5))
+                            .padding(.horizontal, 8)
+                            .frame(height: 22)
+                            .background {
+                                Capsule(style: .continuous)
+                                    .fill(C.floatingSurface)
+                                    .overlay {
+                                        Capsule(style: .continuous)
+                                            .stroke(Color.white.opacity(0.16),
+                                                    lineWidth: 0.5)
+                                    }
+                            }
                     }
                 }
             }
             .ignoresSafeArea()
 
             LinearGradient(
-                stops: [
-                    .init(color: C.pageBg.opacity(0.70), location: 0),
-                    .init(color: .clear, location: 0.22),
-                    .init(color: .clear, location: 0.64),
-                    .init(color: C.pageBg.opacity(0.28), location: 1)
-                ],
+                colors: [.clear, C.pageBg.opacity(0.16)],
                 startPoint: .top,
                 endPoint: .bottom
             )
-            .ignoresSafeArea()
+            .frame(height: 190)
+            .frame(maxHeight: .infinity, alignment: .bottom)
+            .ignoresSafeArea(edges: .bottom)
             .allowsHitTesting(false)
 
             VStack(spacing: 0) {
@@ -627,101 +644,71 @@ struct LiveLocationView: View {
     }
 
     private var floatingHeader: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 11) {
             Button { stopAndClose() } label: {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundColor(C.label)
-                    .frame(width: 42, height: 42)
-                    .background(Circle().fill(C.floatingSurface))
-                    .overlay(Circle().stroke(C.hairline, lineWidth: 0.6))
+                    .frame(width: 36, height: 36)
+                    .background {
+                        NativeMediaGlassSurface(
+                            shape: AnyShape(Circle()),
+                            clear: true
+                        )
+                    }
             }
             .buttonStyle(.plain)
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 1) {
                 Text(Tr("共享实时位置"))
-                    .font(pf(16, .semibold))
+                    .font(pf(15, .semibold))
                     .foregroundColor(C.label)
                 HStack(spacing: 5) {
                     Circle()
                         .fill(store.active ? OrbitTheme.jade : C.subLabel)
-                        .frame(width: 6, height: 6)
+                        .frame(width: 5.5, height: 5.5)
                     Text(store.active ? Tr("实时更新中") : Tr("共享已结束"))
-                        .font(pf(11.5, .medium))
+                        .font(pf(10.5, .medium))
                         .foregroundColor(C.subLabel)
                 }
             }
             Spacer(minLength: 0)
             Button(action: recenter) {
-                Image(systemName: "location.fill")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(OrbitTheme.jade)
-                    .frame(width: 42, height: 42)
-                    .background(Circle().fill(C.floatingSurface))
-                    .overlay(Circle().stroke(C.hairline, lineWidth: 0.6))
+                HStack(spacing: 5) {
+                    Image(systemName: "location.fill")
+                        .font(.system(size: 13, weight: .semibold))
+                    Text(Tr("我的位置"))
+                        .font(pf(11.5, .semibold))
+                }
+                .foregroundColor(OrbitTheme.jade)
+                .padding(.horizontal, 10)
+                .frame(height: 34)
+                .background {
+                    NativeMediaGlassSurface(
+                        shape: AnyShape(Capsule(style: .continuous)),
+                        clear: true
+                    )
+                }
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Tr("回到我的位置"))
         }
-        .padding(.horizontal, 14)
+        .padding(7)
+        .background {
+            NativeMediaGlassSurface(
+                shape: AnyShape(
+                    RoundedRectangle(cornerRadius: 24, style: .continuous)
+                ),
+                clear: true
+            )
+        }
+        .shadow(color: Color.black.opacity(0.14), radius: 16, y: 6)
+        .padding(.horizontal, 12)
         .padding(.top, 8)
     }
 
     private var floatingPanel: some View {
-        VStack(spacing: 13) {
-            Capsule()
-                .fill(C.subLabel.opacity(0.26))
-                .frame(width: 34, height: 4)
-
-            HStack(spacing: 10) {
-                ZStack {
-                    Circle()
-                        .fill(OrbitTheme.jadeSoft)
-                    Image(systemName: "location.fill")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundColor(OrbitTheme.jade)
-                }
-                .frame(width: 34, height: 34)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(Tr("一起看位置"))
-                        .font(pf(15, .semibold))
-                        .foregroundColor(C.label)
-                    Text("\(peers.count) " + Tr("个人正在共享"))
-                        .font(pf(11.5))
-                        .foregroundColor(C.subLabel)
-                }
-                Spacer(minLength: 0)
-                Text(store.active ? Tr("进行中") : Tr("已结束"))
-                    .font(pf(11.5, .semibold))
-                    .foregroundColor(store.active ? OrbitTheme.jade : C.subLabel)
-                    .padding(.horizontal, 9)
-                    .frame(height: 25)
-                    .background(Capsule().fill(
-                        store.active ? OrbitTheme.jadeSoft : C.controlSurface
-                    ))
-            }
-
-            if !peers.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 9) {
-                        ForEach(peers) { p in
-                            HStack(spacing: 7) {
-                                Avatar(path: p.avatar, size: 28, radius: 14, circle: true)
-                                Text(p.name.isEmpty ? Tr("成员") : p.name)
-                                    .font(pf(12.5, .medium))
-                                    .foregroundColor(C.label)
-                                    .lineLimit(1)
-                            }
-                            .padding(.leading, 4)
-                            .padding(.trailing, 10)
-                            .frame(height: 38)
-                            .background(Capsule().fill(C.controlSurface))
-                            .overlay(Capsule().stroke(C.hairline, lineWidth: 0.5))
-                        }
-                    }
-                }
-            }
-
+        VStack(spacing: 9) {
             if !hint.isEmpty {
                 Button {
                     if let url = URL(string: UIApplication.openSettingsURLString) {
@@ -731,51 +718,107 @@ struct LiveLocationView: View {
                     HStack(spacing: 7) {
                         Image(systemName: "location.slash")
                         Text(hint).font(pf(12.5))
-                        Text(Tr("去设置")).font(pf(12.5, .semibold)).foregroundColor(C.link)
+                        Text(Tr("去设置"))
+                            .font(pf(12.5, .semibold))
+                            .foregroundColor(C.link)
                         Spacer(minLength: 0)
                     }
                     .foregroundColor(C.subLabel)
-                    .padding(.horizontal, 11)
-                    .frame(height: 36)
-                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(C.controlSurface))
+                    .padding(.horizontal, 13)
+                    .frame(height: 38)
+                    .background {
+                        NativeMediaGlassSurface(
+                            shape: AnyShape(
+                                RoundedRectangle(
+                                    cornerRadius: 16,
+                                    style: .continuous
+                                )
+                            ),
+                            clear: true
+                        )
+                    }
                 }
                 .buttonStyle(.plain)
             }
 
-            Button { stopAndClose() } label: {
-                HStack(spacing: 7) {
-                    Image(systemName: "stop.fill")
-                        .font(.system(size: 13, weight: .semibold))
-                    Text(Tr("停止共享"))
-                        .font(pf(15.5, .semibold))
+            HStack(spacing: 12) {
+                participantStack
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(peers.count) " + Tr("个人正在共享"))
+                        .font(pf(14, .semibold))
+                        .foregroundColor(C.label)
+                    HStack(spacing: 4) {
+                        Circle()
+                            .fill(store.active ? OrbitTheme.jade : C.subLabel)
+                            .frame(width: 5, height: 5)
+                        Text(store.active ? Tr("每 5 秒自动更新") : Tr("共享已结束"))
+                            .font(pf(10.5, .medium))
+                            .foregroundColor(C.subLabel)
+                    }
                 }
-                .foregroundColor(.white)
-                .frame(maxWidth: .infinity)
-                .frame(height: 46)
-                .background(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(Color(hex: 0xE34F4A))
-                )
-                .shadow(color: Color(hex: 0xE34F4A).opacity(0.22),
-                        radius: 8, y: 3)
+                Spacer(minLength: 4)
+
+                Button { stopAndClose() } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "stop.fill")
+                            .font(.system(size: 11, weight: .bold))
+                        Text(Tr("结束"))
+                            .font(pf(12.5, .semibold))
+                    }
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 12)
+                    .frame(height: 34)
+                    .background(
+                        Capsule(style: .continuous)
+                            .fill(Color(hex: 0xE34F4A))
+                    )
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Tr("停止共享"))
             }
-            .buttonStyle(.plain)
+            .padding(8)
+            .background {
+                NativeMediaGlassSurface(
+                    shape: AnyShape(
+                        RoundedRectangle(cornerRadius: 23, style: .continuous)
+                    ),
+                    clear: true
+                )
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: 23, style: .continuous)
+                    .stroke(Color.white.opacity(0.10), lineWidth: 0.6)
+            }
         }
-        .padding(.horizontal, 15)
-        .padding(.top, 9)
-        .padding(.bottom, max(14, L.safeBottom + 8))
-        .background(
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .fill(C.cardBg)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 26, style: .continuous)
-                        .stroke(C.hairline, lineWidth: 0.7)
-                }
-                .shadow(color: Color.black.opacity(0.20), radius: 22, y: 9)
-        )
-        .padding(.horizontal, 10)
-        .padding(.bottom, 7)
+        .padding(.horizontal, 12)
+        .padding(.bottom, max(10, L.safeBottom + 5))
+    }
+
+    private var participantStack: some View {
+        HStack(spacing: -9) {
+            ForEach(Array(peers.prefix(4))) { p in
+                Avatar(path: p.avatar, size: 31, radius: 15.5, circle: true)
+                    .overlay {
+                        Circle().stroke(
+                            p.id == app.me?.id
+                                ? OrbitTheme.jade
+                                : Color.white.opacity(0.92),
+                            lineWidth: 1.5
+                        )
+                    }
+            }
+            if peers.count > 4 {
+                Text("+\(peers.count - 4)")
+                    .font(pf(10, .semibold))
+                    .foregroundColor(C.label)
+                    .frame(width: 31, height: 31)
+                    .background(Circle().fill(C.controlSurface))
+                    .overlay(Circle().stroke(Color.white.opacity(0.18),
+                                             lineWidth: 1))
+            }
+        }
+        .frame(minWidth: peers.isEmpty ? 0 : 36)
     }
 
     private func start() async {
