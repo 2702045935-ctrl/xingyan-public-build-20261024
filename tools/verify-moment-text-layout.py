@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import re
 from pathlib import Path
 
 
@@ -35,12 +36,22 @@ require(
 require(
     "private func applyMomentSpecialColors(" in CARD
     and "＃" in CARD
+    and r"[#＃][^\s#＃，。！？、,.!?;；:：]{1,40}[#＃]?" in CARD
     and "p{L}" in CARD
     and "p{N}" in CARD
     and "UIColor(Color.dyn(0xA64D00, 0xFFB65C))" in CARD
     and "NSIntersectionRange($0, candidate).length > 0" in CARD,
     "moment hashtags, mentions and links must use distinct semantic colors "
     "without recoloring normal copy or link contents",
+)
+hashtag = re.search(
+    r"[#＃][^\s#＃，。！？、,.!?;；:：]{1,40}[#＃]?",
+    "今天#生活记录，顺便看这里"
+)
+require(
+    hashtag is not None and hashtag.group(0) == "#生活记录",
+    "every hashtag body after # must receive the semantic color, with or "
+    "without a closing #, while punctuation stays normal",
 )
 require(
     "private let expandHost = UIView()" in CARD

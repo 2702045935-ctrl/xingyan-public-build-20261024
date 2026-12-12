@@ -1194,7 +1194,7 @@ final class NativeMomentRowCell: UITableViewCell {
             }
         }
         let rules: [(String, UIColor)] = [
-            (#"[#＃][^\s#＃]{1,32}[#＃]"#,
+            (#"[#＃][^\s#＃，。！？、,.!?;；:：]{1,40}[#＃]?"#,
              UIColor(C.link)),
             (#"(?<![A-Za-z0-9._%+\-])@[\p{L}\p{N}_.\-]{1,32}"#,
              UIColor(Color.dyn(0xA64D00, 0xFFB65C)))
