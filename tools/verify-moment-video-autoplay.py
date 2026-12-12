@@ -35,6 +35,21 @@ require(
     "autoplay must follow native cell visibility and pause when leaving",
 )
 require(
+    "func playbackScore(in table: UITableView)" in CARD
+    and "func videoVisibility(in ancestor: UIView)" in CARD
+    and "private func activateMostVisibleVideo(in table:" in (
+        ROOT / "Sources" / "NativeMomentFeed.swift"
+    ).read_text(encoding="utf-8")
+    and "scrollViewDidEndDecelerating" in (
+        ROOT / "Sources" / "NativeMomentFeed.swift"
+    ).read_text(encoding="utf-8")
+    and "best >= 0.45" in (
+        ROOT / "Sources" / "NativeMomentFeed.swift"
+    ).read_text(encoding="utf-8"),
+    "when scrolling stops, exactly the video card with the largest visible "
+    "area must regain playback ownership",
+)
+require(
     "actions.openVideo(url)" in CARD,
     "tapping an inline video must still open the full-screen player",
 )

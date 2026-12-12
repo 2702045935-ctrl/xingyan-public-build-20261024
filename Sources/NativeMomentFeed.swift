@@ -1021,6 +1021,9 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             onPullEnd(max(0, lastPull))
             if !decelerate {
                 endRequestInFlight = false
+                if let table = scrollView as? UITableView {
+                    activateMostVisibleVideo(in: table)
+                }
                 if lastScrollActive {
                     lastScrollActive = false
                     onScrollActive(false)
@@ -1030,6 +1033,9 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
 
         func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
             endRequestInFlight = false
+            if let table = scrollView as? UITableView {
+                activateMostVisibleVideo(in: table)
+            }
             if lastScrollActive {
                 lastScrollActive = false
                 onScrollActive(false)
@@ -1091,7 +1097,10 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                        willDisplay cell: UITableViewCell,
                        forRowAt indexPath: IndexPath) {
             (cell as? NativeMomentRowCell)?.clearScrollPresentationAnimations()
-            (cell as? NativeMomentRowCell)?.setPlaybackActive(true)
+            DispatchQueue.main.async { [weak self, weak tableView] in
+                guard let self, let tableView else { return }
+                self.activateMostVisibleVideo(in: tableView)
+            }
             reportVisibleMoment(in: tableView)
             let count = usingVirtualSource ? virtualRowCount : items.count
             if indexPath.row >= max(0, count - 24) {
@@ -1105,6 +1114,29 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             cell.layer.removeAllAnimations()
             cell.contentView.layer.removeAllAnimations()
             (cell as? NativeMomentRowCell)?.setPlaybackActive(false)
+        }
+
+        private func activateMostVisibleVideo(in table: UITableView) {
+            let cells = table.visibleCells.compactMap {
+                $0 as? NativeMomentRowCell
+            }
+            var winner: NativeMomentRowCell?
+            var best: CGFloat = 0
+            for cell in cells {
+                let score = cell.playbackScore(in: table)
+                if score > best {
+                    best = score
+                    winner = cell
+                }
+            }
+            guard best >= 0.45, let winner else {
+                cells.forEach { $0.setPlaybackActive(false) }
+                return
+            }
+            for cell in cells where cell !== winner {
+                cell.setPlaybackActive(false)
+            }
+            winner.setPlaybackActive(true)
         }
     }
 }

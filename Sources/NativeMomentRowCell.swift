@@ -566,6 +566,23 @@ private final class NativeMomentMediaControl: UIControl {
         }
     }
 
+    func videoVisibility(in ancestor: UIView) -> CGFloat? {
+        guard !pendingVideoPath.isEmpty,
+              videoSurface.window != nil else { return nil }
+        let rect = videoSurface.convert(videoSurface.bounds, to: ancestor)
+        guard rect.width > 0, rect.height > 0 else { return nil }
+        let visible = rect.intersection(ancestor.bounds)
+        guard !visible.isNull, !visible.isEmpty else { return 0 }
+        return min(
+            1,
+            max(
+                0,
+                visible.width * visible.height
+                    / (rect.width * rect.height)
+            )
+        )
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         playerLayer?.frame = videoSurface.bounds
@@ -648,6 +665,12 @@ final class NativeMomentRowCell: UITableViewCell {
     private var mediaControls: [NativeMomentMediaControl] = []
     private var mediaWidthConstraint: NSLayoutConstraint!
     private var mediaHeightConstraint: NSLayoutConstraint!
+
+    func playbackScore(in table: UITableView) -> CGFloat {
+        mediaControls.compactMap {
+            $0.videoVisibility(in: table)
+        }.max() ?? 0
+    }
 
     private let actionHost = UIView()
     private let actionPill = UIView()
@@ -978,9 +1001,7 @@ final class NativeMomentRowCell: UITableViewCell {
                                                            action: #selector(openAuthor)))
 
         nameLabel.font = NicknameTypography.uiFont(.moment)
-        nameLabel.textColor = UIColor(
-            Color.dyn(0x2D3440, 0xEEE8E0)
-        )
+        nameLabel.textColor = MomentSemanticColor.authorNameUI
         nameLabel.lineBreakMode = .byTruncatingTail
         pinnedIcon.tintColor = UIColor(C.subLabel)
         pinnedIcon.contentMode = .scaleAspectFit
@@ -1780,7 +1801,10 @@ final class NativeMomentRowCell: UITableViewCell {
 
         socialView.isHidden = false
         likesButton.isHidden = false
-        likeSummaryLabel.text = likeSummary(likes, moment: moment)
+        likeSummaryLabel.attributedText = styledLikeSummary(
+            likes,
+            moment: moment
+        )
         configureLikeAvatars(likes, actions: actions)
         socialRule.isHidden = !hasComments
         updateDetailRhythm()
@@ -1897,6 +1921,44 @@ final class NativeMomentRowCell: UITableViewCell {
             : "\(names[0])、\(names[1])"
         default: return "\(names[0])、\(names[1])等 \(count) 人"
         }
+    }
+
+    private func styledLikeSummary(_ likes: [MomentLike],
+                                   moment: Moment) -> NSAttributedString {
+        let text = likeSummary(likes, moment: moment)
+        let attributed = NSMutableAttributedString(
+            string: text,
+            attributes: [
+                .font: momentUIFont(
+                    14,
+                    .regular,
+                    relativeTo: .subheadline
+                ),
+                .foregroundColor: UIColor(C.label).withAlphaComponent(0.82)
+            ]
+        )
+        let ns = text as NSString
+        var seen = Set<String>()
+        for like in likes.prefix(3) {
+            let name = like.nickname?.trimmingCharacters(
+                in: .whitespacesAndNewlines
+            ) ?? ""
+            guard !name.isEmpty, seen.insert(name).inserted else { continue }
+            let range = ns.range(of: name)
+            guard range.location != NSNotFound else { continue }
+            attributed.addAttributes(
+                [
+                    .font: momentUIFont(
+                        14,
+                        .semibold,
+                        relativeTo: .subheadline
+                    ),
+                    .foregroundColor: MomentSemanticColor.likeNameUI
+                ],
+                range: range
+            )
+        }
+        return attributed
     }
 
     private func configureLikeAvatars(_ likes: [MomentLike],

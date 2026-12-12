@@ -1592,6 +1592,24 @@ enum MomentVideoResolver {
     }
 }
 
+enum MomentSemanticColor {
+    static var authorName: Color {
+        Color.dyn(0x285E86, 0x8CC7FF)
+    }
+
+    static var likeName: Color {
+        Color.dyn(0x2F6F63, 0x7ADCC8)
+    }
+
+    static var authorNameUI: UIColor {
+        UIColor(authorName)
+    }
+
+    static var likeNameUI: UIColor {
+        UIColor(likeName)
+    }
+}
+
 struct RemoteImage: View {
     let path: String
     var cacheKey: String? = nil

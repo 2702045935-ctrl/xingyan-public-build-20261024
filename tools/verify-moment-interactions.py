@@ -17,6 +17,9 @@ MOMENT_CELL = (ROOT / "Sources" / "NativeMomentRowCell.swift").read_text(
     encoding="utf-8"
 )
 NAV = (ROOT / "Sources" / "NavGlass.swift").read_text(encoding="utf-8")
+LIKE_SHEET = (ROOT / "Sources" / "MomentLikesViews.swift").read_text(
+    encoding="utf-8"
+)
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -88,6 +91,18 @@ require(
     in DISCOVER,
     "the moments scroll mask must use ultra-thin native material and a "
     "lighter tint wash instead of an opaque header color",
+)
+require(
+    "enum MomentSemanticColor" in CORE
+    and "static var authorName: Color" in CORE
+    and "static var likeName: Color" in CORE
+    and "nameLabel.textColor = MomentSemanticColor.authorNameUI" in MOMENT_CELL
+    and "styledLikeSummary(" in MOMENT_CELL
+    and "MomentSemanticColor.likeNameUI" in MOMENT_CELL
+    and "foregroundColor(MomentSemanticColor.likeName)" in LIKE_SHEET
+    and "fallbackName: name" in LIKE_SHEET,
+    "moment authors and people who liked must use distinct semantic accent "
+    "colors without tinting the surrounding body copy",
 )
 require(
     'let pendingID = "local-comment-" + UUID().uuidString' in COMMENTS

@@ -219,17 +219,26 @@ struct MomentLikesSheet: View {
             if avatar.isEmpty {
                 Text(String(name.prefix(1)))
                     .font(systemTextFont(16, .semibold, relativeTo: .body))
-                    .foregroundColor(C.subLabel)
+                    .foregroundColor(MomentSemanticColor.likeName)
                     .frame(width: 43, height: 43)
-                    .background(Circle().fill(Color.dyn(0xECECF0, 0x242426)))
+                    .background(
+                        MomentSemanticColor.likeName.opacity(0.12),
+                        in: Circle()
+                    )
             } else {
-                Avatar(path: avatar, size: 43, radius: 21.5, circle: true)
+                Avatar(
+                    path: avatar,
+                    size: 43,
+                    radius: 21.5,
+                    circle: true,
+                    fallbackName: name
+                )
             }
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(name)
                     .font(systemTextFont(15.5, .medium, relativeTo: .body))
-                    .foregroundColor(C.label)
+                    .foregroundColor(MomentSemanticColor.likeName)
                     .lineLimit(1)
                 Text(relationship)
                     .font(systemTextFont(12, .regular, relativeTo: .caption1))
