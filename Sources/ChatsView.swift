@@ -3366,7 +3366,7 @@ struct ChatsView: View {
                         .clipped()
 
                         .background {
-                            chatsTopFill
+                            chatsRowFill
                                 .padding(.top, -(L.safeTop + chatsHeaderH + chatsSearchH))
                                 .ignoresSafeArea()
                         }
@@ -3390,7 +3390,9 @@ struct ChatsView: View {
                                     active: chatTopScrolled > 0,
                                     base: chatsChromeFill,
                                     messagesStyle: true,
-                                    baseFrosted: true
+                                    baseFrosted: true,
+                                    materialStrength: 0.78,
+                                    washStrength: 0.56
                                 )
                             }
                         }
@@ -3422,7 +3424,7 @@ struct ChatsView: View {
 
             }
 
-            .background(chatsTopFill.ignoresSafeArea())
+            .background(chatsRowFill.ignoresSafeArea())
             .fullScreenCover(isPresented: $showSearch) {
                 SearchPage(onOpenChat: { c in
                     pushChatRoute(c)
