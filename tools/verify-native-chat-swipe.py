@@ -37,9 +37,12 @@ require(
 require(
     "deleteAction.backgroundColor = UIColor(hex: 0xFF453A)" in LIST
     and "hideAction.backgroundColor = UIColor(hex: 0xFFD60A)" in LIST
-    and "unreadAction.backgroundColor = UIColor(hex: 0xBF8BFF)" in LIST
-    and ".withTintColor(.black, renderingMode: .alwaysOriginal)" in LIST
-    and ".withTintColor(.white, renderingMode: .alwaysOriginal)" in LIST
+    and "unreadAction.backgroundColor = UIColor(hex: 0xB58CFF)" in LIST
+    and "private enum NativeChatSwipeGlyph" in LIST
+    and "ring.lineWidth = 0.8" in LIST
+    and "NativeChatSwipeGlyph.image(" in LIST
+    and "UIImpactFeedbackGenerator(style: .light).impactOccurred()" in LIST
+    and "UISelectionFeedbackGenerator().selectionChanged()" in LIST
     and "swipe.performsFirstActionWithFullSwipe = false" in LIST
     and ".systemOrange" not in LIST,
     "the three swipe bars must use high-highlight red, yellow and purple "

@@ -11,6 +11,47 @@ private enum NativeChatCellIdentifier {
     static let hostingRow = "NativeChatHostingCell"
 }
 
+private enum NativeChatSwipeGlyph {
+    static func image(_ symbol: String,
+                      ink: UIColor,
+                      ringAlpha: CGFloat) -> UIImage? {
+        guard let source = UIImage(systemName: symbol)?
+            .withTintColor(ink, renderingMode: .alwaysOriginal) else {
+            return nil
+        }
+        let side: CGFloat = 25
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 0
+        format.opaque = false
+        return UIGraphicsImageRenderer(
+            size: CGSize(width: side, height: side),
+            format: format
+        ).image { _ in
+            let ring = UIBezierPath(
+                ovalIn: CGRect(x: 1.4, y: 1.4,
+                               width: side - 2.8,
+                               height: side - 2.8)
+            )
+            ink.withAlphaComponent(ringAlpha).setStroke()
+            ring.lineWidth = 0.8
+            ring.stroke()
+            let maxSide: CGFloat = 14.5
+            let ratio = min(maxSide / max(1, source.size.width),
+                            maxSide / max(1, source.size.height))
+            let size = CGSize(
+                width: source.size.width * ratio,
+                height: source.size.height * ratio
+            )
+            source.draw(in: CGRect(
+                x: (side - size.width) / 2,
+                y: (side - size.height) / 2,
+                width: size.width,
+                height: size.height
+            ))
+        }
+    }
+}
+
 func nativeChatSwipeText(_ zh: String, _ en: String, _ ru: String) -> String {
     if Lang.isRussian { return ru }
     if Lang.isEnglish { return en }
@@ -780,9 +821,11 @@ where Item.ID: Hashable {
                 }
                 complete(true)
             }
-            deleteAction.image = UIImage(systemName: "trash.fill")
-            deleteAction.image = UIImage(systemName: "trash.fill")?
-                .withTintColor(.white, renderingMode: .alwaysOriginal)
+            deleteAction.image = NativeChatSwipeGlyph.image(
+                "trash.fill",
+                ink: .white,
+                ringAlpha: 0.28
+            )
             deleteAction.backgroundColor = UIColor(hex: 0xFF453A)
             actions.append(deleteAction)
 
@@ -790,11 +833,15 @@ where Item.ID: Hashable {
                 style: .normal,
                 title: nativeChatSwipeText("不显示", "Hide", "Скрыть")
             ) { _, _, complete in
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
                 configuration.onHide()
                 complete(true)
             }
-            hideAction.image = UIImage(systemName: "eye.slash.fill")?
-                .withTintColor(.black, renderingMode: .alwaysOriginal)
+            hideAction.image = NativeChatSwipeGlyph.image(
+                "eye.slash.fill",
+                ink: .black,
+                ringAlpha: 0.18
+            )
             hideAction.backgroundColor = UIColor(hex: 0xFFD60A)
             actions.append(hideAction)
 
@@ -809,6 +856,7 @@ where Item.ID: Hashable {
                         ? "Прочитано" : "Не прочитано"
                 )
             ) { _, _, complete in
+                UISelectionFeedbackGenerator().selectionChanged()
                 if configuration.isManuallyUnread {
                     configuration.onRead()
                 } else {
@@ -816,11 +864,13 @@ where Item.ID: Hashable {
                 }
                 complete(true)
             }
-            unreadAction.image = UIImage(
-                systemName: configuration.isManuallyUnread
-                    ? "bell.slash.fill" : "bell.fill"
-            )?.withTintColor(.white, renderingMode: .alwaysOriginal)
-            unreadAction.backgroundColor = UIColor(hex: 0xBF8BFF)
+            unreadAction.image = NativeChatSwipeGlyph.image(
+                configuration.isManuallyUnread
+                    ? "bell.slash.fill" : "bell.fill",
+                ink: .white,
+                ringAlpha: 0.30
+            )
+            unreadAction.backgroundColor = UIColor(hex: 0xB58CFF)
             actions.append(unreadAction)
 
             let swipe = UISwipeActionsConfiguration(actions: actions)
