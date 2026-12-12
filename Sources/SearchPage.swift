@@ -2967,7 +2967,7 @@ struct SearchPage: View {
         let visibleHistory = historyExpanded
             ? history
             : Array(history.prefix(8))
-        VStack(alignment: .leading, spacing: 8) {
+        return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 OrbitSectionLabel(text: Tr("最近搜索"))
                 Spacer(minLength: 0)

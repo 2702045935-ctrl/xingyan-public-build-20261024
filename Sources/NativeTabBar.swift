@@ -305,8 +305,8 @@ private enum NativeTabGlyph {
                 to: CGPoint(x: 22, y: 20)
             )
             land.lineWidth = 0.35
-            land.stroke(with: UIColor.white.withAlphaComponent(0.18),
-                        alpha: 1)
+            UIColor.white.withAlphaComponent(0.18).setStroke()
+            land.stroke()
             context.restoreGState()
         }
 
@@ -318,9 +318,10 @@ private enum NativeTabGlyph {
             controlPoint2: CGPoint(x: 15.7, y: 12.6)
         )
         cloud.lineWidth = 1.25
-        cloud.stroke(with: UIColor.white.withAlphaComponent(
+        UIColor.white.withAlphaComponent(
             selected ? 0.24 : 0.14
-        ), alpha: 1)
+        ).setStroke()
+        cloud.stroke()
 
         let cloud2 = UIBezierPath()
         cloud2.move(to: CGPoint(x: 5.2, y: 16.3))
@@ -330,9 +331,10 @@ private enum NativeTabGlyph {
             controlPoint2: CGPoint(x: 15.1, y: 7.1)
         )
         cloud2.lineWidth = 0.8
-        cloud2.stroke(with: UIColor.white.withAlphaComponent(
+        UIColor.white.withAlphaComponent(
             selected ? 0.16 : 0.09
-        ), alpha: 1)
+        ).setStroke()
+        cloud2.stroke()
 
         if let gradient = CGGradient(
             colorsSpace: CGColorSpaceCreateDeviceRGB(),
@@ -364,12 +366,10 @@ private enum NativeTabGlyph {
             )
         }
         globe.lineWidth = selected ? 1.45 : 1.05
-        globe.stroke(
-            with: selected
-                ? UIColor(hex: 0x6CEBC8)
-                : UIColor(hex: 0xA6BBC7).withAlphaComponent(0.80),
-            alpha: 1
-        )
+        (selected
+            ? UIColor(hex: 0x6CEBC8)
+            : UIColor(hex: 0xA6BBC7).withAlphaComponent(0.80)).setStroke()
+        globe.stroke()
         context.restoreGState()
     }
 
@@ -773,7 +773,7 @@ struct SolidNativeTabBar: View {
         let selectedWorld = index == 3 && selected
         let usesOriginalArtwork = index == 3
             || (index == 4 && hasAvatarImage)
-        ZStack {
+        return ZStack {
             Image(uiImage: icon(index, selected: selected))
                 .renderingMode(usesOriginalArtwork ? .original : .template)
                 .foregroundStyle(glyphStyle(selected))

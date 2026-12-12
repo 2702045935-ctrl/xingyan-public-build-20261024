@@ -2012,7 +2012,7 @@ private final class MomentTimeCompassControl: UIControl {
                 ? 1.0
                 : max(attention ? 0.16 : 0.08,
                       (attention ? 0.54 : 0.34) - distance * 0.10)
-            let tickHeight = selected
+            let tickHeight: CGFloat = selected
                 ? 9
                 : (mark.isMonthStart ? 7 : (mark.hasContent ? 5 : 3))
 

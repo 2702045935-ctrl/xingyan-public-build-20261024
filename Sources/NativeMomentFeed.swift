@@ -218,7 +218,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         var onVisibleMomentChange: ((Moment) -> Void)?
         var requestEnd: (() -> Void)?
         private let sizingCell = NativeMomentRowCell(
-            style: .plain,
+            style: .default,
             reuseIdentifier: nil
         )
         private var rowHeightCache: [String: CGFloat] = [:]
@@ -815,8 +815,8 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                     width: width,
                     height: UIView.layoutFittingCompressedSize.height
                 ),
-                withHorizontalFittingPriority: .required,
-                verticalFittingPriority: .fittingSizeLevel
+                withHorizontalFittingPriority: UILayoutPriority.required,
+                verticalFittingPriority: UILayoutPriority.fittingSizeLevel
             )
             return max(1, ceil(fitting.height))
         }

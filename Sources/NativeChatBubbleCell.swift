@@ -1502,7 +1502,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             let attributed = nativeSystemText(
                 model.title,
                 pat: true,
-                background: resolvedPatSurface
+                background: UIColor(ChatTheme.bubbleOther)
             )
             let rect = attributed.boundingRect(
                 with: CGSize(

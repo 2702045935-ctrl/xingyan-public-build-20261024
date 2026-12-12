@@ -799,7 +799,9 @@ final class NativeMomentRowCell: UITableViewCell {
                                                            action: #selector(openAuthor)))
 
         nameLabel.font = NicknameTypography.uiFont(.moment)
-        nameLabel.textColor = UIColor(C.label)
+        nameLabel.textColor = UIColor(
+            Color.dyn(0x2D3440, 0xEEE8E0)
+        )
         nameLabel.lineBreakMode = .byTruncatingTail
         pinnedIcon.tintColor = UIColor(C.subLabel)
         pinnedIcon.contentMode = .scaleAspectFit

@@ -1949,10 +1949,10 @@ struct AvatarSphereFinish: View {
         GeometryReader { geo in
             let side = min(geo.size.width, geo.size.height)
             let gain = max(0, min(1.8, intensity))
-            func light(_ value: Double) -> Double {
+            let light: (Double) -> Double = { value in
                 min(0.58, value * Double(gain))
             }
-            func shade(_ value: Double) -> Double {
+            let shade: (Double) -> Double = { value in
                 min(0.42, value * Double(gain))
             }
             ZStack {
