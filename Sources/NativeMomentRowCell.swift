@@ -347,41 +347,72 @@ private enum NativeMomentSocialMetrics {
 }
 
 private final class NativeMomentLikeParticleBurst: UIView {
+    private let emitter = CAEmitterLayer()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        emitter.emitterShape = .circle
+        emitter.renderMode = .unordered
+        emitter.birthRate = 0
+        emitter.emitterCells = [Self.particleCell()]
+        layer.addSublayer(emitter)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        emitter.frame = bounds
+        emitter.emitterPosition = CGPoint(
+            x: bounds.maxX - 92,
+            y: bounds.midY + 2
+        )
+    }
+
     func burst() {
-        layer.removeAllAnimations()
-        subviews.forEach { $0.removeFromSuperview() }
         let reduceMotion = UIAccessibility.isReduceMotionEnabled
-        let count = reduceMotion ? 6 : 14
-        let origin = CGPoint(x: bounds.maxX - 92, y: bounds.midY + 2)
-        for index in 0..<count {
-            let particle = UIView(frame: CGRect(
-                x: origin.x,
-                y: origin.y,
-                width: index.isMultiple(of: 2) ? 4 : 3,
-                height: index.isMultiple(of: 2) ? 4 : 3
-            ))
-            particle.backgroundColor = UIColor(hex: 0xFF3B4D)
-            particle.layer.cornerRadius = particle.bounds.width / 2
-            addSubview(particle)
-            let angle = Double(index) / Double(count) * Double.pi * 2
-            let distance = reduceMotion ? 13.0 : 24.0
-            let dx = cos(angle) * distance
-            let dy = sin(angle) * distance - 8
-            UIView.animate(
-                withDuration: reduceMotion ? 0.22 : 0.52,
-                delay: 0,
-                options: [.curveEaseOut, .allowUserInteraction]
-            ) {
-                particle.center = CGPoint(
-                    x: origin.x + dx,
-                    y: origin.y + dy
-                )
-                particle.alpha = 0
-                particle.transform = CGAffineTransform(scaleX: 0.55, y: 0.55)
-            } completion: { _ in
-                particle.removeFromSuperview()
-            }
+        let cell = emitter.emitterCells?.first
+        cell?.velocity = reduceMotion ? 12 : 30
+        cell?.velocityRange = reduceMotion ? 4 : 18
+        cell?.lifetime = reduceMotion ? 0.18 : 0.46
+        emitter.beginTime = CACurrentMediaTime()
+        emitter.birthRate = 1
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + (reduceMotion ? 0.03 : 0.055)
+        ) { [weak emitter] in
+            emitter?.birthRate = 0
         }
+    }
+
+    private static func particleCell() -> CAEmitterCell {
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4))
+            .image { context in
+                UIColor(hex: 0xFF3B4D).setFill()
+                UIBezierPath(
+                    ovalIn: CGRect(x: 0, y: 0, width: 4, height: 4)
+                ).fill()
+            }
+        let cell = CAEmitterCell()
+        cell.contents = image.cgImage
+        cell.birthRate = 220
+        cell.lifetime = 0.46
+        cell.velocity = 30
+        cell.velocityRange = 18
+        cell.emissionRange = .pi * 2
+        cell.scale = 0.7
+        cell.scaleSpeed = -0.8
+        cell.alphaSpeed = -2.2
+        cell.yAcceleration = -18
+        return cell
+    }
+}
+
+private final class NativeMomentLikeButton: UIButton {
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+        bounds.insetBy(dx: -6, dy: -6).contains(point)
     }
 }
 
@@ -692,7 +723,7 @@ final class NativeMomentRowCell: UITableViewCell {
     private let actionHost = UIView()
     private let actionPill = UIView()
     private let actionStack = UIStackView()
-    private let likeButton = UIButton(type: .system)
+    private let likeButton = NativeMomentLikeButton(type: .system)
     private let commentButton = UIButton(type: .system)
     private let likeBurst = NativeMomentLikeParticleBurst()
 
@@ -719,6 +750,8 @@ final class NativeMomentRowCell: UITableViewCell {
     private var optimisticLiked: Bool?
     private var likeInFlight = false
     private var likeGeneration = 0
+    private var likeAvatarPaths: [Int: String] = [:]
+    private let likeHaptic = UIImpactFeedbackGenerator(style: .light)
     private var topInset: NSLayoutConstraint!
     private var bodyIsLong = false
     private var bodyExpanded = false
@@ -755,6 +788,7 @@ final class NativeMomentRowCell: UITableViewCell {
         optimisticLiked = nil
         likeInFlight = false
         likeGeneration &+= 1
+        likeAvatarPaths.removeAll(keepingCapacity: true)
         bodyView.attributedText = nil
         onToggleBodyExpanded = nil
         mediaCanvas.subviews.forEach { $0.removeFromSuperview() }
@@ -1890,13 +1924,21 @@ final class NativeMomentRowCell: UITableViewCell {
     private func stableOrderedLikes(_ likes: [MomentLike],
                                     actions: NativeMomentActions) -> [MomentLike] {
         var seen = Set<String>()
-        let unique = likes.filter { like in
+        var friends: [MomentLike] = []
+        var others: [MomentLike] = []
+        friends.reserveCapacity(likes.count)
+        others.reserveCapacity(likes.count)
+        for like in likes {
             let key = like.userId?.isEmpty == false
                 ? like.userId! : (like.nickname ?? UUID().uuidString)
-            return seen.insert(key).inserted
+            guard seen.insert(key).inserted else { continue }
+            if actions.isFriend(like.userId ?? "") {
+                friends.append(like)
+            } else {
+                others.append(like)
+            }
         }
-        return unique.filter { actions.isFriend($0.userId ?? "") }
-            + unique.filter { !actions.isFriend($0.userId ?? "") }
+        return friends + others
     }
 
     private func displayedLikes(_ moment: Moment,
@@ -1951,12 +1993,15 @@ final class NativeMomentRowCell: UITableViewCell {
             guard index < visible.count else {
                 avatar.isHidden = true
                 avatar.image = nil
+                likeAvatarPaths.removeValue(forKey: index)
                 continue
             }
             avatar.isHidden = false
             let like = visible[index]
             let userId = like.userId ?? ""
             let path = actions.avatarPathFor(userId)
+            guard likeAvatarPaths[index] != path else { continue }
+            likeAvatarPaths[index] = path
             if path.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 avatar.setPlaceholder(like.nickname ?? Tr("星"))
             } else {
@@ -2006,7 +2051,8 @@ final class NativeMomentRowCell: UITableViewCell {
         let generation = likeGeneration
         optimisticLiked = desired
         if desired {
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            likeHaptic.prepare()
+            likeHaptic.impactOccurred()
             likeBurst.burst()
         }
         if let actions {
