@@ -568,7 +568,7 @@ struct SolidNativeTabBar: View {
     private func tabGlyph(_ index: Int, selected: Bool) -> some View {
         let usesOriginalArtwork = index == 3
             || (index == 4 && hasAvatarImage)
-        Image(uiImage: icon(index, selected: selected))
+        return Image(uiImage: icon(index, selected: selected))
             .renderingMode(usesOriginalArtwork ? .original : .template)
             .foregroundStyle(selected
                              ? NativeTabBarVisual.selectedInk
