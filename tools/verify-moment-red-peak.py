@@ -9,6 +9,7 @@ REALTIME = (ROOT / "Sources" / "Realtime.swift").read_text(encoding="utf-8")
 LOAD = (ROOT / "server" / "tools" / "chat-capacity-load.js").read_text(
     encoding="utf-8"
 )
+VIEW = (ROOT / "Sources" / "DiscoverView.swift").read_text(encoding="utf-8")
 
 
 def require(condition: bool, message: str) -> None:
@@ -42,6 +43,16 @@ require(
     and "eventCountMismatch" in LOAD
     and "storedMissing" in LOAD,
     "moment peak tests must verify event counts, unread and persisted IDs",
+)
+require(
+    "private var momentsNoticeAccent: Color" in VIEW
+    and "Color.dyn(0x7050C7, 0xB99CFF)" in VIEW
+    and "app.momentNoticeUnread > 0\n                                    ? momentsNoticeAccent"
+    in VIEW
+    and "Color(hex: 0xE0D4FF)" in VIEW
+    and ".shadow(color: momentsNoticeAccent.opacity(0.34)" in VIEW,
+    "the Moments bell and notice dot must switch to a high-visibility "
+    "purple treatment when unread interactions arrive",
 )
 
 print("moment-red-peak: passed")

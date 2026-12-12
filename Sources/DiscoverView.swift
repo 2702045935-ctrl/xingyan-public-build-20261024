@@ -3531,25 +3531,51 @@ struct MomentsView: View {
 
                 ZStack(alignment: .topTrailing) {
                     Button { showNoticeList = true } label: {
-                        FlexIcon(custom: IconOverrides.custom("nav.momentsBell"), size: 21,
-                                 color: solid ? C.label : .white, symbol: "bell", weight: .medium)
+                        ZStack {
+                            if app.momentNoticeUnread > 0 {
+                                Circle()
+                                    .fill(momentsNoticeAccent.opacity(
+                                        solid ? 0.12 : 0.20
+                                    ))
+                                    .frame(width: 31, height: 31)
+                            }
+                            FlexIcon(
+                                custom: IconOverrides.custom("nav.momentsBell"),
+                                size: 21,
+                                color: app.momentNoticeUnread > 0
+                                    ? momentsNoticeAccent
+                                    : (solid ? C.label : .white),
+                                symbol: "bell",
+                                weight: app.momentNoticeUnread > 0
+                                    ? .semibold : .medium
+                            )
+                        }
                             .frame(width: 40, height: 44)
-                            .shadow(color: solid ? .clear : Color.black.opacity(0.55), radius: 2, x: 0, y: 1)
+                            .shadow(
+                                color: app.momentNoticeUnread > 0
+                                    ? momentsNoticeAccent.opacity(0.42)
+                                    : (solid
+                                        ? .clear
+                                        : Color.black.opacity(0.55)),
+                                radius: app.momentNoticeUnread > 0 ? 5 : 2,
+                                x: 0,
+                                y: 1
+                            )
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     if app.momentNoticeUnread > 0 {
                         ZStack {
                             Circle()
-                                .fill(ChatNotificationVisual.color.opacity(0.18))
+                                .fill(momentsNoticeAccent.opacity(0.18))
                                 .frame(width: 14, height: 14)
                             Circle()
                                 .fill(
                                     LinearGradient(
                                         colors: [
-                                            Color(uiColor: ChatNotificationVisual.uiTop),
-                                            ChatNotificationVisual.color,
-                                            Color(uiColor: ChatNotificationVisual.uiDepth)
+                                            Color(hex: 0xE0D4FF),
+                                            momentsNoticeAccent,
+                                            Color(hex: 0x6B4DBD)
                                         ],
                                         startPoint: .topLeading,
                                         endPoint: .bottomTrailing
@@ -3562,11 +3588,15 @@ struct MomentsView: View {
                                                 lineWidth: 1)
                                 }
                         }
-                        .shadow(color: ChatNotificationVisual.color.opacity(0.30),
+                        .shadow(color: momentsNoticeAccent.opacity(0.34),
                                 radius: 4, y: 1)
                             .offset(x: -7, y: 9)
                     }
                 }
+                .animation(
+                    .easeOut(duration: 0.18),
+                    value: app.momentNoticeUnread
+                )
 
                 SVGIcon(markup: I.camera, size: 26, color: solid ? C.label : .white)
                     .frame(width: 44, height: 44)
@@ -3630,6 +3660,10 @@ struct MomentsView: View {
                 app.show(Tr("那条动态在更下面的记录里，往下翻就能看到"))
             }
         }
+    }
+
+    private var momentsNoticeAccent: Color {
+        Color.dyn(0x7050C7, 0xB99CFF)
     }
 
     private func openMoment(_ m: Moment) {
