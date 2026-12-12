@@ -3662,11 +3662,21 @@ struct MomentsView: View {
                 Spacer(minLength: 12)
 
                 Button { publish() } label: {
-                    Text(uploading ? Tr("发表中…") : Tr("发表"))
+                    Text(uploading ? Tr("发动态中…") : Tr("发动态"))
                         .font(pfStyled(size: 16.5, weight: .semibold))
-                        .foregroundColor(canPublish
-                                         ? Color(hex: 0x07C160)
-                                         : C.subLabel.opacity(0.62))
+                        .foregroundStyle(
+                            canPublish
+                                ? Color.black.opacity(0.88)
+                                : C.subLabel.opacity(0.62)
+                        )
+                        .padding(.horizontal, 14)
+                        .frame(minWidth: 76, minHeight: 34)
+                        .background(
+                            canPublish
+                                ? Color(hex: 0xFFD60A)
+                                : Color.clear,
+                            in: Capsule(style: .continuous)
+                        )
                         .frame(height: L.navH)
                         .contentShape(Rectangle())
                 }
@@ -3717,9 +3727,9 @@ struct MomentsView: View {
                         VStack(spacing: 6) {
                             ProgressView(value: publishProgress)
                                 .progressViewStyle(.linear)
-                                .tint(Color(hex: 0x07C160))
+                                .tint(Color(hex: 0xFFD60A))
                             HStack(spacing: 6) {
-                                Text(publishStatus.isEmpty ? Tr("正在发表…") : publishStatus)
+                                Text(publishStatus.isEmpty ? Tr("正在发布动态…") : publishStatus)
                                     .font(pf(12))
                                     .foregroundColor(C.subLabel)
                                     .lineLimit(1)
@@ -4562,9 +4572,9 @@ struct MomentsView: View {
                     }
                     await remindFriends(ids: postingRemindIds,
                                         content: postingDraft)
-                    app.show(Tr("已发表"))
+                    app.show(Tr("已发布"))
                 } catch {
-                    let message = (error as? APIError)?.errorDescription ?? "视频发表失败"
+                    let message = (error as? APIError)?.errorDescription ?? "视频发布失败"
                     await MainActor.run {
                         removeLocallyPostedMoment(optimisticID)
                         restorePublishDraft(
@@ -4701,11 +4711,11 @@ struct MomentsView: View {
                                     content: postingDraft)
                 await MainActor.run {
                     publishProgress = 1
-                    publishStatus = Tr("已发表")
+                    publishStatus = Tr("已发布")
                 }
-                app.show(Tr("已发表"))
+                app.show(Tr("已发布"))
             } catch {
-                let message = (error as? APIError)?.errorDescription ?? "发表失败"
+                let message = (error as? APIError)?.errorDescription ?? "发布失败"
                 await MainActor.run {
                     removeLocallyPostedMoment(optimisticID)
                     restorePublishDraft(

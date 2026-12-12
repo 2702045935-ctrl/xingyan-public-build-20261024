@@ -16,9 +16,17 @@ def require(condition: bool, message: str) -> None:
 
 require(
     'Text(Tr("取消"))' in VIEW
-    and 'Text(uploading ? Tr("发表中…") : Tr("发表"))' in VIEW
+    and 'Text(uploading ? Tr("发动态中…") : Tr("发动态"))' in VIEW
     and 'NavBar(title: Tr("发表")' not in VIEW,
     "Moments publishing must use the compact WeChat cancel/publish header",
+)
+require(
+    "? Color.black.opacity(0.88)" in VIEW
+    and "? Color(hex: 0xFFD60A)" in VIEW
+    and ".frame(minWidth: 76, minHeight: 34)" in VIEW
+    and "Capsule(style: .continuous)" in VIEW,
+    "the enabled Post Update button must use a high-visibility yellow capsule "
+    "with readable dark text",
 )
 require(
     "private var composerSurface: Color" in VIEW

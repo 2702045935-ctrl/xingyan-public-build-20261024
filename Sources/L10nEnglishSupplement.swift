@@ -307,5 +307,11 @@ enum L10nEnglishSupplement {
         "星友": "Xingyan friend",
         "别人正在看的热门视频": "A trending video people are watching",
         "热门视频预览": "Trending video preview",
+        "发动态": "Post",
+        "发动态中…": "Posting…",
+        "正在发布动态…": "Posting…",
+        "已发布": "Posted",
+        "发布失败": "Couldn't post",
+        "视频发布失败": "Couldn't post video",
     ]
 }
