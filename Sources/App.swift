@@ -2589,6 +2589,7 @@ final class AppState: ObservableObject {
         merged.relation = merged.relation ?? old.relation
         merged.momentCover = merged.momentCover ?? old.momentCover
         merged.momentCoverVideo = merged.momentCoverVideo ?? old.momentCoverVideo
+        merged.worksCover = merged.worksCover ?? old.worksCover
         let updated = applyLocalRemarksToContacts([merged]).first ?? merged
         contacts[index] = updated
         for i in chats.indices where (chats[i].type ?? "direct") == "direct"
@@ -2610,7 +2611,7 @@ final class AppState: ObservableObject {
         var changed = false
         for key in ["nickname", "bio", "region", "gender", "birthday",
                     "patText", "phone", "username", "avatar", "momentCover",
-                    "momentCoverVideo", "chatBackground"] {
+                    "momentCoverVideo", "worksCover", "chatBackground"] {
             if let value = fields[key] as? String {
                 localProfileOverrides[key] = (value, now)
             }
@@ -2659,6 +2660,10 @@ final class AppState: ObservableObject {
             me.momentCoverVideo = value
             changed = true
         }
+        if let value = text("worksCover"), me.worksCover != value {
+            me.worksCover = value
+            changed = true
+        }
         if let value = text("chatBackground"), me.chatBackground != value {
             me.chatBackground = value
             changed = true
@@ -2697,12 +2702,20 @@ final class AppState: ObservableObject {
                     ? hit
                     : nil
             }
+        let recentWorksCover = localProfileOverrides["worksCover"].flatMap { hit in
+            now.timeIntervalSince(hit.at) < 30 && !hit.value.isEmpty
+                ? hit
+                : nil
+        }
         localProfileOverrides.removeAll()
         if let recentCover {
             localProfileOverrides["momentCover"] = recentCover
         }
         if let recentCoverVideo {
             localProfileOverrides["momentCoverVideo"] = recentCoverVideo
+        }
+        if let recentWorksCover {
+            localProfileOverrides["worksCover"] = recentWorksCover
         }
         if let pendingAvatar,
            pendingAvatar.userId == acceptedUser.id {
@@ -2736,6 +2749,9 @@ final class AppState: ObservableObject {
         merged.momentCoverVideo = recentCoverVideo?.value
             ?? acceptedUser.momentCoverVideo
             ?? merged.momentCoverVideo
+        merged.worksCover = recentWorksCover?.value
+            ?? acceptedUser.worksCover
+            ?? merged.worksCover
         merged.chatBackground = acceptedUser.chatBackground ?? merged.chatBackground
         me = merged
         rememberLastUser()
@@ -2809,6 +2825,7 @@ final class AppState: ObservableObject {
         merge("avatar", current: user.avatar) { out.avatar = $0 }
         merge("momentCover", current: user.momentCover) { out.momentCover = $0 }
         merge("momentCoverVideo", current: user.momentCoverVideo) { out.momentCoverVideo = $0 }
+        merge("worksCover", current: user.worksCover) { out.worksCover = $0 }
         merge("chatBackground", current: user.chatBackground) { out.chatBackground = $0 }
         return out
     }

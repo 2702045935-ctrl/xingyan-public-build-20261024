@@ -9,6 +9,7 @@ FEED = (ROOT / "Modules" / "VideoFeature" / "FeedView.swift").read_text(
     encoding="utf-8"
 )
 ME = (ROOT / "Sources" / "MeView.swift").read_text(encoding="utf-8")
+APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
 
 
 def require(condition: bool, message: str) -> None:
@@ -47,7 +48,7 @@ require(".frame(height: Metrics.coverHeight)" in MISC
         and ".swipeBack { dismiss() }" in MISC,
         "works profile must be full bleed with a native back hit target")
 require(
-    "lineWidth: 0.75" in MISC
+    "lineWidth: 1" in MISC
     and "Color(hex: 0x9A6BFF)" in MISC
     and 'Image(systemName: "plus")' in MISC
     and ".offset(x: 2, y: 2)" in MISC
@@ -95,9 +96,14 @@ require(
 )
 require("@State private var showCoverPicker" in MISC
         and "PhotosPicker(limit: 1)" in MISC
-        and 'updateMeChecked(["momentCover": url])' in MISC
+        and 'updateMeChecked(["worksCover": url])' in MISC
+        and 'applyMyProfileFields(["worksCover": url])' in MISC
+        and "works.first(where:" not in MISC
+        and "return app.me?.avatarPath" not in MISC
+        and 'let recentWorksCover = localProfileOverrides["worksCover"]' in APP
+        and "merged.worksCover = recentWorksCover?.value" in APP
         and 'Tr("更换背景")' in MISC,
-        "works cover must be replaceable from the page and persist through momentCover")
+        "works cover must persist independently without a work or avatar fallback")
 require("let entries: [(String, Int)]" in MISC
         and "pinnedViews: [.sectionHeaders]" not in MISC
         and ".safeAreaInset(edge: .bottom, spacing: 0) {\n            tabs" in MISC

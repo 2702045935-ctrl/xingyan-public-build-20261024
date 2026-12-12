@@ -1935,13 +1935,7 @@ struct WorksView: View {
     }
 
     private var profileCover: String {
-        let custom = app.me?.momentCover ?? ""
-        if !custom.isEmpty { return custom }
-        if let cover = works.first(where: { !($0.cover ?? "").isEmpty })?.cover,
-           !cover.isEmpty {
-            return cover
-        }
-        return app.me?.avatarPath ?? ""
+        (app.me?.worksCover ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     var body: some View {
@@ -2046,19 +2040,12 @@ struct WorksView: View {
                                level: GrowthStore.shared.shownLevel)
                             .overlay {
                                 Circle().stroke(
-                                    Color.primary.opacity(
-                                        scheme == .dark ? 0.20 : 0.12
-                                    ),
-                                    lineWidth: 0.75
+                                    scheme == .dark
+                                        ? Color.white.opacity(0.20)
+                                        : Color.black.opacity(0.10),
+                                    lineWidth: 1
                                 )
                             }
-                            .shadow(
-                                color: .black.opacity(
-                                    scheme == .dark ? 0.34 : 0.13
-                                ),
-                                radius: 10,
-                                y: 4
-                            )
                     }
                     .buttonStyle(.plain)
 
@@ -2179,12 +2166,8 @@ struct WorksView: View {
                     Image(uiImage: coverPreview)
                         .resizable()
                         .scaledToFill()
-                        .scaleEffect(1.08)
-                        .blur(radius: 0.5)
                 } else {
                     RemoteImage(path: profileCover, mode: .fill, maxSide: 1600)
-                        .scaleEffect(1.08)
-                        .blur(radius: 0.5)
                 }
             }
             LinearGradient(
@@ -2272,8 +2255,8 @@ struct WorksView: View {
                 ImageStore.shared.diskWrite(url, data)
             }
             do {
-                try await API.shared.updateMeChecked(["momentCover": url])
-                app.applyMyProfileFields(["momentCover": url])
+                try await API.shared.updateMeChecked(["worksCover": url])
+                app.applyMyProfileFields(["worksCover": url])
                 coverPreview = nil
             } catch {
                 app.show((error as? APIError)?.errorDescription ?? Tr("背景保存失败"))
@@ -2286,7 +2269,7 @@ struct WorksView: View {
         VStack(spacing: 2) {
             Text(value)
                 .font(.system(
-                    size: 16.5,
+                    size: 17,
                     weight: .semibold
                 ))
                 .foregroundColor(C.label)
@@ -2294,7 +2277,7 @@ struct WorksView: View {
                 .minimumScaleFactor(0.72)
                 .lineLimit(1)
             Text(title)
-                .font(.system(size: 10.5, weight: .regular))
+                .font(.system(size: 11, weight: .regular))
                 .foregroundColor(C.subLabel)
                 .lineLimit(1)
         }
@@ -2346,7 +2329,7 @@ struct WorksView: View {
                     HStack(spacing: 5) {
                         Text(entry.0)
                             .font(.system(
-                                size: 14.5,
+                                size: 15,
                                 weight: tab == i ? .semibold : .regular
                             ))
                             .foregroundStyle(
@@ -2354,7 +2337,7 @@ struct WorksView: View {
                             )
                         Text(metric(entry.1))
                             .font(.system(
-                                size: 10.5,
+                                size: 11,
                                 weight: .medium,
                                 design: .rounded
                             ))

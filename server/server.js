@@ -1601,6 +1601,7 @@ function publicUser(u) {
     momentCover: u.momentCover || '',
     momentCoverVideo: u.momentCoverVideo || '',
     momentCoverPos: u.momentCoverPos === undefined ? 50 : u.momentCoverPos,
+    worksCover: u.worksCover || '',
     chatBackground: u.chatBackground || '',
     chatBackgrounds: selfChatBackgrounds(u),
     birthday: u.birthday || '',
@@ -1656,6 +1657,7 @@ function publicUserBrief(u, viewerId, preFriendSet) {
     out.momentCover = u.momentCover || '';
     out.momentCoverVideo = u.momentCoverVideo || '';
     out.momentCoverPos = u.momentCoverPos === undefined ? 50 : u.momentCoverPos;
+    out.worksCover = u.worksCover || '';
   }
   if (self) {
     out.chatBackground = u.chatBackground || '';
@@ -25790,6 +25792,11 @@ async function handleApi(req, res, pathname, query) {
     if (body.momentCoverPos !== undefined) {
       const p = Number(body.momentCoverPos);
       user.momentCoverPos = isFinite(p) ? Math.min(100, Math.max(0, Math.round(p))) : 50;
+    }
+    if (body.worksCover !== undefined) {
+      const v = safeImageRef(str(body.worksCover, 2000));
+      if (v === null) return fail(res, 422, '作品页封面只能用 App 上传的图片');
+      user.worksCover = v;
     }
     if (body.chatBackground !== undefined) {
       const v = safeChatBackgroundRef(str(body.chatBackground, 2000));

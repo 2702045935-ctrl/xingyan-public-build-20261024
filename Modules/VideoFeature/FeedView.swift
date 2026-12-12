@@ -356,6 +356,7 @@ public struct ChannelsView: View {
                          },
                          onShare: { share(item) },
                          onFollow: { follow(item) },
+                         onAvatar: { openAuthor(item) },
                          videoScale: commentFor?.id == item.id
                             ? (commentsExpanded ? 0.56 : 0.72)
                             : 1)
@@ -531,6 +532,16 @@ public struct ChannelsView: View {
             } else {
                 app.show(Tr("关注失败，稍后再试"))
             }
+        }
+    }
+
+    private func openAuthor(_ item: FeedItem) {
+        guard let userId = item.author?.id, !userId.isEmpty else { return }
+        Task {
+            await VideoFeatureBridge.shared.host?.openAuthor(
+                userId: userId,
+                fallbackName: item.author?.name ?? ""
+            )
         }
     }
 
@@ -1464,6 +1475,7 @@ struct FeedCell: View {
     var onComment: () -> Void
     var onShare: () -> Void
     var onFollow: () -> Void
+    var onAvatar: () -> Void
     var videoScale: CGFloat = 1
 
     @ObservedObject private var playerPool = PlayerPool.shared
@@ -1561,10 +1573,14 @@ struct FeedCell: View {
     private var rightRail: some View {
         VStack(spacing: max(style.railGap ?? 18, 18)) {
             ZStack(alignment: .bottom) {
-                Avatar(path: item.author?.avatar ?? "", size: style.avatar ?? 48,
-                       radius: (style.avatar ?? 48) / 2, circle: true)
-                    .overlay(Circle().stroke(Color.white.opacity(0.94), lineWidth: 1.4))
-                    .shadow(color: .black.opacity(0.42), radius: 7, y: 3)
+                Button(action: onAvatar) {
+                    Avatar(path: item.author?.avatar ?? "", size: 48,
+                           radius: 24, circle: true)
+                        .overlay(Circle().stroke(Color.white.opacity(0.94), lineWidth: 1.4))
+                        .shadow(color: .black.opacity(0.42), radius: 7, y: 3)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Tr("查看作者主页"))
                 Button {
                     VideoKernelTelemetry.shared.event("follow", itemId: item.id)
                     onFollow()

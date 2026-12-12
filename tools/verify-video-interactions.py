@@ -100,6 +100,13 @@ require(
     "works page must keep a TikTok-style cover preview grid",
 )
 require(
+    "onAvatar: { openAuthor(item) }" in FEED
+    and "Button(action: onAvatar)" in FEED
+    and "Avatar(path: item.author?.avatar ?? \"\", size: 48" in FEED
+    and "await VideoFeatureBridge.shared.host?.openAuthor(" in FEED,
+    "the 48-point video avatar must open the linked author profile",
+)
+require(
     "python3 tools/verify-video-interactions.py" in WORKFLOW,
     "video interaction regression must run in the iOS gate",
 )

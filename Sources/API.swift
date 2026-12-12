@@ -83,6 +83,7 @@ struct User: Codable, Identifiable, Hashable {
     var birthday: String?
     var momentCover: String?
     var momentCoverVideo: String?
+    var worksCover: String?
 
     var patText: String?
     var bot: Bool?
