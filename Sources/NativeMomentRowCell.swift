@@ -764,6 +764,16 @@ final class NativeMomentRowCell: UITableViewCell {
         configureCard()
         configureDivider()
         configureFooter()
+        rootStack.setContentCompressionResistancePriority(.required,
+                                                           for: .vertical)
+        detailStack.setContentCompressionResistancePriority(.required,
+                                                            for: .vertical)
+        bodyView.setContentCompressionResistancePriority(.required,
+                                                         for: .vertical)
+        mediaCanvas.setContentCompressionResistancePriority(.required,
+                                                            for: .vertical)
+        socialView.setContentCompressionResistancePriority(.required,
+                                                           for: .vertical)
 
         rootStack.addArrangedSubview(stressView)
         rootStack.addArrangedSubview(cardHost)

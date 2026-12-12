@@ -116,6 +116,15 @@ require(
     "lock to the vertical direction and cancel content taps once scrolling starts",
 )
 require(
+    "rootStack.setContentCompressionResistancePriority(.required" in ROW
+    and "detailStack.setContentCompressionResistancePriority(.required" in ROW
+    and "bodyView.setContentCompressionResistancePriority(.required" in ROW
+    and "mediaCanvas.setContentCompressionResistancePriority(.required" in ROW
+    and "socialView.setContentCompressionResistancePriority(.required" in ROW,
+    "moment images, copy and comments must resist vertical compression even "
+    "if UIKit performs an intermediate layout pass",
+)
+require(
     "final class NativeMomentRowCell: UITableViewCell" in ROW
     and "UIStackView" in ROW
     and "UITextView" in ROW
