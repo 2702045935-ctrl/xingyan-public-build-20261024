@@ -106,7 +106,6 @@ struct NativeChatRowConfiguration {
     var unread: Int
     var unreadMuted: Bool
     var isManuallyUnread: Bool
-    var levelText: String
     var memberText: String
     var memberColor: UIColor?
     var onOpen: () -> Void
@@ -203,7 +202,6 @@ final class NativeChatRowCell: UITableViewCell {
     private let avatarView = NativeChatAvatarView()
     private let titleLabel = UILabel()
     private let officialBadge = NativeOfficialBadgeView()
-    private let levelLabel = PaddingLabel(insets: UIEdgeInsets(top: 1, left: 4, bottom: 1, right: 4))
     private let memberLabel = PaddingLabel(insets: UIEdgeInsets(top: 1, left: 4, bottom: 1, right: 4))
     private let titleRow = UIStackView()
     private let previewLabel = UILabel()
@@ -259,10 +257,8 @@ final class NativeChatRowCell: UITableViewCell {
         previewLeadingConstraint?.isActive = true
         previewStickerLeadingConstraint?.isActive = false
         timeLabel.text = nil
-        levelLabel.text = nil
         memberLabel.text = nil
         unreadLabel.text = nil
-        levelLabel.isHidden = true
         memberLabel.isHidden = true
         unreadLabel.isHidden = true
         unreadFill.isHidden = true
@@ -398,13 +394,6 @@ final class NativeChatRowCell: UITableViewCell {
         let showsSecondaryBadges = configuration.unread == 0
             || configuration.unreadMuted
             || configuration.isManuallyUnread
-        let hasMemberBadge = !configuration.memberText.isEmpty
-        levelLabel.isHidden = configuration.levelText.isEmpty
-            || !showsSecondaryBadges
-            || hasMemberBadge
-        levelLabel.font = NativeChatRowMetrics.font(8.5, weight: .semibold,
-                                                    textStyle: .caption2)
-        levelLabel.text = configuration.levelText
         memberLabel.isHidden = configuration.memberText.isEmpty
             || !showsSecondaryBadges
         memberLabel.font = NativeChatRowMetrics.font(8.5, weight: .semibold,
@@ -615,7 +604,6 @@ final class NativeChatRowCell: UITableViewCell {
         titleRow.addArrangedSubview(titleLabel)
         titleRow.addArrangedSubview(mutedBell)
         titleRow.addArrangedSubview(officialBadge)
-        titleRow.addArrangedSubview(levelLabel)
         titleRow.addArrangedSubview(memberLabel)
 
         foreground.addSubview(avatarView)
@@ -635,7 +623,6 @@ final class NativeChatRowCell: UITableViewCell {
             titleLabel,
             mutedBell,
             officialBadge,
-            levelLabel,
             memberLabel,
             previewStickerView,
             previewLabel,
@@ -771,7 +758,6 @@ final class NativeChatRowCell: UITableViewCell {
             mutedBell.widthAnchor.constraint(equalToConstant: 12),
             mutedBell.heightAnchor.constraint(equalToConstant: 13)
         ])
-        levelLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
         memberLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
         previewLabel.font = .systemFont(ofSize: 14, weight: .regular)
         previewLabel.lineBreakMode = .byTruncatingTail
@@ -789,11 +775,6 @@ final class NativeChatRowCell: UITableViewCell {
         unreadLabel.font = .systemFont(ofSize: 10, weight: .bold)
         unreadLabel.adjustsFontSizeToFitWidth = true
         unreadLabel.minimumScaleFactor = 0.9
-        levelLabel.font = .monospacedDigitSystemFont(ofSize: 8.5, weight: .semibold)
-        levelLabel.textColor = .secondaryLabel
-        levelLabel.backgroundColor = UIColor.secondarySystemFill
-        levelLabel.layer.cornerRadius = 4
-        levelLabel.clipsToBounds = true
         memberLabel.font = .systemFont(ofSize: 8.5, weight: .semibold)
         memberLabel.textColor = .white
         memberLabel.layer.cornerRadius = 4

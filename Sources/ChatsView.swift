@@ -418,11 +418,6 @@ struct ChatRow: View, Equatable {
                         .truncationMode(.tail)
                         .layoutPriority(1)
 
-                    if let lv = chat.qqLevel, lv > 1, GrowthFlags.showInChats == true {
-                        QQLevelBadge(level: lv, size: L.v(13, 3.6, 15), maxIcons: 3)
-                            .fixedSize()
-                    }
-
                     MemberBadge(tier: chat.memberTier,
                                 short: chat.memberShort,
                                 color: chat.memberColor,
@@ -3074,9 +3069,6 @@ struct ChatsView: View {
             ? UIColor(C.chatRowBg)
             : UIColor.secondarySystemGroupedBackground
         let timeColor = isDark ? UIColor(hex: 0x66666B) : .tertiaryLabel
-        let levelText = (chat.qqLevel ?? 0) > 1 && GrowthFlags.showInChats == true
-            ? "Lv\(chat.qqLevel ?? 0)" : ""
-
         return NativeChatRowConfiguration(
             title: displayTitle,
             titleColor: titleColor,
@@ -3117,7 +3109,6 @@ struct ChatsView: View {
             unread: chat.unreadCount,
             unreadMuted: chat.muted == true,
             isManuallyUnread: chat.flagged == true,
-            levelText: levelText,
             memberText: chat.memberShort ?? "",
             memberColor: memberColor,
             onOpen: { openRow(chat) },

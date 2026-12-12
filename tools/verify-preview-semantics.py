@@ -87,9 +87,11 @@ require(
     and CHATS.count("normalizedConversationLine(") >= 6
     and "split(whereSeparator: { $0.isWhitespace })" in CHATS
     and "String(collapsed.prefix(limit))" in CHATS
-    and "let hasMemberBadge = !configuration.memberText.isEmpty" in ROW
-    and "levelLabel.isHidden = configuration.levelText.isEmpty\n            || !showsSecondaryBadges\n            || hasMemberBadge" in ROW,
-    "large text collections must normalize preview text and keep one secondary title badge",
+    and "levelLabel" not in ROW
+    and "configuration.levelText" not in ROW
+    and "QQLevelBadge(level: lv" not in CHATS,
+    "large text collections must normalize preview text without rendering "
+    "conversation-list level badges",
 )
 require(
     "python3 tools/verify-preview-semantics.py" in WORKFLOW,
