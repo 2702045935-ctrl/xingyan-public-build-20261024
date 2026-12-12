@@ -5015,9 +5015,11 @@ struct MomentsView: View {
 
         var coverKey: String?
         if let cover {
-            let key = "local-moment-\(id)-cover"
-            ImageStore.shared.put(key, cover)
-            coverKey = key
+            coverKey = stageLocalImagePreview(
+                cover,
+                prefix: "local-moment-\(id)-cover",
+                maxSide: 1440
+            )
         }
         return Moment(
             id: id,
@@ -5114,6 +5116,8 @@ struct MomentsView: View {
             location: postingLocation
         )
         insertLocallyPostedMoment(optimistic)
+        let localVideoPath = optimistic.video ?? ""
+        let localVideoCover = optimistic.videoCover ?? ""
         uploading = true
         publishError = ""
         publishProgress = 0.02
@@ -5180,7 +5184,18 @@ struct MomentsView: View {
                     }
                     await MainActor.run {
                         removeLocallyPostedMoment(optimisticID)
-                        insertLocallyPostedMoment(created)
+                        var confirmed = created
+                        if !localVideoPath.isEmpty,
+                           FileManager.default.fileExists(atPath: localVideoPath) {
+                            confirmed.video = localVideoPath
+                        }
+                        if !localVideoCover.isEmpty {
+                            confirmed.videoCover = localVideoCover
+                        }
+                        confirmed.videoSeconds = postingVideoSeconds
+                        confirmed.videoW = postingVideoWH?.w ?? confirmed.videoW
+                        confirmed.videoH = postingVideoWH?.h ?? confirmed.videoH
+                        insertLocallyPostedMoment(confirmed)
                     }
                     await remindFriends(ids: postingRemindIds,
                                         content: postingDraft)

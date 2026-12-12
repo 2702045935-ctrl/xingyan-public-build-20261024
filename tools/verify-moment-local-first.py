@@ -20,10 +20,20 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "if let cached = NativeMomentImageStore.shared.cached(" in CELL
-    and "image = cached\n            placeholder.isHidden = true\n            return" in CELL
+    "if let cached = NativeMomentImageStore.shared.memoryCached(" in CELL
+    and "image = cached\n            placeholder.isHidden = true" in CELL
+    and "pendingPath = \"\"\n            return" in CELL
     and "func prime(path: String, image: UIImage, maxSide: CGFloat = 1440)" in CELL,
     "moment images must paint a cached local frame before changing the remote path",
+)
+require(
+    "stageLocalImagePreview(\n                cover,\n                prefix: \"local-moment-\\(id)-cover\"" in DISCOVER
+    and "let localVideoPath = optimistic.video ?? \"\"" in DISCOVER
+    and "let localVideoCover = optimistic.videoCover ?? \"\"" in DISCOVER
+    and "confirmed.video = localVideoPath" in DISCOVER
+    and "confirmed.videoCover = localVideoCover" in DISCOVER,
+    "newly published videos must keep their local file and cover while the "
+    "confirmed card replaces the optimistic card",
 )
 require(
     "func persist(path: String, data: Data, maxSide: CGFloat = 1440)" in CELL

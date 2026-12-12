@@ -1507,11 +1507,9 @@ final class NativeMomentRowCell: UITableViewCell {
                 - NativeMomentTimelineMetrics.trailingInset
         )
         if !video.isEmpty {
-            let ratio = CGFloat(max(1, moment.videoH ?? 4))
-                / CGFloat(max(1, moment.videoW ?? 5))
-            let height = min(430, max(cardWidth * 0.62, cardWidth * ratio))
-            mediaWidthConstraint.constant = cardWidth
-            mediaHeightConstraint.constant = height
+            let size = Self.videoCardSize(cardWidth: cardWidth)
+            mediaWidthConstraint.constant = size.width
+            mediaHeightConstraint.constant = size.height
         } else if images.count == 1 {
             let path = images[0]
             let size = moment.imageSizes?[path]
@@ -1572,9 +1570,7 @@ final class NativeMomentRowCell: UITableViewCell {
                                    actions: NativeMomentActions,
                                    cardWidth: CGFloat) {
         let video = moment.video ?? ""
-        let ratio = CGFloat(max(1, moment.videoH ?? 4))
-            / CGFloat(max(1, moment.videoW ?? 5))
-        let height = min(430, max(cardWidth * 0.62, cardWidth * ratio))
+        let size = Self.videoCardSize(cardWidth: cardWidth)
         let control = NativeMomentMediaControl()
         control.translatesAutoresizingMaskIntoConstraints = false
         control.configureVideo(cover: moment.videoCover ?? "",
@@ -1602,9 +1598,14 @@ final class NativeMomentRowCell: UITableViewCell {
         NSLayoutConstraint.activate([
             control.leadingAnchor.constraint(equalTo: mediaCanvas.leadingAnchor),
             control.topAnchor.constraint(equalTo: mediaCanvas.topAnchor),
-            control.widthAnchor.constraint(equalToConstant: cardWidth),
-            control.heightAnchor.constraint(equalToConstant: height)
+            control.widthAnchor.constraint(equalToConstant: size.width),
+            control.heightAnchor.constraint(equalToConstant: size.height)
         ])
+    }
+
+    private static func videoCardSize(cardWidth: CGFloat) -> CGSize {
+        let width = min(240, cardWidth)
+        return CGSize(width: width, height: ceil(width * 0.75))
     }
 
     private func installSingleImage(_ path: String,
