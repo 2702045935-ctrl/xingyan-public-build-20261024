@@ -116,6 +116,12 @@ require(
     "lock to the vertical direction and cancel content taps once scrolling starts",
 )
 require(
+    "table.rowHeight = 1" in FEED
+    and "table.estimatedRowHeight = 340" in FEED,
+    "large moment feeds must keep exact rows while using a non-zero height "
+    "estimate so millions of virtual rows are not measured up front",
+)
+require(
     "private static func lockVerticalLayout(_ view: UIView)" in ROW
     and "].forEach(Self.lockVerticalLayout)" in ROW
     and "Self.lockVerticalLayout(label)" in ROW

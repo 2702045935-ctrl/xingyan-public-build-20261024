@@ -92,7 +92,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         table.backgroundColor = .clear
         table.separatorStyle = .none
         table.rowHeight = 1
-        table.estimatedRowHeight = 0
+        table.estimatedRowHeight = 340
         table.contentInsetAdjustmentBehavior = .never
         table.keyboardDismissMode = .interactive
         table.delaysContentTouches = true
