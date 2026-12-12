@@ -4095,13 +4095,7 @@ struct MomentsView: View {
                 viewerIndex = index
                 viewerMoment = confirmed
             },
-            openVideo: { moment in
-                guard !isPendingLocalMoment(moment) else {
-                    showMomentPublishing()
-                    return
-                }
-                momentVideo = canonicalMoment(moment)
-            },
+            openVideo: { momentVideo = $0 },
             openAvatar: { cardUser = $0 },
             openLikes: { likes in
                 likesSnapshot = likes
