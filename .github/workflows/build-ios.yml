@@ -34,6 +34,10 @@ on:
         description: "Built-in MusicStressFixture count (empty disables)"
         required: false
         default: ""
+      stressContactCount:
+        description: "Built-in ContactStressFixture count (empty disables)"
+        required: false
+        default: ""
       stressProfile:
         description: "Built-in stress profile, e.g. all-pressure"
         required: false
@@ -509,6 +513,10 @@ jobs:
             /usr/libexec/PlistBuddy -c "Add :XINGYAN_MUSIC_STRESS string $STRESS_MUSIC_COUNT_INPUT" Info.plist \
               || /usr/libexec/PlistBuddy -c "Set :XINGYAN_MUSIC_STRESS $STRESS_MUSIC_COUNT_INPUT" Info.plist
           fi
+          if [ -n "$STRESS_CONTACT_COUNT_INPUT" ]; then
+            /usr/libexec/PlistBuddy -c "Add :XINGYAN_CONTACT_STRESS string $STRESS_CONTACT_COUNT_INPUT" Info.plist \
+              || /usr/libexec/PlistBuddy -c "Set :XINGYAN_CONTACT_STRESS $STRESS_CONTACT_COUNT_INPUT" Info.plist
+          fi
           if [ -n "$STRESS_PROFILE_INPUT" ]; then
             /usr/libexec/PlistBuddy -c "Add :XINGYAN_STRESS_PROFILE string $STRESS_PROFILE_INPUT" Info.plist \
               || /usr/libexec/PlistBuddy -c "Set :XINGYAN_STRESS_PROFILE $STRESS_PROFILE_INPUT" Info.plist
@@ -763,6 +771,7 @@ jobs:
           FAST_BUILD_INPUT: ${{ inputs.fastBuild }}
           STRESS_GAME_COUNT_INPUT: ${{ inputs.stressGameCount }}
           STRESS_MUSIC_COUNT_INPUT: ${{ inputs.stressMusicCount }}
+          STRESS_CONTACT_COUNT_INPUT: ${{ inputs.stressContactCount }}
           STRESS_PROFILE_INPUT: ${{ inputs.stressProfile }}
 
       - name: 上传安装包
