@@ -30,8 +30,8 @@ require(
     and 'formatter.dateFormat = "HH:mm"' in READER
     and "Text(createdAtText)" in READER
     and "RichText.linkified(bodyText)" in READER,
-    "photo reading surface must place the real date and time in the top mask "
-    "while keeping author and original copy in the reading content",
+    "photo reading surface must keep the real date, time, author and "
+    "original copy in the reading content",
 )
 require(
     "private var readerHandle" in READER
@@ -45,28 +45,30 @@ require(
     "while still allowing the reader to collapse",
 )
 require(
-    "private var topReaderMask" in READER
-    and "Color.black.opacity(0.58)" in READER
-    and ".init(color: Color(hex: 0x0C0C0E).opacity(0.86)" in READER
-    and "readerPanel(maxHeight: readerHeight)" in READER,
-    "the reading surface must use a top chrome mask and bottom reading mask "
-    "over one continuous full-screen image",
+    "private var topReaderMask" not in READER
+    and "LinearGradient(" not in READER
+    and "readerPanel(maxHeight: panelHeight)" in READER
+    and "VStack(spacing: 0)" in READER
+    and ".frame(maxWidth: .infinity, maxHeight: .infinity)" in READER,
+    "the photo must remain in an independent top pane without a dark "
+    "gradient or text laid over the image",
 )
 require(
-    "ZStack(alignment: .bottom)" in READER
-    and "readerPanel(maxHeight: readerHeight)\n"
-        "                    .frame(\n"
-        "                        width: nil,\n"
-        "                        height: readerHeight + L.safeBottom,\n"
-        "                        alignment: .bottom\n"
-        "                    )\n"
-        "                    .padding(.bottom, -L.safeBottom)\n"
-        "                    .ignoresSafeArea(edges: .bottom)" in READER
-    and "topReaderMask\n"
-        "                        .frame(maxHeight: .infinity, alignment: .top)" in READER
-    and ".padding(.top, max(4, L.safeTop + 4))" in CORE,
-    "the reading content must sit on the physical bottom edge while top "
-    "time and viewer controls stay below the device safe area",
+    "readerPanel(maxHeight: panelHeight)\n"
+        "                        .frame(\n"
+        "                            width: nil,\n"
+        "                            height: panelHeight + L.safeBottom,\n"
+        "                            alignment: .bottom\n"
+        "                        )\n"
+        "                        .background(\n"
+        "                            Color(hex: 0x0C0C0E)\n"
+        "                                .ignoresSafeArea(edges: .bottom)\n"
+        "                        )" in READER
+    and ".overlay(alignment: .top)" in READER
+    and ".frame(height: 0.5)" in READER
+    and ".padding(.bottom, max(18, L.safeBottom + 4))" in READER,
+    "the reading content must occupy a separate bottom pane on the "
+    "physical safe area with a fine structural divider",
 )
 require(
     "onOpenComments" in READER

@@ -43,37 +43,42 @@ struct MomentPhotoReader: View {
 
     var body: some View {
         GeometryReader { geo in
-            let readerHeight = min(360, geo.size.height * 0.44)
-            ZStack(alignment: .bottom) {
+            let expandedHeight = min(360, geo.size.height * 0.44)
+            let collapsedHeight = min(126, geo.size.height * 0.20)
+            let panelHeight = expanded ? expandedHeight : collapsedHeight
+            ZStack {
                 Color(hex: 0x0C0C0E).ignoresSafeArea()
 
-                PhotoPager(
-                    paths: images,
-                    startIndex: startIndex,
-                    showActions: true,
-                    startsWithChromeVisible: true,
-                    autoHideChrome: false,
-                    onLongPress: nil,
-                    onIndexChange: { index = $0 },
-                    onChromeVisibilityChange: { chromeVisible = $0 },
-                    onClose: onClose
-                )
-                .ignoresSafeArea()
-
-                if expanded {
-                    topReaderMask
-                        .frame(maxHeight: .infinity, alignment: .top)
-                        .transition(.opacity)
-                        .allowsHitTesting(false)
-                }
-
-                readerPanel(maxHeight: readerHeight)
-                    .frame(
-                        width: nil,
-                        height: readerHeight + L.safeBottom,
-                        alignment: .bottom
+                VStack(spacing: 0) {
+                    PhotoPager(
+                        paths: images,
+                        startIndex: startIndex,
+                        showActions: true,
+                        startsWithChromeVisible: true,
+                        autoHideChrome: false,
+                        onLongPress: nil,
+                        onIndexChange: { index = $0 },
+                        onChromeVisibilityChange: { chromeVisible = $0 },
+                        onClose: onClose
                     )
-                    .padding(.bottom, -L.safeBottom)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                    readerPanel(maxHeight: panelHeight)
+                        .frame(
+                            width: nil,
+                            height: panelHeight + L.safeBottom,
+                            alignment: .bottom
+                        )
+                        .background(
+                            Color(hex: 0x0C0C0E)
+                                .ignoresSafeArea(edges: .bottom)
+                        )
+                        .overlay(alignment: .top) {
+                            Rectangle()
+                                .fill(Color.white.opacity(0.07))
+                                .frame(height: 0.5)
+                        }
+                }
                     .ignoresSafeArea(edges: .bottom)
             }
             .animation(
@@ -91,32 +96,21 @@ struct MomentPhotoReader: View {
         }
     }
 
-    private var topReaderMask: some View {
-        ZStack(alignment: .top) {
-            LinearGradient(
-                stops: [
-                    .init(color: Color.black.opacity(0.58), location: 0),
-                    .init(color: Color.black.opacity(0.32), location: 0.46),
-                    .init(color: .clear, location: 1)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .frame(height: max(116, L.safeTop + 72))
-
-            Text(createdAtText)
-                .font(pfStyled(size: 11.5, weight: .medium))
-                .foregroundStyle(.white.opacity(0.72))
-                .lineLimit(1)
-                .padding(.top, max(18, L.safeTop + 10))
-                .padding(.horizontal, 112)
-        }
-        .ignoresSafeArea(edges: .top)
-    }
-
     private func readerPanel(maxHeight: CGFloat) -> some View {
         VStack(spacing: 0) {
             readerHandle
+
+            if !createdAtText.isEmpty {
+                HStack {
+                    Text(createdAtText)
+                        .font(pfStyled(size: 11.5, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.48))
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 22)
+                .padding(.bottom, expanded ? 8 : 4)
+            }
 
             if !expanded, !bodyText.isEmpty {
                 HStack(spacing: 8) {
@@ -135,18 +129,7 @@ struct MomentPhotoReader: View {
                     .frame(maxHeight: maxHeight)
             }
         }
-        .background {
-            LinearGradient(
-                stops: [
-                    .init(color: .clear, location: 0),
-                    .init(color: Color(hex: 0x0C0C0E).opacity(0.86), location: 0.18),
-                    .init(color: Color(hex: 0x0C0C0E).opacity(0.98), location: 0.44),
-                    .init(color: Color(hex: 0x0C0C0E), location: 1)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        }
+        .background(Color(hex: 0x0C0C0E))
         .opacity(chromeVisible || expanded ? 1 : 0)
         .offset(y: chromeVisible || expanded ? 0 : 26)
         .allowsHitTesting(chromeVisible || expanded)
@@ -272,7 +255,7 @@ struct MomentPhotoReader: View {
             }
             .padding(.horizontal, 22)
             .padding(.top, 4)
-            .padding(.bottom, max(22, L.safeBottom + 10))
+            .padding(.bottom, max(18, L.safeBottom + 4))
         }
         .scrollIndicators(.hidden)
     }
