@@ -337,6 +337,16 @@ private final class NativePlusPagedGridLayout: UICollectionViewFlowLayout {
         let tileGap = XDesign.Space.xs
         let tileHeight = XDesign.Layout.plusTile
         let rowHeight = tileHeight + tileGap + 28
+        let rows = max(
+            1,
+            Int(ceil(Double(min(count, itemsPerPage)) / Double(columns)))
+        )
+        let contentHeight = CGFloat(rows) * rowHeight
+            + CGFloat(max(0, rows - 1)) * rowGap
+        let topInset = max(
+            gridPad,
+            (collectionView.bounds.height - contentHeight) / 2
+        )
         let usable = max(1, width - gridPad * 2 - gridGap * 3)
         let tileWidth = usable / 4
         let page = indexPath.item / itemsPerPage
@@ -346,7 +356,7 @@ private final class NativePlusPagedGridLayout: UICollectionViewFlowLayout {
         attributes.frame = CGRect(
             x: CGFloat(page) * width + gridPad
                 + CGFloat(column) * (tileWidth + gridGap),
-            y: gridPad + CGFloat(row) * (rowHeight + rowGap),
+            y: topInset + CGFloat(row) * (rowHeight + rowGap),
             width: tileWidth,
             height: rowHeight
         )

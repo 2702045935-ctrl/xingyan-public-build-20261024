@@ -551,6 +551,112 @@ struct StickerThumb: View {
     }
 }
 
+struct NativePanelResizeHandle: View {
+    @Binding var height: CGFloat
+    let minimumHeight: CGFloat
+    let standardHeight: CGFloat
+    let maximumHeight: CGFloat
+    let accessibilityTitle: String
+
+    @State private var dragStartHeight: CGFloat = 0
+
+    private var clampedHeight: CGFloat {
+        min(max(height == 0 ? standardHeight : height, minimumHeight),
+            maximumHeight)
+    }
+
+    private var expanded: Bool {
+        clampedHeight > standardHeight + 18
+    }
+
+    var body: some View {
+        Capsule()
+            .fill(C.subLabel.opacity(0.34))
+            .frame(width: 36, height: 4)
+            .frame(maxWidth: .infinity)
+            .frame(height: 18)
+            .contentShape(Rectangle())
+            .highPriorityGesture(
+                DragGesture(minimumDistance: 1)
+                    .onChanged { value in
+                        if dragStartHeight <= 0 {
+                            dragStartHeight = clampedHeight
+                        }
+                        height = min(
+                            maximumHeight,
+                            max(
+                                minimumHeight,
+                                dragStartHeight - value.translation.height
+                            )
+                        )
+                    }
+                    .onEnded { value in
+                        let projected = min(
+                            maximumHeight,
+                            max(
+                                minimumHeight,
+                                dragStartHeight
+                                    - value.translation.height
+                                    - value.predictedEndTranslation.height * 0.16
+                            )
+                        )
+                        let detents = [
+                            minimumHeight,
+                            standardHeight,
+                            maximumHeight
+                        ]
+                        let target = detents.min {
+                            abs($0 - projected) < abs($1 - projected)
+                        } ?? standardHeight
+                        withAnimation(
+                            .interactiveSpring(
+                                response: 0.24,
+                                dampingFraction: 0.92,
+                                blendDuration: 0.08
+                            )
+                        ) {
+                            height = target
+                        }
+                        UISelectionFeedbackGenerator().selectionChanged()
+                        dragStartHeight = 0
+                    }
+            )
+            .onTapGesture {
+                withAnimation(
+                    .interactiveSpring(
+                        response: 0.24,
+                        dampingFraction: 0.92,
+                        blendDuration: 0.08
+                    )
+                ) {
+                    height = expanded ? standardHeight : maximumHeight
+                }
+                UISelectionFeedbackGenerator().selectionChanged()
+            }
+            .accessibilityLabel(accessibilityTitle)
+            .accessibilityAdjustableAction { direction in
+                let anchors = [minimumHeight, standardHeight, maximumHeight]
+                let index = anchors.enumerated().min {
+                    abs($0.element - clampedHeight)
+                        < abs($1.element - clampedHeight)
+                }?.offset ?? 1
+                let next = direction == .increment
+                    ? min(anchors.count - 1, index + 1)
+                    : max(0, index - 1)
+                withAnimation(
+                    .interactiveSpring(
+                        response: 0.24,
+                        dampingFraction: 0.92,
+                        blendDuration: 0.08
+                    )
+                ) {
+                    height = anchors[next]
+                }
+                UISelectionFeedbackGenerator().selectionChanged()
+            }
+    }
+}
+
 struct EmojiPanel: View {
     @Binding var draft: String
     var onSend: () -> Void
@@ -577,7 +683,6 @@ struct EmojiPanel: View {
 
     @ObservedObject private var catalog = StickerCatalog.shared
     @State private var panelHeight: CGFloat = 0
-    @State private var dragStartHeight: CGFloat = 0
 
     private var packTabs: [PanelPack] {
         var seen = Set<String>()
@@ -1133,90 +1238,13 @@ struct EmojiPanel: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Capsule()
-                .fill(C.subLabel.opacity(0.34))
-                .frame(width: 36, height: 4)
-                .frame(maxWidth: .infinity)
-                .frame(height: 18)
-                .contentShape(Rectangle())
-                .highPriorityGesture(
-                    DragGesture(minimumDistance: 1)
-                        .onChanged { value in
-                            if dragStartHeight <= 0 {
-                                dragStartHeight = resolvedHeight
-                            }
-                            panelHeight = min(
-                                maximumHeight,
-                                max(
-                                    minimumHeight,
-                                    dragStartHeight - value.translation.height
-                                )
-                            )
-                        }
-                        .onEnded { value in
-                            let projected = min(
-                                maximumHeight,
-                                max(
-                                    minimumHeight,
-                                    dragStartHeight
-                                        - value.translation.height
-                                        - value.predictedEndTranslation.height * 0.16
-                                )
-                            )
-                            let detents = [
-                                minimumHeight,
-                                standardHeight,
-                                maximumHeight
-                            ]
-                            let target = detents.min {
-                                abs($0 - projected) < abs($1 - projected)
-                            } ?? standardHeight
-                            withAnimation(
-                                .interactiveSpring(
-                                    response: 0.24,
-                                    dampingFraction: 0.92,
-                                    blendDuration: 0.08
-                                )
-                            ) {
-                                panelHeight = target
-                            }
-                            UISelectionFeedbackGenerator().selectionChanged()
-                            dragStartHeight = 0
-                        }
-                )
-                .onTapGesture {
-                    withAnimation(
-                        .interactiveSpring(
-                            response: 0.24,
-                            dampingFraction: 0.92,
-                            blendDuration: 0.08
-                        )
-                    ) {
-                        panelHeight = isExpanded ? standardHeight : maximumHeight
-                    }
-                    UISelectionFeedbackGenerator().selectionChanged()
-                }
-                .accessibilityLabel(Tr("调整表情面板高度"))
-                .accessibilityAdjustableAction { direction in
-                    let anchors = [minimumHeight, standardHeight, maximumHeight]
-                    let index = anchors.enumerated().min {
-                        abs($0.element - resolvedHeight)
-                            < abs($1.element - resolvedHeight)
-                    }?.offset ?? 1
-                    let next = direction == .increment
-                        ? min(anchors.count - 1, index + 1)
-                        : max(0, index - 1)
-                    withAnimation(
-                        .interactiveSpring(
-                            response: 0.24,
-                            dampingFraction: 0.92,
-                            blendDuration: 0.08
-                        )
-                    ) {
-                        panelHeight = anchors[next]
-                    }
-                    UISelectionFeedbackGenerator().selectionChanged()
-                }
+            NativePanelResizeHandle(
+                height: $panelHeight,
+                minimumHeight: minimumHeight,
+                standardHeight: standardHeight,
+                maximumHeight: maximumHeight,
+                accessibilityTitle: Tr("调整表情面板高度")
+            )
 
             HStack(spacing: 0) {
                 ScrollViewReader { tabProxy in

@@ -1166,6 +1166,7 @@ struct ChatDetailView: View {
     @State private var panel: PanelKind = .none
     @State private var emojiPanelExpanded = false
     @State private var plusItems: [PlusItem] = []
+    @State private var plusPanelHeight: CGFloat = 0
 
     @State private var showPickCard = false
     @State private var gifts: [Gift] = []
@@ -7383,18 +7384,17 @@ struct ChatDetailView: View {
 
     @ViewBuilder
     private var panelView: some View {
+        let plusMinimum = NativePlusPanel.requiredHeight(for: plusItems) + 18
+        let plusMaximum = max(
+            plusMinimum,
+            min(L.height * 0.58, L.height - L.safeTop - 112)
+        )
+        let plusStandard = min(plusMaximum, plusMinimum + 30)
+        let plusResolved = min(
+            plusMaximum,
+            max(plusMinimum, plusPanelHeight == 0 ? plusStandard : plusPanelHeight)
+        )
         ZStack(alignment: .top) {
-            NativePlusPanel(items: plusItems,
-                            onTap: { item in handlePlus(item) },
-                            onLongPress: { item in handlePlusLong(item) })
-                .frame(height: NativePlusPanel.requiredHeight(for: plusItems))
-                .frame(height: panel == .plus
-                       ? NativePlusPanel.requiredHeight(for: plusItems) : 0)
-                .opacity(panel == .plus ? 1 : 0)
-                .clipped()
-                .allowsHitTesting(panel == .plus)
-                .accessibilityHidden(panel != .plus)
-
             switch panel {
         case .emoji:
             EmojiPanel(draft: $input,
@@ -7412,7 +7412,21 @@ struct ChatDetailView: View {
                        mine: myStickers,
                        onExpandedChange: { emojiPanelExpanded = $0 })
         case .plus:
-            EmptyView()
+            VStack(spacing: 0) {
+                NativePanelResizeHandle(
+                    height: $plusPanelHeight,
+                    minimumHeight: plusMinimum,
+                    standardHeight: plusStandard,
+                    maximumHeight: plusMaximum,
+                    accessibilityTitle: Tr("调整加号面板高度")
+                )
+                NativePlusPanel(items: plusItems,
+                                onTap: { item in handlePlus(item) },
+                                onLongPress: { item in handlePlusLong(item) })
+                    .frame(height: max(1, plusResolved - 18))
+            }
+            .frame(height: plusResolved)
+            .accessibilityHidden(panel != .plus)
         case .mention:
             MentionPanel(members: mentionMembers,
                          query: $mentionQuery,

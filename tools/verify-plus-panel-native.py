@@ -21,8 +21,12 @@ require(
 )
 require(
     "if panel == .plus" in CHAT
-    and "ChatPlusPanelMaterial()" in CHAT,
-    "conversation plus panel must select the native material",
+    and "ChatPlusPanelMaterial()" in CHAT
+    and "@State private var plusPanelHeight: CGFloat = 0" in CHAT
+    and "NativePanelResizeHandle(" in CHAT
+    and "accessibilityTitle: Tr(\"调整加号面板高度\")" in CHAT
+    and "plusResolved - 18" in CHAT,
+    "conversation plus panel must select native material and resizable detents",
 )
 require(
     "struct NativePlusPanel: UIViewRepresentable" in NATIVE_PLUS
@@ -41,8 +45,9 @@ require(
     and "UISelectionFeedbackGenerator()" in NATIVE_PLUS
     and "UIViewPropertyAnimator.runningPropertyAnimator(" in NATIVE_PLUS
     and "NativePlusPanel(items: plusItems" in CHAT
+    and "topInset + CGFloat(row) * (rowHeight + rowGap)" in NATIVE_PLUS
     and "struct PlusPanel: View" not in PANELS,
-    "plus panel must have one native paged implementation with the existing grid metrics",
+    "plus panel must keep one native paged grid that recenters while resized",
 )
 require(
     "RoundedRectangle(cornerRadius: L.v(14, 4.5, 16)" not in PANELS,
