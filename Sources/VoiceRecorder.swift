@@ -169,6 +169,60 @@ final class VoiceRecorder: NSObject, ObservableObject {
     }
 }
 
+enum VoiceAssetResolver {
+    static func path(from raw: String, depth: Int = 0) -> String {
+        let clean = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty, depth < 4 else { return clean }
+        if clean.hasPrefix("\""),
+           let data = clean.data(using: .utf8),
+           let decoded = try? JSONDecoder().decode(String.self, from: data),
+           decoded != clean {
+            return path(from: decoded, depth: depth + 1)
+        }
+        if clean.hasPrefix("{"),
+           let data = clean.data(using: .utf8),
+           let object = (try? JSONSerialization.jsonObject(with: data))
+                as? [String: Any] {
+            for key in ["url", "path", "audio", "voice", "file", "src"] {
+                guard let value = object[key] as? String else { continue }
+                let resolved = path(from: value, depth: depth + 1)
+                if !resolved.isEmpty { return resolved }
+            }
+        }
+        if clean.hasPrefix("file://"), let url = URL(string: clean) {
+            return url.path
+        }
+        return clean
+    }
+
+    static func playbackURLs(for raw: String) -> [URL] {
+        let source = path(from: raw)
+        guard !source.isEmpty else { return [] }
+        var candidates: [URL] = []
+        if let local = LocalStore.localURL(source) {
+            let attrs = try? FileManager.default.attributesOfItem(
+                atPath: local.path
+            )
+            let size = (attrs?[.size] as? NSNumber)?.int64Value ?? 0
+            if size > 0 {
+                candidates.append(local)
+            }
+        }
+        if source.hasPrefix("/"),
+           !source.hasPrefix("/uploads/"),
+           FileManager.default.fileExists(atPath: source) {
+            candidates.append(URL(fileURLWithPath: source))
+        }
+        if let remote = API.shared.assetURL(source) {
+            candidates.append(remote)
+        }
+        var seen = Set<String>()
+        return candidates.filter {
+            seen.insert($0.absoluteString).inserted
+        }
+    }
+}
+
 @MainActor
 final class VoicePlayer: NSObject, ObservableObject {
     static let shared = VoicePlayer()
@@ -209,46 +263,61 @@ final class VoicePlayer: NSObject, ObservableObject {
     private override init() { super.init() }
 
     func toggle(id: String, url: URL) {
+        toggle(id: id, urls: [url])
+    }
+
+    func toggle(id: String, urls: [URL]) {
         if playingID == id { stop(); return }
+        let candidates = urls.reduce(into: [URL]()) { result, url in
+            if !result.contains(where: {
+                $0.absoluteString == url.absoluteString
+            }) {
+                result.append(url)
+            }
+        }
+        guard !candidates.isEmpty else { return }
         stop()
         let s = AVAudioSession.sharedInstance()
         try? s.setCategory(.playback, mode: .default)
         try? s.setActive(true)
         playingID = id
 
-        let key = url.absoluteString
-        if let hit = cache[key], let p = try? AVAudioPlayer(data: hit) {
+        Task { @MainActor [weak self] in
+            guard let self = self else { return }
+            var resolved: (url: URL, data: Data)?
+            for url in candidates {
+                let key = url.absoluteString
+                if let hit = self.cache[key], !hit.isEmpty {
+                    resolved = (url, hit)
+                    break
+                }
+                if let data = try? await API.shared.assetData(url),
+                   !data.isEmpty {
+                    resolved = (url, data)
+                    break
+                }
+            }
+            guard let resolved else {
+                self.playingID = ""
+                return
+            }
+            self.cache[resolved.url.absoluteString] = resolved.data
+            if self.cache.count > 24 {
+                self.cache.removeValue(forKey: self.cache.keys.first ?? "")
+            }
+            guard self.playingID == id else { return }
+            guard let p = try? AVAudioPlayer(data: resolved.data) else {
+                self.playingID = ""
+                return
+            }
             p.delegate = self
             p.prepareToPlay()
             p.enableRate = true
-            p.rate = rate
-            applyPending(to: p)
+            p.rate = self.rate
+            self.applyPending(to: p)
             p.play()
-            player = p
-            startTicker()
-            return
-        }
-        Task { @MainActor [weak self] in
-            guard let self = self else { return }
-            do {
-                let data = try await API.shared.assetData(url)
-                guard !data.isEmpty else { self.playingID = ""; return }
-                self.cache[key] = data
-                if self.cache.count > 24 { self.cache.removeValue(forKey: self.cache.keys.first ?? "") }
-
-                guard self.playingID == id else { return }
-                let p = try AVAudioPlayer(data: data)
-                p.delegate = self
-                p.prepareToPlay()
-                p.enableRate = true
-                p.rate = self.rate
-                self.applyPending(to: p)
-                p.play()
-                self.player = p
-                self.startTicker()
-            } catch {
-                self.playingID = ""
-            }
+            self.player = p
+            self.startTicker()
         }
     }
 

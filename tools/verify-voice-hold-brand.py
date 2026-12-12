@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+RECORDER = (ROOT / "Sources" / "VoiceRecorder.swift").read_text(encoding="utf-8")
 FILE_SPEECH = (ROOT / "Sources" / "FileSpeech.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
@@ -17,7 +18,7 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "voiceHoldToken != holdToken || !voiceHoldActive" in CHAT
-    and "pendingVoiceURL = got.url" in CHAT
+    and "pendingVoiceURL = stagePendingVoice(got.url)" in CHAT
     and "pendingVoiceSeconds = got.seconds" in CHAT
     and "pendingVoiceWaveform = got.waveform" in CHAT,
     "release must terminate late-starting audio and expose a local preview",
@@ -58,10 +59,20 @@ require(
     and "var rail = Path()" in CHAT
     and "rail.addCurve(" in CHAT
     and "let shimmer = 0.92 + 0.08 * sin(Double(i) * 0.72)" in CHAT
-    and "Capsule(style: .continuous)\n                            .fill((mine ? Color.white : C.green).opacity(0.15))"
+    and "fill((mine ? ChatTheme.mineInk : C.green).opacity(0.12))"
     in CHAT
     and ".frame(width: 5, height: 5)" in CHAT,
     "voice progress must use the original curved StarRail waveform and playhead",
+)
+require(
+    "enum VoiceAssetResolver" in RECORDER
+    and 'for key in ["url", "path", "audio", "voice", "file", "src"]' in RECORDER
+    and "func toggle(id: String, urls: [URL])" in RECORDER
+    and "VoiceAssetResolver.playbackURLs(for: message.body)" in CHAT
+    and "VoicePlayer.shared.toggle(id: message.id, urls: sources)" in CHAT
+    and "voicePlayer.toggle(id: message.id, urls: urls)" in CHAT,
+    "played voice must resolve legacy serialized paths, prefer local media, "
+    "fall back to authenticated remote media, and drive the speaker state",
 )
 require(
     "python3 tools/verify-voice-hold-brand.py" in WORKFLOW,

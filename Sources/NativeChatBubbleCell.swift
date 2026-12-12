@@ -537,12 +537,12 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         let primary = systemCard
             ? UIColor.label
             : (model.mine
-                ? UIColor.white.withAlphaComponent(0.98)
+                ? UIColor(ChatTheme.mineInk)
                 : UIColor(ChatTheme.ink))
         let secondary = systemCard
             ? UIColor.secondaryLabel
             : (model.mine
-                ? UIColor.white.withAlphaComponent(0.78)
+                ? UIColor(ChatTheme.secondaryOnMine)
                 : UIColor.secondaryLabel)
         titleLabel.textColor = primary
         detailLabel.textColor = secondary
@@ -641,29 +641,29 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             if let quote = model.quote {
                 quoteContainer.isHidden = false
                 quoteContainer.backgroundColor = model.mine
-                    ? UIColor.white.withAlphaComponent(0.105)
+                    ? UIColor.black.withAlphaComponent(0.055)
                     : UIColor.secondarySystemGroupedBackground.withAlphaComponent(0.82)
                 quoteContainer.layer.borderColor = (
                     model.mine
-                        ? UIColor.white.withAlphaComponent(0.12)
+                        ? UIColor.black.withAlphaComponent(0.09)
                         : UIColor.separator.withAlphaComponent(0.18)
                 ).cgColor
                 quoteAccent.backgroundColor = model.mentionsCurrentUser
                     ? UIColor(ChatTheme.mentionMeOnMine)
                     : (model.mine
-                        ? UIColor.white.withAlphaComponent(0.66)
+                        ? UIColor.black.withAlphaComponent(0.48)
                         : UIColor(ChatTheme.link).withAlphaComponent(0.92))
                 quoteSenderLabel.text = quote.sender.isEmpty
                     ? Tr("引用")
                     : quote.sender
                 quoteSenderLabel.textColor = model.mine
-                    ? UIColor.white.withAlphaComponent(0.94)
+                    ? UIColor(ChatTheme.mineInk)
                     : UIColor(ChatTheme.link)
                 quoteTextLabel.text = quote.summary.isEmpty
                     ? Tr("[引用]")
                     : quote.summary
                 quoteTextLabel.textColor = model.mine
-                    ? UIColor.white.withAlphaComponent(0.68)
+                    ? UIColor(ChatTheme.secondaryOnMine)
                     : UIColor.secondaryLabel
                 quoteImageView.isHidden = quote.thumbPath.isEmpty
                 quoteImageView.layer.borderColor = UIColor.black

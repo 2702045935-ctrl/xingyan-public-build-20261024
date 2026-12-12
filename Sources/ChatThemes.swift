@@ -78,7 +78,7 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
 
     var mine: Color {
         switch self {
-        case .whatsapp: return Color.dyn(0x245D55, 0x205D55)
+        case .whatsapp: return Color.dyn(0xFFD60A, 0xFFD60A)
         case .aurora: return Color.dyn(0x0B7A78, 0x147C73)
         case .porcelain: return Color.dyn(0x2C3338, 0x4A555E)
         case .olive: return Color.dyn(0x5E6A3D, 0x4F5A32)
@@ -92,6 +92,20 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
         case .graphite: return Color.dyn(0x50555C, 0x3A3F45)
         case .mint: return Color.dyn(0x258F7A, 0x1D7568)
         case .sand: return Color.dyn(0xA77B4F, 0x775639)
+        }
+    }
+
+    var mineInk: Color {
+        switch self {
+        case .whatsapp: return Color.dyn(0x151515, 0x151515)
+        default: return Color.dyn(0xF7F9F6, 0xEDF1EE)
+        }
+    }
+
+    var mineSecondaryInk: Color {
+        switch self {
+        case .whatsapp: return Color.dyn(0x5B4D00, 0x5B4D00)
+        default: return Color.dyn(0xD8F5EC, 0xE3EAE6)
         }
     }
 
@@ -200,7 +214,10 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
     }
 
     var bubbleSheen: Color {
-        Color.dyn(0xFFFFFF, 0xFFFFFF)
+        switch self {
+        case .whatsapp: return Color.dyn(0x151515, 0x151515)
+        default: return Color.dyn(0xFFFFFF, 0xFFFFFF)
+        }
     }
 
     var previewMessageInk: Color {
@@ -696,7 +713,7 @@ private struct ChatThemePreviewChat: View {
 
     private func bubble(_ text: String, mine: Bool) -> some View {
         let fill = mine ? preset.mine : preset.other
-        let ink = mine ? Color.white.opacity(0.97) : preset.otherInk
+        let ink = mine ? preset.mineInk : preset.otherInk
         return HStack(spacing: 5) {
             Text(text)
                 .font(.system(size: 13))

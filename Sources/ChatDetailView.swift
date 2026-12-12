@@ -82,11 +82,11 @@ enum ChatTheme {
     static var bubbleBorder: Color { preset.bubbleBorder }
     static var bubbleSheen: Color { preset.bubbleSheen }
     static let ink = Color.dyn(0x171A18, 0xEDF1EE)
-    static let mineInk = Color.dyn(0xF7F9F6, 0xEDF1EE)
+    static var mineInk: Color { preset.mineInk }
     static let secondary = Color.dyn(0x626B66, 0xAEAEB2)
     static let groupSenderNameOnLight = Color.dyn(0x171A18, 0x171A18)
     static let groupSenderNameOnDark = Color.dyn(0xEDF1EE, 0xEDF1EE)
-    static let secondaryOnMine = Color.dyn(0xD8F5EC, 0xE3EAE6)
+    static var secondaryOnMine: Color { preset.mineSecondaryInk }
     static let timeInk = Color.dyn(0x858D88, 0x8E8E93)
     static var composerBg: Color { preset.panel }
     static let separator = Color.dyn(0xDDE2DD, 0x38383A)
@@ -297,7 +297,7 @@ private final class NativeChatTextCell: UICollectionViewCell {
                 .font: pfUIFont(L.chatFontSize),
                 .foregroundColor: UIColor(
                     presentation.mine
-                        ? Color.white.opacity(0.98)
+                        ? ChatTheme.mineInk
                         : ChatTheme.ink
                 ),
                 .paragraphStyle: paragraph
@@ -4140,10 +4140,11 @@ struct ChatDetailView: View {
         case "file":
             openFile(message.body)
         case "audio":
-            let raw = (object["url"] as? String) ?? ""
-            if let local = LocalStore.localURL(raw),
-               FileManager.default.fileExists(atPath: local.path) {
-                VoicePlayer.shared.toggle(id: message.id, url: local)
+            let sources = VoiceAssetResolver.playbackURLs(for: message.body)
+            if sources.isEmpty {
+                app.show(Tr("这条语音找不到了"))
+            } else {
+                VoicePlayer.shared.toggle(id: message.id, urls: sources)
             }
         case "link":
             if let url = linkMessageURL(message) {
@@ -5377,7 +5378,7 @@ struct ChatDetailView: View {
                     } else {
                         Text(pendingText)
                             .font(pf(L.chatFontSize))
-                            .foregroundColor(Color.white.opacity(0.98))
+                            .foregroundColor(ChatTheme.mineInk)
                             .lineLimit(6)
                             .lineSpacing(pendingTextLineSpacing(pendingText))
                             .multilineTextAlignment(.leading)
@@ -5493,14 +5494,14 @@ struct ChatDetailView: View {
             Spacer(minLength: 6)
             Image(systemName: playing ? "speaker.wave.3.fill" : "speaker.wave.2.fill")
                 .font(.system(size: 17, weight: .medium))
-                .foregroundStyle(playing ? Color(hex: 0xB69CFF) : Color.white.opacity(0.98))
+                .foregroundStyle(playing ? Color(hex: 0xB69CFF) : ChatTheme.mineInk)
                 .shadow(
                     color: playing ? Color(hex: 0xB69CFF).opacity(0.58) : .clear,
                     radius: playing ? 5 : 0
                 )
         }
         .font(pfStyled(size: 15, weight: .medium, design: .rounded))
-        .foregroundStyle(Color.white.opacity(0.98))
+        .foregroundStyle(ChatTheme.mineInk)
         .padding(.horizontal, 13)
         .frame(width: width, height: 42, alignment: .leading)
         .background(BubbleFill(mine: true, tail: tail, glass: false))
@@ -11090,16 +11091,16 @@ struct MessageRow: View {
     private var bubbleFill: Color { mine ? ChatTheme.bubbleMine : ChatTheme.bubbleOther }
 
     private var bubblePrimaryInk: Color {
-        mine ? Color.white.opacity(0.98) : ChatTheme.ink
+        mine ? ChatTheme.mineInk : ChatTheme.ink
     }
 
     private var bubbleSecondaryInk: Color {
-        mine ? Color(hex: 0xD4F5EF).opacity(0.92) : ChatTheme.secondary
+        mine ? ChatTheme.secondaryOnMine : ChatTheme.secondary
     }
 
     private var bubbleMentionInk: Color {
         mine
-            ? Color.white.opacity(0.98)
+            ? ChatTheme.mineInk
             : Color.dyn(0x0F8B65, 0x36CA95)
     }
 
@@ -11113,25 +11114,25 @@ struct MessageRow: View {
 
     private var quoteSurface: Color {
         mine
-            ? Color.white.opacity(0.105)
+            ? Color.black.opacity(0.055)
             : Color.dyn(0xE7EAE8, 0x303532).opacity(0.94)
     }
 
     private var quoteBorder: Color {
         mine
-            ? Color.white.opacity(0.12)
+            ? Color.black.opacity(0.09)
             : Color.dyn(0xCDD2CF, 0x474D49).opacity(0.72)
     }
 
     private var quoteAccentInk: Color {
         mine
-            ? Color.white.opacity(0.72)
+            ? Color.black.opacity(0.48)
             : Color.dyn(0x238565, 0x47CEA5)
     }
 
     private var quoteSecondaryInk: Color {
         mine
-            ? Color.white.opacity(0.68)
+            ? ChatTheme.secondaryOnMine
             : Color.dyn(0x626A66, 0xB9C0BC)
     }
 
@@ -11749,12 +11750,12 @@ struct MessageRow: View {
             HStack(spacing: 10) {
                 Image(systemName: "mappin.and.ellipse")
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(mine ? Color.white : C.green)
+                    .foregroundStyle(mine ? ChatTheme.mineInk : C.green)
                     .frame(width: ChatMessageSurface.iconSide,
                            height: ChatMessageSurface.iconSide)
                     .background(
                         mine
-                            ? Color.white.opacity(0.14)
+                            ? Color.black.opacity(0.08)
                             : C.green.opacity(0.10),
                         in: RoundedRectangle(cornerRadius: 10,
                                              style: .continuous)
@@ -11948,11 +11949,12 @@ struct MessageRow: View {
             .onTapGesture {
                 playedVoice.insert(message.id)
                 VoicePlayed.markPlayed(message.id)
-                guard let url = voiceURL() else {
+                let urls = voiceURLs
+                guard !urls.isEmpty else {
                     onShowToast?(Tr("这条语音找不到了"))
                     return
                 }
-                voicePlayer.toggle(id: message.id, url: url)
+                voicePlayer.toggle(id: message.id, urls: urls)
             }
             .animation(.easeOut(duration: 0.16), value: playing)
         }
@@ -11973,19 +11975,19 @@ struct MessageRow: View {
         let playingAccent = Color(hex: 0xA98BFF)
         let accent = playing
             ? playingAccent
-            : (mine ? Color.white : C.green)
+            : (mine ? ChatTheme.mineInk : C.green)
         return ZStack {
             Circle()
                 .fill(
                     playing
                         ? playingAccent.opacity(0.20)
-                        : (mine ? Color.white.opacity(0.13) : C.green.opacity(0.095))
+                        : (mine ? Color.black.opacity(0.08) : C.green.opacity(0.095))
                 )
             Circle()
                 .stroke(
                     playing
                         ? playingAccent.opacity(0.42)
-                        : (mine ? Color.white.opacity(0.24) : C.green.opacity(0.18)),
+                        : (mine ? Color.black.opacity(0.16) : C.green.opacity(0.18)),
                     lineWidth: 0.7
                 )
             if playing {
@@ -12069,11 +12071,12 @@ struct MessageRow: View {
             .onTapGesture {
                 playedVoice.insert(message.id)
                 VoicePlayed.markPlayed(message.id)
-                guard let url = voiceURL() else {
+                let urls = voiceURLs
+                guard !urls.isEmpty else {
                     onShowToast?(Tr("这条语音找不到了"))
                     return
                 }
-                voicePlayer.toggle(id: message.id, url: url)
+                voicePlayer.toggle(id: message.id, urls: urls)
             }
             .animation(.easeOut(duration: 0.16), value: playing)
 
@@ -12142,7 +12145,7 @@ struct MessageRow: View {
                         )
                         let path = Path(roundedRect: rect, cornerRadius: barWidth / 2)
                         let color = at <= clamped && live
-                            ? (mine ? Color.white : C.green)
+                            ? (mine ? ChatTheme.mineInk : C.green)
                             : bubblePrimaryInk.opacity(live ? 0.15 : 0.23)
                         context.fill(path, with: .color(color))
                     }
@@ -12151,14 +12154,14 @@ struct MessageRow: View {
                 if live {
                     ZStack {
                         Capsule(style: .continuous)
-                            .fill((mine ? Color.white : C.green).opacity(0.15))
+                            .fill((mine ? ChatTheme.mineInk : C.green).opacity(0.12))
                             .frame(width: 11, height: 19)
                         Circle()
-                            .fill(mine ? Color.white : C.green)
+                            .fill(mine ? ChatTheme.mineInk : C.green)
                             .frame(width: 5, height: 5)
                             .overlay {
                                 Circle().stroke(
-                                    Color.white.opacity(mine ? 0.18 : 0.48),
+                                    Color.white.opacity(mine ? 0.32 : 0.48),
                                     lineWidth: 0.6
                                 )
                             }
@@ -12179,8 +12182,9 @@ struct MessageRow: View {
                         voiceScrub = fraction
                         playedVoice.insert(message.id)
                         VoicePlayed.markPlayed(message.id)
-                        if voicePlayer.playingID != message.id, let url = voiceURL() {
-                            voicePlayer.toggle(id: message.id, url: url)
+                        let urls = voiceURLs
+                        if voicePlayer.playingID != message.id, !urls.isEmpty {
+                            voicePlayer.toggle(id: message.id, urls: urls)
                         }
                         voicePlayer.seek(to: fraction)
                     }
@@ -12196,18 +12200,21 @@ struct MessageRow: View {
         } label: {
             Text(voicePlayer.rate > 1.5 ? "2x" : "1x")
                 .font(.system(size: 9.5, weight: .bold, design: .rounded))
-                .foregroundColor(C.green)
+                .foregroundColor(mine ? ChatTheme.mineInk : C.green)
                 .frame(width: 28, height: 19)
-                .background(Capsule().fill(C.green.opacity(0.11)))
-                .overlay(Capsule().stroke(C.green.opacity(0.16), lineWidth: 0.6))
+                .background(Capsule().fill(
+                    (mine ? Color.black : C.green).opacity(0.08)
+                ))
+                .overlay(Capsule().stroke(
+                    (mine ? Color.black : C.green).opacity(0.12),
+                    lineWidth: 0.6
+                ))
         }
         .buttonStyle(.plain)
     }
 
-    private func voiceURL() -> URL? {
-        let o = dict(message.body)
-        let path = (o["url"] as? String) ?? ""
-        return API.shared.assetURL(path)
+    private var voiceURLs: [URL] {
+        VoiceAssetResolver.playbackURLs(for: message.body)
     }
 
     private func waveHeights(_ id: String, _ n: Int) -> [CGFloat] {
