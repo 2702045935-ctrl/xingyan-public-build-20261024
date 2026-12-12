@@ -973,6 +973,16 @@ struct ChatsView: View {
                 return false
             }
         }
+
+        var orbitDuration: Double {
+            switch self {
+            case .connecting: return 1.45
+            case .collecting: return 1.70
+            case .refreshing: return 1.25
+            case .updating: return 1.55
+            case .offline, .live, .updated: return 1.45
+            }
+        }
     }
 
     private enum ChatFilter: String, CaseIterable, Identifiable, Hashable {
@@ -1648,9 +1658,11 @@ struct ChatsView: View {
             } label: {
                 HStack(spacing: 6) {
                     if chatHeaderState.isWorking {
-                        ProgressView()
-                            .controlSize(.mini)
-                            .tint(chatHeaderTint)
+                        ChatConnectionOrbit(
+                            tint: chatHeaderTint,
+                            duration: chatHeaderState.orbitDuration
+                        )
+                            .frame(width: 12, height: 12)
                             .transition(.opacity.combined(
                                 with: .scale(scale: 0.82)
                             ))

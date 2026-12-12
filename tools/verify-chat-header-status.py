@@ -36,8 +36,22 @@ require(
     and "chatHeaderStatus" not in HEADER
     and "accessibilityValue(\n                headerFlashState?.detail ?? chatHeaderState.detail\n            )"
     in HEADER
-    and "ProgressView()" in HEADER,
+    and "ChatConnectionOrbit(" in HEADER
+    and "duration: chatHeaderState.orbitDuration" in HEADER
+    and "ProgressView()" not in HEADER,
     "all connection states must replace the large title instead of adding a second line",
+)
+require(
+    "final class ChatConnectionOrbitView: UIView" in (
+        ROOT / "Sources" / "ChatConnectionOrbit.swift"
+    ).read_text(encoding="utf-8")
+    and "arc.strokeEnd = 0.2" in (
+        ROOT / "Sources" / "ChatConnectionOrbit.swift"
+    ).read_text(encoding="utf-8")
+    and "CAMediaTimingFunction(name: .linear)" in (
+        ROOT / "Sources" / "ChatConnectionOrbit.swift"
+    ).read_text(encoding="utf-8"),
+    "the title connection glyph must use one restrained Core Animation orbit",
 )
 require(
     "private func updateHeaderFlash(_ state: ChatHeaderState)" in CHATS
