@@ -28,22 +28,26 @@ def require(condition: bool, message: str) -> None:
 require(
     "struct SolidNativeTabBar: View" in SOLID
     and "let surface: Color" in SOLID
-    and "surface\n                .ignoresSafeArea(edges: .bottom)" in SOLID
+    and "dockBackground\n                .ignoresSafeArea(edges: .bottom)" in SOLID
+    and ".fill(.ultraThinMaterial)" in SOLID
+    and "surface.opacity(scheme == .dark ? 0.62 : 0.46)" in SOLID
+    and "if reduceTransparency {\n                surface" in SOLID
     and "ForEach(titles.indices" in SOLID
     and "UITabBar" not in SOLID,
-    "the rendered dock must be an ordinary fixed SwiftUI bar",
+    "the rendered dock must be an ordinary fixed SwiftUI bar with a restrained "
+    "native translucent material",
 )
 require(
     "UIBlurEffect(" not in SOLID
     and "UIGlassEffect(" not in SOLID
     and "backgroundEffect" not in SOLID
-    and "systemChromeMaterial" not in SOLID
-    and "ultraThinMaterial" not in SOLID,
-    "the dock must not retain a glass material layer",
+    and "UIVisualEffectView" not in SOLID
+    and "Capsule(style: .continuous)" not in SOLID,
+    "the dock must use system material directly without a custom glass slab",
 )
 require(
     "C.hairline.opacity(0.72)" in SOLID,
-    "the opaque dock must retain a restrained separator",
+    "the translucent dock must retain a restrained separator",
 )
 require(
     "private enum NativeTabGlyph" in NATIVE

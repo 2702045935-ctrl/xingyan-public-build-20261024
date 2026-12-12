@@ -430,6 +430,8 @@ struct SolidNativeTabBar: View {
 
     @Binding var selection: Int
     @StateObject private var avatarLoader = TabAvatarLoader.shared
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     let badge: Int
     let contactsDot: Bool
@@ -452,7 +454,7 @@ struct SolidNativeTabBar: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            surface
+            dockBackground
                 .ignoresSafeArea(edges: .bottom)
 
             HStack(spacing: 0) {
@@ -469,6 +471,23 @@ struct SolidNativeTabBar: View {
         }
         .onAppear { avatarLoader.prepare(avatarPath) }
         .onChange(of: avatarPath) { path in avatarLoader.prepare(path) }
+    }
+
+    private var dockBackground: some View {
+        ZStack {
+            if reduceTransparency {
+                surface
+            } else {
+                Rectangle()
+                    .fill(.ultraThinMaterial)
+                Rectangle()
+                    .fill(surface.opacity(scheme == .dark ? 0.62 : 0.46))
+                if scheme == .dark {
+                    Rectangle()
+                        .fill(Color.black.opacity(0.12))
+                }
+            }
+        }
     }
 
     @ViewBuilder
