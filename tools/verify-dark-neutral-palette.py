@@ -119,7 +119,7 @@ require(
     and "usesDarkContacts ? C.searchBg : Color(uiColor: .tertiarySystemFill)"
     in CONTACTS
     and "private var contactsCanvas: Color {\n        AppCanvas.color(" in CONTACTS
-    and "base: contactsCanvas,\n                                baseFrosted: usesDarkContacts,\n                                matchesBaseSurface: true"
+    and "base: contactsTopFill,\n                                baseFrosted: usesDarkContacts,\n                                matchesBaseSurface: true"
     in CONTACTS
     and "private var chatsPageFill: Color {\n        AppCanvas.color(" in CHATS
     and "if chatsIsDark {\n                chatsChromeFill\n" in CHATS

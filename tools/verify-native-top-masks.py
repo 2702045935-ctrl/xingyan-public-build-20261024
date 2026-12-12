@@ -88,7 +88,11 @@ require(
 )
 require("NativeTopGlassMask(" in CONTACTS
         and "active: navScrolled > 0" in CONTACTS
-        and "base: contactsCanvas" in CONTACTS
+        and "base: contactsTopFill" in CONTACTS
+        and "contactsTopFill\n                            NativeTopGlassMask("
+        in CONTACTS
+        and "usesDarkContacts ? Color(hex: 0x151517) : contactsCanvas"
+        in CONTACTS
         and "baseFrosted: usesDarkContacts" in CONTACTS
         and "private func updateContactsScrollMask" in CONTACTS
         and "if y > 2" in CONTACTS

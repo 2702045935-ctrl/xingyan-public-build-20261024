@@ -224,6 +224,9 @@ struct ContactsView: View {
     private var contactsCanvas: Color {
         AppCanvas.color(appearance: app.appearance, scheme: scheme)
     }
+    private var contactsTopFill: Color {
+        usesDarkContacts ? Color(hex: 0x151517) : contactsCanvas
+    }
     private var contactsRule: Color {
         usesDarkContacts ? C.hairline
                          : Color(uiColor: .separator)
@@ -474,9 +477,10 @@ private var funcs: [(String, String, Color, String)] {
 
                     .background {
                         ZStack {
+                            contactsTopFill
                             NativeTopGlassMask(
                                 active: navScrolled > 0,
-                                base: contactsCanvas,
+                                base: contactsTopFill,
                                 baseFrosted: usesDarkContacts,
                                 matchesBaseSurface: true
                             )
