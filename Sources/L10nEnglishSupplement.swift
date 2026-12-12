@@ -318,5 +318,6 @@ enum L10nEnglishSupplement {
         "不给谁看": "Hide from",
         "选择看不到这条动态的人": "Choose who can't see this post",
         "部分可见": "Selected friends",
+        "真实世界地图地球": "Real map Earth",
     ]
 }

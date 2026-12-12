@@ -59,19 +59,18 @@ require(
     "the existing composer row layout and order must stay unchanged",
 )
 require(
-    "earthGlyph: true" in VIEW
-    and "MiniLocationEarth()" in VIEW
-    and "struct MiniLocationEarth: View" in (
-        ROOT / "Sources" / "MiniLocationEarth.swift"
+    "earthGlyph:" not in VIEW
+    and "struct PlacePickerSheet: View" in VIEW
+    and "TrueMapEarthOrb()" in VIEW
+    and VIEW.index("TrueMapEarthOrb()") > VIEW.index("struct PlacePickerSheet: View")
+    and "MKMapSnapshotter(options: options)" in (
+        ROOT / "Sources" / "TrueMapEarthOrb.swift"
     ).read_text(encoding="utf-8")
-    and "private struct MiniEarthContinents: Shape" in (
-        ROOT / "Sources" / "MiniLocationEarth.swift"
-    ).read_text(encoding="utf-8")
-    and "private struct MiniEarthClouds: Shape" in (
-        ROOT / "Sources" / "MiniLocationEarth.swift"
+    and "longitudeDelta: 355" in (
+        ROOT / "Sources" / "TrueMapEarthOrb.swift"
     ).read_text(encoding="utf-8"),
-    "the location row must use a tiny real textured Earth with continents "
-    "and cloud bands instead of a generic map pin",
+    "the location row icon must stay native while the location page adds "
+    "one real MapKit-backed world globe",
 )
 require(
     "visibilityInlineOptions" in VIEW
