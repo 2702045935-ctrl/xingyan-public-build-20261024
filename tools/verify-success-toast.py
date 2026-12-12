@@ -68,6 +68,15 @@ require(
     "ordinary message deletion must commit directly without confirmation or success toast",
 )
 require(
+    "guard !containsConsequentialNotice(value) else { return false }" in APP
+    and 'value.contains("成功")' in APP
+    and '"已复制", "已保存", "已收藏", "已删除"' in APP
+    and '"支付", "付款", "转账", "收款", "退款"' in APP
+    and '"验证码", "实名"' in APP,
+    "routine acknowledgements must be silenced centrally while consequential "
+    "payments, verification and failure states keep their feedback",
+)
+require(
     "confirmDelete" not in CONTACTS
     and "closeMore { removeFriend() }" in CONTACTS
     and 'app.show(Tr("已删除联系人"))' not in CONTACTS

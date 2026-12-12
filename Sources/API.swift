@@ -157,6 +157,72 @@ struct LastMessage: Codable, Hashable {
     var createdAt: String?
 
     var mentionMe: Bool?
+
+    private enum CodingKeys: String, CodingKey {
+        case id, senderId, senderName, kind, preview, sticker, createdAt
+        case mentionMe
+    }
+
+    init(id: String? = nil,
+         senderId: String? = nil,
+         senderName: String? = nil,
+         kind: String? = nil,
+         preview: String? = nil,
+         sticker: String? = nil,
+         createdAt: String? = nil,
+         mentionMe: Bool? = nil) {
+        self.id = id
+        self.senderId = senderId
+        self.senderName = senderName
+        self.kind = kind
+        self.preview = Self.visiblePreview(kind: kind, raw: preview)
+        self.sticker = sticker
+        self.createdAt = createdAt
+        self.mentionMe = mentionMe
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decodeIfPresent(String.self, forKey: .id)
+        senderId = try c.decodeIfPresent(String.self, forKey: .senderId)
+        senderName = try c.decodeIfPresent(String.self, forKey: .senderName)
+        kind = try c.decodeIfPresent(String.self, forKey: .kind)
+        preview = Self.visiblePreview(
+            kind: kind,
+            raw: try c.decodeIfPresent(String.self, forKey: .preview)
+        )
+        sticker = try c.decodeIfPresent(String.self, forKey: .sticker)
+        createdAt = try c.decodeIfPresent(String.self, forKey: .createdAt)
+        mentionMe = try c.decodeIfPresent(Bool.self, forKey: .mentionMe)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encodeIfPresent(id, forKey: .id)
+        try c.encodeIfPresent(senderId, forKey: .senderId)
+        try c.encodeIfPresent(senderName, forKey: .senderName)
+        try c.encodeIfPresent(kind, forKey: .kind)
+        try c.encodeIfPresent(preview, forKey: .preview)
+        try c.encodeIfPresent(sticker, forKey: .sticker)
+        try c.encodeIfPresent(createdAt, forKey: .createdAt)
+        try c.encodeIfPresent(mentionMe, forKey: .mentionMe)
+    }
+
+    private static func visiblePreview(kind: String?, raw: String?) -> String? {
+        guard let raw else { return nil }
+        guard raw.hasPrefix("{") || raw.hasPrefix("\"") else { return raw }
+        if ChatRecordSnapshot.compatible(
+            kind: kind ?? "",
+            content: raw
+        ) != nil {
+            return "[聊天记录]"
+        }
+        guard let data = raw.data(using: .utf8),
+              (try? JSONSerialization.jsonObject(with: data)) != nil else {
+            return raw
+        }
+        return "[消息]"
+    }
 }
 
 struct ChatAnnouncement: Codable, Hashable, Identifiable {

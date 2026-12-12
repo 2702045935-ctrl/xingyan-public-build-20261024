@@ -116,7 +116,7 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
 
     var canvas: Color {
         switch self {
-        case .whatsapp: return Color.dyn(0xFFFFFF, 0x191919)
+        case .whatsapp: return Color.dyn(0xFFFFFF, 0x151517)
         case .aurora: return Color.dyn(0xF1F8F7, 0x191919)
         case .porcelain: return Color.dyn(0xF1F3F4, 0x191919)
         case .olive: return Color.dyn(0xF4F3EC, 0x191919)
@@ -154,7 +154,7 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
 
     var previewBackground: Color {
         switch self {
-        case .whatsapp: return Color.dyn(0xF1EADF, 0x191919)
+        case .whatsapp: return Color.dyn(0xF1EADF, 0x151517)
         case .aurora: return Color.dyn(0xEEF6F3, 0x171D1B)
         case .porcelain: return Color.dyn(0xF2F4F5, 0x17191B)
         case .olive: return Color.dyn(0xF1F0E7, 0x191B15)

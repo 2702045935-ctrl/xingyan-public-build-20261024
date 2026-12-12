@@ -5,6 +5,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 THEME = (ROOT / "Sources" / "ChatThemes.swift").read_text(encoding="utf-8")
 SCENE = (ROOT / "Sources" / "ChatWallpaperEffect.swift").read_text(encoding="utf-8")
+BACKGROUND = (ROOT / "Sources" / "ChatBackgroundSheet.swift").read_text(
+    encoding="utf-8"
+)
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -42,8 +45,11 @@ require(
     "theme depth must use one restrained static edge without animated effects",
 )
 require(
-    "dark ? Color(hex: 0x151517) : C.luminousCanvas" in SCENE,
-    "the dark chat canvas must use the requested 151517 backdrop",
+    "dark ? Color(hex: 0x151517) : C.luminousCanvas" in SCENE
+    and "case .whatsapp: return Color.dyn(0xFFFFFF, 0x151517)" in THEME
+    and "case .whatsapp: return Color.dyn(0xF1EADF, 0x151517)" in THEME
+    and "Color.dyn(0xEFEAE2, 0x151517)" in BACKGROUND,
+    "the default dark chat canvas, preview and fallback must all use #151517",
 )
 require(
     "frame(width: 214, height: 408)" not in THEME

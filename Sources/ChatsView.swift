@@ -501,7 +501,8 @@ struct ChatRow: View, Equatable {
         if kind == "pat" || value.contains("一束星光") {
             return (patPreviewText(value), mentioned)
         }
-        if kind == "chat_record" {
+        if kind == "chat_record"
+            || ChatRecordSnapshot.compatible(kind: kind, content: value) != nil {
             return (fallbackPreview(kind), mentioned)
         }
         if kind == "sticker",
@@ -3172,7 +3173,8 @@ struct ChatsView: View {
     }
 
     private func nativeLocalizedPreview(_ input: String, kind: String) -> String {
-        if kind == "chat_record" {
+        if kind == "chat_record"
+            || ChatRecordSnapshot.compatible(kind: kind, content: input) != nil {
             return sessionCopy(
                 zh: "[聊天记录]",
                 en: "[Chat history]",

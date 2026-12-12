@@ -9,6 +9,7 @@ SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
+API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
 
 
 def require(condition: bool, message: str) -> None:
@@ -74,6 +75,15 @@ require(
     and "JSONSerialization.jsonObject" in CHATS
     and 'value.hasPrefix("[")' not in CHATS,
     "bracketed preview labels must not be mistaken for structured JSON payloads",
+)
+require(
+    "preview = Self.visiblePreview(" in API
+    and "ChatRecordSnapshot.compatible(" in API
+    and 'return "[聊天记录]"' in API
+    and 'return "[消息]"' in API
+    and "ChatRecordSnapshot.compatible(kind: kind, content: value) != nil" in CHATS
+    and "ChatRecordSnapshot.compatible(kind: kind, content: input) != nil" in CHATS,
+    "decoded legacy summaries and both conversation rows must never expose raw JSON",
 )
 for token in ("[文件]", "[文章]", "[名片]", "[消息已撤回]"):
     require(token in CHATS, "special preview label is missing: " + token)

@@ -961,18 +961,62 @@ final class AppState: ObservableObject {
 
     private static func suppressesContentAcknowledgement(_ text: String) -> Bool {
         let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let prefixes = [
-            "已删除", "已清空", "已移除", "已退出", "正在删除",
-            "群已解散", "已加入黑名单", "已移出黑名单",
-            "聊天记录已清空", "这个会话的记录已清空", "消息列表已清空",
-            "群公告已删除", "动态已删除", "评论已删除",
-            "Deleted", "Removed", "Cleared", "Deleting",
-            "Post deleted", "Chat deleted", "Group announcement deleted",
-            "Удалён", "Удалены", "Очищен", "Очищено",
+        guard !containsConsequentialNotice(value) else { return false }
+        if value.contains("成功")
+            || value.contains("完成")
+            || value.localizedCaseInsensitiveContains("success")
+            || value.localizedCaseInsensitiveContains("completed")
+            || value.localizedCaseInsensitiveContains("done")
+            || value.localizedCaseInsensitiveContains("успеш")
+            || value.localizedCaseInsensitiveContains("готов") {
+            return true
+        }
+        let routinePrefixes = [
+            "已复制", "已保存", "已收藏", "已删除", "已清空", "已移除",
+            "已添加", "已发送", "已转发", "已发布", "已更新", "已修改",
+            "已置顶", "已取消置顶", "已设为", "已取消星标", "已屏蔽",
+            "已解除屏蔽", "已关注", "已取消关注", "已订阅", "已取消订阅",
+            "已开启", "已关闭", "已启用", "已停用", "已切换", "已加入",
+            "已退出", "已通过", "已邀请", "已确认", "已标记", "已提醒",
+            "已下载", "已上传", "已存到相册", "已保存到相册",
+            "正在删除", "群已解散",
+            "Copied", "Saved", "Deleted", "Removed", "Cleared", "Added",
+            "Sent", "Forwarded", "Published", "Updated", "Pinned",
+            "Unpinned", "Enabled", "Disabled", "Subscribed", "Unsubscribed",
+            "Joined", "Left", "Deleting", "Completed", "Done",
+            "Скопирован", "Сохранён", "Удалён", "Удалены", "Очищен",
+            "Очищено", "Добавлен", "Отправлен", "Опубликован",
+            "Обновлён", "Закреплён", "Откреплён", "Включён", "Отключён",
             "Заблокировано", "Разблокировано"
         ]
-        return prefixes.contains {
+        if routinePrefixes.contains(where: {
             value.hasPrefix($0)
+        }) {
+            return true
+        }
+        return [
+            "已复制", "已保存", "已收藏", "已删除", "已清空", "已移除",
+            "已添加", "已发送", "已转发", "已发布", "已更新", "已修改",
+            "已置顶", "已取消", "已开启", "已关闭", "已下载", "已上传",
+            "已加入", "已退出", "已订阅", "已关注", "已屏蔽"
+        ].contains {
+            value.contains($0)
+        }
+    }
+
+    private static func containsConsequentialNotice(_ value: String) -> Bool {
+        [
+            "失败", "错误", "无法", "不能", "未保存", "没保存", "请重试",
+            "网络", "权限", "支付", "付款", "转账", "收款", "退款",
+            "提现", "充值", "余额", "到账", "订单", "验证码", "实名",
+            "审核", "申诉", "冻结", "解冻", "封禁", "注销", "删除账号",
+            "退出登录", "风险", "异常", "安全", "银行卡", "未成年人",
+            "failed", "error", "cannot", "unable", "try again", "permission",
+            "payment", "transfer", "refund", "verification", "security",
+            "ошиб", "не удалось", "невозможно", "разреш", "платеж",
+            "перевод", "возврат", "провер", "безопас"
+        ].contains {
+            value.localizedCaseInsensitiveContains($0)
         }
     }
 
