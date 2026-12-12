@@ -1,5 +1,6 @@
 import SwiftUI
 import CryptoKit
+import UIKit
 
 var panelH: CGFloat { L.v(198, 53, 240) }
 
@@ -624,13 +625,13 @@ struct EmojiPanel: View {
         min(46, max(40, (L.width - 20) / 7))
     }
     private var standardHeight: CGFloat {
-        let handleH: CGFloat = 14
+        let handleH: CGFloat = 18
         let tabsH: CGFloat = 48
         let deleteH = L.v(38, 10.4, 42)
         return handleH + tabsH + deleteH + emojiRowH * 5 + 10
     }
     private var minimumHeight: CGFloat {
-        let handleH: CGFloat = 14
+        let handleH: CGFloat = 18
         let tabsH: CGFloat = 48
         let deleteH = L.v(38, 10.4, 42)
         return handleH + tabsH + deleteH + emojiRowH * 3 + 10
@@ -1136,7 +1137,7 @@ struct EmojiPanel: View {
                 .fill(C.subLabel.opacity(0.34))
                 .frame(width: 36, height: 4)
                 .frame(maxWidth: .infinity)
-                .frame(height: 14)
+                .frame(height: 18)
                 .contentShape(Rectangle())
                 .highPriorityGesture(
                     DragGesture(minimumDistance: 1)
@@ -1171,17 +1172,29 @@ struct EmojiPanel: View {
                                 abs($0 - projected) < abs($1 - projected)
                             } ?? standardHeight
                             withAnimation(
-                                .spring(response: 0.28, dampingFraction: 0.90)
+                                .interactiveSpring(
+                                    response: 0.24,
+                                    dampingFraction: 0.92,
+                                    blendDuration: 0.08
+                                )
                             ) {
                                 panelHeight = target
                             }
+                            UISelectionFeedbackGenerator().selectionChanged()
                             dragStartHeight = 0
                         }
                 )
                 .onTapGesture {
-                    withAnimation(.spring(response: 0.28, dampingFraction: 0.90)) {
+                    withAnimation(
+                        .interactiveSpring(
+                            response: 0.24,
+                            dampingFraction: 0.92,
+                            blendDuration: 0.08
+                        )
+                    ) {
                         panelHeight = isExpanded ? standardHeight : maximumHeight
                     }
+                    UISelectionFeedbackGenerator().selectionChanged()
                 }
                 .accessibilityLabel(Tr("调整表情面板高度"))
                 .accessibilityAdjustableAction { direction in
@@ -1193,9 +1206,16 @@ struct EmojiPanel: View {
                     let next = direction == .increment
                         ? min(anchors.count - 1, index + 1)
                         : max(0, index - 1)
-                    withAnimation(.spring(response: 0.28, dampingFraction: 0.90)) {
+                    withAnimation(
+                        .interactiveSpring(
+                            response: 0.24,
+                            dampingFraction: 0.92,
+                            blendDuration: 0.08
+                        )
+                    ) {
                         panelHeight = anchors[next]
                     }
+                    UISelectionFeedbackGenerator().selectionChanged()
                 }
 
             HStack(spacing: 0) {
@@ -1239,11 +1259,18 @@ struct EmojiPanel: View {
                 }
 
                 Button {
-                    withAnimation(.spring(response: 0.30, dampingFraction: 0.86)) {
+                    withAnimation(
+                        .interactiveSpring(
+                            response: 0.24,
+                            dampingFraction: 0.92,
+                            blendDuration: 0.08
+                        )
+                    ) {
                         panelHeight = isExpanded
                             ? standardHeight
                             : maximumHeight
                     }
+                    UISelectionFeedbackGenerator().selectionChanged()
                 } label: {
                     Image(systemName: isExpanded ? "chevron.down" : "chevron.up")
                         .font(.system(size: 11, weight: .bold))
@@ -1317,10 +1344,6 @@ struct EmojiPanel: View {
                 panelHeight = min(max(panelHeight, minimumHeight), maximumHeight)
             }
         }
-        .animation(
-            .spring(response: 0.30, dampingFraction: 0.86),
-            value: isExpanded
-        )
     }
 }
 

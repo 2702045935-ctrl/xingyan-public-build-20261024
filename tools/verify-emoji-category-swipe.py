@@ -58,6 +58,9 @@ require(
     and "let detents = [" in PANELS
     and ".frame(height: resolvedHeight)" in PANELS
     and "accessibilityAdjustableAction" in PANELS
+    and ".interactiveSpring(" in PANELS
+    and "UISelectionFeedbackGenerator().selectionChanged()" in PANELS
+    and ".animation(\n            .spring(response: 0.30" not in PANELS
     and "ChatEmojiPanelMaterial(shape: AnyShape(shape))" in CHAT,
     "the emoji panel must support native low, standard and high drag "
     "detents without replacing the existing glass material",
