@@ -2160,6 +2160,92 @@ private struct MomentTimeCompass: UIViewRepresentable {
     }
 }
 
+private struct MomentNoticeEyes: View {
+    let active: Bool
+    let tint: Color
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.surfaceMotionActive) private var surfaceMotionActive
+    @State private var blink: CGFloat = 0
+    @State private var lookX: CGFloat = 0
+
+    private var shouldAnimate: Bool {
+        !reduceMotion && surfaceMotionActive
+    }
+
+    var body: some View {
+        HStack(spacing: 5) {
+            eye
+            eye
+        }
+        .frame(width: 25, height: 18)
+        .task(id: shouldAnimate) {
+            guard shouldAnimate else {
+                withAnimation(.easeOut(duration: 0.15)) {
+                    blink = 0
+                    lookX = 0
+                }
+                return
+            }
+            async let blinking: Void = blinkLoop()
+            async let glancing: Void = glanceLoop()
+            _ = await (blinking, glancing)
+        }
+        .accessibilityHidden(true)
+    }
+
+    private var eye: some View {
+        RoundedRectangle(cornerRadius: 4, style: .continuous)
+            .fill(tint)
+            .frame(width: 8.2, height: 11.5)
+            .scaleEffect(y: max(0.14, 1 - blink * 0.92))
+            .overlay(alignment: .topLeading) {
+                Ellipse()
+                    .fill(Color.white.opacity(active ? 0.92 : 0.66))
+                    .frame(width: active ? 3.2 : 2.8,
+                           height: active ? 2.4 : 2.0)
+                    .offset(x: 1.2, y: 1.3)
+                    .opacity(blink > 0.7 ? 0 : 1)
+            }
+            .offset(x: lookX * 0.8)
+            .shadow(
+                color: active ? tint.opacity(0.42) : .clear,
+                radius: active ? 3 : 0,
+                y: 0.5
+            )
+    }
+
+    private func blinkLoop() async {
+        while !Task.isCancelled {
+            try? await Task.sleep(
+                nanoseconds: UInt64(
+                    Double.random(in: 2.4...4.6) * 1_000_000_000
+                )
+            )
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeInOut(duration: 0.08)) { blink = 1 }
+            try? await Task.sleep(nanoseconds: 92_000_000)
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeInOut(duration: 0.12)) { blink = 0 }
+        }
+    }
+
+    private func glanceLoop() async {
+        while !Task.isCancelled {
+            try? await Task.sleep(
+                nanoseconds: UInt64(
+                    Double.random(in: 1.4...2.8) * 1_000_000_000
+                )
+            )
+            guard !Task.isCancelled else { return }
+            let next: CGFloat = [CGFloat(-1), 1].randomElement() ?? 1
+            withAnimation(.easeInOut(duration: 0.44)) {
+                lookX = next
+            }
+        }
+    }
+}
+
 struct MomentsView: View {
     private static let momentPageSize = 70
     private static let stressMomentWindow = StressTestConfiguration.momentStressInitialCount
@@ -3548,15 +3634,11 @@ struct MomentsView: View {
                                     ))
                                     .frame(width: 31, height: 31)
                             }
-                            FlexIcon(
-                                custom: IconOverrides.custom("nav.momentsBell"),
-                                size: 21,
-                                color: app.momentNoticeUnread > 0
+                            MomentNoticeEyes(
+                                active: app.momentNoticeUnread > 0,
+                                tint: app.momentNoticeUnread > 0
                                     ? momentsNoticeAccent
-                                    : (solid ? C.label : .white),
-                                symbol: "bell",
-                                weight: app.momentNoticeUnread > 0
-                                    ? .semibold : .medium
+                                    : (solid ? C.label : .white)
                             )
                         }
                             .frame(width: 40, height: 44)
@@ -3573,6 +3655,7 @@ struct MomentsView: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(Tr("生活圈互动"))
                     if app.momentNoticeUnread > 0 {
                         ZStack {
                             Circle()

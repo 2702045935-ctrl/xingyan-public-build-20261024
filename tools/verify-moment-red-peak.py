@@ -47,12 +47,17 @@ require(
 require(
     "private var momentsNoticeAccent: Color" in VIEW
     and "Color.dyn(0x7050C7, 0xB99CFF)" in VIEW
-    and "app.momentNoticeUnread > 0\n                                    ? momentsNoticeAccent"
+    and "private struct MomentNoticeEyes: View" in VIEW
+    and "MomentNoticeEyes(\n                                active: app.momentNoticeUnread > 0"
+    in VIEW
+    and "tint: app.momentNoticeUnread > 0\n                                    ? momentsNoticeAccent"
     in VIEW
     and "Color(hex: 0xE0D4FF)" in VIEW
+    and "private func blinkLoop() async" in VIEW
+    and "private func glanceLoop() async" in VIEW
     and ".shadow(color: momentsNoticeAccent.opacity(0.34)" in VIEW,
-    "the Moments bell and notice dot must switch to a high-visibility "
-    "purple treatment when unread interactions arrive",
+    "likes, comments and replies must share one blinking Q-eye notice "
+    "that switches to high-visibility purple when unread",
 )
 
 print("moment-red-peak: passed")
