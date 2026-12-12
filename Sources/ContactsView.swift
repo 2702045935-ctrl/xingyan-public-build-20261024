@@ -289,11 +289,11 @@ struct ContactsView: View {
 
 private var funcs: [(String, String, Color, String)] {
     [
-        (Tr("新的朋友"), I.newFriends, C.green, "newFriends"),
-        (Tr("标签"), I.tag, Color(hex: 0x5A4FD1), "tags"),
-        (Tr("群聊"), I.groups, Color(hex: 0x0E8065), "groups"),
-        (Tr("仅聊天的朋友"), I.chatOnly, Color(hex: 0x586171), "chatOnly"),
-        (Tr("公众号"), I.service, Color(hex: 0x156FD1), "officialAccounts")
+        (Tr("新的朋友"), I.newFriends, Color(hex: 0x30D158), "newFriends"),
+        (Tr("标签"), I.tag, Color(hex: 0x7D7AFF), "tags"),
+        (Tr("群聊"), I.groups, Color(hex: 0x32D583), "groups"),
+        (Tr("仅聊天的朋友"), I.chatOnly, Color(hex: 0x8E8E93), "chatOnly"),
+        (Tr("公众号"), I.service, Color(hex: 0x0A84FF), "officialAccounts")
     ]
 }
 
@@ -1015,44 +1015,68 @@ private var funcs: [(String, String, Color, String)] {
         switch item.3 {
         case "newFriends":
             symbol = "person.badge.plus"
-            fill = Color(hex: 0x2FB985)
+            fill = Color(hex: 0x30D158)
         case "tags":
             symbol = "tag"
-            fill = Color(hex: 0x7466E8)
+            fill = Color(hex: 0x7D7AFF)
         case "groups":
             symbol = "person.3"
-            fill = Color(hex: 0x18A97B)
+            fill = Color(hex: 0x32D583)
         case "chatOnly":
             symbol = "bubble.left.and.bubble.right"
-            fill = Color(hex: 0x727982)
+            fill = Color(hex: 0x8E8E93)
         default:
             symbol = "megaphone"
-            fill = Color(hex: 0x287ED6)
+            fill = Color(hex: 0x0A84FF)
         }
         let radius = size * 0.24
         return ZStack {
             RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .fill(fill)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            fill.opacity(0.92),
+                            fill,
+                            fill.opacity(0.82)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
 
             RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .fill(
-                    LinearGradient(
-                        colors: [Color.white.opacity(0.10), .clear],
-                        startPoint: .top,
-                        endPoint: .bottom
+                    RadialGradient(
+                        colors: [
+                            Color.white.opacity(0.30),
+                            Color.white.opacity(0.04),
+                            .clear
+                        ],
+                        center: .topLeading,
+                        startRadius: 0,
+                        endRadius: size * 0.88
                     )
                 )
 
             Image(systemName: symbol)
-                .font(.system(size: size * 0.46, weight: .medium))
+                .font(.system(size: size * 0.46, weight: .semibold))
                 .symbolRenderingMode(.monochrome)
                 .foregroundStyle(.white.opacity(0.98))
+                .shadow(color: .black.opacity(0.10), radius: 1, y: 0.5)
 
             RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .strokeBorder(Color.black.opacity(0.075), lineWidth: 0.5)
+                .strokeBorder(Color.white.opacity(0.18), lineWidth: 0.7)
+                .overlay {
+                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                        .strokeBorder(
+                            Color.black.opacity(0.055),
+                            lineWidth: 0.5
+                        )
+                }
         }
         .frame(width: size, height: size)
-        .shadow(color: .black.opacity(0.10), radius: 2.2, y: 1)
+        .shadow(color: fill.opacity(0.24), radius: 4, y: 2)
+        .shadow(color: .black.opacity(0.10), radius: 2, y: 1)
         .accessibilityHidden(true)
     }
 

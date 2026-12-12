@@ -39,6 +39,13 @@ require(
     "of a separate pure-black sheet",
 )
 require(
+    "private var pageChrome: Color { Color.dyn(0xF2F2F7, 0x151517) }"
+    in PROFILE.split("struct GroupCreateView: View", 1)[1].split(
+        "struct ServiceView", 1
+    )[0],
+    "the create-group top chrome must use the requested 151517 dark surface",
+)
+require(
     "private var displayedContactSections: [GroupPickerContactSection] = []" in PROFILE
     and "private var selectedContactCache: [User] = []" in PROFILE
     and "private var groupDirectoryBuilding = true" in PROFILE

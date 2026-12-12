@@ -96,18 +96,20 @@ require(
 )
 require(
     '"newFriends", "tags", "groups", "chatOnly", "officialAccounts"' in VIEW
-    and "(Tr(\"新的朋友\"), I.newFriends, C.green, \"newFriends\")" in VIEW
-    and "Color(hex: 0x5A4FD1)" in VIEW
-    and "Color(hex: 0x0E8065)" in VIEW
-    and "Color(hex: 0x586171)" in VIEW
-    and "Color(hex: 0x156FD1)" in VIEW
+    and "(Tr(\"新的朋友\"), I.newFriends, Color(hex: 0x30D158), \"newFriends\")" in VIEW
+    and "Color(hex: 0x7D7AFF)" in VIEW
+    and "Color(hex: 0x32D583)" in VIEW
+    and "Color(hex: 0x8E8E93)" in VIEW
+    and "Color(hex: 0x0A84FF)" in VIEW
     and "0xFFB340" not in VIEW
     and "let gradient: LinearGradient" not in VIEW
     and "let fill: Color" in VIEW
-    and ".fill(fill)" in VIEW
-    and ".strokeBorder(Color.black.opacity(0.075), lineWidth: 0.5)" in VIEW
-    and ".shadow(color: .black.opacity(0.10), radius: 2.2, y: 1)" in VIEW,
-    "contact utility icons must use Apple Contacts solid semantic tiles",
+    and "Color.white.opacity(0.30)" in VIEW
+    and "Color.white.opacity(0.18)" in VIEW
+    and "weight: .semibold" in VIEW
+    and ".shadow(color: fill.opacity(0.24), radius: 4, y: 2)" in VIEW,
+    "contact utility icons must use bright Apple semantic colors with a "
+    "restrained optical gradient, highlight and fine rim",
 )
 require(
     "Color(uiColor: .tertiarySystemFill)" in VIEW
