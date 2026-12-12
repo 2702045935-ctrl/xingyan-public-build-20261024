@@ -3562,6 +3562,8 @@ struct UnreadBadge: View {
                 .frame(minWidth: 18, minHeight: 18)
 
                 .background(Capsule().fill(ChatNotificationVisual.gradient))
+                .shadow(color: Color.black.opacity(0.12),
+                        radius: 1.8, y: 1)
                 .overlay(alignment: .topLeading) {
                     Capsule()
                         .fill(
@@ -3579,14 +3581,21 @@ struct UnreadBadge: View {
                         .allowsHitTesting(false)
                 }
                 .overlay(Capsule().stroke(border, lineWidth: 1.2))
+                .overlay {
+                    Capsule()
+                        .inset(by: 0.7)
+                        .stroke(Color.white.opacity(0.15),
+                                lineWidth: 0.45)
+                        .allowsHitTesting(false)
+                }
         }
     }
 }
 
 enum ChatNotificationVisual {
-    static let ui = UIColor(hex: 0xFF2D55)
-    static let uiTop = UIColor(hex: 0xFF6B85)
-    static let uiDepth = UIColor(hex: 0xD70038)
+    static let ui = UIColor(hex: 0xFF3B30)
+    static let uiTop = UIColor(hex: 0xFF625A)
+    static let uiDepth = UIColor(hex: 0xC72820)
     static var color: Color { Color(uiColor: ui) }
     static var gradient: LinearGradient {
         LinearGradient(
@@ -3628,6 +3637,13 @@ struct UnreadDot: View {
                     .offset(x: size * 0.18, y: size * 0.14)
             }
             .overlay(Circle().stroke(border, lineWidth: 1.2))
+            .overlay {
+                Circle()
+                    .inset(by: 0.65)
+                    .stroke(Color.white.opacity(0.16),
+                            lineWidth: 0.4)
+            }
+            .shadow(color: .black.opacity(0.13), radius: 1.5, y: 1)
     }
 }
 

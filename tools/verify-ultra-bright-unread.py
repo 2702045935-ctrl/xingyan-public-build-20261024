@@ -16,10 +16,10 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "static let ui = UIColor(hex: 0xFF2D55)" in CORE
-    and "static let uiTop = UIColor(hex: 0xFF6B85)" in CORE
-    and "static let uiDepth = UIColor(hex: 0xD70038)" in CORE,
-    "unread badges must use the high-luminance red family",
+    "static let ui = UIColor(hex: 0xFF3B30)" in CORE
+    and "static let uiTop = UIColor(hex: 0xFF625A)" in CORE
+    and "static let uiDepth = UIColor(hex: 0xC72820)" in CORE,
+    "unread badges must use the layered system-red family",
 )
 require(
     "static var gradient: LinearGradient" in CORE

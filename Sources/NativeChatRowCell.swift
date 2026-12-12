@@ -337,6 +337,9 @@ final class NativeChatRowCell: UITableViewCell {
                 unreadLabel.textColor = Self.utilityInk
                 unreadLabel.layer.cornerRadius = 4
                 unreadFill.layer.cornerRadius = 4
+                unreadFill.layer.shadowOpacity = 0
+                unreadFill.layer.shadowRadius = 0
+                unreadFill.layer.shadowOffset = .zero
                 unreadFill.backgroundColor = Self.utilityInk
                 unreadGradient.colors = [
                     Self.utilityInk.cgColor,
@@ -366,11 +369,16 @@ final class NativeChatRowCell: UITableViewCell {
                 unreadLabel.layer.cornerRadius = 9
                 unreadFill.layer.cornerRadius = 9
                 unreadFill.backgroundColor = ChatNotificationVisual.ui
+                unreadFill.layer.shadowColor = UIColor.black.cgColor
+                unreadFill.layer.shadowOpacity = 0.13
+                unreadFill.layer.shadowRadius = 1.8
+                unreadFill.layer.shadowOffset = CGSize(width: 0, height: 1)
                 unreadGradient.colors = [
                     ChatNotificationVisual.uiTop.cgColor,
                     ChatNotificationVisual.ui.cgColor,
                     ChatNotificationVisual.uiDepth.cgColor
                 ]
+                unreadGradient.locations = [0, 0.48, 1]
             }
             unreadLabel.layer.borderWidth = 1.25
             unreadLabel.layer.borderColor = configuration.badgeRing.cgColor
