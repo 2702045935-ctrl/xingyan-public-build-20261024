@@ -38,7 +38,8 @@ require(
 require(
     "let nameToBody: CGFloat = bodyView.isHidden ? 8 : 7" in CARD
     and "let bodyToNext: CGFloat = mediaCanvas.isHidden ? 11 : 14" in CARD
-    and "detailStack.setCustomSpacing(14, after: mediaCanvas)" in CARD
+    and "detailStack.setCustomSpacing(16, after: mediaCanvas)" in CARD
+    and "mediaCanvas.clipsToBounds = true" in CARD
     and "socialView.isHidden ? 0 : 10" in CARD
     and "socialStack.spacing = 8" in CARD
     and "top: 10," in CARD

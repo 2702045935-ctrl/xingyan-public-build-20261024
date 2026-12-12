@@ -855,6 +855,9 @@ final class NativeMomentRowCell: UITableViewCell {
             rootStack,
             cardStack,
             detailStack,
+            nameLine,
+            metaRow,
+            actionHost,
             bodyView,
             mediaCanvas,
             socialView,
@@ -1101,7 +1104,7 @@ final class NativeMomentRowCell: UITableViewCell {
         detailStack.setCustomSpacing(nameToBody, after: nameLine)
         detailStack.setCustomSpacing(bodyIsLong ? 2 : bodyToNext, after: bodyView)
         detailStack.setCustomSpacing(bodyToNext, after: expandHost)
-        detailStack.setCustomSpacing(14, after: mediaCanvas)
+        detailStack.setCustomSpacing(16, after: mediaCanvas)
         detailStack.setCustomSpacing(socialView.isHidden ? 0 : 10,
                                      after: metaRow)
     }
@@ -1140,7 +1143,7 @@ final class NativeMomentRowCell: UITableViewCell {
 
     private func configureMediaCanvas() {
         mediaCanvas.translatesAutoresizingMaskIntoConstraints = false
-        mediaCanvas.clipsToBounds = false
+        mediaCanvas.clipsToBounds = true
         mediaWidthConstraint = mediaCanvas.widthAnchor.constraint(equalToConstant: 1)
         mediaHeightConstraint = mediaCanvas.heightAnchor.constraint(equalToConstant: 1)
         NSLayoutConstraint.activate([mediaWidthConstraint, mediaHeightConstraint])
