@@ -154,7 +154,7 @@ require(
     and "func retryNow()" in REALTIME
     and "directFallbackHost = \"43.242.194.89:8443\"" in REALTIME
     and "preferDirectTransport" in REALTIME
-    and "private var preferDirectTransport = true" in REALTIME
+    and "private var preferDirectTransport = false" in REALTIME
     and "if directTransportFailures >= 1" in REALTIME
     and "let firstFrameTimeout: UInt64 = usesDirectFallback ? 5 : 12" in REALTIME
     and "ceiling = 1.2" in REALTIME

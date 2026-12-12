@@ -132,7 +132,10 @@ final class Realtime: ObservableObject {
 
     private var plainFallback = false
     private static let directFallbackHost = "43.242.194.89:8443"
-    private var preferDirectTransport = true
+    /* The trusted public ingress points at the active dual-cell generation.
+       A direct origin is only a recovery path after that ingress fails, so a
+       fresh login cannot spend its first frame deadline on an older cell. */
+    private var preferDirectTransport = false
     private var directTransportFailures = 0
 
     static func isLanHost(_ host: String) -> Bool {
@@ -377,7 +380,7 @@ final class Realtime: ObservableObject {
         discardTransport()
         failCount = 0
         plainFallback = false
-        preferDirectTransport = isPublicIngressConnection
+        preferDirectTransport = false
         directTransportFailures = 0
         if phase != .signedOut {
             transition(to: .signedOut)
@@ -550,7 +553,7 @@ final class Realtime: ObservableObject {
         heartbeat = nil
         loop?.cancel()
         loop = nil
-        preferDirectTransport = true
+        preferDirectTransport = false
         directTransportFailures = 0
         publishTask?.cancel()
         publishTask = nil

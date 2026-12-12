@@ -54,8 +54,8 @@ check(
     and 'directFallbackHost = "43.242.194.89:8443"' in REALTIME
     and "API.shared.server == API.publicIngressServer" in REALTIME
     and "preferDirectTransport" in REALTIME,
-    "realtime must preserve the trusted ingress path as the bounded fallback while "
-    "using the low-latency origin first",
+    "realtime must use the trusted dual-cell ingress first and keep the direct "
+    "origin as the bounded recovery fallback",
 )
 check(
     "NSAllowsArbitraryLoads</key><false/>" in INFO,
