@@ -1179,15 +1179,18 @@ final class NativeMomentRowCell: UITableViewCell {
         self.actions = actions
     }
 
+    private static let momentSignatureTagColor =
+        UIColor(Color.dyn(0x67538A, 0xC2ACE9))
+
     private static let momentTagColors: [UIColor] = [
-        UIColor(Color.dyn(0x2F4F6F, 0x91B4D6)), // 墨蓝
-        UIColor(Color.dyn(0x27384A, 0x9FB6C8)), // 蓝黑
-        UIColor(Color.dyn(0x315D8C, 0x8FB8E1)), // 圆珠蓝
-        UIColor(Color.dyn(0x2E654F, 0x8CC7A8)), // 墨绿
-        UIColor(Color.dyn(0x8B3F43, 0xDFA0A2)), // 暗红
-        UIColor(Color.dyn(0x5F4B78, 0xB9A8D4)), // 墨紫
-        UIColor(Color.dyn(0x2F5E63, 0x8FC2C5)), // 青黑
-        UIColor(Color.dyn(0x6B513E, 0xC5AD98))  // 棕褐
+        UIColor(Color.dyn(0x315A7A, 0x8FB7D8)), // 远星蓝
+        UIColor(Color.dyn(0x376C6A, 0x93CBC8)), // 月海青
+        UIColor(Color.dyn(0x7C6138, 0xD0B77F)), // 琥珀光
+        UIColor(Color.dyn(0x7E4D5D, 0xD0A4B1)), // 玫瑰尘
+        UIColor(Color.dyn(0x66517E, 0xB9A8D4)), // 紫晶云
+        UIColor(Color.dyn(0x42695A, 0x9AC7B5)), // 玉衡绿
+        UIColor(Color.dyn(0x7F503F, 0xCBA48F)), // 赤陶星
+        UIColor(Color.dyn(0x4B5966, 0xAAB7C3))  // 暮灰蓝
     ]
 
     private enum MomentTagPolicy {
@@ -1222,6 +1225,11 @@ final class NativeMomentRowCell: UITableViewCell {
         let normalized = raw
             .trimmingCharacters(in: CharacterSet(charactersIn: "#＃"))
             .lowercased()
+        if ["星言", "星光", "星轨"].contains(where: {
+            normalized.hasPrefix($0)
+        }) {
+            return Self.momentSignatureTagColor
+        }
         var hash: UInt32 = 2_166_136_261
         for scalar in normalized.unicodeScalars {
             hash ^= scalar.value
