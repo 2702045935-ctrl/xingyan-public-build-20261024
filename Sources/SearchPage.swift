@@ -813,27 +813,80 @@ struct SearchPage: View {
                 }
                 .frame(width: min(220, max(192, L.width * 0.56)),
                        height: 44)
-                .background(
-                    LinearGradient(
-                        colors: voiceCancel
-                            ? [Color(hex: 0xFF6B62), Color(hex: 0xD94141)]
-                            : (voiceHolding
-                               ? [Color(hex: 0x23C983), Color(hex: 0x0D9364)]
-                               : [xhsField, xhsField.opacity(0.94)]),
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    in: Capsule()
-                )
-                .overlay {
-                    Capsule()
-                        .stroke(
-                            voiceHolding
-                                ? Color.white.opacity(0.18)
-                                : C.hairline.opacity(0.58),
-                            lineWidth: 0.65
-                        )
+                .background {
+                    ZStack {
+                        Capsule(style: .continuous)
+                            .fill(
+                                LinearGradient(
+                                    colors: voiceCancel
+                                        ? [Color(hex: 0xFF746B),
+                                           Color(hex: 0xD93F43)]
+                                        : (voiceHolding
+                                           ? [Color(hex: 0x35D58C),
+                                              Color(hex: 0x0A8F61)]
+                                           : [xhsField, xhsField.opacity(0.90)]),
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
+
+                        Capsule(style: .continuous)
+                            .fill(
+                                LinearGradient(
+                                    stops: [
+                                        .init(color: Color.white.opacity(
+                                            voiceHolding || voiceCancel
+                                                ? 0.20 : 0.12
+                                        ), location: 0),
+                                        .init(color: .clear, location: 0.42),
+                                        .init(color: Color.black.opacity(
+                                            voiceHolding || voiceCancel
+                                                ? 0.10 : 0.055
+                                        ), location: 1)
+                                    ],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                            )
+
+                        Capsule(style: .continuous)
+                            .stroke(
+                                LinearGradient(
+                                    colors: voiceHolding || voiceCancel
+                                        ? [Color.white.opacity(0.42),
+                                           Color.white.opacity(0.08),
+                                           Color.black.opacity(0.18)]
+                                        : [Color.white.opacity(0.20),
+                                           Color.clear,
+                                           Color.black.opacity(0.10)],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                ),
+                                lineWidth: 0.8
+                            )
+
+                        Capsule(style: .continuous)
+                            .inset(by: 2)
+                            .stroke(
+                                Color.white.opacity(
+                                    voiceHolding || voiceCancel
+                                        ? 0.11 : 0.045
+                                ),
+                                lineWidth: 0.45
+                            )
+                    }
+                    .shadow(
+                        color: Color.black.opacity(
+                            voiceHolding || voiceCancel ? 0.20 : 0.085
+                        ),
+                        radius: voiceHolding || voiceCancel ? 7 : 4,
+                        y: voiceHolding || voiceCancel ? 3 : 2
+                    )
                 }
+                .scaleEffect(
+                    x: voiceHolding || voiceCancel ? 0.988 : 1,
+                    y: voiceHolding || voiceCancel ? 0.94 : 1
+                )
                 .contentShape(Capsule())
                 .gesture(holdToTalkGesture)
                 .accessibilityAddTraits(.isButton)
