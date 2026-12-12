@@ -1273,6 +1273,7 @@ public struct ChannelsView: View {
         export.outputURL = out
         export.outputFileType = .mp4
         export.shouldOptimizeForNetworkUse = true
+        export.fileLengthLimit = 52 * 1024 * 1024
         await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
             export.exportAsynchronously { c.resume() }
         }
@@ -1314,7 +1315,7 @@ public struct ChannelsView: View {
                     if mb > 6 {
                         uploadStage = Tr("压缩中…")
                         uploadProgress = 0.06
-                        let preset = mb > 18 ? "720p" : "1080p"
+                        let preset = mb > 90 ? "720p" : "1080p"
                         if let data = await Self.compress(localVideo, preset: preset),
                            !data.isEmpty,
                            let staged = LocalStore.writeOutboxData(
@@ -1394,7 +1395,8 @@ public struct ChannelsView: View {
                     desc: desc,
                     music: music,
                     cover: coverPath,
-                    visibility: visibility
+                    visibility: visibility,
+                    clientProcessed: true
                 )
                 await load()
                 if let source = localPlaybackSource,

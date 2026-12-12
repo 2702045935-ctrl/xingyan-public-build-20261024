@@ -1804,9 +1804,9 @@ private final class UploadProgressDelegate: NSObject, URLSessionTaskDelegate {
         guard totalBytesExpectedToSend > 0 else { return }
         /* URLSession reaches 1.0 when the request body is handed to the
            network, not when the server has stored the file and replied. */
-        let progress = min(0.97, max(0,
+        let progress = min(1, max(0,
             Double(totalBytesSent) / Double(totalBytesExpectedToSend)))
-        if progress >= 0.97 || progress - last >= 0.02 {
+        if progress >= 1 || progress - last >= 0.02 {
             last = progress
             onProgress(progress)
         }
@@ -3392,11 +3392,13 @@ final class API {
         return (p.favorited ?? false, p.favorites ?? 0)
     }
     func feedPublish(video: String, desc: String, music: String, cover: String = "",
-                     visibility: String = "public") async throws -> String {
+                     visibility: String = "public",
+                     clientProcessed: Bool = true) async throws -> String {
         let p: FeedPublishPayload = try await post("/api/feed/publish",
                                                    ["video": video, "desc": desc,
                                                     "music": music, "cover": cover,
-                                                    "visibility": visibility],
+                                                    "visibility": visibility,
+                                                    "clientProcessed": clientProcessed],
                                                    as: FeedPublishPayload.self)
         return p.id ?? ""
     }

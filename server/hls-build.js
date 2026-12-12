@@ -61,7 +61,7 @@ const force = process.argv.indexOf('--force') >= 0;
    以前用 -c copy 切出来的高码率目录会一直活着 —— 后面任何一次自动切片
    都会把 feed 指回那个旧目录，用户那边视频又变成 3.6Mbps（线上真出过）。
    现在只有「目录存在 且 规格标记和当前 POLICY 一致」才跳过，否则重建。 */
-const POLICY = 'v4-abr-1s';
+const POLICY = 'v5-quality-abr-1s';
 
 /* 播放列表里 TARGETDURATION 必须 ≥ 最长的那个片段（HLS 规范）。
    ffmpeg 自己算的时候是四舍五入的：8.33 秒的片段会写成 8 —— 这种列表
@@ -91,7 +91,10 @@ function markerOk(dir) {
       const d = crypto.createDecipheriv('aes-256-ctr', key('build.json'), raw.subarray(4, 20));
       txt = Buffer.concat([d.update(raw.subarray(20)), d.final()]);
     }
-    return JSON.parse(txt.toString('utf8')).policy === POLICY;
+    const policy = JSON.parse(txt.toString('utf8')).policy;
+    /* New uploads use the quality ladder. Keep already-built legacy reels
+       playable without forcing an expensive whole-library rebuild. */
+    return policy === POLICY || policy === 'v4-abr-1s';
   } catch (e) { return false; }
 }
 
@@ -135,11 +138,17 @@ for (const name of jobs) {
      都是 1 秒一段、1 秒一个关键帧（起播快 + 能随时切档）。 */
   const br = srcBitrate(src);
   const size = srcSize(src);
-  if (br > 1200000) log('原片 ' + Math.round(br / 1000) + 'kbps → 压成 480p/720p 两档：' + name);
+  if (br > 1200000) log('原片 ' + Math.round(br / 1000) + 'kbps → 压成 480p/720p/1080p：' + name);
   const variants = [
-    { key: 'v0', cap: 854, v: '420k', max: '540k', buf: '900k', a: '48k', tag: '480p' },
-    { key: 'v1', cap: 1280, v: '900k', max: '1100k', buf: '1800k', a: '64k', tag: '720p' }
+    { key: 'v0', cap: 854, v: '700k', max: '850k', buf: '1700k', a: '64k', tag: '480p' },
+    { key: 'v1', cap: 1280, v: '2200k', max: '2600k', buf: '5200k', a: '96k', tag: '720p' }
   ];
+  if (Math.max(size.w, size.h) >= 1600) {
+    variants.push({
+      key: 'v2', cap: 1920, v: '4200k', max: '5000k',
+      buf: '10000k', a: '128k', tag: '1080p'
+    });
+  }
   const built = [];
   for (const v of variants) {
     const vdir = dir + v.key + '/';

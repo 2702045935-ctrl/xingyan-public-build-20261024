@@ -78,6 +78,23 @@ require(
     "the API must carry the selected cover into the published work",
 )
 require(
+    "export.fileLengthLimit = 52 * 1024 * 1024" in FEED
+    and 'let preset = mb > 90 ? "720p" : "1080p"' in FEED
+    and "clientProcessed: true" in FEED
+    and '"clientProcessed": clientProcessed' in API
+    and "const clientProcessed = body.clientProcessed === true" in SERVER
+    and "!clientProcessed && fs.statSync(tmpSrc).size > 2.2 * 1024 * 1024" in SERVER
+    and '"2200k"' in SERVER
+    and "v: '2200k'" in (
+        ROOT / "server" / "hls-build.js"
+    ).read_text(encoding="utf-8")
+    and "v: '4200k'" in (
+        ROOT / "server" / "hls-build.js"
+    ).read_text(encoding="utf-8"),
+    "client-processed video must upload at 1080p without a second 1.2Mbps "
+    "server transcode, and HLS must retain a high-quality 720p/1080p ladder",
+)
+require(
     "python3 tools/verify-video-publish-douyin.py" in WORKFLOW,
     "the full-screen publishing regression must run in the iOS gate",
 )

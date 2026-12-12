@@ -23,6 +23,12 @@ require(
     "upload admission control must queue on the server, not retry at the client",
 )
 require(
+    "let progress = min(1, max(0," in API
+    and "let progress = min(0.97" not in API,
+    "transport progress must report completed file transfer instead of "
+    "freezing at the old 87-percent mapping",
+)
+require(
     'static let mediaUploadBase = "https://43.242.194.89:8443"' in API
     and '"https://u.598218.xyz:8443"' in API[
         API.index("static let directUploadBases"):

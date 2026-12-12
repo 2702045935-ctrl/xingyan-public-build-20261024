@@ -29,8 +29,8 @@ struct VideoPlaybackProfile {
     }
     var peakBitRate: Double {
         if constrainedNetwork { return 900_000 }
-        if expensiveNetwork { return 1_800_000 }
-        return 4_000_000
+        if expensiveNetwork { return 2_400_000 }
+        return 5_500_000
     }
     var waitsToMinimizeStalling: Bool {
         constrainedNetwork || expensiveNetwork

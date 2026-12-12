@@ -20246,8 +20246,9 @@ async function handleApi(req, res, pathname, query) {
     let cover = str(body.cover, 300);
     const desc = str(body.desc, 120) || '分享一条视频';
     const music = str(body.music, 60);
+    const clientProcessed = body.clientProcessed === true;
     if (!video || video.indexOf('/uploads/') !== 0) return fail(res, 422, '视频还没传上来');
-    /* 压成「手机上刷得动」的规格：最长边 720、约 1.2Mbps、30fps、GOP 2 秒、
+    /* 服务端兜底压成「手机上刷得动」的规格：最长边 720、约 2.2Mbps、30fps、GOP 2 秒、
        H.264 High、AAC 96k、faststart（moov 放最前面，播放器不用整包下完才能出画面）。
        以前这段是 spawnSync + 直接读上传目录 —— 上传目录是密文，ffmpeg 根本读不了，
        等于从来没生效；而且 spawnSync 会把整个服务卡住几十秒（所有人一起转圈）。
@@ -20278,7 +20279,9 @@ async function handleApi(req, res, pathname, query) {
     if (f.posts.length > 200) f.posts = f.posts.slice(0, 200);
     writeJson(file, f);
     /* 后台处理这条新视频（转码 + 封面 + HLS），不挡这次请求 */
-    setTimeout(() => { processFeedVideoPost(post.id, srcName, needCover); }, 50);
+    setTimeout(() => {
+      processFeedVideoPost(post.id, srcName, needCover, clientProcessed);
+    }, 50);
     /* 新视频进 feed 了：几秒后自动补一遍 HLS 分片（异步，不挡这次请求）。
        少了这一步，视频号就会退化成「整包下 mp4」——线上真出过：
        两条视频没有 hls 字段，客户端只能下 5.2MB / 3.6Mbps 的原片，看视频一直卡。 */
@@ -29620,9 +29623,9 @@ const HLS_DIR = path.join(DATA_DIR, 'hls');
    合并成一个 4 秒的防抖：连发几条视频只跑一次；detached + unref 所以
    不占请求、也不会拦着服务退出。 */
 let hlsBuildTimer = null;
-/* 视频号：发布之后的「后台处理」——转码成 720p/1.2Mbps、抽封面、再补 HLS 分片。
+/* 视频号：发布之后的「后台处理」——兜底转码成 720p/2.2Mbps、抽封面、再补 HLS 分片。
    跑完把 feed.json 里这条的 video/cover 换成处理好的版本；失败就保留原片（至少能看）。 */
-async function processFeedVideoPost(postId, srcName, needCover) {
+async function processFeedVideoPost(postId, srcName, needCover, clientProcessed) {
   try {
     const srcPath = path.join(UPLOAD_DIR, srcName);
     if (!fs.existsSync(srcPath)) return;
@@ -29630,19 +29633,19 @@ async function processFeedVideoPost(postId, srcName, needCover) {
     let finalVideo = '/uploads/' + srcName;
     let cover = "";
     try {
-      if (fs.statSync(tmpSrc).size > 2.2 * 1024 * 1024) {
+      if (!clientProcessed && fs.statSync(tmpSrc).size > 2.2 * 1024 * 1024) {
         const outTmp = tmpSrc + ".small.mp4";
         const rr = await runFfAsync(ffmpegExe(), ["-y", "-loglevel", "error", "-i", tmpSrc,
           "-vf", "scale='if(gt(iw,ih),min(1280,iw),-2)':'if(gt(iw,ih),-2,min(1280,ih))'",
           "-c:v", "libx264", "-profile:v", "high", "-preset", "ultrafast",
-          "-b:v", "1200k", "-maxrate", "1500k", "-bufsize", "3000k",
+          "-b:v", "2200k", "-maxrate", "2600k", "-bufsize", "5200k",
           "-r", "30", "-g", "60", "-keyint_min", "60", "-sc_threshold", "0",
-          "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "96k", "-ac", "1",
+          "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-ac", "2",
           "-movflags", "+faststart", outTmp], 600000);
         if (rr.ok && fs.existsSync(outTmp)) {
           finalVideo = "/uploads/" + saveUploadPlain(fs.readFileSync(outTmp), ".mp4");
           callTrace("视频号后台转码 " + srcName + " → " + finalVideo
-            + " (" + Math.round(fs.statSync(outTmp).size / 1024) + "KB, 1.2Mbps)");
+            + " (" + Math.round(fs.statSync(outTmp).size / 1024) + "KB, 2.2Mbps)");
         } else {
           callTrace("视频号后台转码失败，先用原片：" + String(rr.err || "").slice(0, 120));
         }
