@@ -208,6 +208,7 @@ final class NativeChatRowCell: UITableViewCell {
     private let titleRow = UIStackView()
     private let previewLabel = UILabel()
     private let previewStickerView = UIImageView()
+    private let mutedBell = UIImageView()
     private let timeLabel = UILabel()
     private let unreadFill = UIView()
     private let unreadGradient = CAGradientLayer()
@@ -254,6 +255,7 @@ final class NativeChatRowCell: UITableViewCell {
         previewStickerView.stopAnimating()
         previewStickerView.image = nil
         previewStickerView.isHidden = true
+        mutedBell.isHidden = true
         previewLeadingConstraint?.isActive = true
         previewStickerLeadingConstraint?.isActive = false
         timeLabel.text = nil
@@ -409,6 +411,10 @@ final class NativeChatRowCell: UITableViewCell {
                                                      textStyle: .caption2)
         memberLabel.text = configuration.memberText
         memberLabel.backgroundColor = configuration.memberColor
+        mutedBell.isHidden = !configuration.unreadMuted
+        mutedBell.tintColor = configuration.isLight
+            ? UIColor(hex: 0x8A8A8E)
+            : UIColor.white.withAlphaComponent(0.62)
         let nextAvatarSignature = [
             configuration.avatarPaths.joined(separator: "\u{1F}"),
             configuration.groupMemberIds.prefix(
@@ -607,6 +613,7 @@ final class NativeChatRowCell: UITableViewCell {
         titleRow.alignment = .center
         titleRow.spacing = 5
         titleRow.addArrangedSubview(titleLabel)
+        titleRow.addArrangedSubview(mutedBell)
         titleRow.addArrangedSubview(officialBadge)
         titleRow.addArrangedSubview(levelLabel)
         titleRow.addArrangedSubview(memberLabel)
@@ -626,6 +633,7 @@ final class NativeChatRowCell: UITableViewCell {
             avatarView,
             titleRow,
             titleLabel,
+            mutedBell,
             officialBadge,
             levelLabel,
             memberLabel,
@@ -745,6 +753,24 @@ final class NativeChatRowCell: UITableViewCell {
         titleLabel.lineBreakMode = .byTruncatingTail
         titleLabel.numberOfLines = 1
         titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        mutedBell.image = UIImage(
+            systemName: "bell.slash.fill",
+            withConfiguration: UIImage.SymbolConfiguration(
+                pointSize: 10.5,
+                weight: .semibold
+            )
+        )
+        mutedBell.contentMode = .scaleAspectFit
+        mutedBell.isHidden = true
+        mutedBell.setContentHuggingPriority(.required, for: .horizontal)
+        mutedBell.setContentCompressionResistancePriority(
+            .required,
+            for: .horizontal
+        )
+        NSLayoutConstraint.activate([
+            mutedBell.widthAnchor.constraint(equalToConstant: 12),
+            mutedBell.heightAnchor.constraint(equalToConstant: 13)
+        ])
         levelLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
         memberLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
         previewLabel.font = .systemFont(ofSize: 14, weight: .regular)
@@ -811,6 +837,7 @@ final class NativeChatRowCell: UITableViewCell {
             configuration.time,
             String(configuration.unread),
             configuration.isPinned ? "1" : "0",
+            configuration.unreadMuted ? "muted" : "loud",
             Lang.code
         ].joined(separator: "\u{1E}")
         guard accessibilitySignature != signature else { return }

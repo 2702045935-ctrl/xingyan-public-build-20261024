@@ -66,6 +66,16 @@ require(
     "conversation rows must match WeChat's 72pt rhythm with fixed text baselines",
 )
 require(
+    "private let mutedBell = UIImageView()" in NATIVE
+    and 'systemName: "bell.slash.fill"' in NATIVE
+    and "titleRow.addArrangedSubview(mutedBell)\n        titleRow.addArrangedSubview(officialBadge)" in NATIVE
+    and "mutedBell.isHidden = !configuration.unreadMuted" in NATIVE
+    and "mutedBell.widthAnchor.constraint(equalToConstant: 12)" in NATIVE
+    and "mutedBell.heightAnchor.constraint(equalToConstant: 13)" in NATIVE,
+    "a muted conversation needs one compact slashed bell immediately after "
+    "the title and before secondary badges",
+)
+require(
     "private func chatListMetaSlot" in CHATS
     and CHATS.count("chatListMetaSlot {") >= 3
     and ".frame(minWidth: ChatListVisual.minimumTimeWidth, alignment: .trailing)" in CHATS,
