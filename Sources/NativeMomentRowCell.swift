@@ -178,6 +178,90 @@ private final class NativeMomentImageView: UIImageView {
     }
 }
 
+enum MomentTagStyle {
+    static let signatureColor =
+        Color.dyn(0x67538A, 0xC2ACE9)
+
+    static let colors: [Color] = [
+        Color.dyn(0x315A7A, 0x8FB7D8), // 远星蓝
+        Color.dyn(0x376C6A, 0x93CBC8), // 月海青
+        Color.dyn(0x7C6138, 0xD0B77F), // 琥珀光
+        Color.dyn(0x7E4D5D, 0xD0A4B1), // 玫瑰尘
+        Color.dyn(0x66517E, 0xB9A8D4), // 紫晶云
+        Color.dyn(0x42695A, 0x9AC7B5), // 玉衡绿
+        Color.dyn(0x7F503F, 0xCBA48F), // 赤陶星
+        Color.dyn(0x4B5966, 0xAAB7C3)  // 暮灰蓝
+    ]
+
+    static func color(for raw: String) -> Color {
+        let normalized = MomentTagPolicy.labelBody(raw).lowercased()
+        if ["星言", "星光", "星轨"].contains(where: {
+            normalized.hasPrefix($0)
+        }) {
+            return signatureColor
+        }
+        var hash: UInt32 = 2_166_136_261
+        for scalar in normalized.unicodeScalars {
+            hash ^= scalar.value
+            hash = hash &* 16_777_619
+        }
+        return colors[Int(hash % UInt32(colors.count))]
+    }
+
+    static func uiColor(for raw: String) -> UIColor {
+        UIColor(color(for: raw))
+    }
+}
+
+enum MomentTagPolicy {
+    /// WeChat-grade topic recognition: the marker must start a token,
+    /// contain at least one letter, stop at punctuation/whitespace and
+    /// accept an optional closing marker.
+    static let pattern =
+        #"(?<![A-Za-z0-9_/&=])[#＃][^\s#＃，。！？、,.!?;；:：]{1,40}[#＃]?"#
+
+    static func labelBody(_ raw: String) -> String {
+        raw.trimmingCharacters(
+            in: CharacterSet(charactersIn: "#＃ ")
+        )
+    }
+
+    static func isTopic(_ raw: String) -> Bool {
+        let body = labelBody(raw)
+        guard !body.isEmpty else { return false }
+        let scalars = Array(body.unicodeScalars)
+        guard scalars.contains(where: {
+            CharacterSet.letters.contains($0)
+        }) else { return false }
+        let values = scalars.map(\.value)
+        let isHexColor = [3, 4, 6, 8].contains(values.count)
+            && values.allSatisfy { value in
+                (48...57).contains(value)
+                    || (65...70).contains(value)
+                    || (97...102).contains(value)
+            }
+            && values.contains { (48...57).contains($0) }
+        return !isHexColor
+    }
+
+    static func labels(in text: String) -> [String] {
+        guard !text.isEmpty,
+              let regex = try? NSRegularExpression(
+                pattern: pattern,
+                options: [.caseInsensitive]
+              ) else { return [] }
+        let source = text as NSString
+        let range = NSRange(location: 0, length: source.length)
+        var seen = Set<String>()
+        return regex.matches(in: text, range: range).compactMap { match in
+            let raw = source.substring(with: match.range)
+            guard isTopic(raw) else { return nil }
+            let key = labelBody(raw).lowercased()
+            return seen.insert(key).inserted ? raw : nil
+        }
+    }
+}
+
 private enum NativeMomentTextLayout {
     static func normalized(_ raw: String) -> String {
         let lines = raw
@@ -1179,67 +1263,6 @@ final class NativeMomentRowCell: UITableViewCell {
         self.actions = actions
     }
 
-    private static let momentSignatureTagColor =
-        UIColor(Color.dyn(0x67538A, 0xC2ACE9))
-
-    private static let momentTagColors: [UIColor] = [
-        UIColor(Color.dyn(0x315A7A, 0x8FB7D8)), // 远星蓝
-        UIColor(Color.dyn(0x376C6A, 0x93CBC8)), // 月海青
-        UIColor(Color.dyn(0x7C6138, 0xD0B77F)), // 琥珀光
-        UIColor(Color.dyn(0x7E4D5D, 0xD0A4B1)), // 玫瑰尘
-        UIColor(Color.dyn(0x66517E, 0xB9A8D4)), // 紫晶云
-        UIColor(Color.dyn(0x42695A, 0x9AC7B5)), // 玉衡绿
-        UIColor(Color.dyn(0x7F503F, 0xCBA48F)), // 赤陶星
-        UIColor(Color.dyn(0x4B5966, 0xAAB7C3))  // 暮灰蓝
-    ]
-
-    private enum MomentTagPolicy {
-        /// WeChat-grade topic recognition: the marker must start a token,
-        /// contain at least one letter, stop at punctuation/whitespace and
-        /// accept an optional closing marker.
-        static let pattern =
-            #"(?<![A-Za-z0-9_/&=])[#＃][^\s#＃，。！？、,.!?;；:：]{1,40}[#＃]?"#
-
-        static func isTopic(_ raw: String) -> Bool {
-            let body = raw.trimmingCharacters(
-                in: CharacterSet(charactersIn: "#＃")
-            )
-            guard !body.isEmpty else { return false }
-            let scalars = Array(body.unicodeScalars)
-            guard scalars.contains(where: {
-                CharacterSet.letters.contains($0)
-            }) else { return false }
-            let values = scalars.map(\.value)
-            let isHexColor = [3, 4, 6, 8].contains(values.count)
-                && values.allSatisfy { value in
-                    (48...57).contains(value)
-                        || (65...70).contains(value)
-                        || (97...102).contains(value)
-                }
-                && values.contains { (48...57).contains($0) }
-            return !isHexColor
-        }
-    }
-
-    private func momentTagColor(for raw: String) -> UIColor {
-        let normalized = raw
-            .trimmingCharacters(in: CharacterSet(charactersIn: "#＃"))
-            .lowercased()
-        if ["星言", "星光", "星轨"].contains(where: {
-            normalized.hasPrefix($0)
-        }) {
-            return Self.momentSignatureTagColor
-        }
-        var hash: UInt32 = 2_166_136_261
-        for scalar in normalized.unicodeScalars {
-            hash ^= scalar.value
-            hash = hash &* 16_777_619
-        }
-        return Self.momentTagColors[
-            Int(hash % UInt32(Self.momentTagColors.count))
-        ]
-    }
-
     private func applyMomentSpecialColors(
         to value: NSMutableAttributedString,
         range: NSRange,
@@ -1270,7 +1293,7 @@ final class NativeMomentRowCell: UITableViewCell {
                 guard MomentTagPolicy.isTopic(raw) else { continue }
                 value.addAttributes(
                     [
-                        .foregroundColor: momentTagColor(for: raw),
+                        .foregroundColor: MomentTagStyle.uiColor(for: raw),
                         .font: font
                     ],
                     range: match.range

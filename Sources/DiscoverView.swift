@@ -4201,6 +4201,13 @@ struct MomentsView: View {
                     .padding(.horizontal, 12)
                     .background(composerSurface)
 
+                    if !draftMomentTags.isEmpty {
+                        momentTagPreview
+                            .padding(.horizontal, 16)
+                            .padding(.top, 10)
+                            .transition(.opacity)
+                    }
+
                     HStack(spacing: 8) {
                         if !aiWriterHint.isEmpty {
                             Text(aiWriterHint)
@@ -4333,6 +4340,63 @@ struct MomentsView: View {
     private var canPublish: Bool {
         !uploading && (!draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                        || !picked.isEmpty || pickedVideo != nil)
+    }
+
+    private var draftMomentTags: [String] {
+        MomentTagPolicy.labels(in: draft)
+    }
+
+    private var momentTagPreview: some View {
+        let tags = Array(draftMomentTags.prefix(8))
+        return VStack(alignment: .leading, spacing: 7) {
+            HStack(spacing: 6) {
+                Text(Tr("话题预览"))
+                    .font(pfStyled(size: 11.5, weight: .semibold))
+                    .foregroundStyle(C.subLabel)
+                Text(Tr("发布后显示为星墨色"))
+                    .font(pfStyled(size: 10.5, weight: .regular))
+                    .foregroundStyle(C.time.opacity(0.84))
+                Spacer(minLength: 0)
+                Text("\(draftMomentTags.count)")
+                    .font(pfStyled(size: 10.5, weight: .medium))
+                    .foregroundStyle(C.time.opacity(0.64))
+                    .monospacedDigit()
+            }
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 7) {
+                    ForEach(tags, id: \.self) { tag in
+                        let color = MomentTagStyle.color(for: tag)
+                        Text(tag)
+                            .font(pfStyled(size: 12.5, weight: .medium))
+                            .foregroundStyle(color)
+                            .padding(.horizontal, 9)
+                            .frame(height: 26)
+                            .background(
+                                color.opacity(scheme == .dark ? 0.14 : 0.07),
+                                in: Capsule(style: .continuous)
+                            )
+                            .overlay {
+                                Capsule(style: .continuous)
+                                    .strokeBorder(
+                                        color.opacity(scheme == .dark ? 0.24 : 0.13),
+                                        lineWidth: 0.6
+                                    )
+                            }
+                    }
+                    if draftMomentTags.count > tags.count {
+                        Text("+\(draftMomentTags.count - tags.count)")
+                            .font(pfStyled(size: 11.5, weight: .medium))
+                            .foregroundStyle(C.subLabel)
+                            .frame(height: 26)
+                    }
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(
+            Tr("识别到话题") + " \(draftMomentTags.count)"
+        )
     }
 
     private var composerSurface: Color {

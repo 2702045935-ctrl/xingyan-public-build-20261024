@@ -5,6 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CARD = (ROOT / "Sources" / "NativeMomentRowCell.swift").read_text(encoding="utf-8")
 FEED = (ROOT / "Sources" / "NativeMomentFeed.swift").read_text(encoding="utf-8")
+DISCOVER = (ROOT / "Sources" / "DiscoverView.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -35,7 +36,7 @@ require(
 require(
     "private func applyMomentSpecialColors(" in CARD
     and "＃" in CARD
-    and "private enum MomentTagPolicy" in CARD
+    and "enum MomentTagPolicy" in CARD
     and r"(?<![A-Za-z0-9_/&=])[#＃]" in CARD
     and "CharacterSet.letters.contains($0)" in CARD
     and "MomentTagPolicy.isTopic(raw)" in CARD
@@ -47,11 +48,14 @@ require(
     "moment hashtags, mentions and links must use distinct semantic colors "
     "without recoloring normal copy or link contents",
 )
-tag_palette = CARD.split(
-    "private static let momentTagColors", 1
-)[1].split("private func momentTagColor", 1)[0]
+tag_style = CARD.split("enum MomentTagStyle", 1)[1].split(
+    "enum MomentTagPolicy", 1
+)[0]
+tag_palette = tag_style.split("static let colors", 1)[1].split(
+    "static func color", 1
+)[0]
 require(
-    tag_palette.count("UIColor(Color.dyn(") == 8
+    tag_palette.count("Color.dyn(") == 8
     and "0x315A7A, 0x8FB7D8" in tag_palette
     and "0x376C6A, 0x93CBC8" in tag_palette
     and "0x66517E, 0xB9A8D4" in tag_palette
@@ -59,10 +63,21 @@ require(
     and '["星言", "星光", "星轨"].contains(where:' in CARD
     and "normalized.hasPrefix($0)" in CARD
     and "hash = hash &* 16_777_619" in CARD
-    and "momentTagColor(for: raw)" in CARD
+    and "MomentTagStyle.uiColor(for: raw)" in CARD
     and "!overlapsSemantic(match.range)" in CARD,
     "hashtags need a stable eight-color Xingyan ink palette, a reserved "
     "brand color, and no random scroll-time color changes",
+)
+require(
+    "private var draftMomentTags: [String]" in DISCOVER
+    and "MomentTagPolicy.labels(in: draft)" in DISCOVER
+    and "if !draftMomentTags.isEmpty" in DISCOVER
+    and "momentTagPreview" in DISCOVER
+    and "MomentTagStyle.color(for: tag)" in DISCOVER
+    and 'Text(Tr("话题预览"))' in DISCOVER
+    and 'Text(Tr("发布后显示为星墨色"))' in DISCOVER,
+    "the composer must preview recognized topics live with the same ink "
+    "colors that published moments will use",
 )
 require(
     "marker must start a token" in CARD
