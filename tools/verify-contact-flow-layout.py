@@ -78,5 +78,15 @@ require(
     and ".swipeBack { dismissContactCard() }" in CONTACTS,
     "opening a contact card must push once and never auto-dismiss during entry",
 )
+require(
+    "var fallbackName = \"\"" in CORE
+    and "private var monogram: String" in CORE
+    and "private var placeholderColors: [Color]" in CORE
+    and "private var placeholderAvatar: some View" in CORE
+    and "fallbackName: displayName" in CONTACTS
+    and "fallbackName: u.name" in CONTACTS,
+    "missing avatars must use an Apple-style monogram, system person "
+    "fallback, tonal depth and fine edge instead of an empty gray tile",
+)
 
 print("contact-flow-layout: passed")

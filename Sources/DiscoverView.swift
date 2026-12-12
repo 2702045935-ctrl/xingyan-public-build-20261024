@@ -6032,7 +6032,12 @@ private struct MomentVisibilitySheet: View {
                                 }
                             } label: {
                                 HStack(spacing: 10) {
-                                    Avatar(path: contact.avatarPath, size: 32, radius: 7)
+                                    Avatar(
+                                        path: contact.avatarPath,
+                                        size: 32,
+                                        radius: 7,
+                                        fallbackName: contact.name
+                                    )
                                     Text(contact.name)
                                         .foregroundStyle(C.label)
                                     Spacer(minLength: 0)

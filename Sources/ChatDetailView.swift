@@ -2065,6 +2065,7 @@ struct ChatDetailView: View {
             } else {
                 Avatar(path: navAvatarPath, size: 38, radius: 19,
                        circle: true, group: isGroup,
+                       fallbackName: liveChat.title ?? "",
                        sphere: true, sphereIntensity: 1.45)
             }
         }
@@ -5405,7 +5406,8 @@ struct ChatDetailView: View {
             if showsAvatar {
                 Avatar(path: myAvatarPath,
                        size: ChatFeedMetrics.avatarSize,
-                       radius: ChatFeedMetrics.avatarSize / 2)
+                       radius: ChatFeedMetrics.avatarSize / 2,
+                       fallbackName: app.me?.name ?? "")
             } else {
                 Color.clear.frame(
                     width: ChatFeedMetrics.avatarSize,
@@ -10945,7 +10947,9 @@ struct MessageRow: View {
             ? GrowthStore.shared.shownLevel
             : senderQQLevel
         return Avatar(path: avatarPath, size: avatarSize,
-                      radius: avatarSize / 2, level: lv)
+                      radius: avatarSize / 2,
+                      fallbackName: senderName,
+                      level: lv)
             .overlay(alignment: .bottomTrailing) {
                 if senderOnline {
                     Circle()

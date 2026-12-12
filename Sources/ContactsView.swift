@@ -873,7 +873,7 @@ private var funcs: [(String, String, Color, String)] {
                             VStack(spacing: 7) {
                                 Avatar(path: u.avatarPath, size: starAvatarSize,
                                        radius: starAvatarSize / 2, circle: true,
-
+                                       fallbackName: u.name,
                                        level: (u.qqLevel ?? 0) > 1 ? (u.qqLevel ?? 0) : 0)
                                     .overlay(alignment: .bottomTrailing) {
                                         Image(systemName: "star.fill")
@@ -1449,6 +1449,7 @@ struct ContactCardView: View {
                             .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(sheetBg))
                     } else {
                         Avatar(path: avatarPath, size: 40, radius: 10,
+                               fallbackName: displayName,
                                level: (u.qqLevel ?? 0) > 1 ? (u.qqLevel ?? 0) : 0)
                     }
                     VStack(alignment: .leading, spacing: 3) {
@@ -1626,7 +1627,9 @@ struct ContactCardView: View {
                     .background(RoundedRectangle(cornerRadius: max(12, L.cdAvatarRadius), style: .continuous)
                         .fill(Color.white.opacity(0.1)))
             } else {
-            Avatar(path: u.avatarPath, size: L.cdAvatar, radius: max(12, L.cdAvatarRadius),
+            Avatar(path: u.avatarPath, size: L.cdAvatar,
+                   radius: max(12, L.cdAvatarRadius),
+                   fallbackName: u.name,
                    level: (u.qqLevel ?? 0) > 1 ? (u.qqLevel ?? 0) : 0)
                     .contentShape(Rectangle())
                     .onTapGesture { if !avatarPath.isEmpty { showBigAvatar = true } }

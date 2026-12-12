@@ -1837,10 +1837,13 @@ struct Avatar: View {
     var circle = false
     var group = false
     var fallbackIcon = "person.fill"
+    var fallbackName = ""
 
     var level: Int = 0
     var sphere = false
     var sphereIntensity: CGFloat = 1
+
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         Group {
@@ -1850,24 +1853,7 @@ struct Avatar: View {
                     .frame(width: size, height: size)
                     .background(shape.fill(Color.white))
             } else if path.isEmpty {
-
-                ZStack {
-                    if group {
-                        shape.fill(LinearGradient(colors: [Color(hex: 0x58B94F), Color(hex: 0x2F923C)],
-                                                  startPoint: .topLeading, endPoint: .bottomTrailing))
-                    } else {
-                        shape.fill(Color.dyn(0xEDEDED, 0x2C2C2E))
-                    }
-                    Image(systemName: group ? "person.3.fill" : fallbackIcon)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: group ? size * 0.54 : size * 0.56,
-                               height: group ? size * 0.54 : size * 0.56)
-                        .foregroundColor(group ? .white : Color.dyn(0x707074, 0x8E8E93))
-                        .offset(y: group ? 0 : size * 0.04)
-                }
-                .frame(width: size, height: size)
-                .clipShape(shape)
+                placeholderAvatar
             } else {
                 RemoteImage(path: path,
                             cacheKey: ImageCacheKey.stablePath(path),
@@ -1914,6 +1900,101 @@ struct Avatar: View {
     private var shape: AnyShape {
         if circle || UIConfig.avatarCircle { return AnyShape(Circle()) }
         return AnyShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+    }
+
+    private var monogram: String {
+        let value = fallbackName.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        guard !value.isEmpty else { return "" }
+        let words = value.split(whereSeparator: \.isWhitespace)
+        if words.count > 1 {
+            return words.prefix(2).compactMap {
+                $0.first.map { String($0) }
+            }.joined().uppercased()
+        }
+        return String(value.prefix(1)).uppercased()
+    }
+
+    private var placeholderColors: [Color] {
+        if group {
+            return [Color(hex: 0x5BBE69), Color(hex: 0x238B52)]
+        }
+        let palettes: [[Color]] = [
+            [Color(hex: 0x6787B8), Color(hex: 0x3D5C8C)],
+            [Color(hex: 0x8A78B8), Color(hex: 0x5E4B91)],
+            [Color(hex: 0x4D9D9B), Color(hex: 0x287470)],
+            [Color(hex: 0xC98A56), Color(hex: 0x9A5B31)],
+            [Color(hex: 0xB96F83), Color(hex: 0x88445A)],
+            [Color(hex: 0x777F91), Color(hex: 0x4D5668)]
+        ]
+        let seed = fallbackName.unicodeScalars.reduce(0) {
+            ($0 &+ Int($1.value)) & 0x7fffffff
+        }
+        return palettes[seed % palettes.count]
+    }
+
+    private var placeholderAvatar: some View {
+        let colors = placeholderColors
+        return ZStack {
+            shape.fill(
+                LinearGradient(
+                    colors: colors,
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            )
+            shape.fill(
+                RadialGradient(
+                    colors: [
+                        Color.white.opacity(scheme == .dark ? 0.14 : 0.24),
+                        .clear
+                    ],
+                    center: .topLeading,
+                    startRadius: 0,
+                    endRadius: max(1, size * 0.72)
+                )
+            )
+            shape.fill(
+                LinearGradient(
+                    colors: [
+                        .clear,
+                        Color.black.opacity(scheme == .dark ? 0.20 : 0.08)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            )
+
+            if group {
+                Image(systemName: "person.3.fill")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: size * 0.52, height: size * 0.52)
+                    .foregroundStyle(.white.opacity(0.94))
+                    .shadow(color: .black.opacity(0.16), radius: 1, y: 0.5)
+            } else if !monogram.isEmpty {
+                Text(monogram)
+                    .font(.system(
+                        size: size * (monogram.count > 1 ? 0.34 : 0.40),
+                        weight: .semibold,
+                        design: .rounded
+                    ))
+                    .foregroundStyle(.white.opacity(0.96))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.72)
+                    .shadow(color: .black.opacity(0.18), radius: 1, y: 0.5)
+            } else {
+                Image(systemName: fallbackIcon)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: size * 0.48, height: size * 0.48)
+                    .foregroundStyle(.white.opacity(0.88))
+                    .offset(y: size * 0.025)
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(shape)
     }
 }
 

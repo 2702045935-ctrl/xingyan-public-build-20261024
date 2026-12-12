@@ -798,6 +798,7 @@ struct ChatRow: View, Equatable {
                        size: ChatListVisual.avatarSize,
                        radius: ChatListVisual.avatarSize / 2,
                        group: chat.type == "group" || (chat.memberCount ?? 0) > 2,
+                       fallbackName: displayTitle,
                        level: chat.qqLevel ?? 0)
             }
             }

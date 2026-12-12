@@ -190,7 +190,8 @@ struct ContactsSearchView: View {
                                                 Avatar(path: u.avatarPath,
                                                        size: SearchResultMetrics.avatarSide,
                                                        radius: SearchResultMetrics.avatarSide / 2,
-                                                       circle: true)
+                                                       circle: true,
+                                                       fallbackName: u.name)
                                                 VStack(alignment: .leading, spacing: 3) {
                                                     highlightMatch(u.name, q)
                                                         .font(pf(16, .medium))
@@ -230,7 +231,8 @@ struct ContactsSearchView: View {
                                                 Avatar(path: c.avatar ?? "",
                                                        size: SearchResultMetrics.avatarSide,
                                                        radius: 13,
-                                                       group: true)
+                                                       group: true,
+                                                       fallbackName: c.title ?? "")
                                                 VStack(alignment: .leading, spacing: 3) {
                                                     highlightMatch(c.title ?? "", q)
                                                         .font(pf(16, .medium))
