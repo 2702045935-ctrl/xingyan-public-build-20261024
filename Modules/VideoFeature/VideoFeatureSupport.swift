@@ -55,7 +55,8 @@ public protocol VideoFeatureHost: AnyObject {
                      desc: String,
                      music: String,
                      cover: String,
-                     visibility: String) async throws -> String
+                     visibility: String,
+                     clientProcessed: Bool) async throws -> String
     func feedTrim(_ url: String,
                   top: Double,
                   bottom: Double,
@@ -273,7 +274,8 @@ final class API {
                      desc: String,
                      music: String,
                      cover: String = "",
-                     visibility: String = "public") async throws -> String {
+                     visibility: String = "public",
+                     clientProcessed: Bool = true) async throws -> String {
         guard let host = VideoFeatureBridge.shared.host else {
             throw APIError.message("视频服务尚未连接")
         }
@@ -282,7 +284,8 @@ final class API {
             desc: desc,
             music: music,
             cover: cover,
-            visibility: visibility
+            visibility: visibility,
+            clientProcessed: clientProcessed
         )
     }
 

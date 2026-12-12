@@ -94,13 +94,15 @@ final class VideoFeatureHostAdapter: VideoFeatureHost {
                      desc: String,
                      music: String,
                      cover: String,
-                     visibility: String) async throws -> String {
+                     visibility: String,
+                     clientProcessed: Bool) async throws -> String {
         try await API.shared.feedPublish(
             video: video,
             desc: desc,
             music: music,
             cover: cover,
-            visibility: visibility
+            visibility: visibility,
+            clientProcessed: clientProcessed
         )
     }
 
