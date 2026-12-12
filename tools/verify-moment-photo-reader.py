@@ -53,7 +53,12 @@ require(
 require(
     "ZStack(alignment: .bottom)" in READER
     and "readerPanel(maxHeight: readerHeight)\n"
-        "                    .frame(maxWidth: .infinity, alignment: .bottom)\n"
+        "                    .frame(\n"
+        "                        width: nil,\n"
+        "                        height: readerHeight + L.safeBottom,\n"
+        "                        alignment: .bottom\n"
+        "                    )\n"
+        "                    .padding(.bottom, -L.safeBottom)\n"
         "                    .ignoresSafeArea(edges: .bottom)" in READER
     and "topReaderMask\n"
         "                        .frame(maxHeight: .infinity, alignment: .top)" in READER

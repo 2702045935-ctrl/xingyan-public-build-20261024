@@ -68,7 +68,12 @@ struct MomentPhotoReader: View {
                 }
 
                 readerPanel(maxHeight: readerHeight)
-                    .frame(maxWidth: .infinity, alignment: .bottom)
+                    .frame(
+                        width: nil,
+                        height: readerHeight + L.safeBottom,
+                        alignment: .bottom
+                    )
+                    .padding(.bottom, -L.safeBottom)
                     .ignoresSafeArea(edges: .bottom)
             }
             .animation(
