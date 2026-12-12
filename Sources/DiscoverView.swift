@@ -4358,12 +4358,12 @@ struct MomentsView: View {
             guard !Task.isCancelled,
                   generation == momentNoticePeekGeneration,
                   showMomentNoticePeek else { return }
-            let visible = momentNoticesClearedAt > 0
-                ? result.items.filter {
-                    guard let date = TimeFmt.date($0.at) else { return true }
-                    return date.timeIntervalSince1970 > momentNoticesClearedAt
-                }
-                : result.items
+            let visible = result.items.filter { notice in
+                if notice.state == "unread" { return true }
+                guard momentNoticesClearedAt > 0 else { return true }
+                guard let date = TimeFmt.date(notice.at) else { return true }
+                return date.timeIntervalSince1970 > momentNoticesClearedAt
+            }
             momentNoticePeekItems = MomentNotice.recentPeekItems(visible)
             momentNoticePeekLoading = false
             momentNoticePeekTask = nil
@@ -5101,7 +5101,7 @@ struct MomentsView: View {
             let mergedPage = applyNewestMomentPage(feed.moments)
             momentTotal = feed.total
             feedRange = feed.range
-            app.momentNoticeUnread = feed.noticeUnread
+            app.applyMomentNoticeUnread(feed.noticeUnread)
             hasMoreMoments = mergedPage.count < feed.total || feed.hasMore
 
             let cacheUserId = feedUserId ?? app.me?.id ?? ""

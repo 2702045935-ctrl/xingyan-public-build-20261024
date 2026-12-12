@@ -717,7 +717,7 @@ struct GroupInfoView: View {
             object: chat.id,
             userInfo: ["clearPending": false]
         )
-        app.hideChatLocally(chat.id)
+        app.terminateGroupLocally(chat.id)
         dismiss()
         onExitChat()
         app.show(wasOwner ? Tr("正在解散群聊…") : Tr("正在退出群聊…"))

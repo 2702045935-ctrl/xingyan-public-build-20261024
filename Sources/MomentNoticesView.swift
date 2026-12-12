@@ -172,11 +172,14 @@ struct MomentNoticesView: View {
     private func load() async {
         let r = await API.shared.momentNotices()
 
-        items = clearedAt > 0
-            ? r.items.filter { let t = atSeconds($0.at); return t == 0 || t > clearedAt }
-            : r.items
+        items = r.items.filter { notice in
+            if notice.state == "unread" { return true }
+            guard clearedAt > 0 else { return true }
+            let time = atSeconds(notice.at)
+            return time == 0 || time > clearedAt
+        }
         loading = false
-        app.momentNoticeUnread = 0
+        app.clearMomentNoticeUnread()
 
         await API.shared.markMomentNoticesSeen()
     }

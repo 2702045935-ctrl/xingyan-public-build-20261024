@@ -36,6 +36,15 @@ require(
     "the server must remove dismissed groups from lists and membership storage",
 )
 require(
+    "private var terminatedGroupIds: Set<String> = []" in APP
+    and "func terminateGroupLocally(_ chatId: String)" in APP
+    and "terminatedGroupIds.contains(chat.id)" in APP
+    and "if terminatedGroupIds.contains(id)" in APP
+    and "terminatedGroupIds.remove(chatId)" in APP,
+    "a locally dissolved group must remain terminal until an API failure "
+    "explicitly restores it",
+)
+require(
     "case \"message\", \"chat\":" in APP
     and "removeChatLocally(ev.chatId)" in APP
     and "removeChatLocally(chatId)" in APP
