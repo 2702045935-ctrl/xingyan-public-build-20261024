@@ -78,8 +78,11 @@ require(
 )
 require(
     "MomentPhotoReader(" in DISCOVER
-    and DISCOVER.count("MomentPhotoReader(") == 1
+    and DISCOVER.count("MomentPhotoReader(") == 2
     and "if mineOnly && (" in DISCOVER
+    and "}, readerEnabled: mineOnly)" in DISCOVER
+    and "var readerEnabled = false" in DISCOVER
+    and "if readerEnabled && (" in DISCOVER
     and "viewerMoment = moment" in DISCOVER
     and "private func closeMomentReader()" in DISCOVER
     and "onClose: closeMomentReader" in DISCOVER

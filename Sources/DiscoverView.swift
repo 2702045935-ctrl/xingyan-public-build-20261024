@@ -2930,7 +2930,7 @@ struct MomentsView: View {
                         await reload()
                         await app.loadMoments()
                     }
-                })
+                }, readerEnabled: mineOnly)
             }
         }
 
@@ -6141,6 +6141,7 @@ struct MomentGroupPage: View {
     let title: String
     let moments: [Moment]
     var onDeleted: (() -> Void)? = nil
+    var readerEnabled = false
     @EnvironmentObject private var app: AppState
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dismiss) private var dismiss
@@ -6184,15 +6185,45 @@ struct MomentGroupPage: View {
             if let i = viewerIndex,
                let moment = viewerMoment,
                !viewerPaths.isEmpty {
-                PhotoPager(
-                    paths: viewerPaths,
-                    startIndex: i,
-                    showActions: true
+                if readerEnabled && (
+                    moment.mine == true
+                        || moment.authorId == app.me?.id
+                        || moment.author?.id == app.me?.id
                 ) {
-                    viewerIndex = nil
-                    viewerMoment = nil
+                    MomentPhotoReader(
+                        moment: moment,
+                        startIndex: i,
+                        onOpenComments: { commentsMoment = moment },
+                        onOpenLikes: {
+                            likesSnapshot = $0
+                            showLikes = true
+                        },
+                        onToggleLike: { _ in
+                            Task {
+                                if let error = await API.shared.likeMoment(
+                                    id: moment.id
+                                ) {
+                                    app.show(error)
+                                }
+                            }
+                        },
+                        onClose: {
+                            viewerIndex = nil
+                            viewerMoment = nil
+                        }
+                    )
+                    .zIndex(40)
+                } else {
+                    PhotoPager(
+                        paths: viewerPaths,
+                        startIndex: i,
+                        showActions: true
+                    ) {
+                        viewerIndex = nil
+                        viewerMoment = nil
+                    }
+                    .zIndex(40)
                 }
-                .zIndex(40)
             }
         }
         .background(C.pageBg.ignoresSafeArea(edges: .top))
