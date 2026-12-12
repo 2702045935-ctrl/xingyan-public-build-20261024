@@ -575,7 +575,8 @@ struct EmojiPanel: View {
     @State private var installed: [PanelPack] = []
 
     @ObservedObject private var catalog = StickerCatalog.shared
-    @State private var expanded = false
+    @State private var panelHeight: CGFloat = 0
+    @State private var dragStartHeight: CGFloat = 0
 
     private var packTabs: [PanelPack] {
         var seen = Set<String>()
@@ -622,13 +623,31 @@ struct EmojiPanel: View {
     private var emojiRowH: CGFloat {
         min(46, max(40, (L.width - 20) / 7))
     }
-    private var collapsedH: CGFloat {
+    private var standardHeight: CGFloat {
+        let handleH: CGFloat = 14
         let tabsH: CGFloat = 48
         let deleteH = L.v(38, 10.4, 42)
-        return tabsH + deleteH + emojiRowH * 5 + 10
+        return handleH + tabsH + deleteH + emojiRowH * 5 + 10
     }
-    private var expandedH: CGFloat {
-        min(max(collapsedH + 76, 320), L.height * 0.44)
+    private var minimumHeight: CGFloat {
+        let handleH: CGFloat = 14
+        let tabsH: CGFloat = 48
+        let deleteH = L.v(38, 10.4, 42)
+        return handleH + tabsH + deleteH + emojiRowH * 3 + 10
+    }
+    private var maximumHeight: CGFloat {
+        max(
+            standardHeight,
+            min(L.height * 0.72, L.height - L.safeTop - 84)
+        )
+    }
+    private var resolvedHeight: CGFloat {
+        min(max(panelHeight == 0 ? standardHeight : panelHeight,
+                minimumHeight),
+            maximumHeight)
+    }
+    private var isExpanded: Bool {
+        resolvedHeight > standardHeight + 18
     }
 
     private let cols = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
@@ -1113,6 +1132,72 @@ struct EmojiPanel: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            Capsule()
+                .fill(C.subLabel.opacity(0.34))
+                .frame(width: 36, height: 4)
+                .frame(maxWidth: .infinity)
+                .frame(height: 14)
+                .contentShape(Rectangle())
+                .highPriorityGesture(
+                    DragGesture(minimumDistance: 1)
+                        .onChanged { value in
+                            if dragStartHeight <= 0 {
+                                dragStartHeight = resolvedHeight
+                            }
+                            panelHeight = min(
+                                maximumHeight,
+                                max(
+                                    minimumHeight,
+                                    dragStartHeight - value.translation.height
+                                )
+                            )
+                        }
+                        .onEnded { value in
+                            let projected = min(
+                                maximumHeight,
+                                max(
+                                    minimumHeight,
+                                    dragStartHeight
+                                        - value.translation.height
+                                        - value.predictedEndTranslation.height * 0.16
+                                )
+                            )
+                            let detents = [
+                                minimumHeight,
+                                standardHeight,
+                                maximumHeight
+                            ]
+                            let target = detents.min {
+                                abs($0 - projected) < abs($1 - projected)
+                            } ?? standardHeight
+                            withAnimation(
+                                .spring(response: 0.28, dampingFraction: 0.90)
+                            ) {
+                                panelHeight = target
+                            }
+                            dragStartHeight = 0
+                        }
+                )
+                .onTapGesture {
+                    withAnimation(.spring(response: 0.28, dampingFraction: 0.90)) {
+                        panelHeight = isExpanded ? standardHeight : maximumHeight
+                    }
+                }
+                .accessibilityLabel(Tr("调整表情面板高度"))
+                .accessibilityAdjustableAction { direction in
+                    let anchors = [minimumHeight, standardHeight, maximumHeight]
+                    let index = anchors.enumerated().min {
+                        abs($0.element - resolvedHeight)
+                            < abs($1.element - resolvedHeight)
+                    }?.offset ?? 1
+                    let next = direction == .increment
+                        ? min(anchors.count - 1, index + 1)
+                        : max(0, index - 1)
+                    withAnimation(.spring(response: 0.28, dampingFraction: 0.90)) {
+                        panelHeight = anchors[next]
+                    }
+                }
+
             HStack(spacing: 0) {
                 ScrollViewReader { tabProxy in
                     ScrollView(.horizontal, showsIndicators: false) {
@@ -1155,17 +1240,19 @@ struct EmojiPanel: View {
 
                 Button {
                     withAnimation(.spring(response: 0.30, dampingFraction: 0.86)) {
-                        expanded.toggle()
+                        panelHeight = isExpanded
+                            ? standardHeight
+                            : maximumHeight
                     }
                 } label: {
-                    Image(systemName: expanded ? "chevron.down" : "chevron.up")
+                    Image(systemName: isExpanded ? "chevron.down" : "chevron.up")
                         .font(.system(size: 11, weight: .bold))
                         .foregroundColor(C.subLabel)
                         .frame(width: 42, height: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(expanded ? Tr("收起") : Tr("展开"))
+                .accessibilityLabel(isExpanded ? Tr("收起") : Tr("展开"))
             }
             .frame(height: 48)
 
@@ -1190,7 +1277,7 @@ struct EmojiPanel: View {
             .onChange(of: maximumTabIndex) { limit in
                 if tab > limit { tab = 1 }
             }
-            .onChange(of: expanded) { value in
+            .onChange(of: isExpanded) { value in
                 onExpandedChange?(value)
             }
 
@@ -1217,8 +1304,23 @@ struct EmojiPanel: View {
             }
             .frame(height: L.v(38, 10.4, 42))
         }
-        .frame(height: expanded ? expandedH : collapsedH)
-        .animation(.spring(response: 0.30, dampingFraction: 0.86), value: expanded)
+        .frame(height: resolvedHeight)
+        .onAppear {
+            if panelHeight == 0 {
+                panelHeight = standardHeight
+            }
+        }
+        .onChange(of: standardHeight) { value in
+            if panelHeight == 0 {
+                panelHeight = value
+            } else {
+                panelHeight = min(max(panelHeight, minimumHeight), maximumHeight)
+            }
+        }
+        .animation(
+            .spring(response: 0.30, dampingFraction: 0.86),
+            value: isExpanded
+        )
     }
 }
 

@@ -49,5 +49,18 @@ require(
     and ".padding(.horizontal, XDesign.Space.sm)" in CHAT,
     "the emoji panel must float on one clear liquid-glass sheet",
 )
+require(
+    "private var minimumHeight: CGFloat" in PANELS
+    and "private var maximumHeight: CGFloat" in PANELS
+    and "private var resolvedHeight: CGFloat" in PANELS
+    and "DragGesture(minimumDistance: 1)" in PANELS
+    and "dragStartHeight - value.translation.height" in PANELS
+    and "let detents = [" in PANELS
+    and ".frame(height: resolvedHeight)" in PANELS
+    and "accessibilityAdjustableAction" in PANELS
+    and "ChatEmojiPanelMaterial(shape: AnyShape(shape))" in CHAT,
+    "the emoji panel must support native low, standard and high drag "
+    "detents without replacing the existing glass material",
+)
 
 print("emoji-category-swipe: passed")
