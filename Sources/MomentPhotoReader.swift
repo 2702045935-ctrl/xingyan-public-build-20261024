@@ -47,15 +47,13 @@ struct MomentPhotoReader: View {
                     onChromeVisibilityChange: { chromeVisible = $0 },
                     onClose: onClose
                 )
-                .frame(
-                    width: geo.size.width,
-                    height: expanded
-                        ? max(220, geo.size.height - readerHeight)
-                        : geo.size.height,
-                    alignment: .top
-                )
-                .clipped()
                 .ignoresSafeArea()
+
+                if expanded {
+                    topReaderMask
+                        .transition(.opacity)
+                        .allowsHitTesting(false)
+                }
 
                 VStack(spacing: 0) {
                     Spacer(minLength: 0)
@@ -77,6 +75,23 @@ struct MomentPhotoReader: View {
         .onChange(of: moment.likedByMe) { _ in
             likedOverride = nil
         }
+    }
+
+    private var topReaderMask: some View {
+        VStack(spacing: 0) {
+            LinearGradient(
+                stops: [
+                    .init(color: Color.black.opacity(0.58), location: 0),
+                    .init(color: Color.black.opacity(0.32), location: 0.46),
+                    .init(color: .clear, location: 1)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .frame(height: max(116, L.safeTop + 72))
+            Spacer(minLength: 0)
+        }
+        .ignoresSafeArea(edges: .top)
     }
 
     private func readerPanel(maxHeight: CGFloat) -> some View {

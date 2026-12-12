@@ -39,6 +39,14 @@ require(
     "photo reading surface must stay compact until the user expands it",
 )
 require(
+    "private var topReaderMask" in READER
+    and "Color.black.opacity(0.58)" in READER
+    and ".init(color: Color(hex: 0x0C0C0E).opacity(0.86)" in READER
+    and "readerPanel(maxHeight: readerHeight)" in READER,
+    "the reading surface must use a top chrome mask and bottom reading mask "
+    "over one continuous full-screen image",
+)
+require(
     "onOpenComments" in READER
     and "onOpenLikes(likes)" in READER
     and "showingLiked" in READER,
@@ -49,8 +57,11 @@ require(
     and "viewerMoment = moment" in DISCOVER
     and "private func closeMomentReader()" in DISCOVER
     and "onClose: closeMomentReader" in DISCOVER
-    and ".swipeBack(enabled: viewerMoment == nil)" in DISCOVER,
-    "moment image taps must route into the reading surface and close cleanly",
+    and ".swipeBack(enabled: viewerMoment == nil)" in DISCOVER
+    and "moment.mine == true" in DISCOVER
+    and "moment.authorId == app.me?.id" in DISCOVER,
+    "reading mode must be limited to the current user's own moments while "
+    "every viewer closes without dismissing the enclosing timeline",
 )
 require(
     "private func closePager() {\n        onClose()\n    }" in CORE
