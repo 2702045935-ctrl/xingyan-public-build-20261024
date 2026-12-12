@@ -10,7 +10,7 @@ struct MomentPhotoReader: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var chromeVisible = false
-    @State private var expanded = false
+    @State private var expanded = true
     @State private var index = 0
     @State private var likedOverride: Bool?
 

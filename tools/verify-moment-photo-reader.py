@@ -35,12 +35,14 @@ require(
 )
 require(
     "private var readerHandle" in READER
+    and "@State private var expanded = true" in READER
     and "if !expanded, !bodyText.isEmpty" in READER
     and "private var expandedReader" in READER
     and "Color(hex: 0x0C0C0E)" in READER
     and "onChromeVisibilityChange: { chromeVisible = $0 }" in READER
     and ".opacity(chromeVisible || expanded ? 1 : 0)" in READER,
-    "photo reading surface must stay compact until the user expands it",
+    "opening the user's own moment image must enter reading mode directly "
+    "while still allowing the reader to collapse",
 )
 require(
     "private var topReaderMask" in READER
