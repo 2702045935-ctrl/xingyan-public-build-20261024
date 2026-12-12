@@ -13,6 +13,7 @@ struct NativeMomentActions {
     let isFriend: (String) -> Bool
     let like: (Moment, Bool, @escaping @MainActor (String?) -> Void) -> Void
     let more: (Moment) -> Void
+    var allowsMore = true
 }
 
 final class NativeMomentImageStore {
@@ -1179,6 +1180,7 @@ final class NativeMomentRowCell: UITableViewCell {
     private func configureHeader(_ moment: Moment, actions: NativeMomentActions) {
         let isMine = !(moment.author?.id ?? "").isEmpty
             && moment.author?.id == actions.currentUser()?.id
+        let canManage = isMine && actions.allowsMore
         let avatarPath = moment.author?.avatarPath ?? ""
         if avatarPath.isEmpty {
             avatar.setPlaceholder(moment.author?.name ?? Tr("星"))
@@ -1187,8 +1189,8 @@ final class NativeMomentRowCell: UITableViewCell {
         }
         nameLabel.text = moment.author?.name ?? ""
         pinnedIcon.isHidden = moment.pinned != true
-        moreButton.isHidden = !isMine
-        moreButton.isUserInteractionEnabled = isMine
+        moreButton.isHidden = !canManage
+        moreButton.isUserInteractionEnabled = canManage
         var time = TimeFmt.ago(moment.createdAt)
         if let location = moment.location?.trimmingCharacters(in: .whitespacesAndNewlines),
            !location.isEmpty {

@@ -322,26 +322,17 @@ struct ProfileEditView: View {
     private var editHero: some View {
         ZStack(alignment: .topLeading) {
             ZStack(alignment: .bottomLeading) {
-                LinearGradient(
-                    colors: [
-                        Color(hex: 0x242832),
-                        Color(hex: 0x101114)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
+                DepthHeroCover(
+                    path: app.me?.momentCover ?? "",
+                    height: 230
                 )
-                if let cover = app.me?.momentCover, !cover.isEmpty {
-                    RemoteImage(path: cover, mode: .fill, maxSide: 1400)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .clipped()
-                }
                 LinearGradient(
                     colors: [.clear, .black.opacity(0.46)],
                     startPoint: .top,
                     endPoint: .bottom
                 )
             }
-            .frame(height: 132)
+            .frame(height: 230)
             .clipShape(
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
             )
@@ -379,11 +370,12 @@ struct ProfileEditView: View {
             }
             .buttonStyle(.plain)
             .padding(.leading, 16)
-            .padding(.top, 98)
+            .padding(.top, 190)
             .accessibilityLabel(Tr("更换头像"))
         }
-        .frame(height: 166, alignment: .top)
+        .frame(height: 258, alignment: .top)
         .frame(maxWidth: .infinity)
+        .padding(.horizontal, -16)
     }
 
     private var editPrimaryCard: some View {

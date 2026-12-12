@@ -241,6 +241,7 @@ jobs:
           python3 tools/verify-launch-cover.py
           python3 tools/verify-handfeel.py
           python3 tools/verify-moment-compose-wechat.py
+          python3 tools/verify-profile-depth-cover.py
           python3 tools/verify-moment-profile-route.py
           python3 tools/verify-personal-moments-album.py
           python3 tools/verify-moment-wechat-hierarchy.py

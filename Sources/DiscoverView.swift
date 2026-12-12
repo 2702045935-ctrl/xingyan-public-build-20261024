@@ -2499,6 +2499,10 @@ struct MomentsView: View {
 
     private var feedUserId: String? { mineOnly ? app.me?.id : target?.id }
 
+    private var isPublicMomentFeed: Bool {
+        target == nil && !mineOnly
+    }
+
     private var coverEditable: Bool { target == nil || mineOnly }
 
     @State private var sentinelGone = false
@@ -3843,7 +3847,8 @@ struct MomentsView: View {
                     return
                 }
                 actionMoment = moment
-            }
+            },
+            allowsMore: !isPublicMomentFeed
         )
     }
 

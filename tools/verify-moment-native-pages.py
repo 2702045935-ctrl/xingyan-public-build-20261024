@@ -7,6 +7,7 @@ DISCOVER = (ROOT / "Sources" / "DiscoverView.swift").read_text(encoding="utf-8")
 COMMENTS = (ROOT / "Sources" / "MomentCommentsSheet.swift").read_text(encoding="utf-8")
 LIKES = (ROOT / "Sources" / "MomentLikesViews.swift").read_text(encoding="utf-8")
 NOTICES = (ROOT / "Sources" / "MomentNoticesView.swift").read_text(encoding="utf-8")
+ROW = (ROOT / "Sources" / "NativeMomentRowCell.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -69,6 +70,16 @@ require(
     and "ScrollView {" not in NOTICES
     and "LazyVStack" not in NOTICES,
     "moment notices must use the measured avatar, content column and native list",
+)
+require(
+    "var allowsMore = true" in ROW
+    and "let canManage = isMine && actions.allowsMore" in ROW
+    and "moreButton.isHidden = !canManage" in ROW
+    and "moreButton.isUserInteractionEnabled = canManage" in ROW
+    and "private var isPublicMomentFeed: Bool" in DISCOVER
+    and "allowsMore: !isPublicMomentFeed" in DISCOVER,
+    "the public moments feed must not render per-post three-dot menus, "
+    "while personal and group management surfaces retain them",
 )
 require(
     "python3 tools/verify-moment-native-pages.py" in WORKFLOW,
