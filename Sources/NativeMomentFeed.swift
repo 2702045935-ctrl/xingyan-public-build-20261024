@@ -961,11 +961,6 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             let active = scrollView.isDragging
                 || scrollView.isTracking
                 || scrollView.isDecelerating
-            if active, let table = scrollView as? UITableView {
-                for cell in table.visibleCells {
-                    (cell as? NativeMomentRowCell)?.clearScrollPresentationAnimations()
-                }
-            }
             if active != lastScrollActive {
                 lastScrollActive = active
                 if active, let table = scrollView as? UITableView {
@@ -994,6 +989,12 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         }
 
         func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
+            if let table = scrollView as? UITableView {
+                for cell in table.visibleCells {
+                    (cell as? NativeMomentRowCell)?
+                        .clearScrollPresentationAnimations()
+                }
+            }
             endRequestInFlight = false
         }
 

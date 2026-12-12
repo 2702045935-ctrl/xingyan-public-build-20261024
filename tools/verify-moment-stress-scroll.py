@@ -128,6 +128,20 @@ require(
     and "(cell as? NativeMomentRowCell)?.clearScrollPresentationAnimations()" in FEED,
     "moment rows must freeze media presentation while leaving scrolling and prefetch unchanged",
 )
+scroll_body = FEED.split(
+    "func scrollViewDidScroll(_ scrollView: UIScrollView)", 1
+)[1].split("func scrollViewWillBeginDragging", 1)[0]
+drag_start = FEED.split(
+    "func scrollViewWillBeginDragging", 1
+)[1].split("func scrollViewDidEndDragging", 1)[0]
+require(
+    "clearScrollPresentationAnimations" not in scroll_body
+    and "for cell in table.visibleCells" in drag_start
+    and "(cell as? NativeMomentRowCell)?\n                        .clearScrollPresentationAnimations()"
+    in drag_start,
+    "moment scroll presentation must be cleared once when dragging starts, "
+    "not on every scroll callback",
+)
 require(
     "private var currentPath = \"\"" in ROW
     and "if normalized == currentPath, image != nil { return }" in ROW
