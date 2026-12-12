@@ -154,6 +154,15 @@ require(
     "moment rows must disable the iOS 26 deforming scroll-edge effect",
 )
 require(
+    "table.showsVerticalScrollIndicator = true" in FEED
+    and "table.indicatorStyle = dark ? .white : .black" in FEED
+    and "controller.tableView.indicatorStyle = dark ? .white : .black" in FEED
+    and "table.flashScrollIndicators()" in FEED
+    and "if active, let table = scrollView as? UITableView" in FEED,
+    "the native moment scrollbar must stay theme-visible and flash whenever "
+    "dragging or deceleration begins",
+)
+require(
     "actionPill.backgroundColor = .clear" in ROW
     and "actionPill.trailingAnchor.constraint(equalTo: actionHost.trailingAnchor)" in ROW
     and "UIImage.SymbolConfiguration(pointSize: 16, weight: .medium)" in ROW

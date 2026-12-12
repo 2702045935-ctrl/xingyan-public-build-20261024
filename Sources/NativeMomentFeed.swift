@@ -100,6 +100,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         table.decelerationRate = .normal
         table.sectionHeaderTopPadding = 0
         table.showsVerticalScrollIndicator = true
+        table.indicatorStyle = dark ? .white : .black
         table.verticalScrollIndicatorInsets.top = headerHeight
         if #available(iOS 26.0, *) {
             table.topEdgeEffect.style = .hard
@@ -157,6 +158,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         let interfaceStyle: UIUserInterfaceStyle = dark ? .dark : .light
         controller.overrideUserInterfaceStyle = interfaceStyle
         controller.tableView.overrideUserInterfaceStyle = interfaceStyle
+        controller.tableView.indicatorStyle = dark ? .white : .black
         coordinator.headerHost?.overrideUserInterfaceStyle = interfaceStyle
         coordinator.updateDepthBlurAppearance(dark: dark)
         coordinator.header = header
@@ -966,6 +968,9 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             }
             if active != lastScrollActive {
                 lastScrollActive = active
+                if active, let table = scrollView as? UITableView {
+                    table.flashScrollIndicators()
+                }
                 onScrollActive(active)
             }
             if let table = scrollView as? UITableView {
