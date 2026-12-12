@@ -2568,6 +2568,7 @@ struct MomentsView: View {
 
     @State private var viewerPaths: [String] = []
     @State private var viewerIndex: Int?
+    @State private var viewerMoment: Moment?
 
     @State private var momentVideo: URL?
 
@@ -2693,8 +2694,10 @@ struct MomentsView: View {
                 pullRefreshIndicator
             }
 
-            if let i = viewerIndex, !viewerPaths.isEmpty {
-                momentViewerOverlay(startIndex: i)
+            if let i = viewerIndex,
+               let moment = viewerMoment,
+               !viewerPaths.isEmpty {
+                momentViewerOverlay(moment: moment, startIndex: i)
             }
 
             if showMomentNoticePeek {
@@ -2728,7 +2731,7 @@ struct MomentsView: View {
         }
         .navigationBarBackButtonHidden(true)
         .toolbar(.hidden, for: .navigationBar)
-        .swipeBack { dismiss() }
+        .swipeBack(enabled: viewerMoment == nil) { dismiss() }
         .hidesTabBar()
 
         .navigationDestination(isPresented: $showGroupPage) {
@@ -2957,15 +2960,25 @@ struct MomentsView: View {
     }
 
     @ViewBuilder
-    private func momentViewerOverlay(startIndex: Int) -> some View {
-        PhotoPager(
-            paths: viewerPaths,
+    private func momentViewerOverlay(moment: Moment,
+                                     startIndex: Int) -> some View {
+        MomentPhotoReader(
+            moment: moment,
             startIndex: startIndex,
-            showActions: true
-        ) {
-            viewerIndex = nil
-            tapLockUntil = Date().addingTimeInterval(0.6)
-        }
+            onOpenComments: { commentsSheet = moment },
+            onOpenLikes: { likes in
+                likesSnapshot = likes
+                showLikes = true
+            },
+            onToggleLike: { _ in
+                Task {
+                    if let error = await API.shared.likeMoment(id: moment.id) {
+                        app.show(error)
+                    }
+                }
+            },
+            onClose: closeMomentReader
+        )
         .zIndex(40)
     }
 
@@ -3793,6 +3806,7 @@ struct MomentsView: View {
                 guard paths.indices.contains(index) else { return }
                 viewerPaths = paths
                 viewerIndex = index
+                viewerMoment = moment
             },
             openVideo: { momentVideo = $0 },
             openAvatar: { cardUser = $0 },
@@ -3989,6 +4003,7 @@ struct MomentsView: View {
         guard let index = paths.firstIndex(of: path) else { return }
         viewerPaths = paths
         viewerIndex = index
+        viewerMoment = moment
     }
 
     private func openNotice(_ n: MomentNotice) {
@@ -4066,10 +4081,17 @@ struct MomentsView: View {
         Color.dyn(0x7050C7, 0xB99CFF)
     }
 
+    private func closeMomentReader() {
+        viewerIndex = nil
+        viewerMoment = nil
+        tapLockUntil = Date().addingTimeInterval(0.6)
+    }
+
     private func openMoment(_ m: Moment) {
         if let paths = m.images, !paths.isEmpty {
             viewerPaths = paths
             viewerIndex = 0
+            viewerMoment = m
             return
         }
         if let v = m.video, !v.isEmpty {
@@ -5778,6 +5800,7 @@ struct MomentGroupPage: View {
     @Environment(\.dismiss) private var dismiss
     @State private var viewerPaths: [String] = []
     @State private var viewerIndex: Int?
+    @State private var viewerMoment: Moment?
     @State private var commentsMoment: Moment?
     @State private var likesSnapshot: [MomentLike] = []
     @State private var showLikes = false
@@ -5812,16 +5835,35 @@ struct MomentGroupPage: View {
                 .background(C.pageBg)
             }
 
-            if let i = viewerIndex, !viewerPaths.isEmpty {
-                PhotoPager(paths: viewerPaths, startIndex: i, showActions: true) {
-                    viewerIndex = nil
-                }
+            if let i = viewerIndex,
+               let moment = viewerMoment,
+               !viewerPaths.isEmpty {
+                MomentPhotoReader(
+                    moment: moment,
+                    startIndex: i,
+                    onOpenComments: { commentsMoment = moment },
+                    onOpenLikes: {
+                        likesSnapshot = $0
+                        showLikes = true
+                    },
+                    onToggleLike: { _ in
+                        Task {
+                            if let error = await API.shared.likeMoment(id: moment.id) {
+                                app.show(error)
+                            }
+                        }
+                    },
+                    onClose: {
+                        viewerIndex = nil
+                        viewerMoment = nil
+                    }
+                )
                 .zIndex(40)
             }
         }
         .background(C.pageBg.ignoresSafeArea(edges: .top))
         .toolbar(.hidden, for: .navigationBar)
-        .swipeBack { dismiss() }
+        .swipeBack(enabled: viewerMoment == nil) { dismiss() }
         .hidesTabBar()
         .sheet(item: $commentsMoment) { moment in
             MomentCommentsSheet(moment: moment) {
@@ -5874,6 +5916,7 @@ struct MomentGroupPage: View {
             openImage: { moment, index in
                 viewerPaths = moment.images ?? []
                 viewerIndex = min(max(0, index), max(0, viewerPaths.count - 1))
+                viewerMoment = moment
             },
             openVideo: { videoURL = $0 },
             openAvatar: { cardUser = $0 },

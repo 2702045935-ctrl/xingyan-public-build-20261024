@@ -5,6 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 READER = (ROOT / "Sources" / "MomentPhotoReader.swift").read_text(encoding="utf-8")
 DISCOVER = (ROOT / "Sources" / "DiscoverView.swift").read_text(encoding="utf-8")
+CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -46,8 +47,19 @@ require(
 require(
     "MomentPhotoReader(" in DISCOVER
     and "viewerMoment = moment" in DISCOVER
-    and "private func closeMomentReader()" in DISCOVER,
+    and "private func closeMomentReader()" in DISCOVER
+    and "onClose: closeMomentReader" in DISCOVER
+    and ".swipeBack(enabled: viewerMoment == nil)" in DISCOVER,
     "moment image taps must route into the reading surface and close cleanly",
+)
+require(
+    "private func closePager() {\n        onClose()\n    }" in CORE
+    and "@Environment(\\.dismiss) private var dismiss" not in CORE[
+        CORE.index("struct PhotoPager"):
+        CORE.index("enum LoginTheme", CORE.index("struct PhotoPager"))
+    ],
+    "closing the photo viewer must close only the reader and never dismiss "
+    "the enclosing Moments page",
 )
 require(
     "python3 tools/verify-moment-photo-reader.py" in WORKFLOW,

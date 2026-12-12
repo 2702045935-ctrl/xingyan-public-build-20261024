@@ -4010,6 +4010,8 @@ struct PhotoPager: View {
     }
 
     var showActions: Bool = false
+    var startsWithChromeVisible: Bool = false
+    var autoHideChrome: Bool = true
 
     var onLongPress: (() -> Void)? = nil
     var onIndexChange: ((Int) -> Void)? = nil
@@ -4017,7 +4019,6 @@ struct PhotoPager: View {
     var onClose: () -> Void
 
     @EnvironmentObject private var app: AppState
-    @Environment(\.dismiss) private var dismiss
     @State private var index = 0
     @State private var saved = false
     @State private var showForward = false
@@ -4079,8 +4080,9 @@ struct PhotoPager: View {
         }
         .onAppear {
             index = min(max(0, startIndex), max(0, paths.count - 1))
-            chromeVisible = false
-            onChromeVisibilityChange?(false)
+            chromeVisible = startsWithChromeVisible
+            onChromeVisibilityChange?(chromeVisible)
+            if chromeVisible && autoHideChrome { scheduleChromeHide() }
         }
         .onChange(of: index) { value in
             onIndexChange?(value)
@@ -4138,7 +4140,6 @@ struct PhotoPager: View {
 
     private func closePager() {
         onClose()
-        dismiss()
     }
 
     private var actionBar: some View {
@@ -4182,7 +4183,7 @@ struct PhotoPager: View {
     }
 
     private func revealChrome() {
-        guard showActions else { return }
+        guard showActions, autoHideChrome else { return }
         withAnimation(.easeInOut(duration: 0.18)) {
             chromeVisible = true
         }
