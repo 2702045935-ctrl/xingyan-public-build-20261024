@@ -51,6 +51,17 @@ require(
     "over one continuous full-screen image",
 )
 require(
+    "ZStack(alignment: .bottom)" in READER
+    and "readerPanel(maxHeight: readerHeight)\n"
+        "                    .frame(maxWidth: .infinity, alignment: .bottom)\n"
+        "                    .ignoresSafeArea(edges: .bottom)" in READER
+    and "topReaderMask\n"
+        "                        .frame(maxHeight: .infinity, alignment: .top)" in READER
+    and ".padding(.top, max(4, L.safeTop + 4))" in CORE,
+    "the reading content must sit on the physical bottom edge while top "
+    "time and viewer controls stay below the device safe area",
+)
+require(
     "onOpenComments" in READER
     and "onOpenLikes(likes)" in READER
     and "showingLiked" in READER,

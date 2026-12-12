@@ -44,7 +44,7 @@ struct MomentPhotoReader: View {
     var body: some View {
         GeometryReader { geo in
             let readerHeight = min(360, geo.size.height * 0.44)
-            ZStack(alignment: .top) {
+            ZStack(alignment: .bottom) {
                 Color(hex: 0x0C0C0E).ignoresSafeArea()
 
                 PhotoPager(
@@ -62,16 +62,14 @@ struct MomentPhotoReader: View {
 
                 if expanded {
                     topReaderMask
+                        .frame(maxHeight: .infinity, alignment: .top)
                         .transition(.opacity)
                         .allowsHitTesting(false)
                 }
 
-                VStack(spacing: 0) {
-                    Spacer(minLength: 0)
-                    readerPanel(maxHeight: readerHeight)
-                        .frame(height: readerHeight)
-                }
-                .ignoresSafeArea(edges: .bottom)
+                readerPanel(maxHeight: readerHeight)
+                    .frame(maxWidth: .infinity, alignment: .bottom)
+                    .ignoresSafeArea(edges: .bottom)
             }
             .animation(
                 reduceMotion ? nil : .easeInOut(duration: 0.22),

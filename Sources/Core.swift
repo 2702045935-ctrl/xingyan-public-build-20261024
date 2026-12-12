@@ -4119,7 +4119,7 @@ struct PhotoPager: View {
             }
         }
         .padding(.horizontal, 8)
-        .padding(.top, 4)
+        .padding(.top, max(4, L.safeTop + 4))
     }
 
     private func chromeButton(_ symbol: String,
