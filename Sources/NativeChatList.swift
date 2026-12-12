@@ -1,6 +1,125 @@
 import SwiftUI
 import UIKit
 
+private final class ChatRefreshControl: UIRefreshControl {
+    private let trackLayer = CAShapeLayer()
+    private let progressLayer = CAShapeLayer()
+    private let orbitLayer = CAShapeLayer()
+    private let coreLayer = CAShapeLayer()
+    private var dark = false
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        tintColor = .clear
+        attributedTitle = nil
+        for item in [trackLayer, progressLayer, orbitLayer, coreLayer] {
+            item.fillColor = UIColor.clear.cgColor
+            layer.addSublayer(item)
+        }
+        trackLayer.lineWidth = 0.8
+        progressLayer.lineWidth = 1.6
+        orbitLayer.lineWidth = 2.1
+        progressLayer.lineCap = .round
+        orbitLayer.lineCap = .round
+        coreLayer.fillColor = UIColor(
+            red: 0.25,
+            green: 0.84,
+            blue: 0.53,
+            alpha: 0.90
+        ).cgColor
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        subviews.forEach { $0.alpha = 0 }
+        let side = max(1, min(30, min(bounds.width, bounds.height)))
+        let center = CGPoint(x: bounds.midX, y: bounds.midY)
+        let frame = CGRect(
+            x: center.x - side / 2,
+            y: center.y - side / 2,
+            width: side,
+            height: side
+        )
+        let radius = max(1, side / 2 - 4)
+        let circle = UIBezierPath(
+            arcCenter: CGPoint(x: side / 2, y: side / 2),
+            radius: radius,
+            startAngle: -.pi / 2,
+            endAngle: .pi * 1.5,
+            clockwise: true
+        )
+        for item in [trackLayer, progressLayer, orbitLayer] {
+            item.frame = frame
+            item.path = circle.cgPath
+        }
+        coreLayer.frame = frame
+        coreLayer.path = UIBezierPath(
+            ovalIn: CGRect(
+                x: side / 2 - 1.7,
+                y: side / 2 - 1.7,
+                width: 3.4,
+                height: 3.4
+            )
+        ).cgPath
+        apply(dark: dark)
+    }
+
+    func apply(dark: Bool) {
+        self.dark = dark
+        trackLayer.strokeColor = UIColor(
+            white: dark ? 1 : 0,
+            alpha: dark ? 0.13 : 0.075
+        ).cgColor
+        progressLayer.strokeColor = UIColor(
+            red: 0.31,
+            green: 0.86,
+            blue: 0.55,
+            alpha: dark ? 0.52 : 0.38
+        ).cgColor
+        orbitLayer.strokeColor = UIColor(
+            red: 0.38,
+            green: 0.94,
+            blue: 0.62,
+            alpha: dark ? 0.98 : 0.88
+        ).cgColor
+    }
+
+    func update(progress: CGFloat) {
+        let p = min(1, max(0, progress))
+        progressLayer.strokeEnd = 0.14 + p * 0.86
+        progressLayer.opacity = Float(0.35 + p * 0.65)
+        orbitLayer.opacity = Float(0.72 + p * 0.28)
+    }
+
+    override func beginRefreshing() {
+        super.beginRefreshing()
+        progressLayer.strokeEnd = 1
+        progressLayer.opacity = 1
+        orbitLayer.strokeEnd = 0.72
+        orbitLayer.opacity = 1
+        let spin = CABasicAnimation(keyPath: "transform.rotation.z")
+        spin.fromValue = 0
+        spin.toValue = CGFloat.pi * 2
+        spin.duration = 1.05
+        spin.repeatCount = .infinity
+        spin.timingFunction = CAMediaTimingFunction(name: .linear)
+        orbitLayer.add(spin, forKey: "xingyan.refresh.spin")
+    }
+
+    override func endRefreshing() {
+        orbitLayer.removeAnimation(forKey: "xingyan.refresh.spin")
+        orbitLayer.strokeEnd = 0.72
+        orbitLayer.opacity = 0.72
+        progressLayer.strokeEnd = 0.14
+        progressLayer.opacity = 0.35
+        super.endRefreshing()
+    }
+}
+
 final class NativeChatListScrollRegistry {
     static let shared = NativeChatListScrollRegistry()
     weak var chats: UIScrollView?
@@ -206,6 +325,8 @@ where Item.ID: Hashable {
             context.coordinator.dark = dark
             UIView.performWithoutAnimation {
                 context.coordinator.refreshVisibleRowsAfterThemeChange()
+                (controller.tableView.refreshControl as? ChatRefreshControl)?
+                    .apply(dark: dark)
             }
         }
         if context.coordinator.itemsRevision != revision {
@@ -620,7 +741,8 @@ where Item.ID: Hashable {
             hasCompletedInitialApply = true
             UIView.performWithoutAnimation {
                 if table.refreshControl == nil {
-                    let refresh = UIRefreshControl()
+                    let refresh = ChatRefreshControl()
+                    refresh.apply(dark: dark)
                     refresh.addTarget(self,
                                       action: #selector(refreshPulled(_:)),
                                       for: .valueChanged)
@@ -658,6 +780,13 @@ where Item.ID: Hashable {
         func scrollViewDidScroll(_ scrollView: UIScrollView) {
             updateBouncePolicy(for: scrollView)
             let y = scrollView.contentOffset.y
+            let pullDistance = max(
+                0,
+                -(y + scrollView.adjustedContentInset.top)
+            )
+            (scrollView as? UITableView).flatMap {
+                $0.refreshControl as? ChatRefreshControl
+            }?.update(progress: pullDistance / 72)
             let topState: CGFloat = y > 8 ? 1 : 0
             if topState != lastReportedTopState {
                 lastReportedTopState = topState
