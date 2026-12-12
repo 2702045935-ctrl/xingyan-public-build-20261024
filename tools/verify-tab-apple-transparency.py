@@ -30,7 +30,8 @@ require(
     and "let surface: Color" in SOLID
     and "dockBackground\n                .ignoresSafeArea(edges: .bottom)" in SOLID
     and ".fill(.ultraThinMaterial)" in SOLID
-    and "surface.opacity(scheme == .dark ? 0.62 : 0.46)" in SOLID
+    and "surface.opacity(scheme == .dark ? 0.50 : 0.36)" in SOLID
+    and "Color.black.opacity(0.06)" in SOLID
     and "if reduceTransparency {\n                surface" in SOLID
     and "ForEach(titles.indices" in SOLID
     and "UITabBar" not in SOLID,

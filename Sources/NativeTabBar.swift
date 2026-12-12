@@ -481,10 +481,10 @@ struct SolidNativeTabBar: View {
                 Rectangle()
                     .fill(.ultraThinMaterial)
                 Rectangle()
-                    .fill(surface.opacity(scheme == .dark ? 0.62 : 0.46))
+                    .fill(surface.opacity(scheme == .dark ? 0.50 : 0.36))
                 if scheme == .dark {
                     Rectangle()
-                        .fill(Color.black.opacity(0.12))
+                        .fill(Color.black.opacity(0.06))
                 }
             }
         }
