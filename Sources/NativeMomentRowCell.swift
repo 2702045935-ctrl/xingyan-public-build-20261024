@@ -607,15 +607,7 @@ private final class NativeMomentMediaControl: UIControl {
     }
 
     private static func videoURL(for rawPath: String) -> URL? {
-        let path = rawPath.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !path.isEmpty else { return nil }
-        if path.hasPrefix("file://"), let url = URL(string: path) {
-            return url
-        }
-        if path.hasPrefix("/"), FileManager.default.fileExists(atPath: path) {
-            return URL(fileURLWithPath: path)
-        }
-        return API.shared.assetURL(path)
+        MomentVideoResolver.url(for: rawPath)
     }
 }
 
@@ -1572,17 +1564,9 @@ final class NativeMomentRowCell: UITableViewCell {
         control.addAction(UIAction { [weak self] _ in
             guard let self, let moment = self.moment else { return }
             let raw = moment.video ?? ""
-            let url: URL?
-            if raw.hasPrefix("http") {
-                url = URL(string: raw)
-            } else if FileManager.default.fileExists(atPath: raw) {
-                url = URL(fileURLWithPath: raw)
-            } else if let parsed = URL(string: raw), parsed.isFileURL {
-                url = parsed
-            } else {
-                url = URL(string: API.shared.base + raw)
+            if let url = MomentVideoResolver.url(for: raw) {
+                actions.openVideo(url)
             }
-            if let url { actions.openVideo(url) }
         }, for: .touchUpInside)
         mediaCanvas.addSubview(control)
         NSLayoutConstraint.activate([

@@ -4406,8 +4406,10 @@ struct MomentsView: View {
             return
         }
         if let v = m.video, !v.isEmpty {
-            let full = v.hasPrefix("http") ? v : API.shared.base + v
-            if let u = URL(string: full) { momentVideo = u; return }
+            if let url = MomentVideoResolver.url(for: v) {
+                momentVideo = url
+                return
+            }
         }
         app.show(m.content ?? "")
     }
@@ -5442,6 +5444,7 @@ struct MomentsView: View {
                     }, skipServerTranscode: true) else {
                         throw APIError.message("视频上传失败")
                     }
+                    LocalStore.keepOriginal(up, from: file)
 
                     var cp = ""
                     let coverImg: UIImage?
@@ -5732,48 +5735,13 @@ struct MomentsView: View {
     private func stageLocalMomentVideo(_ source: URL) async -> URL {
         guard source.isFileURL else { return source }
         return await Task.detached(priority: .userInitiated) {
-            let fm = FileManager.default
-            guard let caches = fm.urls(
-                for: .cachesDirectory,
-                in: .userDomainMask
-            ).first else { return source }
-            let dir = caches.appendingPathComponent(
-                "moment-video-local",
-                isDirectory: true
-            )
-            do {
-                try fm.createDirectory(
-                    at: dir,
-                    withIntermediateDirectories: true
-                )
-            } catch {
-                return source
-            }
             let ext = source.pathExtension.isEmpty
                 ? "mov" : source.pathExtension.lowercased()
-            let destination = dir.appendingPathComponent(
-                "local-moment-\(UUID().uuidString).\(ext)"
-            )
-            var coordinationError: NSError?
-            var copyError: Error?
-            NSFileCoordinator().coordinate(
-                readingItemAt: source,
-                options: .withoutChanges,
-                error: &coordinationError
-            ) { readable in
-                do {
-                    try fm.copyItem(at: readable, to: destination)
-                } catch {
-                    copyError = error
-                }
-            }
-            if copyError != nil
-                || coordinationError != nil
-                || !fm.fileExists(atPath: destination.path) {
-                try? fm.removeItem(at: destination)
-                return source
-            }
-            return destination
+            return LocalStore.stageOutboxFile(
+                from: source,
+                kind: "video",
+                name: "local-moment-\(UUID().uuidString).\(ext)"
+            ) ?? source
         }.value
     }
 

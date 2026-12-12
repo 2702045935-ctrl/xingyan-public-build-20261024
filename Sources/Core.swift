@@ -1573,6 +1573,25 @@ func chatWallpaperPreviewSide() -> CGFloat {
     return min(1600, max(960, ceil(native)))
 }
 
+enum MomentVideoResolver {
+    static func url(for rawPath: String) -> URL? {
+        let path = rawPath.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !path.isEmpty else { return nil }
+        if path.hasPrefix("file://"), let url = URL(string: path) {
+            return url
+        }
+        if path.hasPrefix("/"),
+           FileManager.default.fileExists(atPath: path) {
+            return URL(fileURLWithPath: path)
+        }
+        if let local = LocalStore.localURL(path),
+           FileManager.default.fileExists(atPath: local.path) {
+            return local
+        }
+        return API.shared.assetURL(path)
+    }
+}
+
 struct RemoteImage: View {
     let path: String
     var cacheKey: String? = nil

@@ -296,97 +296,186 @@ public struct VideoForwardPicker: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-            NavBar(
-                title: Tr("转发给朋友"),
-                back: { dismiss() },
-                right: { EmptyView() }
-            )
+            HStack(spacing: 10) {
+                Button { dismiss() } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(C.label)
+                        .frame(width: 38, height: 38)
+                        .background(C.fieldBg, in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Tr("关闭"))
+
+                Spacer(minLength: 0)
+
+                Text(Tr("转发给朋友"))
+                    .font(pf(17, .semibold))
+                    .foregroundStyle(C.label)
+
+                Spacer(minLength: 0)
+
+                Color.clear.frame(width: 38, height: 38)
+            }
+            .padding(.horizontal, 14)
+            .frame(height: L.navH)
+            .background(C.navBg)
+            .overlay(alignment: .bottom) { HairLine() }
 
             ScrollView(showsIndicators: false) {
-                LazyVStack(alignment: .leading, spacing: 14) {
-                    StarForwardHero(
-                        symbol: "paperplane.fill",
-                        kicker: "STAR DIRECT",
-                        title: Tr("直接送到朋友"),
-                        subtitle: Tr("轻触好友即可发送，不需要再选一次会话"),
-                        badge: "\(app.contacts.count) " + Tr("位好友")
-                    )
-
-                    StarForwardSearch(placeholder: Tr("搜索好友"), text: $q)
-
-                    VStack(alignment: .leading, spacing: 9) {
-                        OrbitSectionLabel(
-                            text: q.isEmpty ? Tr("星言好友") : Tr("搜索结果"),
-                            count: list.count
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "magnifyingglass")
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundStyle(C.subLabel)
+                        TextField(Tr("搜索好友"), text: $q)
+                            .font(pf(15))
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                        if !q.isEmpty {
+                            Button { q = "" } label: {
+                                Image(systemName: "xmark.circle.fill")
+                                    .font(.system(size: 15))
+                                    .foregroundStyle(C.subLabel.opacity(0.7))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(height: 38)
+                    .background(
+                        C.fieldBg,
+                        in: RoundedRectangle(
+                            cornerRadius: 10,
+                            style: .continuous
                         )
+                    )
+                    .padding(.horizontal, 16)
+                    .padding(.top, 12)
+                    .padding(.bottom, 18)
 
-                        if list.isEmpty {
-                            StarForwardEmpty(text: Tr("没有找到匹配的好友"))
-                        } else {
-                            ForEach(list) { u in
-                                Button {
-                                    send(to: u)
-                                } label: {
-                                    StarForwardTargetRow(
-                                        name: u.name,
-                                        subtitle: subtitle(for: u),
-                                        avatar: u.avatarPath,
-                                        isGroup: false,
-                                        selected: false,
-                                        selecting: false,
-                                        loading: sending == u.id,
-                                        countBadge: u.online == true ? Tr("在线") : nil
-                                    )
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(q.isEmpty ? Tr("最近联系人") : Tr("搜索结果"))
+                            .font(pf(13, .semibold))
+                            .foregroundStyle(C.label)
+                        Spacer(minLength: 0)
+                        Text("\(list.count)")
+                            .font(.system(
+                                size: 11.5,
+                                weight: .medium,
+                                design: .rounded
+                            ))
+                            .monospacedDigit()
+                            .foregroundStyle(C.subLabel)
+                    }
+                    .padding(.horizontal, 18)
+                    .padding(.bottom, 8)
+
+                    if list.isEmpty {
+                        forwardEmptyState
+                    } else {
+                        LazyVStack(spacing: 0) {
+                            ForEach(Array(list.enumerated()), id: \.element.id) {
+                                index, contact in
+                                Button { send(to: contact) } label: {
+                                    forwardContactRow(contact)
                                 }
                                 .buttonStyle(.plain)
                                 .disabled(!sending.isEmpty)
+
+                                if index < list.count - 1 {
+                                    HairLine(inset: 70)
+                                }
                             }
                         }
+                        .background(
+                            C.cardBg,
+                            in: RoundedRectangle(
+                                cornerRadius: 16,
+                                style: .continuous
+                            )
+                        )
+                        .overlay {
+                            RoundedRectangle(
+                                cornerRadius: 16,
+                                style: .continuous
+                            )
+                            .stroke(C.hairline.opacity(0.7), lineWidth: 0.5)
+                        }
+                        .padding(.horizontal, 16)
                     }
+
+                    Text(Tr("轻触好友即可发送"))
+                        .font(pf(11.5))
+                        .foregroundStyle(C.subLabel.opacity(0.72))
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 14)
+                        .padding(.bottom, max(18, L.safeBottom))
                 }
-                .padding(.horizontal, 14)
-                .padding(.top, 4)
-                .padding(.bottom, 18)
             }
         }
-        .background {
-            StarRouteBackdrop()
-        }
+        .background(C.pageBg.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
-        .safeAreaInset(edge: .bottom) {
-            HStack(spacing: 9) {
-                Image(systemName: "point.3.connected.trianglepath.dotted")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(OrbitTheme.jade)
-                Text(sending.isEmpty ? Tr("轻触好友，立即发送") : Tr("正在沿星轨发送…"))
-                    .font(pfStyled(size: 12, weight: .medium))
-                    .foregroundStyle(OrbitTheme.secondary)
-                Spacer(minLength: 0)
-                if !sending.isEmpty {
-                    ProgressView()
-                        .tint(OrbitTheme.jade)
-                        .scaleEffect(0.72)
+        .swipeBack { dismiss() }
+    }
+
+    private func forwardContactRow(_ contact: VideoContact) -> some View {
+        HStack(spacing: 12) {
+            ZStack(alignment: .bottomTrailing) {
+                Avatar(
+                    path: contact.avatarPath,
+                    size: 46,
+                    radius: 15,
+                    circle: false
+                )
+                if contact.online == true {
+                    Circle()
+                        .fill(Color(hex: 0x34C759))
+                        .frame(width: 10, height: 10)
+                        .overlay(Circle().stroke(C.cardBg, lineWidth: 2))
+                        .offset(x: 1, y: 1)
                 }
             }
-            .padding(.horizontal, 15)
-            .frame(height: 46)
-            .background {
-                ZStack {
-                    NativeMediaGlassSurface(
-                        shape: AnyShape(Rectangle()),
-                        interactive: true,
-                        showsEdge: false
-                    )
-                    C.floatingSurface.opacity(0.48)
-                }
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(contact.name)
+                    .font(pf(15.5, .medium))
+                    .foregroundStyle(C.label)
+                    .lineLimit(1)
+                Text(subtitle(for: contact))
+                    .font(pf(11.5))
+                    .foregroundStyle(C.subLabel)
+                    .lineLimit(1)
             }
-            .overlay(alignment: .top) {
-                Rectangle()
-                    .fill(OrbitTheme.divider.opacity(0.7))
-                    .frame(height: 0.5)
+
+            Spacer(minLength: 10)
+
+            if sending == contact.id {
+                ProgressView()
+                    .controlSize(.small)
+            } else {
+                Image(systemName: "paperplane")
+                    .font(.system(size: 13.5, weight: .semibold))
+                    .foregroundStyle(C.subLabel.opacity(0.55))
+                    .frame(width: 28, height: 28)
             }
         }
-        .swipeBack { dismiss() }
+        .padding(.horizontal, 14)
+        .frame(height: 68)
+        .contentShape(Rectangle())
+    }
+
+    private var forwardEmptyState: some View {
+        VStack(spacing: 9) {
+            Image(systemName: "person.crop.circle.badge.questionmark")
+                .font(.system(size: 28, weight: .light))
+                .foregroundStyle(C.subLabel.opacity(0.72))
+            Text(Tr("没有找到匹配的好友"))
+                .font(pf(13.5))
+                .foregroundStyle(C.subLabel)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(minHeight: 210)
     }
 
     private func subtitle(for u: VideoContact) -> String {

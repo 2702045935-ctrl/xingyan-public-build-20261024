@@ -12,6 +12,10 @@ DISCOVER = (ROOT / "Sources" / "DiscoverView.swift").read_text(
 COMMENTS = (ROOT / "Sources" / "MomentCommentsSheet.swift").read_text(
     encoding="utf-8"
 )
+CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
+MOMENT_CELL = (ROOT / "Sources" / "NativeMomentRowCell.swift").read_text(
+    encoding="utf-8"
+)
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -62,6 +66,16 @@ require(
     and "moments.first(where: { $0.id == confirmedID })" in DISCOVER,
     "a confirmed local post must immediately stop showing the publishing "
     "guard even if the native list still holds the optimistic card",
+)
+require(
+    "LocalStore.stageOutboxFile(" in DISCOVER
+    and "LocalStore.keepOriginal(up, from: file)" in DISCOVER
+    and "enum MomentVideoResolver" in CORE
+    and "LocalStore.localURL(path)" in CORE
+    and "MomentVideoResolver.url(for: rawPath)" in MOMENT_CELL
+    and "MomentVideoResolver.url(for: raw)" in MOMENT_CELL,
+    "moment videos must stay in protected local storage and resolve the "
+    "confirmed server path back to the durable original",
 )
 require(
     'let pendingID = "local-comment-" + UUID().uuidString' in COMMENTS

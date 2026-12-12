@@ -26,6 +26,10 @@ NATIVE_CELL = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
+SHARE = (ROOT / "Modules" / "VideoFeature" / "VideoShareSheet.swift").read_text(
+    encoding="utf-8"
+)
+FORWARD = SHARE.split("public struct VideoForwardPicker: View", 1)[1]
 
 
 def require(condition: bool, message: str) -> None:
@@ -75,6 +79,18 @@ require(
     and 'RemoteImage(path: item.cover ?? "", placeholder: .black)' in FEED,
     "focus changes must explicitly resume the current video and video "
     "covers must never expose a white image placeholder",
+)
+require(
+    "StarForwardHero(" not in FORWARD
+    and "StarRouteBackdrop()" not in FORWARD
+    and "OrbitTheme" not in FORWARD
+    and "NativeMediaGlassSurface" not in FORWARD
+    and 'TextField(Tr("搜索好友"), text: $q)' in FORWARD
+    and "private func forwardContactRow(" in FORWARD
+    and 'HairLine(inset: 70)' in FORWARD
+    and 'Tr("最近联系人")' in FORWARD,
+    "the forward picker must use a quiet native grouped contact "
+    "hierarchy instead of the decorative orbit hero",
 )
 require(
     "private func tile(_ w: FeedItem)" in WORKS
