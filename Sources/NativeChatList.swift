@@ -741,7 +741,7 @@ where Item.ID: Hashable {
             hasCompletedInitialApply = true
             UIView.performWithoutAnimation {
                 if table.refreshControl == nil {
-                    let refresh = ChatRefreshControl()
+                    let refresh = ChatRefreshControl(frame: .zero)
                     refresh.apply(dark: dark)
                     refresh.addTarget(self,
                                       action: #selector(refreshPulled(_:)),

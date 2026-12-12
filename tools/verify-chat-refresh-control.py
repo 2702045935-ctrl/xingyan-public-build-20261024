@@ -23,7 +23,7 @@ require(
     "the chat list must use a custom native refresh ring",
 )
 require(
-    "let refresh = ChatRefreshControl()" in SOURCE
+    "let refresh = ChatRefreshControl(frame: .zero)" in SOURCE
     and "let refresh = UIRefreshControl()" not in SOURCE,
     "the list must install the designed refresh control",
 )
