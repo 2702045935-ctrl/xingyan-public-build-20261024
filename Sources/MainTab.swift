@@ -325,7 +325,10 @@ struct MainTabView: View {
 
     private var navigationShell: some View {
         mediaShell
-            .fullScreenCover(item: $app.openChat) { chat in
+            .fullScreenCover(
+                item: $app.openChat,
+                onDismiss: { app.openChatCoverDidDismiss() }
+            ) { chat in
                 NavigationStack {
                     DeferredChatView(chat: chat).environmentObject(app)
                 }

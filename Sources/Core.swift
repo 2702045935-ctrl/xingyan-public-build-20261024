@@ -3714,10 +3714,10 @@ struct TapAvatarCard: ViewModifier {
     @Binding var cardUser: User?
     @EnvironmentObject private var app: AppState
 
-    @State private var nextChat: Chat?
     @State private var nextMoments: User?
     @State private var pendingChat: Chat?
     @State private var pendingMoments: User?
+    @State private var routingChat = false
 
     func body(content: Content) -> some View {
         content
@@ -3732,13 +3732,18 @@ struct TapAvatarCard: ViewModifier {
                         }
                     } else if let chat = pendingChat {
                         pendingChat = nil
-                        nextChat = chat
+                        app.presentChatAfterCardDismissal(chat)
+                        routingChat = false
+                    } else {
+                        routingChat = false
                     }
                 }
             ) { u in
                 NavigationStack {
                     ContactCardView(user: u,
                                     onOpenChat: { chat in
+                                        guard !routingChat else { return }
+                                        routingChat = true
                                         app.prepareChatForImmediatePresentation(chat)
                                         pendingChat = chat
                                         cardUser = nil
@@ -3755,12 +3760,6 @@ struct TapAvatarCard: ViewModifier {
                     MomentsView(target: target)
                         .environmentObject(app)
                 }
-            }
-            .navigationDestination(isPresented: Binding(
-                get: { nextChat != nil },
-                set: { if !$0 { nextChat = nil } }
-            )) {
-                if let c = nextChat { DeferredChatView(chat: c) }
             }
     }
 }

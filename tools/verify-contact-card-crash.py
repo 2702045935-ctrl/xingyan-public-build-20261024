@@ -6,6 +6,9 @@ ROOT = Path(__file__).resolve().parents[1]
 CONTACTS = (ROOT / "Sources" / "ContactsView.swift").read_text(
     encoding="utf-8"
 )
+CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
+APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
+MAIN = (ROOT / "Sources" / "MainTab.swift").read_text(encoding="utf-8")
 
 
 def require(condition: bool, message: str) -> None:
@@ -25,6 +28,26 @@ require(
     and load.index("API.shared.user") < load.index("loadFriendMeta")
     < load.index("API.shared.moments"),
     "contact cards must avoid async-let teardown and load cached-first serially",
+)
+require(
+    "struct TapAvatarCard: ViewModifier" in CORE
+    and "@State private var routingChat = false" in CORE
+    and "guard !routingChat else { return }" in CORE
+    and "pendingChat = chat\n                                        cardUser = nil" in CORE
+    and "app.presentChatAfterCardDismissal(chat)" in CORE
+    and "@State private var nextChat: Chat?" not in CORE
+    and "get: { nextChat != nil }" not in CORE,
+    "contact-card messaging must dismiss once, lock the route, then hand "
+    "off to the root chat presenter after the cover has fully closed",
+)
+require(
+    "private var pendingChatAfterCoverDismissal: Chat?" in APP
+    and "func presentChatAfterCardDismissal(_ chat: Chat)" in APP
+    and "func openChatCoverDidDismiss()" in APP
+    and "pendingChatAfterCoverDismissal = chat\n            openChat = nil" in APP
+    and "onDismiss: { app.openChatCoverDidDismiss() }" in MAIN,
+    "root chat presentation must reserve the target chat and resume it "
+    "from the cover dismissal state instead of racing another cover",
 )
 
 print("contact-card-crash: passed")

@@ -302,6 +302,7 @@ final class AppState: ObservableObject {
             }
         }
     }
+    private var pendingChatAfterCoverDismissal: Chat?
 
     /// The last visible conversation is only "read" while the app is actually
     /// active. Keeping its id while backgrounded silently swallowed pushes for
@@ -363,6 +364,28 @@ final class AppState: ObservableObject {
         ChatThemeStore.shared.activate(chat.id)
         let cached = LocalStore.cachedChatTail(chat.id, limit: 200)
         rememberChatPageMessages(chat.id, cached)
+    }
+
+    func presentChatAfterCardDismissal(_ chat: Chat) {
+        prepareChatForImmediatePresentation(chat)
+        if openChat?.id == chat.id {
+            return
+        }
+        if openChat == nil {
+            openChat = chat
+        } else {
+            pendingChatAfterCoverDismissal = chat
+            openChat = nil
+        }
+    }
+
+    func openChatCoverDidDismiss() {
+        guard let chat = pendingChatAfterCoverDismissal else { return }
+        pendingChatAfterCoverDismissal = nil
+        Task { @MainActor in
+            await Task.yield()
+            openChat = chat
+        }
     }
 
     /// Keep the in-memory first-frame page and the durable chat page in sync.
