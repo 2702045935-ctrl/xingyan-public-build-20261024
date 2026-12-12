@@ -120,6 +120,13 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         depthBlurView.layer.mask = context.coordinator.depthBlurMask
         table.addSubview(depthBlurView)
 
+        let bottomBlurView = UIVisualEffectView(effect: nil)
+        bottomBlurView.isUserInteractionEnabled = false
+        bottomBlurView.isOpaque = false
+        bottomBlurView.alpha = 0
+        bottomBlurView.layer.mask = context.coordinator.bottomBlurMask
+        table.addSubview(bottomBlurView)
+
         let headerContainer = UIView()
         headerContainer.backgroundColor = .clear
         headerContainer.clipsToBounds = false
@@ -137,6 +144,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
 
         context.coordinator.table = table
         context.coordinator.depthBlurView = depthBlurView
+        context.coordinator.bottomBlurView = bottomBlurView
         context.coordinator.headerContainer = headerContainer
         context.coordinator.headerHost = headerHost
         context.coordinator.requestEnd = { [weak coordinator = context.coordinator] in
@@ -144,6 +152,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         }
         context.coordinator.install(in: table)
         context.coordinator.updateDepthBlurAppearance(dark: dark)
+        context.coordinator.updateBottomBlurAppearance(dark: dark)
         context.coordinator.layoutHeader(in: table, pull: 0)
         context.coordinator.applyIfNeeded(
             moments: moments,
@@ -163,6 +172,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         controller.tableView.indicatorStyle = dark ? .white : .black
         coordinator.headerHost?.overrideUserInterfaceStyle = interfaceStyle
         coordinator.updateDepthBlurAppearance(dark: dark)
+        coordinator.updateBottomBlurAppearance(dark: dark)
         coordinator.header = header
         coordinator.dayLabel = dayLabel
         coordinator.onScrollActive = onScrollActive
@@ -204,6 +214,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         weak var table: UITableView?
         weak var headerContainer: UIView?
         weak var depthBlurView: UIVisualEffectView?
+        weak var bottomBlurView: UIVisualEffectView?
         var headerHost: UIHostingController<MomentFeedHeaderRoot<Header>>?
         var dataSource: UITableViewDiffableDataSource<Int, String>?
         var header: (CGFloat) -> Header
@@ -249,6 +260,8 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         private var lastScrollActive = false
         private var lastPull: CGFloat = -1
         private var lastVisibleDay = ""
+        private var lastContentY: CGFloat?
+        private var bottomBlurVisible = false
         private var endRequestInFlight = false
         private var lastScrollRequestToken: UUID?
         private var expandedMomentIDs = Set<String>()
@@ -260,6 +273,19 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                 UIColor.clear.cgColor
             ]
             mask.locations = [0, 0.48, 1]
+            mask.startPoint = CGPoint(x: 0.5, y: 0)
+            mask.endPoint = CGPoint(x: 0.5, y: 1)
+            return mask
+        }()
+        let bottomBlurMask: CAGradientLayer = {
+            let mask = CAGradientLayer()
+            mask.colors = [
+                UIColor.clear.cgColor,
+                UIColor.black.withAlphaComponent(0.32).cgColor,
+                UIColor.black.withAlphaComponent(0.86).cgColor,
+                UIColor.black.cgColor
+            ]
+            mask.locations = [0, 0.32, 0.76, 1]
             mask.startPoint = CGPoint(x: 0.5, y: 0)
             mask.endPoint = CGPoint(x: 0.5, y: 1)
             return mask
@@ -947,6 +973,19 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                 : .clear
         }
 
+        func updateBottomBlurAppearance(dark: Bool) {
+            guard let bottomBlurView else { return }
+            let reduced = UIAccessibility.isReduceTransparencyEnabled
+            bottomBlurView.effect = reduced
+                ? nil
+                : UIBlurEffect(style: dark
+                    ? .systemUltraThinMaterialDark
+                    : .systemUltraThinMaterialLight)
+            bottomBlurView.contentView.backgroundColor = reduced
+                ? UIColor(C.momentsBg).withAlphaComponent(0.64)
+                : .clear
+        }
+
         private func layoutDepthBlur(in table: UITableView, pull: CGFloat) {
             guard let depthBlurView else { return }
             let expansion = max(0, headerHeight - baseHeaderHeight)
@@ -963,6 +1002,33 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             depthBlurView.alpha = alpha
             depthBlurView.isHidden = alpha < 0.01
             table.bringSubviewToFront(depthBlurView)
+        }
+
+        private func layoutBottomBlur(in table: UITableView) {
+            guard let bottomBlurView else { return }
+            let height = min(104, max(68, table.bounds.height * 0.13))
+            bottomBlurView.frame = CGRect(
+                x: table.contentOffset.x,
+                y: table.contentOffset.y
+                    + max(0, table.bounds.height - height),
+                width: max(1, table.bounds.width),
+                height: height
+            )
+            bottomBlurMask.frame = bottomBlurView.bounds
+            table.bringSubviewToFront(bottomBlurView)
+        }
+
+        private func setBottomBlurVisible(_ visible: Bool) {
+            guard visible != bottomBlurVisible else { return }
+            bottomBlurVisible = visible
+            UIView.animate(
+                withDuration: visible ? 0.20 : 0.26,
+                delay: 0,
+                options: [.curveEaseOut, .beginFromCurrentState,
+                          .allowUserInteraction]
+            ) {
+                self.bottomBlurView?.alpha = visible ? 0.52 : 0
+            }
         }
 
         func scrollViewDidScroll(_ scrollView: UIScrollView) {
@@ -988,6 +1054,21 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             }
             if let table = scrollView as? UITableView {
                 reportVisibleMoment(in: table)
+                layoutBottomBlur(in: table)
+                let currentY = scrollView.contentOffset.y
+                if active {
+                    if let lastContentY {
+                        if currentY - lastContentY > 0.2 {
+                            setBottomBlurVisible(true)
+                        } else if lastContentY - currentY > 0.2 {
+                            setBottomBlurVisible(false)
+                        }
+                    }
+                    lastContentY = currentY
+                } else {
+                    lastContentY = nil
+                    setBottomBlurVisible(false)
+                }
             }
             let quantizedPull = (pull / 2).rounded() * 2
             if abs(quantizedPull - lastPull) >= 2 {
@@ -1028,6 +1109,8 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                     lastScrollActive = false
                     onScrollActive(false)
                 }
+                lastContentY = nil
+                setBottomBlurVisible(false)
             }
         }
 
@@ -1040,6 +1123,8 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                 lastScrollActive = false
                 onScrollActive(false)
             }
+            lastContentY = nil
+            setBottomBlurVisible(false)
         }
 
         func tableView(_ tableView: UITableView,
