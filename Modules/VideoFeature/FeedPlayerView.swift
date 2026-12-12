@@ -257,6 +257,15 @@ private struct PlayerPage: View {
             PlayerLayerView(player: PlayerPool.shared.player(for: item))
                 .ignoresSafeArea()
 
+            VStack(spacing: 0) {
+                VideoEdgeBlur(edge: .top)
+                    .frame(height: max(78, L.safeTop + 28))
+                Spacer(minLength: 0)
+                VideoEdgeBlur(edge: .bottom)
+                    .frame(height: max(68, L.safeBottom + 34))
+            }
+            .allowsHitTesting(false)
+
             if isActive {
                 if pool.failed.contains(item.id) {
                     failedBadge

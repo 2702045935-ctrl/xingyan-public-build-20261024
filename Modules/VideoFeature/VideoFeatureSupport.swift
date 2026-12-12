@@ -869,6 +869,88 @@ struct NavBar<Right: View>: View {
     }
 }
 
+struct VideoEdgeBlur: UIViewRepresentable {
+    enum Edge {
+        case top
+        case bottom
+    }
+
+    let edge: Edge
+
+    @Environment(\.accessibilityReduceTransparency)
+    private var reduceTransparency
+
+    func makeUIView(context: Context) -> VideoEdgeBlurUIView {
+        let view = VideoEdgeBlurUIView()
+        view.configure(edge: edge, reducedTransparency: reduceTransparency)
+        return view
+    }
+
+    func updateUIView(_ view: VideoEdgeBlurUIView,
+                      context: Context) {
+        view.configure(edge: edge, reducedTransparency: reduceTransparency)
+    }
+}
+
+final class VideoEdgeBlurUIView: UIView {
+    private let effectView = UIVisualEffectView(
+        effect: UIBlurEffect(style: .systemUltraThinMaterialDark)
+    )
+    private let fadeMask = CAGradientLayer()
+    private var configuredEdge: VideoEdgeBlur.Edge?
+    private var configuredReducedTransparency: Bool?
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        backgroundColor = .clear
+        clipsToBounds = true
+        effectView.isUserInteractionEnabled = false
+        effectView.layer.mask = fadeMask
+        addSubview(effectView)
+        fadeMask.startPoint = CGPoint(x: 0.5, y: 0)
+        fadeMask.endPoint = CGPoint(x: 0.5, y: 1)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    func configure(edge: VideoEdgeBlur.Edge,
+                   reducedTransparency: Bool) {
+        guard configuredEdge != edge
+                || configuredReducedTransparency != reducedTransparency else {
+            return
+        }
+        configuredEdge = edge
+        configuredReducedTransparency = reducedTransparency
+        effectView.effect = reducedTransparency
+            ? nil
+            : UIBlurEffect(style: .systemUltraThinMaterialDark)
+        fadeMask.colors = edge == .top
+            ? [
+                UIColor.black.withAlphaComponent(0.98).cgColor,
+                UIColor.black.withAlphaComponent(0.54).cgColor,
+                UIColor.clear.cgColor
+            ]
+            : [
+                UIColor.clear.cgColor,
+                UIColor.black.withAlphaComponent(0.54).cgColor,
+                UIColor.black.withAlphaComponent(0.98).cgColor
+            ]
+        fadeMask.locations = [0, 0.52, 1]
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        effectView.frame = bounds
+        fadeMask.frame = effectView.bounds
+        CATransaction.commit()
+    }
+}
+
 private struct VideoSwipeBackModifier: ViewModifier {
     let action: () -> Void
     func body(content: Content) -> some View {

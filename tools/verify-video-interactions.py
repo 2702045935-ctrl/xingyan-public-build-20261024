@@ -107,6 +107,20 @@ require(
     "the 48-point video avatar must open the linked author profile",
 )
 require(
+    "VideoEdgeBlur(edge: .top)" in FEED
+    and "VideoEdgeBlur(edge: .bottom)" in FEED
+    and "VideoEdgeBlur(edge: .top)" in PLAYER
+    and "VideoEdgeBlur(edge: .bottom)" in PLAYER
+    and "systemUltraThinMaterialDark" in (
+        ROOT / "Modules" / "VideoFeature" / "VideoFeatureSupport.swift"
+    ).read_text(encoding="utf-8")
+    and "accessibilityReduceTransparency" in (
+        ROOT / "Modules" / "VideoFeature" / "VideoFeatureSupport.swift"
+    ).read_text(encoding="utf-8"),
+    "video media must use subtle top and bottom progressive-native blur "
+    "while keeping controls above the blur layer",
+)
+require(
     "python3 tools/verify-video-interactions.py" in WORKFLOW,
     "video interaction regression must run in the iOS gate",
 )

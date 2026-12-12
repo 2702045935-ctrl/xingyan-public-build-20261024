@@ -1509,7 +1509,15 @@ struct FeedCell: View {
             if loadingVideo {
                 ProgressView().tint(.white)
             }
-            LinearGradient(colors: [.black.opacity(0.35), .clear, .black.opacity(0.65)],
+            VStack(spacing: 0) {
+                VideoEdgeBlur(edge: .top)
+                    .frame(height: max(78, L.safeTop + 28))
+                Spacer(minLength: 0)
+                VideoEdgeBlur(edge: .bottom)
+                    .frame(height: max(68, L.safeBottom + 34))
+            }
+            .allowsHitTesting(false)
+            LinearGradient(colors: [.black.opacity(0.16), .clear, .black.opacity(0.30)],
                            startPoint: .top, endPoint: .bottom)
 
             if flags.showRail != false {
