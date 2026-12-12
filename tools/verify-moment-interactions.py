@@ -16,6 +16,7 @@ CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
 MOMENT_CELL = (ROOT / "Sources" / "NativeMomentRowCell.swift").read_text(
     encoding="utf-8"
 )
+NAV = (ROOT / "Sources" / "NavGlass.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -76,6 +77,17 @@ require(
     and "MomentVideoResolver.url(for: raw)" in MOMENT_CELL,
     "moment videos must stay in protected local storage and resolve the "
     "confirmed server path back to the durable original",
+)
+require(
+    "struct ScrollActiveGlassMask" in NAV
+    and "NativeComposerFrostedMaterial()\n                        .opacity(scheme == .dark ? 0.72 : 0.78)"
+    in NAV
+    and "activeBaseOpacity ?? (scheme == .dark ? 0.30 : 0.20)" in NAV
+    and "base.opacity(scheme == .dark ? 0.10 : 0.06)" in NAV
+    and "ScrollActiveGlassMask(base: momentsBackground, active: solid)"
+    in DISCOVER,
+    "the moments scroll mask must use ultra-thin native material and a "
+    "lighter tint wash instead of an opaque header color",
 )
 require(
     'let pendingID = "local-comment-" + UUID().uuidString' in COMMENTS
