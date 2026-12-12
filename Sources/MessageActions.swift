@@ -106,6 +106,7 @@ struct MsgMenuBox: View {
 struct ForwardItem: Hashable {
     var kind: String
     var content: String
+    var recordCount: Int? = nil
 }
 
 struct ForwardPickerView: View {
@@ -147,8 +148,9 @@ struct ForwardPickerView: View {
     private var contentSummary: String {
         if items.count == 1,
            items[0].kind == "chat_record",
-           let snapshot = ChatRecordSnapshot(json: items[0].content) {
-            return "\(snapshot.records.count)" + Tr(" 条聊天记录")
+           let count = items[0].recordCount
+            ?? ChatRecordSnapshot(json: items[0].content)?.records.count {
+            return "\(count)" + Tr(" 条聊天记录")
         }
         guard items.count > 1 else {
             return items.first.map { kindName($0.kind) } ?? Tr("内容")
@@ -407,21 +409,35 @@ struct ForwardPickerView: View {
         Task {
             var delivered = 0
             var failed = 0
-            for chat in targets {
-                for it in payloads {
-                    // A stable id makes failover retries idempotent on the server.
-                    let clientId = UUID().uuidString.lowercased()
-                    do {
-                        if try await API.shared.send(chatId: chat.id, kind: it.kind,
-                                                     content: it.content,
-                                                     clientId: clientId) != nil {
-                            delivered += 1
-                        } else {
-                            failed += 1
+            await withTaskGroup(of: (Int, Int).self) { group in
+                for chat in targets {
+                    group.addTask {
+                        var ok = 0
+                        var bad = 0
+                        for it in payloads {
+                            // Stable per-send ids keep failover retries idempotent.
+                            let clientId = UUID().uuidString.lowercased()
+                            do {
+                                if try await API.shared.send(
+                                    chatId: chat.id,
+                                    kind: it.kind,
+                                    content: it.content,
+                                    clientId: clientId
+                                ) != nil {
+                                    ok += 1
+                                } else {
+                                    bad += 1
+                                }
+                            } catch {
+                                bad += 1
+                            }
                         }
-                    } catch {
-                        failed += 1
+                        return (ok, bad)
                     }
+                }
+                for await result in group {
+                    delivered += result.0
+                    failed += result.1
                 }
             }
             sending = false

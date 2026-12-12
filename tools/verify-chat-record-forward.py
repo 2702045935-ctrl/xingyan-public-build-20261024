@@ -41,6 +41,22 @@ require(
     "structured card",
 )
 require(
+    "let forwardBuilding = false" in CHAT
+    or "@State private var forwardBuilding = false" in CHAT
+    and "Task.detached(priority: .userInitiated)" in CHAT
+    and 'kind: "chat_record"' in CHAT
+    and "name: snapshot.id + \".json\"" in CHAT
+    and "recordCount: snapshot.records.count" in CHAT
+    and "var recordCount: Int? = nil" in (
+        ROOT / "Sources" / "MessageActions.swift"
+    ).read_text(encoding="utf-8")
+    and "await withTaskGroup(of: (Int, Int).self)" in (
+        ROOT / "Sources" / "MessageActions.swift"
+    ).read_text(encoding="utf-8"),
+    "multi-select records must encode and stage locally off-main, then "
+    "forward to independent chats in parallel",
+)
+require(
     '"audio", "location", "link", "card", "music", "miniapp",' in RECORD
     and "objectText(" in RECORD
     and 'case "announce", "oa", "sysnotice":' in RECORD

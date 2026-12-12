@@ -1179,6 +1179,7 @@ struct ChatDetailView: View {
     @State private var actionMessage: Message?
     @State private var forwardItems: [ForwardItem] = []
     @State private var showForward = false
+    @State private var forwardBuilding = false
     @State private var chatRecordPreview: ChatRecordSnapshot?
     @State private var selectMode = false
     @State private var selected: Set<String> = []
@@ -1706,6 +1707,7 @@ struct ChatDetailView: View {
     }
 
     private func multiForward() {
+        guard !forwardBuilding else { return }
         let picked = mySelected()
         guard !picked.isEmpty else { return }
         let records = picked.map { message in
@@ -1730,14 +1732,35 @@ struct ChatDetailView: View {
             sourceName: liveChat.name,
             records: records
         )
-        guard let content = snapshot.jsonString else {
-            app.show(Tr("聊天记录无法生成"))
-            return
+        forwardBuilding = true
+        Task {
+            let content = await Task.detached(priority: .userInitiated) {
+                let value = snapshot.jsonString
+                if let value {
+                    _ = LocalStore.writeOutboxData(
+                        Data(value.utf8),
+                        kind: "chat_record",
+                        name: snapshot.id + ".json"
+                    )
+                }
+                return value
+            }.value
+            await MainActor.run {
+                forwardBuilding = false
+                guard let content else {
+                    app.show(Tr("聊天记录无法生成"))
+                    return
+                }
+                forwardItems = [
+                    ForwardItem(
+                        kind: "chat_record",
+                        content: content,
+                        recordCount: snapshot.records.count
+                    )
+                ]
+                showForward = true
+            }
         }
-        forwardItems = [
-            ForwardItem(kind: "chat_record", content: content)
-        ]
-        showForward = true
     }
 
     private func multiFavorite() {
