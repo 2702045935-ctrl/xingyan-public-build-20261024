@@ -565,6 +565,11 @@ struct ChatSearchView: View {
                 .accessibilityLabel(Tr("清除筛选"))
             }
             Spacer(minLength: 0)
+            if busy {
+                ProgressView()
+                    .controlSize(.mini)
+                    .tint(C.subLabel)
+            }
             if rows.count < total {
                 Text(Tr("已显示 ") + "\(rows.count)")
                     .font(pf(11.5))
@@ -692,23 +697,49 @@ struct ChatSearchView: View {
             done = false
             return
         }
-        busy = true
         focused = false
+        beginSearch(
+            query: trimmed,
+            filterValue: kindFilter,
+            member: memberId,
+            from: dateFrom,
+            to: dateTo
+        )
+    }
+
+    private func beginSearch(query: String,
+                             filterValue: String,
+                             member: String,
+                             from: Date?,
+                             to: Date?) {
+        let local = cachedSearchHits(
+            query: query,
+            filterValue: filterValue,
+            member: member,
+            from: from,
+            to: to
+        )
+        hits = local.messages
+        total = local.total
+        hasMore = local.total > local.messages.count
+        done = false
+        busy = true
         token += 1
         let mine = token
         Task {
-            let r = await API.shared.chatHistorySearch(chatId: chat.id, query: trimmed,
-                                                       filter: kindFilter,
-                                                       memberId: memberId,
-                                                       from: dateFrom, to: dateTo,
+            let r = await API.shared.chatHistorySearch(chatId: chat.id, query: query,
+                                                       filter: filterValue,
+                                                       memberId: member,
+                                                       from: from, to: to,
                                                        before: nil, limit: 100)
             guard mine == token else { return }
-            hits = r.messages
-            total = r.total
+            hits = mergeSearchHits(remote: r.messages, local: hits)
+            total = max(r.total, hits.count)
             hasMore = r.hasMore
             busy = false
             done = true
         }
+        clearSearchSpinnerIfNeeded(token: mine)
     }
 
     private func loadMore() {
@@ -729,6 +760,7 @@ struct ChatSearchView: View {
             hasMore = r.hasMore
             busy = false
         }
+        clearSearchSpinnerIfNeeded(token: mine)
     }
 
     private func typingChanged() {
@@ -751,19 +783,94 @@ struct ChatSearchView: View {
         typingTask = Task {
             try? await Task.sleep(nanoseconds: 450_000_000)
             if Task.isCancelled { return }
-            busy = true
-            token += 1
-            let mine = token
-            let r = await API.shared.chatHistorySearch(chatId: chat.id, query: q,
-                                                       filter: "", memberId: "",
-                                                       from: nil, to: nil, before: nil, limit: 100)
-            guard mine == token else { return }
-            hits = r.messages
-            total = r.total
-            hasMore = r.hasMore
+            beginSearch(
+                query: q,
+                filterValue: "",
+                member: "",
+                from: nil,
+                to: nil
+            )
+        }
+    }
+
+    private func clearSearchSpinnerIfNeeded(token mine: Int) {
+        Task {
+            try? await Task.sleep(nanoseconds: 8_000_000_000)
+            guard !Task.isCancelled, mine == token, busy else { return }
             busy = false
             done = true
         }
+    }
+
+    private func mergeSearchHits(remote: [FoundMessage],
+                                 local: [FoundMessage]) -> [FoundMessage] {
+        var seen = Set<String>()
+        return (remote + local).filter {
+            seen.insert($0.id).inserted
+        }.sorted {
+            if ($0.seq ?? 0) != ($1.seq ?? 0) {
+                return ($0.seq ?? 0) > ($1.seq ?? 0)
+            }
+            return ($0.createdAt ?? "") > ($1.createdAt ?? "")
+        }
+    }
+
+    private func cachedSearchHits(query: String,
+                                  filterValue: String,
+                                  member: String,
+                                  from: Date?,
+                                  to: Date?) -> (messages: [FoundMessage], total: Int) {
+        let needle = query.folding(
+            options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive],
+            locale: .current
+        )
+        let allowedKinds: Set<String>? = {
+            switch filterValue {
+            case "image": return ["image", "images"]
+            case "video": return ["video", "livephoto"]
+            case "file": return ["file"]
+            case "link": return ["link", "oa"]
+            case "music": return ["music", "audio", "voice"]
+            case "trade": return ["transfer", "redpacket", "gift", "call", "wallet"]
+            case "miniapp": return ["miniapp", "mini", "mall"]
+            case "channels": return ["channels", "channel", "feed", "shortvideo"]
+            default: return nil
+            }
+        }()
+        let rows = LocalStore.cachedChatTail(chat.id, limit: 2_000)
+            .filter { message in
+                if !member.isEmpty, message.senderId != member { return false }
+                if let allowedKinds, !allowedKinds.contains(message.kindName) {
+                    return false
+                }
+                if let from, let at = TimeFmt.date(message.createdAt), at < from {
+                    return false
+                }
+                if let to, let at = TimeFmt.date(message.createdAt), at >= to {
+                    return false
+                }
+                guard !needle.isEmpty else { return true }
+                let searchable = message.body.folding(
+                    options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive],
+                    locale: .current
+                )
+                return searchable.contains(needle)
+            }
+            .reversed()
+            .map {
+                FoundMessage(
+                    id: $0.id,
+                    seq: $0.seq,
+                    kind: $0.kindName,
+                    content: $0.body,
+                    createdAt: $0.createdAt,
+                    senderId: $0.senderId,
+                    senderName: $0.senderName,
+                    senderAvatar: $0.senderAvatar
+                )
+            }
+        let all = Array(rows)
+        return (Array(all.prefix(100)), all.count)
     }
 
     private func preview(_ m: FoundMessage) -> String {

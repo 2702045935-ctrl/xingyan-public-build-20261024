@@ -11,6 +11,7 @@ DETAIL = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 PROFILE = (ROOT / "Sources" / "Profile.swift").read_text(encoding="utf-8")
 GROUP_INFO = (ROOT / "Sources" / "GroupInfoView.swift").read_text(encoding="utf-8")
 MORE_PAGES = (ROOT / "Sources" / "MorePages.swift").read_text(encoding="utf-8")
+MORE_PAGES_2 = (ROOT / "Sources" / "MorePages2.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -70,13 +71,28 @@ require(
     and 'avatarPath.contains("/uploads/group-")' in MORE_PAGES,
     "generated group-avatar placeholders must stay on the member mosaic fallback",
 )
+group_items = GROUP_INFO[
+    GROUP_INFO.index("private var groupInfoNativeItems"):
+    GROUP_INFO.index("private func", GROUP_INFO.index("private var groupInfoNativeItems"))
+]
 require(
     "private var liveChat: Chat" in GROUP_INFO
-    and 'value: liveChat.name' in GROUP_INFO
-    and 'signature: "\\(liveChat.name)' in GROUP_INFO
     and "GroupQRView(chat: liveChat)" in GROUP_INFO
-    and "name: liveChat.name, announce: text" in GROUP_INFO,
+    and "liveChat.name" in GROUP_INFO
+    and "liveChat.avatar" in GROUP_INFO
+    and "updateChatInfo(chatId: chat.id, name: liveChat.name" in GROUP_INFO,
     "group info must follow renamed chats from the live conversation store",
+)
+require(
+    "QQLevelBadge(" not in GROUP_INFO,
+    "group member names and group profile rows must not append legacy level stars",
+)
+require(
+    "private var usesGeneratedGroupAvatar: Bool" in MORE_PAGES_2
+    and "let avatarShape = group" in MORE_PAGES_2
+    and "private func inviteActionRow(" in MORE_PAGES_2,
+    "group invite must show the real or mosaic group avatar in both the header "
+    "and QR centre and use a restrained system action list",
 )
 require(
     "@State private var showGroupCreate = false" in CHATS

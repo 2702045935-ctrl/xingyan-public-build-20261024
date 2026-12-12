@@ -1033,17 +1033,10 @@ struct GroupInfoView: View {
                                 }
                             }
 
-                            HStack(spacing: 3) {
-                                Text(u.groupName)
-
-                                    .font(pf(11))
-                                    .foregroundColor(Color.dyn(0x4A4A4A, 0xD8D8D8))
-                                    .lineLimit(1)
-
-                                if let lv = u.qqLevel, lv > 0, GrowthFlags.showInContacts != false {
-                                    QQLevelBadge(level: lv, size: 10, maxIcons: 2).fixedSize()
-                                }
-                            }
+                            Text(u.groupName)
+                                .font(pf(11))
+                                .foregroundColor(Color.dyn(0x4A4A4A, 0xD8D8D8))
+                                .lineLimit(1)
                             .frame(maxWidth: .infinity)
                             }
                             .frame(maxWidth: .infinity)
@@ -2335,15 +2328,10 @@ struct DirectChatInfoView: View {
                     .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
                         .stroke(Color.white.opacity(0.35), lineWidth: 0.8))
                 VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 6) {
                         Text(peer?.name ?? chat.name)
                             .nicknameStyle(.profile)
                             .foregroundColor(C.label)
                             .lineLimit(1)
-                        if let lv = peer?.qqLevel, lv > 0 {
-                            QQLevelBadge(level: lv, size: 13, maxIcons: 2).fixedSize()
-                        }
-                    }
                     if let un = peer?.username, !un.isEmpty {
                         Text(Tr("星言号") + "：" + un)
                             .font(pf(12.5))

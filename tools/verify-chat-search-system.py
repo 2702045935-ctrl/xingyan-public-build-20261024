@@ -62,12 +62,18 @@ require(
     "and authority-store support",
 )
 require(
-    "filter: kindFilter" in SEARCH
-    and "memberId: memberId" in SEARCH
-    and "from: dateFrom, to: dateTo" in SEARCH
+    "private func cachedSearchHits(" in SEARCH
+    and "LocalStore.cachedChatTail(chat.id, limit: 2_000)" in SEARCH
+    and "mergeSearchHits(remote: r.messages, local: hits)" in SEARCH
+    and "clearSearchSpinnerIfNeeded(token: mine)" in SEARCH
+    and "query: query" in SEARCH
+    and "filter: filterValue" in SEARCH
+    and "memberId: member" in SEARCH
+    and "from: from, to: to" in SEARCH
     and "before: before" in SEARCH
     and "before: Int? = nil" in API,
-    "client and API must preserve member, type, date and cursor filters",
+    "search must render local history immediately, preserve member, type, "
+    "date and cursor filters, and never leave the spinner unbounded",
 )
 require(
     "python3 tools/verify-chat-search-system.py" in WORKFLOW,
