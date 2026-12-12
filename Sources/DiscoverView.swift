@@ -2030,12 +2030,32 @@ private final class MomentTimeCompassControl: UIControl {
         let centerX = bounds.midX
         let baseY = bounds.height - 9
         let ink = dark ? UIColor.white : UIColor.label
-        let accent = UIColor(C.green)
+        let accent = UIColor(hex: 0xFFD60A)
         let first = max(0, Int(floor(displayIndex)) - 4)
         let last = min(marks.count - 1, Int(ceil(displayIndex)) + 4)
         guard first <= last else { return }
 
         context.setLineCap(.round)
+        let focusRect = CGRect(
+            x: centerX - 34,
+            y: 5,
+            width: 68,
+            height: max(18, baseY - 5)
+        )
+        let focusPath = UIBezierPath(
+            roundedRect: focusRect,
+            cornerRadius: min(15, focusRect.height / 2)
+        )
+        context.setFillColor(accent.withAlphaComponent(dark ? 0.10 : 0.08).cgColor)
+        context.addPath(focusPath.cgPath)
+        context.fillPath()
+        context.setStrokeColor(
+            accent.withAlphaComponent(dark ? 0.22 : 0.18).cgColor
+        )
+        context.setLineWidth(0.6)
+        context.addPath(focusPath.cgPath)
+        context.strokePath()
+
         context.setStrokeColor(ink.withAlphaComponent(0.085).cgColor)
         context.setLineWidth(0.5)
         context.move(to: CGPoint(x: 0, y: baseY))
@@ -2219,7 +2239,7 @@ private struct MomentDateJumpSheet: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(spacing: 14) {
             HStack {
                 Button(Tr("取消")) { dismiss() }
                     .font(pf(15))
@@ -2254,18 +2274,68 @@ private struct MomentDateJumpSheet: View {
             .padding(.horizontal, 18)
             .padding(.top, 8)
 
-            DatePicker(
-                "",
-                selection: $date,
-                in: range,
-                displayedComponents: .date
+            VStack(spacing: 10) {
+                HStack(spacing: 9) {
+                    ZStack {
+                        Circle()
+                            .fill(accent.opacity(0.13))
+                        Image(systemName: "calendar")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(accent)
+                    }
+                    .frame(width: 32, height: 32)
+
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(TimeFmt.yearMonthDay(date))
+                            .font(pf(16, .semibold))
+                            .foregroundStyle(C.label)
+                            .monospacedDigit()
+                        Text(Tr("系统日期罗盘"))
+                            .font(pf(10.5))
+                            .foregroundStyle(C.subLabel)
+                    }
+                    Spacer(minLength: 8)
+                    Text(TimeFmt.weekdayAbbreviated(date))
+                        .font(pf(11, .medium))
+                        .foregroundStyle(accent)
+                        .padding(.horizontal, 9)
+                        .frame(height: 24)
+                        .background(accent.opacity(0.10), in: Capsule())
+                }
+
+                Rectangle()
+                    .fill(C.hairline.opacity(0.55))
+                    .frame(height: 0.5)
+
+                DatePicker(
+                    "",
+                    selection: $date,
+                    in: range,
+                    displayedComponents: .date
+                )
+                .datePickerStyle(.wheel)
+                .labelsHidden()
+                .tint(accent)
+                .environment(\.locale, Locale(identifier: "zh_CN"))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 14)
+            .padding(.bottom, 8)
+            .background {
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .fill(C.cardBg.opacity(0.97))
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .stroke(C.hairline.opacity(0.72), lineWidth: 0.7)
+            }
+            .shadow(
+                color: Color.black.opacity(0.08),
+                radius: 16,
+                y: 7
             )
-            .datePickerStyle(.wheel)
-            .labelsHidden()
-            .tint(accent)
-            .environment(\.locale, Locale(identifier: "zh_CN"))
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 18)
             .padding(.bottom, 18)
         }
         .background(C.pageBg.ignoresSafeArea())
