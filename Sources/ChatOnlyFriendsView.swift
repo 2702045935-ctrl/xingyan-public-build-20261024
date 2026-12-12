@@ -223,11 +223,12 @@ struct ChatOnlyFriendsView: View {
         }
         .padding(.horizontal, 12)
         .frame(height: 40)
-        .background(C.searchBg,
+        .background(ContactSearchVisual.fill(dark: usesDark),
                     in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .stroke(C.hairline.opacity(0.45), lineWidth: 0.5)
+                .stroke(ContactSearchVisual.border(dark: usesDark),
+                        lineWidth: 0.5)
         }
         .padding(.horizontal, 12)
     }

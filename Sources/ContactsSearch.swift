@@ -36,6 +36,7 @@ struct ContactsSearchView: View {
     var onCancel: () -> Void
 
     @EnvironmentObject var app: AppState
+    @Environment(\.colorScheme) private var scheme
     @State private var q = ""
     @State private var scope = 0
     @State private var history: [String] = ContactSearchHistory.load()
@@ -87,12 +88,25 @@ struct ContactsSearchView: View {
                 .padding(.horizontal, 8)
                 .frame(height: 34)
                 .background {
-                    GlassBackground(shape: RoundedRectangle(cornerRadius: 10, style: .continuous),
-                                    opacity: 0.90,
-                                    edgeAlpha: 0.52,
-                                    shadow: false,
-                                    seed: 0.22,
-                                    native: true)
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(ContactSearchVisual.fill(
+                            dark: AppCanvas.isDark(
+                                appearance: app.appearance,
+                                scheme: scheme
+                            )
+                        ))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .stroke(
+                                    ContactSearchVisual.border(
+                                        dark: AppCanvas.isDark(
+                                            appearance: app.appearance,
+                                            scheme: scheme
+                                        )
+                                    ),
+                                    lineWidth: 0.5
+                                )
+                        }
                 }
 
                 Button(Tr("取消")) { onCancel() }
