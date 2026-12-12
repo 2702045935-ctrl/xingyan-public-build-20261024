@@ -60,14 +60,14 @@ require(
     "reused native rows must clear old text and render on an opaque surface",
 )
 require(
-    "chatsIsDark\n            ? Color(hex: 0x212124)" in CHATS
+    "chatsIsDark\n            ? C.chatRowBg" in CHATS
     and "Color(uiColor: .secondarySystemGroupedBackground)" in CHATS
     and "Color(hex: 0x8E8E93) : Color(uiColor: .secondaryLabel)" in CHATS
     and "chatsIsDark\n            ? C.hairline.opacity(0.38)\n            : Color.black.opacity(0.045)" in CHATS
     and "0x121212" not in CHATS
     and "darkSearchFill" not in CHATS
     and ".stroke(chatsSearchBorder, lineWidth: 0.5)" in CHATS,
-    "dark search must be the only lifted control on one continuous black canvas",
+    "dark search must share the exact conversation-row surface",
 )
 require(
     '"\\(chatsIsDark)-\\(scheme)-\\(Lang.code)' in CHATS

@@ -21,8 +21,8 @@ require(
 )
 require(
     "chatsIsDark ? Color(hex: 0x151517) : chatsTopFill" in CHATS
-    and "? Color(hex: 0x212124)" in CHATS,
-    "conversation chrome, row and search controls need distinct dark layers",
+    and "chatsIsDark\n            ? C.chatRowBg" in CHATS,
+    "dark search must share the exact conversation-row background",
 )
 require(
     "AppCanvas.isDark(appearance: app.appearance, scheme: scheme)" in CHATS
