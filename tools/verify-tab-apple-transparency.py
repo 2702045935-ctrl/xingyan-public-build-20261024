@@ -5,6 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 NATIVE = (ROOT / "Sources" / "NativeTabBar.swift").read_text(encoding="utf-8")
 MAIN = (ROOT / "Sources" / "MainTab.swift").read_text(encoding="utf-8")
+CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
 SOLID = NATIVE[
     NATIVE.index("struct SolidNativeTabBar"):
     NATIVE.index("struct NativeTabBar", NATIVE.index("struct SolidNativeTabBar"))
@@ -43,6 +44,27 @@ require(
 require(
     "C.hairline.opacity(0.72)" in SOLID,
     "the opaque dock must retain a restrained separator",
+)
+require(
+    "private enum NativeTabGlyph" in NATIVE
+    and "drawLinearGradient(" in NATIVE
+    and "let northAmerica = landPath" in NATIVE
+    and "private struct SelectedChatMouths" not in NATIVE
+    and "private struct SelectedWorldOrbitMotion" not in NATIVE
+    and "private struct RaisedVideoDockSurface" not in NATIVE
+    and "private func glyphStyle" not in SOLID
+    and ".blendMode(.destinationOut)" not in SOLID
+    and ".offset(y: -7)" not in SOLID
+    and "ring.lineWidth" not in SOLID,
+    "the quiet dock must retain Xingyan's custom glyph artwork "
+    "without animated mouths, orbit dots, raised pedestals or glossy ink",
+)
+require(
+    'static var tabIcon: CGFloat { o("tabIcon", compactPhone ? 23 : 25) }'
+    in CORE
+    and 'static var tabIconBox: CGFloat { o("tabIconBox", compactPhone ? 24 : 26) }'
+    in CORE,
+    "the custom tab glyphs must use the larger native optical size",
 )
 require(
     ".frame(height: SolidNativeTabBar.standardHeight + L.safeBottom)" in DOCK

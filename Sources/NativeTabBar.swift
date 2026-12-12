@@ -8,104 +8,6 @@ private enum NativeTabBarVisual {
     static let badge = ChatNotificationVisual.ui
 }
 
-private struct SelectedChatMouths: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var open = false
-
-    var body: some View {
-        HStack(spacing: 3.2) {
-            Capsule(style: .continuous)
-                .fill(Color.white)
-                .frame(width: 3.2, height: open ? 7 : 2.8)
-            Capsule(style: .continuous)
-                .fill(Color.white)
-                .frame(width: 3.2, height: open ? 2.8 : 6.2)
-        }
-        .frame(width: 10, height: 8)
-        .onAppear {
-            guard !reduceMotion else { return }
-            withAnimation(
-                .easeInOut(duration: 0.72)
-                    .repeatForever(autoreverses: true)
-            ) {
-                open = true
-            }
-        }
-    }
-}
-
-private struct SelectedWorldOrbitMotion: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.surfaceMotionActive) private var surfaceMotionActive
-
-    var body: some View {
-        TimelineView(
-            .animation(
-                minimumInterval: 1.0 / 30.0,
-                paused: reduceMotion || !surfaceMotionActive
-            )
-        ) { timeline in
-            Canvas(opaque: false,
-                   rendersAsynchronously: true) { context, size in
-                let center = CGPoint(x: size.width / 2,
-                                     y: size.height / 2)
-                let radiusX = size.width * 0.49
-                let radiusY = size.height * 0.17
-                let tilt = CGFloat(-20 * Double.pi / 180)
-                let transform = CGAffineTransform(
-                    translationX: center.x,
-                    y: center.y
-                ).rotated(by: tilt)
-
-                let orbit = Path(
-                    ellipseIn: CGRect(
-                        x: -radiusX,
-                        y: -radiusY,
-                        width: radiusX * 2,
-                        height: radiusY * 2
-                    )
-                ).applying(transform)
-                context.stroke(
-                    orbit,
-                    with: .color(
-                        NativeTabBarVisual.selectedInk.opacity(0.38)
-                    ),
-                    style: StrokeStyle(
-                        lineWidth: 0.8,
-                        lineCap: .round
-                    )
-                )
-
-                let seconds = timeline.date.timeIntervalSinceReferenceDate
-                let phase = reduceMotion
-                    ? CGFloat(2.05)
-                    : CGFloat(seconds.truncatingRemainder(
-                        dividingBy: 8.5
-                    ) / 8.5 * Double.pi * 2)
-                let local = CGPoint(
-                    x: cos(phase) * radiusX,
-                    y: sin(phase) * radiusY
-                )
-                let turned = local.applying(
-                    CGAffineTransform(rotationAngle: tilt)
-                )
-                let ball = CGRect(
-                    x: center.x + turned.x - 1.55,
-                    y: center.y + turned.y - 1.55,
-                    width: 3.1,
-                    height: 3.1
-                )
-                context.fill(
-                    Path(ellipseIn: ball),
-                    with: .color(NativeTabBarVisual.selectedInk)
-                )
-            }
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}
-
 private enum NativeTabGlyph {
     /// Xingyan's native tab language: 25-unit optical grid, one rounded
     /// 1.55pt stroke family, circular nodes and solid selected silhouettes.
@@ -462,78 +364,6 @@ private final class CompactDotTabBar: UITabBar {
     }
 }
 
-private struct RaisedVideoDockSurface: View {
-    let selected: Bool
-    let surface: Color
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: scheme == .dark
-                            ? [
-                                Color.white.opacity(selected ? 0.16 : 0.11),
-                                surface.opacity(0.74),
-                                Color.black.opacity(0.32)
-                            ]
-                            : [
-                                Color.white.opacity(selected ? 0.80 : 0.66),
-                                surface.opacity(0.72),
-                                Color.black.opacity(0.10)
-                            ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
-
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(
-                    LinearGradient(
-                        colors: [
-                            Color.white.opacity(scheme == .dark ? 0.24 : 0.72),
-                            Color.white.opacity(0.06)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 0.65
-                )
-
-            Ellipse()
-                .fill(Color.white.opacity(scheme == .dark ? 0.13 : 0.32))
-                .frame(width: 27, height: 7)
-                .blur(radius: 1.6)
-                .offset(y: -11)
-                .allowsHitTesting(false)
-
-            Rectangle()
-                .fill(Color.white.opacity(scheme == .dark ? 0.05 : 0.18))
-                .frame(width: 7, height: 44)
-                .rotationEffect(.degrees(19))
-                .offset(x: 12, y: -12)
-                .mask {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                }
-                .allowsHitTesting(false)
-
-            if selected {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(
-                        NativeTabBarVisual.selectedInk.opacity(0.19),
-                        lineWidth: 0.7
-                    )
-            }
-        }
-        .frame(width: 44, height: 38)
-        .shadow(color: .black.opacity(scheme == .dark ? 0.34 : 0.14),
-                radius: 15, y: 8)
-        .shadow(color: NativeTabBarVisual.selectedInk.opacity(selected ? 0.22 : 0),
-                radius: 15)
-    }
-}
-
 @MainActor
 fileprivate final class TabAvatarLoader: ObservableObject {
     static let shared = TabAvatarLoader()
@@ -599,7 +429,6 @@ struct SolidNativeTabBar: View {
     static let standardHeight: CGFloat = 49
 
     @Binding var selection: Int
-    @Environment(\.colorScheme) private var scheme
     @StateObject private var avatarLoader = TabAvatarLoader.shared
 
     let badge: Int
@@ -654,19 +483,14 @@ struct SolidNativeTabBar: View {
                 SystemHaptics.selection()
                 selection = index
             } label: {
-                VStack(spacing: 1) {
-                    ZStack {
-                        RaisedVideoDockSurface(selected: selected,
-                                               surface: surface)
-                        tabGlyph(index, selected: selected)
-                    }
+                VStack(spacing: 2) {
+                    tabGlyph(index, selected: selected)
                     .frame(width: L.tabIcon + 16,
                            height: L.tabIcon + 2)
-                    .offset(y: -7)
 
                     Text(titles[index])
                         .font(.system(size: L.tabLabel,
-                                      weight: selected ? .semibold : .regular))
+                                      weight: selected ? .medium : .regular))
                         .foregroundStyle(selected
                                          ? NativeTabBarVisual.selectedInk
                                          : NativeTabBarVisual.normalGlyphInk)
@@ -710,7 +534,7 @@ struct SolidNativeTabBar: View {
 
                     Text(titles[index])
                         .font(.system(size: L.tabLabel,
-                                      weight: selected ? .semibold : .regular))
+                                      weight: selected ? .medium : .regular))
                         .foregroundStyle(selected
                                          ? NativeTabBarVisual.selectedInk
                                          : NativeTabBarVisual.normalGlyphInk)
@@ -741,55 +565,15 @@ struct SolidNativeTabBar: View {
         return NativeTabGlyph.image(index: index, selected: selected) ?? UIImage()
     }
 
-    private func glyphStyle(_ selected: Bool) -> AnyShapeStyle {
-        if selected {
-            return AnyShapeStyle(NativeTabBarVisual.selectedInk)
-        }
-        if scheme == .dark {
-            return AnyShapeStyle(
-                LinearGradient(
-                    colors: [
-                        Color(hex: 0xFFFFFF),
-                        Color(hex: 0xD9DDE2)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-            )
-        }
-        return AnyShapeStyle(
-            LinearGradient(
-                colors: [
-                    Color(hex: 0x080808),
-                    Color(hex: 0x313131)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        )
-    }
-
     private func tabGlyph(_ index: Int, selected: Bool) -> some View {
-        let selectedWorld = index == 3 && selected
         let usesOriginalArtwork = index == 3
             || (index == 4 && hasAvatarImage)
-        return ZStack {
-            Image(uiImage: icon(index, selected: selected))
-                .renderingMode(usesOriginalArtwork ? .original : .template)
-                .foregroundStyle(glyphStyle(selected))
-                .scaleEffect(selectedWorld ? 0.78 : 1)
-
-            if index == 0 && selected {
-                SelectedChatMouths()
-                    .blendMode(.destinationOut)
-            }
-
-            if selectedWorld {
-                SelectedWorldOrbitMotion()
-            }
-        }
-        .compositingGroup()
-        .frame(width: L.tabIcon, height: L.tabIcon)
+        Image(uiImage: icon(index, selected: selected))
+            .renderingMode(usesOriginalArtwork ? .original : .template)
+            .foregroundStyle(selected
+                             ? NativeTabBarVisual.selectedInk
+                             : NativeTabBarVisual.normalGlyphInk)
+            .frame(width: L.tabIcon, height: L.tabIcon)
     }
 
     @ViewBuilder
@@ -812,13 +596,11 @@ struct SolidNativeTabBar: View {
         }
     }
 
-    private static func circularAvatar(_ image: UIImage, selected: Bool) -> UIImage {
+    private static func circularAvatar(_ image: UIImage, selected _: Bool) -> UIImage {
         let side = L.tabIcon
         let size = CGSize(width: side, height: side)
         return UIGraphicsImageRenderer(size: size).image { context in
-            let inset: CGFloat = selected ? 1.4 : 0
             let imageRect = CGRect(origin: .zero, size: size)
-                .insetBy(dx: inset, dy: inset)
             let path = UIBezierPath(ovalIn: imageRect)
             context.cgContext.saveGState()
             path.addClip()
@@ -831,15 +613,6 @@ struct SolidNativeTabBar: View {
                                   width: drawSize.width,
                                   height: drawSize.height))
             context.cgContext.restoreGState()
-            if selected {
-                let ring = UIBezierPath(
-                    ovalIn: CGRect(origin: .zero, size: size)
-                        .insetBy(dx: 0.75, dy: 0.75)
-                )
-                UIColor(NativeTabBarVisual.selectedInk).setStroke()
-                ring.lineWidth = NativeTabGlyph.selectedRingStroke
-                ring.stroke()
-            }
         }
     }
 }

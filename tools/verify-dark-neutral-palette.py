@@ -86,22 +86,20 @@ require(
     and "static var selectedInk: Color { Color.dyn(0x117A58, 0x42C693) }" in TAB
     and "let normalIcon = UIColor(NativeTabBarVisual.normalGlyphInk)" in TAB
     and "let selectedIcon = UIColor(NativeTabBarVisual.selectedInk)" in TAB
-    and "private func glyphStyle(_ selected: Bool) -> AnyShapeStyle" in TAB
-    and "Color(hex: 0xFFFFFF)" in TAB
-    and "Color(hex: 0x080808)" in TAB
+    and "private func glyphStyle" not in TAB
     and ": NativeTabBarVisual.normalGlyphInk)" in TAB
-    and "private struct SelectedChatMouths: View" in TAB
-    and "if index == 0 && selected" in TAB
-    and ".blendMode(.destinationOut)" in TAB
-    and ".repeatForever(autoreverses: true)" in TAB
+    and "private struct SelectedChatMouths" not in TAB
+    and "private struct SelectedWorldOrbitMotion" not in TAB
+    and "private struct RaisedVideoDockSurface" not in TAB
     and "appearance.inlineLayoutAppearance" in TAB
     and "appearance.compactInlineLayoutAppearance" in TAB
     and ".withRenderingMode(.alwaysTemplate)" in TAB
     and "messageIconWithEyes" not in TAB
     and "worldIconWithOrbit" not in TAB
     and "circularAvatar(avatar, selected: selected)" in TAB
-    and "ring.lineWidth = NativeTabGlyph.selectedRingStroke" in TAB,
-    "tab icons must share one template tint hierarchy in every layout",
+    and "private enum NativeTabGlyph" in TAB,
+    "tab icons must share one flat template tint hierarchy while retaining "
+    "the custom Xingyan glyph family",
 )
 require(
     "private var momentsIsDark: Bool {\n        AppCanvas.isDark(" in DISCOVER

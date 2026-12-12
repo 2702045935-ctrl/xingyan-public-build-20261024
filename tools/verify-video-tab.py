@@ -25,13 +25,12 @@ require("NativeTabGlyph.image(index: 2, selected: false)" in BAR
         and "NativeTabGlyph.image(index: 2, selected: true)" in BAR
         and "surface: C.tabBg," in MAIN
         and "surface: tab == 2 ?" not in MAIN
-        and "private struct RaisedVideoDockSurface: View" in BAR
-        and "RaisedVideoDockSurface(selected: selected" in BAR
-        and ".frame(width: 44, height: 38)" in BAR
-        and ".offset(y: -7)" in BAR
+        and "private struct RaisedVideoDockSurface" not in BAR
+        and "RaisedVideoDockSurface(" not in BAR
+        and ".offset(y: -7)" not in BAR
         and 'UIImage(systemName: "play.rectangle")' not in BAR,
         "the video tab must use the shared native-weight Xingyan glyph in "
-        "a raised, full-dock-height pedestal")
+        "the ordinary dock row without a decorative pedestal")
 require("ForEach(titles.indices, id: \\.self)" in BAR
         and "[C.tabText0, C.tabText1, C.tabTextVideo, C.tabText2, C.tabText3]"
         in BAR,

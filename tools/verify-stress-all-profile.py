@@ -35,6 +35,13 @@ require(
     "the stress profile must be injectable into the signed test IPA",
 )
 require(
+    "private static let hardCap = 7_000_000" in CONFIG
+    and "stressMomentCount:" in WORKFLOW
+    and "STRESS_MOMENT_COUNT_INPUT" in WORKFLOW
+    and "Set :XINGYAN_MOMENT_STRESS" in WORKFLOW,
+    "the stress build must accept a seven-million-row Moments fixture",
+)
+require(
     "python3 tools/verify-stress-all-profile.py" in WORKFLOW,
     "all-pressure profile regression must run in the iOS gate",
 )

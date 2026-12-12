@@ -5,6 +5,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
 TAB = (ROOT / "Sources" / "NativeTabBar.swift").read_text(encoding="utf-8")
+SOLID = TAB[
+    TAB.index("struct SolidNativeTabBar"):
+    TAB.index("struct NativeTabBar", TAB.index("struct SolidNativeTabBar"))
+]
 ROW = (ROOT / "Sources" / "NativeChatRowCell.swift").read_text(encoding="utf-8")
 MAIN = (ROOT / "Sources" / "MainTab.swift").read_text(encoding="utf-8")
 
@@ -55,18 +59,13 @@ require(
     "the root dock must stay solid on the shared conversation surface",
 )
 require(
-    "private struct SelectedWorldOrbitMotion: View" in TAB
-    and "TimelineView(" in TAB
-    and "accessibilityReduceMotion" in TAB
-    and "surfaceMotionActive" in TAB
-    and "let selectedWorld = index == 3 && selected" in TAB
-    and ".scaleEffect(selectedWorld ? 0.78 : 1)" in TAB
-    and "if selectedWorld {" in TAB
-    and "Path(\n                    ellipseIn:" in TAB
-    and "cos(phase) * radiusX" in TAB
-    and "sin(phase) * radiusY" in TAB,
-    "only the selected World tab may animate, with its orb travelling "
-    "along the visible orbit instead of spinning in place",
+    "private struct SelectedWorldOrbitMotion" not in TAB
+    and "TimelineView(" not in SOLID
+    and "let selectedWorld = index == 3 && selected" not in TAB
+    and ".scaleEffect(selectedWorld ? 0.78 : 1)" not in TAB
+    and "cos(phase) * radiusX" not in TAB,
+    "the World tab must stay visually still so the custom Earth glyph "
+    "does not compete with the dock's quiet hierarchy",
 )
 require(
     "index == 3 ? .alwaysOriginal : .alwaysTemplate" in TAB
@@ -82,7 +81,7 @@ require(
     and "drawRadialGradient(" in TAB
     and "UIColor(hex: 0x6CEBC8)" in TAB,
     "the World tab must render a colourful textured Earth with oceans, "
-    "continents and clouds, while selection adds a luminous contour",
+    "continents and clouds, using the existing Xingyan artwork",
 )
 require(
     "configuration.isLight ? .medium : .regular" in ROW

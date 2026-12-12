@@ -38,6 +38,10 @@ on:
         description: "Built-in ContactStressFixture count (empty disables)"
         required: false
         default: ""
+      stressMomentCount:
+        description: "Built-in MomentStressFixture count (empty uses profile default)"
+        required: false
+        default: ""
       stressGroupCount:
         description: "Built-in stress conversation group count (empty disables)"
         required: false
@@ -521,6 +525,10 @@ jobs:
             /usr/libexec/PlistBuddy -c "Add :XINGYAN_CONTACT_STRESS string $STRESS_CONTACT_COUNT_INPUT" Info.plist \
               || /usr/libexec/PlistBuddy -c "Set :XINGYAN_CONTACT_STRESS $STRESS_CONTACT_COUNT_INPUT" Info.plist
           fi
+          if [ -n "$STRESS_MOMENT_COUNT_INPUT" ]; then
+            /usr/libexec/PlistBuddy -c "Add :XINGYAN_MOMENT_STRESS string $STRESS_MOMENT_COUNT_INPUT" Info.plist \
+              || /usr/libexec/PlistBuddy -c "Set :XINGYAN_MOMENT_STRESS $STRESS_MOMENT_COUNT_INPUT" Info.plist
+          fi
           if [ -n "$STRESS_GROUP_COUNT_INPUT" ]; then
             /usr/libexec/PlistBuddy -c "Add :XINGYAN_STRESS_GROUPS string $STRESS_GROUP_COUNT_INPUT" Info.plist \
               || /usr/libexec/PlistBuddy -c "Set :XINGYAN_STRESS_GROUPS $STRESS_GROUP_COUNT_INPUT" Info.plist
@@ -780,6 +788,7 @@ jobs:
           STRESS_GAME_COUNT_INPUT: ${{ inputs.stressGameCount }}
           STRESS_MUSIC_COUNT_INPUT: ${{ inputs.stressMusicCount }}
           STRESS_CONTACT_COUNT_INPUT: ${{ inputs.stressContactCount }}
+          STRESS_MOMENT_COUNT_INPUT: ${{ inputs.stressMomentCount }}
           STRESS_GROUP_COUNT_INPUT: ${{ inputs.stressGroupCount }}
           STRESS_PROFILE_INPUT: ${{ inputs.stressProfile }}
 
