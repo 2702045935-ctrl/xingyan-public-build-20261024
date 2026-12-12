@@ -3123,6 +3123,7 @@ struct ChatsView: View {
             onOpen: { openRow(chat) },
             onAvatar: (chat.botRank ?? 9) < 9 ? { botCardChat = chat } : nil,
             onUnread: { markUnread(chat) },
+            onRead: { markRead(chat) },
             onHide: { hide(chat, clear: false) },
             onDelete: { remove(chat) },
             onPin: { pinned in togglePin(chat, pinned: pinned) },
@@ -3997,6 +3998,29 @@ struct ChatsView: View {
                 return
             }
             await app.loadChats()
+        }
+    }
+
+    private func markRead(_ chat: Chat) {
+        let oldUnread = chat.unread
+        let oldFlagged = chat.flagged
+        app.setChatUnreadLocally(
+            chat.id,
+            unread: 0,
+            flagged: false
+        )
+        Task {
+            await API.shared.markRead(chatId: chat.id)
+            await app.loadChats()
+            if let latest = app.chats.first(where: { $0.id == chat.id }),
+               latest.unreadCount > 0,
+               latest.flagged == true {
+                app.setChatUnreadLocally(
+                    chat.id,
+                    unread: oldUnread,
+                    flagged: oldFlagged
+                )
+            }
         }
     }
 

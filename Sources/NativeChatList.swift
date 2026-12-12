@@ -781,7 +781,9 @@ where Item.ID: Hashable {
                 complete(true)
             }
             deleteAction.image = UIImage(systemName: "trash.fill")
-            deleteAction.backgroundColor = .systemRed
+            deleteAction.image = UIImage(systemName: "trash.fill")?
+                .withTintColor(.white, renderingMode: .alwaysOriginal)
+            deleteAction.backgroundColor = UIColor(hex: 0xFF453A)
             actions.append(deleteAction)
 
             let hideAction = UIContextualAction(
@@ -793,26 +795,33 @@ where Item.ID: Hashable {
             }
             hideAction.image = UIImage(systemName: "eye.slash.fill")?
                 .withTintColor(.black, renderingMode: .alwaysOriginal)
-            hideAction.backgroundColor = UIColor(red: 1.0, green: 0.84,
-                                                 blue: 0.04, alpha: 1.0)
+            hideAction.backgroundColor = UIColor(hex: 0xFFD60A)
             actions.append(hideAction)
 
-            if !configuration.isManuallyUnread {
-                let unreadAction = UIContextualAction(
-                    style: .normal,
-                    title: nativeChatSwipeText(
-                        "标为未读",
-                        "Mark unread",
-                        "Не прочитано"
-                    )
-                ) { _, _, complete in
+            let unreadAction = UIContextualAction(
+                style: .normal,
+                title: nativeChatSwipeText(
+                    configuration.isManuallyUnread
+                        ? "取消未读" : "标为未读",
+                    configuration.isManuallyUnread
+                        ? "Mark read" : "Mark unread",
+                    configuration.isManuallyUnread
+                        ? "Прочитано" : "Не прочитано"
+                )
+            ) { _, _, complete in
+                if configuration.isManuallyUnread {
+                    configuration.onRead()
+                } else {
                     configuration.onUnread()
-                    complete(true)
                 }
-                unreadAction.image = UIImage(systemName: "bell.fill")
-                unreadAction.backgroundColor = .systemPurple
-                actions.append(unreadAction)
+                complete(true)
             }
+            unreadAction.image = UIImage(
+                systemName: configuration.isManuallyUnread
+                    ? "bell.slash.fill" : "bell.fill"
+            )?.withTintColor(.white, renderingMode: .alwaysOriginal)
+            unreadAction.backgroundColor = UIColor(hex: 0xBF8BFF)
+            actions.append(unreadAction)
 
             let swipe = UISwipeActionsConfiguration(actions: actions)
             swipe.performsFirstActionWithFullSwipe = false

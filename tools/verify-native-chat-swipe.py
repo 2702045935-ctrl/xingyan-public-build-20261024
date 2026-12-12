@@ -28,17 +28,22 @@ require(
     and '"标为未读"' in LIST
     and "configuration.onDelete()" in LIST
     and "configuration.onHide()" in LIST
-    and "configuration.onUnread()" in LIST,
-    "left swipe must expose native delete, hide and mark-unread actions",
+    and "configuration.onUnread()" in LIST
+    and "configuration.onRead()" in LIST
+    and 'nativeChatSwipeText(\n                    configuration.isManuallyUnread\n                        ? "取消未读" : "标为未读"' in LIST,
+    "left swipe must always expose three native delete, hide and "
+    "toggle-unread actions",
 )
 require(
-    "deleteAction.backgroundColor = .systemRed" in LIST
-    and "hideAction.backgroundColor = UIColor(red: 1.0, green: 0.84," in LIST
-    and "blue: 0.04, alpha: 1.0)" in LIST
-    and "unreadAction.backgroundColor = .systemPurple" in LIST
+    "deleteAction.backgroundColor = UIColor(hex: 0xFF453A)" in LIST
+    and "hideAction.backgroundColor = UIColor(hex: 0xFFD60A)" in LIST
+    and "unreadAction.backgroundColor = UIColor(hex: 0xBF8BFF)" in LIST
+    and ".withTintColor(.black, renderingMode: .alwaysOriginal)" in LIST
+    and ".withTintColor(.white, renderingMode: .alwaysOriginal)" in LIST
     and "swipe.performsFirstActionWithFullSwipe = false" in LIST
     and ".systemOrange" not in LIST,
-    "hide must be bright yellow and mark-unread must be native purple",
+    "the three swipe bars must use high-highlight red, yellow and purple "
+    "with readable icon tints",
 )
 require(
     "SwipeChatRow" not in CHATS

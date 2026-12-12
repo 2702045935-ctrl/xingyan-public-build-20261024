@@ -112,6 +112,7 @@ struct NativeChatRowConfiguration {
     var onOpen: () -> Void
     var onAvatar: (() -> Void)?
     var onUnread: () -> Void
+    var onRead: () -> Void = {}
     var onHide: () -> Void
     var onDelete: () -> Void
     var onPin: (Bool) -> Void
