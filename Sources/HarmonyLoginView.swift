@@ -640,28 +640,6 @@ struct HarmonyLoginView: View {
             .background {
                 Capsule(style: .continuous)
                     .fill(background)
-                    .overlay {
-                        Capsule(style: .continuous)
-                            .fill(
-                                LinearGradient(
-                                    stops: [
-                                        .init(
-                                            color: .white.opacity(
-                                                scheme == .dark ? 0.10 : 0.16
-                                            ),
-                                            location: 0
-                                        ),
-                                        .init(color: .clear, location: 0.44),
-                                        .init(
-                                            color: .black.opacity(0.06),
-                                            location: 1
-                                        )
-                                    ],
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                )
-                            )
-                    }
             }
             .overlay {
                 Capsule(style: .continuous)

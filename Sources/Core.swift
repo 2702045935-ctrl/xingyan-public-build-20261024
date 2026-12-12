@@ -4253,7 +4253,7 @@ struct PhotoPager: View {
 }
 
 enum LoginTheme {
-    static let loginGreen = Color(hex: 0x25D366)
+    static let loginGreen = Color(hex: 0x07C160)
     static let seaBlue = Color(hex: 0x0A84FF)
     static let lightCanvas = Color(hex: 0xF6F2EA)
     static let darkCanvas = Color(hex: 0x151517)

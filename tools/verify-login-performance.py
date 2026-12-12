@@ -51,7 +51,7 @@ require(
     "the native login page must match the approved light/dark brand design",
 )
 require(
-    "static let loginGreen = Color(hex: 0x25D366)" in CORE
+    "static let loginGreen = Color(hex: 0x07C160)" in CORE
     and "static let seaBlue = Color(hex: 0x0A84FF)" in CORE
     and "private var loginGreen: Color { LoginTheme.loginGreen }" in LOGIN
     and "private var seaBlue: Color { LoginTheme.seaBlue }" in LOGIN
