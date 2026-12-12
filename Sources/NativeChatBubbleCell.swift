@@ -366,6 +366,12 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         bubbleView.addSubview(galleryCountIcon)
         bubbleView.addSubview(progressView)
 
+        // 拍一拍复用气泡层绘制胶囊底色，文字必须始终位于底色之上。
+        // 多选控件继续压在最上层，保证选择态不会挡住勾选反馈。
+        contentView.bringSubviewToFront(systemLabel)
+        contentView.bringSubviewToFront(selectionView)
+        contentView.bringSubviewToFront(selectionHitView)
+
         let tap = UITapGestureRecognizer(target: self, action: #selector(handleTap))
         bubbleView.addGestureRecognizer(tap)
         let quoteTap = UITapGestureRecognizer(
@@ -511,6 +517,10 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             mood: ""
         )
         let isPat = model.style == .pat
+        systemLabel.layer.zPosition = isPat ? 2 : 0
+        bubbleView.layer.zPosition = 0
+        systemLabel.backgroundColor = .clear
+        systemLabel.isOpaque = false
         if isPat {
             let traits = UITraitCollection(
                 userInterfaceStyle: dark ? .dark : .light

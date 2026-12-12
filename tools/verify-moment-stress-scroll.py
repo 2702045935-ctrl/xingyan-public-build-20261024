@@ -116,13 +116,36 @@ require(
     "lock to the vertical direction and cancel content taps once scrolling starts",
 )
 require(
-    "rootStack.setContentCompressionResistancePriority(.required" in ROW
-    and "detailStack.setContentCompressionResistancePriority(.required" in ROW
-    and "bodyView.setContentCompressionResistancePriority(.required" in ROW
-    and "mediaCanvas.setContentCompressionResistancePriority(.required" in ROW
-    and "socialView.setContentCompressionResistancePriority(.required" in ROW,
-    "moment images, copy and comments must resist vertical compression even "
-    "if UIKit performs an intermediate layout pass",
+    "private static func lockVerticalLayout(_ view: UIView)" in ROW
+    and "].forEach(Self.lockVerticalLayout)" in ROW
+    and "Self.lockVerticalLayout(label)" in ROW
+    and "Self.lockVerticalLayout(allCommentsButton)" in ROW,
+    "moment images, copy, comments and likes must keep their natural "
+    "height when layout or reaction state changes",
+)
+require(
+    "onContentSizeChanged" not in FEED
+    and "String(item.moment.hashValue)" not in FEED
+    and "override func didMoveToWindow()" in ROW
+    and "func memoryCached(path: String, maxSide: CGFloat)" in ROW
+    and "if let cached = NativeMomentImageStore.shared.cached(" in ROW
+    and "private func installMediaIfNeeded()" in ROW
+    and "if window != nil {\n            installMediaIfNeeded()" in ROW
+    and "private func installVideoPlayerIfNeeded()" in ROW
+    and "private static weak var activePlaybackControl" in ROW
+    and "private let socialCommentLabels = (0..<2).map" in ROW
+    and "socialStack.addArrangedSubview(likesButton)" in ROW
+    and "private func updateSocialHeight()" in ROW
+    and "socialHeightConstraint.priority = .required" in ROW
+    and "private enum NativeMomentSocialMetrics" in ROW
+    and "label.heightAnchor.constraint(" in ROW
+    and "NativeMomentSocialMetrics.likesHeight" in ROW
+    and "NativeMomentSocialMetrics.ruleHeight" in ROW
+    and "NativeMomentSocialMetrics.allCommentsHeight" in ROW
+    and "removeSocialSubview" not in ROW
+    and "insertSocialSubview" not in ROW,
+    "moment handfeel work must stay inside the reusable row: lazy remote "
+    "images, playback only for visible media and stable social subviews",
 )
 require(
     "final class NativeMomentRowCell: UITableViewCell" in ROW
@@ -161,7 +184,8 @@ require(
 )
 require(
     "private var currentPath = \"\"" in ROW
-    and "if normalized == currentPath, image != nil { return }" in ROW
+    and "if normalized == currentPath {" in ROW
+    and "if image != nil || pendingStarted { return }" in ROW
     and "UIView.performWithoutAnimation {\n            image = nil" in ROW
     and "UIView.performWithoutAnimation {\n                self.image = loaded"
     in ROW,

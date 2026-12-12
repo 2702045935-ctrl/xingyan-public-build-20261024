@@ -19,9 +19,15 @@ struct NativeMomentActions {
 final class NativeMomentImageStore {
     static let shared = NativeMomentImageStore()
 
+    func memoryCached(path: String, maxSide: CGFloat) -> UIImage? {
+        let key = cacheKey(path, maxSide: maxSide)
+        return ImageStore.shared.get(key)
+            ?? ImageStore.shared.getBestAvailable(path)
+    }
+
     func cached(path: String, maxSide: CGFloat) -> UIImage? {
         let key = cacheKey(path, maxSide: maxSide)
-        if let memory = ImageStore.shared.get(key) ?? ImageStore.shared.getBestAvailable(path) {
+        if let memory = memoryCached(path: path, maxSide: maxSide) {
             return memory
         }
         let rawKey = ImageCacheKey.stablePath(path)
@@ -40,16 +46,23 @@ final class NativeMomentImageStore {
             completion(nil)
             return
         }
-        if let image = cached(path: normalized, maxSide: maxSide) {
+        if let image = memoryCached(path: normalized, maxSide: maxSide) {
             completion(image)
-            return
-        }
-        guard let url = API.shared.assetURL(normalized) else {
-            completion(nil)
             return
         }
         let key = cacheKey(normalized, maxSide: maxSide)
         Task.detached(priority: .utility) {
+            if let cached = NativeMomentImageStore.shared.cached(
+                path: normalized,
+                maxSide: maxSide
+            ) {
+                await MainActor.run { completion(cached) }
+                return
+            }
+            guard let url = API.shared.assetURL(normalized) else {
+                await MainActor.run { completion(nil) }
+                return
+            }
             guard let data = try? await API.shared.assetData(url),
                   let full = UIImage(data: data) else {
                 await MainActor.run { completion(nil) }
@@ -116,6 +129,9 @@ private extension UIImage {
 private final class NativeMomentImageView: UIImageView {
     private var requestID = UUID()
     private var currentPath = ""
+    private var pendingPath = ""
+    private var pendingMaxSide: CGFloat = 0
+    private var pendingStarted = false
     private let placeholder = UIImageView()
 
     init() {
@@ -141,16 +157,22 @@ private final class NativeMomentImageView: UIImageView {
 
     func set(path: String, maxSide: CGFloat, symbol: String? = nil) {
         let normalized = path.trimmingCharacters(in: .whitespacesAndNewlines)
-        if normalized == currentPath, image != nil { return }
+        if normalized == currentPath {
+            if image != nil || pendingStarted { return }
+        }
         currentPath = normalized
         requestID = UUID()
         let current = requestID
-        if let cached = NativeMomentImageStore.shared.cached(
+        pendingPath = normalized
+        pendingMaxSide = maxSide
+        pendingStarted = false
+        if let cached = NativeMomentImageStore.shared.memoryCached(
             path: normalized,
             maxSide: maxSide
         ) {
             image = cached
             placeholder.isHidden = true
+            pendingPath = ""
             return
         }
         UIView.performWithoutAnimation {
@@ -158,9 +180,24 @@ private final class NativeMomentImageView: UIImageView {
             placeholder.image = symbol.flatMap { UIImage(systemName: $0) }
             placeholder.isHidden = false
         }
-        NativeMomentImageStore.shared.load(path: normalized, maxSide: maxSide) {
+        loadPendingIfVisible(request: current)
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window != nil {
+            loadPendingIfVisible(request: requestID)
+        }
+    }
+
+    private func loadPendingIfVisible(request: UUID) {
+        guard window != nil, !pendingStarted, !pendingPath.isEmpty else { return }
+        pendingStarted = true
+        let path = pendingPath
+        let maxSide = pendingMaxSide
+        NativeMomentImageStore.shared.load(path: path, maxSide: maxSide) {
             [weak self] loaded in
-            guard let self, self.requestID == current else { return }
+            guard let self, self.requestID == request else { return }
             UIView.performWithoutAnimation {
                 self.image = loaded
                 self.placeholder.isHidden = loaded != nil
@@ -171,6 +208,8 @@ private final class NativeMomentImageView: UIImageView {
     func reset() {
         requestID = UUID()
         currentPath = ""
+        pendingPath = ""
+        pendingStarted = false
         UIView.performWithoutAnimation {
             image = nil
             placeholder.image = nil
@@ -299,6 +338,14 @@ private enum NativeMomentTimelineMetrics {
     static let dividerAlpha: CGFloat = 0.52
 }
 
+private enum NativeMomentSocialMetrics {
+    static let likesHeight: CGFloat = 24
+    static let ruleHeight: CGFloat = 0.5
+    static let allCommentsHeight: CGFloat = 24
+    static let verticalInset: CGFloat = 10
+    static let spacing: CGFloat = 8
+}
+
 private final class NativeMomentLikeParticleBurst: UIView {
     func burst() {
         layer.removeAllAnimations()
@@ -399,10 +446,13 @@ private final class NativeMomentAvatarView: UIImageView {
 }
 
 private final class NativeMomentMediaControl: UIControl {
+    private static weak var activePlaybackControl: NativeMomentMediaControl?
+
     let imageView = NativeMomentImageView()
     private let videoSurface = UIView()
     private var playerLayer: AVPlayerLayer?
     private var player: AVPlayer?
+    private var pendingVideoPath = ""
     private var playbackActive = false
     private let playCircle = UIView()
     private let playIcon = UIImageView(image: UIImage(systemName: "play.fill"))
@@ -516,18 +566,7 @@ private final class NativeMomentMediaControl: UIControl {
                         radius: CGFloat) {
         imageView.set(path: cover, maxSide: 1440, symbol: "video")
         clearVideo()
-        if let url = API.shared.assetURL(videoPath) {
-            let player = AVPlayer(url: url)
-            player.isMuted = true
-            player.actionAtItemEnd = .pause
-            let layer = AVPlayerLayer(player: player)
-            layer.videoGravity = .resizeAspectFill
-            layer.frame = videoSurface.bounds
-            videoSurface.layer.addSublayer(layer)
-            self.player = player
-            playerLayer = layer
-            if playbackActive { player.playImmediately(atRate: 1) }
-        }
+        pendingVideoPath = videoPath
         playCircle.isHidden = false
         pinnedLabel.isHidden = !pinned
         pinnedIcon.isHidden = !pinned
@@ -541,11 +580,19 @@ private final class NativeMomentMediaControl: UIControl {
 
     func setPlaybackActive(_ active: Bool) {
         playbackActive = active
-        guard let player else { return }
+        guard !pendingVideoPath.isEmpty else { return }
         if active {
-            player.playImmediately(atRate: 1)
+            if let current = Self.activePlaybackControl, current !== self {
+                current.player?.pause()
+            }
+            Self.activePlaybackControl = self
+            installVideoPlayerIfNeeded()
+            player?.playImmediately(atRate: 1)
         } else {
-            player.pause()
+            player?.pause()
+            if Self.activePlaybackControl === self {
+                Self.activePlaybackControl = nil
+            }
         }
     }
 
@@ -559,6 +606,21 @@ private final class NativeMomentMediaControl: UIControl {
         player = nil
         playerLayer?.removeFromSuperlayer()
         playerLayer = nil
+        pendingVideoPath = ""
+    }
+
+    private func installVideoPlayerIfNeeded() {
+        guard player == nil, !pendingVideoPath.isEmpty,
+              let url = API.shared.assetURL(pendingVideoPath) else { return }
+        let player = AVPlayer(url: url)
+        player.isMuted = true
+        player.actionAtItemEnd = .pause
+        let layer = AVPlayerLayer(player: player)
+        layer.videoGravity = .resizeAspectFill
+        layer.frame = videoSurface.bounds
+        videoSurface.layer.addSublayer(layer)
+        self.player = player
+        playerLayer = layer
     }
 }
 
@@ -616,6 +678,10 @@ final class NativeMomentRowCell: UITableViewCell {
     }
     private let likeSummaryLabel = UILabel()
     private let socialRule = UIView()
+    private let socialCommentLabels = (0..<2).map { _ in UILabel() }
+    private let allCommentsButton = UIButton(type: .system)
+    private var socialHeightConstraint: NSLayoutConstraint!
+    private var commentSlotHeight: CGFloat = 0
 
     private let footerView = UIView()
     private let footerSpinner = UIActivityIndicatorView(style: .medium)
@@ -631,6 +697,7 @@ final class NativeMomentRowCell: UITableViewCell {
     private var bodyExpanded = false
     private var onToggleBodyExpanded: (() -> Void)?
     private var configuredLayoutWidth: CGFloat = 0
+    private var installedMediaSignature = ""
 
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
@@ -642,6 +709,13 @@ final class NativeMomentRowCell: UITableViewCell {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window != nil {
+            installMediaIfNeeded()
+        }
+    }
 
     override func prepareForReuse() {
         super.prepareForReuse()
@@ -655,13 +729,11 @@ final class NativeMomentRowCell: UITableViewCell {
         likeInFlight = false
         likeGeneration &+= 1
         bodyView.attributedText = nil
+        onToggleBodyExpanded = nil
         mediaCanvas.subviews.forEach { $0.removeFromSuperview() }
         mediaControls.forEach { $0.setPlaybackActive(false) }
         mediaControls.removeAll(keepingCapacity: true)
-        socialStack.arrangedSubviews.forEach {
-            socialStack.removeArrangedSubview($0)
-            $0.removeFromSuperview()
-        }
+        installedMediaSignature = ""
     }
 
     static func prefetch(_ moment: Moment) {
@@ -726,6 +798,9 @@ final class NativeMomentRowCell: UITableViewCell {
     }
 
     func setPlaybackActive(_ active: Bool) {
+        if active {
+            installMediaIfNeeded()
+        }
         mediaControls.forEach { $0.setPlaybackActive(active) }
     }
 
@@ -764,21 +839,25 @@ final class NativeMomentRowCell: UITableViewCell {
         configureCard()
         configureDivider()
         configureFooter()
-        rootStack.setContentCompressionResistancePriority(.required,
-                                                           for: .vertical)
-        detailStack.setContentCompressionResistancePriority(.required,
-                                                            for: .vertical)
-        bodyView.setContentCompressionResistancePriority(.required,
-                                                         for: .vertical)
-        mediaCanvas.setContentCompressionResistancePriority(.required,
-                                                            for: .vertical)
-        socialView.setContentCompressionResistancePriority(.required,
-                                                           for: .vertical)
+        [
+            rootStack,
+            cardStack,
+            detailStack,
+            bodyView,
+            mediaCanvas,
+            socialView,
+            socialStack
+        ].forEach(Self.lockVerticalLayout)
 
         rootStack.addArrangedSubview(stressView)
         rootStack.addArrangedSubview(cardHost)
         rootStack.addArrangedSubview(dividerHost)
         rootStack.addArrangedSubview(footerView)
+    }
+
+    private static func lockVerticalLayout(_ view: UIView) {
+        view.setContentCompressionResistancePriority(.required, for: .vertical)
+        view.setContentHuggingPriority(.required, for: .vertical)
     }
 
     private func configureStressView() {
@@ -1106,12 +1185,12 @@ final class NativeMomentRowCell: UITableViewCell {
         socialView.layer.borderWidth = 0
         socialStack.axis = .vertical
         socialStack.alignment = .fill
-        socialStack.spacing = 8
+        socialStack.spacing = NativeMomentSocialMetrics.spacing
         socialStack.isLayoutMarginsRelativeArrangement = true
         socialStack.layoutMargins = UIEdgeInsets(
-            top: 10,
+            top: NativeMomentSocialMetrics.verticalInset,
             left: 11,
-            bottom: 10,
+            bottom: NativeMomentSocialMetrics.verticalInset,
             right: 11
         )
         socialStack.translatesAutoresizingMaskIntoConstraints = false
@@ -1122,6 +1201,11 @@ final class NativeMomentRowCell: UITableViewCell {
             socialStack.topAnchor.constraint(equalTo: socialView.topAnchor),
             socialStack.bottomAnchor.constraint(equalTo: socialView.bottomAnchor)
         ])
+        socialHeightConstraint = socialView.heightAnchor.constraint(
+            equalToConstant: 0
+        )
+        socialHeightConstraint.priority = .required
+        socialHeightConstraint.isActive = true
 
         likeAvatarStack.axis = .horizontal
         likeAvatarStack.alignment = .center
@@ -1146,7 +1230,9 @@ final class NativeMomentRowCell: UITableViewCell {
         likesButton.addSubview(row)
         likesButton.addTarget(self, action: #selector(openLikes), for: .touchUpInside)
         NSLayoutConstraint.activate([
-            likesButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 24),
+            likesButton.heightAnchor.constraint(
+                equalToConstant: NativeMomentSocialMetrics.likesHeight
+            ),
             row.leadingAnchor.constraint(equalTo: likesButton.leadingAnchor),
             row.trailingAnchor.constraint(equalTo: likesButton.trailingAnchor),
             row.topAnchor.constraint(equalTo: likesButton.topAnchor),
@@ -1155,7 +1241,58 @@ final class NativeMomentRowCell: UITableViewCell {
 
         socialRule.backgroundColor = UIColor(C.hairline)
         socialRule.translatesAutoresizingMaskIntoConstraints = false
-        socialRule.heightAnchor.constraint(equalToConstant: 0.5).isActive = true
+        socialRule.heightAnchor.constraint(
+            equalToConstant: NativeMomentSocialMetrics.ruleHeight
+        ).isActive = true
+
+        let commentNameFont = NicknameTypography.uiFont(.participant)
+        let commentBodyFont = momentUIFont(
+            14,
+            .regular,
+            relativeTo: .subheadline
+        )
+        commentSlotHeight = ceil(
+            max(commentNameFont.lineHeight, commentBodyFont.lineHeight) * 2 + 2
+        )
+        for label in socialCommentLabels {
+            label.numberOfLines = 2
+            label.textColor = UIColor(C.label)
+            label.isUserInteractionEnabled = true
+            label.addGestureRecognizer(UITapGestureRecognizer(
+                target: self,
+                action: #selector(openComments)
+            ))
+            label.heightAnchor.constraint(
+                equalToConstant: commentSlotHeight
+            ).isActive = true
+            Self.lockVerticalLayout(label)
+        }
+        allCommentsButton.contentHorizontalAlignment = .leading
+        allCommentsButton.setTitleColor(
+            UIColor(C.label).withAlphaComponent(0.72),
+            for: .normal
+        )
+        allCommentsButton.titleLabel?.font = momentUIFont(
+            14,
+            .medium,
+            relativeTo: .subheadline
+        )
+        allCommentsButton.addTarget(
+            self,
+            action: #selector(openComments),
+            for: .touchUpInside
+        )
+        allCommentsButton.heightAnchor.constraint(
+            equalToConstant: NativeMomentSocialMetrics.allCommentsHeight
+        ).isActive = true
+        Self.lockVerticalLayout(allCommentsButton)
+
+        socialStack.addArrangedSubview(likesButton)
+        socialStack.addArrangedSubview(socialRule)
+        socialCommentLabels.forEach {
+            socialStack.addArrangedSubview($0)
+        }
+        socialStack.addArrangedSubview(allCommentsButton)
     }
 
     private func configureFooter() {
@@ -1358,6 +1495,7 @@ final class NativeMomentRowCell: UITableViewCell {
         mediaControls.forEach { $0.setPlaybackActive(false) }
         mediaControls.removeAll(keepingCapacity: true)
         mediaCanvas.subviews.forEach { $0.removeFromSuperview() }
+        installedMediaSignature = ""
         let images = moment.images ?? []
         let video = moment.video ?? ""
         mediaCanvas.isHidden = images.isEmpty && video.isEmpty
@@ -1372,42 +1510,9 @@ final class NativeMomentRowCell: UITableViewCell {
             let ratio = CGFloat(max(1, moment.videoH ?? 4))
                 / CGFloat(max(1, moment.videoW ?? 5))
             let height = min(430, max(cardWidth * 0.62, cardWidth * ratio))
-            let control = NativeMomentMediaControl()
-            control.translatesAutoresizingMaskIntoConstraints = false
-            control.configureVideo(cover: moment.videoCover ?? "",
-                                   videoPath: video,
-                                   seconds: moment.videoSeconds ?? 0,
-                                   pinned: moment.pinned == true,
-                                   radius: 18)
-            mediaControls.append(control)
-            control.addAction(UIAction { [weak self] _ in
-                guard let self, let moment = self.moment else { return }
-                let raw = moment.video ?? ""
-                let url: URL?
-                if raw.hasPrefix("http") {
-                    url = URL(string: raw)
-                } else if FileManager.default.fileExists(atPath: raw) {
-                    url = URL(fileURLWithPath: raw)
-                } else if let parsed = URL(string: raw), parsed.isFileURL {
-                    url = parsed
-                } else {
-                    url = URL(string: API.shared.base + raw)
-                }
-                if let url { actions.openVideo(url) }
-            }, for: .touchUpInside)
-            mediaCanvas.addSubview(control)
             mediaWidthConstraint.constant = cardWidth
             mediaHeightConstraint.constant = height
-            NSLayoutConstraint.activate([
-                control.leadingAnchor.constraint(equalTo: mediaCanvas.leadingAnchor),
-                control.topAnchor.constraint(equalTo: mediaCanvas.topAnchor),
-                control.widthAnchor.constraint(equalToConstant: cardWidth),
-                control.heightAnchor.constraint(equalToConstant: height)
-            ])
-            return
-        }
-
-        if images.count == 1 {
+        } else if images.count == 1 {
             let path = images[0]
             let size = moment.imageSizes?[path]
             let knownSize = (size?.count ?? 0) >= 2 && (size?[1] ?? 0) > 0
@@ -1415,27 +1520,123 @@ final class NativeMomentRowCell: UITableViewCell {
                 : nil
             let fitted = MomentMediaLayout.singleImageSize(knownSize: knownSize,
                                                             width: cardWidth)
-            let control = NativeMomentMediaControl()
-            control.translatesAutoresizingMaskIntoConstraints = false
-            control.configureImage(path: path,
-                                   radius: MomentMediaLayout.singleRadius)
-            mediaControls.append(control)
-            control.addAction(UIAction { [weak self] _ in
-                guard let moment = self?.moment else { return }
-                actions.openImage(moment, 0)
-            }, for: .touchUpInside)
-            mediaCanvas.addSubview(control)
             mediaWidthConstraint.constant = fitted.width
             mediaHeightConstraint.constant = fitted.height
-            NSLayoutConstraint.activate([
-                control.leadingAnchor.constraint(equalTo: mediaCanvas.leadingAnchor),
-                control.topAnchor.constraint(equalTo: mediaCanvas.topAnchor),
-                control.widthAnchor.constraint(equalToConstant: fitted.width),
-                control.heightAnchor.constraint(equalToConstant: fitted.height)
-            ])
-            return
+        } else {
+            let columns = MomentMediaLayout.columns(for: images.count)
+            let cellSize = MomentMediaLayout.gridCellSize(count: images.count,
+                                                           width: cardWidth)
+            let gap = MomentMediaLayout.gap
+            let rowCount = Int(ceil(Double(images.count) / Double(columns)))
+            mediaWidthConstraint.constant = cellSize.width * CGFloat(columns)
+                + gap * CGFloat(max(0, columns - 1))
+            mediaHeightConstraint.constant = cellSize.height * CGFloat(rowCount)
+                + gap * CGFloat(max(0, rowCount - 1))
         }
+        if window != nil {
+            installMediaIfNeeded()
+        }
+    }
 
+    private func installMediaIfNeeded() {
+        guard window != nil, !mediaCanvas.isHidden,
+              let moment, let actions else { return }
+        let images = moment.images ?? []
+        let video = moment.video ?? ""
+        let signature = [
+            video,
+            images.joined(separator: "|"),
+            String(Int(configuredLayoutWidth.rounded()))
+        ].joined(separator: "#")
+        guard signature != installedMediaSignature else { return }
+        installedMediaSignature = signature
+        mediaControls.forEach { $0.setPlaybackActive(false) }
+        mediaControls.removeAll(keepingCapacity: true)
+        mediaCanvas.subviews.forEach { $0.removeFromSuperview() }
+
+        let cardWidth = max(
+            220,
+            configuredLayoutWidth - NativeMomentTimelineMetrics.contentInset
+                - NativeMomentTimelineMetrics.trailingInset
+        )
+        if !video.isEmpty {
+            installVideoMedia(moment, actions: actions, cardWidth: cardWidth)
+        } else if images.count == 1 {
+            installSingleImage(images[0], actions: actions, cardWidth: cardWidth)
+        } else if !images.isEmpty {
+            installImageGrid(images, actions: actions, cardWidth: cardWidth)
+        }
+    }
+
+    private func installVideoMedia(_ moment: Moment,
+                                   actions: NativeMomentActions,
+                                   cardWidth: CGFloat) {
+        let video = moment.video ?? ""
+        let ratio = CGFloat(max(1, moment.videoH ?? 4))
+            / CGFloat(max(1, moment.videoW ?? 5))
+        let height = min(430, max(cardWidth * 0.62, cardWidth * ratio))
+        let control = NativeMomentMediaControl()
+        control.translatesAutoresizingMaskIntoConstraints = false
+        control.configureVideo(cover: moment.videoCover ?? "",
+                               videoPath: video,
+                               seconds: moment.videoSeconds ?? 0,
+                               pinned: moment.pinned == true,
+                               radius: 18)
+        mediaControls.append(control)
+        control.addAction(UIAction { [weak self] _ in
+            guard let self, let moment = self.moment else { return }
+            let raw = moment.video ?? ""
+            let url: URL?
+            if raw.hasPrefix("http") {
+                url = URL(string: raw)
+            } else if FileManager.default.fileExists(atPath: raw) {
+                url = URL(fileURLWithPath: raw)
+            } else if let parsed = URL(string: raw), parsed.isFileURL {
+                url = parsed
+            } else {
+                url = URL(string: API.shared.base + raw)
+            }
+            if let url { actions.openVideo(url) }
+        }, for: .touchUpInside)
+        mediaCanvas.addSubview(control)
+        NSLayoutConstraint.activate([
+            control.leadingAnchor.constraint(equalTo: mediaCanvas.leadingAnchor),
+            control.topAnchor.constraint(equalTo: mediaCanvas.topAnchor),
+            control.widthAnchor.constraint(equalToConstant: cardWidth),
+            control.heightAnchor.constraint(equalToConstant: height)
+        ])
+    }
+
+    private func installSingleImage(_ path: String,
+                                    actions: NativeMomentActions,
+                                    cardWidth: CGFloat) {
+        let size = moment?.imageSizes?[path]
+        let knownSize = (size?.count ?? 0) >= 2 && (size?[1] ?? 0) > 0
+            ? CGSize(width: CGFloat(size![0]), height: CGFloat(size![1]))
+            : nil
+        let fitted = MomentMediaLayout.singleImageSize(knownSize: knownSize,
+                                                        width: cardWidth)
+        let control = NativeMomentMediaControl()
+        control.translatesAutoresizingMaskIntoConstraints = false
+        control.configureImage(path: path,
+                               radius: MomentMediaLayout.singleRadius)
+        mediaControls.append(control)
+        control.addAction(UIAction { [weak self] _ in
+            guard let moment = self?.moment else { return }
+            actions.openImage(moment, 0)
+        }, for: .touchUpInside)
+        mediaCanvas.addSubview(control)
+        NSLayoutConstraint.activate([
+            control.leadingAnchor.constraint(equalTo: mediaCanvas.leadingAnchor),
+            control.topAnchor.constraint(equalTo: mediaCanvas.topAnchor),
+            control.widthAnchor.constraint(equalToConstant: fitted.width),
+            control.heightAnchor.constraint(equalToConstant: fitted.height)
+        ])
+    }
+
+    private func installImageGrid(_ images: [String],
+                                  actions: NativeMomentActions,
+                                  cardWidth: CGFloat) {
         let columns = MomentMediaLayout.columns(for: images.count)
         let cellSize = MomentMediaLayout.gridCellSize(count: images.count,
                                                        width: cardWidth)
@@ -1448,8 +1649,6 @@ final class NativeMomentRowCell: UITableViewCell {
         let gridHost = UIView()
         gridHost.translatesAutoresizingMaskIntoConstraints = false
         mediaCanvas.addSubview(gridHost)
-        mediaWidthConstraint.constant = gridWidth
-        mediaHeightConstraint.constant = gridHeight
         NSLayoutConstraint.activate([
             gridHost.leadingAnchor.constraint(equalTo: mediaCanvas.leadingAnchor),
             gridHost.topAnchor.constraint(equalTo: mediaCanvas.topAnchor),
@@ -1508,16 +1707,16 @@ final class NativeMomentRowCell: UITableViewCell {
     }
 
     private func configureSocial(_ moment: Moment, actions: NativeMomentActions) {
-        socialStack.arrangedSubviews.forEach {
-            socialStack.removeArrangedSubview($0)
-            $0.removeFromSuperview()
-        }
         let comments = moment.comments ?? []
 
-        for comment in comments.prefix(2) {
-            let label = UILabel()
-            label.numberOfLines = 2
-            label.textColor = UIColor(C.label)
+        for (index, label) in socialCommentLabels.enumerated() {
+            guard index < comments.count, index < 2 else {
+                label.attributedText = nil
+                label.isHidden = true
+                continue
+            }
+            let comment = comments[index]
+            label.isHidden = false
             let name = comment.nickname ?? ""
             let reply = comment.replyToName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             let content = comment.content ?? ""
@@ -1562,24 +1761,15 @@ final class NativeMomentRowCell: UITableViewCell {
                 ))
             }
             label.attributedText = commentText
-            label.isUserInteractionEnabled = true
-            label.addGestureRecognizer(UITapGestureRecognizer(target: self,
-                                                               action: #selector(openComments)))
-            socialStack.addArrangedSubview(label)
         }
 
-        if comments.count > 2 {
-            let button = UIButton(type: .system)
-            button.contentHorizontalAlignment = .leading
-            button.setTitle(Lang.isEnglish
-                            ? "View all \(comments.count) comments"
-                            : "查看全部 \(comments.count) 条评论",
-                            for: .normal)
-            button.setTitleColor(UIColor(C.label).withAlphaComponent(0.72), for: .normal)
-            button.titleLabel?.font = momentUIFont(14, .medium, relativeTo: .subheadline)
-            button.addTarget(self, action: #selector(openComments), for: .touchUpInside)
-            socialStack.addArrangedSubview(button)
-        }
+        allCommentsButton.isHidden = comments.count <= 2
+        allCommentsButton.setTitle(
+            Lang.isEnglish
+                ? "View all \(comments.count) comments"
+                : "查看全部 \(comments.count) 条评论",
+            for: .normal
+        )
         refreshLikePresentation(moment, actions: actions)
     }
 
@@ -1589,42 +1779,53 @@ final class NativeMomentRowCell: UITableViewCell {
         let hasComments = !(moment.comments ?? []).isEmpty
 
         if likes.isEmpty {
-            removeSocialSubview(likesButton)
-            removeSocialSubview(socialRule)
+            likesButton.isHidden = true
+            socialRule.isHidden = true
             socialView.isHidden = !hasComments
             updateDetailRhythm()
+            updateSocialHeight()
             setNeedsLayout()
             return
         }
 
         socialView.isHidden = false
+        likesButton.isHidden = false
         likeSummaryLabel.text = likeSummary(likes, moment: moment)
         configureLikeAvatars(likes, actions: actions)
-        insertSocialSubview(likesButton, at: 0)
-        if hasComments {
-            insertSocialSubview(socialRule, at: 1)
-        } else {
-            removeSocialSubview(socialRule)
-        }
+        socialRule.isHidden = !hasComments
         updateDetailRhythm()
+        updateSocialHeight()
         setNeedsLayout()
     }
 
-    private func insertSocialSubview(_ view: UIView, at index: Int) {
-        if socialStack.arrangedSubviews.contains(where: { $0 === view }) {
-            socialStack.removeArrangedSubview(view)
+    private func updateSocialHeight() {
+        guard !socialView.isHidden else {
+            socialHeightConstraint.constant = 0
+            return
         }
-        socialStack.insertArrangedSubview(
-            view,
-            at: min(index, socialStack.arrangedSubviews.count)
+        let visible = (
+            [likesButton, socialRule] + socialCommentLabels + [allCommentsButton]
+        ).filter { !$0.isHidden }
+        let content = visible.reduce(CGFloat.zero) { partial, view in
+            if view === socialRule {
+                return partial + NativeMomentSocialMetrics.ruleHeight
+            }
+            if view === likesButton {
+                return partial + NativeMomentSocialMetrics.likesHeight
+            }
+            if view === allCommentsButton {
+                return partial
+                    + NativeMomentSocialMetrics.allCommentsHeight
+            }
+            return partial + commentSlotHeight
+        }
+        let spacing = NativeMomentSocialMetrics.spacing
+            * CGFloat(max(0, visible.count - 1))
+        socialHeightConstraint.constant = ceil(
+            NativeMomentSocialMetrics.verticalInset * 2
+                + content
+                + spacing
         )
-    }
-
-    private func removeSocialSubview(_ view: UIView) {
-        socialStack.removeArrangedSubview(view)
-        if view.superview === socialStack {
-            view.removeFromSuperview()
-        }
     }
 
     private func configureFooter(text: String?, waiting: Bool, isLast: Bool) {

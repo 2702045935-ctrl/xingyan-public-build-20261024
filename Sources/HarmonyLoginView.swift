@@ -2,11 +2,11 @@ import SwiftUI
 import UIKit
 
 private enum LoginCapsuleMetrics {
-    static let height: CGFloat = 48
-    static let iconSize: CGFloat = 15.5
-    static let iconColumn: CGFloat = 21
-    static let spacing: CGFloat = 8
-    static let horizontalInset: CGFloat = 17
+    static let height: CGFloat = 44
+    static let iconSize: CGFloat = 14.5
+    static let iconColumn: CGFloat = 20
+    static let spacing: CGFloat = 7
+    static let horizontalInset: CGFloat = 16
 }
 
 struct HarmonyLoginView: View {
@@ -97,7 +97,7 @@ struct HarmonyLoginView: View {
                             .font(.subheadline.weight(.medium))
                     }
                     .padding(.horizontal, 20)
-                    .frame(height: 48)
+                    .frame(height: 44)
                     .background(.regularMaterial)
                     .clipShape(Capsule())
                     .shadow(color: .black.opacity(0.12), radius: 16, y: 7)
@@ -335,7 +335,7 @@ struct HarmonyLoginView: View {
     }
 
     private var loginMethods: some View {
-        VStack(spacing: 9) {
+        VStack(spacing: 8) {
             if inlinePassword {
                 inlinePasswordPanel
             } else {
@@ -630,7 +630,7 @@ struct HarmonyLoginView: View {
                     .frame(width: LoginCapsuleMetrics.iconColumn)
 
                 Text(title)
-                    .font(.system(size: 15.5, weight: .semibold))
+                    .font(.system(size: 15, weight: .semibold))
                     .tracking(-0.08)
                     .foregroundStyle(foreground)
             }
@@ -645,7 +645,7 @@ struct HarmonyLoginView: View {
                 Capsule(style: .continuous)
                     .strokeBorder(border, lineWidth: 0.75)
             }
-            .shadow(color: shadow, radius: 10, y: 5)
+            .shadow(color: shadow, radius: 9, y: 4)
             .contentShape(Capsule(style: .continuous))
         }
         .buttonStyle(HarmonyLoginPressStyle())

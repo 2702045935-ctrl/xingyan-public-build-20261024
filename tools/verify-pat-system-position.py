@@ -36,6 +36,16 @@ require(
     "theme surface",
 )
 require(
+    "contentView.bringSubviewToFront(systemLabel)" in CELL
+    and "contentView.bringSubviewToFront(selectionView)" in CELL
+    and "contentView.bringSubviewToFront(selectionHitView)" in CELL
+    and "systemLabel.layer.zPosition = isPat ? 2 : 0" in CELL
+    and "bubbleView.layer.zPosition = 0" in CELL
+    and "systemLabel.backgroundColor = .clear" in CELL
+    and "systemLabel.isOpaque = false" in CELL,
+    "pat text must stay above its capsule surface and below selection chrome",
+)
+require(
     "python3 tools/verify-pat-system-position.py" in WORKFLOW,
     "pat placement regression must run in the iOS gate",
 )

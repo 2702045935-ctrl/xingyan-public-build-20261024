@@ -6017,7 +6017,7 @@ struct PhoneLoginView: View {
                             }
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity)
-                            .frame(height: 60)
+                            .frame(height: 44)
                             .background {
                                 Capsule(style: .continuous)
                                     .fill(
