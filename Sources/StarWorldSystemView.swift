@@ -368,6 +368,7 @@ struct StarWorldSystemView: View {
 
     @EnvironmentObject private var app: AppState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
     @ObservedObject private var musicPlayer = MusicPlayer.shared
     @ObservedObject private var musicLibrary = MusicLibrary.shared
     @ObservedObject private var mall = DDStore.shared
@@ -432,6 +433,11 @@ struct StarWorldSystemView: View {
             .background(C.pageBg.ignoresSafeArea())
             .navigationTitle(Tr("世界"))
             .navigationBarTitleDisplayMode(.large)
+            .toolbarBackground(
+                scheme == .dark ? Color(hex: 0x151517) : C.pageBg,
+                for: .navigationBar
+            )
+            .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
                 if !embedded {
                     ToolbarItem(placement: .topBarLeading) {
