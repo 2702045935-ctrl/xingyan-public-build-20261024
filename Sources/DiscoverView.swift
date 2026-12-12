@@ -1601,6 +1601,7 @@ private enum MomentCoverSheet: Identifiable {
 private struct MomentCoverVideoView: View {
     let asset: AVURLAsset
     let active: Bool
+    let playsAudio: Bool
     let poster: String
     let posterImage: UIImage?
     @State private var player: AVQueuePlayer?
@@ -1665,6 +1666,12 @@ private struct MomentCoverVideoView: View {
                 releasePlayback()
             }
         }
+        .onChange(of: playsAudio) { value in
+            player?.isMuted = !value
+            if value, active {
+                player?.play()
+            }
+        }
         .onDisappear {
             releasePlayback()
         }
@@ -1679,7 +1686,8 @@ private struct MomentCoverVideoView: View {
     private func startPlayback() {
         if player == nil {
             let queue = AVQueuePlayer()
-            queue.isMuted = true
+            queue.isMuted = !playsAudio
+            queue.volume = 1
             queue.actionAtItemEnd = .none
             queue.allowsExternalPlayback = false
             queue.preventsDisplaySleepDuringVideoPlayback = false
@@ -2952,6 +2960,7 @@ struct MomentsView: View {
                 MomentCoverVideoView(
                     asset: coverAsset,
                     active: scenePhase == .active && !solid,
+                    playsAudio: coverLocked,
                     poster: cover,
                     posterImage: coverPreview
                 )

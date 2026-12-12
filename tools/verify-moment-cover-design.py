@@ -96,6 +96,15 @@ require(
     "Moments covers must support original local video playback before background upload",
 )
 require(
+    "let playsAudio: Bool" in DISCOVER
+    and "playsAudio: coverLocked" in DISCOVER
+    and "queue.isMuted = !playsAudio" in DISCOVER
+    and "player?.isMuted = !value" in DISCOVER
+    and "if value, active {\n                player?.play()" in DISCOVER,
+    "expanded Moments covers must play original audio while thumbnails "
+    "remain muted, and collapse must mute immediately",
+)
+require(
     ".interpolation(.high)" in DISCOVER
     and ".antialiased(true)" in DISCOVER
     and "maxSide: 2560" in DISCOVER
