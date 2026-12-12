@@ -3834,7 +3834,15 @@ struct MomentsView: View {
                         }
                         HairLine(inset: 16)
                         composerRow(icon: "eye", title: Tr("谁可以看"), value: visibilityName) {
-                            showVisibility = true
+                            withAnimation(.easeOut(duration: 0.18)) {
+                                showVisibility.toggle()
+                            }
+                        }
+                        if showVisibility {
+                            visibilityInlineOptions
+                                .transition(.opacity.combined(
+                                    with: .move(edge: .top)
+                                ))
                         }
                         HairLine(inset: 16)
                         composerRow(icon: "at", title: Tr("提醒谁看"),
@@ -3868,13 +3876,6 @@ struct MomentsView: View {
                         Task { await prepareVideo(url) }
                     }
                 }
-            }
-            .confirmationDialog(Tr("谁可以看"), isPresented: $showVisibility, titleVisibility: .visible) {
-                Button(Tr("公开（所有好友可见）")) { visibility = "public" }
-                Button(Tr("私密（仅自己可见）")) { visibility = "private" }
-                Button(Tr("部分可见…")) { visibility = "partial"; pickMode = "partial"; showPick = true }
-                Button(Tr("不给谁看…")) { visibility = "exclude"; pickMode = "exclude"; showPick = true }
-                Button(Tr("取消"), role: .cancel) { }
             }
             .sheet(isPresented: $showPick) { friendPickSheet }
             .sheet(isPresented: $showLocation) {
@@ -4044,6 +4045,78 @@ struct MomentsView: View {
         .buttonStyle(.plain)
     }
 
+    private var visibilityInlineOptions: some View {
+        VStack(spacing: 0) {
+            visibilityOption(
+                "public",
+                title: Tr("公开"),
+                subtitle: Tr("所有好友可见")
+            )
+            visibilityOption(
+                "private",
+                title: Tr("私密"),
+                subtitle: Tr("仅自己可见")
+            )
+            visibilityOption(
+                "partial",
+                title: Tr("部分可见"),
+                subtitle: Tr("选择可以看这条动态的人")
+            )
+            visibilityOption(
+                "exclude",
+                title: Tr("不给谁看"),
+                subtitle: Tr("选择看不到这条动态的人")
+            )
+        }
+        .background(Color.dyn(0xF7F7F7, 0x181818))
+        .overlay(alignment: .top) {
+            Rectangle()
+                .fill(composerRule)
+                .frame(height: 0.5)
+        }
+    }
+
+    private func visibilityOption(_ key: String,
+                                  title: String,
+                                  subtitle: String) -> some View {
+        Button {
+            visibility = key
+            UISelectionFeedbackGenerator().selectionChanged()
+            withAnimation(.easeOut(duration: 0.16)) {
+                showVisibility = false
+            }
+            if key == "partial" || key == "exclude" {
+                pickMode = key
+                showPick = true
+            }
+        } label: {
+            HStack(spacing: 11) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(pf(15.5, .medium))
+                        .foregroundColor(C.label)
+                    Text(subtitle)
+                        .font(pf(12))
+                        .foregroundColor(C.subLabel)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 10)
+                Image(systemName: visibility == key
+                      ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundColor(
+                        visibility == key
+                            ? Color(hex: 0xFFD60A)
+                            : C.subLabel.opacity(0.34)
+                    )
+            }
+            .padding(.horizontal, 16)
+            .frame(minHeight: 50)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
     private func writeMomentDraft() {
         guard !aiWriting, !uploading else { return }
         let current = draft.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -4108,10 +4181,10 @@ struct MomentsView: View {
 
     private var visibilityName: String {
         switch visibility {
-        case "private": return "仅自己"
-        case "partial": return "部分可见"
-        case "exclude": return "不给谁看"
-        default: return "公开"
+        case "private": return Tr("仅自己")
+        case "partial": return Tr("部分可见")
+        case "exclude": return Tr("不给谁看")
+        default: return Tr("公开")
         }
     }
 

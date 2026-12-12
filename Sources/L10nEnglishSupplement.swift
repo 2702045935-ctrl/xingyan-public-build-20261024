@@ -313,5 +313,10 @@ enum L10nEnglishSupplement {
         "已发布": "Posted",
         "发布失败": "Couldn't post",
         "视频发布失败": "Couldn't post video",
+        "所有好友可见": "Visible to all friends",
+        "选择可以看这条动态的人": "Choose who can see this post",
+        "不给谁看": "Hide from",
+        "选择看不到这条动态的人": "Choose who can't see this post",
+        "部分可见": "Selected friends",
     ]
 }

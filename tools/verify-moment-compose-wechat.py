@@ -59,6 +59,18 @@ require(
     "the existing composer row layout and order must stay unchanged",
 )
 require(
+    "visibilityInlineOptions" in VIEW
+    and "showVisibility.toggle()" in VIEW
+    and 'visibilityOption(\n                "public"' in VIEW
+    and 'visibilityOption(\n                "private"' in VIEW
+    and 'visibilityOption(\n                "partial"' in VIEW
+    and 'visibilityOption(\n                "exclude"' in VIEW
+    and 'confirmationDialog(Tr("谁可以看")' not in VIEW
+    and '? "checkmark.circle.fill" : "circle"' in VIEW,
+    "visibility must expand in place under the current composer row "
+    "instead of opening another page or dialog",
+)
+require(
     "ProgressView(value: publishProgress)" in VIEW
     and ".progressViewStyle(.linear)" in VIEW
     and 'Text("\\(Int(min(1, max(0, publishProgress)) * 100))%")' in VIEW,
