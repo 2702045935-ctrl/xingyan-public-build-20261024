@@ -1890,9 +1890,24 @@ struct WorksView: View {
     @Namespace private var worksTabsNS
     @Environment(\.colorScheme) private var scheme
 
+    private enum Metrics {
+        static let coverHeight: CGFloat = 236
+        static let avatarSize: CGFloat = 88
+        static let avatarOverlap: CGFloat = 50
+        static let horizontalInset: CGFloat = 16
+        static let identitySpacing: CGFloat = 12
+        static let editHeight: CGFloat = 34
+        static let statsHeight: CGFloat = 68
+        static let tabHeight: CGFloat = 48
+        static let gridSpacing: CGFloat = 1.5
+        static let gridInset: CGFloat = 1.5
+        static let tileAspectRatio: CGFloat = 3.0 / 4.0
+        static let tileCornerRadius: CGFloat = 3
+    }
+
     private let cols = Array(
-        repeating: GridItem(.flexible(), spacing: 3),
-        count: 2
+        repeating: GridItem(.flexible(), spacing: Metrics.gridSpacing),
+        count: 3
     )
 
     private var worksCanvas: Color {
@@ -1915,15 +1930,6 @@ struct WorksView: View {
         }
     }
 
-    private var heroWork: FeedItem? {
-        tab == 0 ? publicWorks.first : nil
-    }
-
-    private var gridWorks: [FeedItem] {
-        guard heroWork != nil else { return visibleWorks }
-        return Array(visibleWorks.dropFirst())
-    }
-
     private var totalLikes: Int {
         works.reduce(0) { $0 + max(0, $1.likes ?? 0) }
     }
@@ -1943,79 +1949,51 @@ struct WorksView: View {
             ScrollView {
                 LazyVStack(spacing: 0) {
                     profileHeader
-                    Section {
-                        if loading && works.isEmpty {
-                            loadingState
-                        } else if !loadError.isEmpty && works.isEmpty {
-                            errorState
-                        } else if visibleWorks.isEmpty {
-                            emptyState
-                        } else {
-                            VStack(spacing: 0) {
-                                if let work = heroWork {
-                                    Button { playing = work } label: {
-                                        heroWorkCard(work)
-                                    }
-                                    .buttonStyle(.plain)
-                                    .padding(.horizontal, 12)
-                                    .padding(.top, 12)
-                                    .padding(.bottom, gridWorks.isEmpty ? 18 : 16)
-                                }
+                    tabs
 
-                                if !gridWorks.isEmpty {
-                                    HStack {
-                                        Text(Tr("更多作品"))
-                                            .font(pf(13, .semibold))
-                                            .foregroundColor(C.label)
-                                        Spacer(minLength: 0)
-                                        Text(metric(gridWorks.count))
-                                            .font(pf(11.5, .medium))
-                                            .foregroundColor(C.subLabel)
-                                    }
-                                    .padding(.horizontal, 14)
-                                    .padding(.bottom, 8)
-
-                                    LazyVGrid(columns: cols, spacing: 3) {
-                                        ForEach(gridWorks) { w in
-                                            Button { playing = w } label: { tile(w) }
-                                                .buttonStyle(.plain)
-                                        }
-                                    }
-                                    .padding(.horizontal, 3)
+                    if loading && works.isEmpty {
+                        loadingState
+                    } else if !loadError.isEmpty && works.isEmpty {
+                        errorState
+                    } else if visibleWorks.isEmpty {
+                        emptyState
+                    } else {
+                        LazyVGrid(columns: cols, spacing: Metrics.gridSpacing) {
+                            ForEach(visibleWorks) { work in
+                                Button {
+                                    playing = work
+                                } label: {
+                                    tile(work)
                                 }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel(workAccessibilityLabel(work))
                             }
                         }
+                        .padding(.horizontal, Metrics.gridInset)
+                        .padding(.top, Metrics.gridSpacing)
                     }
                 }
-                .padding(.bottom, 28)
+                .padding(.bottom, max(24, L.safeBottom + 18))
             }
-            .background(worksCanvas.ignoresSafeArea(edges: .top))
-            .clipShape(
-                RoundedRectangle(cornerRadius: 28, style: .continuous)
-            )
-            .overlay {
-                RoundedRectangle(cornerRadius: 28, style: .continuous)
-                    .stroke(C.hairline.opacity(0.58), lineWidth: 0.6)
-            }
-            .shadow(
-                color: Color.black.opacity(scheme == .dark ? 0.24 : 0.08),
-                radius: 16,
-                y: 7
-            )
-            .padding(.horizontal, 6)
-            .padding(.top, 6)
-            .padding(.bottom, 6)
+            .background(worksCanvas.ignoresSafeArea())
             .refreshable { await reload() }
 
+            Button {
+                dismiss()
+            } label: {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 44, height: 44)
+                    .shadow(color: .black.opacity(0.30), radius: 3, y: 1)
+            }
+            .buttonStyle(.plain)
+            .padding(.leading, 12)
+            .padding(.top, L.safeTop + 8)
+            .accessibilityLabel(Tr("返回"))
         }
-        .background(worksCanvas.ignoresSafeArea())
+        .background(worksCanvas.ignoresSafeArea(edges: .top))
         .ignoresSafeArea(edges: .top)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            tabs
-                .background(
-                    worksCanvas.ignoresSafeArea(edges: .bottom)
-                )
-        }
         .toolbar(.hidden, for: .navigationBar)
         .swipeBack { dismiss() }
         .hidesTabBar()
@@ -2053,12 +2031,12 @@ struct WorksView: View {
         VStack(spacing: 0) {
             coverBanner
 
-            HStack(alignment: .center, spacing: 12) {
+            HStack(alignment: .center, spacing: Metrics.identitySpacing) {
                 ZStack(alignment: .bottomTrailing) {
                     Button { showPublisher = true } label: {
                         Avatar(path: app.me?.avatarPath ?? "",
-                               size: 88,
-                               radius: 44,
+                               size: Metrics.avatarSize,
+                               radius: Metrics.avatarSize / 2,
                                circle: true,
                                level: GrowthStore.shared.shownLevel)
                             .overlay {
@@ -2096,7 +2074,11 @@ struct WorksView: View {
                     .offset(x: 2, y: 2)
                     .accessibilityLabel(Tr("发布作品"))
                 }
-                .frame(width: 88, height: 88, alignment: .bottomTrailing)
+                .frame(
+                    width: Metrics.avatarSize,
+                    height: Metrics.avatarSize,
+                    alignment: .bottomTrailing
+                )
 
                 VStack(alignment: .leading, spacing: 5) {
                     Text(app.me?.name ?? Tr("星言用户"))
@@ -2123,7 +2105,10 @@ struct WorksView: View {
                     }
                     .foregroundStyle(C.label)
                     .padding(.horizontal, 11)
-                    .frame(minWidth: 88, minHeight: 34)
+                    .frame(
+                        minWidth: Metrics.avatarSize,
+                        minHeight: Metrics.editHeight
+                    )
                     .background(C.fieldBg, in: Capsule())
                     .overlay {
                         Capsule()
@@ -2138,13 +2123,14 @@ struct WorksView: View {
                 .layoutPriority(2)
                 .accessibilityLabel(Tr("编辑主页"))
             }
-            .padding(.horizontal, 16)
-            .padding(.top, -50)
+            .padding(.horizontal, Metrics.horizontalInset)
+            .padding(.top, -Metrics.avatarOverlap)
 
             profileIntroSection
 
             socialMetricsBar
-            .padding(.bottom, 16)
+                .frame(height: Metrics.statsHeight)
+                .padding(.bottom, Metrics.horizontalInset)
         }
         .background(worksCanvas)
     }
@@ -2169,7 +2155,7 @@ struct WorksView: View {
                     minHeight: 36,
                     alignment: .topLeading
                 )
-                .padding(.horizontal, 16)
+                .padding(.horizontal, Metrics.horizontalInset)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -2262,7 +2248,7 @@ struct WorksView: View {
             .padding(.top, 12)
             .padding(.trailing, 12)
         }
-        .frame(height: 236)
+        .frame(height: Metrics.coverHeight)
         .clipped()
     }
 
@@ -2321,95 +2307,20 @@ struct WorksView: View {
             (metric(social?.followers ?? 0), Tr("粉丝"))
         ]
         return HStack(spacing: 0) {
-            ForEach(Array(items.enumerated()), id: \.offset) {
-                index, item in
+            ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                 socialMetric(item.0, item.1)
-                if index < items.count - 1 {
-                    Rectangle()
-                        .fill(C.hairline.opacity(0.72))
-                        .frame(width: 0.5, height: 24)
-                }
             }
         }
-        .padding(.horizontal, 4)
-        .padding(.vertical, 8)
-        .background(
-            RoundedRectangle(cornerRadius: 15, style: .continuous)
-                .fill(C.cardBg)
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: 15, style: .continuous)
-                .stroke(C.hairline.opacity(0.55), lineWidth: 0.55)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 10)
+        .overlay(alignment: .top) {
+            Rectangle()
+                .fill(C.hairline.opacity(0.62))
+                .frame(height: 0.5)
+                .padding(.horizontal, 16)
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 14)
-    }
-
-    private func heroWorkCard(_ work: FeedItem) -> some View {
-        ZStack(alignment: .bottomLeading) {
-            FeedWorkThumbnail(item: work)
-
-            LinearGradient(
-                stops: [
-                    .init(color: .clear, location: 0.28),
-                    .init(color: .black.opacity(0.14), location: 0.55),
-                    .init(color: .black.opacity(0.78), location: 1)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-
-            VStack(alignment: .leading, spacing: 7) {
-                HStack(spacing: 7) {
-                    Label(Tr("最新作品"), systemImage: "sparkles")
-                        .font(pf(10.5, .semibold))
-                        .foregroundColor(.white.opacity(0.88))
-                        .padding(.horizontal, 9)
-                        .frame(height: 24)
-                        .background(Color.white.opacity(0.12), in: Capsule())
-                        .overlay(Capsule().stroke(Color.white.opacity(0.18),
-                                                 lineWidth: 0.6))
-                    Spacer(minLength: 0)
-                    if isPrivate(work) {
-                        Image(systemName: "lock.fill")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundColor(.white)
-                    }
-                }
-
-                Text(heroTitle(work))
-                    .font(pf(21, .bold))
-                    .foregroundColor(.white)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
-
-                HStack(spacing: 13) {
-                    Label(metric(work.likes ?? 0), systemImage: "heart.fill")
-                    Label(metric(work.comments ?? 0), systemImage: "bubble.right.fill")
-                    Label(metric(work.shares ?? 0), systemImage: "arrowshape.turn.up.right.fill")
-                }
-                .font(pf(11.5, .semibold))
-                .foregroundColor(.white.opacity(0.78))
-            }
-            .padding(15)
-        }
-        .aspectRatio(16.0 / 10.0, contentMode: .fit)
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(Color.white.opacity(scheme == .dark ? 0.16 : 0.30),
-                        lineWidth: 0.7)
-        }
-        .shadow(color: .black.opacity(scheme == .dark ? 0.34 : 0.16),
-                radius: 18, y: 9)
-        .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-    }
-
-    private func heroTitle(_ work: FeedItem) -> String {
-        let text = (work.desc ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        if !text.isEmpty { return text }
-        let tag = (work.tag ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        return tag.isEmpty ? Tr("我的作品") : tag
+        .padding(.horizontal, 6)
+        .padding(.top, 8)
     }
 
     private var tabs: some View {
@@ -2423,8 +2334,7 @@ struct WorksView: View {
                 Button {
                     guard tab != i else { return }
                     UISelectionFeedbackGenerator().selectionChanged()
-                    withAnimation(.spring(response: 0.26,
-                                          dampingFraction: 0.90)) {
+                    withAnimation(.easeOut(duration: 0.16)) {
                         tab = i
                     }
                 } label: {
@@ -2451,14 +2361,14 @@ struct WorksView: View {
                             )
                     }
                     .frame(maxWidth: .infinity)
-                    .frame(height: 46)
+                    .frame(height: Metrics.tabHeight)
                     .contentShape(Rectangle())
                     .overlay(alignment: .bottom) {
                         if tab == i {
                             Capsule(style: .continuous)
-                                .fill(C.label)
-                                .frame(width: 24, height: 2)
-                                .padding(.bottom, 2)
+                                    .fill(C.label)
+                                .frame(width: 26, height: 2)
+                                .padding(.bottom, 1)
                                 .matchedGeometryEffect(
                                     id: "works-tab-indicator",
                                     in: worksTabsNS
@@ -2474,7 +2384,7 @@ struct WorksView: View {
         .background(worksCanvas)
         .overlay(alignment: .top) {
             Rectangle()
-                .fill(C.hairline)
+                .fill(C.hairline.opacity(0.72))
                 .frame(height: 0.5)
         }
     }
@@ -2621,6 +2531,12 @@ struct WorksView: View {
         return (wan >= 10 ? String(Int(wan.rounded())) : String(format: "%.1f", wan)) + "万"
     }
 
+    private func workAccessibilityLabel(_ work: FeedItem) -> String {
+        let caption = (work.desc ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let title = caption.isEmpty ? Tr("作品") : caption
+        return title + "，" + Tr("\(work.likes ?? 0) 赞")
+    }
+
     private func tile(_ w: FeedItem) -> some View {
         ZStack(alignment: .topTrailing) {
             ZStack(alignment: .bottomLeading) {
@@ -2634,47 +2550,38 @@ struct WorksView: View {
 
                 HStack(spacing: 3.5) {
                     Image(systemName: "heart.fill")
-                        .font(.system(size: 9.5, weight: .semibold))
-                    Text(metric(w.likes ?? 0))
-                        .font(pf(11, .semibold))
-                    Spacer(minLength: 5)
-                    Image(systemName: "bubble.right.fill")
                         .font(.system(size: 9, weight: .semibold))
-                    Text(metric(w.comments ?? 0))
-                        .font(pf(11, .semibold))
+                    Text(metric(w.likes ?? 0))
+                        .font(.system(size: 10.5, weight: .semibold))
                 }
-                .foregroundColor(.white)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 5)
-                .padding(.bottom, 1)
+                .foregroundColor(.white.opacity(0.94))
+                .padding(.horizontal, 7)
+                .padding(.bottom, 7)
             }
-
-            HStack(spacing: 4) {
-                Image(systemName: "play.fill")
-                    .font(.system(size: 9, weight: .bold))
-                Text(Tr("预览"))
-                    .font(pf(9.5, .semibold))
-            }
-            .foregroundColor(.white)
-            .padding(.horizontal, 6)
-            .frame(height: 21)
-            .background(Color.black.opacity(0.38), in: Capsule())
-            .padding(7)
-            .frame(maxWidth: .infinity, maxHeight: .infinity,
-                   alignment: .topLeading)
 
             if isPrivate(w) {
                 Image(systemName: "lock.fill")
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.system(size: 9, weight: .semibold))
                     .foregroundColor(.white)
+                    .frame(width: 22, height: 22)
+                    .background(.black.opacity(0.42), in: Circle())
                     .padding(6)
-                    .background(.black.opacity(0.38), in: Circle())
-                    .padding(7)
             }
         }
-        .aspectRatio(3.0 / 4.0, contentMode: .fit)
-        .clipped()
-        .contentShape(Rectangle())
+        .aspectRatio(Metrics.tileAspectRatio, contentMode: .fit)
+        .background(Color.black)
+        .clipShape(
+            RoundedRectangle(
+                cornerRadius: Metrics.tileCornerRadius,
+                style: .continuous
+            )
+        )
+        .contentShape(
+            RoundedRectangle(
+                cornerRadius: Metrics.tileCornerRadius,
+                style: .continuous
+            )
+        )
     }
 }
 
@@ -2685,13 +2592,13 @@ private struct FeedWorkThumbnail: View {
     @State private var failed = false
 
     private var cacheKey: String {
-        "feed-thumb:" + item.id
+        "feed-thumb-v2:" + item.id
     }
 
     var body: some View {
         ZStack {
             if let cover = item.cover, !cover.isEmpty {
-                RemoteImage(path: cover, mode: .fill, maxSide: 720)
+                RemoteImage(path: cover, mode: .fill, maxSide: 420)
             } else if let fallback {
                 Image(uiImage: fallback)
                     .resizable()
@@ -2729,7 +2636,11 @@ private struct FeedWorkThumbnail: View {
                 failed = true
                 return
             }
-            guard let image = await MediaTool.firstFrame(url) else {
+            let maximumSize = CGSize(width: 420, height: 560)
+            guard let image = await MediaTool.firstFrame(
+                url,
+                maximumSize: maximumSize
+            ) else {
                 failed = true
                 return
             }

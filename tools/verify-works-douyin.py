@@ -21,24 +21,31 @@ require("var createdAt: String?" in FEED,
 require("struct WorksView: View" in MISC,
         "works profile view must remain in place")
 require("private let cols = Array(" in MISC
-        and "count: 2" in MISC
-        and "private var heroWork: FeedItem?" in MISC
-        and "private func heroWorkCard(" in MISC
-        and 'Text(Tr("更多作品"))' in MISC
-        and ".aspectRatio(3.0 / 4.0" in MISC,
-        "works must use a featured work plus an adaptive two-column grid")
+        and "count: 3" in MISC
+        and "Metrics.gridSpacing" in MISC
+        and "Metrics.tileAspectRatio" in MISC
+        and "private var heroWork: FeedItem?" not in MISC
+        and "private func heroWorkCard(" not in MISC
+        and "ForEach(visibleWorks)" in MISC,
+        "works must use one uniform three-column cover grid")
+require("static let coverHeight: CGFloat = 236" in MISC
+        and "static let avatarSize: CGFloat = 88" in MISC
+        and "static let avatarOverlap: CGFloat = 50" in MISC
+        and "static let tabHeight: CGFloat = 48" in MISC
+        and "static let gridSpacing: CGFloat = 1.5" in MISC
+        and "static let tileCornerRadius: CGFloat = 3" in MISC,
+        "works hierarchy must use fixed point metrics")
 require("private var profileCover: String" in MISC
         and "private var coverBanner: some View" in MISC,
         "works profile must have the Douyin-style cover and overlapping avatar")
-require("RoundedRectangle(cornerRadius: 28, style: .continuous)" in MISC
-        and ".padding(.top, 6)" in MISC
-        and ".safeAreaInset(edge: .bottom, spacing: 0)" in MISC
-        and "worksCanvas.ignoresSafeArea(edges: .bottom)" in MISC
-    and ".frame(height: 236)" in MISC
+require(".frame(height: Metrics.coverHeight)" in MISC
+        and ".padding(.top, -Metrics.avatarOverlap)" in MISC
+        and "Image(systemName: \"chevron.left\")" in MISC
+        and ".frame(width: 44, height: 44)" in MISC
+        and "RoundedRectangle(cornerRadius: 28, style: .continuous)" not in MISC
         and "private var topBar" not in MISC
         and ".swipeBack { dismiss() }" in MISC,
-        "works content must keep rounded corners while its tabs sit inside "
-        "the bottom safe area")
+        "works profile must be full bleed with a native back hit target")
 require(
     "lineWidth: 0.75" in MISC
     and "Color(hex: 0x9A6BFF)" in MISC
@@ -72,7 +79,7 @@ require(
     and ".background(C.fieldBg, in: Capsule())" in MISC
     and ".padding(.top, 8)" in MISC
     and ".layoutPriority(2)" in MISC
-    and ".padding(.top, -50)" in MISC,
+    and ".padding(.top, -Metrics.avatarOverlap)" in MISC,
     "the works identity row must expose a compact system edit-profile action",
 )
 require(
@@ -93,7 +100,7 @@ require("@State private var showCoverPicker" in MISC
         "works cover must be replaceable from the page and persist through momentCover")
 require("let entries: [(String, Int)]" in MISC
         and "pinnedViews: [.sectionHeaders]" not in MISC
-        and ".safeAreaInset(edge: .bottom, spacing: 0) {\n            tabs" in MISC
+        and "profileHeader\n                    tabs" in MISC
         and "metric(entry.1)" in MISC
         and "@Namespace private var worksTabsNS" in MISC
         and "matchedGeometryEffect(" in MISC
@@ -115,15 +122,18 @@ require(
     and "metric(social?.mutual ?? 0)" in MISC
     and "metric(social?.followers ?? 0)" in MISC
     and ".monospacedDigit()" in MISC
-    and "frame(width: 0.5, height: 24)" in MISC
+    and "ForEach(Array(items.enumerated()), id: \\.offset) { _, item in" in MISC
     and "API.shared.feedSocial(" in MISC,
-    "works profile must show a measured works, likes, mutual, following and follower bar",
+    "works profile must show a flat measured five-column social bar",
 )
 require(
     "FeedWorkThumbnail(item: w)" in MISC
-    and "MediaTool.firstFrame(url)" in MISC
+    and "MediaTool.firstFrame(" in MISC
+    and "let maximumSize = CGSize(width: 420, height: 560)" in MISC
+    and 'RemoteImage(path: cover, mode: .fill, maxSide: 420)' in MISC
+    and '"feed-thumb-v2:" + item.id' in MISC
     and "ImageStore.shared.put(cacheKey, image)" in MISC,
-    "works without a generated cover must show and cache the video's first frame",
+    "works covers must decode and cache bounded thumbnails for smooth scrolling",
 )
 require(".navigationBarTitleDisplayMode(.large)" in ME
         and ".listStyle(.insetGrouped)" in ME,

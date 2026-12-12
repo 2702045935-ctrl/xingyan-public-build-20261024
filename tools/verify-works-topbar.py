@@ -22,7 +22,7 @@ require(
     and ".ignoresSafeArea(edges: .top)" in WORKS
     and "private var topBar" not in WORKS
     and ".swipeBack { dismiss() }" in WORKS,
-    "works page must stay full screen without a top button row and keep left-swipe exit",
+    "works page must stay full screen and keep left-swipe exit",
 )
 require(
     WORKS.count(".ignoresSafeArea(edges: .top)") >= 2,
@@ -31,8 +31,11 @@ require(
 require(
     "coverBanner" in WORKS
     and 'Tr("更换背景")' in WORKS
-    and "private var tabs" in WORKS,
-    "works actions must live in the cover and content instead of a fixed top bar",
+    and "private var tabs" in WORKS
+    and 'Image(systemName: "chevron.left")' in WORKS
+    and ".frame(width: 44, height: 44)" in WORKS
+    and ".padding(.top, L.safeTop + 8)" in WORKS,
+    "works page must use the native 44-point back control over the cover",
 )
 require(
     "python3 tools/verify-works-topbar.py" in WORKFLOW,

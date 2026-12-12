@@ -94,7 +94,7 @@ require(
 )
 require(
     "private func tile(_ w: FeedItem)" in WORKS
-    and ".aspectRatio(3.0 / 4.0" in WORKS
+    and "Metrics.tileAspectRatio" in WORKS
     and "FeedWorkThumbnail(item: w)" in WORKS
     and "Image(systemName: \"heart.fill\")" in WORKS,
     "works page must keep a TikTok-style cover preview grid",

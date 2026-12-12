@@ -391,11 +391,14 @@ enum MediaTool {
         return (w, h)
     }
 
-    static func firstFrame(_ url: URL) async -> UIImage? {
+    static func firstFrame(
+        _ url: URL,
+        maximumSize: CGSize = CGSize(width: 720, height: 1280)
+    ) async -> UIImage? {
         let asset = AVURLAsset(url: url)
         let gen = AVAssetImageGenerator(asset: asset)
         gen.appliesPreferredTrackTransform = true
-        gen.maximumSize = CGSize(width: 720, height: 1280)
+        gen.maximumSize = maximumSize
         guard let cg = try? await gen.image(at: CMTime(seconds: 0.2, preferredTimescale: 600)).image else { return nil }
         return UIImage(cgImage: cg)
     }
