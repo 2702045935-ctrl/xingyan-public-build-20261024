@@ -57,14 +57,13 @@ require(
     and ".animation(.easeInOut(duration: 0.36), value: tint)" in CORE
     and "if path.isEmpty {\n            tint = nil" in CORE
     and "enum AvatarAmbientColorWarmup" in CORE
-    and "AvatarAmbientColorWarmup.prepare(" in CONTACTS
-    and "AvatarAmbientCornerGlow(" in CONTACTS
-    and "ContactAmbientPreferenceKey.self" in CONTACTS
-    and "geo.frame(in: .global).minY" in CONTACTS
-    and "ContactStressFixture.contact(at: index)" in CONTACTS
-    and "AvatarAmbientCornerGlow(\n                                    path: ambientAvatarPath" in CONTACTS,
-    "the contacts mask must extract one representative avatar colour and "
-    "render only a restrained corner glow at the avatar's top-edge position",
+    and "AvatarAmbientCornerGlow(" not in CONTACTS
+    and "ContactAmbientPreferenceKey" not in CONTACTS
+    and "ContactAmbientSample" not in CONTACTS
+    and "ambientAvatarPath" not in CONTACTS
+    and "AvatarAmbientColorWarmup.prepare(" not in CONTACTS,
+    "the contacts mask must stay on the clean base surface without avatar "
+    "colour sampling or corner glow",
 )
 require(
     "private var sections: [ContactSection] {\n        directory.sections\n    }"

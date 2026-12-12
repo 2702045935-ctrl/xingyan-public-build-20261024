@@ -180,20 +180,6 @@ private struct ContactSearchPressStyle: ButtonStyle {
     }
 }
 
-private struct ContactAmbientSample: Equatable {
-    let path: String
-    let y: CGFloat
-}
-
-private struct ContactAmbientPreferenceKey: PreferenceKey {
-    static var defaultValue: [ContactAmbientSample] = []
-
-    static func reduce(value: inout [ContactAmbientSample],
-                       nextValue: () -> [ContactAmbientSample]) {
-        value.append(contentsOf: nextValue())
-    }
-}
-
 struct ContactsView: View {
 
     @ObservedObject private var lang = LangStore.shared
@@ -213,7 +199,6 @@ struct ContactsView: View {
 
     @State private var showSearch = false
     @State private var navScrolled: CGFloat = 0
-    @State private var ambientAvatarPath = ""
     @ObservedObject private var realtime = Realtime.shared
 
     @State private var starIds: [String] = []
@@ -405,13 +390,6 @@ private var funcs: [(String, String, Color, String)] {
     private func updateContactsScrollMask(_ y: CGFloat) {
         let next: CGFloat = y > 8 ? 1 : 0
         if navScrolled != next { navScrolled = next }
-        if ContactStressFixture.isActive {
-            let index = max(0, Int(y / max(1, contactRowHeight)))
-            let path = ContactStressFixture.contact(at: index)?
-                .avatarPath.trimmingCharacters(in: .whitespacesAndNewlines)
-                ?? ""
-            if ambientAvatarPath != path { ambientAvatarPath = path }
-        }
     }
 
     private func contactDetailLine(_ label: String, _ value: String) -> String {
@@ -502,14 +480,6 @@ private var funcs: [(String, String, Color, String)] {
                                 baseFrosted: usesDarkContacts,
                                 matchesBaseSurface: true
                             )
-                            if navScrolled > 0, !ambientAvatarPath.isEmpty {
-                                AvatarAmbientCornerGlow(
-                                    path: ambientAvatarPath,
-                                    base: contactsCanvas,
-                                    dark: usesDarkContacts
-                                )
-                                .transition(.opacity)
-                            }
                             if #available(iOS 26.0, *) {
                                 NativeScrollEdgeElementBridge(
                                     scrollView: { NativeTopScrollRegistry.shared.contacts }
@@ -636,37 +606,6 @@ private var funcs: [(String, String, Color, String)] {
                                     updateContactsScrollMask(y)
                                 } onScrollViewReady: { scroll in
                                     NativeTopScrollRegistry.shared.contacts = scroll
-                                }
-                            }
-                            .onPreferenceChange(
-                                ContactAmbientPreferenceKey.self
-                            ) { samples in
-                                guard !ContactStressFixture.isActive else {
-                                    return
-                                }
-                                let target = max(
-                                    54,
-                                    L.safeTop + contactsHeaderHeight * 0.45
-                                )
-                                let candidates = samples.filter {
-                                    !$0.path.isEmpty
-                                }
-                                let best = candidates.min {
-                                        abs($0.y - target)
-                                            < abs($1.y - target)
-                                    }
-                                let path = best?.path ?? ""
-                                if ambientAvatarPath != path {
-                                    ambientAvatarPath = path
-                                }
-                                let prefetchEnd = (best?.y ?? target)
-                                    + contactRowHeight * 4
-                                for sample in candidates where
-                                    sample.y >= (best?.y ?? target)
-                                    && sample.y < prefetchEnd {
-                                    AvatarAmbientColorWarmup.prepare(
-                                        sample.path
-                                    )
                                 }
                             }
                             .refreshable { await app.loadContacts() }
@@ -1156,23 +1095,6 @@ private var funcs: [(String, String, Color, String)] {
                 .padding(.leading, 68)
         }
         .contentShape(Rectangle())
-        .background {
-            if !ContactStressFixture.isActive {
-                GeometryReader { geo in
-                    Color.clear.preference(
-                        key: ContactAmbientPreferenceKey.self,
-                        value: [
-                            ContactAmbientSample(
-                                path: user.avatarPath.trimmingCharacters(
-                                    in: .whitespacesAndNewlines
-                                ),
-                                y: geo.frame(in: .global).minY
-                            )
-                        ]
-                    )
-                }
-            }
-        }
     }
 
     @ViewBuilder

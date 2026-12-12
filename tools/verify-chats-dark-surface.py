@@ -181,15 +181,11 @@ require(
     "splitting the page into two dark tones",
 )
 require(
-    "@State private var ambientChatAvatarPath = \"\"" in CHATS
-    and "let ambientChatEntries = entries.filter { $0.kind == .chat }" in CHATS
-    and "Int(y / ChatListVisual.rowHeight)" in CHATS
-    and "private func ambientChatAvatarPath(for chat: Chat) -> String" in CHATS
-    and "AvatarAmbientCornerGlow(" in CHATS
-    and "AvatarAmbientColorWarmup.prepare(" in CHATS
-    and "base: chatsChromeFill" in CHATS,
-    "the conversation top mask must sample only the avatar crossing the "
-    "top edge and render a localized representative-colour corner glow",
+    "ambientChatAvatarPath" not in CHATS
+    and "AvatarAmbientCornerGlow(" not in CHATS
+    and "AvatarAmbientColorWarmup.prepare(" not in CHATS,
+    "the conversation top mask must stay on the clean base surface without "
+    "avatar colour sampling or corner glow",
 )
 
 print("chats-dark-surface: passed")
