@@ -18,6 +18,17 @@ struct MomentPhotoReader: View {
     private var bodyText: String {
         (moment.content ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     }
+    private var createdAtText: String {
+        guard let date = TimeFmt.date(moment.createdAt) else { return "" }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(
+            identifier: Lang.isEnglish
+                ? "en_US"
+                : (Lang.isRussian ? "ru_RU" : "zh_CN")
+        )
+        formatter.dateFormat = "HH:mm"
+        return TimeFmt.yearMonthDay(date) + " · " + formatter.string(from: date)
+    }
     private var likes: [MomentLike] { moment.likes ?? [] }
     private var showingLiked: Bool {
         likedOverride ?? (moment.likedByMe == true)
@@ -78,7 +89,7 @@ struct MomentPhotoReader: View {
     }
 
     private var topReaderMask: some View {
-        VStack(spacing: 0) {
+        ZStack(alignment: .top) {
             LinearGradient(
                 stops: [
                     .init(color: Color.black.opacity(0.58), location: 0),
@@ -89,7 +100,13 @@ struct MomentPhotoReader: View {
                 endPoint: .bottom
             )
             .frame(height: max(116, L.safeTop + 72))
-            Spacer(minLength: 0)
+
+            Text(createdAtText)
+                .font(pfStyled(size: 11.5, weight: .medium))
+                .foregroundStyle(.white.opacity(0.72))
+                .lineLimit(1)
+                .padding(.top, max(18, L.safeTop + 10))
+                .padding(.horizontal, 112)
         }
         .ignoresSafeArea(edges: .top)
     }
@@ -174,18 +191,14 @@ struct MomentPhotoReader: View {
                         Text(moment.author?.name ?? "")
                             .font(pfStyled(size: 14.5, weight: .medium))
                             .foregroundStyle(.white.opacity(0.94))
-                        HStack(spacing: 6) {
-                            Text(TimeFmt.ago(moment.createdAt))
-                            if let location = moment.location,
-                               !location.trimmingCharacters(
-                                in: .whitespacesAndNewlines
-                               ).isEmpty {
-                                Text("·")
-                                Text(location)
-                            }
+                        if let location = moment.location,
+                           !location.trimmingCharacters(
+                            in: .whitespacesAndNewlines
+                           ).isEmpty {
+                            Text(location)
+                                .font(pfStyled(size: 11, weight: .regular))
+                                .foregroundStyle(.white.opacity(0.42))
                         }
-                        .font(pfStyled(size: 11, weight: .regular))
-                        .foregroundStyle(.white.opacity(0.42))
                     }
                     Spacer(minLength: 0)
                 }

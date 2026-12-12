@@ -25,9 +25,13 @@ require(
 )
 require(
     "moment.author?.name" in READER
-    and "TimeFmt.ago(moment.createdAt)" in READER
+    and "private var createdAtText: String" in READER
+    and "TimeFmt.yearMonthDay(date)" in READER
+    and 'formatter.dateFormat = "HH:mm"' in READER
+    and "Text(createdAtText)" in READER
     and "RichText.linkified(bodyText)" in READER,
-    "photo reading surface must retain author, complete time and original copy",
+    "photo reading surface must place the real date and time in the top mask "
+    "while keeping author and original copy in the reading content",
 )
 require(
     "private var readerHandle" in READER
