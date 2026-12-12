@@ -347,70 +347,6 @@ private enum NativeMomentSocialMetrics {
     static let spacing: CGFloat = 8
 }
 
-private final class NativeMomentLikeParticleBurst: UIView {
-    private let emitter = CAEmitterLayer()
-
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        isUserInteractionEnabled = false
-        emitter.emitterShape = .circle
-        emitter.renderMode = .unordered
-        emitter.birthRate = 0
-        emitter.emitterCells = [Self.particleCell()]
-        layer.addSublayer(emitter)
-    }
-
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        emitter.frame = bounds
-        emitter.emitterPosition = CGPoint(
-            x: bounds.maxX - 92,
-            y: bounds.midY + 2
-        )
-    }
-
-    func burst() {
-        let reduceMotion = UIAccessibility.isReduceMotionEnabled
-        let cell = emitter.emitterCells?.first
-        cell?.velocity = reduceMotion ? 12 : 30
-        cell?.velocityRange = reduceMotion ? 4 : 18
-        cell?.lifetime = reduceMotion ? 0.18 : 0.46
-        emitter.beginTime = CACurrentMediaTime()
-        emitter.birthRate = 1
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + (reduceMotion ? 0.03 : 0.055)
-        ) { [weak emitter] in
-            emitter?.birthRate = 0
-        }
-    }
-
-    private static func particleCell() -> CAEmitterCell {
-        let image = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4))
-            .image { context in
-                UIColor(hex: 0xFF3B4D).setFill()
-                UIBezierPath(
-                    ovalIn: CGRect(x: 0, y: 0, width: 4, height: 4)
-                ).fill()
-            }
-        let cell = CAEmitterCell()
-        cell.contents = image.cgImage
-        cell.birthRate = 220
-        cell.lifetime = 0.46
-        cell.velocity = 30
-        cell.velocityRange = 18
-        cell.emissionRange = .pi * 2
-        cell.scale = 0.7
-        cell.scaleSpeed = -0.8
-        cell.alphaSpeed = -2.2
-        cell.yAcceleration = -18
-        return cell
-    }
-}
-
 private final class NativeMomentLikeButton: UIButton {
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
         bounds.insetBy(dx: -6, dy: -6).contains(point)
@@ -726,7 +662,6 @@ final class NativeMomentRowCell: UITableViewCell {
     private let actionStack = UIStackView()
     private let likeButton = NativeMomentLikeButton(type: .system)
     private let commentButton = UIButton(type: .system)
-    private let likeBurst = NativeMomentLikeParticleBurst()
 
     private let socialView = UIView()
     private let socialStack = UIStackView()
@@ -964,18 +899,11 @@ final class NativeMomentRowCell: UITableViewCell {
         )
         cardStack.translatesAutoresizingMaskIntoConstraints = false
         card.addSubview(cardStack)
-        likeBurst.translatesAutoresizingMaskIntoConstraints = false
-        likeBurst.isUserInteractionEnabled = false
-        card.addSubview(likeBurst)
         NSLayoutConstraint.activate([
             cardStack.leadingAnchor.constraint(equalTo: card.leadingAnchor),
             cardStack.trailingAnchor.constraint(equalTo: card.trailingAnchor),
             cardStack.topAnchor.constraint(equalTo: card.topAnchor),
-            cardStack.bottomAnchor.constraint(equalTo: card.bottomAnchor),
-            likeBurst.leadingAnchor.constraint(equalTo: card.leadingAnchor),
-            likeBurst.trailingAnchor.constraint(equalTo: card.trailingAnchor),
-            likeBurst.topAnchor.constraint(equalTo: card.topAnchor),
-            likeBurst.bottomAnchor.constraint(equalTo: card.bottomAnchor)
+            cardStack.bottomAnchor.constraint(equalTo: card.bottomAnchor)
         ])
 
         configurePromotionView()
@@ -2054,22 +1982,21 @@ final class NativeMomentRowCell: UITableViewCell {
         if desired {
             likeHaptic.prepare()
             likeHaptic.impactOccurred()
-            likeBurst.burst()
         }
         if let actions {
             configureActions(moment, actions: actions)
-            refreshLikePresentation(moment, actions: actions)
-            actions.contentHeightChanged?(moment)
             actions.like(moment, desired) { [weak self] error in
                 guard let self, self.likeGeneration == generation else {
                     return
                 }
                 self.likeInFlight = false
-                guard error != nil else { return }
-                self.optimisticLiked = base
-                self.configureActions(moment, actions: actions)
-                self.refreshLikePresentation(moment, actions: actions)
-                actions.contentHeightChanged?(moment)
+                if error != nil {
+                    self.optimisticLiked = base
+                    self.configureActions(moment, actions: actions)
+                } else {
+                    self.refreshLikePresentation(moment, actions: actions)
+                    actions.contentHeightChanged?(moment)
+                }
             }
         }
     }

@@ -16,25 +16,19 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "NativeMomentLikeParticleBurst: UIView" in CARD
-    and "private let emitter = CAEmitterLayer()" in CARD
-    and "private static func particleCell() -> CAEmitterCell" in CARD
-    and "emitter.birthRate = 1" in CARD
-    and "emitter?.birthRate = 0" in CARD
-    and "likeBurst.isUserInteractionEnabled = false" in CARD,
-    "likes must use one reusable Core Animation emitter instead of "
-    "allocating a tree of particle views on every tap",
+    "NativeMomentLikeParticleBurst" not in CARD
+    and "CAEmitterLayer" not in CARD
+    and "likeBurst" not in CARD,
+    "moment likes must stay a quiet native button without particle bursts",
 )
 require(
     "private let likeHaptic = UIImpactFeedbackGenerator(style: .light)" in CARD
     and "likeHaptic.prepare()" in CARD
     and "likeHaptic.impactOccurred()" in CARD
-    and "likeBurst.burst()" in CARD
-    and "UIAccessibility.isReduceMotionEnabled" in CARD
     and "private final class NativeMomentLikeButton: UIButton" in CARD
     and "bounds.insetBy(dx: -6, dy: -6)" in CARD
     and "private var likeAvatarPaths: [Int: String] = [:]" in CARD,
-    "particle feedback must be tied to a new like and respect Reduce Motion",
+    "like feedback must keep only a subtle native haptic and expanded hit target",
 )
 require(
     "var contentHeightChanged: ((Moment) -> Void)? = nil" in CARD
@@ -46,8 +40,18 @@ require(
     "without compressing the post content upward",
 )
 require(
+    "configureActions(moment, actions: actions)\n            actions.like(moment, desired)"
+    in CARD
+    and "if error != nil {\n                    self.optimisticLiked = base"
+    in CARD
+    and "} else {\n                    self.refreshLikePresentation(moment, actions: actions)\n                    actions.contentHeightChanged?(moment)"
+    in CARD,
+    "liking must switch only the heart immediately and defer social-row "
+    "layout changes until the server confirms",
+)
+require(
     "python3 tools/verify-moment-like-particles.py" in WORKFLOW,
     "moment like particle regression must run in the iOS gate",
 )
 
-print("moment-like-particles: passed")
+print("moment-like-feedback: passed")
