@@ -18,7 +18,8 @@ require(
     "private let metaRow = UIStackView()" in CARD
     and "metaRow.addArrangedSubview(timeLabel)" in CARD
     and "metaRow.addArrangedSubview(actionHost)" in CARD
-    and "actionHost.widthAnchor.constraint(equalToConstant: 62)" in CARD,
+    and "actionHost.widthAnchor.constraint(equalToConstant: 72)" in CARD
+    and "actionStack.spacing = 8" in CARD,
     "time and actions must share one compact WeChat metadata row",
 )
 require(

@@ -1051,7 +1051,7 @@ final class NativeMomentRowCell: UITableViewCell {
         metaRow.addArrangedSubview(actionHost)
         NSLayoutConstraint.activate([
             metaRow.heightAnchor.constraint(equalToConstant: 24),
-            actionHost.widthAnchor.constraint(equalToConstant: 62)
+            actionHost.widthAnchor.constraint(equalToConstant: 72)
         ])
 
         nameLine.addSubview(nameRow)
@@ -1157,7 +1157,7 @@ final class NativeMomentRowCell: UITableViewCell {
 
         actionStack.axis = .horizontal
         actionStack.alignment = .center
-        actionStack.spacing = 0
+        actionStack.spacing = 8
         actionStack.translatesAutoresizingMaskIntoConstraints = false
         actionPill.addSubview(actionStack)
 
@@ -1698,8 +1698,9 @@ final class NativeMomentRowCell: UITableViewCell {
         let liked = optimisticLiked ?? (moment.likedByMe == true)
         var likeConfig = UIButton.Configuration.plain()
         likeConfig.image = UIImage(systemName: liked ? "heart.fill" : "heart")
-        likeConfig.baseForegroundColor = liked ? UIColor(hex: 0xFF3B4D)
-                                                : UIColor(C.subLabel)
+        likeConfig.baseForegroundColor = liked
+            ? UIColor(hex: 0xFF3B4D)
+            : UIColor(C.label).withAlphaComponent(0.94)
         likeConfig.contentInsets = .zero
         likeConfig.preferredSymbolConfigurationForImage =
             UIImage.SymbolConfiguration(pointSize: 16, weight: .medium)
@@ -1708,7 +1709,8 @@ final class NativeMomentRowCell: UITableViewCell {
         let comments = moment.comments ?? []
         var commentConfig = UIButton.Configuration.plain()
         commentConfig.image = UIImage(systemName: "bubble.right")
-        commentConfig.baseForegroundColor = UIColor(C.subLabel)
+        commentConfig.baseForegroundColor = UIColor(C.label)
+            .withAlphaComponent(0.94)
         commentConfig.contentInsets = .zero
         commentConfig.preferredSymbolConfigurationForImage =
             UIImage.SymbolConfiguration(pointSize: 15, weight: .medium)

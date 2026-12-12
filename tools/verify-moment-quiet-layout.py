@@ -28,7 +28,8 @@ require(
 require(
     "actionPill.backgroundColor = .clear" in CARD
     and "actionPill.layer.cornerRadius = 0" in CARD
-    and "actionHost.widthAnchor.constraint(equalToConstant: 62)" in CARD
+    and "actionHost.widthAnchor.constraint(equalToConstant: 72)" in CARD
+    and "actionStack.spacing = 8" in CARD
     and "metaRow.heightAnchor.constraint(equalToConstant: 24)" in CARD
     and "nameLabel.textColor = UIColor(C.label)" in CARD
     and "timeLabel.textColor = UIColor(C.subLabel).withAlphaComponent(0.88)" in CARD,
