@@ -1876,6 +1876,30 @@ private final class MomentTimeMarkCache {
 private final class MomentTimeCompassControl: UIControl {
     static let height: CGFloat = 54
     private static let markSpacing: CGFloat = 74
+    private static let weekdayFont = UIFont.systemFont(
+        ofSize: 8,
+        weight: .regular
+    )
+    private static let weekdaySelectedFont = UIFont.systemFont(
+        ofSize: 9,
+        weight: .semibold
+    )
+    private static let dayFont = UIFont.monospacedDigitSystemFont(
+        ofSize: 12,
+        weight: .medium
+    )
+    private static let daySelectedFont = UIFont.monospacedDigitSystemFont(
+        ofSize: 16,
+        weight: .semibold
+    )
+    private static let monthFont = UIFont.systemFont(
+        ofSize: 8,
+        weight: .medium
+    )
+    private static let monthSelectedFont = UIFont.systemFont(
+        ofSize: 9,
+        weight: .medium
+    )
 
     var onSelect: ((MomentTimeMark) -> Void)?
 
@@ -1887,6 +1911,7 @@ private final class MomentTimeCompassControl: UIControl {
     private var dragDistance: CGFloat = 0
     private var lastHapticIndex = -1
     private var dark = false
+    private var marksIdentity = ""
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -1910,11 +1935,16 @@ private final class MomentTimeCompassControl: UIControl {
     func update(marks: [MomentTimeMark],
                 selectedKey: String?,
                 dark: Bool) {
-        let previousIDs = self.marks.map(\.id)
-        let nextIDs = marks.map(\.id)
+        let nextIdentity = [
+            String(marks.count),
+            marks.first?.id ?? "",
+            marks.last?.id ?? ""
+        ].joined(separator: "|")
+        let marksChanged = nextIdentity != marksIdentity
         self.marks = marks
         self.dark = dark
-        if previousIDs != nextIDs {
+        if marksChanged {
+            marksIdentity = nextIdentity
             markIndices = Dictionary(
                 uniqueKeysWithValues: marks.enumerated().map { ($0.element.id, $0.offset) }
             )
@@ -1924,7 +1954,7 @@ private final class MomentTimeCompassControl: UIControl {
         } ?? (marks.isEmpty ? nil : 0)
         if !isTracking {
             displayIndex = CGFloat(target ?? 0)
-        } else if previousIDs != nextIDs {
+        } else if marksChanged {
             displayIndex = min(
                 CGFloat(max(0, marks.count - 1)),
                 max(0, displayIndex)
@@ -2032,25 +2062,19 @@ private final class MomentTimeCompassControl: UIControl {
             let day = mark.day as NSString
             let month = mark.month as NSString
             let weekdayAttributes: [NSAttributedString.Key: Any] = [
-                .font: UIFont.systemFont(
-                    ofSize: selected ? 9 : 8,
-                    weight: selected ? .semibold : .regular
-                ),
+                .font: selected
+                    ? Self.weekdaySelectedFont : Self.weekdayFont,
                 .foregroundColor: ink.withAlphaComponent(alpha * 0.68)
             ]
             let dayAttributes: [NSAttributedString.Key: Any] = [
-                .font: UIFont.monospacedDigitSystemFont(
-                    ofSize: selected ? 16 : 12,
-                    weight: selected ? .semibold : .medium
-                ),
+                .font: selected
+                    ? Self.daySelectedFont : Self.dayFont,
                 .foregroundColor: (selected ? accent : ink)
                     .withAlphaComponent(alpha)
             ]
             let monthAttributes: [NSAttributedString.Key: Any] = [
-                .font: UIFont.systemFont(
-                    ofSize: selected ? 9 : 8,
-                    weight: .medium
-                ),
+                .font: selected
+                    ? Self.monthSelectedFont : Self.monthFont,
                 .foregroundColor: ink.withAlphaComponent(alpha * 0.64)
             ]
             let weekdaySize = weekday.size(withAttributes: weekdayAttributes)

@@ -49,6 +49,9 @@ require(
     and "override func continueTracking" in VIEW
     and "override func endTracking" in VIEW
     and "private var displayIndex: CGFloat" in VIEW
+    and "private var marksIdentity = \"\"" in VIEW
+    and "private static let dayFont = UIFont.monospacedDigitSystemFont(" in VIEW
+    and "let marksChanged = nextIdentity != marksIdentity" in VIEW
     and "onSelect?(marks[index])" in VIEW
     and "contentDays.sort { $0.date > $1.date }" in VIEW
     and "while let day = cursor, day >= oldestDay" in VIEW
