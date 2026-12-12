@@ -5,6 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 RECORD = (ROOT / "Sources" / "ChatRecord.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
 CELL = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(encoding="utf-8")
 SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
@@ -39,6 +40,11 @@ require(
     and 'snapshot.previewLines.joined(separator: "\\n")' in CHAT,
     "multi-select forwarding must normalize records and render the WeChat-style "
     "structured card",
+)
+require(
+    'if kind == "chat_record" {' in CHATS
+    and "return (fallbackPreview(kind), mentioned)" in CHATS,
+    "conversation previews must never expose serialized chat-record JSON",
 )
 require(
     "let forwardBuilding = false" in CHAT

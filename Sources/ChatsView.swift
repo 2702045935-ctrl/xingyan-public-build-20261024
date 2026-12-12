@@ -501,6 +501,9 @@ struct ChatRow: View, Equatable {
         if kind == "pat" || value.contains("一束星光") {
             return (patPreviewText(value), mentioned)
         }
+        if kind == "chat_record" {
+            return (fallbackPreview(kind), mentioned)
+        }
         if kind == "sticker",
            value.isEmpty || value == "sticker" || value == "[动画表情]"
             || value.contains("/") || value.lowercased().hasSuffix(".gif") {
@@ -3169,6 +3172,13 @@ struct ChatsView: View {
     }
 
     private func nativeLocalizedPreview(_ input: String, kind: String) -> String {
+        if kind == "chat_record" {
+            return sessionCopy(
+                zh: "[聊天记录]",
+                en: "[Chat history]",
+                ru: "[История чата]"
+            )
+        }
         if kind == "sticker" {
             let clean = input.trimmingCharacters(in: .whitespacesAndNewlines)
             if clean.isEmpty || clean == "sticker" || clean == "[动画表情]"
