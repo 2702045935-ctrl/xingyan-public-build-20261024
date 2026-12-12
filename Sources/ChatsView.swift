@@ -755,8 +755,12 @@ struct ChatRow: View, Equatable {
                     .frame(width: 8, height: 8)
                     .overlay(Circle().stroke(ChatListVisual.badgeRing, lineWidth: 1.5))
             } else {
-                Text(chat.unreadCount > 99 ? "99+" : "\(chat.unreadCount)")
+                Text(UnreadBadgeText.value(chat.unreadCount))
                     .font(pfStyled(size: 9.5, weight: .bold))
+                    .tracking(
+                        UnreadBadgeText.isOverflow(chat.unreadCount)
+                            ? -0.85 : 0
+                    )
                     .foregroundStyle(.white)
                     .lineLimit(1)
                     .minimumScaleFactor(0.72)
@@ -1317,8 +1321,11 @@ struct ChatsView: View {
                     Circle().fill(ChatNotificationVisual.color)
                         .frame(width: 7, height: 7)
                 } else {
-                    Text(count > 99 ? "99+" : "\(count)")
+                    Text(UnreadBadgeText.value(count))
                         .font(pfExact(9, .semibold))
+                        .tracking(
+                            UnreadBadgeText.isOverflow(count) ? -0.8 : 0
+                        )
                         .foregroundColor(.white)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
@@ -1409,8 +1416,12 @@ struct ChatsView: View {
                                     .lineLimit(1)
                                 let count = unreadCounts[item, default: 0]
                                 if count > 0 {
-                                    Text(count > 99 ? "99+" : "\(count)")
+                                    Text(UnreadBadgeText.value(count))
                                         .font(pfStyled(size: 8.5, weight: .bold))
+                                        .tracking(
+                                            UnreadBadgeText.isOverflow(count)
+                                                ? -0.7 : 0
+                                        )
                                         .padding(.horizontal, count > 9 ? 4 : 3)
                                         .frame(height: 15)
                                         .background(
@@ -1812,7 +1823,7 @@ struct ChatsView: View {
     }
 
     private var nativeUnreadTotalBadge: some View {
-        Text(unreadTotal > 99 ? "99+" : "\(unreadTotal)")
+        Text(UnreadBadgeText.value(unreadTotal))
             .font(pfStyled(size: 9.5, weight: .bold))
             .foregroundStyle(.white)
             .monospacedDigit()
@@ -2501,9 +2512,9 @@ struct ChatsView: View {
                     VStack(alignment: .trailing, spacing: 5) {
                         Text(officialRowTime("digest"))
                         if officialAccounts.digestUnread > 0 {
-                            Text(officialAccounts.digestUnread > 99
-                                 ? "99+"
-                                 : "\(officialAccounts.digestUnread)")
+                            Text(UnreadBadgeText.value(
+                                officialAccounts.digestUnread
+                            ))
                                 .font(pfStyled(size: 10, weight: .semibold))
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 5)

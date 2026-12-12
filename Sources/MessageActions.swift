@@ -380,7 +380,7 @@ struct ForwardPickerView: View {
             return "\(count)" + Tr("人")
         }
         if let unread = chat.unread, unread > 0 {
-            return unread > 99 ? "99+" : "\(unread)"
+            return UnreadBadgeText.value(unread)
         }
         return nil
     }

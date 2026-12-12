@@ -217,7 +217,7 @@ struct FloatingChatPiP: View {
 
                     if unread > 0 {
                         RollingValueText(
-                            text: unread > 99 ? "99+" : "\(unread)",
+                            text: UnreadBadgeText.value(unread),
                             font: .system(size: 9, weight: .semibold),
                             color: .white,
                             height: 12

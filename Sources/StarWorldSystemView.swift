@@ -593,7 +593,7 @@ struct StarWorldSystemView: View {
                     }
 
                     if app.moments.count > 0 {
-                        Text(app.moments.count > 99 ? "99+" : "\(app.moments.count)")
+                        Text(UnreadBadgeText.value(app.moments.count))
                             .font(systemTextFont(10, .bold, relativeTo: .caption2))
                             .foregroundStyle(.white)
                             .monospacedDigit()
@@ -671,7 +671,7 @@ struct StarWorldSystemView: View {
                 preview: previewPath(item),
                 playing: item == .music && musicPlayer.playing,
                 badge: item == .bottle && bottleTotal > 0
-                    ? (bottleTotal > 99 ? "99+" : "\(bottleTotal)")
+                    ? UnreadBadgeText.value(bottleTotal)
                     : "",
                 size: 58,
                 glyphScale: item.glyphScale

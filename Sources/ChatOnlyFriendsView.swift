@@ -279,7 +279,7 @@ struct ChatOnlyFriendsView: View {
                     .monospacedDigit()
 
                 if row.unread > 0 {
-                    Text(row.unread > 99 ? "99+" : "\(row.unread)")
+                    Text(UnreadBadgeText.value(row.unread))
                         .font(pf(10.5, .semibold))
                         .foregroundStyle(.white)
                         .padding(.horizontal, row.unread > 9 ? 6 : 0)

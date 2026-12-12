@@ -58,7 +58,7 @@ struct OrbitUnreadBadge: View {
     var muted = false
 
     var body: some View {
-        Text(count > 99 ? "99+" : "\(count)")
+        Text(UnreadBadgeText.value(count))
             .font(XDesign.font(.caption))
             .foregroundStyle(muted ? OrbitTheme.tertiary : .white)
             .lineLimit(1)

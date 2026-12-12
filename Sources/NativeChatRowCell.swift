@@ -343,9 +343,25 @@ final class NativeChatRowCell: UITableViewCell {
                     Self.utilityInk.cgColor
                 ]
             } else {
-                unreadLabel.text = configuration.unread > 99 ? "99+" : "\(configuration.unread)"
-                unreadLabel.font = NativeChatRowMetrics.font(10, weight: .semibold,
-                                                             textStyle: .caption2)
+                unreadLabel.text = UnreadBadgeText.value(configuration.unread)
+                let overflow = UnreadBadgeText.isOverflow(configuration.unread)
+                let badgeFont = NativeChatRowMetrics.font(
+                    overflow ? 9 : 10,
+                    weight: .semibold,
+                    textStyle: .caption2
+                )
+                unreadLabel.font = badgeFont
+                if overflow {
+                    unreadLabel.attributedText = NSAttributedString(
+                        string: unreadLabel.text ?? "•••",
+                        attributes: [
+                            .font: badgeFont,
+                            .kern: -0.75
+                        ]
+                    )
+                } else {
+                    unreadLabel.attributedText = nil
+                }
                 unreadLabel.textColor = .white
                 unreadLabel.layer.cornerRadius = 9
                 unreadFill.layer.cornerRadius = 9

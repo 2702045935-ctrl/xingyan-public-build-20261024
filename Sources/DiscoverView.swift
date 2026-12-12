@@ -481,7 +481,7 @@ struct DiscoverView: View {
                 Spacer(minLength: 8)
 
                 if !app.moments.isEmpty {
-                    Text(app.moments.count > 99 ? "99+" : "\(app.moments.count)")
+                    Text(UnreadBadgeText.value(app.moments.count))
                         .font(pfStyled(size: 10, weight: .bold))
                         .foregroundStyle(.white)
                         .padding(.horizontal, app.moments.count > 9 ? 6 : 0)

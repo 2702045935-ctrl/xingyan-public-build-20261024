@@ -844,7 +844,7 @@ private var funcs: [(String, String, Color, String)] {
                 Spacer(minLength: 8)
 
                 if item.3 == "newFriends" && app.showDot("newFriends", auto: app.friendRequests > 0) {
-                    Text(app.friendRequests > 99 ? "99+" : "\(app.friendRequests)")
+                    Text(UnreadBadgeText.value(app.friendRequests))
                         .font(pf(12, .medium))
                         .foregroundColor(.white)
                         .padding(.horizontal, app.friendRequests > 9 ? 6 : 0)
@@ -930,7 +930,7 @@ private var funcs: [(String, String, Color, String)] {
                     funcIcon(item, size: 45)
 
                     if item.3 == "newFriends" && app.showDot("newFriends", auto: app.friendRequests > 0) {
-                        Text(app.friendRequests > 99 ? "99+" : "\(app.friendRequests)")
+                        Text(UnreadBadgeText.value(app.friendRequests))
                             .font(pf(11, .medium))
                             .foregroundColor(.white)
                             .padding(.horizontal, app.friendRequests > 9 ? 4 : 0)
@@ -986,7 +986,7 @@ private var funcs: [(String, String, Color, String)] {
                 Spacer(minLength: 0)
 
                 if item.3 == "newFriends" && app.showDot("newFriends", auto: app.friendRequests > 0) {
-                    Text(app.friendRequests > 99 ? "99+" : "\(app.friendRequests)")
+                    Text(UnreadBadgeText.value(app.friendRequests))
                         .font(pf(12.5, .medium))
                         .foregroundColor(.white)
                         .padding(.horizontal, app.friendRequests > 9 ? 6 : 0)

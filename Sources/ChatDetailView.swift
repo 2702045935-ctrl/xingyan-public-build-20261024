@@ -2891,9 +2891,9 @@ struct ChatDetailView: View {
 
                                         if unreadHere > 0 {
                                             RollingValueText(
-                                                text: unreadHere > 99
-                                                    ? "99+"
-                                                    : "\(unreadHere)",
+                                                text: UnreadBadgeText.value(
+                                                    unreadHere
+                                                ),
                                                 font: systemTextFont(
                                                     10,
                                                     .semibold,
@@ -6224,7 +6224,7 @@ struct ChatDetailView: View {
                 scrollTick += 1
             } label: {
                 RollingValueText(
-                    text: unreadHere > 99 ? "99+" : "\(unreadHere)",
+                    text: UnreadBadgeText.value(unreadHere),
                     font: systemTextFont(11.5, .semibold,
                                          relativeTo: .caption1),
                     color: adaptiveTopInk.opacity(0.90),

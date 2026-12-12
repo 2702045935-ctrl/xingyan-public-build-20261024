@@ -3538,15 +3538,26 @@ enum RichText {
     }
 }
 
+enum UnreadBadgeText {
+    static func isOverflow(_ count: Int) -> Bool {
+        max(0, count) > 99
+    }
+
+    static func value(_ count: Int) -> String {
+        isOverflow(count) ? "•••" : "\(max(0, count))"
+    }
+}
+
 struct UnreadBadge: View {
     let count: Int
 
     var border: Color = C.cardBg
     var body: some View {
         if count > 0 {
-            Text(count > 99 ? "99+" : "\(count)")
+            Text(UnreadBadgeText.value(count))
                 .font(pf(12, .semibold))
                 .foregroundColor(.white)
+                .tracking(UnreadBadgeText.isOverflow(count) ? -1.2 : 0)
                 .padding(.horizontal, count > 9 ? 5 : 0)
                 .frame(minWidth: 18, minHeight: 18)
 

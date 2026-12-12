@@ -598,7 +598,7 @@ struct SolidNativeTabBar: View {
     @ViewBuilder
     private func badgeView(_ index: Int) -> some View {
         if index == 0, badge > 0 {
-            Text(badge > 99 ? "99+" : "\(badge)")
+            Text(UnreadBadgeText.value(badge))
                 .font(.system(size: 9, weight: .bold, design: .rounded))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 4)
@@ -775,7 +775,7 @@ struct NativeTabBar: UIViewRepresentable {
 
     private func refresh(_ bar: UITabBar) {
         guard let items = bar.items, items.count == 5 else { return }
-        items[0].badgeValue = badge > 0 ? (badge > 99 ? "99+" : "\(badge)") : nil
+        items[0].badgeValue = badge > 0 ? UnreadBadgeText.value(badge) : nil
         items[1].badgeValue = contactsDot ? "" : nil
         items[2].badgeValue = nil
         items[3].badgeValue = momentsDot ? "" : nil
