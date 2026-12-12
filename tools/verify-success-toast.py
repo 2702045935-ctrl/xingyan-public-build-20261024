@@ -72,7 +72,9 @@ require(
     and 'value.contains("成功")' in APP
     and '"已复制", "已保存", "已收藏", "已删除"' in APP
     and '"支付", "付款", "转账", "收款", "退款"' in APP
-    and '"验证码", "实名"' in APP,
+    and '"验证码", "实名"' in APP
+    and '"正在朗读", "正在添加表情", "正在准备分享", "正在发布"' in APP
+    and '"暂无置顶消息", "当前会话暂无世界内容", "收藏夹还是空的"' in APP,
     "routine acknowledgements must be silenced centrally while consequential "
     "payments, verification and failure states keep their feedback",
 )
