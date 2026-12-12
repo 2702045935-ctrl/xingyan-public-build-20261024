@@ -5743,6 +5743,7 @@ struct CountryPickerView: View {
     @Binding var index: Int
     @State private var q = ""
     @State private var activeSection = ""
+    @State private var lastRailIndex = -1
 
     private var list: [Int] {
         dialRegions.indices.filter { i in
@@ -5897,31 +5898,56 @@ struct CountryPickerView: View {
     private func indexRail(
         _ proxy: ScrollViewProxy
     ) -> some View {
-        VStack(spacing: 1) {
-            ForEach(sections.map(\.letter), id: \.self) { letter in
-                Button {
-                    UISelectionFeedbackGenerator().selectionChanged()
+        let letters = sections.map(\.letter)
+        let rowHeight: CGFloat = 15
+        let verticalPadding: CGFloat = 6
+        let contentHeight = rowHeight * CGFloat(letters.count)
+        return VStack(spacing: 0) {
+            ForEach(letters, id: \.self) { letter in
+                Text(letter)
+                    .font(.system(size: 9.5, weight: .semibold))
+                    .foregroundStyle(
+                        activeSection == letter
+                            ? CheckmarkVisual.blue
+                            : C.subLabel
+                    )
+                    .frame(width: 34, height: rowHeight)
+            }
+        }
+        .padding(.vertical, verticalPadding)
+        .padding(.horizontal, 2)
+        .contentShape(Rectangle())
+        .gesture(
+            DragGesture(minimumDistance: 0, coordinateSpace: .local)
+                .onChanged { value in
+                    guard !letters.isEmpty else { return }
+                    let y = min(
+                        contentHeight - 0.1,
+                        max(
+                            0,
+                            value.location.y - verticalPadding
+                        )
+                    )
+                    let index = min(
+                        letters.count - 1,
+                        max(0, Int(y / rowHeight))
+                    )
+                    guard index != lastRailIndex else { return }
+                    lastRailIndex = index
+                    let letter = letters[index]
                     activeSection = letter
+                    UISelectionFeedbackGenerator().selectionChanged()
                     withAnimation(.easeOut(duration: 0.18)) {
                         proxy.scrollTo(letter, anchor: .top)
                     }
-                } label: {
-                    Text(letter)
-                        .font(.system(size: 9.5, weight: .semibold))
-                        .foregroundStyle(
-                            activeSection == letter
-                                ? CheckmarkVisual.blue
-                                : C.subLabel
-                        )
-                        .frame(width: 20, height: 14)
                 }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(.vertical, 6)
-        .padding(.horizontal, 2)
+                .onEnded { _ in
+                    lastRailIndex = -1
+                }
+        )
         .background(.thinMaterial, in: Capsule())
-        .padding(.trailing, 4)
+        .padding(.trailing, 2)
+        .zIndex(20)
     }
 }
 

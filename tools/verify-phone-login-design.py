@@ -38,6 +38,10 @@ require(
     and "private func indexRail(" in country
     and "proxy.scrollTo(letter, anchor: .top)" in country
     and "activeSection == letter" in country
+    and "DragGesture(minimumDistance: 0, coordinateSpace: .local)" in country
+    and "lastRailIndex = index" in country
+    and ".frame(width: 34, height: rowHeight)" in country
+    and ".contentShape(Rectangle())" in country
     and "? CheckmarkVisual.blue" in country
     and "? : C.subLabel" not in country,
     "the country picker must expose a blue-highlighted letter index",
