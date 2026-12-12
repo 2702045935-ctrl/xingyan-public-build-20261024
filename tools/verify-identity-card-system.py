@@ -69,6 +69,40 @@ require(
     and "profileLikes" in PROFILE,
     "identity cards must expose real persisted like and follow actions",
 )
+contact_body = PROFILE[
+    PROFILE.index("private var contactBackdrop"):
+    PROFILE.index("private var relationLabel")
+]
+profile_body = PROFILE[
+    PROFILE.index("var body: some View"):
+    PROFILE.index("private var contactBackdrop")
+]
+
+
+def hidden_from_self(term: str) -> bool:
+    index = profile_body.index(term)
+    return "if !isSelf {" in profile_body[max(0, index - 100):index]
+require(
+    "private var pageBg: Color { isSelf ? C.pageBg : OrbitTheme.canvas }" in PROFILE
+    and "if isSelf {\n                pageBg" in contact_body,
+    "the personal card must use the plain system page canvas",
+)
+require(
+    contact_body.index("if isSelf {") < contact_body.index("XingyanIdentityVisual.top")
+    and ".fill(cardBg)" in contact_body
+    and hidden_from_self("ContactOrbitMotif"),
+    "the personal card must hide the ornamental orbit and use a plain surface",
+)
+require(
+    hidden_from_self("friendInfoCard")
+    and hidden_from_self("buttons"),
+    "the personal card must hide contact-management and generic action rows",
+)
+require(
+    "NavBar(title: Tr(isSelf ? \"个人名片\" : \"星言身份\")" in PROFILE
+    and "if !isSelf {\n                HStack(spacing: 7) {" in PROFILE,
+    "the personal card must use its own quiet title hierarchy",
+)
 require(
     "var isFollowing: Bool?" in (ROOT / "Sources" / "API.swift").read_text(
         encoding="utf-8"

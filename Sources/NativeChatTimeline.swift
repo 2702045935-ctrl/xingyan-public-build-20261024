@@ -231,8 +231,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
         private var newerInFlight = false
         private var olderAwaitingApply = false
         private var olderRunwayPending = false
-        private var edgeFadeActive = false
-        private let edgeFadeDistance: CGFloat = 36
+        private let edgeFeather = CAGradientLayer()
 
         init(parent: NativeChatTimeline) {
             self.parent = parent
@@ -288,6 +287,9 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
 
         func attachScroll(_ scroll: UIScrollView) {
             parent.onScrollViewReady?(scroll)
+            if let collection = scroll as? UICollectionView {
+                updateViewportFeather(collection)
+            }
             if sizeObservation == nil {
                 sizeObservation = scroll.observe(
                     \.contentSize,
@@ -704,14 +706,10 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             willDisplay cell: UICollectionViewCell,
             forItemAt indexPath: IndexPath
         ) {
-            guard edgeFadeActive,
-                  !UIAccessibility.isReduceMotionEnabled,
-                  let attributes = collectionView.collectionViewLayout
-                    .layoutAttributesForItem(at: indexPath) else {
-                cell.contentView.alpha = 1
-                return
-            }
-            applyEdgeFade(to: cell, attributes: attributes, in: collectionView)
+            // The viewport is feathered as one continuous surface. Applying
+            // alpha per cell makes an entire message dim before its text
+            // reaches the edge and leaves a visible hard boundary.
+            cell.contentView.alpha = 1
         }
 
         func collectionView(
@@ -806,73 +804,34 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             scroll.bounces = enabled
         }
 
-        private func updateEdgeFade(_ scroll: UIScrollView, active: Bool) {
+        private func updateEdgeFade(_ scroll: UIScrollView, active _: Bool) {
             guard let collection = scroll as? UICollectionView else { return }
-            guard active, !UIAccessibility.isReduceMotionEnabled else {
-                restoreEdgeFade(in: collection)
-                return
-            }
-            edgeFadeActive = true
-            UIView.performWithoutAnimation {
-                for cell in collection.visibleCells {
-                    guard let path = collection.indexPath(for: cell),
-                          let attributes = collection.collectionViewLayout
-                            .layoutAttributesForItem(at: path) else {
-                        cell.contentView.alpha = 1
-                        continue
-                    }
-                    applyEdgeFade(
-                        to: cell,
-                        attributes: attributes,
-                        in: collection
-                    )
-                }
-            }
+            updateViewportFeather(collection)
         }
 
-        private func applyEdgeFade(to cell: UICollectionViewCell,
-                                   attributes: UICollectionViewLayoutAttributes,
-                                   in collection: UICollectionView) {
-            let viewportMinY = collection.contentOffset.y
-            let viewportMaxY = viewportMinY + collection.bounds.height
-            let frame = attributes.frame
-            let centerDistance: CGFloat
-            if frame.height > collection.bounds.height * 0.78 {
-                centerDistance = min(
-                    abs(frame.midY - viewportMinY),
-                    abs(viewportMaxY - frame.midY)
-                )
-            } else {
-                let topDistance = max(0, frame.minY - viewportMinY)
-                let bottomDistance = max(0, viewportMaxY - frame.maxY)
-                centerDistance = min(topDistance, bottomDistance)
+        private func updateViewportFeather(_ collection: UICollectionView) {
+            let bounds = collection.bounds
+            guard bounds.width > 0, bounds.height > 0 else { return }
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            defer { CATransaction.commit() }
+            if collection.layer.mask !== edgeFeather {
+                edgeFeather.type = .axial
+                edgeFeather.startPoint = CGPoint(x: 0.5, y: 0)
+                edgeFeather.endPoint = CGPoint(x: 0.5, y: 1)
+                edgeFeather.colors = [
+                    UIColor.clear.cgColor,
+                    UIColor.white.withAlphaComponent(0.16).cgColor,
+                    UIColor.white.cgColor,
+                    UIColor.white.cgColor,
+                    UIColor.white.withAlphaComponent(0.16).cgColor,
+                    UIColor.clear.cgColor
+                ]
+                edgeFeather.locations = [0, 0.014, 0.07, 0.88, 0.986, 1]
+                collection.layer.mask = edgeFeather
             }
-            let progress = min(
-                1,
-                max(0, centerDistance / edgeFadeDistance)
-            )
-            let eased = progress * progress * (3 - 2 * progress)
-            cell.contentView.alpha = 0.58 + eased * 0.42
-        }
-
-        private func restoreEdgeFade(in collection: UICollectionView) {
-            guard edgeFadeActive else { return }
-            edgeFadeActive = false
-            let changes = {
-                collection.visibleCells.forEach {
-                    $0.contentView.alpha = 1
-                }
-            }
-            if UIAccessibility.isReduceMotionEnabled {
-                UIView.performWithoutAnimation(changes)
-            } else {
-                UIView.animate(
-                    withDuration: 0.16,
-                    delay: 0,
-                    options: [.curveEaseOut, .beginFromCurrentState,
-                              .allowUserInteraction],
-                    animations: changes
-                )
+            if edgeFeather.frame != bounds {
+                edgeFeather.frame = bounds
             }
         }
 

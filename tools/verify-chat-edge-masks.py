@@ -4,6 +4,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+TIMELINE = (ROOT / "Sources" / "NativeChatTimeline.swift").read_text(
+    encoding="utf-8"
+)
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -24,6 +27,15 @@ require(
     and "ChatEmojiPanelMaterial(shape: AnyShape(shape))" in CHAT
     and "ChatPanelNativeGlassMaterial()" in CHAT,
     "chat must not apply any top or bottom edge mask",
+)
+require(
+    "private let edgeFeather = CAGradientLayer()" in TIMELINE
+    and "collection.layer.mask = edgeFeather" in TIMELINE
+    and "edgeFeather.locations = [0, 0.014, 0.07, 0.88, 0.986, 1]" in TIMELINE
+    and "cell.contentView.alpha = 1" in TIMELINE
+    and "applyEdgeFade(" not in TIMELINE,
+    "chat text must feather continuously at the viewport edges without "
+    "dimming whole message cells",
 )
 require(
     "private var chatTopMaskBase: Color" not in CHAT
