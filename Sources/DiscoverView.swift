@@ -3829,7 +3829,8 @@ struct MomentsView: View {
                     VStack(spacing: 0) {
                         HairLine(inset: 16)
                         composerRow(icon: "location", title: Tr("所在位置"),
-                                    value: draftLocation.isEmpty ? Tr("不显示位置") : draftLocation) {
+                                    value: draftLocation.isEmpty ? Tr("不显示位置") : draftLocation,
+                                    earthGlyph: true) {
                             showLocation = true
                         }
                         HairLine(inset: 16)
@@ -4024,13 +4025,19 @@ struct MomentsView: View {
     }
 
     private func composerRow(icon: String, title: String, value: String,
+                             earthGlyph: Bool = false,
                              tap: @escaping () -> Void) -> some View {
         Button(action: tap) {
             HStack(spacing: 10) {
-                Image(systemName: icon)
-                    .font(.system(size: 15))
-                    .foregroundColor(C.label)
-                    .frame(width: 20)
+                if earthGlyph {
+                    MiniLocationEarth()
+                        .frame(width: 20, height: 20)
+                } else {
+                    Image(systemName: icon)
+                        .font(.system(size: 15))
+                        .foregroundColor(C.label)
+                        .frame(width: 20)
+                }
                 Text(title).font(pf(16)).foregroundColor(C.label)
                 Spacer(minLength: 8)
                 if !value.isEmpty {

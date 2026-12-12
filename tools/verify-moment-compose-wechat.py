@@ -59,6 +59,21 @@ require(
     "the existing composer row layout and order must stay unchanged",
 )
 require(
+    "earthGlyph: true" in VIEW
+    and "MiniLocationEarth()" in VIEW
+    and "struct MiniLocationEarth: View" in (
+        ROOT / "Sources" / "MiniLocationEarth.swift"
+    ).read_text(encoding="utf-8")
+    and "private struct MiniEarthContinents: Shape" in (
+        ROOT / "Sources" / "MiniLocationEarth.swift"
+    ).read_text(encoding="utf-8")
+    and "private struct MiniEarthClouds: Shape" in (
+        ROOT / "Sources" / "MiniLocationEarth.swift"
+    ).read_text(encoding="utf-8"),
+    "the location row must use a tiny real textured Earth with continents "
+    "and cloud bands instead of a generic map pin",
+)
+require(
     "visibilityInlineOptions" in VIEW
     and "showVisibility.toggle()" in VIEW
     and 'visibilityOption(\n                "public"' in VIEW
