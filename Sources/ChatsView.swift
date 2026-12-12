@@ -3333,7 +3333,7 @@ struct ChatsView: View {
                     onRefresh: {
                         Task { await refreshChats() }
                     },
-                    allowInsertionDuringScroll: true
+                    allowInsertionDuringScroll: false
                 ) { entry in
                     nativeChatEntry(entry)
                 }

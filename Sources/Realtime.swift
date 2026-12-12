@@ -270,7 +270,13 @@ final class Realtime: ObservableObject {
         req.setValue(AppInfo.build, forHTTPHeaderField: "X-App-Build")
 
         req.setValue(AppInfo.deviceKind, forHTTPHeaderField: "X-Device-Kind")
-        req.setValue(AppInfo.deviceId, forHTTPHeaderField: "X-Device-Id")
+        /* HTTP requests keep X-Device-Id for login/device authorization.
+           The websocket shard upgrade path uses a dedicated key so device
+           identity cannot collide with the HTTP session middleware. */
+        req.setValue(
+            AppInfo.deviceId,
+            forHTTPHeaderField: "X-Xingyan-Device-Id"
+        )
         req.setValue(AppInfo.deviceModel, forHTTPHeaderField: "X-Device-Model")
         let transport = makeRealtimeSession()
         let task = transport.webSocketTask(with: req)

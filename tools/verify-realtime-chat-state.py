@@ -146,6 +146,8 @@ require(
     and "private var socketGeneration = 0" in REALTIME
     and "let transport = makeRealtimeSession()" in REALTIME
     and "req.assumesHTTP3Capable = false" in REALTIME
+    and 'forHTTPHeaderField: "X-Xingyan-Device-Id"' in REALTIME
+    and 'forHTTPHeaderField: "X-Device-Id"' not in REALTIME
     and "self.socketGeneration == generation" in REALTIME
     and "if ready || age < 12 { return }" in REALTIME
     and "noFirstFrame: true" in REALTIME

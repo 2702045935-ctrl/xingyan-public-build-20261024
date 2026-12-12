@@ -1,0 +1,8 @@
+[Unit]
+Description=Xingyan tunnel and websocket ingress self-heal
+After=cloudflared.service xingyan-api-gateway.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/xingyan-api-gateway/xingyan-selfheal.sh
+NoNewPrivileges=true

@@ -90,7 +90,14 @@ server.on('upgrade', (req, socket, head) => {
   }
 
   const transport = selected.target.protocol === 'http' ? http : https;
-  const upstream = transport.request(upstreamOptions(req, selected));
+  /* WebSocket upgrades must never share the keep-alive HTTP agent. A pooled
+     socket can leave the upgrade waiting forever even though ordinary API
+     requests on the same target are healthy. */
+  const upstream = transport.request({
+    ...upstreamOptions(req, selected),
+    agent: false,
+    timeout: 7500,
+  });
   upstream.on('upgrade', (remote, remoteSocket, remoteHead) => {
     const headers = Object.entries(remote.headers)
       .map(([name, value]) => `${name}: ${value}`)
@@ -113,7 +120,9 @@ server.on('upgrade', (req, socket, head) => {
     );
     remote.pipe(socket);
   });
-  upstream.on('timeout', () => upstream.destroy(new Error('upstream timeout')));
+  upstream.on('timeout', () => {
+    upstream.destroy(new Error('websocket upgrade timeout'));
+  });
   upstream.on('error', (error) => {
     socket.destroy();
     console.error(new Date().toISOString(), 'UPGRADE', req.url, error.message);

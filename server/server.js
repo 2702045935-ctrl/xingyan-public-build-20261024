@@ -6023,7 +6023,11 @@ function clientInfo(req) {
   /* 客户端自带的设备标识（iOS 端把 UUID 存 Keychain，请求头 X-Device-Id 带上来）。
      用它可以准确判断「是不是换了设备」，比拿 UA + IP 猜靠谱得多：
      UA 是几百万台 iPhone 共用的，同 UA 不算同一台设备。 */
-  const deviceId = String((req && req.headers && req.headers['x-device-id']) || '')
+  const deviceId = String(
+    (req && req.headers
+      && (req.headers['x-xingyan-device-id'] || req.headers['x-device-id']))
+      || ''
+  )
     .replace(/[^0-9A-Za-z\-]/g, '').slice(0, 64);
   /* App 顺带把设备名 / 型号 / 系统报上来（「登录设备管理」那一页要显示
      「张三的 iPhone · iOS 19.1」这种）。老客户端不带这几个头，就退回按 UA 猜。 */
@@ -7971,7 +7975,11 @@ function kickOtherPhones(user, req) {
   if (!user) return 0;
   if (multiDeviceOn()) return 0;
   if (deviceKindOf(req) !== 'phone') return 0;
-  const deviceId = String((req.headers && req.headers['x-device-id']) || '');
+  const deviceId = String(
+    (req.headers
+      && (req.headers['x-xingyan-device-id'] || req.headers['x-device-id']))
+      || ''
+  );
   const device = String((req.headers && req.headers['x-device-model']) || '').slice(0, 40) || '另一台手机';
   const set = connections.get(user.id);
   if (!set) return 0;
@@ -31931,7 +31939,9 @@ function handleWsUpgrade(req, socket) {
   /* 客户端会带 X-App-Build（"B456 · 09-23 21:08" 这种）——
      记在 socket 上，通话日志里打出来，排查「两台手机版本不一样」时一眼可见 */
   socket.__appBuild = String(req.headers['x-app-build'] || '').slice(0, 40);
-  socket.__deviceId = String(req.headers['x-device-id'] || '').slice(0, 64);
+  socket.__deviceId = String(
+    req.headers['x-xingyan-device-id'] || req.headers['x-device-id'] || ''
+  ).slice(0, 64);
   socket.__callSessionId = crypto.randomBytes(16).toString('hex');
   /* 端类型（手机 / 平板 / 电脑）：顶下线时只踢手机，平板电脑留着 */
   socket.__kind = deviceKindOf(req);
