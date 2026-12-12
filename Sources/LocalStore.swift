@@ -171,6 +171,16 @@ enum LocalStore {
         try? FileManager.default.copyItem(at: from, to: u)
     }
 
+    static func keepOriginalAsync(
+        _ path: String,
+        from source: URL,
+        name: String? = nil
+    ) async {
+        await Task.detached(priority: .utility) {
+            keepOriginal(path, from: source, name: name)
+        }.value
+    }
+
     static func chatFile(_ chatId: String) -> URL {
         let dir = root.appendingPathComponent("Chats")
             .appendingPathComponent(API.shared.cacheNamespace, isDirectory: true)

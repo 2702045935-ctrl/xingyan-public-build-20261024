@@ -69,7 +69,7 @@ require(
 )
 require(
     "LocalStore.stageOutboxFile(" in DISCOVER
-    and "LocalStore.keepOriginal(up, from: file)" in DISCOVER
+    and "LocalStore.keepOriginalAsync(up, from: file)" in DISCOVER
     and "enum MomentVideoResolver" in CORE
     and "LocalStore.localURL(path)" in CORE
     and "MomentVideoResolver.url(for: rawPath)" in MOMENT_CELL

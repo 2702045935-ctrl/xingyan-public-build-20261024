@@ -5444,7 +5444,7 @@ struct MomentsView: View {
                     }, skipServerTranscode: true) else {
                         throw APIError.message("视频上传失败")
                     }
-                    LocalStore.keepOriginal(up, from: file)
+                    await LocalStore.keepOriginalAsync(up, from: file)
 
                     var cp = ""
                     let coverImg: UIImage?

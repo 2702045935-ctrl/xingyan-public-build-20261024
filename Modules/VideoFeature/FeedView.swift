@@ -1316,7 +1316,10 @@ public struct ChannelsView: View {
                             outputProgress(progress, from: 0.12, to: 0.90)
                         }
                     }
-                    LocalStore.keepOriginal(uploaded, from: uploadFile)
+                    await LocalStore.keepOriginalAsync(
+                        uploaded,
+                        from: uploadFile
+                    )
                     pendingVideoPath = uploaded
                 }
 
@@ -1371,7 +1374,10 @@ public struct ChannelsView: View {
                         ? published.video!
                         : published.playPath
                     if !finalVideo.isEmpty {
-                        LocalStore.keepOriginal(finalVideo, from: source)
+                        await LocalStore.keepOriginalAsync(
+                            finalVideo,
+                            from: source
+                        )
                     }
                 }
                 app.show(Tr("发表成功"))

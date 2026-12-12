@@ -531,6 +531,12 @@ enum LocalStore {
         try? FileManager.default.copyItem(at: source, to: target)
     }
 
+    static func keepOriginalAsync(_ path: String, from source: URL) async {
+        await Task.detached(priority: .utility) {
+            keepOriginal(path, from: source)
+        }.value
+    }
+
     static func stageOutboxFile(from source: URL,
                                 kind: String,
                                 name: String) -> URL? {
