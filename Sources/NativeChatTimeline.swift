@@ -497,6 +497,14 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             for item in unique where tailRecalc.contains(item.id) {
                 nextSignatures[item.id] = parent.signature(item)
             }
+            let collectionWidth = collection.bounds.width
+            let widthChanged = collectionWidth > 1
+                && abs(collectionWidth - width) > 0.5
+            if widthChanged {
+                width = collectionWidth
+                rowSizes.removeAll()
+                collection.collectionViewLayout.invalidateLayout()
+            }
             guard nextOrder != order || nextSignatures != signatures else {
                 pending = nil
                 return
@@ -522,12 +530,6 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                 signatures[$0] != nextSignatures[$0]
             }
             rowSizes.remove(changed)
-            let widthChanged = collection.bounds.width > 1
-                && abs(collection.bounds.width - width) > 0.5
-            if widthChanged {
-                width = collection.bounds.width
-                rowSizes.removeAll()
-            }
 
             let knownOld = order
             let nextLookup = Dictionary(
@@ -621,9 +623,6 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                 full.appendItems(nextOrder)
                 if !changed.isEmpty { full.reloadItems(changed) }
                 snapshot = full
-            }
-            if widthChanged {
-                collection.collectionViewLayout.invalidateLayout()
             }
             let animateSendInsert = isAppend
                 && !UIAccessibility.isReduceMotionEnabled

@@ -791,6 +791,13 @@ private struct ChatComposerOverlayHeightKey: PreferenceKey {
     }
 }
 
+private struct ChatViewportSizeKey: PreferenceKey {
+    static var defaultValue: CGSize = .zero
+    static func reduce(value: inout CGSize, nextValue: () -> CGSize) {
+        value = nextValue()
+    }
+}
+
 func bubbleSeed(_ id: String) -> Double {
     var h = 5381
     for u in id.unicodeScalars { h = (h &* 33) &+ Int(u.value) }
@@ -2021,6 +2028,7 @@ struct ChatDetailView: View {
     @State private var sendingFileClientId = ""
     @State private var sendingFileTransfer = FileTransferState()
     @State private var voiceMode = false
+    @State private var chatViewportSize = CGSize.zero
     @ObservedObject private var voicePlayer = VoicePlayer.shared
     @State private var pendingVoiceURL: URL?
     @State private var pendingVoiceSeconds = 0
@@ -2072,6 +2080,19 @@ struct ChatDetailView: View {
        避免一次插页就把当前位置裁出窗口。 */
     private var maxMessageWindow: Int {
         MessageStressFixture.isStressChat(chat.id) ? 1_200 : 600
+    }
+
+    private var chatUsesLandscapeLayout: Bool {
+        chatViewportSize.width >= 520
+            && chatViewportSize.height >= 260
+            && chatViewportSize.width > chatViewportSize.height
+    }
+
+    private var chatLandscapeSidebarWidth: CGFloat {
+        min(
+            304,
+            max(224, chatViewportSize.width * 0.27)
+        )
     }
 
     private var activeInitialMessageWindow: Int {
@@ -2951,6 +2972,315 @@ struct ChatDetailView: View {
         return result
     }
 
+    @ViewBuilder
+    private var chatLandscapeAvatar: some View {
+        if isGroup,
+           navAvatarPath.isEmpty || navAvatarPath.contains("/uploads/group-") {
+            GroupAvatarMosaic(
+                chatId: liveChat.id,
+                memberIds: liveChat.memberIds ?? [],
+                size: 68,
+                radius: 34,
+                sphereIntensity: 1.65
+            )
+        } else {
+            Avatar(
+                path: navAvatarPath,
+                size: 68,
+                radius: 34,
+                circle: true,
+                group: isGroup,
+                fallbackName: liveChat.title ?? "",
+                sphere: true,
+                sphereIntensity: 1.65
+            )
+        }
+    }
+
+    private func landscapeMemberAvatar(_ id: String) -> some View {
+        let member = app.contact(for: id)
+        return Avatar(
+            path: member?.avatarPath ?? "",
+            size: 34,
+            radius: 17,
+            circle: true,
+            fallbackName: member?.name ?? "",
+            sphere: true,
+            sphereIntensity: 1.25
+        )
+        .overlay {
+            Circle()
+                .stroke(
+                    liveChat.onlineMemberIds?.contains(id) == true
+                        ? Color(hex: 0x4FD229)
+                        : Color.dyn(0xFFFFFF, 0x1D1D1F),
+                    lineWidth: 1.5
+                )
+        }
+    }
+
+    private func landscapeSidebarAction(
+        _ title: String,
+        symbol: String,
+        tint: Color,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button {
+            SystemHaptics.selection()
+            action()
+        } label: {
+            HStack(spacing: 7) {
+                Image(systemName: symbol)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(tint)
+                    .frame(width: 20)
+                Text(title)
+                    .font(pf(12.5, .semibold))
+                    .foregroundStyle(C.label)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 10)
+            .frame(maxWidth: .infinity, minHeight: 42)
+            .background {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(C.floatingSurface.opacity(scheme == .dark ? 0.72 : 0.86))
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .stroke(C.hairline.opacity(0.66), lineWidth: 0.55)
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+        .buttonStyle(ChatHeaderButtonStyle(ink: C.label))
+        .accessibilityLabel(title)
+    }
+
+    private var chatLandscapeSidebar: some View {
+        let memberIds = Array((liveChat.memberIds ?? []).prefix(8))
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                Text(Tr("会话"))
+                    .font(pf(12, .semibold))
+                    .foregroundStyle(C.subLabel)
+                Spacer(minLength: 0)
+                Button {
+                    if isGroup { showGroupInfo = true } else { showChatInfo = true }
+                } label: {
+                    Image(systemName: "sidebar.right")
+                        .font(.system(size: 13.5, weight: .semibold))
+                        .foregroundStyle(C.label.opacity(0.78))
+                        .frame(width: 34, height: 34)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(ChatHeaderButtonStyle(ink: C.label))
+                .accessibilityLabel(Tr("会话信息"))
+            }
+            .padding(.bottom, 8)
+
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 19) {
+                    HStack(spacing: 14) {
+                        chatLandscapeAvatar
+                            .shadow(
+                                color: Color.black.opacity(scheme == .dark ? 0.32 : 0.14),
+                                radius: 8,
+                                y: 3
+                            )
+
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(navTitle)
+                                .font(pf(18, .semibold))
+                                .foregroundStyle(C.label)
+                                .lineLimit(2)
+                            if !whatsAppChatSubtitle.isEmpty {
+                                Text(whatsAppChatSubtitle)
+                                    .font(pf(11.5, .medium))
+                                    .foregroundStyle(C.subLabel)
+                                    .lineLimit(2)
+                            }
+                        }
+                        Spacer(minLength: 0)
+                    }
+
+                    if isGroup && !memberIds.isEmpty {
+                        VStack(alignment: .leading, spacing: 9) {
+                            HStack(spacing: 6) {
+                                Text(Tr("群成员"))
+                                    .font(pf(11.5, .semibold))
+                                    .foregroundStyle(C.subLabel)
+                                if liveGroupMemberCount > 0 {
+                                    Text("\(liveGroupMemberCount)")
+                                        .font(pf(10.5, .semibold))
+                                        .foregroundStyle(C.green)
+                                }
+                                Spacer(minLength: 0)
+                            }
+                            HStack(spacing: -6) {
+                                ForEach(Array(memberIds.enumerated()), id: \.offset) {
+                                    _, id in
+                                    landscapeMemberAvatar(id)
+                                }
+                                if liveGroupMemberCount > memberIds.count {
+                                    Text("+\(liveGroupMemberCount - memberIds.count)")
+                                        .font(pf(9.5, .semibold))
+                                        .foregroundStyle(C.subLabel)
+                                        .frame(width: 34, height: 34)
+                                        .background(
+                                            C.floatingSurface,
+                                            in: Circle()
+                                        )
+                                        .overlay {
+                                            Circle()
+                                                .stroke(
+                                                    C.hairline.opacity(0.72),
+                                                    lineWidth: 1
+                                                )
+                                        }
+                                }
+                            }
+                        }
+                    }
+
+                    if isGroup && !groupAnnouncement.isEmpty {
+                        Button {
+                            announcePage = groupAnnouncementDocument
+                            showAnnouncePage = true
+                        } label: {
+                            VStack(alignment: .leading, spacing: 7) {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "megaphone.fill")
+                                        .font(.system(size: 11, weight: .semibold))
+                                    Text(Tr("群公告"))
+                                        .font(pf(11.5, .semibold))
+                                    Spacer(minLength: 0)
+                                    Image(systemName: "chevron.right")
+                                        .font(.system(size: 9, weight: .semibold))
+                                        .foregroundStyle(C.subLabel)
+                                }
+                                .foregroundStyle(C.red.opacity(0.88))
+                                Text(groupAnnouncement)
+                                    .font(pf(12.5, .regular))
+                                    .foregroundStyle(C.label)
+                                    .lineLimit(3)
+                                    .multilineTextAlignment(.leading)
+                            }
+                            .padding(12)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background {
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .fill(C.red.opacity(scheme == .dark ? 0.10 : 0.055))
+                            }
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .stroke(C.red.opacity(0.13), lineWidth: 0.6)
+                            }
+                        }
+                        .buttonStyle(MenuPressStyle())
+                        .accessibilityLabel(
+                            Text(Tr("群公告")) + Text("，") + Text(groupAnnouncement)
+                        )
+                    }
+
+                    VStack(alignment: .leading, spacing: 9) {
+                        Text(Tr("快捷功能"))
+                            .font(pf(11.5, .semibold))
+                            .foregroundStyle(C.subLabel)
+                        LazyVGrid(
+                            columns: [
+                                GridItem(.flexible(), spacing: 8),
+                                GridItem(.flexible(), spacing: 8)
+                            ],
+                            spacing: 8
+                        ) {
+                            landscapeSidebarAction(
+                                Tr("搜索"),
+                                symbol: "magnifyingglass",
+                                tint: C.green
+                            ) {
+                                showSearch = true
+                            }
+                            landscapeSidebarAction(
+                                Tr("会话信息"),
+                                symbol: "info.circle.fill",
+                                tint: C.green
+                            ) {
+                                if isGroup {
+                                    showGroupInfo = true
+                                } else {
+                                    showChatInfo = true
+                                }
+                            }
+                            if !peerIsBlockedByMe {
+                                landscapeSidebarAction(
+                                    Tr("语音"),
+                                    symbol: "phone.fill",
+                                    tint: C.green
+                                ) {
+                                    startRealCall(video: false)
+                                }
+                                landscapeSidebarAction(
+                                    Tr("视频"),
+                                    symbol: "video.fill",
+                                    tint: C.green
+                                ) {
+                                    startRealCall(video: true)
+                                }
+                            } else {
+                                landscapeSidebarAction(
+                                    Tr("收藏"),
+                                    symbol: "bookmark.fill",
+                                    tint: C.green
+                                ) {
+                                    showChatFavorites = true
+                                }
+                            }
+                        }
+                    }
+                }
+                .padding(.bottom, 16)
+            }
+
+            HStack(spacing: 7) {
+                Circle()
+                    .fill(realtime.connected ? C.green : Color(hex: 0xE7A23B))
+                    .frame(width: 6, height: 6)
+                Text(realtime.connected ? Tr("实时同步") : Tr("本机模式"))
+                    .font(pf(10.5, .medium))
+                    .foregroundStyle(C.subLabel)
+                Spacer(minLength: 0)
+                Image(systemName: "lock.shield.fill")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(C.subLabel.opacity(0.72))
+            }
+            .padding(.top, 10)
+            .overlay(alignment: .top) {
+                Rectangle()
+                    .fill(C.hairline.opacity(0.66))
+                    .frame(height: 0.5)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 14)
+        .padding(.bottom, 13)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background {
+            ZStack {
+                Rectangle().fill(.ultraThinMaterial)
+                Rectangle().fill(
+                    C.floatingSurface.opacity(scheme == .dark ? 0.52 : 0.66)
+                )
+            }
+            .ignoresSafeArea(edges: [.top, .bottom, .leading])
+        }
+        .overlay(alignment: .trailing) {
+            Rectangle()
+                .fill(C.hairline.opacity(scheme == .dark ? 0.40 : 0.58))
+                .frame(width: 0.5)
+        }
+        .accessibilityElement(children: .contain)
+    }
+
     private var chatDetailMain: some View {
         ZStack {
             chatBackdrop
@@ -2958,7 +3288,20 @@ struct ChatDetailView: View {
                 .transaction { $0.animation = nil }
                 .zIndex(0)
 
+            if chatUsesLandscapeLayout {
+                chatLandscapeSidebar
+                    .frame(width: chatLandscapeSidebarWidth)
+                    .frame(maxHeight: .infinity)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .transition(.move(edge: .leading).combined(with: .opacity))
+                    .zIndex(2)
+            }
+
             conversationSurface
+                .padding(
+                    .leading,
+                    chatUsesLandscapeLayout ? chatLandscapeSidebarWidth : 0
+                )
 
                 .contentShape(Rectangle())
                 .simultaneousGesture(TapGesture().onEnded { dismissTyping() })
@@ -3084,6 +3427,23 @@ struct ChatDetailView: View {
 
         }
 
+        .background {
+            GeometryReader { proxy in
+                Color.clear.preference(
+                    key: ChatViewportSizeKey.self,
+                    value: proxy.size
+                )
+            }
+        }
+        .onPreferenceChange(ChatViewportSizeKey.self) { size in
+            guard size.width > 1, size.height > 1 else { return }
+            guard abs(chatViewportSize.width - size.width) > 0.5
+                    || abs(chatViewportSize.height - size.height) > 0.5 else {
+                return
+            }
+            chatViewportSize = size
+        }
+
         .onChange(of: recorder.seconds) { s in
             if recorder.recording, s >= recorder.maxSeconds { finishVoice() }
         }
@@ -3131,7 +3491,8 @@ struct ChatDetailView: View {
                 }
                 .ignoresSafeArea(edges: .top)
             }
-            if isGroup && !selectMode && !groupAnnouncement.isEmpty {
+            if isGroup && !selectMode && !groupAnnouncement.isEmpty
+                && !chatUsesLandscapeLayout {
                 HStack(spacing: 2) {
                     Button {
                         announcePage = groupAnnouncementDocument
@@ -3285,6 +3646,10 @@ struct ChatDetailView: View {
                 }
                 chatHeaderOverlayHeight = height
             }
+            .padding(
+                .leading,
+                chatUsesLandscapeLayout ? chatLandscapeSidebarWidth : 0
+            )
             .zIndex(40)
         }
         .overlay(alignment: .bottom) {
@@ -3318,6 +3683,10 @@ struct ChatDetailView: View {
                 }
                 chatComposerOverlayHeight = height
             }
+            .padding(
+                .leading,
+                chatUsesLandscapeLayout ? chatLandscapeSidebarWidth : 0
+            )
             .zIndex(41)
         }
         .onChange(of: panel) { next in

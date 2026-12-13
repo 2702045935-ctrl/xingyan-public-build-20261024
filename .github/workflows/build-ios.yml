@@ -181,6 +181,7 @@ jobs:
           python3 tools/verify-floating-chat-pip.py
           python3 tools/verify-first-frame-appearance.py
           python3 tools/verify-chat-message-system-layout.py
+          python3 tools/verify-chat-landscape.py
           python3 tools/verify-chat-semantic-red.py
           python3 tools/verify-pat-system-position.py
           python3 tools/verify-chat-local-media.py

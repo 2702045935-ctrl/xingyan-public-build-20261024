@@ -863,6 +863,8 @@ enum L10n {
         "删除后无法恢复，点赞和评论也会一起移除。": "This can't be undone. Likes and comments will also be removed.",
         "余下": "Remaining",
         "快捷入口": "Shortcuts",
+        "实时同步": "Live sync",
+        "本机模式": "On-device mode",
         "最近使用的小程序": "Recently used mini apps",
         "更多": "More",
         "最高分": "Best score",

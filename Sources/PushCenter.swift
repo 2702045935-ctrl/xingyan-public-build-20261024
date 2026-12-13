@@ -5,7 +5,11 @@ import UserNotifications
 final class PushCenter: NSObject, ObservableObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     static let shared = PushCenter()
 
-    private static var supportedOrientations: UIInterfaceOrientationMask = .portrait
+    private static var supportedOrientations: UIInterfaceOrientationMask = [
+        .portrait,
+        .landscapeLeft,
+        .landscapeRight
+    ]
 
     @Published private(set) var token = ""
 
@@ -31,9 +35,8 @@ final class PushCenter: NSObject, ObservableObject, UIApplicationDelegate, UNUse
 
     @MainActor
     static func setMusicLandscape(_ enabled: Bool) {
-        supportedOrientations = enabled
-            ? [.portrait, .landscapeLeft, .landscapeRight]
-            : .portrait
+        supportedOrientations = [.portrait, .landscapeLeft, .landscapeRight]
+        guard enabled else { return }
 
         guard let scene = UIApplication.shared.connectedScenes
             .compactMap({ $0 as? UIWindowScene })
@@ -44,9 +47,11 @@ final class PushCenter: NSObject, ObservableObject, UIApplicationDelegate, UNUse
         else { return }
 
         scene.requestGeometryUpdate(
-            .iOS(interfaceOrientations: enabled
-                 ? [.portrait, .landscapeLeft, .landscapeRight]
-                 : .portrait)
+            .iOS(interfaceOrientations: [
+                .portrait,
+                .landscapeLeft,
+                .landscapeRight
+            ])
         )
     }
 
