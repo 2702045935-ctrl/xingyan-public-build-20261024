@@ -6,6 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 INFO = (ROOT / "Info.plist").read_text(encoding="utf-8")
 PUSH = (ROOT / "Sources" / "PushCenter.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
 NATIVE = (ROOT / "Sources" / "NativeChatTimeline.swift").read_text(
     encoding="utf-8"
 )
@@ -24,6 +25,12 @@ require(
     and "<string>UIInterfaceOrientationLandscapeLeft</string>" in INFO
     and "<string>UIInterfaceOrientationLandscapeRight</string>" in INFO,
     "the app manifest must advertise portrait and both landscape directions",
+)
+require(
+    "static var width: CGFloat {" in CORE
+    and "static var width: CGFloat = {" not in CORE
+    and ".windows.first?.bounds.width" in CORE,
+    "global layout metrics must read the live window width after rotation",
 )
 require(
     "private static var supportedOrientations: UIInterfaceOrientationMask = [\n"

@@ -252,11 +252,11 @@ enum UIConfig {
 
 enum L {
 
-    static var width: CGFloat = {
+    static var width: CGFloat {
         if let w = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?
             .windows.first?.bounds.width, w > 0 { return w }
         return UIScreen.main.bounds.width
-    }()
+    }
 
     static var height: CGFloat {
         if let h = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?
