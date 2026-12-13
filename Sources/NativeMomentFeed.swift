@@ -264,6 +264,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         private var bottomBlurVisible = false
         private var endRequestInFlight = false
         private var lastScrollRequestToken: UUID?
+        private var playbackActivationWorkItem: DispatchWorkItem?
         private var expandedMomentIDs = Set<String>()
         let depthBlurMask: CAGradientLayer = {
             let mask = CAGradientLayer()
@@ -1085,6 +1086,11 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                remaining < max(2_400, scrollView.bounds.height * 4) {
                 requestNextPage()
             }
+            if let table = scrollView as? UITableView,
+               !scrollView.isDragging,
+               !scrollView.isDecelerating {
+                scheduleVideoActivation(in: table)
+            }
         }
 
         func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
@@ -1103,7 +1109,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             if !decelerate {
                 endRequestInFlight = false
                 if let table = scrollView as? UITableView {
-                    activateMostVisibleVideo(in: table)
+                    scheduleVideoActivation(in: table, delay: 0.04)
                 }
                 if lastScrollActive {
                     lastScrollActive = false
@@ -1117,7 +1123,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
             endRequestInFlight = false
             if let table = scrollView as? UITableView {
-                activateMostVisibleVideo(in: table)
+                scheduleVideoActivation(in: table, delay: 0.04)
             }
             if lastScrollActive {
                 lastScrollActive = false
@@ -1125,6 +1131,11 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             }
             lastContentY = nil
             setBottomBlurVisible(false)
+        }
+
+        func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) {
+            guard let table = scrollView as? UITableView else { return }
+            scheduleVideoActivation(in: table, delay: 0.04)
         }
 
         func tableView(_ tableView: UITableView,
@@ -1184,7 +1195,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             (cell as? NativeMomentRowCell)?.clearScrollPresentationAnimations()
             DispatchQueue.main.async { [weak self, weak tableView] in
                 guard let self, let tableView else { return }
-                self.activateMostVisibleVideo(in: tableView)
+                self.scheduleVideoActivation(in: tableView, delay: 0.04)
             }
             reportVisibleMoment(in: tableView)
             let count = usingVirtualSource ? virtualRowCount : items.count
@@ -1222,6 +1233,20 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                 cell.setPlaybackActive(false)
             }
             winner.setPlaybackActive(true)
+        }
+
+        private func scheduleVideoActivation(in table: UITableView,
+                                             delay: TimeInterval = 0.06) {
+            playbackActivationWorkItem?.cancel()
+            let work = DispatchWorkItem { [weak self, weak table] in
+                guard let self, let table else { return }
+                self.activateMostVisibleVideo(in: table)
+            }
+            playbackActivationWorkItem = work
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + delay,
+                execute: work
+            )
         }
     }
 }

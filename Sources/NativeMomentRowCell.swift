@@ -421,6 +421,7 @@ private final class NativeMomentMediaControl: UIControl {
     private var playerLayer: AVPlayerLayer?
     private var player: AVPlayer?
     private var endObserver: NSObjectProtocol?
+    private var statusObservation: NSKeyValueObservation?
     private var pendingVideoPath = ""
     private var playbackActive = false
     private let playCircle = UIView()
@@ -554,12 +555,18 @@ private final class NativeMomentMediaControl: UIControl {
             if let current = Self.activePlaybackControl, current !== self {
                 current.playbackActive = false
                 current.player?.pause()
+                current.playCircle.isHidden = false
             }
             Self.activePlaybackControl = self
             installVideoPlayerIfNeeded()
-            player?.playImmediately(atRate: 1)
+            startPlaybackWhenReady()
         } else {
             player?.pause()
+            statusObservation?.invalidate()
+            statusObservation = nil
+            if !pendingVideoPath.isEmpty {
+                playCircle.isHidden = false
+            }
             if Self.activePlaybackControl === self {
                 Self.activePlaybackControl = nil
             }
@@ -597,6 +604,8 @@ private final class NativeMomentMediaControl: UIControl {
             NotificationCenter.default.removeObserver(endObserver)
             self.endObserver = nil
         }
+        statusObservation?.invalidate()
+        statusObservation = nil
         pendingVideoPath = ""
     }
 
@@ -620,6 +629,27 @@ private final class NativeMomentMediaControl: UIControl {
             guard let self, self.playbackActive else { return }
             player.seek(to: .zero)
             player.playImmediately(atRate: 1)
+        }
+    }
+
+    private func startPlaybackWhenReady() {
+        guard let player, let item = player.currentItem else { return }
+        if item.status == .readyToPlay {
+            playCircle.isHidden = true
+            player.playImmediately(atRate: 1)
+        }
+        statusObservation?.invalidate()
+        statusObservation = item.observe(\.status, options: [.initial, .new]) {
+            [weak self, weak player] item, _ in
+            DispatchQueue.main.async {
+                guard let self, let player, self.playbackActive else { return }
+                if item.status == .readyToPlay {
+                    self.playCircle.isHidden = true
+                    player.playImmediately(atRate: 1)
+                } else if item.status == .failed {
+                    self.playCircle.isHidden = false
+                }
+            }
         }
     }
 

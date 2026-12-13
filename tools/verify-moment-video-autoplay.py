@@ -23,6 +23,15 @@ require(
     "moment videos must use a muted native AVPlayerLayer rather than a static image",
 )
 require(
+    "item.status == .readyToPlay" in CARD
+    and "startPlaybackWhenReady()" in CARD
+    and "playCircle.isHidden = true" in CARD
+    and "item.status == .failed" in CARD
+    and "playCircle.isHidden = false" in CARD,
+    "the visible video must start after readiness and remove the play overlay "
+    "while it is actually running",
+)
+require(
     "setPlaybackActive(true)" in (
         ROOT / "Sources" / "NativeMomentFeed.swift"
     ).read_text(encoding="utf-8")
@@ -41,6 +50,12 @@ require(
         ROOT / "Sources" / "NativeMomentFeed.swift"
     ).read_text(encoding="utf-8")
     and "scrollViewDidEndDecelerating" in (
+        ROOT / "Sources" / "NativeMomentFeed.swift"
+    ).read_text(encoding="utf-8")
+    and "scrollViewDidEndScrollingAnimation" in (
+        ROOT / "Sources" / "NativeMomentFeed.swift"
+    ).read_text(encoding="utf-8")
+    and "scheduleVideoActivation(in: table" in (
         ROOT / "Sources" / "NativeMomentFeed.swift"
     ).read_text(encoding="utf-8")
     and "best >= 0.45" in (
