@@ -7310,11 +7310,6 @@ struct ChatDetailView: View {
                 )
             }
             .clipShape(composerDockShape)
-            .scaleEffect(focused ? 1.004 : 1, anchor: .bottom)
-            .animation(
-                .spring(response: 0.26, dampingFraction: 0.90),
-                value: focused
-            )
             .padding(.horizontal, ChatComposerMetrics.outerHorizontalPadding)
             .padding(.top, ChatComposerMetrics.outerVerticalPadding)
             .padding(.bottom, ChatComposerMetrics.outerVerticalPadding)

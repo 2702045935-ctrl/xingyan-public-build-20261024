@@ -25,8 +25,7 @@ require(
     and "showsEdge: true" in COMPOSER
     and "tint: composerGlassTint" in COMPOSER
     and "veilStrength: 0.06" in COMPOSER
-    and "scaleEffect(focused ? 1.004 : 1, anchor: .bottom)" in COMPOSER
-    and "value: focused" in COMPOSER
+    and ".scaleEffect(focused ?" not in COMPOSER
     and ".clipShape(composerDockShape)" in COMPOSER
     and ".padding(.horizontal, ChatComposerMetrics.outerHorizontalPadding)" in COMPOSER
     and "lightInk ? .dark : .light" in CHAT,
@@ -46,12 +45,12 @@ require(
 require(
     "NativeMediaGlassSurface(" in COMPOSER
     and "interactive: true" in COMPOSER
-    and "scaleEffect(focused ? 1.004 : 1, anchor: .bottom)" in COMPOSER
+    and ".scaleEffect(focused ?" not in COMPOSER
     and ".padding(.bottom, ChatComposerMetrics.outerVerticalPadding)" in COMPOSER
     and "background(alignment: .bottom)" not in COMPOSER
     and ".overlay(alignment: .top) {\n                    Rectangle()" not in COMPOSER,
-    "the floating composer needs native interaction and its own inset "
-    "instead of a full-width footer",
+    "the floating composer must use native touch response without a custom "
+    "focus zoom",
 )
 require(
     ".blendMode(.overlay)" not in CHAT

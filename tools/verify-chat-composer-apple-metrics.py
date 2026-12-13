@@ -53,8 +53,7 @@ require(
     and "clear: true" in composer_body
     and "veilStrength: 0.06" in composer_body
     and "tint: composerGlassTint" in composer_body
-    and "scaleEffect(focused ? 1.004 : 1, anchor: .bottom)" in composer_body
-    and "value: focused" in composer_body
+    and ".scaleEffect(focused ?" not in composer_body
     and "NativeComposerFrostedMaterial()" not in composer_body
     and 'Image(systemName: "arrow.up")' in composer_body
     and "composerDockShape.stroke(" not in composer_body,
