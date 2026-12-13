@@ -29,19 +29,11 @@ require(
     "chat must not apply a full page or material edge mask",
 )
 require(
-    CHAT.count("ChatRollingEdgeBlur(") == 2
-    and "frame(height: 58)" in CHAT
-    and "frame(height: 50)" in CHAT
-    and "struct ChatRollingEdgeBlur: UIViewRepresentable" in (
-        ROOT / "Sources" / "NavGlass.swift"
-    ).read_text(encoding="utf-8")
-    and "UIBlurEffect(" in (
-        ROOT / "Sources" / "NavGlass.swift"
-    ).read_text(encoding="utf-8")
-    and "fadeMask.locations = [0, 0.52, 1]" in (
+    "ChatRollingEdgeBlur(" not in CHAT
+    and "struct ChatRollingEdgeBlur: UIViewRepresentable" not in (
         ROOT / "Sources" / "NavGlass.swift"
     ).read_text(encoding="utf-8"),
-    "chat text must gain a narrow variable-blur edge before fading out",
+    "chat text must fade at the viewport edge without an overlay blur mask",
 )
 require(
     "private let edgeFeather = CAGradientLayer()" in TIMELINE
