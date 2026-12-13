@@ -3383,14 +3383,18 @@ struct ChatsView: View {
                                     Color.clear
                                         .contentShape(Rectangle())
                                 }
+                                if chatsIsDark && chatTopScrolled <= 0 {
+                                    chatsChromeFill
+                                        .ignoresSafeArea(edges: .top)
+                                }
                                 NativeTopGlassMask(
                                     active: chatTopScrolled > 0,
                                     base: chatsChromeFill,
                                     messagesStyle: true,
                                     baseFrosted: true,
                                     dockMaterial: true,
-                                    materialStrength: chatsIsDark ? 0.14 : 1,
-                                    washStrength: 1
+                                    materialStrength: 1,
+                                    washStrength: chatsIsDark ? 0.56 : 1
                                 )
                             }
                         }
