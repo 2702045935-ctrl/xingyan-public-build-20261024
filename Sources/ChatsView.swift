@@ -3389,8 +3389,8 @@ struct ChatsView: View {
                                     messagesStyle: true,
                                     baseFrosted: true,
                                     dockMaterial: true,
-                                    materialStrength: 1,
-                                    washStrength: chatsIsDark ? 0.56 : 1
+                                    materialStrength: chatsIsDark ? 0.14 : 1,
+                                    washStrength: 1
                                 )
                             }
                         }
