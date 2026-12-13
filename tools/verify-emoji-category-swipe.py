@@ -53,11 +53,14 @@ require(
     "private var minimumHeight: CGFloat" in PANELS
     and "private var maximumHeight: CGFloat" in PANELS
     and "private var resolvedHeight: CGFloat" in PANELS
-    and "DragGesture(minimumDistance: 1)" in PANELS
-    and "dragStartHeight - value.translation.height" in PANELS
-    and "let detents = [" in PANELS
+    and "struct NativePanelResizeHandle: UIViewRepresentable" in PANELS
+    and "UIPanGestureRecognizer" in PANELS
+    and "dragStartHeight - translation" in PANELS
+    and "[minimumHeight, standardHeight, maximumHeight]" in PANELS
     and ".frame(height: resolvedHeight)" in PANELS
-    and "accessibilityAdjustableAction" in PANELS
+    and "accessibilityTitle: Tr(\"调整表情面板高度\")\n            )\n            .frame(height: 18)" in PANELS
+    and "accessibilityTraits = .adjustable" in PANELS
+    and "override func accessibilityIncrement()" in PANELS
     and ".interactiveSpring(" in PANELS
     and "UISelectionFeedbackGenerator().selectionChanged()" in PANELS
     and ".animation(\n            .spring(response: 0.30" not in PANELS

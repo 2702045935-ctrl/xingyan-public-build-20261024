@@ -1346,6 +1346,7 @@ struct EmojiPanel: View {
                 maximumHeight: maximumHeight,
                 accessibilityTitle: Tr("调整表情面板高度")
             )
+            .frame(height: 18)
 
             HStack(spacing: 0) {
                 ScrollViewReader { tabProxy in
