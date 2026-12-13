@@ -209,6 +209,7 @@ final class NativeChatRowCell: UITableViewCell {
     private static let utilityInk = UIColor.secondaryLabel
 
     private let foreground = UIView()
+    private let surfaceDepth = CAGradientLayer()
     private let pressSurface = UIView()
     private let avatarView = NativeChatAvatarView()
     private let titleLabel = UILabel()
@@ -290,6 +291,19 @@ final class NativeChatRowCell: UITableViewCell {
         self.configuration = configuration
         backgroundColor = configuration.rowBackground
         foreground.backgroundColor = configuration.rowBackground
+        surfaceDepth.colors = configuration.isLight
+            ? [
+                UIColor.white.withAlphaComponent(0.14).cgColor,
+                UIColor.clear.cgColor,
+                UIColor.clear.cgColor,
+                UIColor.black.withAlphaComponent(0.012).cgColor
+            ]
+            : [
+                UIColor.white.withAlphaComponent(0.032).cgColor,
+                UIColor.clear.cgColor,
+                UIColor.clear.cgColor,
+                UIColor.black.withAlphaComponent(0.10).cgColor
+            ]
         pressSurface.backgroundColor = configuration.isLight
             ? UIColor.black.withAlphaComponent(0.045)
             : UIColor.white.withAlphaComponent(0.055)
@@ -642,6 +656,11 @@ final class NativeChatRowCell: UITableViewCell {
 
         foreground.clipsToBounds = true
         foreground.isOpaque = true
+        surfaceDepth.type = .axial
+        surfaceDepth.startPoint = CGPoint(x: 0.5, y: 0)
+        surfaceDepth.endPoint = CGPoint(x: 0.5, y: 1)
+        surfaceDepth.locations = [0, 0.09, 0.90, 1]
+        foreground.layer.insertSublayer(surfaceDepth, at: 0)
         contentView.isUserInteractionEnabled = false
         contentView.addSubview(foreground)
         pressSurface.isUserInteractionEnabled = false
@@ -863,6 +882,7 @@ final class NativeChatRowCell: UITableViewCell {
         super.layoutSubviews()
         CATransaction.begin()
         CATransaction.setDisableActions(true)
+        surfaceDepth.frame = foreground.bounds
         unreadGradient.frame = unreadFill.bounds
         unreadGradient.cornerRadius = unreadFill.layer.cornerRadius
         unreadFill.layer.shadowPath = UIBezierPath(
@@ -1285,6 +1305,9 @@ final class NativeChatAvatarView: UIView {
 
     private func applyAvatarTheme() {
         let dark = traitCollection.userInterfaceStyle == .dark
+        layer.shadowOpacity = dark ? 0.28 : 0.11
+        layer.shadowRadius = dark ? 2.8 : 2.2
+        layer.shadowOffset = CGSize(width: 0, height: dark ? 1.3 : 1.0)
         sphereOverlay.setDark(dark)
         tileContainer.layer.borderColor = (
             dark ? UIColor.white.withAlphaComponent(0.10)

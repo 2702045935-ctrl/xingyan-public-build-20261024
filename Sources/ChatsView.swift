@@ -1074,7 +1074,7 @@ struct ChatsView: View {
     private var chatsSearchBorder: Color {
         chatsIsDark
             ? C.hairline.opacity(0.38)
-            : Color.black.opacity(0.045)
+            : Color.black.opacity(0.025)
     }
     private var chatsSearchInk: Color {
         chatsIsDark ? Color(hex: 0x8E8E93) : Color(uiColor: .secondaryLabel)
@@ -1881,6 +1881,30 @@ struct ChatsView: View {
                             .stroke(chatsSearchBorder, lineWidth: 0.5)
                     }
             }
+            .overlay {
+                if !chatsIsDark {
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .stroke(
+                            LinearGradient(
+                                colors: [
+                                    Color.white.opacity(0.82),
+                                    Color.white.opacity(0.12),
+                                    Color.clear
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 0.65
+                        )
+                        .allowsHitTesting(false)
+                }
+            }
+            .shadow(
+                color: Color.black.opacity(chatsIsDark ? 0 : 0.045),
+                radius: chatsIsDark ? 0 : 2.4,
+                x: 0,
+                y: chatsIsDark ? 0 : 1.2
+            )
             .contentShape(Rectangle())
         }
         .buttonStyle(ChatSearchPressStyle())
