@@ -1032,13 +1032,36 @@ final class AppState: ObservableObject {
         guard !Self.suppressesContentAcknowledgement(trimmed) else {
             return
         }
-        let notice = AppToastNotice(text: trimmed)
+        presentToast(AppToastNotice(text: trimmed))
+    }
+
+    func showNotification(title: String,
+                          message: String,
+                          tone: AppToastTone,
+                          symbol: String) {
+        let cleanTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanMessage = message.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanTitle.isEmpty, !cleanMessage.isEmpty else { return }
+        presentToast(
+            AppToastNotice(
+                title: cleanTitle,
+                message: cleanMessage,
+                tone: tone,
+                symbol: symbol
+            )
+        )
+    }
+
+    private func presentToast(_ notice: AppToastNotice) {
         // Commit the visual state immediately. The task only removes the toast
         // after it has been readable; it never delays first presentation.
         toast = notice
         toastTask?.cancel()
         toastTask = Task { @MainActor [weak self] in
-            UIAccessibility.post(notification: .announcement, argument: trimmed)
+            UIAccessibility.post(
+                notification: .announcement,
+                argument: notice.accessibilityText
+            )
             try? await Task.sleep(
                 nanoseconds: UInt64(notice.duration * 1_000_000_000)
             )

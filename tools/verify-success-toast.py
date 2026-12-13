@@ -30,12 +30,18 @@ require(
 )
 require(
     "struct AppToastNotice: Identifiable, Equatable" in TOAST
+    and "let title: String?" in TOAST
+    and "let symbol: String" in TOAST
+    and "case danger" in TOAST
+    and "case .danger: return Color(hex: 0xFF453A)" in TOAST
     and "case .success: return \"checkmark\"" in TOAST
     and ".fill(C.floatingSurface)" in TOAST
-    and "RoundedRectangle(cornerRadius: 17" in TOAST
+    and "RoundedRectangle(cornerRadius: 21" in TOAST
+    and ".fill(.ultraThinMaterial)" in TOAST
     and "Capsule()" in TOAST
     and "progress = 1" in TOAST,
-    "success feedback must use the opaque floating surface, icon and time rail",
+    "system notifications must use titled content, translucent material, "
+    "icon and time rail",
 )
 require(
     "AppToastView(notice: notice)" in APP
@@ -103,6 +109,25 @@ require(
 require(
     "python3 tools/verify-success-toast.py" in WORKFLOW,
     "success toast regression must run in the iOS gate",
+)
+
+require(
+    "func showNotification(title: String," in APP
+    and "title: cleanTitle" in APP
+    and "message: cleanMessage" in APP
+    and "app.showNotification(" in (
+        ROOT / "Sources" / "ChatsView.swift"
+    ).read_text(encoding="utf-8")
+    and '"eye.slash.fill"' in (
+        ROOT / "Sources" / "ChatsView.swift"
+    ).read_text(encoding="utf-8")
+    and '"trash.fill"' in (
+        ROOT / "Sources" / "ChatsView.swift"
+    ).read_text(encoding="utf-8")
+    and "tone: .danger" in (
+        ROOT / "Sources" / "ChatsView.swift"
+    ).read_text(encoding="utf-8"),
+    "hide and delete swipe results must use system-level notification cards",
 )
 
 print("success-toast: passed")

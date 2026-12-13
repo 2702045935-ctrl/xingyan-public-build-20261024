@@ -4000,6 +4000,19 @@ struct ChatsView: View {
 
     private func hide(_ chat: Chat, clear: Bool) {
         ChatDraftStore.shared.clear(chat.id)
+        let title = clear ? Tr("已删除会话") : Tr("已不显示")
+        let detail = Tr("「") + chat.name + Tr("」已从会话列表隐藏")
+        if clear {
+            SystemHaptics.warning()
+        } else {
+            SystemHaptics.success()
+        }
+        app.showNotification(
+            title: title,
+            message: detail,
+            tone: clear ? .danger : .success,
+            symbol: clear ? "trash.fill" : "eye.slash.fill"
+        )
         withAnimation(.easeOut(duration: 0.18)) {
             app.hideChatLocally(
                 chat.id,
@@ -4012,7 +4025,12 @@ struct ChatsView: View {
                 : await API.shared.hideChat(chatId: chat.id)
             if let err {
                 app.dropOptimisticSummary(chat.id)
-                app.show(err + "；" + Tr("已在本机隐藏"))
+                app.showNotification(
+                    title: Tr("同步没有完成"),
+                    message: err + "；" + Tr("已在本机隐藏"),
+                    tone: .warning,
+                    symbol: "exclamationmark.triangle.fill"
+                )
                 return
             }
             app.markChatVisibilitySynced(chat.id)
@@ -4024,6 +4042,13 @@ struct ChatsView: View {
 
     private func remove(_ chat: Chat) {
         ChatDraftStore.shared.clear(chat.id)
+        SystemHaptics.warning()
+        app.showNotification(
+            title: Tr("已删除会话"),
+            message: Tr("「") + chat.name + Tr("」已从本机删除"),
+            tone: .danger,
+            symbol: "trash.fill"
+        )
         withAnimation(.easeOut(duration: 0.18)) {
             app.hideChatLocally(chat.id, operation: "delete")
         }
@@ -4031,7 +4056,15 @@ struct ChatsView: View {
         app.dropOptimisticSummary(chat.id)
         Task {
             let err = await API.shared.deleteChat(chatId: chat.id)
-            if err != nil { return }
+            if let err {
+                app.showNotification(
+                    title: Tr("删除没有同步"),
+                    message: err + "；" + Tr("已在本机删除"),
+                    tone: .warning,
+                    symbol: "exclamationmark.triangle.fill"
+                )
+                return
+            }
             app.markChatVisibilitySynced(chat.id)
             await app.loadChats()
         }
