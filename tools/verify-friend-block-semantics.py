@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
+APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
 PROFILE = (ROOT / "Sources" / "Profile.swift").read_text(encoding="utf-8")
 PRIVACY = (ROOT / "Sources" / "PrivacyView.swift").read_text(encoding="utf-8")
 SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
@@ -52,6 +53,26 @@ require(
     and "API.shared.blockedUsers()" in PRIVACY
     and "setFriendMeta(userId: user.id, block: false)" in PRIVACY,
     "friend permissions need a reachable blacklist and unblock path",
+)
+require(
+    "private var locallyBlockedFriendIds: Set<String> = []" in APP
+    and 'let key = "chris.blockedFriends.v1." + userId' in APP
+    and "func applyFriendBlocked(userId: String," in APP
+    and "func isFriendBlocked(_ userId: String) -> Bool" in APP
+    and "merged.blockState == \"blocked\"" in APP
+    and "private var peerIsBlockedByMe: Bool" in (
+        ROOT / "Sources" / "ChatDetailView.swift"
+    ).read_text(encoding="utf-8")
+    and "peerBlockedByMe || app.isFriendBlocked(peerId)" in (
+        ROOT / "Sources" / "ChatDetailView.swift"
+    ).read_text(encoding="utf-8")
+    and "if !peerIsBlockedByMe" in (
+        ROOT / "Sources" / "ChatDetailView.swift"
+    ).read_text(encoding="utf-8")
+    and "app.applyFriendBlocked(userId: user.id, blocked: false)" in PRIVACY
+    and "contactVisualRevision &+= 1" in APP,
+    "block state must be durable, reconnect-weathered and applied to "
+    "message and call controls without a dead first frame",
 )
 require(
     "alreadyRequested: true" in SERVER

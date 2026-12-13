@@ -156,6 +156,7 @@ struct FriendBlocklistView: View {
         working.insert(user.id)
         Task {
             if await API.shared.setFriendMeta(userId: user.id, block: false) {
+                app.applyFriendBlocked(userId: user.id, blocked: false)
                 users.removeAll { $0.id == user.id }
                 await app.loadContacts()
                 await app.loadChats()

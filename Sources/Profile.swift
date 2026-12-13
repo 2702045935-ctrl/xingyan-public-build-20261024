@@ -1964,7 +1964,15 @@ struct FriendPermSheet: View {
         .onAppear {
             noMoments = meta?.noMoments == true
             hideMine = meta?.hideMyMoments == true
-            blocked = meta?.block == true
+            if let meta {
+                blocked = meta.block == true
+                app.applyFriendBlocked(
+                    userId: user.id,
+                    blocked: blocked
+                )
+            } else {
+                blocked = app.isFriendBlocked(user.id)
+            }
         }
         .overlay {
             if confirmBlock {
@@ -2014,6 +2022,12 @@ struct FriendPermSheet: View {
                 blocked = oldBlocked
                 app.show(Tr("没保存上，再试一次"))
                 return
+            }
+            if blocked != oldBlocked {
+                app.applyFriendBlocked(
+                    userId: user.id,
+                    blocked: blocked
+                )
             }
             await onSaved()
             if blocked != oldBlocked {

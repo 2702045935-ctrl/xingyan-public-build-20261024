@@ -1932,6 +1932,10 @@ struct ChatDetailView: View {
         return false
     }
 
+    private var peerIsBlockedByMe: Bool {
+        peerBlockedByMe || app.isFriendBlocked(peerId)
+    }
+
     private var usesShortConversationSurface: Bool {
         messages.count + outbox.count <= 12
     }
@@ -2161,41 +2165,43 @@ struct ChatDetailView: View {
 
                 ChatHeaderGlassGroup(lightInk: topBarUsesLightInk) {
                     HStack(spacing: 0) {
-                        Button {
-                            startRealCall(video: true)
-                        } label: {
-                                Image(systemName: "video")
+                        if !peerIsBlockedByMe {
+                            Button {
+                                startRealCall(video: true)
+                            } label: {
+                                    Image(systemName: "video")
+                                        .font(.system(size: 17.5, weight: .medium))
+                                        .foregroundStyle(adaptiveTopInk.opacity(0.82))
+                                        .frame(width: 44, height: 44)
+                                        .contentShape(Rectangle())
+                            }
+                            .buttonStyle(
+                                ChatHeaderButtonStyle(ink: adaptiveTopInk)
+                            )
+                            .accessibilityLabel(Tr("视频通话"))
+
+                            Rectangle()
+                                .fill(adaptiveTopInk.opacity(0.10))
+                                .frame(width: 0.5, height: 18)
+
+                            Button {
+                                startRealCall(video: false)
+                            } label: {
+                                Image(systemName: "phone")
                                     .font(.system(size: 17.5, weight: .medium))
                                     .foregroundStyle(adaptiveTopInk.opacity(0.82))
                                     .frame(width: 44, height: 44)
                                     .contentShape(Rectangle())
+                            }
+                            .buttonStyle(
+                                ChatHeaderButtonStyle(ink: adaptiveTopInk)
+                            )
+                            .accessibilityLabel(Tr("语音通话"))
+
+                            Rectangle()
+                                .fill(adaptiveTopInk.opacity(0.10))
+                                .frame(width: 0.5, height: 18)
                         }
-                        .buttonStyle(
-                            ChatHeaderButtonStyle(ink: adaptiveTopInk)
-                        )
-                        .accessibilityLabel(Tr("视频通话"))
-
-                        Rectangle()
-                            .fill(adaptiveTopInk.opacity(0.10))
-                            .frame(width: 0.5, height: 18)
-
-                        Button {
-                            startRealCall(video: false)
-                        } label: {
-                            Image(systemName: "phone")
-                                .font(.system(size: 17.5, weight: .medium))
-                                .foregroundStyle(adaptiveTopInk.opacity(0.82))
-                                .frame(width: 44, height: 44)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(
-                            ChatHeaderButtonStyle(ink: adaptiveTopInk)
-                        )
-                        .accessibilityLabel(Tr("语音通话"))
-
-                        Rectangle()
-                            .fill(adaptiveTopInk.opacity(0.10))
-                            .frame(width: 0.5, height: 18)
 
                         Menu {
                             Button {
@@ -3789,6 +3795,9 @@ struct ChatDetailView: View {
         }
         .onAppear {
             InteractionKernel.shared.complete(page: "chat", id: chat.id)
+            if !isGroup, !peerId.isEmpty {
+                peerBlockedByMe = app.isFriendBlocked(peerId)
+            }
             Realtime.shared.setChatDetailEventHandler(chatId: chat.id) { event in
                 handleRealtimeEvent(event)
             }
@@ -6505,7 +6514,7 @@ struct ChatDetailView: View {
                 verifyComposer
             } else if peerBanned {
                 bannedComposer
-            } else if peerBlockedByMe {
+            } else if peerIsBlockedByMe {
                 blockedComposer
             } else if mutedForMe {
                 mutedComposer
@@ -6566,8 +6575,12 @@ struct ChatDetailView: View {
         peerBanReason = user.banReason?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if let meta = try? await API.shared.friendMeta(userId: peerId) {
             peerBlockedByMe = meta.block == true
+            app.applyFriendBlocked(
+                userId: peerId,
+                blocked: meta.block == true
+            )
         } else {
-            peerBlockedByMe = false
+            peerBlockedByMe = app.isFriendBlocked(peerId)
         }
         if user.relation == "friend" {
             app.applyFriendAccepted(user)
@@ -6606,6 +6619,7 @@ struct ChatDetailView: View {
                     return
                 }
                 peerBlockedByMe = false
+                app.applyFriendBlocked(userId: peerId, blocked: false)
                 await app.loadContacts()
                 await app.loadChats()
                 app.show(Tr("已解除屏蔽"))

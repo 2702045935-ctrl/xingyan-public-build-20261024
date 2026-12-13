@@ -69,6 +69,16 @@ require(
     "the client must apply relationship changes monotonically and resync on reconnect",
 )
 require(
+    "private var locallyBlockedFriendIds: Set<String> = []" in APP
+    and "private var locallyRemovedFriendIds: Set<String> = []" in APP
+    and 'let key = "chris.blockedFriends.v1." + userId' in APP
+    and 'let key = "chris.removedFriends.v1." + userId' in APP
+    and "applyFriendBlocked(" in APP
+    and "locallyRemovedFriendIds.insert(userId)" in APP
+    and "clearRemovedFriendTombstone(user.id)" in APP,
+    "relationship side effects must persist independently for delete and block",
+)
+require(
     "var relationshipEdge: RelationshipEdge?" in REALTIME
     and 'obj["edge"] as? [String: Any]' in REALTIME
     and '"relationship"' in REALTIME,
