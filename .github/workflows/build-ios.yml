@@ -306,6 +306,7 @@ jobs:
           python3 tools/verify-realtime-chat-direct.py
           python3 tools/verify-voice-hold-brand.py
           python3 tools/verify-native-top-masks.py
+          python3 tools/verify-contact-top-dock-match.py
           python3 tools/verify-group-membership-send.py
           python3 tools/verify-large-group-runtime.py
           node server/test/large-group-10000.test.js

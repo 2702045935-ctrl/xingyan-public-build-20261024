@@ -486,14 +486,9 @@ private var funcs: [(String, String, Color, String)] {
                     .background {
                         ZStack {
                             contactsTopFill
-                            NativeTopGlassMask(
-                                active: navScrolled > 0,
-                                base: contactsTopFill,
-                                baseFrosted: usesDarkContacts,
-                                matchesBaseSurface: true,
-                                materialStrength: 0.78,
-                                washStrength: 0.54
-                            )
+                                .opacity(navScrolled > 0 ? 0 : 1)
+                            NativeTabDockGlassSurface(surface: contactsTopFill)
+                                .opacity(navScrolled > 0 ? 1 : 0)
                             if #available(iOS 26.0, *) {
                                 NativeScrollEdgeElementBridge(
                                     scrollView: { NativeTopScrollRegistry.shared.contacts }
@@ -505,6 +500,17 @@ private var funcs: [(String, String, Color, String)] {
                                 .allowsHitTesting(false)
                             }
                         }
+                        .overlay(alignment: .bottom) {
+                            if navScrolled > 0 {
+                                Rectangle()
+                                    .fill(C.hairline.opacity(0.72))
+                                    .frame(height: 0.5)
+                            }
+                        }
+                        .animation(
+                            .easeOut(duration: 0.16),
+                            value: navScrolled > 0
+                        )
                         .ignoresSafeArea(edges: .top)
                     }
 

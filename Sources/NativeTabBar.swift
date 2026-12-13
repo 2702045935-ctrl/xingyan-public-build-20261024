@@ -432,6 +432,30 @@ fileprivate final class TabAvatarLoader: ObservableObject {
     }
 }
 
+struct NativeTabDockGlassSurface: View {
+    let surface: Color
+
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        ZStack {
+            if reduceTransparency {
+                surface
+            } else {
+                Rectangle()
+                    .fill(.ultraThinMaterial)
+                Rectangle()
+                    .fill(surface.opacity(scheme == .dark ? 0.50 : 0.36))
+                if scheme == .dark {
+                    Rectangle()
+                        .fill(Color.black.opacity(0.06))
+                }
+            }
+        }
+    }
+}
+
 /// Fixed, ordinary bottom dock. iOS 26 always adds a Liquid Glass layer to
 /// UITabBar, even when its tab-bar appearance is configured as opaque, so the
 /// product dock is drawn as a regular SwiftUI control instead.
@@ -498,20 +522,7 @@ struct SolidNativeTabBar: View {
     }
 
     private var dockBackground: some View {
-        ZStack {
-            if reduceTransparency {
-                surface
-            } else {
-                Rectangle()
-                    .fill(.ultraThinMaterial)
-                Rectangle()
-                    .fill(surface.opacity(scheme == .dark ? 0.50 : 0.36))
-                if scheme == .dark {
-                    Rectangle()
-                        .fill(Color.black.opacity(0.06))
-                }
-            }
-        }
+        NativeTabDockGlassSurface(surface: surface)
     }
 
     @ViewBuilder
