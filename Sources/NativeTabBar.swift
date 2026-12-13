@@ -456,11 +456,17 @@ struct NativeTabDockGlassSurface: View {
     }
 }
 
+enum NativeTabDockAxis {
+    case bottom
+    case trailing
+}
+
 /// Fixed, ordinary bottom dock. iOS 26 always adds a Liquid Glass layer to
 /// UITabBar, even when its tab-bar appearance is configured as opaque, so the
 /// product dock is drawn as a regular SwiftUI control instead.
 struct SolidNativeTabBar: View {
     static let standardHeight: CGFloat = 49
+    static let railWidth: CGFloat = 64
 
     @Binding var selection: Int
     @StateObject private var avatarLoader = TabAvatarLoader.shared
@@ -473,6 +479,7 @@ struct SolidNativeTabBar: View {
     let meDot: Bool
     let avatarPath: String
     let surface: Color
+    var axis: NativeTabDockAxis = .bottom
     var onVideoPreview: ((Bool) -> Void)? = nil
 
     @State private var videoPreviewHeld = false
@@ -487,6 +494,18 @@ struct SolidNativeTabBar: View {
     }
 
     var body: some View {
+        Group {
+            if axis == .bottom {
+                bottomDock
+            } else {
+                trailingDock
+            }
+        }
+        .onAppear { avatarLoader.prepare(avatarPath) }
+        .onChange(of: avatarPath) { path in avatarLoader.prepare(path) }
+    }
+
+    private var bottomDock: some View {
         ZStack(alignment: .top) {
             dockBackground
                 .ignoresSafeArea(edges: .bottom)
@@ -517,8 +536,46 @@ struct SolidNativeTabBar: View {
                 .fill(C.hairline.opacity(0.72))
                 .frame(height: 0.5)
         }
-        .onAppear { avatarLoader.prepare(avatarPath) }
-        .onChange(of: avatarPath) { path in avatarLoader.prepare(path) }
+    }
+
+    private var trailingDock: some View {
+        VStack(spacing: 3) {
+            ForEach(titles.indices, id: \.self) { index in
+                trailingTabButton(index)
+            }
+        }
+        .padding(.vertical, 9)
+        .frame(width: 48)
+        .background {
+            NativeTabDockGlassSurface(surface: surface)
+                .clipShape(Capsule(style: .continuous))
+        }
+        .overlay {
+            Capsule(style: .continuous)
+                .stroke(C.hairline.opacity(0.68), lineWidth: 0.6)
+        }
+        .shadow(
+            color: Color.black.opacity(scheme == .dark ? 0.34 : 0.12),
+            radius: 16,
+            x: -5,
+            y: 4
+        )
+        .frame(width: Self.railWidth)
+        .frame(maxHeight: .infinity, alignment: .center)
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 18)
+                .onEnded { value in
+                    let dx = value.translation.width
+                    let dy = value.translation.height
+                    guard abs(dy) > 28,
+                          abs(dy) > abs(dx) * 1.25 else { return }
+                    let next = dy < 0 ? selection + 1 : selection - 1
+                    guard (0..<titles.count).contains(next),
+                          next != selection else { return }
+                    SystemHaptics.selection()
+                    selection = next
+                }
+        )
     }
 
     private var dockBackground: some View {
@@ -603,6 +660,68 @@ struct SolidNativeTabBar: View {
             .accessibilityLabel(titles[index])
             .accessibilityAddTraits(selected ? .isSelected : [])
         }
+    }
+
+    @ViewBuilder
+    private func trailingTabButton(_ index: Int) -> some View {
+        let selected = selection == index
+        if index == 2 {
+            Button {
+                if suppressVideoTap {
+                    suppressVideoTap = false
+                    return
+                }
+                SystemHaptics.selection()
+                selection = index
+            } label: {
+                trailingTabLabel(index, selected: selected)
+            }
+            .buttonStyle(.plain)
+            .onLongPressGesture(
+                minimumDuration: 0.35,
+                maximumDistance: 34,
+                pressing: { pressing in
+                    guard !pressing, videoPreviewHeld else { return }
+                    videoPreviewHeld = false
+                    onVideoPreview?(false)
+                },
+                perform: {
+                    videoPreviewHeld = true
+                    suppressVideoTap = true
+                    SystemHaptics.selection()
+                    onVideoPreview?(true)
+                }
+            )
+            .accessibilityLabel(titles[index])
+            .accessibilityAddTraits(selected ? .isSelected : [])
+        } else {
+            Button {
+                SystemHaptics.selection()
+                selection = index
+            } label: {
+                trailingTabLabel(index, selected: selected)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(titles[index])
+            .accessibilityAddTraits(selected ? .isSelected : [])
+        }
+    }
+
+    private func trailingTabLabel(_ index: Int, selected: Bool) -> some View {
+        ZStack(alignment: .topTrailing) {
+            tabGlyph(index, selected: selected)
+                .frame(width: 32, height: 32)
+
+            badgeView(index)
+        }
+        .frame(width: 40, height: 40)
+        .background {
+            if selected {
+                Capsule(style: .continuous)
+                    .fill(NativeTabBarVisual.selectedInk.opacity(0.13))
+            }
+        }
+        .contentShape(Capsule(style: .continuous))
     }
 
     private func icon(_ index: Int, selected: Bool) -> UIImage {

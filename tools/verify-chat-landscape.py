@@ -50,6 +50,8 @@ require(
     and "chatLandscapeAvatar" in CHAT
     and "landscapeMemberAvatar" in CHAT
     and "landscapeSidebarAction" in CHAT
+    and "prefix(5)" in CHAT
+    and "GridItem(.adaptive(minimum: 112), spacing: 8)" in CHAT
     and "if chatUsesLandscapeLayout {\n"
     "                chatLandscapeSidebar" in CHAT
     and ".padding(\n"

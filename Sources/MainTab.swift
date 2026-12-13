@@ -4,6 +4,13 @@ import AVFoundation
 import XingyanMusicFeature
 import XingyanVideoFeature
 
+private struct MainViewportSizeKey: PreferenceKey {
+    static var defaultValue: CGSize = .zero
+    static func reduce(value: inout CGSize, nextValue: () -> CGSize) {
+        value = nextValue()
+    }
+}
+
 struct MainTabView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.scenePhase) private var scenePhase
@@ -20,6 +27,7 @@ struct MainTabView: View {
     @State private var dockVideoPreviewVisible = false
     @State private var dockVideoPreviewTask: Task<Void, Never>?
     @State private var dockVideoPreviewHeld = false
+    @State private var viewportSize = CGSize(width: L.width, height: L.height)
 
     @ObservedObject private var lang = LangStore.shared
 
@@ -75,6 +83,25 @@ struct MainTabView: View {
             && thermalState != .critical
     }
 
+    private var usesTrailingDock: Bool {
+        let width = viewportSize.width
+        let height = viewportSize.height
+        guard width > 1, height > 1 else { return false }
+        if width >= 700 {
+            return true
+        }
+        if width >= 560, width > height * 1.04 {
+            return true
+        }
+        /* Duo's cover display is a narrow, tall canvas rather than a normal
+           phone aspect. Keep the rail usable there without touching ordinary
+           iPhone portrait layouts. */
+        return width >= 270
+            && width <= 304
+            && height >= 520
+            && height / width >= 1.70
+    }
+
     @ViewBuilder
     private func mountedTab<Content: View>(
         _ index: Int,
@@ -95,7 +122,7 @@ struct MainTabView: View {
         .environment(\.surfaceMotionActive, ambientMotionAllowed && tab == index)
     }
 
-    private var tabRootStack: some View {
+    private var tabPages: some View {
         ZStack {
             mountedTab(0) { ChatsView() }
             mountedTab(1) { ContactsView(initialContacts: app.contacts) }
@@ -110,23 +137,76 @@ struct MainTabView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(C.pageBg.ignoresSafeArea())
-        .ignoresSafeArea(edges: rootTabBarVisible ? [] : .bottom)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if rootTabBarVisible {
-                SolidNativeTabBar(selection: Binding(
-                             get: { tab },
-                             set: { selectTab($0) }),
-                             badge: app.showDot("chats", auto: unreadTotal > 0) ? unreadTotal : 0,
-                             contactsDot: app.showDot("contacts", auto: app.friendRequests > 0),
-                             momentsDot: app.showDot("discover", auto: app.momentsUnread > 0),
-                             meDot: app.showDot("me", auto: false),
-                             avatarPath: tabAvatarPath,
-                             surface: C.tabBg,
-                             onVideoPreview: handleVideoDockPreview)
-                    .frame(height: SolidNativeTabBar.standardHeight + L.safeBottom)
-                    .offset(y: L.safeBottom)
-                    .ignoresSafeArea(edges: .bottom)
-                    .transition(.move(edge: .bottom))
+        .ignoresSafeArea(
+            edges: rootTabBarVisible && !usesTrailingDock ? [] : .bottom
+        )
+    }
+
+    private var tabRootStack: some View {
+        Group {
+            if usesTrailingDock {
+                tabPages.safeAreaInset(edge: .trailing, spacing: 0) {
+                    if rootTabBarVisible {
+                        SolidNativeTabBar(
+                            selection: Binding(
+                                get: { tab },
+                                set: { selectTab($0) }
+                            ),
+                            badge: app.showDot("chats", auto: unreadTotal > 0)
+                                ? unreadTotal : 0,
+                            contactsDot: app.showDot(
+                                "contacts",
+                                auto: app.friendRequests > 0
+                            ),
+                            momentsDot: app.showDot(
+                                "discover",
+                                auto: app.momentsUnread > 0
+                            ),
+                            meDot: app.showDot("me", auto: false),
+                            avatarPath: tabAvatarPath,
+                            surface: C.tabBg,
+                            axis: .trailing,
+                            onVideoPreview: handleVideoDockPreview
+                        )
+                        .frame(width: SolidNativeTabBar.railWidth)
+                        .frame(maxHeight: .infinity)
+                        .transition(
+                            .move(edge: .trailing).combined(with: .opacity)
+                        )
+                    }
+                }
+            } else {
+                tabPages.safeAreaInset(edge: .bottom, spacing: 0) {
+                    if rootTabBarVisible {
+                        SolidNativeTabBar(
+                            selection: Binding(
+                                get: { tab },
+                                set: { selectTab($0) }
+                            ),
+                            badge: app.showDot("chats", auto: unreadTotal > 0)
+                                ? unreadTotal : 0,
+                            contactsDot: app.showDot(
+                                "contacts",
+                                auto: app.friendRequests > 0
+                            ),
+                            momentsDot: app.showDot(
+                                "discover",
+                                auto: app.momentsUnread > 0
+                            ),
+                            meDot: app.showDot("me", auto: false),
+                            avatarPath: tabAvatarPath,
+                            surface: C.tabBg,
+                            onVideoPreview: handleVideoDockPreview
+                        )
+                        .frame(
+                            height: SolidNativeTabBar.standardHeight
+                                + L.safeBottom
+                        )
+                        .offset(y: L.safeBottom)
+                        .ignoresSafeArea(edges: .bottom)
+                        .transition(.move(edge: .bottom))
+                    }
+                }
             }
         }
         .overlay(alignment: .top) {
@@ -146,6 +226,22 @@ struct MainTabView: View {
             tabRootStack
         }
         .background(C.pageBg.ignoresSafeArea())
+        .background {
+            GeometryReader { proxy in
+                Color.clear.preference(
+                    key: MainViewportSizeKey.self,
+                    value: proxy.size
+                )
+            }
+        }
+        .onPreferenceChange(MainViewportSizeKey.self) { size in
+            guard size.width > 1, size.height > 1 else { return }
+            guard abs(viewportSize.width - size.width) > 0.5
+                    || abs(viewportSize.height - size.height) > 0.5 else {
+                return
+            }
+            viewportSize = size
+        }
         .overlay {
             AccountSidebarOverlay(
                 isOpen: showAccountSidebar,

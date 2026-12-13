@@ -3057,7 +3057,7 @@ struct ChatDetailView: View {
     }
 
     private var chatLandscapeSidebar: some View {
-        let memberIds = Array((liveChat.memberIds ?? []).prefix(8))
+        let memberIds = Array((liveChat.memberIds ?? []).prefix(5))
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 Text(Tr("会话"))
@@ -3188,8 +3188,7 @@ struct ChatDetailView: View {
                             .foregroundStyle(C.subLabel)
                         LazyVGrid(
                             columns: [
-                                GridItem(.flexible(), spacing: 8),
-                                GridItem(.flexible(), spacing: 8)
+                                GridItem(.adaptive(minimum: 112), spacing: 8)
                             ],
                             spacing: 8
                         ) {
@@ -3248,6 +3247,8 @@ struct ChatDetailView: View {
                 Text(realtime.connected ? Tr("实时同步") : Tr("本机模式"))
                     .font(pf(10.5, .medium))
                     .foregroundStyle(C.subLabel)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.76)
                 Spacer(minLength: 0)
                 Image(systemName: "lock.shield.fill")
                     .font(.system(size: 11, weight: .semibold))
