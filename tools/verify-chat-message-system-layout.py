@@ -120,7 +120,10 @@ require(
 )
 require(
     ".fill(ChatTheme.bubbleMine)" in CHAT
-    and ".fill(ChatTheme.bubbleOther)" in CHAT
+    and ".fill(receivedSurface)" in CHAT
+    and "let base = UIColor(ChatTheme.bubbleOther).resolvedColor(with: traits)"
+    in CHAT
+    and "private var receivedSurface: LinearGradient" in CHAT
     and "bubbleGloss" not in CHAT
     and "bubbleShade" not in CHAT
     and "bubbleIridescent" not in CHAT
