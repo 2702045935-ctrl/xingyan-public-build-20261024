@@ -1879,7 +1879,6 @@ struct ChatsView: View {
         .frame(maxWidth: chatsContentMaxWidth)
         .frame(maxWidth: .infinity)
         .frame(height: chatsSearchH)
-        .offset(y: -6)
     }
 
     private var pullDots: some View {

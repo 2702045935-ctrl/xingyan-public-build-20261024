@@ -80,7 +80,7 @@ require(
     "Color.clear\n                        .frame(height: L.safeTop + chatsHeaderH + chatsSearchH)"
     in CHATS
     and "id: \"search\",\n                kind: .search" in CHATS
-    and ".frame(height: chatsSearchH)\n        .offset(y: -6)" in CHATS
+    and ".frame(height: chatsSearchH)\n    }" in CHATS
     and "NativeTopGlassMask(" in CHATS
     and "active: chatTopScrolled > 0" in CHATS
     and "chatTopHeader\n                        .background" in CHATS,
