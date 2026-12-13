@@ -1472,40 +1472,13 @@ struct ContactCardView: View {
 
             VStack(spacing: 10) {
 
-                HStack(spacing: 10) {
-                    if isEyesBot {
-                        JarvisEyesAvatar(size: 34)
-                            .frame(width: 40, height: 40)
-                            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(sheetBg))
-                    } else {
-                        Avatar(path: avatarPath, size: 40, radius: 10,
-                               fallbackName: displayName,
-                               level: (u.qqLevel ?? 0) > 1 ? (u.qqLevel ?? 0) : 0)
-                    }
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(displayName)
-                            .nicknameStyle(.identity)
-                            .foregroundColor(C.label)
-                            .lineLimit(1)
-                        HStack(spacing: 4) {
-                            Text(Tr("星言号"))
-                                .font(pf(11.5))
-                            Text(u.username ?? "-")
-                                .font(pfStyled(size: 11.5, weight: .regular,
-                                               design: .monospaced))
-                                .tracking(0.40)
-                        }
-                        .foregroundColor(C.subLabel.opacity(0.86))
-                        .lineLimit(1)
-                        .copyOnLongPress(u.username ?? "") { app.show($0) }
-                    }
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 12)
-                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(C.cardBg))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(C.hairline, lineWidth: 0.6))
+                Text(displayName)
+                    .font(pf(12.5, .medium))
+                    .foregroundColor(C.subLabel)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 2)
+                    .padding(.bottom, -2)
 
                 PanelCard(solid: true) {
                     if isBot {
@@ -1531,40 +1504,38 @@ struct ContactCardView: View {
                                  title: meta?.star == true ? Tr("取消星标朋友") : Tr("设为星标朋友")) {
                             closeMore { toggleStar() }
                         }
+                        PanelDivider()
                         PanelRow(symbol: "exclamationmark.bubble.fill", colors: PanelTint.gray,
                                  title: Tr("投诉")) {
                             closeMore { app.show(Tr("已收到你的投诉，我们会尽快处理")) }
                         }
-                    }
-                }
-
-                PanelSectionTitle(text: Tr("联系人"))
-                PanelCard(solid: true) {
-                    if meta?.block == true {
-                        PanelRow(
-                            symbol: "hand.raised.slash.fill",
-                            colors: PanelTint.blue,
-                            title: Tr("解除屏蔽"),
-                            subtitle: Tr("解除后，此联系人可以再次给你打电话和发送消息。")
-                        ) {
-                            closeMore { toggleBlock() }
+                        PanelDivider()
+                        if meta?.block == true {
+                            PanelRow(
+                                symbol: "hand.raised.slash.fill",
+                                colors: PanelTint.blue,
+                                title: Tr("解除屏蔽"),
+                                subtitle: Tr("解除后，此联系人可以再次给你打电话和发送消息。")
+                            ) {
+                                closeMore { toggleBlock() }
+                            }
+                        } else {
+                            PanelDangerRow(
+                                symbol: "hand.raised.fill",
+                                title: Tr("屏蔽联系人"),
+                                subtitle: Tr("屏蔽后，此联系人将无法给你打电话或发送消息。")
+                            ) {
+                                closeMore { confirmBlock = true }
+                            }
                         }
-                    } else {
+                        PanelDivider()
                         PanelDangerRow(
-                            symbol: "hand.raised.fill",
-                            title: Tr("屏蔽联系人"),
-                            subtitle: Tr("屏蔽后，此联系人将无法给你打电话或发送消息。")
+                            symbol: "person.badge.minus",
+                            title: Tr("删除联系人"),
+                            subtitle: Tr("从通讯录删除此联系人，并清理本机聊天入口。")
                         ) {
-                            closeMore { confirmBlock = true }
+                            closeMore { removeFriend() }
                         }
-                    }
-                    PanelDivider()
-                    PanelDangerRow(
-                        symbol: "person.badge.minus",
-                        title: Tr("删除联系人"),
-                        subtitle: Tr("从通讯录删除此联系人，并清理本机聊天入口。")
-                    ) {
-                        closeMore { removeFriend() }
                     }
                 }
 
@@ -1578,7 +1549,7 @@ struct ContactCardView: View {
                         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
                             .stroke(C.hairline, lineWidth: 0.6))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(XDesignPressStyle(scale: 0.99))
             }
             .padding(.horizontal, 12)
             .padding(.bottom, 14)
@@ -1599,7 +1570,8 @@ struct ContactCardView: View {
                     .frame(width: 54, height: 36)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(XDesignPressStyle(scale: 0.94))
+            .xHitExpansion()
             .accessibilityLabel(Tr("更多"))
         }
         .background(sheetBg)
