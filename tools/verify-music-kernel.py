@@ -264,6 +264,12 @@ require(
     and "RemoteImage.downsampled(data, maxSide: 720)" in PLAYER
     and "MusicArtworkPaletteStore.shared.prewarm(t)" in PLAYER
     and "MusicArtworkPaletteStore.shared.prewarm(next)" in PLAYER
+    and "guard let url = API.shared.assetURL(t.url) else { return }\n        current = t" in PLAYER
+    and "ImageStore.shared.get(cacheKey)" in PLAYER
+    and "getBestAvailable(cacheKey)" not in PLAYER[
+        PLAYER.index("func prewarm(_ track: MusicTrack)"):
+        PLAYER.index("private struct FullPlayerAmbient")
+    ]
     and "palette.primary.opacity(scheme == .dark ? 0.52 : 0.34)" in PLAYER
     and ".animation(.easeOut(duration: 0.24), value: ambientCover)" in PLAYER
     and ".animation(.easeOut(duration: 0.28), value: palette.key)" in PLAYER

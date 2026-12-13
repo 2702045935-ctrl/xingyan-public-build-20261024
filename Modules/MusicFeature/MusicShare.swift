@@ -1084,12 +1084,12 @@ public final class MusicPlayer: NSObject, ObservableObject,
     public func play(_ t: MusicTrack) {
 
         guard let url = API.shared.assetURL(t.url) else { return }
+        current = t
+        listenedSeconds = 0
         LyricCacheCore.shared.prewarm(id: t.id, raw: t.lyrics ?? "")
         ensureRemote()
         cacheCover(t)
         MusicArtworkPaletteStore.shared.prewarm(t)
-        current = t
-        listenedSeconds = 0
         RecommendationEventStore.shared.record(t.id, .play)
         kernel.begin(t)
         prefetchNextTrack()
@@ -5158,14 +5158,22 @@ private final class MusicArtworkPaletteStore: ObservableObject {
               !inFlight.contains(key),
               !warming.contains(key) else { return }
         let cacheKey = ImageCacheKey.stablePath(cover)
-        if let image = ImageStore.shared.getBestAvailable(cacheKey) {
+        if let image = ImageStore.shared.get(cacheKey) {
             analyze(key: key, image: image)
             return
         }
-        guard let remote = API.shared.assetURL(cover) else { return }
         warming.insert(key)
         Task { [weak self] in
-            guard let data = try? await API.shared.assetData(remote) else {
+            let diskData = await Task.detached(priority: .userInitiated) {
+                ImageStore.shared.diskRead(cacheKey)
+            }.value
+            let data: Data
+            if let diskData {
+                data = diskData
+            } else if let remote = API.shared.assetURL(cover),
+                      let remoteData = try? await API.shared.assetData(remote) {
+                data = remoteData
+            } else {
                 self?.warming.remove(key)
                 return
             }
