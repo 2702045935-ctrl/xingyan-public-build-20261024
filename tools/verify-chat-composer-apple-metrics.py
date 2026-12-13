@@ -47,16 +47,19 @@ composer_body = CHAT[
     CHAT.index("private var composerPanelSurface")
 ]
 require(
-    "NativeComposerFrostedMaterial()" in composer_body
+    "NativeMediaGlassSurface(" in composer_body
+    and "shape: AnyShape(composerDockShape)" in composer_body
+    and "interactive: true" in composer_body
+    and "clear: true" in composer_body
+    and "veilStrength: 0.06" in composer_body
+    and "tint: composerGlassTint" in composer_body
+    and "scaleEffect(focused ? 1.004 : 1, anchor: .bottom)" in composer_body
+    and "value: focused" in composer_body
+    and "NativeComposerFrostedMaterial()" not in composer_body
     and 'Image(systemName: "arrow.up")' in composer_body
-    and "tint: composerGlassTint" not in composer_body
-    and "veilStrength: 0.06" not in composer_body
-    and "composerBarShape.stroke(" not in composer_body
-    and "startPoint: .topLeading" in composer_body
-    and "endPoint: .bottomTrailing" in composer_body
-    and "lineWidth: 0.7" in composer_body,
-    "the composer must use one system thin material instead of stacked "
-    "tint, smoke veil, double strokes and outer shadow",
+    and "composerDockShape.stroke(" not in composer_body,
+    "the composer must share the header control's interactive clear glass "
+    "without a second frosted material or custom edge stack",
 )
 require(
     "return .systemFont(ofSize: scaled, weight: .regular)" in (

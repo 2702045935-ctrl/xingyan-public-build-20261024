@@ -6750,7 +6750,7 @@ struct ChatDetailView: View {
 
     private var composerGlassTint: Color {
         composerUsesLightInk
-            ? Color(hex: 0x080A0C).opacity(0.16)
+            ? Color(hex: 0x111813).opacity(0.09)
             : Color.white.opacity(0.13)
     }
 
@@ -7300,39 +7300,21 @@ struct ChatDetailView: View {
             .padding(.horizontal, ChatComposerMetrics.innerHorizontalPadding)
             .padding(.vertical, ChatComposerMetrics.innerVerticalPadding)
             .background {
-                NativeComposerFrostedMaterial()
-                    .clipShape(composerDockShape)
-                    .overlay {
-                        composerDockShape.stroke(
-                            LinearGradient(
-                                stops: [
-                                    .init(
-                                        color: Color.white.opacity(
-                                            composerUsesLightInk ? 0.24 : 0.72
-                                        ),
-                                        location: 0
-                                    ),
-                                    .init(
-                                        color: Color.white.opacity(
-                                            composerUsesLightInk ? 0.055 : 0.18
-                                        ),
-                                        location: 0.58
-                                    ),
-                                    .init(
-                                        color: Color.black.opacity(
-                                            composerUsesLightInk ? 0.16 : 0.045
-                                        ),
-                                        location: 1
-                                    )
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            lineWidth: 0.7
-                        )
-                    }
+                NativeMediaGlassSurface(
+                    shape: AnyShape(composerDockShape),
+                    interactive: true,
+                    showsEdge: true,
+                    clear: true,
+                    tint: composerGlassTint,
+                    veilStrength: 0.06
+                )
             }
             .clipShape(composerDockShape)
+            .scaleEffect(focused ? 1.004 : 1, anchor: .bottom)
+            .animation(
+                .spring(response: 0.26, dampingFraction: 0.90),
+                value: focused
+            )
             .padding(.horizontal, ChatComposerMetrics.outerHorizontalPadding)
             .padding(.top, ChatComposerMetrics.outerVerticalPadding)
             .padding(.bottom, ChatComposerMetrics.outerVerticalPadding)

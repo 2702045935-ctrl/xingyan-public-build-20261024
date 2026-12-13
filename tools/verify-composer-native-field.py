@@ -20,15 +20,17 @@ def require(condition: bool, message: str) -> None:
 require(
     "private var composerBarShape: RoundedRectangle" in CHAT
     and "private var composerDockShape: RoundedRectangle" in CHAT
-    and "NativeMediaGlassSurface(" in COMPOSER
+    and "NativeMediaGlassSurface(\n                    shape: AnyShape(composerDockShape),\n                    interactive: true,\n                    showsEdge: true,\n                    clear: true,\n                    tint: composerGlassTint,\n                    veilStrength: 0.06\n                )" in COMPOSER
     and "clear: true" in COMPOSER
     and "showsEdge: true" in COMPOSER
     and "tint: composerGlassTint" in COMPOSER
-    and "composerBarShape.stroke(" in COMPOSER
+    and "veilStrength: 0.06" in COMPOSER
+    and "scaleEffect(focused ? 1.004 : 1, anchor: .bottom)" in COMPOSER
+    and "value: focused" in COMPOSER
     and ".clipShape(composerDockShape)" in COMPOSER
     and ".padding(.horizontal, ChatComposerMetrics.outerHorizontalPadding)" in COMPOSER
-    and "composerUsesLightInk ? .dark : .light" in CHAT,
-    "the full composer row must float as one clear native glass dock",
+    and "lightInk ? .dark : .light" in CHAT,
+    "the composer must use the same interactive clear glass as the header controls",
 )
 require(
     "NativeMediaGlassSurface" not in INLINE_CONTROL_STYLE
@@ -42,12 +44,14 @@ require(
     "the clear composer surface must use one tinted native glass layer",
 )
 require(
-    "composerBarShape.stroke(" in COMPOSER
-    and ".shadow(" in COMPOSER
+    "NativeMediaGlassSurface(" in COMPOSER
+    and "interactive: true" in COMPOSER
+    and "scaleEffect(focused ? 1.004 : 1, anchor: .bottom)" in COMPOSER
     and ".padding(.bottom, ChatComposerMetrics.outerVerticalPadding)" in COMPOSER
     and "background(alignment: .bottom)" not in COMPOSER
     and ".overlay(alignment: .top) {\n                    Rectangle()" not in COMPOSER,
-    "the floating composer needs its own edge, shadow and inset instead of a full-width footer",
+    "the floating composer needs native interaction and its own inset "
+    "instead of a full-width footer",
 )
 require(
     ".blendMode(.overlay)" not in CHAT
