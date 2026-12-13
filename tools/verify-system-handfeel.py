@@ -93,19 +93,13 @@ require(
     and "await loadMomentTime(mark.id)" in discover
     and ".frame(height: solid ? MomentTimeCompass.height : 0)" in discover
     and "ScrollActiveGlassMask(base: momentsBackground, active: solid)" in discover
-    and "private var momentTimeRuler" in discover
-    and "MomentTimeCompass(" not in discover[
-        discover.index("private var navBar"):
-        discover.index("private var momentTimeRuler")
-    ]
     and ".opacity(solid ? 1 : 0)" in discover
     and "if active && !reduceTransparency" not in nav_glass
     and ".opacity(active ? 1 : 0)" in nav_glass
     and "let releaseOffset = max(0, collapseOffset - 24)" in moment_feed
     and "collapsed = lastCollapsed\n                ? offset > releaseOffset\n                : offset > collapseOffset"
     in moment_feed,
-    "the native date ruler must stay detached while only the title rail owns "
-    "the dock mask",
+    "the moments time compass must read native scroll position and share the dock mask",
 )
 require(
     "python3 tools/verify-system-handfeel.py" in WORKFLOW,
