@@ -439,11 +439,12 @@ struct ChatRow: View, Equatable {
                                    weight: .regular))
                     .foregroundStyle(ChatListVisual.timeInk)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.78)
+                    .fixedSize(horizontal: true, vertical: false)
                     .frame(maxWidth: .infinity, alignment: .trailing)
                 unreadAvatarBadge
             }
             .frame(minWidth: ChatListVisual.minimumTimeWidth, alignment: .trailing)
+            .layoutPriority(2)
         }
     }
 
@@ -1543,7 +1544,7 @@ struct ChatsView: View {
                 .font(systemTextFont(12, .regular, relativeTo: .footnote))
                 .foregroundStyle(ChatListVisual.timeInk)
                 .lineLimit(1)
-                .minimumScaleFactor(0.78)
+                .fixedSize(horizontal: true, vertical: false)
                 .frame(minWidth: ChatListVisual.minimumTimeWidth, alignment: .trailing)
         }
     }

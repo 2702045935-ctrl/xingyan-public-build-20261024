@@ -26,8 +26,11 @@ require(
     and "previewTrailingConstraint" in NATIVE
     and "unreadWidthConstraint" in NATIVE
     and "timeMinWidthConstraint" in NATIVE
-    and "static let timeRailWidth: CGFloat = 52" in NATIVE
-    and "timeLabel.widthAnchor.constraint(\n            greaterThanOrEqualToConstant: NativeChatRowMetrics.timeRailWidth\n        )" in NATIVE
+    and "static let timeRailMinimumWidth: CGFloat = 52" in NATIVE
+    and "static func measuredTimeWidth(_ text: String, font: UIFont?)" in NATIVE
+    and "timeMinWidthConstraint?.constant = NativeChatRowMetrics.measuredTimeWidth("
+    in NATIVE
+    and "timeLabel.widthAnchor.constraint(\n            greaterThanOrEqualToConstant: NativeChatRowMetrics.timeRailMinimumWidth\n        )" in NATIVE
     and "timeLabel.firstBaselineAnchor.constraint(\n                equalTo: titleLabel.firstBaselineAnchor\n            )" in NATIVE
     and "previewTrailingConstraint?.constant = -rowTrailing\n" in NATIVE
     and "unreadLabel.trailingAnchor.constraint(equalTo: avatarView.trailingAnchor" in NATIVE
@@ -56,8 +59,8 @@ require(
     and "previewLabel.firstBaselineAnchor.constraint(" in NATIVE
     and "constant: NativeChatRowMetrics.titleBaseline" in NATIVE
     and "constant: NativeChatRowMetrics.previewBaseline" in NATIVE
-    and "timeLabel.adjustsFontSizeToFitWidth = true" in NATIVE
-    and "timeLabel.minimumScaleFactor = 0.86" in NATIVE
+    and "timeLabel.adjustsFontSizeToFitWidth = false" in NATIVE
+    and "timeLabel.numberOfLines = 1" in NATIVE
     and "let showsSecondaryBadges = configuration.unread == 0" in NATIVE
     and "paragraph.lineBreakMode = .byTruncatingTail" in NATIVE
     and "previewLabel.clipsToBounds = true" in NATIVE
@@ -79,6 +82,7 @@ require(
 require(
     "private func chatListMetaSlot" in CHATS
     and CHATS.count("chatListMetaSlot {") >= 3
+    and CHATS.count(".fixedSize(horizontal: true, vertical: false)") >= 2
     and ".frame(minWidth: ChatListVisual.minimumTimeWidth, alignment: .trailing)" in CHATS,
     "special conversation rows must use the adaptive trailing metadata slot",
 )

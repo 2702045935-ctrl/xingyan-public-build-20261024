@@ -16,7 +16,17 @@ enum NativeChatRowMetrics {
     private static var cachedDynamicScale: CGFloat?
     private static var cachedCombinedScale: CGFloat?
 
-    static let timeRailWidth: CGFloat = 52
+    static let timeRailMinimumWidth: CGFloat = 52
+
+    static func measuredTimeWidth(_ text: String, font: UIFont?) -> CGFloat {
+        guard !text.isEmpty, let font else {
+            return timeRailMinimumWidth
+        }
+        let measured = (text as NSString).size(
+            withAttributes: [.font: font]
+        ).width
+        return max(timeRailMinimumWidth, ceil(measured) + 2)
+    }
 
     static var dynamicScale: CGFloat {
         if let cachedDynamicScale { return cachedDynamicScale }
@@ -314,7 +324,10 @@ final class NativeChatRowCell: UITableViewCell {
         timeLabel.font = NativeChatRowMetrics.font(12,
                                                   weight: .regular,
                                                   textStyle: .footnote)
-        timeMinWidthConstraint?.constant = NativeChatRowMetrics.timeRailWidth
+        timeMinWidthConstraint?.constant = NativeChatRowMetrics.measuredTimeWidth(
+            configuration.time,
+            font: timeLabel.font
+        )
         previewLabel.attributedText = styledPreview(configuration)
         timeLabel.text = configuration.time
         timeLabel.textColor = configuration.timeColor
@@ -660,7 +673,7 @@ final class NativeChatRowCell: UITableViewCell {
         ].forEach { $0.translatesAutoresizingMaskIntoConstraints = false }
 
         let timeMinWidth = timeLabel.widthAnchor.constraint(
-            greaterThanOrEqualToConstant: NativeChatRowMetrics.timeRailWidth
+            greaterThanOrEqualToConstant: NativeChatRowMetrics.timeRailMinimumWidth
         )
         timeMinWidthConstraint = timeMinWidth
         let unreadWidth = unreadLabel.widthAnchor.constraint(equalToConstant: 18)
@@ -805,8 +818,8 @@ final class NativeChatRowCell: UITableViewCell {
         timeLabel.font = .systemFont(ofSize: 13, weight: .regular)
         timeLabel.textAlignment = .right
         timeLabel.lineBreakMode = .byClipping
-        timeLabel.adjustsFontSizeToFitWidth = true
-        timeLabel.minimumScaleFactor = 0.86
+        timeLabel.numberOfLines = 1
+        timeLabel.adjustsFontSizeToFitWidth = false
         timeLabel.setContentHuggingPriority(.required, for: .horizontal)
         timeLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
         unreadLabel.textAlignment = .center

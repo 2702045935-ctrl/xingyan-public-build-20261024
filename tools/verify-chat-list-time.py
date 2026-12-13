@@ -5,6 +5,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
+NATIVE = (ROOT / "Sources" / "NativeChatRowCell.swift").read_text(
+    encoding="utf-8"
+)
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -33,8 +36,26 @@ require(
 )
 require(
     CHATS.count("TimeFmt.listConversation(") >= 3
-    and "TimeFmt.listApple(chat.listTimestamp)" not in CHATS,
+    and "TimeFmt.listApple(chat.listTimestamp)" not in CHATS
+    and CHATS.count(".fixedSize(horizontal: true, vertical: false)") >= 2
+    and ".minimumScaleFactor(0.78)" not in CHATS[
+        CHATS.index("Text(TimeFmt.listConversation(chat.listTimestamp))"):
+        CHATS.index("private var mentionPreview", 
+                    CHATS.index("Text(TimeFmt.listConversation(chat.listTimestamp))"))
+    ],
     "all conversation-list time surfaces must use the same formatter",
+)
+require(
+    "static func measuredTimeWidth(_ text: String, font: UIFont?)" in NATIVE
+    and "ceil(measured) + 2" in NATIVE
+    and "timeMinWidthConstraint?.constant = NativeChatRowMetrics.measuredTimeWidth("
+    in NATIVE
+    and "timeLabel.adjustsFontSizeToFitWidth = false" in NATIVE
+    and "timeLabel.setContentCompressionResistancePriority(.required, for: .horizontal)"
+    in NATIVE
+    and "static let timeRailWidth" not in NATIVE,
+    "the conversation time rail must reserve the measured text width instead "
+    "of clipping long localised dates behind a fixed 52-point column",
 )
 require(
     "python3 tools/verify-chat-list-time.py" in WORKFLOW,
