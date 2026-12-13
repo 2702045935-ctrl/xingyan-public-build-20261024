@@ -679,14 +679,14 @@ struct ScrollActiveGlassMask: View {
             if !reduceTransparency {
                 ZStack(alignment: .bottom) {
                     NativeComposerFrostedMaterial()
-                        .opacity(scheme == .dark ? 1 : 0.78)
+                        .opacity(scheme == .dark ? 1 : 0.92)
                     LinearGradient(
                         stops: [
                             .init(color: base.opacity(
-                                activeBaseOpacity ?? (scheme == .dark ? 0.50 : 0.36)
+                                activeBaseOpacity ?? (scheme == .dark ? 0.50 : 0.58)
                             ),
                                   location: 0),
-                            .init(color: base.opacity(scheme == .dark ? 0.24 : 0.14),
+                            .init(color: base.opacity(scheme == .dark ? 0.24 : 0.24),
                                   location: 0.64),
                             .init(color: .clear, location: 1)
                         ],
