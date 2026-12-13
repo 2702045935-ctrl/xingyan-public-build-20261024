@@ -2755,6 +2755,8 @@ struct MomentsView: View {
 
             navBar
 
+            momentTimeRuler
+
             if pullY > 0 || pulling {
                 pullRefreshIndicator
             }
@@ -4154,7 +4156,20 @@ struct MomentsView: View {
     private var navBar: some View {
         VStack(spacing: 0) {
             momentsNavigationControls
+        }
+        .frame(maxWidth: .infinity)
+        .background {
+            ScrollActiveGlassMask(base: momentsBackground, active: solid)
+                .opacity(solid ? 1 : 0)
+                .ignoresSafeArea(edges: .top)
+        }
+        .animation(.easeOut(duration: 0.18), value: solid)
+        .zIndex(25)
+        .allowsHitTesting(true)
+    }
 
+    private var momentTimeRuler: some View {
+        VStack(spacing: 0) {
             MomentTimeCompass(
                 marks: momentTimeMarks,
                 selectedKey: visibleMomentDayKey ?? momentTimeMarks.first?.id,
@@ -4166,16 +4181,13 @@ struct MomentsView: View {
             .clipped()
             .opacity(solid && !momentTimeMarks.isEmpty ? 1 : 0)
             .allowsHitTesting(solid && !momentTimeMarks.isEmpty)
+            .padding(.top, L.navH)
+
+            Spacer(minLength: 0)
         }
-        .frame(maxWidth: .infinity)
-        .background {
-            ScrollActiveGlassMask(base: momentsBackground, active: solid)
-                .opacity(solid ? 1 : 0)
-                .ignoresSafeArea(edges: .top)
-        }
-        .animation(.easeOut(duration: 0.18), value: solid)
-        .zIndex(25)
-        .allowsHitTesting(true)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .animation(.easeOut(duration: 0.16), value: solid)
+        .zIndex(24)
     }
 
     private func openPhoto(_ path: String, in moment: Moment) {
