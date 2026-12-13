@@ -1882,18 +1882,6 @@ struct ChatsView: View {
         .offset(y: -6)
     }
 
-    private var chatsHeaderBackdrop: some View {
-        VStack(spacing: 0) {
-            if chatsIsDark {
-                chatsChromeFill
-                .frame(height: L.safeTop + chatsHeaderH + chatsSearchH + 16)
-            }
-            Spacer(minLength: 0)
-        }
-        .ignoresSafeArea(edges: .top)
-        .allowsHitTesting(false)
-    }
-
     private var pullDots: some View {
         let p = floorUp ? 100 : pullDown
         return HStack(spacing: 7) {
@@ -3315,8 +3303,6 @@ struct ChatsView: View {
         return NavigationStack(path: $path) {
 
             ZStack(alignment: .top) {
-                chatsHeaderBackdrop
-
                 NativeChatList(
                     items: entries,
                     revision: entriesRevision,
