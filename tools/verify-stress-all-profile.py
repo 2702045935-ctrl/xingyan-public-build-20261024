@@ -24,6 +24,9 @@ require(
     and "allPressure ? 50_000 : nil" in CONFIG
     and "allPressure ? 20_000 : 1" in CONFIG
     and "allPressure ? 10_000 : 8" in CONFIG
+    and "allPressure ? 10_000 : 0" in CONFIG
+    and "static let groupPickerCount: Int" in CONFIG
+    and "return allPressure\n            ||" in CONFIG
     and "if allPressure { return true }" in CONFIG,
     "the all-pressure profile must activate conversations, messages, groups, moments, contacts, nearby, games and music",
 )

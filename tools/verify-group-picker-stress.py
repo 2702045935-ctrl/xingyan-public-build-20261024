@@ -4,6 +4,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PROFILE = (ROOT / "Sources" / "Profile.swift").read_text(encoding="utf-8")
+CONFIG = (ROOT / "Sources" / "StressTestConfiguration.swift").read_text(
+    encoding="utf-8"
+)
 
 
 def require(condition: bool, message: str) -> None:
@@ -12,7 +15,9 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "XINGYAN_GROUP_PICKER_STRESS" in PROFILE
+    "StressTestConfiguration.groupPickerCount" in PROFILE
+    and "XINGYAN_GROUP_PICKER_STRESS" in CONFIG
+    and "allPressure ? 10_000 : 0" in CONFIG
     and "groupPickerStressApplied" in PROFILE
     and "let selected = Array(pickerContacts.prefix(count))" in PROFILE
     and "picked = Set(selected.map(\\.id))" in PROFILE

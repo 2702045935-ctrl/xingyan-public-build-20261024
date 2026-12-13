@@ -2120,9 +2120,7 @@ struct GroupCreateView: View {
     @FocusState private var nameFocused: Bool
 
     private var groupPickerStressTarget: Int {
-        Int(ProcessInfo.processInfo.environment[
-            "XINGYAN_GROUP_PICKER_STRESS"
-        ] ?? "") ?? 0
+        StressTestConfiguration.groupPickerCount
     }
 
     private var pickerContacts: [User] {

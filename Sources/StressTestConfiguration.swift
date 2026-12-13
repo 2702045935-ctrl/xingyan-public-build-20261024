@@ -53,7 +53,8 @@ enum StressTestConfiguration {
 
     static let chatLayoutChaos: Bool = {
         let raw = environment["XINGYAN_CHAT_LAYOUT_CHAOS"] ?? ""
-        return ["1", "true", "yes", "on"].contains(raw.lowercased())
+        return allPressure
+            || ["1", "true", "yes", "on"].contains(raw.lowercased())
     }()
 
     static let messageTurbulence: Bool = {
@@ -112,6 +113,11 @@ enum StressTestConfiguration {
             ?? profileValue("music-")
             ?? (allPressure ? 100_000 : nil)
             ?? (profile == "full-100000" || mediaCatalogPressure ? 100_000 : 0)
+    }()
+
+    static let groupPickerCount: Int = {
+        value("XINGYAN_GROUP_PICKER_STRESS")
+            ?? (allPressure ? 10_000 : 0)
     }()
 
     static let messageGroupCount: Int = {
