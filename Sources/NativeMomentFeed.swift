@@ -160,6 +160,12 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             mineOnly: mineOnly,
             dayKey: dayKey
         )
+        DispatchQueue.main.async {
+            context.coordinator.scheduleVideoActivation(
+                in: controller.tableView,
+                delay: 0
+            )
+        }
         return controller
     }
 
@@ -204,6 +210,12 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             mineOnly: mineOnly,
             dayKey: dayKey
         )
+        DispatchQueue.main.async {
+            coordinator.scheduleVideoActivation(
+                in: controller.tableView,
+                delay: 0
+            )
+        }
         coordinator.applyScrollRequest(scrollRequest, in: controller.tableView)
         coordinator.refreshFooterIfNeeded()
     }
@@ -265,6 +277,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         private var endRequestInFlight = false
         private var lastScrollRequestToken: UUID?
         private var playbackActivationWorkItem: DispatchWorkItem?
+        private var playbackActivationGeneration = 0
         private var expandedMomentIDs = Set<String>()
         let depthBlurMask: CAGradientLayer = {
             let mask = CAGradientLayer()
@@ -1213,19 +1226,26 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         }
 
         private func activateMostVisibleVideo(in table: UITableView) {
+            table.layoutIfNeeded()
             let cells = table.visibleCells.compactMap {
                 $0 as? NativeMomentRowCell
             }
             var winner: NativeMomentRowCell?
-            var best: CGFloat = 0
+            var best: NativeMomentVideoPlaybackCandidate?
             for cell in cells {
-                let score = cell.playbackScore(in: table)
-                if score > best {
-                    best = score
+                guard let candidate = cell.playbackCandidate(in: table) else {
+                    continue
+                }
+                if candidate.visibleArea > (best?.visibleArea ?? 0) {
+                    best = candidate
                     winner = cell
                 }
             }
-            guard best >= 0.45, let winner else {
+            guard let best,
+                  best.visibility >= 0.20,
+                  best.visibleHeight >= 44,
+                  best.visibleArea >= 44 * 88,
+                  let winner else {
                 cells.forEach { $0.setPlaybackActive(false) }
                 return
             }
@@ -1238,15 +1258,23 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         private func scheduleVideoActivation(in table: UITableView,
                                              delay: TimeInterval = 0.06) {
             playbackActivationWorkItem?.cancel()
-            let work = DispatchWorkItem { [weak self, weak table] in
-                guard let self, let table else { return }
+            playbackActivationGeneration &+= 1
+            let generation = playbackActivationGeneration
+            let work = DispatchWorkItem {
+                [weak self, weak table] in
+                guard let self, let table,
+                      self.playbackActivationGeneration == generation else {
+                    return
+                }
                 self.activateMostVisibleVideo(in: table)
             }
             playbackActivationWorkItem = work
-            DispatchQueue.main.asyncAfter(
-                deadline: .now() + delay,
-                execute: work
-            )
+            for offset in [delay, delay + 0.12, delay + 0.36] {
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + offset,
+                    execute: work
+                )
+            }
         }
     }
 }

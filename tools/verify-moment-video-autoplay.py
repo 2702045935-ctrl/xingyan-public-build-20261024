@@ -23,13 +23,14 @@ require(
     "moment videos must use a muted native AVPlayerLayer rather than a static image",
 )
 require(
-    "item.status == .readyToPlay" in CARD
+    "item.status != .failed" in CARD
+    and "item.status == .readyToPlay" in CARD
     and "startPlaybackWhenReady()" in CARD
     and "playCircle.isHidden = true" in CARD
     and "item.status == .failed" in CARD
     and "playCircle.isHidden = false" in CARD,
-    "the visible video must start after readiness and remove the play overlay "
-    "while it is actually running",
+    "the visible video must request playback immediately, retry after "
+    "readiness, and remove the play overlay only while actually running",
 )
 require(
     "setPlaybackActive(true)" in (
@@ -44,8 +45,9 @@ require(
     "autoplay must follow native cell visibility and pause when leaving",
 )
 require(
-    "func playbackScore(in table: UITableView)" in CARD
-    and "func videoVisibility(in ancestor: UIView)" in CARD
+    "func playbackCandidate(" in CARD
+    and "func videoPlaybackCandidate(" in CARD
+    and "visibleArea: CGFloat" in CARD
     and "private func activateMostVisibleVideo(in table:" in (
         ROOT / "Sources" / "NativeMomentFeed.swift"
     ).read_text(encoding="utf-8")
@@ -58,11 +60,24 @@ require(
     and "scheduleVideoActivation(in: table" in (
         ROOT / "Sources" / "NativeMomentFeed.swift"
     ).read_text(encoding="utf-8")
-    and "best >= 0.45" in (
+    and "best.visibility >= 0.20" in (
+        ROOT / "Sources" / "NativeMomentFeed.swift"
+    ).read_text(encoding="utf-8")
+    and "best.visibleHeight >= 44" in (
+        ROOT / "Sources" / "NativeMomentFeed.swift"
+    ).read_text(encoding="utf-8")
+    and "best.visibleArea >= 44 * 88" in (
         ROOT / "Sources" / "NativeMomentFeed.swift"
     ).read_text(encoding="utf-8"),
-    "when scrolling stops, exactly the video card with the largest visible "
-    "area must regain playback ownership",
+    "when scrolling stops, the video with the largest on-screen area must "
+    "regain playback ownership without a full-card visibility requirement",
+)
+require(
+    "player.timeControlStatus == .playing" in CARD
+    and "self.imageView.isHidden = true" in CARD
+    and "self.hasRenderedVideo = true" in CARD
+    and "player.automaticallyWaitsToMinimizeStalling = false" in CARD,
+    "the inline player must confirm real playback before hiding its cover",
 )
 require(
     "actions.openVideo(url)" in CARD,

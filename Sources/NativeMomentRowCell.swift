@@ -413,6 +413,12 @@ private final class NativeMomentAvatarView: UIImageView {
     }
 }
 
+struct NativeMomentVideoPlaybackCandidate {
+    let visibility: CGFloat
+    let visibleArea: CGFloat
+    let visibleHeight: CGFloat
+}
+
 private final class NativeMomentMediaControl: UIControl {
     private static weak var activePlaybackControl: NativeMomentMediaControl?
 
@@ -422,8 +428,10 @@ private final class NativeMomentMediaControl: UIControl {
     private var player: AVPlayer?
     private var endObserver: NSObjectProtocol?
     private var statusObservation: NSKeyValueObservation?
+    private var timeControlObservation: NSKeyValueObservation?
     private var pendingVideoPath = ""
     private var playbackActive = false
+    private var hasRenderedVideo = false
     private let playCircle = UIView()
     private let playIcon = UIImageView(image: UIImage(systemName: "play.fill"))
     private let durationLabel = UILabel()
@@ -549,12 +557,23 @@ private final class NativeMomentMediaControl: UIControl {
     }
 
     func setPlaybackActive(_ active: Bool) {
+        if playbackActive == active {
+            if active, player == nil {
+                installVideoPlayerIfNeeded()
+                startPlaybackWhenReady()
+            }
+            return
+        }
         playbackActive = active
         guard !pendingVideoPath.isEmpty else { return }
         if active {
             if let current = Self.activePlaybackControl, current !== self {
                 current.playbackActive = false
                 current.player?.pause()
+                current.timeControlObservation?.invalidate()
+                current.timeControlObservation = nil
+                current.hasRenderedVideo = false
+                current.imageView.isHidden = false
                 current.playCircle.isHidden = false
             }
             Self.activePlaybackControl = self
@@ -564,6 +583,10 @@ private final class NativeMomentMediaControl: UIControl {
             player?.pause()
             statusObservation?.invalidate()
             statusObservation = nil
+            timeControlObservation?.invalidate()
+            timeControlObservation = nil
+            hasRenderedVideo = false
+            imageView.isHidden = false
             if !pendingVideoPath.isEmpty {
                 playCircle.isHidden = false
             }
@@ -573,20 +596,32 @@ private final class NativeMomentMediaControl: UIControl {
         }
     }
 
-    func videoVisibility(in ancestor: UIView) -> CGFloat? {
+    func videoPlaybackCandidate(
+        in ancestor: UIView
+    ) -> NativeMomentVideoPlaybackCandidate? {
         guard !pendingVideoPath.isEmpty,
               videoSurface.window != nil else { return nil }
         let rect = videoSurface.convert(videoSurface.bounds, to: ancestor)
         guard rect.width > 0, rect.height > 0 else { return nil }
         let visible = rect.intersection(ancestor.bounds)
-        guard !visible.isNull, !visible.isEmpty else { return 0 }
-        return min(
-            1,
-            max(
-                0,
-                visible.width * visible.height
-                    / (rect.width * rect.height)
+        guard !visible.isNull, !visible.isEmpty else {
+            return NativeMomentVideoPlaybackCandidate(
+                visibility: 0,
+                visibleArea: 0,
+                visibleHeight: 0
             )
+        }
+        return NativeMomentVideoPlaybackCandidate(
+            visibility: min(
+                1,
+                max(
+                    0,
+                    visible.width * visible.height
+                        / (rect.width * rect.height)
+                )
+            ),
+            visibleArea: visible.width * visible.height,
+            visibleHeight: visible.height
         )
     }
 
@@ -606,6 +641,10 @@ private final class NativeMomentMediaControl: UIControl {
         }
         statusObservation?.invalidate()
         statusObservation = nil
+        timeControlObservation?.invalidate()
+        timeControlObservation = nil
+        hasRenderedVideo = false
+        imageView.isHidden = false
         pendingVideoPath = ""
     }
 
@@ -614,6 +653,7 @@ private final class NativeMomentMediaControl: UIControl {
               let url = Self.videoURL(for: pendingVideoPath) else { return }
         let player = AVPlayer(url: url)
         player.isMuted = true
+        player.automaticallyWaitsToMinimizeStalling = false
         player.actionAtItemEnd = .pause
         let layer = AVPlayerLayer(player: player)
         layer.videoGravity = .resizeAspectFill
@@ -634,20 +674,38 @@ private final class NativeMomentMediaControl: UIControl {
 
     private func startPlaybackWhenReady() {
         guard let player, let item = player.currentItem else { return }
-        if item.status == .readyToPlay {
-            playCircle.isHidden = true
+        if item.status != .failed {
             player.playImmediately(atRate: 1)
         }
         statusObservation?.invalidate()
-        statusObservation = item.observe(\.status, options: [.initial, .new]) {
+        statusObservation = item.observe(\.status, options: [.new]) {
             [weak self, weak player] item, _ in
             DispatchQueue.main.async {
                 guard let self, let player, self.playbackActive else { return }
                 if item.status == .readyToPlay {
-                    self.playCircle.isHidden = true
                     player.playImmediately(atRate: 1)
                 } else if item.status == .failed {
+                    self.hasRenderedVideo = false
+                    self.imageView.isHidden = false
                     self.playCircle.isHidden = false
+                }
+            }
+        }
+        timeControlObservation?.invalidate()
+        timeControlObservation = player.observe(
+            \.timeControlStatus,
+            options: [.initial, .new]
+        ) { [weak self, weak player] player, _ in
+            DispatchQueue.main.async {
+                guard let self, let player, self.playbackActive else { return }
+                let playing = player.timeControlStatus == .playing
+                if playing {
+                    self.hasRenderedVideo = true
+                    self.imageView.isHidden = true
+                    self.playCircle.isHidden = true
+                } else {
+                    self.imageView.isHidden = self.hasRenderedVideo
+                    self.playCircle.isHidden = self.hasRenderedVideo
                 }
             }
         }
@@ -696,10 +754,14 @@ final class NativeMomentRowCell: UITableViewCell {
     private var mediaWidthConstraint: NSLayoutConstraint!
     private var mediaHeightConstraint: NSLayoutConstraint!
 
-    func playbackScore(in table: UITableView) -> CGFloat {
+    func playbackCandidate(
+        in table: UITableView
+    ) -> NativeMomentVideoPlaybackCandidate? {
         mediaControls.compactMap {
-            $0.videoVisibility(in: table)
-        }.max() ?? 0
+            $0.videoPlaybackCandidate(in: table)
+        }.max {
+            $0.visibleArea < $1.visibleArea
+        }
     }
 
     private let actionHost = UIView()
