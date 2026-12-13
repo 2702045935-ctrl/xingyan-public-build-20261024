@@ -49,14 +49,12 @@ require(
     "on the 76pt divider grid",
 )
 require(
-    "private let surfaceDepth = CAGradientLayer()" in ROW
-    and "surfaceDepth.locations = [0, 0.09, 0.90, 1]" in ROW
-    and "UIColor.white.withAlphaComponent(0.14).cgColor" in ROW
-    and "layer.shadowOpacity = dark ? 0.28 : 0.11" in ROW
+    "surfaceDepth" not in ROW
+    and "layer.shadowOpacity = dark ? 0.20 : 0.085" in ROW
     and "Color.white.opacity(0.82)" in CHATS
     and "radius: chatsIsDark ? 0 : 2.4" in CHATS,
-    "WeChat-like depth must come from native row light falloff, avatar "
-    "contact shadow and a gently lifted search field",
+    "WeChat-like depth must come from restrained avatar contact shadow and "
+    "a gently lifted search field, not a glowing surface on every row",
 )
 require(
     "python3 tools/verify-chats-light-layout.py" in WORKFLOW,
