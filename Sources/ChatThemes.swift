@@ -281,6 +281,24 @@ enum AdaptiveLinkColor {
     }
 }
 
+extension UIColor {
+    func chatMixed(with target: UIColor, amount: CGFloat) -> UIColor {
+        let ratio = min(1, max(0, amount))
+        var r1: CGFloat = 0, g1: CGFloat = 0, b1: CGFloat = 0, a1: CGFloat = 0
+        var r2: CGFloat = 0, g2: CGFloat = 0, b2: CGFloat = 0, a2: CGFloat = 0
+        guard getRed(&r1, green: &g1, blue: &b1, alpha: &a1),
+              target.getRed(&r2, green: &g2, blue: &b2, alpha: &a2) else {
+            return self
+        }
+        return UIColor(
+            red: r1 + (r2 - r1) * ratio,
+            green: g1 + (g2 - g1) * ratio,
+            blue: b1 + (b2 - b1) * ratio,
+            alpha: a1 + (a2 - a1) * ratio
+        )
+    }
+}
+
 final class ChatThemeStore: ObservableObject {
     static let shared = ChatThemeStore()
 

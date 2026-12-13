@@ -6,6 +6,9 @@ ROOT = Path(__file__).resolve().parents[1]
 THEMES = (ROOT / "Sources" / "ChatThemes.swift").read_text(encoding="utf-8")
 CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+NATIVE = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(
+    encoding="utf-8"
+)
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -31,16 +34,29 @@ require(
     and "case .whatsapp: return Color.dyn(0x151515, 0x151515)" in THEMES
     and "static var mineInk: Color { preset.mineInk }" in CHAT
     and "mine ? ChatTheme.mineInk : ChatTheme.ink" in CHAT
-    and "? UIColor(ChatTheme.mineInk)" in (
-        ROOT / "Sources" / "NativeChatBubbleCell.swift"
-    ).read_text(encoding="utf-8"),
+    and "? UIColor(ChatTheme.mineInk)" in NATIVE,
     "highlighter yellow sent bubbles must use readable black text in native and SwiftUI rows",
 )
 require(
     ".fill(ChatTheme.bubbleMine)" in CHAT
-    and ".fill(ChatTheme.bubbleOther)" in CHAT
+    and ".fill(receivedSurface)" in CHAT
+    and "let base = UIColor(ChatTheme.bubbleOther).resolvedColor(with: traits)"
+    in CHAT
+    and "let top = base.chatMixed(with: .white" in CHAT
+    and "let bottom = base.chatMixed(with: .black" in CHAT
     and "BubbleFill(mine: mine, tail: showTail, glass: false)" in CHAT,
-    "SwiftUI bubbles must consume the shared default colors without translucent drift",
+    "SwiftUI reply bubbles must derive only from the shared default color without "
+    "translucent drift",
+)
+require(
+    "private let receivedBubbleGradient = CAGradientLayer()" in NATIVE
+    and "bubbleView.layer.addSublayer(receivedBubbleGradient)\n"
+    "        bubbleView.layer.addSublayer(bubbleLayer)" in NATIVE
+    and "bubbleView.layer.shadowPath = receivedShadow ? path.cgPath : nil" in NATIVE
+    and "&& !model.sticker" in NATIVE
+    and "&& model.galleryPaths.count <= 1" in NATIVE,
+    "native reply bubbles need a masked system gradient, a hairline above the "
+    "fill, and an explicit shadow path for stable scrolling",
 )
 require(
     "python3 tools/verify-default-bubble-palette.py" in WORKFLOW,

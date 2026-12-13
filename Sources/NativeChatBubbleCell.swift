@@ -73,6 +73,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private let nameLabel = UILabel()
     private let bubbleView = UIView()
     private let bubbleLayer = CAShapeLayer()
+    private let receivedBubbleGradient = CAGradientLayer()
+    private let receivedBubbleMask = CAShapeLayer()
     private let quoteContainer = UIView()
     private let quoteAccent = UIView()
     private let quoteGlyph = UIImageView()
@@ -157,6 +159,12 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         nameLabel.numberOfLines = 0
         nameLabel.lineBreakMode = .byCharWrapping
 
+        receivedBubbleGradient.startPoint = CGPoint(x: 0.12, y: 0)
+        receivedBubbleGradient.endPoint = CGPoint(x: 0.88, y: 1)
+        receivedBubbleMask.fillColor = UIColor.white.cgColor
+        receivedBubbleGradient.mask = receivedBubbleMask
+        receivedBubbleGradient.isHidden = true
+        bubbleView.layer.addSublayer(receivedBubbleGradient)
         bubbleView.layer.addSublayer(bubbleLayer)
         bubbleView.clipsToBounds = false
         quoteContainer.clipsToBounds = true
@@ -538,11 +546,18 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         avatarView.isHidden = model.style == .system || isPat
 
         let systemCard = model.style == .file || model.style == .card
+        let isReceivedMessage = !model.mine
+            && model.style != .system
+            && model.style != .pat
+            && model.style != .card
+            && model.style != .file
         let primary = systemCard
             ? UIColor.label
             : (model.mine
                 ? UIColor(ChatTheme.mineInk)
-                : UIColor(ChatTheme.ink))
+                : (isReceivedMessage
+                    ? UIColor.label
+                    : UIColor(ChatTheme.ink)))
         let secondary = systemCard
             ? UIColor.secondaryLabel
             : (model.mine
@@ -603,10 +618,17 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         imageView.layer.cornerRadius = model.sticker ? 0 : 12
         imageView.backgroundColor = model.sticker ? .clear : .tertiarySystemFill
         bubbleView.layer.shadowColor = UIColor.black.cgColor
-        bubbleView.layer.shadowOpacity = model.sticker ? 0.18 : 0
-        bubbleView.layer.shadowRadius = model.sticker ? 8 : 0
+        bubbleView.layer.shadowOpacity = model.sticker
+            ? 0.18
+            : (isReceivedMessage ? (dark ? 0.18 : 0.065) : 0)
+        bubbleView.layer.shadowRadius = model.sticker
+            ? 8
+            : (isReceivedMessage ? 4 : 0)
         bubbleView.layer.shadowOffset = model.sticker
-            ? CGSize(width: 0, height: 4) : .zero
+            ? CGSize(width: 0, height: 4)
+            : (isReceivedMessage
+                ? CGSize(width: 0, height: 1.5)
+                : .zero)
 
         if model.style == .system {
             accessibilityLabel = model.title
@@ -878,6 +900,12 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         asrLabel.frame = layout.asrFrame
 
         bubbleLayer.frame = bubbleView.bounds
+        let receivedSurface = !model.mine
+            && !model.sticker
+            && (model.style == .text
+                || model.style == .audio
+                || (model.style == .media
+                    && model.galleryPaths.count <= 1))
         if model.style == .media && model.galleryPaths.count > 1 {
             bubbleLayer.fillColor = UIColor.clear.cgColor
         } else if model.sticker {
@@ -886,18 +914,50 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             bubbleLayer.fillColor = resolvedPatSurface.cgColor
         } else if model.style == .file || model.style == .card {
             bubbleLayer.fillColor = UIColor.secondarySystemGroupedBackground.cgColor
+        } else if receivedSurface {
+            bubbleLayer.fillColor = UIColor.clear.cgColor
         } else {
             bubbleLayer.fillColor = UIColor(
                 model.mine ? ChatTheme.bubbleMine : ChatTheme.bubbleOther
             ).cgColor
         }
+        let dark = overrideUserInterfaceStyle == .dark
+        if receivedSurface {
+            let base = UIColor(ChatTheme.bubbleOther)
+                .resolvedColor(with: traitCollection)
+            let top = base.chatMixed(
+                with: .white,
+                amount: dark ? 0.055 : 0.18
+            )
+            let middle = base.chatMixed(
+                with: .white,
+                amount: dark ? 0.022 : 0.08
+            )
+            let bottom = base.chatMixed(
+                with: .black,
+                amount: dark ? 0.13 : 0.025
+            )
+            receivedBubbleGradient.colors = [
+                top.cgColor,
+                middle.cgColor,
+                bottom.cgColor
+            ]
+            receivedBubbleGradient.locations = [0, 0.52, 1]
+            receivedBubbleGradient.isHidden = false
+        } else {
+            receivedBubbleGradient.isHidden = true
+        }
         bubbleLayer.strokeColor = model.style == .pat
             ? resolvedPatBorder.cgColor
             : (model.style == .card
                 ? UIColor.separator.withAlphaComponent(0.36).cgColor
-                : UIColor.clear.cgColor)
+                : (receivedSurface
+                    ? (dark
+                        ? UIColor.white.withAlphaComponent(0.065).cgColor
+                        : UIColor.black.withAlphaComponent(0.065).cgColor)
+                    : UIColor.clear.cgColor))
         bubbleLayer.lineWidth = model.style == .pat || model.style == .card
-            ? 0.55 : 0
+            ? 0.55 : (receivedSurface ? 0.6 : 0)
         let radius: CGFloat = model.style == .audio || model.style == .pat
             ? bubbleView.bounds.height / 2
             : (model.style == .text || model.style == .media ? 18 : 16)
@@ -906,6 +966,15 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             cornerRadius: min(radius, bubbleView.bounds.height / 2)
         )
         bubbleLayer.path = path.cgPath
+        receivedBubbleGradient.frame = bubbleView.bounds
+        receivedBubbleMask.frame = bubbleView.bounds
+        receivedBubbleMask.path = path.cgPath
+        let receivedShadow = !model.mine
+            && model.style != .system
+            && model.style != .pat
+            && model.style != .card
+            && model.style != .file
+        bubbleView.layer.shadowPath = receivedShadow ? path.cgPath : nil
 
         let inset: CGFloat = 12
         let inner = bubbleView.bounds.insetBy(dx: inset, dy: 10)

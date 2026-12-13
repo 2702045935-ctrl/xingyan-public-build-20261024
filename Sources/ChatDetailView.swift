@@ -868,6 +868,8 @@ struct BubbleFill: View {
 
     var glass: Bool = true
 
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
         ZStack {
             if mine {
@@ -881,14 +883,32 @@ struct BubbleFill: View {
             } else {
                 ZStack {
                     BubbleShape(mine: mine, tail: tail, pill: pill)
-                        .fill(ChatTheme.bubbleOther)
+                        .fill(receivedSurface)
                     BubbleShape(mine: mine, tail: tail, pill: pill)
-                        .stroke(ChatTheme.bubbleBorder.opacity(0.20),
+                        .stroke(receivedBorder,
                                 lineWidth: 0.5)
                 }
             }
         }
         .allowsHitTesting(false)
+    }
+
+    private var receivedSurface: LinearGradient {
+        let dark = colorScheme == .dark
+        let traits = UITraitCollection(userInterfaceStyle: dark ? .dark : .light)
+        let base = UIColor(ChatTheme.bubbleOther).resolvedColor(with: traits)
+        let top = base.chatMixed(with: .white, amount: dark ? 0.055 : 0.18)
+        let middle = base.chatMixed(with: .white, amount: dark ? 0.022 : 0.08)
+        let bottom = base.chatMixed(with: .black, amount: dark ? 0.13 : 0.025)
+        return LinearGradient(
+            colors: [Color(uiColor: top), Color(uiColor: middle), Color(uiColor: bottom)],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
+
+    private var receivedBorder: Color {
+        Color.dyn(0x101010, 0xFFFFFF).opacity(colorScheme == .dark ? 0.085 : 0.08)
     }
 }
 
