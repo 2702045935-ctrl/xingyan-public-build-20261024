@@ -726,7 +726,9 @@ struct RemoteImage: View {
             return
         }
 
-        ImageStore.shared.diskWrite(key, data)
+        await Task.detached(priority: .utility) {
+            ImageStore.shared.diskWrite(key, data)
+        }.value
         let decoded = await Task.detached(priority: .userInitiated) {
             RemoteImage.downsampled(data, maxSide: self.maxSide)
         }.value

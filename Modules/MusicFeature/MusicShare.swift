@@ -1066,7 +1066,9 @@ public final class MusicPlayer: NSObject, ObservableObject,
         guard let url = API.shared.assetURL(cover) else { return }
         Task {
             if let d = try? await API.shared.assetData(url) {
-                try? d.write(to: to, options: .atomic)
+                await Task.detached(priority: .utility) {
+                    try? d.write(to: to, options: .atomic)
+                }.value
                 await MainActor.run { self.syncNowPlaying() }
             }
         }
@@ -5183,7 +5185,9 @@ private final class MusicArtworkPaletteStore: ObservableObject {
             guard let self else { return }
             self.warming.remove(key)
             guard let decoded else { return }
-            ImageStore.shared.diskWrite(cacheKey, data)
+            await Task.detached(priority: .utility) {
+                ImageStore.shared.diskWrite(cacheKey, data)
+            }.value
             ImageStore.shared.put(cacheKey, decoded)
             self.analyze(key: key, image: decoded)
         }
@@ -5236,7 +5240,7 @@ private struct FullPlayerAmbient: View {
                     RemoteImage(
                         path: ambientCover,
                         mode: .fill,
-                        maxSide: 720,
+                        maxSide: 480,
                         onLoaded: { image in
                             palettes.analyze(key: ambientPaletteKey,
                                              image: image)
@@ -5244,7 +5248,7 @@ private struct FullPlayerAmbient: View {
                     )
                         .frame(width: max(640, geo.size.width * 1.52),
                                height: max(760, geo.size.height * 1.52))
-                        .blur(radius: 58, opaque: false)
+                        .blur(radius: 46, opaque: false)
                         .saturation(scheme == .dark ? 1.52 : 1.58)
                         .brightness(0.025)
                         .mask {

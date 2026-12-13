@@ -220,7 +220,7 @@ require(
     and ".opacity(0.76)" in ambient
     and ambient.count(".mask {") >= 1
     and "detail-\\(ambientCover)" not in ambient
-    and "maxSide: 720" in ambient
+    and "maxSide: 480" in ambient
     and "duration: 14" not in ambient
     and "repeatForever" not in ambient
     and "player.level" not in ambient
@@ -274,9 +274,18 @@ require(
     and ".animation(.easeOut(duration: 0.24), value: ambientCover)" in PLAYER
     and ".animation(.easeOut(duration: 0.28), value: palette.key)" in PLAYER
     and ".id(path)" in PLAYER
-    and ".id(cover)" in PLAYER,
+    and ".id(cover)" in PLAYER
+    and "maxSide: 480" in PLAYER
+    and ".blur(radius: 46, opaque: false)" in PLAYER
+    and "await Task.detached(priority: .utility) {\n                ImageStore.shared.diskWrite(cacheKey, data)"
+    in PLAYER
+    and "await Task.detached(priority: .utility) {\n                    try? d.write(to: to, options: .atomic)"
+    in PLAYER
+    and "await Task.detached(priority: .utility) {\n            ImageStore.shared.diskWrite(key, data)"
+    in SUPPORT,
     "track changes must reset the remote artwork state and paint a deterministic "
-    "per-track ambience immediately while cached cover colours are prewarmed",
+    "per-track ambience immediately while cached cover colours are prewarmed "
+    "without disk writes or oversized blur textures blocking the main thread",
 )
 require(
     "let catalog = Array(tracks.prefix(3_000))" in PLAYER
