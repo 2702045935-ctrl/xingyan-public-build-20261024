@@ -47,7 +47,10 @@ require(
     and 'Image(systemName: "arrow.up")' in composer_body
     and "tint: composerGlassTint" not in composer_body
     and "veilStrength: 0.06" not in composer_body
-    and "composerBarShape.stroke(" not in composer_body,
+    and "composerBarShape.stroke(" not in composer_body
+    and "startPoint: .topLeading" in composer_body
+    and "endPoint: .bottomTrailing" in composer_body
+    and "lineWidth: 0.7" in composer_body,
     "the composer must use one system thin material instead of stacked "
     "tint, smoke veil, double strokes and outer shadow",
 )

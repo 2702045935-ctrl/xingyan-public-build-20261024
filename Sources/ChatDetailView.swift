@@ -7292,10 +7292,31 @@ struct ChatDetailView: View {
                     .clipShape(composerDockShape)
                     .overlay {
                         composerDockShape.stroke(
-                            Color.primary.opacity(
-                                composerUsesLightInk ? 0.09 : 0.055
+                            LinearGradient(
+                                stops: [
+                                    .init(
+                                        color: Color.white.opacity(
+                                            composerUsesLightInk ? 0.24 : 0.72
+                                        ),
+                                        location: 0
+                                    ),
+                                    .init(
+                                        color: Color.white.opacity(
+                                            composerUsesLightInk ? 0.055 : 0.18
+                                        ),
+                                        location: 0.58
+                                    ),
+                                    .init(
+                                        color: Color.black.opacity(
+                                            composerUsesLightInk ? 0.16 : 0.045
+                                        ),
+                                        location: 1
+                                    )
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
                             ),
-                            lineWidth: 0.5
+                            lineWidth: 0.7
                         )
                     }
             }
