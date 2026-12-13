@@ -1,57 +1,6 @@
 import SwiftUI
 import UIKit
 
-private final class NativeChatEdgeBlurView: UIVisualEffectView {
-    enum Edge {
-        case top
-        case bottom
-    }
-
-    private let edge: Edge
-    private let gradientMask = CAGradientLayer()
-    private var appliedDark: Bool?
-
-    init(edge: Edge) {
-        self.edge = edge
-        super.init(effect: nil)
-        isUserInteractionEnabled = false
-        contentView.backgroundColor = .clear
-        gradientMask.type = .axial
-        gradientMask.startPoint = CGPoint(x: 0.5, y: 0)
-        gradientMask.endPoint = CGPoint(x: 0.5, y: 1)
-        layer.mask = gradientMask
-    }
-
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
-    func apply(dark: Bool) {
-        guard appliedDark != dark else { return }
-        appliedDark = dark
-        effect = UIBlurEffect(style: dark ? .dark : .light)
-    }
-
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        gradientMask.frame = bounds
-        let clear = UIColor.white.withAlphaComponent(0).cgColor
-        let soft = UIColor.white.withAlphaComponent(0.22).cgColor
-        let strong = UIColor.white.withAlphaComponent(0.64).cgColor
-        switch edge {
-        case .top:
-            gradientMask.colors = [strong, soft, clear]
-            gradientMask.locations = [0, 0.46, 1]
-        case .bottom:
-            gradientMask.colors = [clear, soft, strong]
-            gradientMask.locations = [0, 0.54, 1]
-        }
-        CATransaction.commit()
-    }
-}
-
 final class NativeChatTimelineController {
     fileprivate var scrollToIDHandler: ((String,
                                         UICollectionView.ScrollPosition,
@@ -128,7 +77,6 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
     let controller: NativeChatTimelineController?
     let dark: Bool?
     let reservedTopInset: CGFloat
-    let reservedBottomInset: CGFloat
     let onScrollViewReady: ((UIScrollView) -> Void)?
     let onScrollStateChange: ((Bool) -> Void)?
     let onScrollOffset: ((CGFloat) -> Void)?
@@ -149,7 +97,6 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
          controller: NativeChatTimelineController? = nil,
          dark: Bool? = nil,
          reservedTopInset: CGFloat = 0,
-         reservedBottomInset: CGFloat = 0,
          onScrollViewReady: ((UIScrollView) -> Void)? = nil,
          onScrollStateChange: ((Bool) -> Void)? = nil,
          onScrollOffset: ((CGFloat) -> Void)? = nil,
@@ -169,7 +116,6 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
         self.controller = controller
         self.dark = dark
         self.reservedTopInset = reservedTopInset
-        self.reservedBottomInset = reservedBottomInset
         self.onScrollViewReady = onScrollViewReady
         self.onScrollStateChange = onScrollStateChange
         self.onScrollOffset = onScrollOffset
@@ -239,24 +185,19 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
         context.coordinator.collection = collection
         context.coordinator.attachController()
         context.coordinator.attachScroll(collection)
-        context.coordinator.attachEdgeBlur(
-            host: controller.view,
-            scroll: collection,
-            dark: dark == true
-        )
         context.coordinator.apply(items, animated: false)
         return controller
     }
 
     private func configureChatEdgeEffects(_ collection: UICollectionView) {
         guard #available(iOS 26.0, *) else { return }
-        // Chat chrome already floats in its own glass capsules. Keep the
-        // wallpaper and message pixels continuous instead of adding an
-        // opaque system edge layer across the full width.
+        // Let the system produce its native soft edge blur. Chat chrome stays
+        // in separate floating glass capsules, so no custom full-width
+        // material is needed.
         collection.topEdgeEffect.style = .soft
         collection.bottomEdgeEffect.style = .soft
-        collection.topEdgeEffect.isHidden = true
-        collection.bottomEdgeEffect.isHidden = true
+        collection.topEdgeEffect.isHidden = false
+        collection.bottomEdgeEffect.isHidden = false
     }
 
     func updateUIViewController(_ controller: UICollectionViewController,
@@ -273,11 +214,6 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             collection.verticalScrollIndicatorInsets.top = reservedTopInset
             configureChatEdgeEffects(collection)
             context.coordinator.attachScroll(collection)
-            context.coordinator.attachEdgeBlur(
-                host: controller.view,
-                scroll: collection,
-                dark: dark == true
-            )
         }
         context.coordinator.attachController()
         context.coordinator.apply(items, animated: false)
@@ -309,10 +245,6 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
         private var olderAwaitingApply = false
         private var olderRunwayPending = false
         private let edgeFeather = CAGradientLayer()
-        private let topEdgeBlur = NativeChatEdgeBlurView(edge: .top)
-        private let bottomEdgeBlur = NativeChatEdgeBlurView(edge: .bottom)
-        private var topEdgeBlurHeight: NSLayoutConstraint?
-        private var bottomEdgeBlurHeight: NSLayoutConstraint?
 
         init(parent: NativeChatTimeline) {
             self.parent = parent
@@ -394,64 +326,6 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             publishScrollState(
                 scroll.isDragging || scroll.isDecelerating || scroll.isTracking
             )
-        }
-
-        func attachEdgeBlur(host: UIView,
-                            scroll: UIScrollView,
-                            dark: Bool) {
-            topEdgeBlur.apply(dark: dark)
-            bottomEdgeBlur.apply(dark: dark)
-            if topEdgeBlur.superview !== host {
-                topEdgeBlur.removeFromSuperview()
-                bottomEdgeBlur.removeFromSuperview()
-                host.addSubview(topEdgeBlur)
-                host.addSubview(bottomEdgeBlur)
-                topEdgeBlur.translatesAutoresizingMaskIntoConstraints = false
-                bottomEdgeBlur.translatesAutoresizingMaskIntoConstraints = false
-                let topHeight = topEdgeBlur.heightAnchor.constraint(
-                    equalToConstant: edgeBlurHeight(parent.reservedTopInset)
-                )
-                let bottomHeight = bottomEdgeBlur.heightAnchor.constraint(
-                    equalToConstant: edgeBlurHeight(parent.reservedBottomInset)
-                )
-                NSLayoutConstraint.activate([
-                    topEdgeBlur.leadingAnchor.constraint(equalTo: host.leadingAnchor),
-                    topEdgeBlur.trailingAnchor.constraint(equalTo: host.trailingAnchor),
-                    topEdgeBlur.topAnchor.constraint(equalTo: host.topAnchor),
-                    topHeight,
-                    bottomEdgeBlur.leadingAnchor.constraint(equalTo: host.leadingAnchor),
-                    bottomEdgeBlur.trailingAnchor.constraint(equalTo: host.trailingAnchor),
-                    bottomEdgeBlur.bottomAnchor.constraint(equalTo: host.bottomAnchor),
-                    bottomHeight
-                ])
-                topEdgeBlurHeight = topHeight
-                bottomEdgeBlurHeight = bottomHeight
-                topEdgeBlur.alpha = 0
-                bottomEdgeBlur.alpha = 0
-            }
-            topEdgeBlurHeight?.constant = edgeBlurHeight(parent.reservedTopInset)
-            bottomEdgeBlurHeight?.constant = edgeBlurHeight(parent.reservedBottomInset)
-            updateEdgeBlurVisibility(scroll)
-        }
-
-        private func edgeBlurHeight(_ reservedInset: CGFloat) -> CGFloat {
-            min(116, max(44, reservedInset + 18))
-        }
-
-        private func updateEdgeBlurVisibility(_ scroll: UIScrollView) {
-            let topOverlap = max(
-                0,
-                scroll.contentOffset.y + scroll.adjustedContentInset.top
-            )
-            let bottomOverlap = max(
-                0,
-                scroll.contentSize.height
-                    + scroll.adjustedContentInset.bottom
-                    - scroll.bounds.height
-                    - scroll.contentOffset.y
-            )
-            topEdgeBlur.alpha = min(1, topOverlap / 18)
-            bottomEdgeBlur.alpha = min(1, bottomOverlap / 18)
         }
 
         func scrollToID(_ id: String,
@@ -954,7 +828,6 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
         }
 
         private func updateEdgeFade(_ scroll: UIScrollView, active _: Bool) {
-            updateEdgeBlurVisibility(scroll)
             if let collection = scroll as? UICollectionView {
                 updateViewportFeather(collection)
             }

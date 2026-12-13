@@ -31,25 +31,22 @@ require(
 require(
     "collection.topEdgeEffect.style = .soft" in TIMELINE
     and "collection.bottomEdgeEffect.style = .soft" in TIMELINE
-    and "collection.topEdgeEffect.isHidden = true" in TIMELINE
-    and "collection.bottomEdgeEffect.isHidden = true" in TIMELINE
+    and "collection.topEdgeEffect.isHidden = false" in TIMELINE
+    and "collection.bottomEdgeEffect.isHidden = false" in TIMELINE
     and "configureChatEdgeEffects(collection)" in TIMELINE
     and "if #available(iOS 26.0, *) {\n                collection.layer.mask = nil"
     in TIMELINE,
-    "iOS 26 must keep the native edge effect configured but hidden so chat "
-    "has no opaque full-width edge layer",
+    "iOS 26 must use the native soft scroll edge effect and no custom "
+    "full-width material overlay",
 )
 require(
-    "private final class NativeChatEdgeBlurView: UIVisualEffectView" in TIMELINE
-    and "effect = UIBlurEffect(style: dark ? .dark : .light)" in TIMELINE
-    and "UIColor.white.withAlphaComponent(0).cgColor" in TIMELINE
-    and "UIColor.white.withAlphaComponent(0.22).cgColor" in TIMELINE
-    and "UIColor.white.withAlphaComponent(0.64).cgColor" in TIMELINE
-    and "topEdgeBlur.alpha = min(1, topOverlap / 18)" in TIMELINE
-    and "bottomEdgeBlur.alpha = min(1, bottomOverlap / 18)" in TIMELINE
+    "NativeChatEdgeBlurView" not in TIMELINE
+    and "UIVisualEffectView" not in TIMELINE
+    and "UIBlurEffect" not in TIMELINE
+    and "topEdgeBlur" not in TIMELINE
+    and "bottomEdgeBlur" not in TIMELINE
     and "CADisplayLink" not in TIMELINE,
-    "chat must use a narrow native blur with a transparent gradient and no "
-    "opaque color, continuously-driven animation, or always-on edge layer",
+    "chat must not add a custom blur/material strip over the timeline",
 )
 require(
     "private let edgeFeather = CAGradientLayer()" in TIMELINE

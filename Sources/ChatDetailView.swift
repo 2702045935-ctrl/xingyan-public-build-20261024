@@ -3872,7 +3872,6 @@ struct ChatDetailView: View {
             controller: nativeMessageController,
             dark: scheme == .dark,
             reservedTopInset: chatHeaderOverlayHeight,
-            reservedBottomInset: chatComposerOverlayHeight,
             onScrollViewReady: { scrollView in
                 ChatScrollHandle.shared.scroll = scrollView
             },
