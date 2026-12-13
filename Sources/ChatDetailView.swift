@@ -2815,6 +2815,22 @@ struct ChatDetailView: View {
                 )
                 .zIndex(1)
 
+            VStack(spacing: 0) {
+                ChatRollingEdgeBlur(
+                    edge: .top,
+                    dark: scheme == .dark
+                )
+                .frame(height: 58)
+                Spacer(minLength: 0)
+                ChatRollingEdgeBlur(
+                    edge: .bottom,
+                    dark: scheme == .dark
+                )
+                .frame(height: 50)
+            }
+            .allowsHitTesting(false)
+            .zIndex(2)
+
             if isStarWorld && newsMode {
                 NewsFeedView(compact: true)
                     .zIndex(12)

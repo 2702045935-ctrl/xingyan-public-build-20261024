@@ -26,7 +26,22 @@ require(
     and "NativePlusPanel(items:" in CHAT
     and "ChatEmojiPanelMaterial(shape: AnyShape(shape))" in CHAT
     and "ChatPanelNativeGlassMaterial()" in CHAT,
-    "chat must not apply any top or bottom edge mask",
+    "chat must not apply a full page or material edge mask",
+)
+require(
+    CHAT.count("ChatRollingEdgeBlur(") == 2
+    and "frame(height: 58)" in CHAT
+    and "frame(height: 50)" in CHAT
+    and "struct ChatRollingEdgeBlur: UIViewRepresentable" in (
+        ROOT / "Sources" / "NavGlass.swift"
+    ).read_text(encoding="utf-8")
+    and "UIBlurEffect(" in (
+        ROOT / "Sources" / "NavGlass.swift"
+    ).read_text(encoding="utf-8")
+    and "fadeMask.locations = [0, 0.52, 1]" in (
+        ROOT / "Sources" / "NavGlass.swift"
+    ).read_text(encoding="utf-8"),
+    "chat text must gain a narrow variable-blur edge before fading out",
 )
 require(
     "private let edgeFeather = CAGradientLayer()" in TIMELINE
@@ -45,13 +60,13 @@ require(
     "chat header and composer must stay directly on the conversation canvas",
 )
 require(
-    "NativeMediaGlassSurface(" in CHAT
-    and "clear: true" in CHAT
-    and "shape: AnyShape(composerDockShape)" in CHAT
-    and "composerBarShape.stroke(" in CHAT
-    and "tint: composerGlassTint" in CHAT
-    and ".clipShape(composerDockShape)" in CHAT,
-    "the composer must keep its own self-contained glass without a page-edge mask",
+    "NativeComposerFrostedMaterial()" in CHAT
+    and ".clipShape(composerDockShape)" in CHAT
+    and "composerDockShape.stroke(" in CHAT
+    and "lineWidth: 0.7" in CHAT
+    and "tint: composerGlassTint" not in CHAT,
+    "the composer must keep one self-contained system material without "
+    "a page-edge mask",
 )
 require(
     "NativeTopGlassMask" not in CHAT

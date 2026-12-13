@@ -349,6 +349,83 @@ struct NativeMediaGlassCircleBackground: View {
     }
 }
 
+struct ChatRollingEdgeBlur: UIViewRepresentable {
+    enum Edge {
+        case top
+        case bottom
+    }
+
+    let edge: Edge
+    let dark: Bool
+
+    func makeUIView(context: Context) -> ChatRollingEdgeBlurView {
+        let view = ChatRollingEdgeBlurView()
+        view.configure(edge: edge, dark: dark)
+        return view
+    }
+
+    func updateUIView(_ view: ChatRollingEdgeBlurView,
+                      context: Context) {
+        view.configure(edge: edge, dark: dark)
+    }
+}
+
+final class ChatRollingEdgeBlurView: UIView {
+    private let blurView = UIVisualEffectView(effect: nil)
+    private let fadeMask = CAGradientLayer()
+    private var configuredEdge: ChatRollingEdgeBlur.Edge?
+    private var configuredDark: Bool?
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        backgroundColor = .clear
+        clipsToBounds = true
+        blurView.isUserInteractionEnabled = false
+        blurView.layer.mask = fadeMask
+        blurView.contentView.backgroundColor = .clear
+        addSubview(blurView)
+        fadeMask.startPoint = CGPoint(x: 0.5, y: 0)
+        fadeMask.endPoint = CGPoint(x: 0.5, y: 1)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    func configure(edge: ChatRollingEdgeBlur.Edge, dark: Bool) {
+        guard configuredEdge != edge || configuredDark != dark else { return }
+        configuredEdge = edge
+        configuredDark = dark
+        blurView.effect = UIBlurEffect(
+            style: dark
+                ? .systemUltraThinMaterialDark
+                : .systemUltraThinMaterialLight
+        )
+        fadeMask.colors = edge == .top
+            ? [
+                UIColor.black.cgColor,
+                UIColor.black.withAlphaComponent(0.42).cgColor,
+                UIColor.clear.cgColor
+            ]
+            : [
+                UIColor.clear.cgColor,
+                UIColor.black.withAlphaComponent(0.42).cgColor,
+                UIColor.black.cgColor
+            ]
+        fadeMask.locations = [0, 0.52, 1]
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        blurView.frame = bounds
+        fadeMask.frame = blurView.bounds
+        CATransaction.commit()
+    }
+}
+
 struct NativeTopGlassMask: View {
     var active: Bool
     var base: Color = C.pageBg
