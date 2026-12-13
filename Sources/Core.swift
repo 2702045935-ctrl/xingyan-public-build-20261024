@@ -3123,25 +3123,23 @@ enum TimeFmt {
         }
         if cal.isDateInToday(d) { return clock }
         if cal.isDateInYesterday(d) {
-            return relativeFormatter().localizedString(for: d, relativeTo: Date())
-                + " " + clock
+            return Tr("昨天")
         }
         let days = cal.dateComponents([.day],
                                       from: cal.startOfDay(for: d),
                                       to: cal.startOfDay(for: Date())).day ?? 99
         if days == 2 {
-            return relativeFormatter().localizedString(for: d, relativeTo: Date())
-                + " " + clock
+            return Tr("前天")
         }
         if days < 7 {
             return formatter(template: "EEEE", fallback: "EEEE")
-                .string(from: d) + " " + clock
+                .string(from: d)
         }
         return cal.isDate(d, equalTo: Date(), toGranularity: .year)
             ? formatter(template: "MMMd", fallback: "M月d日")
-                .string(from: d) + " " + clock
+                .string(from: d)
             : formatter(template: "yMMMd", fallback: "yyyy年M月d日")
-                .string(from: d) + " " + clock
+                .string(from: d)
     }
 
     static func listConversation(_ s: String?) -> String {
@@ -3161,24 +3159,21 @@ enum TimeFmt {
             return clock
         }
         if cal.isDateInYesterday(d) {
-            return "昨天 " + clock
+            return "昨天"
         }
         let days = cal.dateComponents([.day],
                                       from: cal.startOfDay(for: d),
                                       to: cal.startOfDay(for: Date())).day ?? 99
-        if days == 2 { return "前天 " + clock }
+        if days == 2 { return "前天" }
         if days < 7 {
             return formatter(template: "EEEE", fallback: "EEEE")
                 .string(from: d)
-                + " " + fConversationClock.string(from: d)
         }
         return cal.isDate(d, equalTo: Date(), toGranularity: .year)
             ? formatter(template: "MMMd", fallback: "M月d日")
                 .string(from: d)
-                + " " + fConversationClock.string(from: d)
             : formatter(template: "yMMMd", fallback: "yyyy年M月d日")
                 .string(from: d)
-                + " " + fConversationClock.string(from: d)
     }
 
     private static func conversationPeriod(for date: Date) -> String {
