@@ -1880,6 +1880,13 @@ struct ChatsView: View {
         .frame(maxWidth: .infinity)
         .frame(height: chatsSearchH)
         .offset(y: -6)
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(chatsRule.opacity(chatsIsDark ? 0.72 : 0.50))
+                .frame(height: 0.5)
+                .padding(.horizontal, 12)
+                .allowsHitTesting(false)
+        }
     }
 
     private var chatsHeaderBackdrop: some View {
