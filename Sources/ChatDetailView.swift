@@ -1973,6 +1973,7 @@ struct ChatDetailView: View {
     @State private var hasOlder = false
     @State private var loadingOlder = false
     @State private var hasNewer = false
+    @State private var newerHistoryCursor = 0
     @State private var loadingNewer = false
 
     @State private var loadingAllGroupHistory = false
@@ -2085,6 +2086,10 @@ struct ChatDetailView: View {
 
     private var newestHistorySeq: Int {
         messages.lazy.compactMap(\.seq).max() ?? 0
+    }
+
+    private var newerHistoryRequestSeq: Int {
+        newerHistoryCursor > 0 ? newerHistoryCursor : newestHistorySeq
     }
 
     private var navTitle: String {
@@ -3668,6 +3673,8 @@ struct ChatDetailView: View {
             selected.removeAll()
             selectMode = false
             hasOlder = false
+            hasNewer = false
+            newerHistoryCursor = 0
             hiddenMessageIds.removeAll()
             UserDefaults.standard.removeObject(forKey: deletedMessageKey)
             rebuildIndex()
@@ -5126,7 +5133,8 @@ struct ChatDetailView: View {
     }
 
     private func autoLoadNewer() {
-        guard hasNewer, !loadingNewer, !loading, newestHistorySeq > 0 else {
+        guard hasNewer, !loadingNewer, !loading,
+              newerHistoryRequestSeq > 0 else {
             nativeMessageController.finishNewerPageRequest()
             return
         }
@@ -9718,6 +9726,9 @@ struct ChatDetailView: View {
             messages = rows
             hasOlder = older.hasMore
             hasNewer = newer.hasMore
+            newerHistoryCursor = newer.hasMore
+                ? (rows.compactMap(\.seq).max() ?? 0)
+                : 0
             rebuildIndex()
             await Task.yield()
 
@@ -10118,6 +10129,9 @@ struct ChatDetailView: View {
                 : merged
             if overflow > 0 {
                 hasNewer = true
+                newerHistoryCursor = bounded.last(where: {
+                    ($0.seq ?? 0) > 0
+                })?.seq ?? newerHistoryCursor
             }
             /* 插入旧页和裁掉尾部窗口必须合成同一次快照。
                分两次 apply 会在后段触发第二次全列表 diff，形成顿挫。 */
@@ -10145,7 +10159,8 @@ struct ChatDetailView: View {
     }
 
     private func loadNewer() async {
-        guard hasNewer, !loadingNewer, newestHistorySeq > 0 else {
+        let cursorSeq = newerHistoryRequestSeq
+        guard hasNewer, !loadingNewer, cursorSeq > 0 else {
             nativeMessageController.finishNewerPageRequest()
             return
         }
@@ -10160,20 +10175,30 @@ struct ChatDetailView: View {
         do {
             let roam = try await API.shared.roamMessages(
                 chatId: chat.id,
-                anchorSeq: newestHistorySeq,
+                anchorSeq: cursorSeq,
                 direction: "newer",
                 limit: chatHistoryPageSize
             )
             let page = (
                 chat: roam.chat,
                 messages: roam.messages,
-                hasMore: roam.hasMore
+                hasMore: roam.hasMore,
+                segment: roam.segment
             )
             let newer = visibleMessages(page.messages)
             let more = page.hasMore
-            hasNewer = more
+            let pageEndSeq = max(
+                cursorSeq,
+                page.segment?.endSeq ?? 0,
+                page.messages.compactMap(\.seq).max() ?? 0
+            )
+            let advanced = pageEndSeq > cursorSeq
+            if advanced {
+                newerHistoryCursor = pageEndSeq
+            }
+            hasNewer = more && advanced
+            consumedNewerCount = page.messages.count
             guard !newer.isEmpty else { return }
-            consumedNewerCount = newer.count
             LocalStore.saveChat(chat.id, newer)
 
             let merged = visibleMessages(messages + newer)

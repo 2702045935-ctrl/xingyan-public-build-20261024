@@ -90,6 +90,21 @@ require(
     "before the next frame",
 )
 require(
+    "@State private var newerHistoryCursor = 0" in CHAT
+    and "newerHistoryCursor > 0 ? newerHistoryCursor : newestHistorySeq" in CHAT
+    and "anchorSeq: cursorSeq" in CHAT
+    and "direction: \"newer\"" in CHAT
+    and "segment: roam.segment" in CHAT
+    and "page.segment?.endSeq ?? 0" in CHAT
+    and "let advanced = pageEndSeq > cursorSeq" in CHAT
+    and "newerHistoryCursor = pageEndSeq" in CHAT
+    and "hasNewer = more && advanced" in CHAT
+    and "consumedNewerCount = page.messages.count" in CHAT
+    and "newerHistoryCursor = bounded.last(where:" in CHAT,
+    "the newer direction must advance an exclusive segment cursor even when "
+    "rows are filtered, deduplicated or the visible window slides",
+)
+require(
     "ChatScrollHandle.shared.prepareForPrepend()" in CHAT
     and "_ = ChatScrollHandle.shared.compensatePendingPrepend()" in NATIVE,
     "B2611191645 history prepends must use the original atomic compensation path",
