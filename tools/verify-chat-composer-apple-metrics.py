@@ -28,6 +28,9 @@ require(
     and "[8.0, 15.0, 22.0, 13.0, 7.0]" in CHAT
     and "FiveBarVoiceGlyph(ink: composerUtilityInk)" in CHAT
     and "index == 2 ? 1 : 0.82" not in CHAT
+    and ".frame(width: 2.2, height: height)" in CHAT
+    and "ink.opacity(0.76)" in CHAT
+    and ".compositingGroup()" in CHAT
     and 'Image(systemName: "mic.fill")' not in CHAT,
     "the voice entry must use five native-height bars instead of a microphone symbol",
 )

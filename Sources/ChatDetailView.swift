@@ -998,11 +998,21 @@ private struct FiveBarVoiceGlyph: View {
             ForEach(Array([8.0, 15.0, 22.0, 13.0, 7.0].enumerated()),
                     id: \.offset) { _, height in
                 Capsule(style: .continuous)
-                    .fill(ink)
-                    .frame(width: 2, height: height)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                ink.opacity(0.76),
+                                ink
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                    .frame(width: 2.2, height: height)
             }
         }
-        .frame(width: 18, height: 22)
+        .frame(width: 19, height: 22)
+        .compositingGroup()
         .accessibilityHidden(true)
     }
 }
