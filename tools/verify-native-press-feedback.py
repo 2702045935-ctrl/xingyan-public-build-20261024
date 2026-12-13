@@ -7,6 +7,7 @@ DESIGN = (ROOT / "Sources" / "XDesign.swift").read_text(encoding="utf-8")
 PANELS = (ROOT / "Sources" / "Panels.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 BUBBLE = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(encoding="utf-8")
+NATIVE = (ROOT / "Sources" / "NativeChatTimeline.swift").read_text(encoding="utf-8")
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
 PLUS = (ROOT / "Sources" / "NativePlusPanel.swift").read_text(encoding="utf-8")
 TAB = (ROOT / "Sources" / "NativeTabBar.swift").read_text(encoding="utf-8")
@@ -40,14 +41,15 @@ require(
     "native plus tiles must dim rather than scale",
 )
 require(
-    "private final class NativeOutgoingFeedbackLedger" in CHAT
-    and "outgoingFeedback.register(clientId)" in CHAT
-    and "outgoingFeedback.consume(pending.id)" in CHAT
-    and "animateOutgoingArrival()" in CHAT
-    and "SystemHaptics.soft()" in CHAT
-    and "usingSpringWithDamping: 0.70" in BUBBLE
-    and "scaledBy(x: 0.88, y: 0.88)" in BUBBLE,
-    "new outgoing bubbles must spring into place with one send haptic",
+    "SystemHaptics.soft()" in CHAT
+    and "SystemHaptics.medium()" in BUBBLE
+    and "let animateSendInsert = isAppend" in NATIVE
+    and "!UIAccessibility.isReduceMotionEnabled" in NATIVE
+    and "String(describing: $0) == tail" in NATIVE
+    and "animatingDifferences: animated || animateSendInsert" in NATIVE
+    and "animateOutgoingArrival" not in BUBBLE,
+    "outgoing feedback must use native collection insertion and system haptics "
+    "instead of a custom bubble animation",
 )
 require(
     "DragGesture(minimumDistance: 18)" in TAB

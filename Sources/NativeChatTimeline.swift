@@ -573,7 +573,17 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             if widthChanged {
                 collection.collectionViewLayout.invalidateLayout()
             }
-            dataSource.apply(snapshot, animatingDifferences: animated) {
+            let animateSendInsert = isAppend
+                && !UIAccessibility.isReduceMotionEnabled
+                && pendingTailID.map { tail in
+                    nextOrder.contains {
+                        String(describing: $0) == tail
+                    }
+                } == true
+            dataSource.apply(
+                snapshot,
+                animatingDifferences: animated || animateSendInsert
+            ) {
                 [weak self] in
                 guard let self, generation == self.applyGeneration,
                       self.collection === collection else { return }

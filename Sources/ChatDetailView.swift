@@ -770,25 +770,6 @@ private struct NativeGroupItem: Identifiable, Equatable {
     let kind: NativeGroupItemKind
 }
 
-private final class NativeOutgoingFeedbackLedger {
-    private var pending = Set<String>()
-    private var consumed = Set<String>()
-
-    func register(_ clientId: String) {
-        pending.insert(clientId)
-        consumed.remove(clientId)
-    }
-
-    func consume(_ clientId: String) -> Bool {
-        pending.contains(clientId) && consumed.insert(clientId).inserted
-    }
-
-    func clear(_ clientId: String) {
-        pending.remove(clientId)
-        consumed.remove(clientId)
-    }
-}
-
 private struct ChatContentHeightKey: PreferenceKey {
     static var defaultValue: CGFloat = 0
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
@@ -1310,7 +1291,6 @@ struct ChatDetailView: View {
     @State private var asrBusy: Set<String> = []
 
     @State private var outbox: [PendingMsg] = []
-    @State private var outgoingFeedback = NativeOutgoingFeedbackLedger()
     @State private var flushing = false
     private static let outboxPersistenceQueue = DispatchQueue(
         label: "com.chris.outbox.persistence",
@@ -4142,10 +4122,6 @@ struct ChatDetailView: View {
             withReuseIdentifier: NativeChatBubbleCell.reuseIdentifier,
             for: indexPath
         ) as? NativeChatBubbleCell else { return nil }
-        let animateArrival: Bool = {
-            guard case .outbox(let pending) = item.kind else { return false }
-            return outgoingFeedback.consume(pending.id)
-        }()
         let model = nativeBubbleModel(item)
         cell.configure(
             model,
@@ -4179,13 +4155,6 @@ struct ChatDetailView: View {
                 quoteInspect = quoteInspectItem(for: quote)
             }
         )
-        if animateArrival {
-            DispatchQueue.main.async { [weak cell] in
-                guard let cell else { return }
-                cell.layoutIfNeeded()
-                cell.animateOutgoingArrival()
-            }
-        }
         return cell
     }
 
@@ -8156,14 +8125,6 @@ struct ChatDetailView: View {
         send(kind: "location", content: content)
     }
 
-    private func beginOutgoingFeedback(_ clientId: String) {
-        outgoingFeedback.register(clientId)
-        let ledger = outgoingFeedback
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
-            ledger.clear(clientId)
-        }
-    }
-
     private func send(kind: String, content: String, mentions: [String] = [],
                       quote: [String: Any]? = nil) {
         guard !chatUnavailable else {
@@ -8180,7 +8141,6 @@ struct ChatDetailView: View {
         }
         let pending = PendingMsg(id: UUID().uuidString, kind: kind, content: content,
                                  mentions: mentions, quoteJSON: qJSON)
-        beginOutgoingFeedback(pending.id)
         nativeMessageController.prepareForOutgoingTailAppend(
             following: nativePendingItemID(pending.id)
         )
@@ -8691,7 +8651,6 @@ struct ChatDetailView: View {
             content: payload.json,
             sending: true
         )
-        beginOutgoingFeedback(id)
         pendingMediaPreviews[id] = images
         pendingMediaProgress[id] = 0.02
         nativeMessageController.prepareForOutgoingTailAppend(
@@ -9291,7 +9250,6 @@ struct ChatDetailView: View {
             content: optimistic.json,
             sending: true
         )
-        beginOutgoingFeedback(clientId)
         nativeMessageController.prepareForOutgoingTailAppend(
             following: nativePendingItemID(clientId)
         )
