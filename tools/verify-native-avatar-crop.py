@@ -29,6 +29,17 @@ require(
     and ONBOARDING.count("NativeAvatarPicker") == 1,
     "profile edit, legacy profile, and onboarding must share the native crop flow",
 )
+profile_edit_page = PROFILE_EDIT.split("struct UsernameChangeSheet", 1)[0]
+require(
+    "List {" in profile_edit_page
+    and ".listStyle(.insetGrouped)" in profile_edit_page
+    and ".navigationTitle(Tr(\"编辑主页\"))" in profile_edit_page
+    and "ToolbarItem(placement: .topBarTrailing)" in profile_edit_page
+    and ".interactiveDismissDisabled(busy || avatarBusy)" in profile_edit_page
+    and ".toolbar(.hidden, for: .navigationBar)" not in profile_edit_page
+    and ".swipeBack { dismiss() }" not in profile_edit_page,
+    "profile editing must use a native grouped page, toolbar and back gesture",
+)
 require(
     "struct AvatarCropSheet" not in MORE
     and "AvatarCropSheet(" not in PROFILE
