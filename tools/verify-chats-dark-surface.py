@@ -18,7 +18,6 @@ require(
     and "private var chatsPageFill: Color {\n        AppCanvas.color(" in CHATS
     and "private var chatsTopFill: Color" in CHATS
     and "private var chatsHeaderBackdrop" not in CHATS
-    and "if chatsIsDark && chatTopScrolled <= 0 {\n                                    chatsChromeFill\n                                        .ignoresSafeArea(edges: .top)\n                                }" in CHATS
     and "NativeTopGlassMask(\n                                    active: chatTopScrolled > 0,\n                                    base: chatsChromeFill,\n                                    messagesStyle: true,\n                                    baseFrosted: true,\n                                    dockMaterial: true,\n                                    materialStrength: 1,\n                                    washStrength: chatsIsDark ? 0.56 : 1\n                                )" in CHATS
     and "if dockMaterial {\n                                        NativeComposerFrostedMaterial()" in (
         ROOT / "Sources" / "NavGlass.swift"
@@ -33,7 +32,7 @@ require(
     and "chatsIsDark\n            ? C.chatRowBg" in CHATS
     and "let rowBg = isDark\n            ? UIColor(C.chatRowBg)\n            : UIColor.secondarySystemGroupedBackground" in CHATS
     and "AppInfo.isIPhoneAir" not in CHATS,
-    "the dark resting header must use #151517 without changing the scroll mask",
+    "dark masks must share the #191919 conversation canvas without glow",
 )
 require(
     "showsDivider: true" in CHATS
