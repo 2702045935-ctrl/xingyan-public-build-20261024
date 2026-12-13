@@ -20,7 +20,7 @@ enum GameStressFixture {
             icon: ["🎮", "🕹️", "🎲", "🧩"][index % 4],
             kind: "game",
             url: "",
-            cover: StressAvatarFixture.path(2_000_000 + index),
+            cover: StressAvatarFixture.path(index % 24),
             group: "压力游戏 \(index % 24 + 1)",
             action: "立即玩"
         )

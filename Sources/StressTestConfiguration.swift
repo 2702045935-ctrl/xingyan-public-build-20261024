@@ -104,7 +104,7 @@ enum StressTestConfiguration {
     static let gameCount: Int = {
         value("XINGYAN_GAME_STRESS")
             ?? profileValue("games-")
-            ?? (allPressure ? 50_000 : nil)
+            ?? (allPressure ? 300_000 : nil)
             ?? (profile == "full-100000" || mediaCatalogPressure ? 100_000 : 0)
     }()
 

@@ -92,65 +92,74 @@ struct GamesPageView: View {
     var body: some View {
         ZStack(alignment: .top) {
             gameWorldBackdrop
-            ScrollView {
-                LazyVStack(spacing: 0) {
-                    if !bannerGames.isEmpty {
-                        banner
-                    }
+            if stressMode {
+                NativeGameHallGrid(
+                    count: GameStressFixture.count,
+                    gameAt: { GameStressFixture.game(at: $0) },
+                    onOpen: openDetail,
+                    onPreview: { previewGame = $0 },
+                    onScrollActiveChange: handleGameHallScroll
+                )
+                .ignoresSafeArea()
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 0) {
+                        if !bannerGames.isEmpty {
+                            banner
+                        }
 
-                    if !recentGames.isEmpty { recentRow }
+                        if !recentGames.isEmpty { recentRow }
 
-                    if !list.isEmpty { rankEntry }
+                        if !list.isEmpty { rankEntry }
 
-                    if stressMode {
-                        stressPosterGrid
-                    } else if !list.isEmpty {
-                        hallDirectoryHeader
-                        ForEach(Array(groups.enumerated()), id: \.offset) {
-                            index, group in
-                            gameWorldShelf(
-                                index: index + 1,
-                                title: group.0,
-                                games: group.1
-                            )
+                        if !list.isEmpty {
+                            hallDirectoryHeader
+                            ForEach(Array(groups.enumerated()), id: \.offset) {
+                                index, group in
+                                gameWorldShelf(
+                                    index: index + 1,
+                                    title: group.0,
+                                    games: group.1
+                                )
                                 .padding(.top, 18)
+                            }
                         }
-                    }
 
-                    if loading && list.isEmpty {
-                        HStack(spacing: 10) {
-                            ProgressView().tint(subInk)
-                            Text(Tr("正在加载…")).font(pf(14)).foregroundColor(subInk)
+                        if loading && list.isEmpty {
+                            HStack(spacing: 10) {
+                                ProgressView().tint(subInk)
+                                Text(Tr("正在加载…")).font(pf(14)).foregroundColor(subInk)
+                            }
+                            .frame(maxWidth: .infinity).padding(.top, 30)
+                        } else if list.isEmpty {
+                            Button {
+                                Task { await loadGames() }
+                            } label: {
+                                Label(Tr("游戏暂时没准备好，点一下再试"),
+                                      systemImage: "arrow.clockwise")
+                                    .font(pf(14, .medium))
+                                    .foregroundColor(subInk)
+                                    .padding(.horizontal, 15)
+                                    .frame(height: 40)
+                                    .background(cardBg, in: Capsule())
+                            }
+                            .buttonStyle(.plain)
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 30)
                         }
-                        .frame(maxWidth: .infinity).padding(.top, 30)
-                    } else if list.isEmpty {
-                        Button {
-                            Task { await loadGames() }
-                        } label: {
-                            Label(Tr("游戏暂时没准备好，点一下再试"),
-                                  systemImage: "arrow.clockwise")
-                                .font(pf(14, .medium))
-                                .foregroundColor(subInk)
-                                .padding(.horizontal, 15)
-                                .frame(height: 40)
-                                .background(cardBg, in: Capsule())
-                        }
-                        .buttonStyle(.plain)
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 30)
+                        Color.clear.frame(height: max(34, L.safeBottom + 20))
                     }
-                    Color.clear.frame(height: max(34, L.safeBottom + 20))
                 }
+                .scrollIndicators(.hidden)
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 8)
+                        .onChanged { _ in isInteracting = true }
+                        .onEnded { _ in
+                            isInteracting = false
+                            lastInteraction = Date()
+                        }
+                )
             }
-            .scrollIndicators(.hidden)
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 8)
-                    .onChanged { _ in isInteracting = true }
-                    .onEnded { _ in
-                        isInteracting = false
-                        lastInteraction = Date()
-                    }
-            )
 
             topBar
         }
@@ -186,7 +195,8 @@ struct GamesPageView: View {
         .onChange(of: games.count) { _ in bannerIndex = 0 }
         .onReceive(tick) { _ in
             let n = bannerGames.count
-            guard n > 1,
+            guard !stressMode,
+                  n > 1,
                   isVisible,
                   scenePhase == .active,
                   !isInteracting,
@@ -560,6 +570,13 @@ struct GamesPageView: View {
         playingGame = g
     }
 
+    private func handleGameHallScroll(_ active: Bool) {
+        isInteracting = active
+        if !active {
+            lastInteraction = Date()
+        }
+    }
+
     private var rankEntry: some View {
         Button { showRankBoard = true } label: {
             HStack(spacing: 11) {
@@ -908,21 +925,6 @@ struct GamesPageView: View {
                     }
             }
         }
-    }
-
-    private var stressPosterGrid: some View {
-        LazyVGrid(columns: [
-            GridItem(.flexible(), spacing: 10),
-            GridItem(.flexible(), spacing: 10)
-        ], alignment: .leading, spacing: 10) {
-            ForEach(0..<GameStressFixture.count, id: \.self) { index in
-                if let game = GameStressFixture.game(at: index) {
-                    hallCabinet(game)
-                }
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.top, 16)
     }
 
     private func gameCircle(_ g: MiniApp, size: CGFloat) -> some View {

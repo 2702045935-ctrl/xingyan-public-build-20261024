@@ -21,7 +21,7 @@ require(
     and "allPressure ? 100_000 : 0" in CONFIG
     and "allPressure ? 3_000_000 : nil" in CONFIG
     and "allPressure ? 10_000 : nil" in CONFIG
-    and "allPressure ? 50_000 : nil" in CONFIG
+    and "allPressure ? 300_000 : nil" in CONFIG
     and "allPressure ? 20_000 : 1" in CONFIG
     and "allPressure ? 10_000 : 8" in CONFIG
     and "allPressure ? 10_000 : 0" in CONFIG
