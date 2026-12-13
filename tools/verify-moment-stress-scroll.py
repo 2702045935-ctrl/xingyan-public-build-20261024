@@ -9,6 +9,10 @@ ROW = (ROOT / "Sources" / "NativeMomentRowCell.swift").read_text(encoding="utf-8
 FIXTURE = (ROOT / "Sources" / "MomentStressFixture.swift").read_text(encoding="utf-8")
 API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
 SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
+MANAGE = (ROOT / "Sources" / "UserManage.swift").read_text(encoding="utf-8")
+SETTINGS = (ROOT / "Sources" / "StressFixtureSettings.swift").read_text(
+    encoding="utf-8"
+)
 
 
 def require(condition: bool, message: str) -> None:
@@ -264,6 +268,18 @@ require(
 require(
     '"#\\(index + 1) · \\(bodySamples[index % bodySamples.count])"' in FIXTURE,
     "stress cards must expose exact ordinals for displacement checks",
+)
+require(
+    '"XINGYAN_MOMENT_STRESS"' in SETTINGS
+    and "(7_000_000, \"700 万上限\")" in SETTINGS
+    and "压力夹只使用本机虚拟数据" in SETTINGS
+    and "StressFixtureSettingsView()" in MANAGE
+    and "性能压力夹" in MANAGE
+    and "UserDefaults.standard.object(forKey: key) as? NSNumber" in (
+        ROOT / "Sources" / "StressTestConfiguration.swift"
+    ).read_text(encoding="utf-8"),
+    "the app must expose a runtime Moments pressure fixture with safe local "
+    "presets and a restart-scoped configuration",
 )
 
 print("moment-stress-scroll: passed")

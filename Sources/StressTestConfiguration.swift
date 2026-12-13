@@ -32,6 +32,9 @@ enum StressTestConfiguration {
            let number = Int(raw) {
             return max(0, min(hardCap, number))
         }
+        if let number = UserDefaults.standard.object(forKey: key) as? NSNumber {
+            return max(0, min(hardCap, number.intValue))
+        }
         return nil
     }
 

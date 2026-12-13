@@ -181,6 +181,15 @@ struct UserManageView: View {
                                 sub: Tr("App 汇上来的日志、崩溃堆栈")) {
                             logsSection
                         }
+                        HairLine(inset: 52)
+                        linkRow(
+                            icon: "gauge.with.dots.needle.67percent",
+                            tint: Color(hex: 0xE67E22),
+                            title: Tr("性能压力夹"),
+                            sub: Tr("生活圈虚拟数据规模与压力入口")
+                        ) {
+                            StressFixtureSettingsView()
+                        }
                     }
 
                     if !msg.isEmpty {
