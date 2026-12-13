@@ -33,8 +33,9 @@ require(
 )
 require(
     "private var tilePaths" in SOURCE
-    and "let changed = tilePaths[index] != cacheKey" in SOURCE
-    and "if changed || path.isEmpty" in SOURCE,
+    and "let pathChanged = tilePaths[index] != cacheKey" in SOURCE
+    and "if pathChanged || path.isEmpty" in SOURCE
+    and "imageView.isHidden = !visible" in SOURCE,
     "same-path avatars must keep their loaded image",
 )
 require(

@@ -1312,9 +1312,9 @@ final class NativeChatAvatarView: UIView {
             let path = index < shown.count ? shown[index] : ""
             let cacheKey = ImageCacheKey.stablePath(path)
             let visible = index < max(1, shown.count)
-            let changed = tilePaths[index] != cacheKey || imageView.isHidden != !visible
+            let pathChanged = tilePaths[index] != cacheKey
             imageView.isHidden = !visible
-            if changed || path.isEmpty {
+            if pathChanged || path.isEmpty {
                 tilePaths[index] = cacheKey
                 requestedPaths[index] = ""
                 imageView.image = nil
