@@ -1189,6 +1189,7 @@ struct ChatDetailView: View {
     @State private var inputBoxHeight: CGFloat = 39
     @State private var composerFocusScale: CGFloat = 1
     @State private var composerFocusBounceTask: Task<Void, Never>?
+    @State private var voiceHoldScale: CGFloat = 1
     @State private var dismissDragActive = false
     @State private var loading = true
     @State private var initialCacheReady = false
@@ -6877,6 +6878,24 @@ struct ChatDetailView: View {
         }
     }
 
+    private func animateVoiceHold(_ pressed: Bool) {
+        guard !reduceMotion else {
+            voiceHoldScale = 1
+            return
+        }
+        withAnimation(
+            pressed
+                ? .easeOut(duration: 0.075)
+                : .interactiveSpring(
+                    response: 0.30,
+                    dampingFraction: 0.64,
+                    blendDuration: 0.04
+                )
+        ) {
+            voiceHoldScale = pressed ? 0.986 : 1
+        }
+    }
+
     private var activeComposer: some View {
         VStack(spacing: 0) {
 
@@ -7124,6 +7143,7 @@ struct ChatDetailView: View {
                                     let holdToken = UUID()
                                     voiceHoldToken = holdToken
                                     pressStart = Date()
+                                    animateVoiceHold(true)
                                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) {
                                         guard voiceHoldToken == holdToken,
                                               voiceHoldActive,
@@ -7152,6 +7172,7 @@ struct ChatDetailView: View {
                                     voiceHoldActive = false
                                     voiceHoldToken = UUID()
                                     pressStart = nil
+                                    animateVoiceHold(false)
                                     voiceStarting = false
                                     guard recorder.recording else { return }
 
@@ -7384,7 +7405,10 @@ struct ChatDetailView: View {
                 )
             }
             .clipShape(composerDockShape)
-            .scaleEffect(composerFocusScale, anchor: .bottom)
+            .scaleEffect(
+                composerFocusScale * voiceHoldScale,
+                anchor: .bottom
+            )
             .padding(.horizontal, ChatComposerMetrics.outerHorizontalPadding)
             .padding(.top, ChatComposerMetrics.outerVerticalPadding)
             .padding(.bottom, ChatComposerMetrics.outerVerticalPadding)
