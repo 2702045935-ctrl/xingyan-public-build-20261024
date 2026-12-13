@@ -7156,14 +7156,6 @@ struct ChatDetailView: View {
                             : Color.clear
                     )
                 }
-                .overlay {
-                    if !recorder.recording {
-                        composerBarShape.stroke(
-                            composerDockStroke.opacity(0.72),
-                            lineWidth: XDesign.Stroke.hairline
-                        )
-                    }
-                }
                 .overlay(alignment: .bottom) {
                     if let q = quote {
                         inlineQuotePreview(q)
@@ -7273,10 +7265,9 @@ struct ChatDetailView: View {
                                         startPoint: .topLeading,
                                         endPoint: .bottomTrailing
                                     ))
-                                Image(systemName: "paperplane.fill")
-                                    .font(.system(size: 15.5, weight: .semibold))
+                                Image(systemName: "arrow.up")
+                                    .font(.system(size: 16, weight: .bold))
                                     .foregroundStyle(.white)
-                                    .offset(x: -0.5, y: 0.5)
                             }
                                 .frame(
                                     width: ChatComposerMetrics.controlSide,
@@ -7297,26 +7288,18 @@ struct ChatDetailView: View {
             .padding(.horizontal, ChatComposerMetrics.innerHorizontalPadding)
             .padding(.vertical, ChatComposerMetrics.innerVerticalPadding)
             .background {
-                NativeMediaGlassSurface(
-                    shape: AnyShape(composerDockShape),
-                    interactive: false,
-                    showsEdge: true,
-                    clear: true,
-                    tint: composerGlassTint,
-                    veilStrength: 0.06
-                )
-                .environment(
-                    \.colorScheme,
-                    composerUsesLightInk ? .dark : .light
-                )
+                NativeComposerFrostedMaterial()
+                    .clipShape(composerDockShape)
+                    .overlay {
+                        composerDockShape.stroke(
+                            Color.primary.opacity(
+                                composerUsesLightInk ? 0.09 : 0.055
+                            ),
+                            lineWidth: 0.5
+                        )
+                    }
             }
             .clipShape(composerDockShape)
-            .shadow(
-                color: Color.black.opacity(composerUsesLightInk ? 0.24 : 0.12),
-                radius: 14,
-                x: 0,
-                y: 5
-            )
             .padding(.horizontal, ChatComposerMetrics.outerHorizontalPadding)
             .padding(.top, ChatComposerMetrics.outerVerticalPadding)
             .padding(.bottom, ChatComposerMetrics.outerVerticalPadding)

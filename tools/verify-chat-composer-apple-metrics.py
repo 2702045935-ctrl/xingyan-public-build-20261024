@@ -38,6 +38,19 @@ require(
     and ".padding(.vertical, ChatComposerMetrics.innerVerticalPadding)" in CHAT,
     "text field, controls, and inset geometry must match the Messages composer",
 )
+composer_body = CHAT[
+    CHAT.index("private var activeComposer"):
+    CHAT.index("private var composerPanelSurface")
+]
+require(
+    "NativeComposerFrostedMaterial()" in composer_body
+    and 'Image(systemName: "arrow.up")' in composer_body
+    and "tint: composerGlassTint" not in composer_body
+    and "veilStrength: 0.06" not in composer_body
+    and "composerBarShape.stroke(" not in composer_body,
+    "the composer must use one system thin material instead of stacked "
+    "tint, smoke veil, double strokes and outer shadow",
+)
 require(
     "python3 tools/verify-chat-composer-apple-metrics.py" in WORKFLOW,
     "composer size regression must run in the iOS gate",
