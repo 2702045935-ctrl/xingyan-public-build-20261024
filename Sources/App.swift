@@ -13,6 +13,7 @@ final class AppState: ObservableObject {
         var lastMessageID: String
         var lastMessageAt: Date?
         var unread: Int
+        var terminal: Bool?
     }
 
     @Published var booting = true
@@ -35,6 +36,8 @@ final class AppState: ObservableObject {
     private var locallyHiddenLastMessageAt: [String: Date] = [:]
     private var locallyHiddenUnread: [String: Int] = [:]
     private var hiddenTombstoneOwner = ""
+    private var locallyRemovedFriendIds: Set<String> = []
+    private var removedFriendTombstoneOwner = ""
     /// 刚读过的会话会短暂挡住分片旧快照，避免服务端尚未追上阅读游标时红点闪回。
     private var locallyReadAt: [String: Date] = [:]
     private var suspiciousChatDropCount = 0
@@ -50,10 +53,13 @@ final class AppState: ObservableObject {
         let cached = Self.cachedUser()
         if let cached, !cached.id.isEmpty {
             restoreHiddenChatTombstones(userId: cached.id)
+            restoreRemovedFriendTombstones(userId: cached.id)
             chats = LocalStore.cachedChatList(userId: cached.id).filter {
                 !locallyHiddenChats.contains($0.id)
             }
-            contacts = Self.cachedContacts(userId: cached.id)
+            contacts = Self.cachedContacts(userId: cached.id).filter {
+                !locallyRemovedFriendIds.contains($0.id)
+            }
             prefetchContactAvatars(contacts)
         }
         if ContactStressFixture.isActive {
@@ -590,6 +596,8 @@ final class AppState: ObservableObject {
         locallyHiddenLastMessageAt.removeAll()
         locallyHiddenUnread.removeAll()
         hiddenTombstoneOwner = ""
+        locallyRemovedFriendIds.removeAll()
+        removedFriendTombstoneOwner = ""
         suspiciousChatDropCount = 0
         prefetched.removeAll()
         relationshipEdges.removeAll()
@@ -655,6 +663,15 @@ final class AppState: ObservableObject {
             changed = true
         }
         if changed { relationshipEdges[incoming.peerId] = merged }
+        if merged.friendState == "deleted" {
+            ensureRemovedFriendTombstonesLoaded()
+            if locallyRemovedFriendIds.insert(incoming.peerId).inserted {
+                persistRemovedFriendTombstones()
+            }
+        } else if merged.friendState == "accepted"
+                    || merged.friendState == "friend" {
+            clearRemovedFriendTombstone(incoming.peerId)
+        }
         return changed
     }
 
@@ -1317,11 +1334,17 @@ final class AppState: ObservableObject {
     /// 登录后先恢复当前账号自己的本机快照，再让 refreshAll 网络校准。
     /// 不能等首包回来才把会话和联系人铺上，否则首登会短暂显示空页面。
     private func restoreCachedAccountSnapshot(for user: User) {
-        let cachedChats = LocalStore.cachedChatList(userId: user.id)
+        restoreHiddenChatTombstones(userId: user.id)
+        restoreRemovedFriendTombstones(userId: user.id)
+        let cachedChats = LocalStore.cachedChatList(userId: user.id).filter {
+            !locallyHiddenChats.contains($0.id)
+        }
         if !cachedChats.isEmpty {
             chats = cachedChats
         }
-        let cachedContacts = Self.cachedContacts(userId: user.id)
+        let cachedContacts = Self.cachedContacts(userId: user.id).filter {
+            !locallyRemovedFriendIds.contains($0.id)
+        }
         if !cachedContacts.isEmpty {
             contacts = cachedContacts
             prefetchContactAvatars(cachedContacts)
@@ -2294,6 +2317,11 @@ final class AppState: ObservableObject {
                 locallyHiddenLastMessageAt[row.id] = at
             }
             locallyHiddenUnread[row.id] = max(0, row.unread)
+            if row.terminal == true {
+                terminatedGroupIds.insert(row.id)
+            } else {
+                terminatedGroupIds.remove(row.id)
+            }
         }
     }
 
@@ -2307,7 +2335,8 @@ final class AppState: ObservableObject {
                 hiddenAt: hiddenAt,
                 lastMessageID: locallyHiddenLastMessage[id] ?? "",
                 lastMessageAt: locallyHiddenLastMessageAt[id],
-                unread: max(0, locallyHiddenUnread[id] ?? 0)
+                unread: max(0, locallyHiddenUnread[id] ?? 0),
+                terminal: terminatedGroupIds.contains(id)
             )
         }
         let key = "chris.hiddenChats.v1." + hiddenTombstoneOwner
@@ -2346,6 +2375,21 @@ final class AppState: ObservableObject {
         }
         if let members = chat.memberIds, !members.isEmpty, !members.contains(myId) {
             return
+        }
+        if locallyHiddenChats.contains(chat.id) {
+            let hiddenMessageID = locallyHiddenLastMessage[chat.id] ?? ""
+            let nextMessageID = latest?.id
+                ?? chat.lastMessage?.id
+                ?? ""
+            let hasExplicitNewMessage = !nextMessageID.isEmpty
+                && nextMessageID != hiddenMessageID
+            guard hasExplicitNewMessage
+                    || hiddenChatHasNewerActivity(chat) else {
+                optimisticChats[chat.id] = nil
+                optimisticAt[chat.id] = nil
+                chats.removeAll { $0.id == chat.id }
+                return
+            }
         }
         locallyHiddenChats.remove(chat.id)
         locallyHiddenAt.removeValue(forKey: chat.id)
@@ -2625,6 +2669,8 @@ final class AppState: ObservableObject {
     }
 
     func applyFriendAccepted(_ user: User) {
+        ensureRemovedFriendTombstonesLoaded()
+        clearRemovedFriendTombstone(user.id)
         var merged = user
         merged.relation = "friend"
         if let index = contacts.firstIndex(where: { $0.id == user.id }) {
@@ -2641,6 +2687,9 @@ final class AppState: ObservableObject {
 
     func applyFriendRemoved(userId: String) {
         guard !userId.isEmpty else { return }
+        ensureRemovedFriendTombstonesLoaded()
+        locallyRemovedFriendIds.insert(userId)
+        persistRemovedFriendTombstones()
         contacts.removeAll { $0.id == userId }
         let removed = chats.filter {
             ($0.type ?? "direct") == "direct" && ($0.memberIds ?? []).contains(userId)
@@ -2648,6 +2697,41 @@ final class AppState: ObservableObject {
         for chat in removed {
             hideChatLocally(chat.id)
         }
+    }
+
+    private func ensureRemovedFriendTombstonesLoaded() {
+        guard let userId = me?.id, !userId.isEmpty else { return }
+        guard removedFriendTombstoneOwner != userId else { return }
+        locallyRemovedFriendIds.removeAll()
+        restoreRemovedFriendTombstones(userId: userId)
+    }
+
+    private func restoreRemovedFriendTombstones(userId: String) {
+        guard !userId.isEmpty else { return }
+        removedFriendTombstoneOwner = userId
+        let key = "chris.removedFriends.v1." + userId
+        guard let data = UserDefaults.standard.data(forKey: key),
+              let ids = try? JSONDecoder().decode([String].self, from: data)
+        else { return }
+        locallyRemovedFriendIds.formUnion(ids.filter { !$0.isEmpty })
+    }
+
+    private func persistRemovedFriendTombstones() {
+        guard !removedFriendTombstoneOwner.isEmpty else { return }
+        let key = "chris.removedFriends.v1." + removedFriendTombstoneOwner
+        let ids = Array(locallyRemovedFriendIds.sorted().prefix(5_000))
+        if ids.isEmpty {
+            UserDefaults.standard.removeObject(forKey: key)
+        } else if let data = try? JSONEncoder().encode(ids) {
+            UserDefaults.standard.set(data, forKey: key)
+        }
+    }
+
+    private func clearRemovedFriendTombstone(_ userId: String) {
+        guard !userId.isEmpty else { return }
+        ensureRemovedFriendTombstonesLoaded()
+        guard locallyRemovedFriendIds.remove(userId) != nil else { return }
+        persistRemovedFriendTombstones()
     }
 
     func applyProfileUpdate(_ user: User) {
@@ -3183,11 +3267,14 @@ final class AppState: ObservableObject {
 
     func loadContacts() async {
         guard !ContactStressFixture.isActive else { return }
+        ensureRemovedFriendTombstonesLoaded()
         let epoch = accountEpoch
         if let r = try? await API.shared.contactsFull() {
             guard isCurrentAccount(epoch) else { return }
 
-            let friends = applyLocalRemarksToContacts(r.friends)
+            let friends = applyLocalRemarksToContacts(r.friends).filter {
+                !locallyRemovedFriendIds.contains($0.id)
+            }
             Self.saveCachedContacts(friends, userId: me?.id)
             let sameOrder = contacts.map { $0.id } == friends.map { $0.id }
             let sameLook = contacts.count == friends.count
@@ -3318,9 +3405,15 @@ final class AppState: ObservableObject {
            !cached.id.isEmpty,
            cached.username?.caseInsensitiveCompare(username) == .orderedSame {
             me = cached
-            let cachedChats = LocalStore.cachedChatList(userId: cached.id)
+            restoreHiddenChatTombstones(userId: cached.id)
+            restoreRemovedFriendTombstones(userId: cached.id)
+            let cachedChats = LocalStore.cachedChatList(userId: cached.id).filter {
+                !locallyHiddenChats.contains($0.id)
+            }
             if !cachedChats.isEmpty { chats = cachedChats }
-            contacts = Self.cachedContacts(userId: cached.id)
+            contacts = Self.cachedContacts(userId: cached.id).filter {
+                !locallyRemovedFriendIds.contains($0.id)
+            }
             finishLoginTransition()
             rememberLastUser()
             GrowthStore.shared.start()

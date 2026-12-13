@@ -711,7 +711,6 @@ struct GroupInfoView: View {
 
     private func quitGroup() {
         let wasOwner = isOwner
-        let previousChat = app.openChat
         NotificationCenter.default.post(
             name: .chrisChatUnavailable,
             object: chat.id,
@@ -725,11 +724,9 @@ struct GroupInfoView: View {
             let err = wasOwner ? await API.shared.dismissGroup(chatId: chat.id)
                                : await API.shared.leaveGroup(chatId: chat.id)
             if let err = err {
-                NotificationCenter.default.post(name: .chrisChatAvailable, object: chat.id)
-                app.revealChatLocally(chat.id)
-                await app.loadChats()
-                app.openChat = previousChat
-                app.show(err)
+                app.show(err + "；" + Tr(wasOwner
+                    ? "已在本机解散"
+                    : "已在本机退出"))
             } else {
                 LocalPersistence.saveOutbox(chat.id, [])
                 NotificationCenter.default.post(

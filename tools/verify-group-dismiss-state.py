@@ -53,11 +53,19 @@ require(
 )
 require(
     "private struct HiddenChatTombstone: Codable" in APP
+    and "var terminal: Bool?" in APP
+    and "terminal: terminatedGroupIds.contains(id)" in APP
+    and "if row.terminal == true" in APP
     and 'let key = "chris.hiddenChats.v1." + userId' in APP
     and "restoreHiddenChatTombstones(userId: cached.id)" in APP
     and "persistHiddenChatTombstones()" in APP
     and "func ensureHiddenChatTombstonesLoaded()" in APP
     and "guard !nextID.isEmpty else { return false }" in APP
+    and "let hasExplicitNewMessage = !nextMessageID.isEmpty" in APP
+    and 'let key = "chris.removedFriends.v1." + userId' in APP
+    and "locallyRemovedFriendIds.insert(userId)" in APP
+    and "persistRemovedFriendTombstones()" in APP
+    and "clearRemovedFriendTombstone(user.id)" in APP
     and "ensureHiddenChatTombstonesLoaded()" in APP[
         APP.index("func loadChats() async"):
         APP.index("private func prefetchChatAvatars", APP.index("func loadChats() async"))
@@ -67,9 +75,15 @@ require(
     ).read_text(encoding="utf-8")
     and "app.show(err + \"；\" + Tr(\"已在本机删除\"))" in (
         ROOT / "Sources" / "ChatsView.swift"
+    ).read_text(encoding="utf-8")
+    and "已在本机解散" in (
+        ROOT / "Sources" / "GroupInfoView.swift"
+    ).read_text(encoding="utf-8")
+    and "已在本机退出" in (
+        ROOT / "Sources" / "GroupInfoView.swift"
     ).read_text(encoding="utf-8"),
-    "deleted conversations must persist an account-scoped tombstone and must "
-    "not be revealed by a failed network request",
+    "deleted chats, friends and exited groups must persist account-scoped "
+    "tombstones and release only for an explicit new message or re-add",
 )
 
 print("group-dismiss-state: passed")
