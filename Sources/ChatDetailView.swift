@@ -969,6 +969,27 @@ private struct ComposerIconButtonStyle: ButtonStyle {
     }
 }
 
+private struct ChatHeaderButtonStyle: ButtonStyle {
+    let ink: Color
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background {
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .fill(
+                        configuration.isPressed
+                            ? ink.opacity(0.09)
+                            : Color.clear
+                    )
+            }
+            .opacity(configuration.isPressed ? 0.72 : 1)
+            .animation(
+                .easeOut(duration: configuration.isPressed ? 0.08 : 0.16),
+                value: configuration.isPressed
+            )
+    }
+}
+
 private struct ComposerSendButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -2117,7 +2138,9 @@ struct ChatDetailView: View {
                                     .frame(width: 44, height: 44)
                                     .contentShape(Rectangle())
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(
+                                ChatHeaderButtonStyle(ink: adaptiveTopInk)
+                            )
                             .accessibilityLabel(Tr("返回"))
 
                             if let badge = leftUnreadBadge {
@@ -2147,7 +2170,9 @@ struct ChatDetailView: View {
                                     .frame(width: 44, height: 44)
                                     .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(
+                            ChatHeaderButtonStyle(ink: adaptiveTopInk)
+                        )
                         .accessibilityLabel(Tr("视频通话"))
 
                         Rectangle()
@@ -2163,7 +2188,9 @@ struct ChatDetailView: View {
                                 .frame(width: 44, height: 44)
                                 .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(
+                            ChatHeaderButtonStyle(ink: adaptiveTopInk)
+                        )
                         .accessibilityLabel(Tr("语音通话"))
 
                         Rectangle()
@@ -2208,7 +2235,9 @@ struct ChatDetailView: View {
                                 .frame(width: 44, height: 44)
                                 .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(
+                            ChatHeaderButtonStyle(ink: adaptiveTopInk)
+                        )
                         .accessibilityLabel(Tr("更多"))
                     }
                 }
@@ -2252,7 +2281,9 @@ struct ChatDetailView: View {
                     .frame(height: 44)
                     .contentShape(Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(
+                    ChatHeaderButtonStyle(ink: adaptiveTopInk)
+                )
                 .accessibilityLabel(displayTitle)
             }
             .frame(maxWidth: 126)

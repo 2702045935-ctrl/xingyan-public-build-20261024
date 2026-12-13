@@ -108,6 +108,17 @@ require(
     "multi-image messages must share one clean system media surface",
 )
 require(
+    "private struct ChatHeaderButtonStyle: ButtonStyle" in CHAT
+    and "? ink.opacity(0.09)" in CHAT
+    and "opacity(configuration.isPressed ? 0.72 : 1)" in CHAT
+    and "ChatHeaderButtonStyle(ink: adaptiveTopInk)" in CHAT
+    and ".scaleEffect(" not in CHAT[
+        CHAT.index("private struct ChatHeaderButtonStyle"):
+        CHAT.index("private struct ComposerSendButtonStyle")
+    ],
+    "chat header controls must use native dimming feedback without scale bounce",
+)
+require(
     ".fill(ChatTheme.bubbleMine)" in CHAT
     and ".fill(ChatTheme.bubbleOther)" in CHAT
     and "bubbleGloss" not in CHAT
