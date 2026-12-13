@@ -34,5 +34,17 @@ require(
     "python3 tools/verify-world-me-typography.py" in WORKFLOW,
     "world and me typography regression must run in the iOS gate",
 )
+require(
+    "scheme == .dark ? Color(hex: 0x151517) : Color.clear"
+    in WORLD
+    and "scheme == .dark ? Color(hex: 0x151517) : Color.clear"
+    in ME
+    and "scheme == .dark ? Visibility.visible : Visibility.automatic"
+    in WORLD
+    and "scheme == .dark ? Visibility.visible : Visibility.automatic"
+    in ME,
+    "world and me dark toolbars must stay #151517 while light toolbars "
+    "keep the system mask",
+)
 
 print("world-me-typography: passed")

@@ -3402,7 +3402,7 @@ struct ChatsView: View {
                                     base: chatsChromeFill,
                                     messagesStyle: true,
                                     baseFrosted: true,
-                                    materialStrength: chatsIsDark ? 0.78 : 1,
+                                    materialStrength: 1,
                                     washStrength: chatsIsDark ? 0.56 : 1
                                 )
                             }
