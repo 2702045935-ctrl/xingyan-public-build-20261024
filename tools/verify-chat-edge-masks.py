@@ -29,11 +29,11 @@ require(
     "chat must not apply a full page or material edge mask",
 )
 require(
-    "ChatRollingEdgeBlur(" not in CHAT
-    and "struct ChatRollingEdgeBlur: UIViewRepresentable" not in (
-        ROOT / "Sources" / "NavGlass.swift"
-    ).read_text(encoding="utf-8"),
-    "chat text must fade at the viewport edge without an overlay blur mask",
+    "collection.topEdgeEffect.style = .soft" in TIMELINE
+    and "collection.bottomEdgeEffect.style = .soft" in TIMELINE
+    and "if #available(iOS 26.0, *) {\n                collection.layer.mask = nil"
+    in TIMELINE,
+    "chat text must use the native soft scroll-edge effect on iOS 26",
 )
 require(
     "private let edgeFeather = CAGradientLayer()" in TIMELINE
@@ -41,8 +41,7 @@ require(
     and "edgeFeather.locations = [0, 0.014, 0.07, 0.88, 0.986, 1]" in TIMELINE
     and "cell.contentView.alpha = 1" in TIMELINE
     and "applyEdgeFade(" not in TIMELINE,
-    "chat text must feather continuously at the viewport edges without "
-    "dimming whole message cells",
+    "older systems must keep the alpha feather without dimming whole cells",
 )
 require(
     "private var chatTopMaskBase: Color" not in CHAT

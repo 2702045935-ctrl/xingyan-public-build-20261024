@@ -166,6 +166,10 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
         collection.scrollsToTop = true
         collection.isPrefetchingEnabled = true
         collection.alpha = initiallyPinnedToBottom ? 0 : 1
+        if #available(iOS 26.0, *) {
+            collection.topEdgeEffect.style = .soft
+            collection.bottomEdgeEffect.style = .soft
+        }
         collection.delegate = context.coordinator
         collection.prefetchDataSource = context.coordinator
         nativeCellRegistration?(collection)
@@ -820,6 +824,10 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
         }
 
         private func updateViewportFeather(_ collection: UICollectionView) {
+            if #available(iOS 26.0, *) {
+                collection.layer.mask = nil
+                return
+            }
             let bounds = collection.bounds
             guard bounds.width > 0, bounds.height > 0 else { return }
             CATransaction.begin()
