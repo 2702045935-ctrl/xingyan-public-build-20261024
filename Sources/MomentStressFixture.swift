@@ -11,6 +11,29 @@ enum MomentStressFixture {
     private static var cache: [Int: Moment] = [:]
     private static var cacheOrder: [Int] = []
     private static let iso = ISO8601DateFormatter()
+    private static let secondsPerMoment: TimeInterval = 300
+
+    static let newestAt: String? = isActive
+        ? iso.string(from: base)
+        : nil
+
+    static let oldestAt: String? = isActive
+        ? iso.string(
+            from: base.addingTimeInterval(
+                -Double(max(0, count - 1)) * secondsPerMoment
+            )
+        )
+        : nil
+
+    static func momentID(nearestTo date: Date) -> String? {
+        guard isActive else { return nil }
+        let elapsed = max(0, base.timeIntervalSince(date))
+        let index = min(
+            count - 1,
+            max(0, Int((elapsed / secondsPerMoment).rounded()))
+        )
+        return "moment-stress-\(index)"
+    }
 
     static func moments(prefix: Int) -> [Moment] {
         guard isActive else { return [] }
@@ -58,7 +81,11 @@ enum MomentStressFixture {
             "连续多行文本用来检查高度缓存是否稳定。\n第二行继续验证长文本的换行和布局。\n第三行只参与高度测量，不会影响滚动位置。",
             "记录一下今天的测试结果：文字、图片网格、点赞摘要和评论都应该在同一个原生 cell 中稳定复用。"
         ]
-        let stamp = iso.string(from: base.addingTimeInterval(-Double(index) * 300))
+        let stamp = iso.string(
+            from: base.addingTimeInterval(
+                -Double(index) * secondsPerMoment
+            )
+        )
         let author = User(
             id: "moment-stress-author-\(index % 24)",
             nickname: "星友 \(index % 24 + 1)",

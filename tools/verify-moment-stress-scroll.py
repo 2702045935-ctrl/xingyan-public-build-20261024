@@ -66,7 +66,16 @@ require(
     and "contentDays.sort { $0.date > $1.date }" in VIEW
     and "while let day = cursor, day >= oldestDay" in VIEW
     and "momentID: content?.momentID" in VIEW
-    and "hasContent: content != nil" in VIEW
+    and "let virtualMoments = MomentStressFixture.isActive" in VIEW
+    and "MomentStressFixture.newestAt" in VIEW
+    and "MomentStressFixture.oldestAt" in VIEW
+    and "MomentStressFixture.momentID(nearestTo: day)" in VIEW
+    and "hasContent: virtualMoments || content != nil" in VIEW
+    and "Double(totalDays) / 4_096.0" in VIEW
+    and "min(4_097" in VIEW
+    and "static let newestAt: String?" in FIXTURE
+    and "static let oldestAt: String?" in FIXTURE
+    and "static func momentID(nearestTo date: Date)" in FIXTURE
     and "markIndices[key]" in VIEW
     and "private final class MomentTimeMarkCache" in VIEW
     and "momentTimeMarkCache.marks(signature: signature)" in VIEW

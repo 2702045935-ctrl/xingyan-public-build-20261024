@@ -3880,7 +3880,8 @@ struct MomentsView: View {
             momentTimeOldestAt ?? "",
             momentTimeNewestAt ?? "",
             Lang.code,
-            String(displayedMoments.count)
+            String(displayedMoments.count),
+            String(MomentStressFixture.count)
         ].joined(separator: "|")
         return momentTimeMarkCache.marks(signature: signature) {
             momentTimeMarksUncached()
@@ -3911,9 +3912,14 @@ struct MomentsView: View {
             ))
         }
         contentDays.sort { $0.date > $1.date }
-        let newestBoundary = TimeFmt.date(momentTimeNewestAt)
+        let virtualMoments = MomentStressFixture.isActive
+        let newestRaw = momentTimeNewestAt
+            ?? (virtualMoments ? MomentStressFixture.newestAt : nil)
+        let oldestRaw = momentTimeOldestAt
+            ?? (virtualMoments ? MomentStressFixture.oldestAt : nil)
+        let newestBoundary = TimeFmt.date(newestRaw)
             .map(calendar.startOfDay(for:))
-        let oldestBoundary = TimeFmt.date(momentTimeOldestAt)
+        let oldestBoundary = TimeFmt.date(oldestRaw)
             .map(calendar.startOfDay(for:))
         guard let newestDay = newestBoundary ?? contentDays.first?.date,
               let oldestDay = oldestBoundary ?? contentDays.last?.date,
@@ -3924,13 +3930,18 @@ struct MomentsView: View {
             uniqueKeysWithValues: contentDays.map { ($0.key, $0) }
         )
 
-        var result: [MomentTimeMark] = []
-        result.reserveCapacity(
-            max(1, calendar.dateComponents(
+        let totalDays = max(
+            1,
+            (calendar.dateComponents(
                 [.day],
                 from: oldestDay,
                 to: newestDay
-            ).day ?? contentDays.count)
+            ).day ?? 0) + 1
+        )
+        let strideDays = max(1, Int(ceil(Double(totalDays) / 4_096.0)))
+        var result: [MomentTimeMark] = []
+        result.reserveCapacity(
+            min(4_097, max(1, totalDays / strideDays + 1))
         )
         func appendMark(_ date: Date,
                         momentID: String?,
@@ -3950,18 +3961,37 @@ struct MomentsView: View {
         }
 
         var cursor: Date? = newestDay
+        var lastAppendedDay: Date?
         while let day = cursor, day >= oldestDay {
             let key = Self.timeCompassKeyFormatter.string(from: day)
             let content = contentByKey[key]
             appendMark(
                 day,
-                momentID: content?.momentID,
-                hasContent: content != nil
+                momentID: content?.momentID
+                    ?? (virtualMoments
+                        ? MomentStressFixture.momentID(nearestTo: day)
+                        : nil),
+                hasContent: virtualMoments || content != nil
             )
+            lastAppendedDay = day
             cursor = calendar.date(
                 byAdding: .day,
-                value: -1,
+                value: -strideDays,
                 to: day
+            )
+        }
+        if let lastAppendedDay, lastAppendedDay > oldestDay {
+            appendMark(
+                oldestDay,
+                momentID: contentByKey[
+                    Self.timeCompassKeyFormatter.string(from: oldestDay)
+                ]?.momentID
+                    ?? (virtualMoments
+                        ? MomentStressFixture.momentID(nearestTo: oldestDay)
+                        : nil),
+                hasContent: virtualMoments || contentByKey[
+                    Self.timeCompassKeyFormatter.string(from: oldestDay)
+                ] != nil
             )
         }
         return result
@@ -4027,7 +4057,8 @@ struct MomentsView: View {
         SystemHaptics.selection()
         visibleMomentDayKey = mark.id
         if let momentID = mark.momentID,
-           moments.contains(where: { $0.id == momentID }) {
+           MomentStressFixture.isActive
+            || moments.contains(where: { $0.id == momentID }) {
             momentScrollRequest = MomentFeedScrollRequest(
                 token: UUID(),
                 momentID: momentID
