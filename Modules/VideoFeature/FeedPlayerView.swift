@@ -85,7 +85,8 @@ public struct FeedPlayerView: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel(Tr("退出全屏"))
                 }
-                .padding(.horizontal, 12)
+                .padding(.leading, max(12, L.safeLeading + 8))
+                .padding(.trailing, max(12, L.safeTrailing + 8))
                 .padding(.top, 8)
                 Spacer()
             }
@@ -313,7 +314,8 @@ private struct PlayerPage: View {
                     }
                     Spacer()
                 }
-                .padding(.horizontal, 16)
+                .padding(.leading, max(16, L.safeLeading + 10))
+                .padding(.trailing, max(16, L.safeTrailing + 10))
                 .padding(.bottom, 30)
                 .padding(.trailing, 76)
             }
@@ -356,7 +358,7 @@ private struct PlayerPage: View {
                 .padding(.bottom, 32)
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
-            .padding(.trailing, 12)
+            .padding(.trailing, max(12, L.safeTrailing + 8))
 
             VStack {
                 Spacer()
@@ -367,6 +369,8 @@ private struct PlayerPage: View {
                     }
                 }
                 .frame(height: 2)
+                .padding(.leading, max(8, L.safeLeading))
+                .padding(.trailing, max(8, L.safeTrailing))
                 .padding(.bottom, 3)
             }
 
@@ -418,7 +422,58 @@ private struct PlayerPage: View {
 }
 
 public final class PlayerLayerUIView: UIView {
+    private var sizeObservation: NSKeyValueObservation?
+    private weak var observedItem: AVPlayerItem?
+
     public override class var layerClass: AnyClass { AVPlayerLayer.self }
+
+    fileprivate func bind(_ player: AVPlayer?) {
+        let layer = layer as? AVPlayerLayer
+        if layer?.player !== player {
+            layer?.player = player
+        }
+        guard let item = player?.currentItem else {
+            sizeObservation = nil
+            observedItem = nil
+            applyAdaptiveGravity()
+            return
+        }
+        if observedItem !== item {
+            observedItem = item
+            sizeObservation = item.observe(
+                \.presentationSize,
+                options: [.initial, .new]
+            ) { [weak self] _, _ in
+                DispatchQueue.main.async {
+                    self?.applyAdaptiveGravity()
+                }
+            }
+        }
+        applyAdaptiveGravity()
+    }
+
+    fileprivate func unbind() {
+        sizeObservation = nil
+        observedItem = nil
+        (layer as? AVPlayerLayer)?.player = nil
+    }
+
+    public override func layoutSubviews() {
+        super.layoutSubviews()
+        applyAdaptiveGravity()
+    }
+
+    private func applyAdaptiveGravity() {
+        guard let playerLayer = layer as? AVPlayerLayer else { return }
+        let source = playerLayer.player?.currentItem?.presentationSize
+            ?? .zero
+        let portraitSource = source.width > 1
+            && source.height > source.width * 1.04
+        let wideViewport = bounds.width > bounds.height * 1.04
+        playerLayer.videoGravity = wideViewport && portraitSource
+            ? .resizeAspect
+            : .resizeAspectFill
+    }
 }
 
 public struct PlayerLayerView: UIViewRepresentable {
@@ -430,23 +485,21 @@ public struct PlayerLayerView: UIViewRepresentable {
 
     public func makeUIView(context: Context) -> PlayerLayerUIView {
         let v = PlayerLayerUIView()
-        v.backgroundColor = .black
-        let l = v.layer as? AVPlayerLayer
-        l?.player = player
-        l?.videoGravity = .resizeAspectFill
+        v.backgroundColor = .clear
+        v.isOpaque = false
+        v.bind(player)
         return v
     }
 
     public func updateUIView(_ v: PlayerLayerUIView, context: Context) {
-        let l = v.layer as? AVPlayerLayer
-        if l?.player !== player { l?.player = player }
+        v.bind(player)
     }
 
     public static func dismantleUIView(
         _ uiView: PlayerLayerUIView,
         coordinator: ()
     ) {
-        (uiView.layer as? AVPlayerLayer)?.player = nil
+        uiView.unbind()
     }
 }
 

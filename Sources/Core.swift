@@ -286,6 +286,14 @@ enum L {
         max(0, (UIApplication.shared.connectedScenes.first as? UIWindowScene)?
             .windows.first?.safeAreaInsets.bottom ?? 0)
     }
+    static var safeLeading: CGFloat {
+        max(0, (UIApplication.shared.connectedScenes.first as? UIWindowScene)?
+            .windows.first?.safeAreaInsets.left ?? 0)
+    }
+    static var safeTrailing: CGFloat {
+        max(0, (UIApplication.shared.connectedScenes.first as? UIWindowScene)?
+            .windows.first?.safeAreaInsets.right ?? 0)
+    }
 
     static var navH: CGFloat {
         let def: CGFloat = compactPhone ? 42

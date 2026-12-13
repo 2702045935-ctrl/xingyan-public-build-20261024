@@ -46,40 +46,72 @@ struct MomentPhotoReader: View {
             let expandedHeight = min(360, geo.size.height * 0.44)
             let collapsedHeight = min(126, geo.size.height * 0.20)
             let panelHeight = expanded ? expandedHeight : collapsedHeight
+            let landscape = geo.size.width > geo.size.height * 1.04
+            let sidePanelWidth = min(
+                420,
+                max(300, geo.size.width * 0.38)
+            )
             ZStack {
                 Color(hex: 0x0C0C0E).ignoresSafeArea()
 
-                VStack(spacing: 0) {
-                    PhotoPager(
-                        paths: images,
-                        startIndex: startIndex,
-                        showActions: true,
-                        startsWithChromeVisible: true,
-                        autoHideChrome: false,
-                        onLongPress: nil,
-                        onIndexChange: { index = $0 },
-                        onChromeVisibilityChange: { chromeVisible = $0 },
-                        onClose: onClose
-                    )
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if landscape {
+                    HStack(spacing: 0) {
+                        PhotoPager(
+                            paths: images,
+                            startIndex: startIndex,
+                            showActions: true,
+                            startsWithChromeVisible: true,
+                            autoHideChrome: false,
+                            onLongPress: nil,
+                            onIndexChange: { index = $0 },
+                            onChromeVisibilityChange: { chromeVisible = $0 },
+                            onClose: onClose
+                        )
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                    readerPanel(maxHeight: panelHeight)
-                        .frame(
-                            width: nil,
-                            height: panelHeight + L.safeBottom,
-                            alignment: .bottom
+                        readerPanel(maxHeight: geo.size.height)
+                            .frame(width: sidePanelWidth)
+                            .frame(maxHeight: .infinity, alignment: .top)
+                            .background(Color(hex: 0x0C0C0E))
+                            .overlay(alignment: .leading) {
+                                Rectangle()
+                                    .fill(Color.white.opacity(0.07))
+                                    .frame(width: 0.5)
+                            }
+                    }
+                } else {
+                    VStack(spacing: 0) {
+                        PhotoPager(
+                            paths: images,
+                            startIndex: startIndex,
+                            showActions: true,
+                            startsWithChromeVisible: true,
+                            autoHideChrome: false,
+                            onLongPress: nil,
+                            onIndexChange: { index = $0 },
+                            onChromeVisibilityChange: { chromeVisible = $0 },
+                            onClose: onClose
                         )
-                        .background(
-                            Color(hex: 0x0C0C0E)
-                                .ignoresSafeArea(edges: .bottom)
-                        )
-                        .overlay(alignment: .top) {
-                            Rectangle()
-                                .fill(Color.white.opacity(0.07))
-                                .frame(height: 0.5)
-                        }
-                }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                        readerPanel(maxHeight: panelHeight)
+                            .frame(
+                                width: nil,
+                                height: panelHeight + L.safeBottom,
+                                alignment: .bottom
+                            )
+                            .background(
+                                Color(hex: 0x0C0C0E)
+                                    .ignoresSafeArea(edges: .bottom)
+                            )
+                            .overlay(alignment: .top) {
+                                Rectangle()
+                                    .fill(Color.white.opacity(0.07))
+                                    .frame(height: 0.5)
+                            }
+                    }
                     .ignoresSafeArea(edges: .bottom)
+                }
             }
             .animation(
                 reduceMotion ? nil : .easeInOut(duration: 0.22),

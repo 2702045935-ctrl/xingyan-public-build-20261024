@@ -11,6 +11,10 @@ NATIVE = (ROOT / "Sources" / "NativeChatTimeline.swift").read_text(encoding="utf
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
 PLUS = (ROOT / "Sources" / "NativePlusPanel.swift").read_text(encoding="utf-8")
 TAB = (ROOT / "Sources" / "NativeTabBar.swift").read_text(encoding="utf-8")
+ROW = (ROOT / "Sources" / "NativeChatRowCell.swift").read_text(encoding="utf-8")
+ROW_LIST = (ROOT / "Sources" / "NativeChatList.swift").read_text(
+    encoding="utf-8"
+)
 
 
 def require(condition: bool, message: str) -> None:
@@ -58,6 +62,16 @@ require(
     and "abs(dx) > abs(dy) * 1.25" in TAB,
     "the bottom dock must switch adjacent tabs by horizontal swipe without "
     "wrapping at either edge",
+)
+require(
+    "override func setHighlighted(_ highlighted: Bool, animated: Bool)" in ROW
+    and "self.pressSurface.alpha = highlighted ? 1 : 0" in ROW
+    and "CGAffineTransform(scaleX: 0.997, y: 0.994)" in ROW
+    and "CGAffineTransform(scaleX: 0.975, y: 0.975)" in ROW
+    and "UIAccessibility.isReduceMotionEnabled" in ROW
+    and "UISelectionFeedbackGenerator().selectionChanged()" in ROW_LIST,
+    "conversation rows need immediate native dimming, restrained content "
+    "compression, reduced-motion support and selection haptics",
 )
 
 print("native-press-feedback: passed")

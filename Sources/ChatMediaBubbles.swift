@@ -440,7 +440,8 @@ struct VideoPlayerSheet: View {
                     .background {
                         NativeMediaGlassSurface()
                     }
-                    .padding(.horizontal, 12)
+                    .padding(.leading, max(12, L.safeLeading + 8))
+                    .padding(.trailing, max(12, L.safeTrailing + 8))
                     .padding(.top, 8)
                     .transition(.opacity.combined(with: .move(edge: .top)))
                 }
@@ -469,7 +470,9 @@ struct VideoPlayerSheet: View {
                     .disabled(!(pip.possible || pip.active))
                     Spacer(minLength: 0)
                 }
-                .padding(12)
+                .padding(.leading, max(12, L.safeLeading + 8))
+                .padding(.trailing, max(12, L.safeTrailing + 8))
+                .padding(.top, max(8, L.safeTop + 8))
                 .opacity(controls ? 1 : 0)
 
                 Spacer(minLength: 0)
@@ -485,9 +488,10 @@ struct VideoPlayerSheet: View {
                         .disabled(saving)
                         action("分享", "square.and.arrow.up") { showShare = true }
                     }
-                    .padding(.horizontal, 24)
+                    .padding(.leading, max(24, L.safeLeading + 12))
+                    .padding(.trailing, max(24, L.safeTrailing + 12))
                     .padding(.vertical, 12)
-                    .padding(.bottom, 30)
+                    .padding(.bottom, max(18, L.safeBottom + 12))
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
                 }
             }

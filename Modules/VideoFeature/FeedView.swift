@@ -463,7 +463,8 @@ public struct ChannelsView: View {
                     .accessibilityLabel(Tr("发布视频"))
                 }
             }
-            .padding(.horizontal, 6)
+            .padding(.leading, max(6, L.safeLeading + 2))
+            .padding(.trailing, max(6, L.safeTrailing + 2))
             .padding(.top, L.safeTop + 2)
             Spacer()
         }
@@ -565,7 +566,8 @@ public struct ChannelsView: View {
 
     private func commentOverlay(_ item: FeedItem) -> some View {
         GeometryReader { geo in
-            ZStack(alignment: .bottom) {
+            let landscape = geo.size.width > geo.size.height * 1.04
+            ZStack(alignment: landscape ? .trailing : .bottom) {
                 Color.black.opacity(0.20)
                     .ignoresSafeArea()
                     .contentShape(Rectangle())
@@ -693,9 +695,29 @@ public struct ChannelsView: View {
                     .padding(.bottom, max(10, L.safeBottom + 4))
                     .background(C.floatingSurface)
                 }
-                .frame(height: commentsExpanded ? geo.size.height * 0.86 : geo.size.height * 0.62)
+                .frame(
+                    width: landscape
+                        ? min(480, geo.size.width * 0.56)
+                        : nil
+                )
+                .frame(
+                    height: landscape
+                        ? max(260, geo.size.height - 20)
+                        : (commentsExpanded
+                            ? geo.size.height * 0.86
+                            : geo.size.height * 0.62)
+                )
                 .background(Color.black.opacity(0.96))
-                .clipShape(TopRounded(radius: 24))
+                .clipShape(
+                    landscape
+                        ? AnyShape(
+                            RoundedRectangle(
+                                cornerRadius: 22,
+                                style: .continuous
+                            )
+                        )
+                        : AnyShape(TopRounded(radius: 24))
+                )
                 .overlay(alignment: .top) {
                     Rectangle()
                         .fill(Color.white.opacity(0.08))
@@ -718,6 +740,18 @@ public struct ChannelsView: View {
                                 }
                             }
                         }
+                )
+                .padding(
+                    .top,
+                    landscape ? max(10, L.safeTop + 8) : 0
+                )
+                .padding(
+                    .bottom,
+                    landscape ? max(10, L.safeBottom + 8) : 0
+                )
+                .padding(
+                    .trailing,
+                    landscape ? max(10, L.safeTrailing + 8) : 0
                 )
             }
         }

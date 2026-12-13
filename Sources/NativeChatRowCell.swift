@@ -209,6 +209,7 @@ final class NativeChatRowCell: UITableViewCell {
     private static let utilityInk = UIColor.secondaryLabel
 
     private let foreground = UIView()
+    private let pressSurface = UIView()
     private let avatarView = NativeChatAvatarView()
     private let titleLabel = UILabel()
     private let officialBadge = NativeOfficialBadgeView()
@@ -254,6 +255,9 @@ final class NativeChatRowCell: UITableViewCell {
         transform = .identity
         contentView.transform = .identity
         foreground.transform = .identity
+        avatarView.transform = .identity
+        pressSurface.alpha = 0
+        pressSurface.backgroundColor = .clear
         layer.removeAllAnimations()
         contentView.layer.removeAllAnimations()
         foreground.layer.removeAllAnimations()
@@ -286,6 +290,9 @@ final class NativeChatRowCell: UITableViewCell {
         self.configuration = configuration
         backgroundColor = configuration.rowBackground
         foreground.backgroundColor = configuration.rowBackground
+        pressSurface.backgroundColor = configuration.isLight
+            ? UIColor.black.withAlphaComponent(0.045)
+            : UIColor.white.withAlphaComponent(0.055)
         let opaque = configuration.rowBackground.cgColor.alpha >= 0.999
         isOpaque = opaque
         foreground.isOpaque = opaque
@@ -637,6 +644,10 @@ final class NativeChatRowCell: UITableViewCell {
         foreground.isOpaque = true
         contentView.isUserInteractionEnabled = false
         contentView.addSubview(foreground)
+        pressSurface.isUserInteractionEnabled = false
+        pressSurface.isOpaque = false
+        pressSurface.alpha = 0
+        contentView.addSubview(pressSurface)
         titleRow.axis = .horizontal
         titleRow.alignment = .center
         titleRow.spacing = 5
@@ -657,6 +668,7 @@ final class NativeChatRowCell: UITableViewCell {
 
         [
             foreground,
+            pressSurface,
             avatarView,
             titleRow,
             titleLabel,
@@ -718,6 +730,10 @@ final class NativeChatRowCell: UITableViewCell {
             foreground.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
             foreground.topAnchor.constraint(equalTo: contentView.topAnchor),
             foreground.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
+            pressSurface.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
+            pressSurface.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
+            pressSurface.topAnchor.constraint(equalTo: contentView.topAnchor),
+            pressSurface.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
 
             avatarView.leadingAnchor.constraint(equalTo: foreground.leadingAnchor,
                                                constant: rowLeading),
@@ -854,6 +870,28 @@ final class NativeChatRowCell: UITableViewCell {
             cornerRadius: unreadFill.layer.cornerRadius
         ).cgPath
         CATransaction.commit()
+    }
+
+    override func setHighlighted(_ highlighted: Bool, animated: Bool) {
+        super.setHighlighted(highlighted, animated: animated)
+        let reduceMotion = UIAccessibility.isReduceMotionEnabled
+        UIView.animate(
+            withDuration: highlighted ? 0.08 : 0.24,
+            delay: 0,
+            options: [
+                .allowUserInteraction,
+                .beginFromCurrentState,
+                .curveEaseOut
+            ]
+        ) {
+            self.pressSurface.alpha = highlighted ? 1 : 0
+            self.foreground.transform = highlighted && !reduceMotion
+                ? CGAffineTransform(scaleX: 0.997, y: 0.994)
+                : .identity
+            self.avatarView.transform = highlighted && !reduceMotion
+                ? CGAffineTransform(scaleX: 0.975, y: 0.975)
+                : .identity
+        }
     }
 
     @discardableResult

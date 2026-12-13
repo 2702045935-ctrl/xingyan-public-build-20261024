@@ -54,16 +54,12 @@ require(
     "gradient or text laid over the image",
 )
 require(
-    "readerPanel(maxHeight: panelHeight)\n"
-        "                        .frame(\n"
-        "                            width: nil,\n"
-        "                            height: panelHeight + L.safeBottom,\n"
-        "                            alignment: .bottom\n"
-        "                        )\n"
-        "                        .background(\n"
-        "                            Color(hex: 0x0C0C0E)\n"
-        "                                .ignoresSafeArea(edges: .bottom)\n"
-        "                        )" in READER
+    "readerPanel(maxHeight: panelHeight)" in READER
+    and "width: nil" in READER
+    and "height: panelHeight + L.safeBottom" in READER
+    and "alignment: .bottom" in READER
+    and "Color(hex: 0x0C0C0E)" in READER
+    and ".ignoresSafeArea(edges: .bottom)" in READER
     and ".overlay(alignment: .top)" in READER
     and ".frame(height: 0.5)" in READER
     and ".padding(.bottom, max(18, L.safeBottom + 4))" in READER,
