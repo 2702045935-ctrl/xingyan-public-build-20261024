@@ -79,15 +79,31 @@ require(
     "initial cache and every history request must consume one identical page",
 )
 require(
-    "let oldAnchor = anchor()" in NATIVE
+    "func anchor() -> (Item.ID, CGFloat)?" in NATIVE
+    and "func retainedAnchor(in retainedIDs: Set<Item.ID>)" in NATIVE
+    and "let oldAnchor = isPrepend\n                ? anchor()\n                : retainedAnchor(in: nextIDs)"
+    in NATIVE
+    and "retainedIDs.contains(id)" in NATIVE
     and "attrs.frame.minY - anchor.1" in NATIVE
     and "clearPendingPrepend()" in NATIVE,
-    "native prepend must restore the visible row before the next frame",
+    "native prepend and newer windows must restore a retained visible row "
+    "before the next frame",
 )
 require(
     "ChatScrollHandle.shared.prepareForPrepend()" in CHAT
     and "_ = ChatScrollHandle.shared.compensatePendingPrepend()" in NATIVE,
     "B2611191645 history prepends must use the original atomic compensation path",
+)
+require(
+    "if !isPrepend,\n                   common != order || nextSignatures != signatures"
+    in NATIVE
+    and "!isPrepend, !isSliding" not in NATIVE
+    and "else if isAppend || isSliding {" in NATIVE
+    and "snapshot.appendItems(inserted)" in NATIVE
+    and "snapshot.deleteItems(removed)" in NATIVE,
+    "newer-page appends and window slides must wait for scrolling to settle "
+    "and commit through an incremental snapshot instead of replacing the "
+    "whole visible collection",
 )
 
 print("chat-seamless-prefetch: passed")

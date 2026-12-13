@@ -502,7 +502,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                collection.isDragging || collection.isTracking
                 || collection.isDecelerating {
                 let common = nextOrder.filter { oldIDs.contains($0) }
-                if !isPrepend, !isSliding,
+                if !isPrepend,
                    common != order || nextSignatures != signatures {
                     pending = unique
                     return
@@ -542,7 +542,23 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                     .layoutAttributesForItem(at: path) else { return nil }
                 return (id, attrs.frame.minY - collection.contentOffset.y)
             }
-            let oldAnchor = anchor()
+            func retainedAnchor(in retainedIDs: Set<Item.ID>)
+                -> (Item.ID, CGFloat)? {
+                let paths = collection.indexPathsForVisibleItems.sorted {
+                    $0.item < $1.item
+                }
+                for path in paths {
+                    guard let id = dataSource.itemIdentifier(for: path),
+                          retainedIDs.contains(id),
+                          let attrs = collection.collectionViewLayout
+                            .layoutAttributesForItem(at: path) else { continue }
+                    return (id, attrs.frame.minY - collection.contentOffset.y)
+                }
+                return nil
+            }
+            let oldAnchor = isPrepend
+                ? anchor()
+                : retainedAnchor(in: nextIDs)
             if isPrepend {
                 olderAwaitingApply = false
                 if olderRunwayPending {
@@ -575,6 +591,18 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                     }
                 }
                 if !removed.isEmpty { snapshot.deleteItems(removed) }
+                if !reloaded.isEmpty { snapshot.reloadItems(reloaded) }
+            } else if isAppend || isSliding {
+                snapshot = dataSource.snapshot()
+                let oldSet = Set(knownOld)
+                let newSet = Set(nextOrder)
+                let inserted = nextOrder.filter { !oldSet.contains($0) }
+                let removed = knownOld.filter { !newSet.contains($0) }
+                let reloaded = changed.filter {
+                    oldSet.contains($0) && newSet.contains($0)
+                }
+                if !removed.isEmpty { snapshot.deleteItems(removed) }
+                if !inserted.isEmpty { snapshot.appendItems(inserted) }
                 if !reloaded.isEmpty { snapshot.reloadItems(reloaded) }
             } else {
                 var full = NSDiffableDataSourceSnapshot<Int, Item.ID>()

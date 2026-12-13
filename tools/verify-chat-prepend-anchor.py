@@ -41,7 +41,7 @@ require(
 require(
     "collection.isDragging || collection.isTracking" in LIST
     and "|| collection.isDecelerating" in LIST
-    and "!isPrepend, !isSliding," in LIST
+    and "if !isPrepend," in LIST
     and "common != order || nextSignatures != signatures" in LIST,
     "prepends must apply during touch motion through the native anchor compensation path",
 )
