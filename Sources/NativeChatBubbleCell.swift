@@ -433,6 +433,11 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     override func prepareForReuse() {
         super.prepareForReuse()
         contentView.alpha = 1
+        bubbleView.alpha = 1
+        bubbleView.transform = .identity
+        bubbleView.layer.removeAllAnimations()
+        statusLabel.alpha = 1
+        statusLabel.layer.removeAllAnimations()
         model = nil
         imageToken = UUID()
         quoteImageToken = UUID()
@@ -449,6 +454,44 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         onOpenURL = nil
         onOpenQuote = nil
         avatarView.invalidate()
+    }
+
+    func animateOutgoingArrival() {
+        guard model?.mine == true else { return }
+        bubbleView.layer.removeAllAnimations()
+        statusLabel.layer.removeAllAnimations()
+        guard !UIAccessibility.isReduceMotionEnabled else {
+            bubbleView.alpha = 1
+            bubbleView.transform = .identity
+            statusLabel.alpha = statusLabel.isHidden ? 0 : 1
+            return
+        }
+
+        bubbleView.alpha = 0
+        bubbleView.transform = CGAffineTransform(
+            translationX: 0,
+            y: 10
+        ).scaledBy(x: 0.88, y: 0.88)
+        statusLabel.alpha = 0
+
+        UIView.animate(
+            withDuration: 0.42,
+            delay: 0,
+            usingSpringWithDamping: 0.70,
+            initialSpringVelocity: 0.32,
+            options: [.allowUserInteraction, .beginFromCurrentState]
+        ) {
+            self.bubbleView.alpha = 1
+            self.bubbleView.transform = .identity
+        }
+        UIView.animate(
+            withDuration: 0.20,
+            delay: 0.08,
+            options: [.allowUserInteraction, .curveEaseOut,
+                      .beginFromCurrentState]
+        ) {
+            self.statusLabel.alpha = self.statusLabel.isHidden ? 0 : 1
+        }
     }
 
     override func traitCollectionDidChange(
@@ -2170,7 +2213,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
 
     @objc private func handleLongPress(_ gesture: UILongPressGestureRecognizer) {
         guard gesture.state == .began, let id = model?.id else { return }
-        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        SystemHaptics.medium()
         let source: UIView = model?.style == .system ? systemLabel : bubbleView
         let rect = source.convert(
             source.bounds,

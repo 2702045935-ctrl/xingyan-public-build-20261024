@@ -19,7 +19,7 @@ block = CHAT[start:end]
 remove = block.index("outbox.removeAll { $0.id == p.id }")
 append = block.index("appendVisibleMessage(message)")
 require(remove < append, "local send placeholder must be removed before confirmed bubble insertion")
-require("UINotification.lightTap()" in CHAT, "send action must keep native tactile feedback")
+require("SystemHaptics.soft()" in CHAT, "send action must keep native tactile feedback")
 require(
     "transaction.disablesAnimations = true" in CHAT
     and "withTransaction(transaction) {\n            outbox.append(pending)" in CHAT
@@ -50,7 +50,7 @@ require(
     and "UIHostingController" not in NATIVE
     and "clipsToBounds = true" in BUBBLE
     and "contentView.clipsToBounds = true" in BUBBLE
-    and "case .text:\n            let quoteHeight = Self.quoteHeight(model)" in BUBBLE
+    and "case .text:\n            let quoteHeight = Self.quoteHeight(\n                model," in BUBBLE
     and "case .media:\n            imageView.frame = bubbleView.bounds" in BUBBLE
     and "nativeCell: @escaping (UICollectionView, IndexPath, Item) -> UICollectionViewCell?"
     in NATIVE,
