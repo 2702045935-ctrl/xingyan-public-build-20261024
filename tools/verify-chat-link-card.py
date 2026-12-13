@@ -75,6 +75,16 @@ require(
     "link cards must preserve message chrome while inline text links remain inline",
 )
 require(
+    ".aspectRatio(1.91, contentMode: .fit)" in CHAT
+    and "private struct ChatLinkCardPressStyle: ButtonStyle" in CHAT
+    and 'Text(Tr("网页链接"))' in CHAT
+    and "let previewSide: CGFloat = 66" in BUBBLE
+    and "? ((model.linkURL.isEmpty && model.latitude == nil) ? 64 : 90)" in BUBBLE
+    and "UIColor.separator.withAlphaComponent(0.36)" in BUBBLE,
+    "native and fallback link cards must use the same mature hierarchy: "
+    "real preview, concise title, two-line summary and one-pixel surface edge",
+)
+require(
     "private var bubbleLinkInk: Color" in CHAT
     and "enum AdaptiveLinkColor" in THEMES
     and "static let onDarkBubble = UIColor.white" in THEMES

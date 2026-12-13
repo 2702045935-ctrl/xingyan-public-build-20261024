@@ -11368,7 +11368,7 @@ struct MessageRow: View {
         } label: {
             messageLinkCard(link)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ChatLinkCardPressStyle())
         .accessibilityLabel(
             Text(Tr("网页链接"))
                 + Text("，")
@@ -12787,65 +12787,43 @@ private struct ChatWebLinkCard: View {
         VStack(alignment: .leading, spacing: 0) {
             if let image = preview.image {
                 linkPreviewImage(image)
-                    .frame(height: 118)
-                    .padding(6)
+                    .aspectRatio(1.91, contentMode: .fit)
             }
 
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .center, spacing: 10) {
-                    if preview.image == nil {
-                        siteMark
-                    }
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(title)
-                            .font(pf(15.5, .semibold))
-                            .foregroundStyle(primaryInk)
-                            .lineLimit(2)
-                            .multilineTextAlignment(.leading)
-                        Text(host)
-                            .font(pf(11.5, .medium))
-                            .foregroundStyle(linkInk.opacity(mine ? 0.88 : 0.96))
-                            .lineLimit(1)
-                    }
-                    Spacer(minLength: 5)
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 7) {
+                    siteMark
+                    Text(host)
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundStyle(linkInk.opacity(mine ? 0.90 : 0.98))
+                        .lineLimit(1)
+                    Spacer(minLength: 6)
+                    Text(Tr("网页链接"))
+                        .font(.system(size: 10.5, weight: .medium))
+                        .foregroundStyle(secondaryInk.opacity(0.74))
                     Image(systemName: "arrow.up.right")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(linkInk)
-                        .frame(width: 28, height: 28)
-                        .background(
-                            mine ? Color.white.opacity(0.13)
-                                : Color.dyn(0xEDF4FA, 0x20262A),
-                            in: Circle()
-                        )
+                        .font(.system(size: 9.5, weight: .bold))
+                        .foregroundStyle(linkInk.opacity(0.88))
                 }
+
+                Text(title)
+                    .font(.system(size: 15.5, weight: .semibold))
+                    .foregroundStyle(primaryInk)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 if !detail.isEmpty {
                     Text(detail)
-                        .font(pf(12))
-                        .foregroundStyle(secondaryInk)
-                        .lineLimit(preview.image == nil ? 2 : 3)
+                        .font(.system(size: 12.5, weight: .regular))
+                        .foregroundStyle(secondaryInk.opacity(0.92))
+                        .lineSpacing(1.5)
+                        .lineLimit(2)
                         .multilineTextAlignment(.leading)
-                }
-
-                Rectangle()
-                    .fill(secondaryInk.opacity(0.12))
-                    .frame(height: 0.5)
-
-                HStack(spacing: 5) {
-                    Image(systemName: "globe")
-                        .font(.system(size: 10.5, weight: .medium))
-                    Text(host)
-                        .font(pf(10.5))
-                        .foregroundStyle(secondaryInk)
-                        .lineLimit(1)
-                    Spacer(minLength: 5)
-                    Text(Tr("网页链接"))
-                        .font(pf(10.5, .semibold))
-                        .foregroundStyle(linkInk.opacity(mine ? 0.84 : 0.94))
                 }
             }
             .padding(.horizontal, ChatMessageSurface.cardPadding)
-            .padding(.vertical, ChatMessageSurface.cardPadding)
+            .padding(.vertical, preview.image == nil ? 14 : 12)
         }
         .frame(maxWidth: min(ChatMessageSurface.cardWidth, maxWidth),
                alignment: .leading)
@@ -12858,8 +12836,14 @@ private struct ChatWebLinkCard: View {
             RoundedRectangle(cornerRadius: ChatMessageSurface.cardRadius,
                              style: .continuous)
                 .stroke(ChatMessageSurface.cardBorder.opacity(0.82),
-                        lineWidth: 0.6)
+                        lineWidth: 0.55)
         }
+        .clipShape(
+            RoundedRectangle(
+                cornerRadius: ChatMessageSurface.cardRadius,
+                style: .continuous
+            )
+        )
         .contentShape(RoundedRectangle(cornerRadius: ChatMessageSurface.cardRadius,
                                        style: .continuous))
         .task(id: url.absoluteString) {
@@ -12874,10 +12858,8 @@ private struct ChatWebLinkCard: View {
         Image(uiImage: image)
             .resizable()
             .scaledToFill()
-        .frame(maxWidth: .infinity)
-        .clipped()
-        .clipShape(RoundedRectangle(cornerRadius: ChatMessageSurface.mediaRadius,
-                                    style: .continuous))
+            .frame(maxWidth: .infinity)
+            .clipped()
     }
 
     private var siteMark: some View {
@@ -12890,19 +12872,27 @@ private struct ChatWebLinkCard: View {
         ]
         let colors = palettes[abs(seed) % palettes.count]
         return ZStack {
-            RoundedRectangle(cornerRadius: 11, style: .continuous)
+            RoundedRectangle(cornerRadius: 7, style: .continuous)
                 .fill(LinearGradient(colors: colors,
                                      startPoint: .topLeading,
                                      endPoint: .bottomTrailing))
             Text(host.first.map(String.init)?.uppercased() ?? "W")
-                .font(.system(size: 17, weight: .bold, design: .rounded))
+                .font(.system(size: 10, weight: .bold, design: .rounded))
                 .foregroundStyle(.white)
         }
-        .frame(width: 42, height: 42)
-        .overlay {
-            RoundedRectangle(cornerRadius: 11, style: .continuous)
-                .stroke(Color.white.opacity(0.20), lineWidth: 0.7)
-        }
+        .frame(width: 22, height: 22)
+    }
+}
+
+private struct ChatLinkCardPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.992 : 1)
+            .opacity(configuration.isPressed ? 0.84 : 1)
+            .animation(
+                .easeOut(duration: 0.12),
+                value: configuration.isPressed
+            )
     }
 }
 

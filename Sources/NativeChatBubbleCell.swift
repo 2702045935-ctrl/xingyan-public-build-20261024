@@ -821,11 +821,18 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 iconView.image = UIImage(systemName: "map.fill")
                 loadMapSnapshot(latitude: latitude, longitude: longitude)
             } else if !model.linkURL.isEmpty, URL(string: model.linkURL) != nil {
-                titleLabel.numberOfLines = 1
-                detailLabel.numberOfLines = 1
+                titleLabel.font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(
+                    for: .systemFont(ofSize: 15, weight: .semibold)
+                )
+                detailLabel.font = UIFontMetrics(forTextStyle: .caption1).scaledFont(
+                    for: .systemFont(ofSize: 12, weight: .regular)
+                )
+                titleLabel.numberOfLines = 2
+                detailLabel.numberOfLines = 2
                 imageView.isHidden = false
                 imageView.contentMode = .scaleAspectFill
-                imageView.layer.cornerRadius = 9
+                imageView.layer.cornerRadius = 11
+                imageView.layer.cornerCurve = .continuous
                 imageView.backgroundColor = UIColor.secondarySystemFill
                 iconView.isHidden = false
                 iconView.image = UIImage(systemName: "link")
@@ -882,8 +889,11 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         }
         bubbleLayer.strokeColor = model.style == .pat
             ? resolvedPatBorder.cgColor
-            : UIColor.clear.cgColor
-        bubbleLayer.lineWidth = model.style == .pat ? 0.6 : 0
+            : (model.style == .card
+                ? UIColor.separator.withAlphaComponent(0.36).cgColor
+                : UIColor.clear.cgColor)
+        bubbleLayer.lineWidth = model.style == .pat || model.style == .card
+            ? 0.55 : 0
         let radius: CGFloat = model.style == .audio || model.style == .pat
             ? bubbleView.bounds.height / 2
             : (model.style == .text || model.style == .media ? 18 : 16)
@@ -1183,23 +1193,23 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                     height: footerHeight
                 )
             } else if model.latitude != nil || !model.linkURL.isEmpty {
-                let previewSide: CGFloat = 54
+                let previewSide: CGFloat = 66
                 let previewFrame = CGRect(
-                    x: bubbleView.bounds.width - inset - previewSide,
-                    y: (bubbleView.bounds.height - previewSide) / 2,
+                    x: bubbleView.bounds.width - 11 - previewSide,
+                    y: 12,
                     width: previewSide,
                     height: previewSide
                 )
                 imageView.frame = previewFrame
-                iconView.frame = previewFrame.insetBy(dx: 17, dy: 17)
+                iconView.frame = previewFrame.insetBy(dx: 22, dy: 22)
                 let textWidth = max(
                     1,
-                    previewFrame.minX - inset - 10
+                    previewFrame.minX - 12 - 10
                 )
-                titleLabel.frame = CGRect(x: inset, y: 10,
-                                          width: textWidth, height: 21)
-                detailLabel.frame = CGRect(x: inset, y: 32,
-                                           width: textWidth, height: 18)
+                titleLabel.frame = CGRect(x: 12, y: 11,
+                                          width: textWidth, height: 38)
+                detailLabel.frame = CGRect(x: 12, y: 51,
+                                           width: textWidth, height: 30)
             } else {
                 let iconSide: CGFloat = 36
                 iconView.frame = CGRect(
@@ -1505,11 +1515,11 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             bubbleSize = CGSize(width: min(238, maxBubble), height: 68)
         case .card:
             bubbleSize = CGSize(
-                width: min(model.footerTitle.isEmpty ? 260 : 292, maxBubble),
+                width: min(model.footerTitle.isEmpty ? 286 : 292, maxBubble),
                 height: model.chatRecord
                     ? 164
                     : (model.footerTitle.isEmpty
-                    ? ((model.linkURL.isEmpty && model.latitude == nil) ? 64 : 74)
+                    ? ((model.linkURL.isEmpty && model.latitude == nil) ? 64 : 90)
                     : 118)
             )
         case .pat:

@@ -41,8 +41,7 @@ require(
     and "return min(available, max(220, wechatBaseline * requestedScale))" in CHAT
     and "static let cardPadding: CGFloat = 12" in SURFACE
     and "static let cardRadius: CGFloat = 14" in SURFACE
-    and "height: 128" in CHAT
-    and ".frame(height: 118)" in CHAT,
+    and ".aspectRatio(1.91, contentMode: .fit)" in CHAT,
     "chat cards and text bubbles must adapt to available width and text size",
 )
 require(
