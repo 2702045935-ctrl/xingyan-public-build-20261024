@@ -99,7 +99,7 @@ struct MemberCenterView: View {
                            purpose: (store.active ? Tr("续费") : Tr("开通")) + (tier?.name ?? "会员")) { pwd in
                 await store.open(tierId: tierId, months: months, payPassword: pwd)
             } onDone: {
-                UINotificationFeedbackGenerator().notificationOccurred(.success)
+                SystemHaptics.success()
 
                 Task {
                     app.me = try? await API.shared.me()

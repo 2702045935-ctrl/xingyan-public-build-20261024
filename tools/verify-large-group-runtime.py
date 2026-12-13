@@ -68,7 +68,9 @@ require(
     "configured large groups must support a 10000-member ceiling",
 )
 require(
-    "func chatMembersPage(chatId: String, limit: Int = 100, cursor: Int = 0)" in API
+    "func chatMembersPage(chatId: String," in API
+    and "limit: Int = 100," in API
+    and "cursor: Int = 0," in API
     and "cursor=\\(max(0, cursor))" in API,
     "the client API must request paginated group members",
 )
@@ -109,7 +111,7 @@ require(
 require(
     'profile == "group-300000-members-10000"' in CONFIG
     and 'profile == "group-2000000-members-10000"' in CONFIG
-    and "private static let hardCap = 5_000_000" in CONFIG
+    and "private static let hardCap = 7_000_000" in CONFIG
     and "private static let maxStressGroups = 50_000" in CONFIG
     and "if largeGroupPressure { return 10_000 }" in CONFIG,
     "device stress must expose 10k-member and two-million-item pressure profiles",

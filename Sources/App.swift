@@ -3775,6 +3775,7 @@ struct CHRISApp: App {
     init() {
 
         CrashCatcher.install()
+        SystemHaptics.prepare()
         let pageCanvas = UIColor { traits in
             traits.userInterfaceStyle == .dark
                 ? UIColor(hex: 0x191919)
@@ -5562,6 +5563,9 @@ struct RegisterSheet: View {
         case .account:
             return validUsername
                 && password.count >= 6
+                && validPhone
+                && codeSent
+                && code.count == 6
         case .phone:
             return validPhone && codeSent && code.count == 6
         }
@@ -5700,7 +5704,10 @@ struct RegisterSheet: View {
     private func registrationTab(_ title: String,
                                  selected: Bool,
                                  action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        Button {
+            SystemHaptics.selection()
+            action()
+        } label: {
             VStack(spacing: 9) {
                 Text(title)
                     .font(pfStyled(size: 14.5, weight: selected ? .semibold : .regular))
@@ -5711,7 +5718,7 @@ struct RegisterSheet: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(XDesignPressStyle(scale: 0.985))
     }
 
     private var accountRegistrationForm: some View {
@@ -5760,7 +5767,7 @@ struct RegisterSheet: View {
                             .foregroundColor(C.subLabel)
                             .frame(width: 32, height: 32)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(XDesignPressStyle(scale: 0.94))
                 }
             }
 
@@ -5772,6 +5779,8 @@ struct RegisterSheet: View {
                         error = nil
                     }
             }
+
+            accountPhoneFields
 
             if needsManualCaptcha {
                 VStack(alignment: .leading, spacing: 7) {
@@ -5819,7 +5828,7 @@ struct RegisterSheet: View {
                             .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
                                 .stroke(registrationLine, lineWidth: 0.6))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(XDesignPressStyle(scale: 0.97))
                         .disabled(loadingCaptcha || busy)
                     }
                 }
@@ -5870,6 +5879,7 @@ struct RegisterSheet: View {
                     .font(pfStyled(13.5, .medium))
                     .foregroundColor(canRequestCode ? registrationGreen : C.subLabel)
                     .disabled(!canRequestCode)
+                    .buttonStyle(XDesignPressStyle(scale: 0.97))
                 }
             }
         }
@@ -5913,6 +5923,7 @@ struct RegisterSheet: View {
                     .font(pfStyled(13.5, .medium))
                     .foregroundColor(canRequestCode ? registrationGreen : C.subLabel)
                     .disabled(!canRequestCode)
+                    .buttonStyle(XDesignPressStyle(scale: 0.97))
                 }
             }
 
@@ -5966,7 +5977,7 @@ struct RegisterSheet: View {
             .shadow(color: canSubmit ? registrationGreen.opacity(0.20) : .clear,
                     radius: 10, y: 4)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(XDesignPressStyle(scale: 0.985))
         .disabled(!canSubmit)
     }
 
@@ -5994,6 +6005,7 @@ struct RegisterSheet: View {
 
     private func requestCode() {
         guard canRequestCode else { return }
+        SystemHaptics.selection()
         busy = true
         error = nil
         Task {
@@ -6034,9 +6046,9 @@ struct RegisterSheet: View {
                         username: account,
                         password: password,
                         nickname: nickname,
-                        phone: "",
-                        smsCode: "",
-                        requirePhoneCode: false,
+                        phone: phone,
+                        smsCode: code,
+                        requirePhoneCode: true,
                         quick: true,
                         requestId: registrationRequestId
                     )
@@ -6052,6 +6064,7 @@ struct RegisterSheet: View {
             } catch {
                 let text = (error as? APIError)?.errorDescription ?? "注册失败"
                 self.error = text
+                registrationRequestId = UUID().uuidString
             }
             busy = false
         }

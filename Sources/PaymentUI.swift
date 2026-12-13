@@ -2199,12 +2199,12 @@ struct PayOfficialView: View {
             faceBusy = false
             if result.ok {
                 balanceVisible = true
-                UINotificationFeedbackGenerator().notificationOccurred(.success)
+                SystemHaptics.success()
             } else {
                 balanceVisible = false
                 if !result.message.isEmpty {
                     app.show(result.message)
-                    UINotificationFeedbackGenerator().notificationOccurred(.error)
+                    SystemHaptics.error()
                 }
             }
         }

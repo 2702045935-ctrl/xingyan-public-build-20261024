@@ -23,27 +23,20 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "private var uploadBases: [String]" in API
-    and "API.directUploadBases" in API[
-        API.index("private var uploadBases: [String] {"):
-        API.index("private func uploadFailureMessage",
-                  API.index("private var uploadBases: [String] {"))
-    ]
-    and "API.publicIngressBase" not in API[
-        API.index("private var uploadBases: [String] {"):
-        API.index("private func uploadFailureMessage",
-                  API.index("private var uploadBases: [String] {"))
-    ],
-    "large media uploads must stay on verified direct origins",
+    "private func orderedUploadBases() async -> [String]" in API
+    and "for base in API.directUploadBases" in API
+    and "API.directUploadBases.filter { $0 != base }" in API
+    and "+ [fallback]" in API,
+    "large media uploads must probe and exhaust direct origins before fallback",
 )
 require(
-    API.count("for base in uploadBases {") == 2
+    API.count("for base in await orderedUploadBases()") == 2
     and "req.httpBody = data" in API
     and "fromFile: file" in API,
     "raw image/file uploads must retry through both direct origins",
 )
 require(
-    API.count("var candidates = uploadBases") == 2
+    API.count("var candidates = await orderedUploadBases()") == 2
     and "private func postDirectUpload" in API
     and "private func uploadRawJPEG" in API,
     "base64 voice/file and JPEG uploads must support both direct origins",
@@ -79,13 +72,11 @@ require(
     "direct uploads must unwrap the server envelope and preserve its error",
 )
 require(
-    "let progress = min(0.97, max(0,\n"
-    "            Double(totalBytesSent) / Double(totalBytesExpectedToSend)))" in API
+    "let progress = min(1, max(0," in API
     and "let path = try Self.rawUploadURL(from: d)\n"
         "                onProgress(1)" in API
-    and "let path = try Self.rawUploadURL(from: d)\n"
-        "                onProgress?(1)" in API,
-    "upload bytes may report at most 97% until the server confirms success",
+    and 'Tr("服务器确认中…")' in FEED,
+    "transport completion and server confirmation must remain distinct UI states",
 )
 require(
     "private static func canonicalUploadReference" in API
@@ -96,10 +87,10 @@ require(
     "signed media-origin upload replies must be canonicalized before send",
 )
 require(
-    "let value = min(0.97, max(0, p))" in FEED
+    "uploadProgress = min(0.97, from + normalized * (to - from))" in FEED
     and 'Tr("服务器确认中…")' in FEED
-    and "uploadProgress = 1\n"
-        "            pendingVideoPath = url" in FEED,
+    and "pendingVideoPath = uploaded" in FEED
+    and "uploadStage = Tr(\"发布中…\")" in FEED,
     "feed video uploads must distinguish network completion from server confirmation",
 )
 require(

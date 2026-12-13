@@ -16,40 +16,46 @@ def require(condition: bool, message: str) -> None:
 require(
     "const before = Number(query.get('before')) || Number.MAX_SAFE_INTEGER;" in SERVER
     and "m.seq < before" in SERVER
-    and "messagesSince(chatId:" in CHAT
-    and "all: true" in CHAT,
+    and "func roamMessages(chatId:" in (
+        ROOT / "Sources" / "API.swift"
+    ).read_text(encoding="utf-8")
+    and 'path += older ? "&before=\\(max(1, anchorSeq))" : "&since=\\(max(0, anchorSeq))"'
+    in (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8"),
     "server history must remain sequence based in both directions",
 )
 require(
     "private func loadOlder() async" in CHAT
     and "private func loadNewer() async" in CHAT
-    and "installHistoryWindow(merged, evictingNewestIntoOlder: true)" in CHAT
-    and "installHistoryWindow(merged, evictingNewestIntoOlder: false)" in CHAT
-    and "Array(rows.dropLast(overflow))" in CHAT
-    and "Array(rows.dropFirst(overflow))" in CHAT,
+    and "LocalStore.cachedMessages(" in CHAT
+    and 'direction: "older"' in CHAT
+    and 'direction: "newer"' in CHAT
+    and "Array(merged.prefix(maxMessageWindow))" in CHAT
+    and "Array(merged.suffix(maxMessageWindow))" in CHAT,
     "older and newer pages must rotate a bounded active window",
 )
 require(
     "prefetchDataSource = context.coordinator" in NATIVE
     and "prefetchItemsAt indexPaths" in NATIVE
-    and "requestOlderPageFromSystemPrefetch()" in CHAT
-    and "requestNewerPageFromSystemPrefetch()" in CHAT
-    and "olderNextCursor" in CHAT
-    and "newerNextCursor" in CHAT
-    and "rotateOlderRunway(with: evicted)" in CHAT
-    and "rotateNewerRunway(with: evicted)" in CHAT,
+    and "private func requestOlderPage()" in NATIVE
+    and "private func requestNewerPage()" in NATIVE
+    and "onApproachingStart: { autoLoadOlder() }" in CHAT
+    and "onApproachingEnd: { autoLoadNewer() }" in CHAT
+    and "newestHistorySeq" in CHAT
+    and "hasOlder" in CHAT
+    and "hasNewer" in CHAT,
     "system prefetch must drive both directions while evicted pages remain reusable",
 )
 require(
-    "historyRuntime.oldestLoadedSeq = oldest" in CHAT
-    and "historyRuntime.newestLoadedSeq = newest" in CHAT
+    "private var oldestHistorySeq: Int" in CHAT
+    and "private var newestHistorySeq: Int" in CHAT
     and "hasOlder = more" in CHAT
-    and "hasNewerMessages" in CHAT,
+    and "hasNewer = more" in CHAT,
     "window edges must drive both history availability flags after every rotation",
 )
 require(
-    "private let historyWindowPages = 10" in CHAT
-    and "private let historyPrefetchPages = 3" in CHAT
+    "private let chatHistoryPageSize = 120" in CHAT
+    and "MessageStressFixture.isStressChat(chat.id) ? 1_200 : 600" in CHAT
+    and "private let olderPrefetchRows = 40" in NATIVE
     and "ChatScrollHandle.shared.prepareForPrepend()" in CHAT,
     "complete history must remain reachable without materializing the entire chat",
 )

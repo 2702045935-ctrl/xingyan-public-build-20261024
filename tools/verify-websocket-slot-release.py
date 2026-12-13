@@ -21,7 +21,9 @@ require(
 )
 require(
     "socket.setTimeout(15_000, () => socket.destroy());" in SERVER
-    and "socket.setTimeout(90_000, () => socket.destroy());" in SERVER,
+    and "Number(process.env.WS_IDLE_TIMEOUT_MS) || 90_000" in SERVER
+    and "socket.setTimeout(WS_IDLE_TIMEOUT_MS, () => socket.destroy());"
+    in SERVER,
     "handshake and authenticated sockets need bounded idle watchdogs",
 )
 require(

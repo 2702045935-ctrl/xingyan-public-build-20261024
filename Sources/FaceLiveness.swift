@@ -340,7 +340,7 @@ struct FaceLivenessView: View {
         if idx >= plan.count {
             done = true
             FaceLiveness.shared.stop()
-            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            SystemHaptics.success()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.65) {
                 onDone(true)
                 dismiss()

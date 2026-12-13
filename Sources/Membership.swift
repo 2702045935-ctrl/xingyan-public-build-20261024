@@ -255,14 +255,14 @@ struct MemberPaySheet: View {
                 tip = err
                 pwd = ""
 
-                UINotificationFeedbackGenerator().notificationOccurred(.error)
+                SystemHaptics.error()
                 withAnimation(.easeOut(duration: 0.06)) { shake = -12 }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.07) {
                     withAnimation(.spring(response: 0.32, dampingFraction: 0.35)) { shake = 0 }
                 }
                 return
             }
-            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            SystemHaptics.success()
             dismiss()
             onDone()
         }

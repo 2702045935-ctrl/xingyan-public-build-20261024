@@ -39,12 +39,12 @@ require(
     "media uploads must use the direct IP before the SNI-sensitive domain",
 )
 require(
-    "private var uploadBases: [String] {" in API
-    and "API.directUploadBases" in API[
-        API.index("private var uploadBases: [String] {"):
-        API.index("private func uploadFailureMessage", API.index("private var uploadBases"))
-    ],
-    "media uploads must not fall back through the slow public ingress",
+    "private func orderedUploadBases() async -> [String]" in API
+    and "for base in API.directUploadBases" in API
+    and "return [base]" in API
+    and "API.directUploadBases.filter { $0 != base }" in API
+    and "+ [fallback]" in API,
+    "media uploads must probe and exhaust direct origins before fallback",
 )
 require(
     'private func uploadData(' in API

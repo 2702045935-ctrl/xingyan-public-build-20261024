@@ -281,7 +281,7 @@ struct ShakePageView: View {
                 if let p = r.matched {
                     result = p
                     tip = ""
-                    UINotificationFeedbackGenerator().notificationOccurred(.success)
+                    SystemHaptics.success()
                     AudioServicesPlaySystemSound(1057)
                     ShakeSound.shared.ding()
                 } else {

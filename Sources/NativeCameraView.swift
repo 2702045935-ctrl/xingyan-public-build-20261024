@@ -843,8 +843,7 @@ struct NativeCameraView: View {
                     UISelectionFeedbackGenerator().selectionChanged()
                     AlbumPicker.present { image in
                         guard let data = image.jpegData(compressionQuality: 1) else {
-                            UINotificationFeedbackGenerator()
-                                .notificationOccurred(.error)
+                            SystemHaptics.error()
                             return
                         }
                         camera.stop()

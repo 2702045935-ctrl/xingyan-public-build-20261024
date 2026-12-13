@@ -17,7 +17,7 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "chat.memberIds.length > 512" in SERVER
+    "chat.type === 'group' && groupMemberCountValue(chat) > 512" in SERVER
     and "const payload = { type: 'message', message: out }" in SERVER
     and "function broadcastCompactChatMessage(chat, payload)" in SERVER
     and "path: '/__shard/chat-broadcast'" in SERVER,

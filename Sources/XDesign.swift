@@ -128,12 +128,14 @@ enum SystemHaptics {
     private static let softGenerator = UIImpactFeedbackGenerator(style: .soft)
     private static let lightGenerator = UIImpactFeedbackGenerator(style: .light)
     private static let mediumGenerator = UIImpactFeedbackGenerator(style: .medium)
+    private static let notificationGenerator = UINotificationFeedbackGenerator()
 
     static func prepare() {
         selectionGenerator.prepare()
         softGenerator.prepare()
         lightGenerator.prepare()
         mediumGenerator.prepare()
+        notificationGenerator.prepare()
     }
 
     static func selection() {
@@ -154,6 +156,21 @@ enum SystemHaptics {
     static func medium() {
         mediumGenerator.impactOccurred(intensity: 0.84)
         mediumGenerator.prepare()
+    }
+
+    static func success() {
+        notificationGenerator.notificationOccurred(.success)
+        notificationGenerator.prepare()
+    }
+
+    static func warning() {
+        notificationGenerator.notificationOccurred(.warning)
+        notificationGenerator.prepare()
+    }
+
+    static func error() {
+        notificationGenerator.notificationOccurred(.error)
+        notificationGenerator.prepare()
     }
 }
 
@@ -176,7 +193,7 @@ private struct XPressFeedbackModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .opacity(pressed ? 0.72 : 1)
-            .scaleEffect(pressed ? scale : 1)
+            .scaleEffect(pressed && !reduceMotion ? scale : 1)
             .animation(animation, value: pressed)
     }
 }

@@ -709,7 +709,7 @@ struct HarmonyLoginView: View {
     private func requireAgreement(_ action: () -> Void) {
         guard agreed else {
             message = Tr("请先勾选并同意用户协议和隐私政策")
-            UINotificationFeedbackGenerator().notificationOccurred(.warning)
+            SystemHaptics.warning()
             return
         }
         message = ""

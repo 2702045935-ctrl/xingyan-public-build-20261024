@@ -295,7 +295,7 @@ struct VirtualCardView: View {
                 let result = try await API.shared.virtualCardAction(action, verified: true)
                 info = result
                 revealed = action == "reveal"
-                if action == "reveal" { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+                if action == "reveal" { SystemHaptics.success() }
                 if action == "rotate" { app.show(Tr("虚拟卡号已更换")) }
                 if action == "issue" { app.show(Tr("虚拟卡号已生成")) }
             } catch {

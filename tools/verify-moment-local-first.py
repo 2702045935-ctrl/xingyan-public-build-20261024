@@ -9,6 +9,7 @@ DISCOVER = (ROOT / "Sources" / "DiscoverView.swift").read_text(
 CELL = (ROOT / "Sources" / "NativeMomentRowCell.swift").read_text(
     encoding="utf-8"
 )
+CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -37,11 +38,13 @@ require(
 )
 require(
     "private func stageLocalMomentVideo(_ source: URL) async -> URL" in DISCOVER
-    and '"moment-video-local"' in DISCOVER
-    and "NSFileCoordinator().coordinate(" in DISCOVER
+    and "LocalStore.stageOutboxFile(" in DISCOVER
+    and 'name: "local-moment-\\(UUID().uuidString).\\(ext)"' in DISCOVER
     and "pickedVideo = localURL" in DISCOVER
     and "private static func videoURL(for rawPath: String) -> URL?" in CELL
-    and "return URL(fileURLWithPath: path)" in CELL,
+    and "MomentVideoResolver.url(for: rawPath)" in CELL
+    and "enum MomentVideoResolver" in CORE
+    and "URL(fileURLWithPath: path)" in CORE,
     "videos copied to local storage must resolve directly to file URLs and "
     "play immediately",
 )

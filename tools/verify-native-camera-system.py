@@ -33,7 +33,8 @@ require(
     and "NativeMediaGlassSurface(" in CAMERA
     and "interactive: true" in CAMERA
     and "private struct CameraControlPressStyle: ButtonStyle" in CAMERA
-    and "scaleEffect(configuration.isPressed ? 0.96 : 1)" in CAMERA
+    and "xPressFeedback(" in CAMERA
+    and "scale: 0.96" in CAMERA
     and ".easeOut(duration: XDesign.Motion.control)" in CAMERA
     and ".spring" not in CAMERA
     and "cameraControlGradient" not in CAMERA
@@ -69,7 +70,8 @@ require(
     and "sendNativeCameraPhoto" in CHAT
     and '"outbox-\\(id)-original.jpg"' in CHAT
     and "original: true" in CHAT
-    and "sendMedia(.video(file, cover), live: false, original: true)" in CHAT
+    and "sendRecordedVideo(url)" in CHAT
+    and "sendMedia(.video(url, nil), live: false, original: true)" in CHAT
     and "skipServerTranscode: true" in CHAT,
     "captured photos and videos must retain and upload their original data",
 )

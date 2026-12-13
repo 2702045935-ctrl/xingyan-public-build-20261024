@@ -428,7 +428,7 @@ extension NearbyDropCenter: MCSessionDelegate {
                 self.peerName = self.peerName.isEmpty ? peerID.displayName : self.peerName
                 self.status = "已连接，可以发送照片或视频"
                 self.addActivity("已连接 " + self.peerName)
-                UINotificationFeedbackGenerator().notificationOccurred(.success)
+                SystemHaptics.success()
             case .connecting:
                 self.status = "正在连接…"
             case .notConnected:

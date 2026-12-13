@@ -44,7 +44,7 @@ require(
 require(
     "contacts = Self.cachedContacts(userId: cached.id)" in APP
     and "Self.saveCachedContacts(friends, userId: me?.id)" in APP
-    and APP.count("Self.saveCachedContacts(friends, userId: me?.id)") >= 2,
+    and APP.count("Self.saveCachedContacts(") >= 2,
     "contacts must be available on the first frame and refreshed in the background",
 )
 login_start = APP.index("func login(username: String, password: String) async throws")

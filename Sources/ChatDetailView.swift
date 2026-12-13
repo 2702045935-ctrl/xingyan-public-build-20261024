@@ -5482,7 +5482,7 @@ struct ChatDetailView: View {
         pendingMediaProgress.removeValue(forKey: pending.id)
         LocalPersistence.saveOutbox(chat.id, outbox)
         rebuildIndex()
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        SystemHaptics.success()
     }
 
     private func pendingMediaBubble(_ pending: PendingMsg,

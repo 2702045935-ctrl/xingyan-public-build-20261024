@@ -600,7 +600,7 @@ struct ShareSheet: View {
                     ) {
                         UIPasteboard.general.string = copyText
                         withAnimation(.easeOut(duration: 0.16)) { copied = true }
-                        UINotificationFeedbackGenerator().notificationOccurred(.success)
+                        SystemHaptics.success()
                     }
                 }
 
@@ -614,7 +614,7 @@ struct ShareSheet: View {
                         guard let image else { return }
                         UIImageWriteToSavedPhotosAlbum(image, nil, nil, nil)
                         withAnimation(.easeOut(duration: 0.16)) { saved = true }
-                        UINotificationFeedbackGenerator().notificationOccurred(.success)
+                        SystemHaptics.success()
                     }
                 }
 
@@ -636,7 +636,7 @@ struct ShareSheet: View {
                     ) {
                         UIPasteboard.general.string = copyText
                         withAnimation(.easeOut(duration: 0.16)) { copied = true }
-                        UINotificationFeedbackGenerator().notificationOccurred(.success)
+                        SystemHaptics.success()
                     }
                 }
             }

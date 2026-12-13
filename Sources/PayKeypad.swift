@@ -138,7 +138,7 @@ struct PayDotField: View {
 
 @MainActor
 func payShake(_ shake: Binding<CGFloat>) {
-    UINotificationFeedbackGenerator().notificationOccurred(.error)
+    SystemHaptics.error()
     withAnimation(.easeOut(duration: 0.06)) { shake.wrappedValue = -12 }
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.07) {
         withAnimation(.spring(response: 0.32, dampingFraction: 0.35)) { shake.wrappedValue = 0 }

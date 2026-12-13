@@ -35,11 +35,11 @@ check(
 )
 check(
     "static let directUploadBases = [" in API
-    and '"https://43.242.194.89:8443"' in API
-    and "var result = API.directUploadBases" in API
-    and "if !result.contains(base)" in API
-    and "result.append(base)" in API
-    and "for base in uploadBases {" in API,
+    and 'static let mediaUploadBase = "https://43.242.194.89:8443"' in API
+    and "for base in API.directUploadBases" in API
+    and "API.directUploadBases.filter { $0 != base }" in API
+    and "+ [fallback]" in API
+    and "for base in await orderedUploadBases()" in API,
     "uploads must keep the faster direct origin primary with the ingress fallback",
 )
 check(

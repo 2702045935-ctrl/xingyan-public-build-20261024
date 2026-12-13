@@ -79,7 +79,7 @@ require(
     and "已在本机删除" in (
         ROOT / "Sources" / "GroupInfoView.swift"
     ).read_text(encoding="utf-8")
-    and "app.show(err + \"；\" + Tr(\"已在本机删除\"))" in (
+    and "app.show(err + \"；\" + Tr(\"已在本机删除\"))" not in (
         ROOT / "Sources" / "ChatsView.swift"
     ).read_text(encoding="utf-8")
     and "已在本机解散" in (

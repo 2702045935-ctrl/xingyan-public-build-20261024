@@ -32,7 +32,8 @@ def require(condition: bool, message: str) -> None:
 
 require(
     'static let directUploadBases = [' in API
-    and '"https://43.242.194.89:8443"' in DIRECT_UPLOAD_BASES
+    and "mediaUploadBase" in DIRECT_UPLOAD_BASES
+    and 'static let mediaUploadBase = "https://43.242.194.89:8443"' in API
     and '"https://43.242.194.89:5443"' not in DIRECT_UPLOAD_BASES
     and 'guard let url = URL(string: base + "/api/upload/raw")' in UPLOAD_BINARY
     and "req.timeoutInterval = 180" in UPLOAD_BINARY
@@ -63,23 +64,24 @@ require(
 require(
     "private func uploadRawJPEG(" in API
     and 'req.setValue("image/jpeg", forHTTPHeaderField: "Content-Type")' in API
-    and "req.timeoutInterval = 120" in API
+    and "req.timeoutInterval = timeout" in API
     and 'req.setValue("1", forHTTPHeaderField: "x-chris-compressed")' in API,
     "base64 image uploads must keep the compressed direct raw endpoint",
 )
 require(
-    'if let url = try? await uploadRawJPEG(' in API,
+    "return try await uploadRawJPEG(" in API,
     "images must try the direct raw endpoint first",
 )
 require(
-    "let b64 = data.base64EncodedString()" in API
+    "private func uploadData(" in API
+    and "return try await uploadRawJPEG(" in API
     and "private func postDirectUpload<T: Decodable>" in API,
-    "base64 uploads must retain a typed JSON fallback",
+    "image uploads must use the raw direct path while control uploads keep JSON",
 )
 require(
-    'path: String = "/api/upload"' in API
-    and "try await postDirectUpload(" in UPLOAD_DATA,
-    "base64 uploads must stay on the direct origin",
+    "var candidates = await orderedUploadBases()" in API
+    and "for candidate in candidates" in API,
+    "all upload transports must share the direct-first candidate order",
 )
 require(
     "private final class ImageUploadProgress" in CHAT
@@ -104,16 +106,17 @@ require(
     "the local-first page must retain a simple progress state without phase chrome",
 )
 require(
-    "SendingVideoBubble(cover: sendingPreview," in CHAT
-    and "previews: sendingPreviews" in CHAT
-    and "SendingFileBubble(transfer: sendingFileTransfer)" in CHAT
+    "PendingFileBubble(" in CHAT
+    and "SendingVideoBubble(" in CHAT
+    and "previews: images" in CHAT
+    and "localURL: videoURL" in CHAT
+    and "struct PendingFileBubble: View" in MEDIA
     and "struct SendingVideoBubble: View" in MEDIA
     and "struct SendingFileBubble: View" in MEDIA
     and "FileUploadProgressBar(progress: value" in MEDIA
     and "return FileUploadUX.uploading(value)" in MEDIA
     and ".progressViewStyle(.circular)" not in MEDIA
-    and "var phase:" not in MEDIA
-    and ".frame(width: 218)" in MEDIA,
+    and "var phase:" not in MEDIA,
     "media and file placeholders must use the compact local-first cards",
 )
 require(

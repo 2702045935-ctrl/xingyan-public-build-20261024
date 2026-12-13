@@ -455,8 +455,7 @@ struct NewUserOnboardingView: View {
             do {
                 try await app.finishNewUserOnboarding(avatar: path, interests: [])
                 await MainActor.run {
-                    let generator = UINotificationFeedbackGenerator()
-                    generator.notificationOccurred(.success)
+                    SystemHaptics.success()
                     phase = .completed
                 }
             } catch {

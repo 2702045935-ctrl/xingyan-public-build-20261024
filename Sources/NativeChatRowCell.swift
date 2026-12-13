@@ -660,7 +660,7 @@ final class NativeChatRowCell: UITableViewCell {
         ].forEach { $0.translatesAutoresizingMaskIntoConstraints = false }
 
         let timeMinWidth = timeLabel.widthAnchor.constraint(
-            equalToConstant: NativeChatRowMetrics.timeRailWidth
+            greaterThanOrEqualToConstant: NativeChatRowMetrics.timeRailWidth
         )
         timeMinWidthConstraint = timeMinWidth
         let unreadWidth = unreadLabel.widthAnchor.constraint(equalToConstant: 18)
@@ -808,7 +808,7 @@ final class NativeChatRowCell: UITableViewCell {
         timeLabel.adjustsFontSizeToFitWidth = true
         timeLabel.minimumScaleFactor = 0.86
         timeLabel.setContentHuggingPriority(.required, for: .horizontal)
-        timeLabel.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
+        timeLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
         unreadLabel.textAlignment = .center
         unreadBell.isHidden = true
         unreadLabel.font = .systemFont(ofSize: 10, weight: .bold)

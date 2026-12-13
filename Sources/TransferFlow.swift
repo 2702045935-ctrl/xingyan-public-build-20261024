@@ -1169,7 +1169,7 @@ struct TransferView: View {
 
                 onPaid(result.message, result.transfer)
                 await app.loadChats()
-                UINotificationFeedbackGenerator().notificationOccurred(.success)
+                SystemHaptics.success()
             } catch {
                 let msg = (error as? APIError)?.errorDescription ?? "转账失败"
                 password = ""

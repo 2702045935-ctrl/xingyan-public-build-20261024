@@ -27,6 +27,11 @@ discover = read("DiscoverView.swift")
 moment_feed = read("NativeMomentFeed.swift")
 nav_glass = read("NavGlass.swift")
 native_bubble = read("NativeChatBubbleCell.swift")
+app = read("App.swift")
+all_sources = "\n".join(
+    path.read_text(encoding="utf-8")
+    for path in SOURCE.rglob("*.swift")
+)
 
 require(
     "static let press = 0.075" in design
@@ -37,11 +42,19 @@ require(
     "press timing and prepared haptics must stay centralized",
 )
 require(
+    "SystemHaptics.prepare()" in app
+    and "static func success()" in design
+    and "static func warning()" in design
+    and "static func error()" in design
+    and all_sources.count("UINotificationFeedbackGenerator") == 1,
+    "notification haptics must be prepared once and consumed through the shared kernel",
+)
+require(
     "struct XPressFeedbackModifier: ViewModifier" in design
     and "@Environment(\\.accessibilityReduceMotion) private var reduceMotion" in design
-    and "reduceMotion ? 1 : (pressed ? scale : 1)" in design
-    and ".easeOut(duration: XDesign.Motion.press)" in design
-    and ".spring(" in design
+    and ".scaleEffect(pressed && !reduceMotion ? scale : 1)" in design
+    and ".interactiveSpring(" in design
+    and "response: 0.22" in design
     and "dampingFraction: 0.86" in design,
     "all shared press feedback must use the same accessible press/release curve",
 )

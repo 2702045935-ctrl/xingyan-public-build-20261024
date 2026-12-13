@@ -133,7 +133,7 @@ struct ChatSyncAssistantView: View {
             drop.onChatBackupImportAcknowledged = {
                 acknowledged = true
                 resultText = Tr("新手机已导入完成，聊天记录同步完成。")
-                UINotificationFeedbackGenerator().notificationOccurred(.success)
+                SystemHaptics.success()
             }
             UIApplication.shared.isIdleTimerDisabled = true
             Task { await loadStorage() }
@@ -488,7 +488,7 @@ struct ChatSyncAssistantView: View {
                 resultText = Tr("同步完成：新增 ") + "\(result.imported)"
                     + Tr(" 条，跳过 ") + "\(result.skipped)" + Tr(" 条")
                 drop.acknowledgeChatBackupImport(resourceName: url.lastPathComponent)
-                UINotificationFeedbackGenerator().notificationOccurred(.success)
+                SystemHaptics.success()
             } catch {
                 errorText = (error as? APIError)?.errorDescription
                     ?? Tr("聊天记录导入失败")

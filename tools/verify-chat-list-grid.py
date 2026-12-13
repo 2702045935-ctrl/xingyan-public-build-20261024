@@ -27,7 +27,7 @@ require(
     and "unreadWidthConstraint" in NATIVE
     and "timeMinWidthConstraint" in NATIVE
     and "static let timeRailWidth: CGFloat = 52" in NATIVE
-    and "timeLabel.widthAnchor.constraint(\n            equalToConstant: NativeChatRowMetrics.timeRailWidth\n        )" in NATIVE
+    and "timeLabel.widthAnchor.constraint(\n            greaterThanOrEqualToConstant: NativeChatRowMetrics.timeRailWidth\n        )" in NATIVE
     and "timeLabel.firstBaselineAnchor.constraint(\n                equalTo: titleLabel.firstBaselineAnchor\n            )" in NATIVE
     and "previewTrailingConstraint?.constant = -rowTrailing\n" in NATIVE
     and "unreadLabel.trailingAnchor.constraint(equalTo: avatarView.trailingAnchor" in NATIVE

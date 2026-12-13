@@ -278,7 +278,7 @@ struct GestureLockView: View {
         picked = []
         if GestureStore.verify(pattern) {
 
-            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            SystemHaptics.success()
             error = ""
             okFlash = true
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.32) {
@@ -290,7 +290,7 @@ struct GestureLockView: View {
             return
         }
 
-        UINotificationFeedbackGenerator().notificationOccurred(.error)
+        SystemHaptics.error()
         fails += 1
         error = fails >= 5 ? "手势错误（已试 5 次）" : "绘制错误，请重试"
         wrong = true
@@ -506,7 +506,7 @@ struct GestureSetupView: View {
 
         if verifyOld {
             guard GestureStore.verify(pattern) else {
-                UINotificationFeedbackGenerator().notificationOccurred(.error)
+                SystemHaptics.error()
                 error = "手势不对，再试一次"
                 return
             }
@@ -515,7 +515,7 @@ struct GestureSetupView: View {
                 closing = false
                 GestureStore.clear()
                 on = false
-                UINotificationFeedbackGenerator().notificationOccurred(.success)
+                SystemHaptics.success()
                 app.show(Tr("手势密码已关闭"))
                 dismiss()
                 return
@@ -532,7 +532,7 @@ struct GestureSetupView: View {
         if first == pattern {
             GestureStore.set(pattern)
             on = true
-            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            SystemHaptics.success()
             withAnimation(.easeOut(duration: 0.2)) { finished = true }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.95) {
                 app.show(Tr("手势密码设好了：进零钱要画一遍"))
@@ -542,7 +542,7 @@ struct GestureSetupView: View {
             first = ""
             tip = "两次不一样，重新画一遍"
             error = "两次手势不一样"
-            UINotificationFeedbackGenerator().notificationOccurred(.error)
+            SystemHaptics.error()
         }
     }
 }

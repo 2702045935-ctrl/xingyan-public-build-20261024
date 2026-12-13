@@ -102,7 +102,7 @@ time_line = CHAT_DETAIL[time_start:time_end]
 require(
     "nativeMessageTime(message.createdAt)" in time_line
     and ".lineLimit(1)" in time_line
-    and "date.formatted(.dateTime.hour().minute())" in time_line
+    and "TimeFmt.messageTimestamp(date)" in CHAT_DETAIL
     and "NativeGlassControlMaterial()" in time_line
     and "adaptiveSystemSurface.opacity(" in time_line
     and ".fill(adaptiveSystemSurface)" not in time_line,
@@ -110,7 +110,7 @@ require(
 )
 require(
     "NativeTopGlassMask(" in CHATS
-    and "base: chatsTopFill" in CHATS
+    and "base: chatsChromeFill" in CHATS
     and "NativeScrollEdgeElementBridge(" not in CHATS
     and "NativeChatsTopEdgeChrome" not in NAV_GLASS
     and "value: scrolled > 0" not in NAV_GLASS,
