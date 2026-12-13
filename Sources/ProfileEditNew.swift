@@ -206,113 +206,9 @@ struct ProfileEditView: View {
                     .listRowSeparator(.hidden)
             }
 
-            Section {
-                LabeledContent(Tr("昵称")) {
-                    TextField(Tr("请输入昵称"), text: $profile.form.nickname)
-                        .multilineTextAlignment(.trailing)
-                        .textInputAutocapitalization(.never)
-                        .submitLabel(.done)
-                        .focused($focusedInput, equals: .nickname)
-                }
-
-                Button {
-                    showUsername = true
-                } label: {
-                    nativeValueRow(
-                        Tr("星言号"),
-                        (app.me?.username?.isEmpty == false)
-                            ? (app.me?.username ?? "—") : "—"
-                    )
-                }
-                .buttonStyle(.plain)
-
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(Tr("个人介绍"))
-                        .font(.body)
-                        .foregroundStyle(.primary)
-                    TextField(
-                        Tr("介绍一下自己"),
-                        text: $profile.form.bio,
-                        axis: .vertical
-                    )
-                    .lineLimit(2...5)
-                    .focused($focusedInput, equals: .bio)
-                    .submitLabel(.done)
-                    Text("\(bio.count)/80")
-                        .font(.caption)
-                        .foregroundStyle(.tertiary)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                        .monospacedDigit()
-                }
-                .padding(.vertical, 2)
-
-                LabeledContent(Tr("星语提示")) {
-                    TextField(Tr("收到一束星光"), text: $profile.form.patText)
-                        .multilineTextAlignment(.trailing)
-                        .submitLabel(.done)
-                        .focused($focusedInput, equals: .patText)
-                        .onChange(of: patText) { value in
-                            if value.count > 10 {
-                                patText = String(value.prefix(10))
-                            }
-                        }
-                }
-            } header: {
-                Text(Tr("基本信息"))
-            } footer: {
-                Text(Tr("昵称最多 16 个字符，星语提示最多 10 个字。"))
-            }
-
-            Section(Tr("更多资料")) {
-                Button {
-                    showGender = true
-                } label: {
-                    nativeValueRow(
-                        Tr("性别"),
-                        gender == "female" ? Tr("女") : Tr("男")
-                    )
-                }
-                .buttonStyle(.plain)
-
-                Button {
-                    showRegion = true
-                } label: {
-                    nativeValueRow(
-                        Tr("地区"),
-                        region.isEmpty ? Tr("未设置") : region
-                    )
-                }
-                .buttonStyle(.plain)
-
-                Button {
-                    showBirthday = true
-                } label: {
-                    nativeValueRow(
-                        Tr("生日"),
-                        birthday.isEmpty ? Tr("未设置") : birthday
-                    )
-                }
-                .buttonStyle(.plain)
-            }
-
-            Section(Tr("联系与声音")) {
-                Button {
-                    showPhone = true
-                } label: {
-                    nativeValueRow(
-                        Tr("手机号"),
-                        phone.isEmpty ? Tr("未绑定") : maskPhone(phone)
-                    )
-                }
-                .buttonStyle(.plain)
-
-                Button {
-                    showRingtone = true
-                } label: {
-                    nativeValueRow(Tr("来电铃声"), ring.currentName)
-                }
-                .buttonStyle(.plain)
-            }
+            nativeBasicSection
+            nativeDetailsSection
+            nativeContactSection
         }
         .listStyle(.insetGrouped)
         .environment(\.defaultMinListRowHeight, 44)
@@ -690,6 +586,120 @@ struct ProfileEditView: View {
             }
         }
         .buttonStyle(.plain)
+    }
+
+    private var nativeBasicSection: some View {
+        Section {
+            LabeledContent(Tr("昵称")) {
+                TextField(Tr("请输入昵称"), text: $profile.form.nickname)
+                    .multilineTextAlignment(.trailing)
+                    .textInputAutocapitalization(.never)
+                    .submitLabel(.done)
+                    .focused($focusedInput, equals: .nickname)
+            }
+
+            Button {
+                showUsername = true
+            } label: {
+                nativeValueRow(
+                    Tr("星言号"),
+                    (app.me?.username?.isEmpty == false)
+                        ? (app.me?.username ?? "—") : "—"
+                )
+            }
+            .buttonStyle(.plain)
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text(Tr("个人介绍"))
+                    .font(.body)
+                    .foregroundStyle(.primary)
+                TextField(
+                    Tr("介绍一下自己"),
+                    text: $profile.form.bio,
+                    axis: .vertical
+                )
+                .lineLimit(2...5)
+                .focused($focusedInput, equals: .bio)
+                .submitLabel(.done)
+                Text("\(bio.count)/80")
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .monospacedDigit()
+            }
+            .padding(.vertical, 2)
+
+            LabeledContent(Tr("星语提示")) {
+                TextField(Tr("收到一束星光"), text: $profile.form.patText)
+                    .multilineTextAlignment(.trailing)
+                    .submitLabel(.done)
+                    .focused($focusedInput, equals: .patText)
+                    .onChange(of: patText) { value in
+                        if value.count > 10 {
+                            patText = String(value.prefix(10))
+                        }
+                    }
+            }
+        } header: {
+            Text(Tr("基本信息"))
+        } footer: {
+            Text(Tr("昵称最多 16 个字符，星语提示最多 10 个字。"))
+        }
+    }
+
+    private var nativeDetailsSection: some View {
+        Section(Tr("更多资料")) {
+            Button {
+                showGender = true
+            } label: {
+                nativeValueRow(
+                    Tr("性别"),
+                    gender == "female" ? Tr("女") : Tr("男")
+                )
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                showRegion = true
+            } label: {
+                nativeValueRow(
+                    Tr("地区"),
+                    region.isEmpty ? Tr("未设置") : region
+                )
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                showBirthday = true
+            } label: {
+                nativeValueRow(
+                    Tr("生日"),
+                    birthday.isEmpty ? Tr("未设置") : birthday
+                )
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private var nativeContactSection: some View {
+        Section(Tr("联系与声音")) {
+            Button {
+                showPhone = true
+            } label: {
+                nativeValueRow(
+                    Tr("手机号"),
+                    phone.isEmpty ? Tr("未绑定") : maskPhone(phone)
+                )
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                showRingtone = true
+            } label: {
+                nativeValueRow(Tr("来电铃声"), ring.currentName)
+            }
+            .buttonStyle(.plain)
+        }
     }
 
     private func fillFromMe(force: Bool) {

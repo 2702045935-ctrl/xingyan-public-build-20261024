@@ -331,6 +331,7 @@ private final class NativePlusPagedGridLayout: UICollectionViewFlowLayout {
         guard let collectionView else { return nil }
         let attributes = UICollectionViewLayoutAttributes(forCellWith: indexPath)
         let width = max(1, collectionView.bounds.width)
+        let count = max(1, collectionView.numberOfItems(inSection: 0))
         let gridPad = XDesign.Space.md
         let gridGap = XDesign.Space.sm
         let rowGap = XDesign.Space.sm
