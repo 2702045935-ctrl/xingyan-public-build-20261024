@@ -3384,7 +3384,7 @@ struct ChatsView: View {
                                         .contentShape(Rectangle())
                                 }
                                 NativeTopGlassMask(
-                                    active: chatsIsDark || chatTopScrolled > 0,
+                                    active: chatTopScrolled > 0,
                                     base: chatsChromeFill,
                                     messagesStyle: true,
                                     baseFrosted: true,
