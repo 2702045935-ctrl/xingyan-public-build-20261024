@@ -41,11 +41,11 @@ require(
 )
 require(
     'case .whatsapp: return Tr("黑白")' in THEME
-    and "case .whatsapp: return Color.dyn(0xFFFFFF, 0x000000)" in THEME
-    and "Color(hex: 0xFFFFFF), Color(hex: 0xF8F9F8)" in SCENE
-    and "Color(hex: 0x000000), Color(hex: 0x050706)" in SCENE
+    and "case .whatsapp: return Color.dyn(0xFFFFFF, 0x151517)" in THEME
+    and "preset == .whatsapp && scheme == .dark" in SCENE
+    and "Color(hex: 0x151517)" in SCENE
     and "0xEFEAE2" not in THEME,
-    "the default light and dark chat canvas must stay pure white and black",
+    "the default light canvas stays white and the dark canvas stays #151517",
 )
 require(
     "python3 tools/verify-wallpaper-switch.py" in WORKFLOW,

@@ -7,7 +7,11 @@ struct ChatDefaultWallpaper: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        ZStack {
+        if preset == .whatsapp && scheme == .dark {
+            Color(hex: 0x151517)
+                .ignoresSafeArea()
+        } else {
+            ZStack {
             if let preset {
                 ChatThemeBackdrop(preset: preset)
             } else if scheme == .light {
@@ -94,9 +98,10 @@ struct ChatDefaultWallpaper: View {
                 )
             }
 
-            ChatMaterialGrainOverlay()
+                ChatMaterialGrainOverlay()
+            }
+            .ignoresSafeArea()
         }
-        .ignoresSafeArea()
     }
 }
 

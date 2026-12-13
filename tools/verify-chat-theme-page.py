@@ -46,6 +46,9 @@ require(
 )
 require(
     "dark ? Color(hex: 0x151517) : C.luminousCanvas" in SCENE
+    and "preset == .whatsapp && scheme == .dark" in (
+        ROOT / "Sources" / "ChatWallpaperEffect.swift"
+    ).read_text(encoding="utf-8")
     and "case .whatsapp: return Color.dyn(0xFFFFFF, 0x151517)" in THEME
     and "case .whatsapp: return Color.dyn(0xF1EADF, 0x151517)" in THEME
     and "Color.dyn(0xEFEAE2, 0x151517)" in BACKGROUND,
