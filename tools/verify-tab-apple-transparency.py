@@ -38,24 +38,24 @@ require(
     "struct SolidNativeTabBar: View" in SOLID
     and "let surface: Color" in SOLID
     and "dockBackground\n                .ignoresSafeArea(edges: .bottom)" in SOLID
-    and "NativeMediaGlassSurface(" in SOLID
+    and "private var dockBackground: some View {\n"
+    "        NativeTabDockGlassSurface(surface: surface)\n"
+    "    }" in SOLID
+    and ".fill(.ultraThinMaterial)" in NATIVE
+    and "surface.opacity(scheme == .dark ? 0.50 : 0.36)" in NATIVE
     and "ForEach(titles.indices" in SOLID
     and "UITabBar" not in SOLID,
     "the rendered dock must be an ordinary fixed SwiftUI bar with a restrained "
-    "native liquid-glass material",
+    "native frosted material",
 )
 require(
     "UIBlurEffect(" not in SOLID
     and "UIGlassEffect(" not in SOLID
     and "backgroundEffect" not in SOLID
     and "UIVisualEffectView" not in SOLID
-    and "private var dockBackground: some View" in SOLID
-    and "NativeMediaGlassSurface(" in SOLID
-    and "interactive: true" in SOLID
-    and "clear: true" in SOLID
     and "Capsule(style: .continuous)" not in BOTTOM_SOLID,
-    "the bottom dock must compose the shared native interactive glass without "
-    "a custom glass slab",
+    "the bottom dock must keep its original frosted surface without the "
+    "interactive rail material",
 )
 require(
     "NativeMediaGlassSurface(" in TRAILING_SOLID
