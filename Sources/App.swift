@@ -7,6 +7,14 @@ import CoreImage
 
 @MainActor
 final class AppState: ObservableObject {
+    private struct HiddenChatTombstone: Codable {
+        var id: String
+        var hiddenAt: Date
+        var lastMessageID: String
+        var lastMessageAt: Date?
+        var unread: Int
+    }
+
     @Published var booting = true
 
     @Published var pairApproveCode = ""
@@ -26,6 +34,7 @@ final class AppState: ObservableObject {
     private var locallyHiddenLastMessage: [String: String] = [:]
     private var locallyHiddenLastMessageAt: [String: Date] = [:]
     private var locallyHiddenUnread: [String: Int] = [:]
+    private var hiddenTombstoneOwner = ""
     /// 刚读过的会话会短暂挡住分片旧快照，避免服务端尚未追上阅读游标时红点闪回。
     private var locallyReadAt: [String: Date] = [:]
     private var suspiciousChatDropCount = 0
@@ -40,7 +49,10 @@ final class AppState: ObservableObject {
         }
         let cached = Self.cachedUser()
         if let cached, !cached.id.isEmpty {
-            chats = LocalStore.cachedChatList(userId: cached.id)
+            restoreHiddenChatTombstones(userId: cached.id)
+            chats = LocalStore.cachedChatList(userId: cached.id).filter {
+                !locallyHiddenChats.contains($0.id)
+            }
             contacts = Self.cachedContacts(userId: cached.id)
             prefetchContactAvatars(contacts)
         }
@@ -577,6 +589,7 @@ final class AppState: ObservableObject {
         locallyHiddenLastMessage.removeAll()
         locallyHiddenLastMessageAt.removeAll()
         locallyHiddenUnread.removeAll()
+        hiddenTombstoneOwner = ""
         suspiciousChatDropCount = 0
         prefetched.removeAll()
         relationshipEdges.removeAll()
@@ -1725,6 +1738,7 @@ final class AppState: ObservableObject {
     }
 
     func loadChats() async {
+        ensureHiddenChatTombstonesLoaded()
         let epoch = accountEpoch
         let previousById = Dictionary(
             chats.map { ($0.id, $0) },
@@ -2195,6 +2209,7 @@ final class AppState: ObservableObject {
     }
 
     func hideChatLocally(_ chatId: String) {
+        ensureHiddenChatTombstonesLoaded()
         invalidateChatSnapshots()
         let hidden = chats.first(where: { $0.id == chatId })
         locallyHiddenChats.insert(chatId)
@@ -2211,6 +2226,7 @@ final class AppState: ObservableObject {
         chats.removeAll { $0.id == chatId }
         adjustAuthoritativeUnread(from: hidden, to: nil)
         syncIconBadge()
+        persistHiddenChatTombstones()
     }
 
     /// Server removal is stronger than a local hide: no surface may keep a
@@ -2247,19 +2263,73 @@ final class AppState: ObservableObject {
         locallyHiddenLastMessage.removeValue(forKey: chatId)
         locallyHiddenLastMessageAt.removeValue(forKey: chatId)
         locallyHiddenUnread.removeValue(forKey: chatId)
+        persistHiddenChatTombstones()
+    }
+
+    private func ensureHiddenChatTombstonesLoaded() {
+        guard let userId = me?.id, !userId.isEmpty else { return }
+        guard hiddenTombstoneOwner != userId else { return }
+        locallyHiddenChats.removeAll()
+        locallyHiddenAt.removeAll()
+        locallyHiddenLastMessage.removeAll()
+        locallyHiddenLastMessageAt.removeAll()
+        locallyHiddenUnread.removeAll()
+        restoreHiddenChatTombstones(userId: userId)
+    }
+
+    private func restoreHiddenChatTombstones(userId: String) {
+        guard !userId.isEmpty else { return }
+        hiddenTombstoneOwner = userId
+        let key = "chris.hiddenChats.v1." + userId
+        guard let data = UserDefaults.standard.data(forKey: key),
+              let rows = try? JSONDecoder().decode(
+                [HiddenChatTombstone].self,
+                from: data
+              ) else { return }
+        for row in rows where !row.id.isEmpty {
+            locallyHiddenChats.insert(row.id)
+            locallyHiddenAt[row.id] = row.hiddenAt
+            locallyHiddenLastMessage[row.id] = row.lastMessageID
+            if let at = row.lastMessageAt {
+                locallyHiddenLastMessageAt[row.id] = at
+            }
+            locallyHiddenUnread[row.id] = max(0, row.unread)
+        }
+    }
+
+    private func persistHiddenChatTombstones() {
+        guard !hiddenTombstoneOwner.isEmpty else { return }
+        let rows = locallyHiddenChats.sorted().prefix(2_000).compactMap {
+            id -> HiddenChatTombstone? in
+            guard let hiddenAt = locallyHiddenAt[id] else { return nil }
+            return HiddenChatTombstone(
+                id: id,
+                hiddenAt: hiddenAt,
+                lastMessageID: locallyHiddenLastMessage[id] ?? "",
+                lastMessageAt: locallyHiddenLastMessageAt[id],
+                unread: max(0, locallyHiddenUnread[id] ?? 0)
+            )
+        }
+        let key = "chris.hiddenChats.v1." + hiddenTombstoneOwner
+        if rows.isEmpty {
+            UserDefaults.standard.removeObject(forKey: key)
+        } else if let data = try? JSONEncoder().encode(Array(rows)) {
+            UserDefaults.standard.set(data, forKey: key)
+        }
     }
 
     private func hiddenChatHasNewerActivity(_ chat: Chat) -> Bool {
         guard locallyHiddenChats.contains(chat.id) else { return false }
         let previousID = locallyHiddenLastMessage[chat.id] ?? ""
         let nextID = chat.lastMessage?.id ?? ""
-        if !nextID.isEmpty, nextID == previousID { return false }
+        guard !nextID.isEmpty else { return false }
+        if nextID == previousID { return false }
         let previousAt = locallyHiddenLastMessageAt[chat.id]
             ?? locallyHiddenAt[chat.id]
             ?? .distantPast
         guard let raw = chat.lastMessage?.createdAt ?? chat.updatedAt,
               let nextAt = TimeFmt.date(raw) else {
-            return !nextID.isEmpty && nextID != previousID
+            return nextID != previousID
         }
         return nextAt >= previousAt
     }
@@ -2267,6 +2337,7 @@ final class AppState: ObservableObject {
     /// 从联系人发出第一条消息时，服务端会话摘要可能比消息接口晚一拍。
     /// 先在本地补上会话，列表才不会短暂或长期漏掉新聊天。
     func ensureChatVisible(_ chat: Chat, latest: Message? = nil) {
+        ensureHiddenChatTombstonesLoaded()
         guard let myId = me?.id, !myId.isEmpty else { return }
         invalidateChatSnapshots()
         guard !isDismissedGroup(chat) else {
@@ -2281,6 +2352,7 @@ final class AppState: ObservableObject {
         locallyHiddenLastMessage.removeValue(forKey: chat.id)
         locallyHiddenLastMessageAt.removeValue(forKey: chat.id)
         locallyHiddenUnread.removeValue(forKey: chat.id)
+        persistHiddenChatTombstones()
         let before = chats.first(where: { $0.id == chat.id })
         var row = before ?? chat
         var advancedSummary = false
@@ -2835,6 +2907,7 @@ final class AppState: ObservableObject {
     private func applyRealtimeDelivery(chat incomingChat: Chat?,
                                        message: Message?,
                                        chatId: String) -> Bool {
+        ensureHiddenChatTombstonesLoaded()
         invalidateChatSnapshots()
         let ids = [incomingChat?.id ?? "", message?.chatId ?? "", chatId]
         guard let id = ids.first(where: { !$0.isEmpty }) else { return false }

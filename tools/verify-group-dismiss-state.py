@@ -51,5 +51,25 @@ require(
     and "removeChatLocally(incomingChat.id)" in APP,
     "realtime and resync removal paths must use the same terminal reducer",
 )
+require(
+    "private struct HiddenChatTombstone: Codable" in APP
+    and 'let key = "chris.hiddenChats.v1." + userId' in APP
+    and "restoreHiddenChatTombstones(userId: cached.id)" in APP
+    and "persistHiddenChatTombstones()" in APP
+    and "func ensureHiddenChatTombstonesLoaded()" in APP
+    and "guard !nextID.isEmpty else { return false }" in APP
+    and "ensureHiddenChatTombstonesLoaded()" in APP[
+        APP.index("func loadChats() async"):
+        APP.index("private func prefetchChatAvatars", APP.index("func loadChats() async"))
+    ]
+    and "已在本机删除" in (
+        ROOT / "Sources" / "GroupInfoView.swift"
+    ).read_text(encoding="utf-8")
+    and "app.show(err + \"；\" + Tr(\"已在本机删除\"))" in (
+        ROOT / "Sources" / "ChatsView.swift"
+    ).read_text(encoding="utf-8"),
+    "deleted conversations must persist an account-scoped tombstone and must "
+    "not be revealed by a failed network request",
+)
 
 print("group-dismiss-state: passed")

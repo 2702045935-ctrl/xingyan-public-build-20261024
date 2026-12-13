@@ -3989,9 +3989,8 @@ struct ChatsView: View {
                 ? await API.shared.deleteChat(chatId: chat.id)
                 : await API.shared.hideChat(chatId: chat.id)
             if let err {
-                app.revealChatLocally(chat.id)
-                await app.loadChats()
-                app.show(err)
+                app.dropOptimisticSummary(chat.id)
+                app.show(err + "；" + Tr("已在本机隐藏"))
                 return
             }
             if clear { app.forgetChatHistory(chat.id) }
@@ -4005,16 +4004,14 @@ struct ChatsView: View {
         withAnimation(.easeOut(duration: 0.18)) {
             app.hideChatLocally(chat.id)
         }
+        app.forgetChatHistory(chat.id)
+        app.dropOptimisticSummary(chat.id)
         Task {
             let err = await API.shared.deleteChat(chatId: chat.id)
             if let err {
-                app.revealChatLocally(chat.id)
-                await app.loadChats()
-                app.show(err)
+                app.show(err + "；" + Tr("已在本机删除"))
                 return
             }
-            LocalStore.clearChat(chat.id)
-            app.dropOptimisticSummary(chat.id)
             await app.loadChats()
         }
     }
