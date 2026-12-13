@@ -198,6 +198,18 @@ private struct XPressFeedbackModifier: ViewModifier {
     }
 }
 
+private struct XHitExpansionModifier: ViewModifier {
+    let amount: CGFloat
+
+    func body(content: Content) -> some View {
+        content
+            .contentShape(Rectangle())
+            .padding(amount)
+            .contentShape(Rectangle())
+            .padding(-amount)
+    }
+}
+
 extension View {
     func xPressFeedback(
         _ pressed: Bool,
@@ -211,6 +223,10 @@ extension View {
                 opacity: opacity
             )
         )
+    }
+
+    func xHitExpansion(_ amount: CGFloat = 5) -> some View {
+        modifier(XHitExpansionModifier(amount: amount))
     }
 }
 

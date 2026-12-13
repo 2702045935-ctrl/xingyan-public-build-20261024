@@ -6931,6 +6931,7 @@ struct ChatDetailView: View {
                     ink: composerUtilityInk,
                     active: voiceMode || recorder.recording
                 ))
+                .xHitExpansion()
                 .accessibilityLabel(Tr(voiceMode ? "切换到键盘" : "切换到语音"))
 
                 HStack(spacing: 0) {
@@ -6954,6 +6955,7 @@ struct ChatDetailView: View {
                                         ink: OrbitTheme.jadeDeep,
                                         active: voicePlayer.playingID == previewID
                                     ))
+                                    .xHitExpansion()
 
                                     PendingVoiceWaveform(
                                         samples: pendingVoiceWaveform,
@@ -6983,6 +6985,7 @@ struct ChatDetailView: View {
                                         ink: composerUtilityInk,
                                         active: false
                                     ))
+                                    .xHitExpansion()
                                     .accessibilityLabel(Tr("取消"))
 
                                     Button {
@@ -6995,6 +6998,7 @@ struct ChatDetailView: View {
                                             .background(Circle().fill(OrbitTheme.jadeDeep))
                                     }
                                     .buttonStyle(ComposerSendButtonStyle())
+                                    .xHitExpansion()
                                     .accessibilityLabel(Tr("发送"))
                                 }
                             } else if recorder.recording {
@@ -7231,6 +7235,7 @@ struct ChatDetailView: View {
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(XDesignPressStyle())
+                        .xHitExpansion()
                         .padding(.trailing, 4)
                         .accessibilityLabel(Tr("展开编辑"))
                     }
@@ -7257,6 +7262,7 @@ struct ChatDetailView: View {
                             ink: panel == .emoji ? C.green : composerUtilityInk,
                             active: panel == .emoji
                         ))
+                        .xHitExpansion()
                         .accessibilityLabel(Tr("表情"))
 
                         Button {
@@ -7274,6 +7280,7 @@ struct ChatDetailView: View {
                             ink: panel == .plus ? C.green : composerUtilityInk,
                             active: panel == .plus
                         ))
+                        .xHitExpansion()
                         .accessibilityLabel(Tr("更多功能"))
                     }
                     .padding(.horizontal, 1)
@@ -7300,6 +7307,7 @@ struct ChatDetailView: View {
                                 ink: panel == .emoji ? C.green : composerUtilityInk,
                                 active: panel == .emoji
                             ))
+                            .xHitExpansion()
                             .accessibilityLabel(Tr("表情"))
                         }
 
@@ -7332,6 +7340,7 @@ struct ChatDetailView: View {
                                 .shadow(color: C.green.opacity(0.22), radius: 7, y: 3)
                         }
                         .buttonStyle(ComposerSendButtonStyle())
+                        .xHitExpansion()
                         .accessibilityLabel(Tr("发送"))
                         .transition(.scale(scale: 0.72).combined(with: .opacity))
                     }

@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+DESIGN = (ROOT / "Sources" / "XDesign.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -41,6 +42,11 @@ require(
     and ".padding(.horizontal, ChatComposerMetrics.innerHorizontalPadding)" in CHAT
     and ".padding(.vertical, ChatComposerMetrics.innerVerticalPadding)" in CHAT,
     "text field, controls, and inset geometry must match the Messages composer",
+)
+require(
+    "func xHitExpansion(" in DESIGN
+    and CHAT.count(".xHitExpansion()") >= 6,
+    "34pt visual composer controls must retain a 44pt system hit target",
 )
 composer_body = CHAT[
     CHAT.index("private var activeComposer"):
