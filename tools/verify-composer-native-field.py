@@ -20,16 +20,15 @@ def require(condition: bool, message: str) -> None:
 require(
     "private var composerBarShape: RoundedRectangle" in CHAT
     and "private var composerDockShape: RoundedRectangle" in CHAT
-    and "NativeMediaGlassSurface(\n                    shape: AnyShape(composerDockShape),\n                    interactive: true,\n                    showsEdge: true,\n                    clear: true,\n                    tint: composerGlassTint,\n                    veilStrength: 0.06\n                )" in COMPOSER
-    and "clear: true" in COMPOSER
-    and "showsEdge: true" in COMPOSER
-    and "tint: composerGlassTint" in COMPOSER
-    and "veilStrength: 0.06" in COMPOSER
+    and "ChatEmojiPanelMaterial(\n                    shape: AnyShape(composerDockShape)\n                )" in COMPOSER
+    and "struct ChatEmojiPanelMaterial" in (
+        ROOT / "Sources" / "Panels.swift"
+    ).read_text(encoding="utf-8")
     and ".scaleEffect(focused ?" not in COMPOSER
     and ".clipShape(composerDockShape)" in COMPOSER
     and ".padding(.horizontal, ChatComposerMetrics.outerHorizontalPadding)" in COMPOSER
     and "lightInk ? .dark : .light" in CHAT,
-    "the composer must use the same interactive clear glass as the header controls",
+    "the composer must reuse the emoji panel's native glass material",
 )
 require(
     "NativeMediaGlassSurface" not in INLINE_CONTROL_STYLE
@@ -37,19 +36,24 @@ require(
     "microphone, emoji and plus controls must not draw nested glass",
 )
 require(
-    COMPOSER.count("NativeMediaGlassSurface(") == 1
+    "ChatEmojiPanelMaterial(" in COMPOSER[
+        :COMPOSER.index("private var composerPanelSurface")
+    ]
+    and COMPOSER[
+        :COMPOSER.index("private var composerPanelSurface")
+    ].count("ChatEmojiPanelMaterial(") == 1
+    and "NativeMediaGlassSurface(" not in COMPOSER
     and "Color(hex: 0x1B1E20).opacity(0.42)" not in COMPOSER
     and ".saturation(0.72)" not in COMPOSER,
-    "the clear composer surface must use one tinted native glass layer",
+    "the composer surface must use exactly one shared emoji-panel glass layer",
 )
 require(
-    "NativeMediaGlassSurface(" in COMPOSER
-    and "interactive: true" in COMPOSER
+    "ChatEmojiPanelMaterial(" in COMPOSER
     and ".scaleEffect(focused ?" not in COMPOSER
     and ".padding(.bottom, ChatComposerMetrics.outerVerticalPadding)" in COMPOSER
     and "background(alignment: .bottom)" not in COMPOSER
     and ".overlay(alignment: .top) {\n                    Rectangle()" not in COMPOSER,
-    "the floating composer must use native touch response without a custom "
+    "the floating composer must reuse the panel material without a custom "
     "focus zoom",
 )
 require(

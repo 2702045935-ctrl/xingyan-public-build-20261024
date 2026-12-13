@@ -6748,12 +6748,6 @@ struct ChatDetailView: View {
             : Color.black.opacity(0.075)
     }
 
-    private var composerGlassTint: Color {
-        composerUsesLightInk
-            ? Color(hex: 0x111813).opacity(0.09)
-            : Color.white.opacity(0.13)
-    }
-
     private var draftImagesBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
@@ -7300,13 +7294,8 @@ struct ChatDetailView: View {
             .padding(.horizontal, ChatComposerMetrics.innerHorizontalPadding)
             .padding(.vertical, ChatComposerMetrics.innerVerticalPadding)
             .background {
-                NativeMediaGlassSurface(
-                    shape: AnyShape(composerDockShape),
-                    interactive: true,
-                    showsEdge: true,
-                    clear: true,
-                    tint: composerGlassTint,
-                    veilStrength: 0.06
+                ChatEmojiPanelMaterial(
+                    shape: AnyShape(composerDockShape)
                 )
             }
             .clipShape(composerDockShape)

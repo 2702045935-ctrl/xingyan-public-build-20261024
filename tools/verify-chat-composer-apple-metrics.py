@@ -47,18 +47,15 @@ composer_body = CHAT[
     CHAT.index("private var composerPanelSurface")
 ]
 require(
-    "NativeMediaGlassSurface(" in composer_body
+    "ChatEmojiPanelMaterial(" in composer_body
     and "shape: AnyShape(composerDockShape)" in composer_body
-    and "interactive: true" in composer_body
-    and "clear: true" in composer_body
-    and "veilStrength: 0.06" in composer_body
-    and "tint: composerGlassTint" in composer_body
+    and "NativeMediaGlassSurface(" not in composer_body
     and ".scaleEffect(focused ?" not in composer_body
     and "NativeComposerFrostedMaterial()" not in composer_body
     and 'Image(systemName: "arrow.up")' in composer_body
     and "composerDockShape.stroke(" not in composer_body,
-    "the composer must share the header control's interactive clear glass "
-    "without a second frosted material or custom edge stack",
+    "the composer must share the emoji panel's native glass without a second "
+    "frosted material or custom edge stack",
 )
 require(
     "return .systemFont(ofSize: scaled, weight: .regular)" in (

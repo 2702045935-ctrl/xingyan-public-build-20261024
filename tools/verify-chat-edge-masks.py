@@ -52,13 +52,11 @@ require(
     "chat header and composer must stay directly on the conversation canvas",
 )
 require(
-    "NativeMediaGlassSurface(" in CHAT
-    and "interactive: true" in CHAT
-    and "clear: true" in CHAT
-    and "tint: composerGlassTint" in CHAT
+    "ChatEmojiPanelMaterial(" in CHAT
+    and "shape: AnyShape(composerDockShape)" in CHAT
     and ".clipShape(composerDockShape)" in CHAT
     and "composerDockShape.stroke(" not in CHAT,
-    "the composer must keep one self-contained native glass surface without "
+    "the composer must keep the shared emoji panel material without "
     "a page-edge mask",
 )
 require(
