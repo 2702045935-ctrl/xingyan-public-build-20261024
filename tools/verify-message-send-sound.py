@@ -36,11 +36,15 @@ require(
 require(
     "AudioServicesCreateSystemSoundID" in SOURCE
     and "AudioServicesPlaySystemSound(soundID)" in SOURCE
+    and "AVAudioPlayer(contentsOf: url)" in SOURCE
+    and "player?.volume = 0.82" in SOURCE
+    and "if player.play() { return }" in SOURCE
     and "CallCenter.shared.phase.isBusy" in SOURCE
     and "AVAudioSession" not in SOURCE
     and "setActive" not in SOURCE,
-    "sent-message sound must use the system-sound path without taking the "
-    "shared audio session",
+    "sent-message sound must play immediately through the bundled audio "
+    "player with the system-sound path as fallback, without taking the shared "
+    "audio session",
 )
 require(
     CHAT.count("MessageSendSound.play()") == 1

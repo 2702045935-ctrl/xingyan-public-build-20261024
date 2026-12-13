@@ -56,12 +56,12 @@ def generate() -> tuple[list[int], float]:
         peak = max(peak, abs(value))
         samples.append(round(value * 32767.0))
 
-    gain = 0.24 / max(peak, 1e-9)
+    gain = 0.58 / max(peak, 1e-9)
     normalized = [
         max(-32768, min(32767, round(sample * gain)))
         for sample in samples
     ]
-    return normalized, 20.0 * math.log10(0.24)
+    return normalized, 20.0 * math.log10(0.58)
 
 
 def write_wav(samples: list[int]) -> None:
