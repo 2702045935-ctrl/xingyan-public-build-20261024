@@ -8,6 +8,7 @@ PANELS = (ROOT / "Sources" / "Panels.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
 PLUS = (ROOT / "Sources" / "NativePlusPanel.swift").read_text(encoding="utf-8")
+TAB = (ROOT / "Sources" / "NativeTabBar.swift").read_text(encoding="utf-8")
 
 
 def require(condition: bool, message: str) -> None:
@@ -39,6 +40,14 @@ require(
     and "self.box.alpha = self.isHighlighted ? 0.72 : 1" in PLUS
     and "CGAffineTransform(scaleX: 0.94, y: 0.94)" not in PLUS,
     "native plus tiles must dim rather than scale",
+)
+require(
+    "DragGesture(minimumDistance: 18)" in TAB
+    and "let next = dx < 0 ? selection + 1 : selection - 1" in TAB
+    and "guard (0..<titles.count).contains(next)" in TAB
+    and "abs(dx) > abs(dy) * 1.25" in TAB,
+    "the bottom dock must switch adjacent tabs by horizontal swipe without "
+    "wrapping at either edge",
 )
 
 print("native-press-feedback: passed")

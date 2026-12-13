@@ -473,6 +473,20 @@ struct SolidNativeTabBar: View {
                 }
             }
             .frame(height: Self.standardHeight)
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 18)
+                    .onEnded { value in
+                        let dx = value.translation.width
+                        let dy = value.translation.height
+                        guard abs(dx) > 28,
+                              abs(dx) > abs(dy) * 1.25 else { return }
+                        let next = dx < 0 ? selection + 1 : selection - 1
+                        guard (0..<titles.count).contains(next),
+                              next != selection else { return }
+                        SystemHaptics.selection()
+                        selection = next
+                    }
+            )
         }
         .overlay(alignment: .top) {
             Rectangle()
