@@ -8183,6 +8183,7 @@ struct ChatDetailView: View {
         persistOutboxAfterFrame()
 
         SystemHaptics.soft()
+        MessageSendSound.play()
         Task { await flushOutbox() }
     }
 

@@ -305,6 +305,7 @@ jobs:
           python3 tools/verify-message-menu-polish.py
           python3 tools/verify-realtime-chat-direct.py
           python3 tools/verify-voice-hold-brand.py
+          python3 tools/verify-message-send-sound.py
           python3 tools/verify-native-top-masks.py
           python3 tools/verify-contact-top-dock-match.py
           python3 tools/verify-group-membership-send.py
@@ -545,6 +546,8 @@ jobs:
           rm -rf Payload
           mkdir -p "$APP"
           cp Info.plist "$APP/Info.plist"
+          cp Sources/xingyan_message.wav "$APP/"
+          cp Sources/xingyan_message_sent.wav "$APP/"
           cp AppIcon60x60@2x.png "$APP/"
           cp AppIcon60x60@3x.png "$APP/"
           cp app-icon-starorbit-glass-1024.png "$APP/"
