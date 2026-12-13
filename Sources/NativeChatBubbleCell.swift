@@ -433,6 +433,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     override func prepareForReuse() {
         super.prepareForReuse()
         contentView.alpha = 1
+        bubbleView.transform = .identity
+        bubbleView.alpha = 1
+        bubbleView.layer.removeAllAnimations()
         model = nil
         imageToken = UUID()
         quoteImageToken = UUID()
@@ -449,6 +452,31 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         onOpenURL = nil
         onOpenQuote = nil
         avatarView.invalidate()
+    }
+
+    func playOutgoingArrivalBounce() {
+        guard model?.mine == true,
+              !UIAccessibility.isReduceMotionEnabled else { return }
+        bubbleView.layer.removeAllAnimations()
+        bubbleView.transform = CGAffineTransform(
+            translationX: 0,
+            y: 3
+        ).scaledBy(x: 0.94, y: 0.89)
+        bubbleView.alpha = 0.72
+        UIView.animate(
+            withDuration: 0.38,
+            delay: 0,
+            usingSpringWithDamping: 0.66,
+            initialSpringVelocity: 0.42,
+            options: [
+                .allowUserInteraction,
+                .beginFromCurrentState,
+                .curveEaseOut
+            ]
+        ) {
+            self.bubbleView.transform = .identity
+            self.bubbleView.alpha = 1
+        }
     }
 
     override func traitCollectionDidChange(

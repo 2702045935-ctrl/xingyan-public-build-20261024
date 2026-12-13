@@ -47,9 +47,11 @@ require(
     and "!UIAccessibility.isReduceMotionEnabled" in NATIVE
     and "String(describing: $0) == tail" in NATIVE
     and "animatingDifferences: animated || animateSendInsert" in NATIVE
-    and "animateOutgoingArrival" not in BUBBLE,
-    "outgoing feedback must use native collection insertion and system haptics "
-    "instead of a custom bubble animation",
+    and "func playOutgoingArrivalBounce()" in BUBBLE
+    and "usingSpringWithDamping: 0.66" in BUBBLE
+    and "cell.playOutgoingArrivalBounce()" in NATIVE,
+    "outgoing feedback must combine native collection insertion with one "
+    "spring rebound on the newly sent bubble",
 )
 require(
     "DragGesture(minimumDistance: 18)" in TAB

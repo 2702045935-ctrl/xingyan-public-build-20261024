@@ -734,6 +734,15 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                    }) {
                     self.pendingTailID = nil
                     self.setBottom(collection, animated: false)
+                    collection.layoutIfNeeded()
+                    if let id = self.order.first(where: {
+                        String(describing: $0) == tail
+                    }), let path = dataSource.indexPath(for: id),
+                       let cell = collection.cellForItem(
+                           at: path
+                       ) as? NativeChatBubbleCell {
+                        cell.playOutgoingArrivalBounce()
+                    }
                     return
                 }
                 if let anchor = oldAnchor,
