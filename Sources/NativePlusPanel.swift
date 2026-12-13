@@ -490,13 +490,11 @@ private final class NativePlusTileView: UIControl {
             UIViewPropertyAnimator.runningPropertyAnimator(
                 withDuration: isHighlighted
                     ? XDesign.Motion.press
-                    : XDesign.Motion.control,
+                    : 0.16,
                 delay: 0,
                 options: [.beginFromCurrentState, .allowUserInteraction]
             ) {
-                self.box.transform = self.isHighlighted
-                    ? CGAffineTransform(scaleX: 0.94, y: 0.94)
-                    : .identity
+                self.box.transform = .identity
                 self.box.alpha = self.isHighlighted ? 0.72 : 1
             }
         }

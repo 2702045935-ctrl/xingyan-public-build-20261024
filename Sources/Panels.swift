@@ -897,7 +897,7 @@ struct EmojiPanel: View {
                 .frame(height: emojiRowH)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(XDesignPressStyle())
     }
 
     private func emojiGrid(_ list: [String]) -> some View {
@@ -991,7 +991,7 @@ struct EmojiPanel: View {
                             .font(.system(size: 14))
                             .foregroundStyle(C.subLabel)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(XDesignPressStyle())
                 }
             }
             .padding(.horizontal, 10)
@@ -1109,7 +1109,7 @@ struct EmojiPanel: View {
             .background(Capsule().fill(Color.dyn(0xF2F2F3, 0x2A2A2D)))
             .overlay(Capsule().stroke(C.hairline.opacity(0.55), lineWidth: 0.5))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(XDesignPressStyle())
     }
 
     private func packTitle(_ icon: String, _ name: String) -> some View {
@@ -1157,7 +1157,7 @@ struct EmojiPanel: View {
                 Button { tapSticker(list[i]) } label: {
                     stickerTile(list[i])
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(XDesignPressStyle())
             }
         }
         .padding(.horizontal, 14)
@@ -1169,7 +1169,7 @@ struct EmojiPanel: View {
                 Button { onSendSticker?(EmojiSet.url(i)) } label: {
                     stickerTile(EmojiSet.url(i))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(XDesignPressStyle())
             }
         }
         .padding(.horizontal, 14)
@@ -1218,7 +1218,7 @@ struct EmojiPanel: View {
                     .foregroundColor(tab == i ? C.label : C.subLabel)
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(XDesignPressStyle())
         .accessibilityLabel(title)
     }
 
@@ -1233,7 +1233,7 @@ struct EmojiPanel: View {
                     .opacity(tab == i ? 1 : 0.72)
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(XDesignPressStyle())
         .accessibilityLabel(title)
     }
 
@@ -1251,7 +1251,7 @@ struct EmojiPanel: View {
                 }
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(XDesignPressStyle())
         .accessibilityLabel(pack.name)
     }
 
@@ -1269,7 +1269,7 @@ struct EmojiPanel: View {
                 }
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(XDesignPressStyle())
         .accessibilityLabel(title)
     }
 
@@ -1368,7 +1368,7 @@ struct EmojiPanel: View {
                                         .foregroundStyle(C.label)
                                 }
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(XDesignPressStyle())
                             .accessibilityLabel(Tr("拍摄表情"))
                             if let first = singleStickers.first {
                                 singleTabButton(singleTabIndex, Tr("我添加的表情"), first)
@@ -1407,7 +1407,7 @@ struct EmojiPanel: View {
                         .frame(width: 42, height: 44)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(XDesignPressStyle())
                 .accessibilityLabel(isExpanded ? Tr("收起") : Tr("展开"))
             }
             .frame(height: 48)
@@ -1453,7 +1453,7 @@ struct EmojiPanel: View {
                                     .fill(C.label.opacity(0.045))
                             )
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(XDesignPressStyle())
                 }
                 .padding(.horizontal, L.v(12, 3.8, 15))
                 .frame(maxHeight: .infinity)
@@ -1520,7 +1520,7 @@ struct GiftPanel: View {
                                     .frame(height: (panelH - L.v(22, 6, 26) - L.v(24, 7.6, 32)) / 2)
                                     .background { CardGlassBox(radius: L.v(6, 2, 9)) }
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(XDesignPressStyle())
                             }
                         }
                         .padding(.horizontal, L.v(10, 3.2, 14))
@@ -1610,7 +1610,7 @@ struct MentionPanel: View {
                             .font(.system(size: 14, weight: .medium))
                             .foregroundColor(C.subLabel.opacity(0.76))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(XDesignPressStyle())
                     .accessibilityLabel(Tr("清除"))
                 }
             }
@@ -1654,7 +1654,7 @@ struct MentionPanel: View {
                                               : Color.primary.opacity(0.045))
                                     }
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(XDesignPressStyle())
                             .accessibilityLabel(Tr("跳到 ") + group.letter)
                         }
                     }
@@ -1750,7 +1750,7 @@ struct MentionPanel: View {
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 44)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(XDesignPressStyle())
                             .disabled(loading)
                             .id("mention-more-\(members.count)")
                             .onAppear {
@@ -1852,7 +1852,7 @@ struct MentionPanel: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(XDesignPressStyle())
     }
 }
 

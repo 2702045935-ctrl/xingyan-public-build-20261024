@@ -323,6 +323,7 @@ jobs:
           python3 tools/verify-media-viewer-glass.py
           python3 tools/verify-media-viewer-original-aspect.py
           python3 tools/verify-composer-native-field.py
+          python3 tools/verify-native-press-feedback.py
           python3 tools/verify-share-sheets.py
           python3 tools/verify-sticker-store-native.py
           python3 tools/build-sticker-catalog-v2.py --check

@@ -166,21 +166,14 @@ private struct XPressFeedbackModifier: ViewModifier {
 
     private var animation: Animation? {
         guard !reduceMotion else { return nil }
-        return pressed
-            ? .easeOut(duration: XDesign.Motion.press)
-            : .spring(
-                response: XDesign.Motion.release,
-                dampingFraction: 0.86
-            )
+        return .easeOut(
+            duration: pressed ? XDesign.Motion.press : 0.16
+        )
     }
 
     func body(content: Content) -> some View {
         content
-            .scaleEffect(
-                reduceMotion ? 1 : (pressed ? scale : 1),
-                anchor: .center
-            )
-            .opacity(pressed ? opacity : 1)
+            .opacity(pressed ? 0.72 : 1)
             .animation(animation, value: pressed)
     }
 }

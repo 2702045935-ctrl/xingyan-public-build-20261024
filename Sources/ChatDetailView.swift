@@ -2320,7 +2320,7 @@ struct ChatDetailView: View {
                             .foregroundColor(adaptiveTopInk)
                             .frame(width: 52, height: 36)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(XDesignPressStyle())
                 }
             )
         }
@@ -2395,7 +2395,7 @@ struct ChatDetailView: View {
                 .frame(height: 36)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(XDesignPressStyle())
         .disabled(!enabled)
     }
 
@@ -2901,7 +2901,7 @@ struct ChatDetailView: View {
                                 }
                                 .frame(width: 34, height: 34)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(XDesignPressStyle())
                             .accessibilityLabel(
                                 unreadMessageIds.isEmpty
                                     ? Tr("向上翻一屏")
@@ -2970,7 +2970,7 @@ struct ChatDetailView: View {
                                     }
                                     .frame(width: 38, height: 38)
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(XDesignPressStyle())
                                 .accessibilityLabel(
                                     unreadHere > 0
                                         ? "\(unreadHere) \(Tr("条新消息"))"
@@ -3084,7 +3084,7 @@ struct ChatDetailView: View {
                             .frame(width: 28, height: 34)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(XDesignPressStyle())
                     .accessibilityLabel(
                         Tr(announceCollapsed ? "展开群公告" : "收起群公告")
                     )
@@ -3170,7 +3170,7 @@ struct ChatDetailView: View {
                     }
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(XDesignPressStyle())
             }
             })
             .background {
@@ -5414,7 +5414,7 @@ struct ChatDetailView: View {
                                 .font(.system(size: 18))
                                 .foregroundColor(C.red)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(XDesignPressStyle())
                         Button {
                             discardFailedPending(p)
                         } label: {
@@ -5422,7 +5422,7 @@ struct ChatDetailView: View {
                                 .font(.system(size: 18))
                                 .foregroundColor(C.subLabel)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(XDesignPressStyle())
                         .accessibilityLabel(Tr("删除这条失败消息"))
                     }
                     if p.kind == "audio" {
@@ -5620,7 +5620,7 @@ struct ChatDetailView: View {
                         .background(Capsule().fill(failure.tint.opacity(0.10)))
                         .overlay(Capsule().stroke(failure.tint.opacity(0.22), lineWidth: 0.6))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(XDesignPressStyle())
             }
         }
         .padding(.horizontal, 10)
@@ -6067,7 +6067,7 @@ struct ChatDetailView: View {
             } label: {
                 CallRecordBubble(message: message, mine: mine)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(XDesignPressStyle())
             if mine {
                 Spacer().frame(width: ChatFeedMetrics.avatarGap)
                 Avatar(path: callerAvatar, size: L.chatAvatar, radius: L.chatAvatar / 2)
@@ -6286,7 +6286,7 @@ struct ChatDetailView: View {
                     .frame(minWidth: 20, minHeight: 20)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(XDesignPressStyle())
             .padding(.trailing, 2)
         )
     }
@@ -6465,7 +6465,7 @@ struct ChatDetailView: View {
             .padding(.bottom, 4)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(XDesignPressStyle())
     }
 
     @ViewBuilder
@@ -6656,7 +6656,7 @@ struct ChatDetailView: View {
             .background(ChatTheme.composerBg)
             .overlay(alignment: .top) { HairLine() }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(XDesignPressStyle())
         .accessibilityLabel(Tr("你已屏蔽此联系人。点按解除屏蔽"))
     }
 
@@ -6676,7 +6676,7 @@ struct ChatDetailView: View {
                     .frame(height: 42)
                     .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(C.green))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(XDesignPressStyle())
             .padding(.horizontal, 24)
         }
         .padding(.top, 14)
@@ -6826,7 +6826,7 @@ struct ChatDetailView: View {
                                 .frame(width: 18, height: 18)
                                 .background(Circle().fill(Color.black.opacity(0.62)))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(XDesignPressStyle())
                         .padding(3)
                         .accessibilityLabel(Tr("移除这张照片"))
                     }
@@ -6839,7 +6839,7 @@ struct ChatDetailView: View {
                         .frame(width: 46, height: 68)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(XDesignPressStyle())
                 .accessibilityLabel(Tr("继续添加照片"))
             }
         }
@@ -6867,7 +6867,7 @@ struct ChatDetailView: View {
                             .frame(width: 24, height: 24)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(XDesignPressStyle())
                 }
                 .padding(.leading, 12)
                 .padding(.trailing, 6)
@@ -7230,7 +7230,7 @@ struct ChatDetailView: View {
                                 .frame(width: 30, height: 32)
                                 .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(XDesignPressStyle())
                         .padding(.trailing, 4)
                         .accessibilityLabel(Tr("展开编辑"))
                     }
@@ -7701,7 +7701,7 @@ struct ChatDetailView: View {
                         in: Circle()
                     )
             }
-            .buttonStyle(.plain)
+            .buttonStyle(XDesignPressStyle())
             .accessibilityLabel(Tr("取消引用"))
         }
         .padding(.leading, 8)
@@ -10645,7 +10645,7 @@ struct QuoteInspectSheet: View {
                         in: Circle()
                     )
             }
-            .buttonStyle(.plain)
+            .buttonStyle(XDesignPressStyle())
             .accessibilityLabel(Tr("关闭"))
         }
         .padding(.horizontal, 16)
@@ -10791,7 +10791,7 @@ struct QuoteInspectSheet: View {
                             )
                         )
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(XDesignPressStyle())
             }
 
             if !quote.refId.isEmpty {
@@ -10826,7 +10826,7 @@ struct QuoteInspectSheet: View {
                         )
                         .foregroundStyle(.white)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(XDesignPressStyle())
             }
         }
     }
@@ -11581,7 +11581,7 @@ struct MessageRow: View {
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(XDesignPressStyle())
             .padding(.horizontal, 7)
             .padding(.top, 7)
 
@@ -12271,7 +12271,7 @@ struct MessageRow: View {
                     lineWidth: 0.6
                 ))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(XDesignPressStyle())
     }
 
     private var voiceURLs: [URL] {
@@ -12320,7 +12320,7 @@ struct MessageRow: View {
                         .clipped()
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(XDesignPressStyle())
                 .accessibilityLabel(Tr("预览图片") + " 1")
             }
         } else if total == 2 {
@@ -12337,7 +12337,7 @@ struct MessageRow: View {
                                 .clipped()
                                 .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(XDesignPressStyle())
                         .accessibilityLabel(Tr("预览图片") + " \(index + 1)")
                     }
                 }
@@ -12387,7 +12387,7 @@ struct MessageRow: View {
                             .frame(width: tileWidth, height: tileWidth)
                             .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(XDesignPressStyle())
                         .accessibilityLabel(Tr("预览图片") + " \(index + 1)")
                     }
                 }
@@ -13026,7 +13026,7 @@ struct ImageBubble: View {
             )
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(XDesignPressStyle())
         .accessibilityLabel(Tr(stickerLook ? "查看表情" : "查看图片"))
 
         .onAppear {
@@ -13397,7 +13397,7 @@ struct FilePreviewSheet: View {
                             .font(pf(15, .semibold))
                             .foregroundStyle(filePreviewInk)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(XDesignPressStyle())
                     .accessibilityLabel(Tr("关闭"))
                 }
 
@@ -13590,7 +13590,7 @@ struct FilePreviewSheet: View {
                 .background(RoundedRectangle(cornerRadius: 15, style: .continuous)
                     .fill(C.controlSurface))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(XDesignPressStyle())
             .disabled(favoriting)
 
             Button { showDrop = true } label: {
@@ -13606,7 +13606,7 @@ struct FilePreviewSheet: View {
                 .background(RoundedRectangle(cornerRadius: 15, style: .continuous)
                     .fill(C.controlSurface))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(XDesignPressStyle())
 
             Button { showShare = true } label: {
                 VStack(spacing: 4) {
@@ -13628,7 +13628,7 @@ struct FilePreviewSheet: View {
                 )
                 .shadow(color: C.green.opacity(0.18), radius: 7, y: 3)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(XDesignPressStyle())
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 9)
@@ -13899,7 +13899,7 @@ private struct StarTargetPicker: View {
                             .padding(.vertical, 3)
                             .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(XDesignPressStyle())
                     }
                 } header: {
                     Text(Tr("选择一位成员，发送一束星光"))

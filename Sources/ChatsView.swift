@@ -859,7 +859,7 @@ private struct ChatSearchPressStyle: ButtonStyle {
         configuration.label
             .overlay {
                 RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .fill(Color.primary.opacity(configuration.isPressed ? 0.055 : 0))
+                    .fill(Color.primary.opacity(configuration.isPressed ? 0.09 : 0))
                     .allowsHitTesting(false)
             }
             .xPressFeedback(
@@ -1384,7 +1384,7 @@ struct ChatsView: View {
                         .foregroundStyle(C.label)
                         .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(XDesignPressStyle())
                 }
             }
             .navigationTitle(Tr("筛选会话"))
@@ -1627,7 +1627,7 @@ struct ChatsView: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(XDesignPressStyle())
         .animation(.easeInOut(duration: 0.18), value: chatHeaderState)
         .accessibilityLabel(
             chatHeaderState.title + "，" + chatHeaderState.detail
@@ -1694,7 +1694,7 @@ struct ChatsView: View {
                 .frame(maxWidth: .infinity)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(XDesignPressStyle())
             .animation(.easeInOut(duration: 0.18),
                        value: displayedChatHeaderTitle)
             .accessibilityLabel(displayedChatHeaderTitle)
@@ -1989,7 +1989,7 @@ struct ChatsView: View {
                     .overlay(Capsule().stroke(look.cardStroke, lineWidth: 0.6))
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(XDesignPressStyle())
             }
             .padding(.horizontal, 22)
             .modifier(FloorPop(up: floorUp, t: t, delay: 0.02))
@@ -2060,7 +2060,7 @@ struct ChatsView: View {
                 .shadow(color: .black.opacity(0.25), radius: 8, y: -3)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(XDesignPressStyle())
             .modifier(FloorPop(up: floorUp, t: t, delay: 0.24))
         }
         .padding(.top, 8)
@@ -2081,7 +2081,7 @@ struct ChatsView: View {
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(XDesignPressStyle())
     }
 
     @ViewBuilder private func floorCard<V: View>(look: MallWeatherLook,
@@ -2192,7 +2192,7 @@ struct ChatsView: View {
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(XDesignPressStyle())
         .modifier(FloorPop(up: floorUp, t: t, delay: delay))
         .scaleEffect(floorIconScaleNow, anchor: .center)
     }
@@ -2218,7 +2218,7 @@ struct ChatsView: View {
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(XDesignPressStyle())
         .modifier(FloorPop(up: floorUp, t: t, delay: delay))
         .scaleEffect(floorIconScaleNow, anchor: .center)
     }
@@ -2417,7 +2417,7 @@ struct ChatsView: View {
                         .padding(.leading, ChatListVisual.dividerLeading)
                 }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(XDesignPressStyle())
             .accessibilityLabel(officialRowName)
             .accessibilityHint(Tr("查看官方公告和反诈课堂"))
 
@@ -2526,7 +2526,7 @@ struct ChatsView: View {
                     .padding(.leading, ChatListVisual.dividerLeading)
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(XDesignPressStyle())
         .accessibilityLabel(Tr("订阅号消息"))
         .accessibilityHint(Tr("查看已关注的订阅号"))
     }
@@ -2664,7 +2664,7 @@ struct ChatsView: View {
                         .padding(.leading, ChatListVisual.dividerLeading)
                 }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(XDesignPressStyle())
             .accessibilityLabel(payOfficialRowName)
             .accessibilityHint(Tr("查看收付款和账单"))
 
@@ -2767,7 +2767,7 @@ struct ChatsView: View {
                         .padding(.leading, ChatListVisual.dividerLeading)
                 }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(XDesignPressStyle())
             .accessibilityLabel(weatherRowName)
             .accessibilityHint(Tr("查看天气和出行提醒"))
 
@@ -3907,7 +3907,7 @@ struct ChatsView: View {
                         in: Capsule()
                     )
             }
-            .buttonStyle(.plain)
+            .buttonStyle(XDesignPressStyle())
             .padding(.top, 14)
 
             Spacer(minLength: 16)
@@ -4147,7 +4147,7 @@ struct MiniAppSearchView: View {
                                 .font(.system(size: 15))
                                 .foregroundColor(C.subLabel)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(XDesignPressStyle())
                     }
                 }
                 .padding(.horizontal, 10)
@@ -4194,7 +4194,7 @@ struct MiniAppSearchView: View {
                             .frame(height: 56)
                             .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(XDesignPressStyle())
                         HairLine(inset: 64)
                     }
                     if hits.isEmpty {
