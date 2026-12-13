@@ -54,7 +54,9 @@ require(
     and "override func endTracking" in VIEW
     and "private var displayIndex: CGFloat" in VIEW
     and "private var marksIdentity = \"\"" in VIEW
-    and "private static let dayFont = UIFont.monospacedDigitSystemFont(" in VIEW
+    and "private static let selectedDateFont = UIFont.monospacedDigitSystemFont(" in VIEW
+    and "private static let weekdayFont" not in VIEW
+    and "private static let monthFont" not in VIEW
     and "let marksChanged = nextIdentity != marksIdentity" in VIEW
     and "var onOpenCalendar: (() -> Void)?" in VIEW
     and "private struct MomentDateJumpSheet: View" in VIEW

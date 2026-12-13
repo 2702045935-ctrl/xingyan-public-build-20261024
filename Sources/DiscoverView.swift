@@ -1874,31 +1874,11 @@ private final class MomentTimeMarkCache {
 }
 
 private final class MomentTimeCompassControl: UIControl {
-    static let height: CGFloat = 54
-    private static let markSpacing: CGFloat = 74
-    private static let weekdayFont = UIFont.systemFont(
-        ofSize: 8,
-        weight: .regular
-    )
-    private static let weekdaySelectedFont = UIFont.systemFont(
-        ofSize: 9,
+    static let height: CGFloat = 46
+    private static let markSpacing: CGFloat = 76
+    private static let selectedDateFont = UIFont.monospacedDigitSystemFont(
+        ofSize: 13,
         weight: .semibold
-    )
-    private static let dayFont = UIFont.monospacedDigitSystemFont(
-        ofSize: 12,
-        weight: .medium
-    )
-    private static let daySelectedFont = UIFont.monospacedDigitSystemFont(
-        ofSize: 16,
-        weight: .semibold
-    )
-    private static let monthFont = UIFont.systemFont(
-        ofSize: 8,
-        weight: .medium
-    )
-    private static let monthSelectedFont = UIFont.systemFont(
-        ofSize: 9,
-        weight: .medium
     )
 
     var onSelect: ((MomentTimeMark) -> Void)?
@@ -2028,35 +2008,15 @@ private final class MomentTimeCompassControl: UIControl {
         guard !marks.isEmpty,
               let context = UIGraphicsGetCurrentContext() else { return }
         let centerX = bounds.midX
-        let baseY = bounds.height - 9
+        let baseY = bounds.height - 8
         let ink = dark ? UIColor.white : UIColor.label
         let accent = UIColor(hex: 0xFFD60A)
-        let first = max(0, Int(floor(displayIndex)) - 4)
-        let last = min(marks.count - 1, Int(ceil(displayIndex)) + 4)
+        let first = max(0, Int(floor(displayIndex)) - 6)
+        let last = min(marks.count - 1, Int(ceil(displayIndex)) + 6)
         guard first <= last else { return }
 
         context.setLineCap(.round)
-        let focusRect = CGRect(
-            x: centerX - 34,
-            y: 5,
-            width: 68,
-            height: max(18, baseY - 5)
-        )
-        let focusPath = UIBezierPath(
-            roundedRect: focusRect,
-            cornerRadius: min(15, focusRect.height / 2)
-        )
-        context.setFillColor(accent.withAlphaComponent(dark ? 0.10 : 0.08).cgColor)
-        context.addPath(focusPath.cgPath)
-        context.fillPath()
-        context.setStrokeColor(
-            accent.withAlphaComponent(dark ? 0.22 : 0.18).cgColor
-        )
-        context.setLineWidth(0.6)
-        context.addPath(focusPath.cgPath)
-        context.strokePath()
-
-        context.setStrokeColor(ink.withAlphaComponent(0.085).cgColor)
+        context.setStrokeColor(ink.withAlphaComponent(dark ? 0.12 : 0.10).cgColor)
         context.setLineWidth(0.5)
         context.move(to: CGPoint(x: 0, y: baseY))
         context.addLine(to: CGPoint(x: bounds.maxX, y: baseY))
@@ -2068,81 +2028,56 @@ private final class MomentTimeCompassControl: UIControl {
             let x = centerX + (CGFloat(index) - displayIndex)
                 * Self.markSpacing
             let selected = distance < 0.5
-            let attention = mark.hasContent || mark.isMonthStart
             let alpha = selected
                 ? 1.0
-                : max(attention ? 0.16 : 0.08,
-                      (attention ? 0.54 : 0.34) - distance * 0.10)
+                : max(0.10, 0.34 - distance * 0.055)
             let tickHeight: CGFloat = selected
-                ? 9
-                : (mark.isMonthStart ? 7 : (mark.hasContent ? 5 : 3))
+                ? 10
+                : (mark.isMonthStart ? 6 : 3)
 
             context.setStrokeColor(
                 (selected ? accent : ink)
                     .withAlphaComponent(alpha).cgColor
             )
-            context.setLineWidth(selected ? 1.6 : 0.7)
+            context.setLineWidth(selected ? 1.8 : 0.7)
             context.move(to: CGPoint(x: x, y: baseY))
             context.addLine(to: CGPoint(
                 x: x,
                 y: baseY - tickHeight
             ))
             context.strokePath()
-
-            let weekday = mark.weekday as NSString
-            let day = mark.day as NSString
-            let month = mark.month as NSString
-            let weekdayAttributes: [NSAttributedString.Key: Any] = [
-                .font: selected
-                    ? Self.weekdaySelectedFont : Self.weekdayFont,
-                .foregroundColor: ink.withAlphaComponent(alpha * 0.68)
-            ]
-            let dayAttributes: [NSAttributedString.Key: Any] = [
-                .font: selected
-                    ? Self.daySelectedFont : Self.dayFont,
-                .foregroundColor: (selected ? accent : ink)
-                    .withAlphaComponent(alpha)
-            ]
-            let monthAttributes: [NSAttributedString.Key: Any] = [
-                .font: selected
-                    ? Self.monthSelectedFont : Self.monthFont,
-                .foregroundColor: ink.withAlphaComponent(alpha * 0.64)
-            ]
-            let weekdaySize = weekday.size(withAttributes: weekdayAttributes)
-            let daySize = day.size(withAttributes: dayAttributes)
-            let monthSize = month.size(withAttributes: monthAttributes)
-            let labelWidth = daySize.width + monthSize.width + 2
-            let originX = x - labelWidth / 2
-            weekday.draw(
-                at: CGPoint(
-                    x: x - weekdaySize.width / 2,
-                    y: 3
-                ),
-                withAttributes: weekdayAttributes
-            )
-            month.draw(
-                at: CGPoint(
-                    x: originX,
-                    y: selected ? 21 : 23
-                ),
-                withAttributes: monthAttributes
-            )
-            day.draw(
-                at: CGPoint(
-                    x: originX + monthSize.width + 2,
-                    y: selected ? 16 : 19
-                ),
-                withAttributes: dayAttributes
-            )
         }
 
-        context.setFillColor(accent.cgColor)
-        context.fillEllipse(in: CGRect(
-            x: centerX - 2,
-            y: baseY - 14,
-            width: 4,
-            height: 4
-        ))
+        let mark = marks[min(
+            marks.count - 1,
+            max(0, Int(displayIndex.rounded()))
+        )]
+        let text = (mark.month + mark.day) as NSString
+        let attributes: [NSAttributedString.Key: Any] = [
+            .font: Self.selectedDateFont,
+            .foregroundColor: accent
+        ]
+        let textSize = text.size(withAttributes: attributes)
+        let pill = CGRect(
+            x: centerX - textSize.width / 2 - 10,
+            y: 1,
+            width: textSize.width + 20,
+            height: 27
+        )
+        let path = UIBezierPath(
+            roundedRect: pill,
+            cornerRadius: pill.height / 2
+        )
+        context.setFillColor(accent.withAlphaComponent(dark ? 0.11 : 0.09).cgColor)
+        context.addPath(path.cgPath)
+        context.fillPath()
+        text.draw(
+            at: CGPoint(
+                x: centerX - textSize.width / 2,
+                y: pill.midY - textSize.height / 2
+            ),
+            withAttributes: attributes
+        )
     }
 
     override func accessibilityIncrement() {
@@ -2239,7 +2174,7 @@ private struct MomentDateJumpSheet: View {
     }
 
     var body: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 0) {
             HStack {
                 Button(Tr("取消")) { dismiss() }
                     .font(pf(15))
@@ -2248,95 +2183,36 @@ private struct MomentDateJumpSheet: View {
 
                 Spacer()
 
-                VStack(spacing: 2) {
-                    Text(Tr("跳转日期"))
-                        .font(pf(17, .semibold))
-                        .foregroundStyle(C.label)
-                    Text(Tr("选择年 / 月 / 日"))
-                        .font(pf(11))
-                        .foregroundStyle(C.subLabel)
-                }
+                Text(Tr("选择日期"))
+                    .font(pf(16, .semibold))
+                    .foregroundStyle(C.label)
 
                 Spacer()
 
-                Button(Tr("跳转")) {
+                Button(Tr("完成")) {
                     let value = date
                     dismiss()
                     onJump(value)
                 }
                 .font(pf(15, .semibold))
-                .foregroundStyle(Color.black.opacity(0.88))
-                .padding(.horizontal, 13)
-                .frame(height: 34)
-                .background(accent, in: Capsule(style: .continuous))
+                .foregroundStyle(accent)
                 .frame(minWidth: 54, minHeight: 44, alignment: .trailing)
             }
             .padding(.horizontal, 18)
-            .padding(.top, 8)
 
-            VStack(spacing: 10) {
-                HStack(spacing: 9) {
-                    ZStack {
-                        Circle()
-                            .fill(accent.opacity(0.13))
-                        Image(systemName: "calendar")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(accent)
-                    }
-                    .frame(width: 32, height: 32)
-
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(TimeFmt.yearMonthDay(date))
-                            .font(pf(16, .semibold))
-                            .foregroundStyle(C.label)
-                            .monospacedDigit()
-                        Text(Tr("系统日期罗盘"))
-                            .font(pf(10.5))
-                            .foregroundStyle(C.subLabel)
-                    }
-                    Spacer(minLength: 8)
-                    Text(TimeFmt.weekdayAbbreviated(date))
-                        .font(pf(11, .medium))
-                        .foregroundStyle(accent)
-                        .padding(.horizontal, 9)
-                        .frame(height: 24)
-                        .background(accent.opacity(0.10), in: Capsule())
-                }
-
-                Rectangle()
-                    .fill(C.hairline.opacity(0.55))
-                    .frame(height: 0.5)
-
-                DatePicker(
-                    "",
-                    selection: $date,
-                    in: range,
-                    displayedComponents: .date
-                )
-                .datePickerStyle(.wheel)
-                .labelsHidden()
-                .tint(accent)
-                .environment(\.locale, Locale(identifier: "zh_CN"))
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 14)
-            .padding(.bottom, 8)
-            .background {
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .fill(C.cardBg.opacity(0.97))
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .stroke(C.hairline.opacity(0.72), lineWidth: 0.7)
-            }
-            .shadow(
-                color: Color.black.opacity(0.08),
-                radius: 16,
-                y: 7
+            DatePicker(
+                "",
+                selection: $date,
+                in: range,
+                displayedComponents: .date
             )
-            .padding(.horizontal, 18)
-            .padding(.bottom, 18)
+            .datePickerStyle(.wheel)
+            .labelsHidden()
+            .tint(accent)
+            .environment(\.locale, Locale(identifier: "zh_CN"))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(.horizontal, 10)
+            .padding(.bottom, 10)
         }
         .background(C.pageBg.ignoresSafeArea())
     }
@@ -2952,7 +2828,7 @@ struct MomentsView: View {
             ) { date in
                 jumpToMomentDate(date)
             }
-            .presentationDetents([.height(420)])
+            .presentationDetents([.height(330)])
             .presentationDragIndicator(.visible)
         }
         .sheet(item: $commentsSheet) { moment in
