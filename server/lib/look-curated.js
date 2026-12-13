@@ -1,5 +1,7 @@
 'use strict';
 
+const crypto = require('crypto');
+
 const UNSAFE_TEXT = [
   /色情|黄片|裸聊|约炮|成人视频|成人网站/i,
   /赌博|博彩|下注|棋牌充值|时时彩|六合彩/i,
@@ -132,8 +134,7 @@ const SOURCE_ENDPOINTS = [
       return xmlItems(xml).map((raw, index) => {
         const link = xmlValue(raw, 'link');
         return {
-          id: 'chinanews_' + Buffer.from(link || String(index))
-            .toString('base64url').slice(0, 24),
+          id: stableID('chinanews_', link || String(index)),
           title: xmlValue(raw, 'title'),
           summary: xmlValue(raw, 'description').slice(0, 220),
           source: '中国新闻网',
@@ -301,11 +302,12 @@ function safeItem(item) {
   const category = categoryOf(title, summary);
   const editorial = editorialize({ title, summary, source, category });
   return {
-    id: text(item.id) || ('look_' + Buffer.from(url).toString('base64url').slice(0, 24)),
+    id: text(item.id) || stableID('look_', url),
     title: editorial.title,
     summary: editorial.summary,
     keywords: editorial.keywords,
     sourceKey: titleKey(title),
+    sourceTitle: title,
     source,
     url,
     cover: cleanImage(item.cover),
@@ -313,6 +315,14 @@ function safeItem(item) {
     hot: Math.max(0, Number(item.hot) || 0),
     publishedAt: Math.max(0, Number(item.publishedAt) || 0)
   };
+}
+
+function stableID(prefix, value) {
+  return prefix + crypto
+    .createHash('sha256')
+    .update(String(value))
+    .digest('hex')
+    .slice(0, 20);
 }
 
 function editorialize({ title, summary, source, category }) {
@@ -377,6 +387,7 @@ async function buildLookCurated(options = {}) {
   const limit = Math.max(20, Math.min(100, Number(options.limit) || 100));
   const batches = await Promise.all(SOURCE_ENDPOINTS.map(fetchSource));
   const seen = new Set();
+  const seenIDs = new Set();
   const queues = batches.map((rows) => rows.slice());
   const output = [];
 
@@ -387,8 +398,16 @@ async function buildLookCurated(options = {}) {
         const item = queue.shift();
         const key = item.sourceKey || titleKey(item.title);
         if (!key || seen.has(key)) continue;
+        if (!item.title || !item.sourceTitle
+            || item.title === item.sourceTitle) continue;
+        let id = text(item.id) || stableID('look_', item.url);
+        if (seenIDs.has(id)) id = stableID('look_', item.url + '#' + output.length);
+        if (seenIDs.has(id)) continue;
         seen.add(key);
+        seenIDs.add(id);
+        item.id = id;
         delete item.sourceKey;
+        delete item.sourceTitle;
         output.push(item);
         break;
       }
