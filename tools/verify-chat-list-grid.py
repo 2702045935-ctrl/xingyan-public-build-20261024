@@ -16,28 +16,28 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "static let trailing: CGFloat = 15.5" in CHATS
+    "static let trailing: CGFloat = 16" in CHATS
     and "static let minimumTimeWidth: CGFloat = 52" in CHATS
-    and "private let rowTrailing: CGFloat = 15.5" in NATIVE,
-    "native and SwiftUI conversation rows must share the adaptive metadata grid",
+    and "private let rowTrailing: CGFloat = 16" in NATIVE,
+    "native and SwiftUI conversation rows must share the WeChat metadata grid",
 )
 require(
-    "titleRow.trailingAnchor.constraint(equalTo: timeLabel.leadingAnchor" in NATIVE
+    "let titleToTime = titleRow.trailingAnchor.constraint(" in NATIVE
     and "previewTrailingConstraint" in NATIVE
     and "unreadWidthConstraint" in NATIVE
     and "timeMinWidthConstraint" in NATIVE
     and "static let timeRailWidth: CGFloat = 52" in NATIVE
-    and "timeLabel.widthAnchor.constraint(\n            greaterThanOrEqualToConstant: NativeChatRowMetrics.timeRailWidth\n        )" in NATIVE
+    and "timeLabel.widthAnchor.constraint(\n            equalToConstant: NativeChatRowMetrics.timeRailWidth\n        )" in NATIVE
     and "timeLabel.firstBaselineAnchor.constraint(\n                equalTo: titleLabel.firstBaselineAnchor\n            )" in NATIVE
     and "previewTrailingConstraint?.constant = -rowTrailing\n" in NATIVE
     and "unreadLabel.trailingAnchor.constraint(equalTo: avatarView.trailingAnchor" in NATIVE
     and "unreadLabel.centerYAnchor.constraint(equalTo: avatarView.topAnchor" in NATIVE
     and "private let unreadFill = UIView()" in NATIVE
     and "private let unreadGradient = CAGradientLayer()" in NATIVE
-    and "ChatNotificationVisual.uiTop" not in NATIVE
-    and "ChatNotificationVisual.uiDepth" not in NATIVE
+    and "ChatNotificationVisual.uiTop.cgColor" in NATIVE
+    and "ChatNotificationVisual.uiDepth.cgColor" in NATIVE
     and "unreadFill.layer.shadowOpacity = 0" in NATIVE
-    and "unreadFill.backgroundColor = ChatNotificationVisual.ui" in NATIVE
+    and "unreadFill.backgroundColor = ChatNotificationVisual.ui\n" in NATIVE
     and "unreadLabel.layer.borderWidth = 1.25" in NATIVE
     and "tileContainer.layer.borderWidth = 0" in NATIVE
     and "onlineDot.backgroundColor = .systemGreen" in NATIVE
@@ -49,7 +49,7 @@ require(
     "conversation metadata must be laid out by Auto Layout, not manual frames",
 )
 require(
-    "NativeChatRowMetrics.font(17, weight: .medium, textStyle: .headline)" in NATIVE
+    "NativeChatRowMetrics.font(\n            17," in NATIVE
     and "NativeChatRowMetrics.font(14," in NATIVE
     and "max(72, (72 + (combinedScale - 1) * 34).rounded())" in NATIVE
     and "titleLabel.firstBaselineAnchor.constraint(" in NATIVE
@@ -68,12 +68,13 @@ require(
 require(
     "private let mutedBell = UIImageView()" in NATIVE
     and 'systemName: "bell.slash.fill"' in NATIVE
-    and "titleRow.addArrangedSubview(mutedBell)\n        titleRow.addArrangedSubview(officialBadge)" in NATIVE
+    and "foreground.addSubview(mutedBell)" in NATIVE
     and "mutedBell.isHidden = !configuration.unreadMuted" in NATIVE
+    and "mutedBell.trailingAnchor.constraint(equalTo: timeLabel.leadingAnchor,\n                                                constant: -5)" in NATIVE
+    and "titleToMutedConstraint?.isActive = true" in NATIVE
     and "mutedBell.widthAnchor.constraint(equalToConstant: 12)" in NATIVE
     and "mutedBell.heightAnchor.constraint(equalToConstant: 13)" in NATIVE,
-    "a muted conversation needs one compact slashed bell immediately after "
-    "the title and before secondary badges",
+    "a muted conversation needs one compact slashed bell beside the time rail",
 )
 require(
     "private func chatListMetaSlot" in CHATS

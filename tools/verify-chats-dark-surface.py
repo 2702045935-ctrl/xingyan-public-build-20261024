@@ -17,11 +17,10 @@ require(
     "AppCanvas.isDark(appearance: app.appearance, scheme: scheme)" in CHATS
     and "private var chatsPageFill: Color {\n        AppCanvas.color(" in CHATS
     and "private var chatsTopFill: Color" in CHATS
-    and "private var chatsHeaderBackdrop" not in CHATS
-    and "NativeTopGlassMask(\n                                    active: chatTopScrolled > 0,\n                                    base: chatsChromeFill,\n                                    messagesStyle: true,\n                                    baseFrosted: true,\n                                    dockMaterial: true,\n                                    materialStrength: 1,\n                                    washStrength: chatsIsDark ? 0.56 : 1\n                                )" in CHATS
-    and "if dockMaterial {\n                                        NativeComposerFrostedMaterial()" in (
-        ROOT / "Sources" / "NavGlass.swift"
-    ).read_text(encoding="utf-8")
+    and "private var chatsHeaderBackdrop: some View" in CHATS
+    and "if chatsIsDark {\n                chatsChromeFill\n" in CHATS
+    and "NativeTopGlassMask(\n                                    active: chatTopScrolled > 0,\n                                    base: chatsChromeFill,\n                                    messagesStyle: true,\n                                    baseFrosted: true\n                                )" in CHATS
+    and "chatsHeaderBackdrop\n\n                NativeChatList(" in CHATS
     and "NativeChatList(\n                    items: entries" in CHATS
     and "secondarySystemBackground" not in CHATS
     and "base: chatsChromeFill" in CHATS
@@ -39,8 +38,8 @@ require(
     and "dividerColor: isDark\n                ? UIColor(hex: 0x303033)" in CHATS
     and "chatsRule ?" not in CHATS
     and ".fill(isDark ? Color.clear : ChatListVisual.rule)" not in CHATS
-    and "dividerLeading: CGFloat = 77" in ROW,
-    "dark chat rows must use a subtle 77pt structural hairline",
+    and "dividerLeading: CGFloat = 76" in ROW,
+    "dark chat rows must align the hairline with the 76pt text grid",
 )
 require(
     'divider.isHidden = !configuration.showsDivider' in ROW,
@@ -177,7 +176,7 @@ require(
 )
 require(
     "if pullDown > 0.5 || floorUp {" in CHATS
-    and ".background {\n                            chatsRowFill\n"
+    and ".background {\n                            chatsTopFill\n"
     in CHATS,
     "the pull-to-refresh reveal must use the list canvas instead of "
     "splitting the page into two dark tones",

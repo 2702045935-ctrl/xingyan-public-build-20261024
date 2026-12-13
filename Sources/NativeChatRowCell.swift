@@ -221,13 +221,15 @@ final class NativeChatRowCell: UITableViewCell {
     private var previewLeadingConstraint: NSLayoutConstraint?
     private var previewStickerLeadingConstraint: NSLayoutConstraint?
     private var unreadWidthConstraint: NSLayoutConstraint?
+    private var titleToTimeConstraint: NSLayoutConstraint?
+    private var titleToMutedConstraint: NSLayoutConstraint?
     private var previewStickerToken = UUID()
 
     private let rowLeading: CGFloat = 16
     private let avatarSize: CGFloat = 48
     private let avatarGap: CGFloat = 12
-    private let rowTrailing: CGFloat = 15.5
-    private let dividerLeading: CGFloat = 77
+    private let rowTrailing: CGFloat = 16
+    private let dividerLeading: CGFloat = 76
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
         setupViews()
@@ -253,6 +255,7 @@ final class NativeChatRowCell: UITableViewCell {
         previewStickerView.image = nil
         previewStickerView.isHidden = true
         mutedBell.isHidden = true
+        applyTitleTrailingState(muted: false)
         previewLeadingConstraint?.isActive = true
         previewStickerLeadingConstraint?.isActive = false
         timeLabel.text = nil
@@ -423,6 +426,7 @@ final class NativeChatRowCell: UITableViewCell {
         memberLabel.text = configuration.memberText
         memberLabel.backgroundColor = configuration.memberColor
         mutedBell.isHidden = !configuration.unreadMuted
+        applyTitleTrailingState(muted: configuration.unreadMuted)
         mutedBell.tintColor = configuration.isLight
             ? UIColor(hex: 0x8A8A8E)
             : UIColor.white.withAlphaComponent(0.62)
@@ -624,12 +628,12 @@ final class NativeChatRowCell: UITableViewCell {
         titleRow.alignment = .center
         titleRow.spacing = 5
         titleRow.addArrangedSubview(titleLabel)
-        titleRow.addArrangedSubview(mutedBell)
         titleRow.addArrangedSubview(officialBadge)
         titleRow.addArrangedSubview(memberLabel)
 
         foreground.addSubview(avatarView)
         foreground.addSubview(titleRow)
+        foreground.addSubview(mutedBell)
         foreground.addSubview(previewStickerView)
         foreground.addSubview(previewLabel)
         foreground.addSubview(timeLabel)
@@ -656,7 +660,7 @@ final class NativeChatRowCell: UITableViewCell {
         ].forEach { $0.translatesAutoresizingMaskIntoConstraints = false }
 
         let timeMinWidth = timeLabel.widthAnchor.constraint(
-            greaterThanOrEqualToConstant: NativeChatRowMetrics.timeRailWidth
+            equalToConstant: NativeChatRowMetrics.timeRailWidth
         )
         timeMinWidthConstraint = timeMinWidth
         let unreadWidth = unreadLabel.widthAnchor.constraint(equalToConstant: 18)
@@ -673,6 +677,16 @@ final class NativeChatRowCell: UITableViewCell {
             constant: -rowTrailing
         )
         previewTrailingConstraint = previewTrailing
+        let titleToTime = titleRow.trailingAnchor.constraint(
+            equalTo: timeLabel.leadingAnchor,
+            constant: -8
+        )
+        titleToTimeConstraint = titleToTime
+        let titleToMuted = titleRow.trailingAnchor.constraint(
+            equalTo: mutedBell.leadingAnchor,
+            constant: -6
+        )
+        titleToMutedConstraint = titleToMuted
         let previewLeading = previewLabel.leadingAnchor.constraint(
             equalTo: titleRow.leadingAnchor
         )
@@ -700,13 +714,16 @@ final class NativeChatRowCell: UITableViewCell {
 
             titleRow.leadingAnchor.constraint(equalTo: avatarView.trailingAnchor,
                                               constant: avatarGap),
-            titleRow.trailingAnchor.constraint(equalTo: timeLabel.leadingAnchor,
-                                               constant: -8),
+            titleToTime,
             titleLabel.firstBaselineAnchor.constraint(
                 equalTo: foreground.topAnchor,
                 constant: NativeChatRowMetrics.titleBaseline
             ),
             titleRow.heightAnchor.constraint(greaterThanOrEqualToConstant: 22),
+
+            mutedBell.trailingAnchor.constraint(equalTo: timeLabel.leadingAnchor,
+                                                constant: -5),
+            mutedBell.centerYAnchor.constraint(equalTo: timeLabel.centerYAnchor),
 
             previewStickerView.leadingAnchor.constraint(
                 equalTo: titleRow.leadingAnchor
@@ -791,7 +808,7 @@ final class NativeChatRowCell: UITableViewCell {
         timeLabel.adjustsFontSizeToFitWidth = true
         timeLabel.minimumScaleFactor = 0.86
         timeLabel.setContentHuggingPriority(.required, for: .horizontal)
-        timeLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+        timeLabel.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
         unreadLabel.textAlignment = .center
         unreadBell.isHidden = true
         unreadLabel.font = .systemFont(ofSize: 10, weight: .bold)
@@ -801,6 +818,16 @@ final class NativeChatRowCell: UITableViewCell {
         memberLabel.textColor = .white
         memberLabel.layer.cornerRadius = 4
         memberLabel.clipsToBounds = true
+    }
+
+    private func applyTitleTrailingState(muted: Bool) {
+        if muted {
+            titleToTimeConstraint?.isActive = false
+            titleToMutedConstraint?.isActive = true
+        } else {
+            titleToMutedConstraint?.isActive = false
+            titleToTimeConstraint?.isActive = true
+        }
     }
 
     override func layoutSubviews() {

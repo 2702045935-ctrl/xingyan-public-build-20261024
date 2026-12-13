@@ -27,16 +27,6 @@ enum ContactVisual {
     static var star: Color { Color.dyn(0xF2B43B, 0xFFD60A) }
 }
 
-enum ContactSearchVisual {
-    static func fill(dark: Bool) -> Color {
-        dark ? C.chatRowBg : Color(uiColor: .secondarySystemGroupedBackground)
-    }
-
-    static func border(dark: Bool) -> Color {
-        dark ? C.hairline.opacity(0.38) : Color.black.opacity(0.045)
-    }
-}
-
 private struct ContactDirectorySnapshot {
     var sections: [ContactSection] = []
     var usersByID: [String: User] = [:]
@@ -234,9 +224,6 @@ struct ContactsView: View {
     private var contactsCanvas: Color {
         AppCanvas.color(appearance: app.appearance, scheme: scheme)
     }
-    private var contactsTopFill: Color {
-        usesDarkContacts ? Color(hex: 0x151517) : contactsCanvas
-    }
     private var contactsRule: Color {
         usesDarkContacts ? C.hairline
                          : Color(uiColor: .separator)
@@ -253,10 +240,12 @@ struct ContactsView: View {
             : Color(uiColor: .secondarySystemGroupedBackground)
     }
     private var contactsSearchFill: Color {
-        ContactSearchVisual.fill(dark: usesDarkContacts)
+        usesDarkContacts ? C.searchBg : Color(uiColor: .tertiarySystemFill)
     }
     private var contactsSearchBorder: Color {
-        ContactSearchVisual.border(dark: usesDarkContacts)
+        usesDarkContacts
+            ? Color.white.opacity(0.065)
+            : Color.black.opacity(0.045)
     }
     private var contactsAccessibilityScale: CGFloat {
         switch dynamicTypeSize {
@@ -485,10 +474,12 @@ private var funcs: [(String, String, Color, String)] {
 
                     .background {
                         ZStack {
-                            contactsTopFill
-                                .opacity(navScrolled > 0 ? 0 : 1)
-                            NativeTabDockGlassSurface(surface: contactsTopFill)
-                                .opacity(navScrolled > 0 ? 1 : 0)
+                            NativeTopGlassMask(
+                                active: navScrolled > 0,
+                                base: contactsCanvas,
+                                baseFrosted: usesDarkContacts,
+                                matchesBaseSurface: true
+                            )
                             if #available(iOS 26.0, *) {
                                 NativeScrollEdgeElementBridge(
                                     scrollView: { NativeTopScrollRegistry.shared.contacts }
@@ -500,17 +491,6 @@ private var funcs: [(String, String, Color, String)] {
                                 .allowsHitTesting(false)
                             }
                         }
-                        .overlay(alignment: .bottom) {
-                            if navScrolled > 0 {
-                                Rectangle()
-                                    .fill(C.hairline.opacity(0.72))
-                                    .frame(height: 0.5)
-                            }
-                        }
-                        .animation(
-                            .easeOut(duration: 0.16),
-                            value: navScrolled > 0
-                        )
                         .ignoresSafeArea(edges: .top)
                     }
 
