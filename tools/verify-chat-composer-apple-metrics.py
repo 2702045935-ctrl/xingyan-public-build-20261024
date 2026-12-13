@@ -25,9 +25,9 @@ require(
 )
 require(
     "private struct FiveBarVoiceGlyph: View" in CHAT
-    and "[7.0, 14.0, 22.0, 15.0, 8.0]" in CHAT
+    and "[8.0, 15.0, 22.0, 13.0, 7.0]" in CHAT
     and "FiveBarVoiceGlyph(ink: composerUtilityInk)" in CHAT
-    and "index == 2 ? 1 : 0.82" in CHAT
+    and "index == 2 ? 1 : 0.82" not in CHAT
     and 'Image(systemName: "mic.fill")' not in CHAT,
     "the voice entry must use five native-height bars instead of a microphone symbol",
 )
