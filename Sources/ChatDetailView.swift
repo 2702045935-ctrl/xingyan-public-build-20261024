@@ -2877,7 +2877,7 @@ struct ChatDetailView: View {
                                 userScrolledSinceEntry = true
                                 jumpToFirstUnread()
                             } label: {
-                                ZStack {
+                                ZStack(alignment: .topTrailing) {
                                     Circle()
                                         .fill(.ultraThinMaterial)
                                         .frame(width: 34, height: 34)
@@ -2899,6 +2899,13 @@ struct ChatDetailView: View {
                                         .font(.system(size: 14, weight: .semibold))
                                         .foregroundStyle(C.label)
                                         .frame(width: 34, height: 34)
+
+                                    if unreadMessageIds.count > 0 {
+                                        unreadDirectionBadge(
+                                            count: unreadMessageIds.count
+                                        )
+                                        .offset(x: 6, y: -5)
+                                    }
                                 }
                                 .frame(width: 34, height: 34)
                             }
@@ -2906,7 +2913,8 @@ struct ChatDetailView: View {
                             .accessibilityLabel(
                                 unreadMessageIds.isEmpty
                                     ? Tr("向上翻一屏")
-                                    : Tr("跳到最早未读消息")
+                                    : "\(unreadMessageIds.count) \(Tr("条未读"))，"
+                                        + Tr("跳到最早未读消息")
                             )
 
                             if messages.last != nil {
@@ -2939,33 +2947,7 @@ struct ChatDetailView: View {
                                             .frame(width: 38, height: 38)
 
                                         if unreadHere > 0 {
-                                            RollingValueText(
-                                                text: UnreadBadgeText.value(
-                                                    unreadHere
-                                                ),
-                                                font: systemTextFont(
-                                                    10,
-                                                    .semibold,
-                                                    relativeTo: .caption2
-                                                ),
-                                                color: .white,
-                                                height: 13
-                                            )
-                                                .padding(.horizontal, unreadHere > 9 ? 5 : 0)
-                                                .frame(minWidth: 18, minHeight: 18)
-                                                .background {
-                                                    Capsule()
-                                                        .fill(ChatNotificationVisual.color)
-                                                }
-                                                .overlay {
-                                                    Capsule()
-                                                        .stroke(
-                                                            scheme == .dark
-                                                                ? Color.black.opacity(0.88)
-                                                                : Color.white.opacity(0.96),
-                                                            lineWidth: 1.5
-                                                        )
-                                                }
+                                            unreadDirectionBadge(count: unreadHere)
                                                 .offset(x: 6, y: -5)
                                         }
                                     }
@@ -6523,6 +6505,35 @@ struct ChatDetailView: View {
                 activeComposer
             }
         }
+    }
+
+    private func unreadDirectionBadge(count: Int) -> some View {
+        RollingValueText(
+            text: UnreadBadgeText.value(count),
+            font: systemTextFont(
+                10,
+                .semibold,
+                relativeTo: .caption2
+            ),
+            color: .white,
+            height: 13
+        )
+        .padding(.horizontal, count > 9 ? 5 : 0)
+        .frame(minWidth: 18, minHeight: 18)
+        .background {
+            Capsule()
+                .fill(ChatNotificationVisual.color)
+        }
+        .overlay {
+            Capsule()
+                .stroke(
+                    scheme == .dark
+                        ? Color.black.opacity(0.88)
+                        : Color.white.opacity(0.96),
+                    lineWidth: 1.5
+                )
+        }
+        .accessibilityHidden(true)
     }
 
     private var peerId: String {
