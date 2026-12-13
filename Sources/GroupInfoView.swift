@@ -716,7 +716,10 @@ struct GroupInfoView: View {
             object: chat.id,
             userInfo: ["clearPending": false]
         )
-        app.terminateGroupLocally(chat.id)
+        app.terminateGroupLocally(
+            chat.id,
+            operation: wasOwner ? "dismiss" : "leave"
+        )
         dismiss()
         onExitChat()
         app.show(wasOwner ? Tr("正在解散群聊…") : Tr("正在退出群聊…"))
@@ -729,6 +732,7 @@ struct GroupInfoView: View {
                     : "已在本机退出"))
             } else {
                 LocalPersistence.saveOutbox(chat.id, [])
+                app.markChatVisibilitySynced(chat.id)
                 NotificationCenter.default.post(
                     name: .chrisChatUnavailable,
                     object: chat.id,
@@ -741,7 +745,7 @@ struct GroupInfoView: View {
     }
 
     private func deleteChat() {
-        app.hideChatLocally(chat.id)
+        app.hideChatLocally(chat.id, operation: "delete")
         app.forgetChatHistory(chat.id)
         app.dropOptimisticSummary(chat.id)
         dismiss()
@@ -752,6 +756,7 @@ struct GroupInfoView: View {
                 app.show(err + "；" + Tr("已在本机删除"))
                 return
             }
+            app.markChatVisibilitySynced(chat.id)
             await app.loadChats()
             app.show(Tr("已删除该聊天"))
         }
@@ -2631,7 +2636,7 @@ struct DirectChatInfoView: View {
     }
 
     private func deleteChat() {
-        app.hideChatLocally(chat.id)
+        app.hideChatLocally(chat.id, operation: "delete")
         app.forgetChatHistory(chat.id)
         app.dropOptimisticSummary(chat.id)
         dismiss()
@@ -2642,6 +2647,7 @@ struct DirectChatInfoView: View {
                 app.show(err + "；" + Tr("已在本机删除"))
                 return
             }
+            app.markChatVisibilitySynced(chat.id)
             await app.loadChats()
             app.show(Tr("已删除该聊天"))
         }

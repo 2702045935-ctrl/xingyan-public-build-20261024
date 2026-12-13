@@ -18,7 +18,7 @@ require(
     "the client must decode the server's authoritative dismissed flag",
 )
 require(
-    "func removeChatLocally(_ chatId: String)" in APP
+    "func removeChatLocally(_ chatId: String, operation: String? = nil)" in APP
     and "if openChat?.id == chatId" in APP
     and "if floatingChat?.id == chatId" in APP
     and ".chrisChatUnavailable" in APP
@@ -37,7 +37,7 @@ require(
 )
 require(
     "private var terminatedGroupIds: Set<String> = []" in APP
-    and "func terminateGroupLocally(_ chatId: String)" in APP
+    and "func terminateGroupLocally(_ chatId: String, operation: String? = nil)" in APP
     and "terminatedGroupIds.contains(chat.id)" in APP
     and "if terminatedGroupIds.contains(id)" in APP
     and "terminatedGroupIds.remove(chatId)" in APP,
@@ -56,6 +56,11 @@ require(
     and "var terminal: Bool?" in APP
     and "terminal: terminatedGroupIds.contains(id)" in APP
     and "if row.terminal == true" in APP
+    and "private var hiddenChatOperations: [String: String] = [:]" in APP
+    and "operation: hiddenChatOperations[id]" in APP
+    and "schedulePendingChatVisibilitySync()" in APP
+    and 'operation == "dismiss"' in APP
+    and 'operation == "leave"' in APP
     and 'let key = "chris.hiddenChats.v1." + userId' in APP
     and "restoreHiddenChatTombstones(userId: cached.id)" in APP
     and "persistHiddenChatTombstones()" in APP
@@ -81,6 +86,9 @@ require(
         ROOT / "Sources" / "GroupInfoView.swift"
     ).read_text(encoding="utf-8")
     and "已在本机退出" in (
+        ROOT / "Sources" / "GroupInfoView.swift"
+    ).read_text(encoding="utf-8")
+    and "terminateGroupLocally(\n            chat.id,\n            operation: wasOwner ? \"dismiss\" : \"leave\"" in (
         ROOT / "Sources" / "GroupInfoView.swift"
     ).read_text(encoding="utf-8"),
     "deleted chats, friends and exited groups must persist account-scoped "

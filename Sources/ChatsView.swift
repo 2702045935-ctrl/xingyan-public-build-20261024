@@ -3982,7 +3982,10 @@ struct ChatsView: View {
     private func hide(_ chat: Chat, clear: Bool) {
         ChatDraftStore.shared.clear(chat.id)
         withAnimation(.easeOut(duration: 0.18)) {
-            app.hideChatLocally(chat.id)
+            app.hideChatLocally(
+                chat.id,
+                operation: clear ? "delete" : "hide"
+            )
         }
         Task {
             let err = clear
@@ -3993,6 +3996,7 @@ struct ChatsView: View {
                 app.show(err + "；" + Tr("已在本机隐藏"))
                 return
             }
+            app.markChatVisibilitySynced(chat.id)
             if clear { app.forgetChatHistory(chat.id) }
             app.dropOptimisticSummary(chat.id)
             await app.loadChats()
@@ -4002,7 +4006,7 @@ struct ChatsView: View {
     private func remove(_ chat: Chat) {
         ChatDraftStore.shared.clear(chat.id)
         withAnimation(.easeOut(duration: 0.18)) {
-            app.hideChatLocally(chat.id)
+            app.hideChatLocally(chat.id, operation: "delete")
         }
         app.forgetChatHistory(chat.id)
         app.dropOptimisticSummary(chat.id)
@@ -4012,6 +4016,7 @@ struct ChatsView: View {
                 app.show(err + "；" + Tr("已在本机删除"))
                 return
             }
+            app.markChatVisibilitySynced(chat.id)
             await app.loadChats()
         }
     }

@@ -14,6 +14,7 @@ final class AppState: ObservableObject {
         var lastMessageAt: Date?
         var unread: Int
         var terminal: Bool?
+        var operation: String?
     }
 
     @Published var booting = true
@@ -36,6 +37,8 @@ final class AppState: ObservableObject {
     private var locallyHiddenLastMessageAt: [String: Date] = [:]
     private var locallyHiddenUnread: [String: Int] = [:]
     private var hiddenTombstoneOwner = ""
+    private var hiddenChatOperations: [String: String] = [:]
+    private var pendingChatVisibilitySync = false
     /// 刚读过的会话会短暂挡住分片旧快照，避免服务端尚未追上阅读游标时红点闪回。
     private var locallyReadAt: [String: Date] = [:]
     private var suspiciousChatDropCount = 0
@@ -598,6 +601,7 @@ final class AppState: ObservableObject {
         locallyHiddenLastMessage.removeAll()
         locallyHiddenLastMessageAt.removeAll()
         locallyHiddenUnread.removeAll()
+        hiddenChatOperations.removeAll()
         hiddenTombstoneOwner = ""
         suspiciousChatDropCount = 0
         prefetched.removeAll()
@@ -1768,6 +1772,7 @@ final class AppState: ObservableObject {
 
     func loadChats() async {
         ensureHiddenChatTombstonesLoaded()
+        schedulePendingChatVisibilitySync()
         ensureRelationshipEdgesLoaded()
         let epoch = accountEpoch
         let previousById = Dictionary(
@@ -2247,7 +2252,7 @@ final class AppState: ObservableObject {
         }
     }
 
-    func hideChatLocally(_ chatId: String) {
+    func hideChatLocally(_ chatId: String, operation: String? = nil) {
         ensureHiddenChatTombstonesLoaded()
         invalidateChatSnapshots()
         let hidden = chats.first(where: { $0.id == chatId })
@@ -2260,6 +2265,9 @@ final class AppState: ObservableObject {
         locallyHiddenUnread[chatId] = hidden?.muted == true
             ? 0
             : max(0, hidden?.unreadCount ?? 0)
+        if let operation, !operation.isEmpty {
+            hiddenChatOperations[chatId] = operation
+        }
         optimisticChats[chatId] = nil
         optimisticAt[chatId] = nil
         chats.removeAll { $0.id == chatId }
@@ -2270,8 +2278,11 @@ final class AppState: ObservableObject {
 
     /// Server removal is stronger than a local hide: no surface may keep a
     /// stale conversation alive after a member leaves or a group is dismissed.
-    func removeChatLocally(_ chatId: String) {
-        hideChatLocally(chatId)
+    func removeChatLocally(_ chatId: String, operation: String? = nil) {
+        hideChatLocally(chatId, operation: operation)
+        if operation == nil {
+            markChatVisibilitySynced(chatId)
+        }
         locallyHiddenChats.insert(chatId)
         if openChat?.id == chatId {
             openChat = nil
@@ -2290,9 +2301,9 @@ final class AppState: ObservableObject {
         )
     }
 
-    func terminateGroupLocally(_ chatId: String) {
+    func terminateGroupLocally(_ chatId: String, operation: String? = nil) {
         terminatedGroupIds.insert(chatId)
-        removeChatLocally(chatId)
+        removeChatLocally(chatId, operation: operation)
     }
 
     func revealChatLocally(_ chatId: String) {
@@ -2302,6 +2313,14 @@ final class AppState: ObservableObject {
         locallyHiddenLastMessage.removeValue(forKey: chatId)
         locallyHiddenLastMessageAt.removeValue(forKey: chatId)
         locallyHiddenUnread.removeValue(forKey: chatId)
+        hiddenChatOperations.removeValue(forKey: chatId)
+        persistHiddenChatTombstones()
+    }
+
+    func markChatVisibilitySynced(_ chatId: String) {
+        guard hiddenChatOperations.removeValue(forKey: chatId) != nil else {
+            return
+        }
         persistHiddenChatTombstones()
     }
 
@@ -2313,6 +2332,7 @@ final class AppState: ObservableObject {
         locallyHiddenLastMessage.removeAll()
         locallyHiddenLastMessageAt.removeAll()
         locallyHiddenUnread.removeAll()
+        hiddenChatOperations.removeAll()
         restoreHiddenChatTombstones(userId: userId)
     }
 
@@ -2333,6 +2353,9 @@ final class AppState: ObservableObject {
                 locallyHiddenLastMessageAt[row.id] = at
             }
             locallyHiddenUnread[row.id] = max(0, row.unread)
+            if let operation = row.operation, !operation.isEmpty {
+                hiddenChatOperations[row.id] = operation
+            }
             if row.terminal == true {
                 terminatedGroupIds.insert(row.id)
             } else {
@@ -2352,7 +2375,8 @@ final class AppState: ObservableObject {
                 lastMessageID: locallyHiddenLastMessage[id] ?? "",
                 lastMessageAt: locallyHiddenLastMessageAt[id],
                 unread: max(0, locallyHiddenUnread[id] ?? 0),
-                terminal: terminatedGroupIds.contains(id)
+                terminal: terminatedGroupIds.contains(id),
+                operation: hiddenChatOperations[id]
             )
         }
         let key = "chris.hiddenChats.v1." + hiddenTombstoneOwner
@@ -2360,6 +2384,35 @@ final class AppState: ObservableObject {
             UserDefaults.standard.removeObject(forKey: key)
         } else if let data = try? JSONEncoder().encode(Array(rows)) {
             UserDefaults.standard.set(data, forKey: key)
+        }
+    }
+
+    private func schedulePendingChatVisibilitySync() {
+        ensureHiddenChatTombstonesLoaded()
+        guard !pendingChatVisibilitySync,
+              !hiddenChatOperations.isEmpty else { return }
+        pendingChatVisibilitySync = true
+        let epoch = accountEpoch
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            defer { self.pendingChatVisibilitySync = false }
+            let pending = self.hiddenChatOperations
+            for (chatId, operation) in pending {
+                guard self.isCurrentAccount(epoch) else { return }
+                let error: String?
+                if operation == "delete" {
+                    error = await API.shared.deleteChat(chatId: chatId)
+                } else if operation == "dismiss" {
+                    error = await API.shared.dismissGroup(chatId: chatId)
+                } else if operation == "leave" {
+                    error = await API.shared.leaveGroup(chatId: chatId)
+                } else {
+                    error = await API.shared.hideChat(chatId: chatId)
+                }
+                if error == nil {
+                    self.markChatVisibilitySynced(chatId)
+                }
+            }
         }
     }
 
