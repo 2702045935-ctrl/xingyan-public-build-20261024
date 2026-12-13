@@ -25,10 +25,21 @@ final class ComposerTextView: UITextView {
 
 func chatComposerUIFont(_ size: CGFloat = 17) -> UIFont {
     let scaled = max(9, (size * fontScale * CareMode.scale).rounded())
-    if let name = pfName(.regular), let font = UIFont(name: name, size: scaled) {
-        return font
-    }
-    return .systemFont(ofSize: scaled)
+    return .systemFont(ofSize: scaled, weight: .regular)
+}
+
+private func composerTypingAttributes(
+    font: UIFont,
+    color: UIColor
+) -> [NSAttributedString.Key: Any] {
+    let paragraph = NSMutableParagraphStyle()
+    paragraph.lineSpacing = 1.5
+    paragraph.lineBreakMode = .byWordWrapping
+    return [
+        .font: font,
+        .foregroundColor: color,
+        .paragraphStyle: paragraph
+    ]
 }
 
 struct FullScreenComposerView: View {
@@ -331,6 +342,10 @@ struct ChatComposerTextField: UIViewRepresentable {
         view.font = font
         view.tintColor = tintColor
         view.textColor = textColor
+        view.typingAttributes = composerTypingAttributes(
+            font: font,
+            color: textColor
+        )
         view.setContentHuggingPriority(.defaultLow, for: .horizontal)
         view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         bridge.attach(view) { value in
@@ -365,6 +380,10 @@ struct ChatComposerTextField: UIViewRepresentable {
             view.selectedRange = NSRange(location: location, length: rangeLength)
             bridge.rememberSelection(in: view)
         }
+        view.typingAttributes = composerTypingAttributes(
+            font: font,
+            color: textColor
+        )
 
         if focused && !view.isFirstResponder {
             DispatchQueue.main.async {

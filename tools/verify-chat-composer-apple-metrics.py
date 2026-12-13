@@ -25,8 +25,9 @@ require(
 )
 require(
     "private struct FiveBarVoiceGlyph: View" in CHAT
-    and "[8.0, 15.0, 22.0, 13.0, 7.0]" in CHAT
+    and "[7.0, 14.0, 22.0, 15.0, 8.0]" in CHAT
     and "FiveBarVoiceGlyph(ink: composerUtilityInk)" in CHAT
+    and "index == 2 ? 1 : 0.82" in CHAT
     and 'Image(systemName: "mic.fill")' not in CHAT,
     "the voice entry must use five native-height bars instead of a microphone symbol",
 )
@@ -53,6 +54,19 @@ require(
     and "lineWidth: 0.7" in composer_body,
     "the composer must use one system thin material instead of stacked "
     "tint, smoke veil, double strokes and outer shadow",
+)
+require(
+    "return .systemFont(ofSize: scaled, weight: .regular)" in (
+        ROOT / "Sources" / "ChatComposerField.swift"
+    ).read_text(encoding="utf-8")
+    and "paragraph.lineSpacing = 1.5" in (
+        ROOT / "Sources" / "ChatComposerField.swift"
+    ).read_text(encoding="utf-8")
+    and "view.typingAttributes = composerTypingAttributes(" in (
+        ROOT / "Sources" / "ChatComposerField.swift"
+    ).read_text(encoding="utf-8")
+    and ".font(Font(chatComposerUIFont()))" in CHAT,
+    "composer text and placeholder must share native SF typography and spacing",
 )
 require(
     "python3 tools/verify-chat-composer-apple-metrics.py" in WORKFLOW,

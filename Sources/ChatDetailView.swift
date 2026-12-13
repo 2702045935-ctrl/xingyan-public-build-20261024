@@ -994,15 +994,20 @@ private struct FiveBarVoiceGlyph: View {
     let ink: Color
 
     var body: some View {
-        HStack(alignment: .center, spacing: 2) {
-            ForEach(Array([8.0, 15.0, 22.0, 13.0, 7.0].enumerated()),
-                    id: \.offset) { _, height in
+        HStack(alignment: .center, spacing: 2.1) {
+            ForEach(Array([7.0, 14.0, 22.0, 15.0, 8.0].enumerated()),
+                    id: \.offset) { index, height in
                 Capsule(style: .continuous)
-                    .fill(ink)
-                    .frame(width: 2, height: height)
+                    .fill(
+                        ink.opacity(index == 2 ? 1 : 0.82)
+                    )
+                    .frame(
+                        width: index == 2 ? 2.4 : 2.05,
+                        height: height
+                    )
             }
         }
-        .frame(width: 18, height: 22)
+        .frame(width: 18, height: 23)
         .accessibilityHidden(true)
     }
 }
@@ -7001,7 +7006,7 @@ struct ChatDetailView: View {
                                     .frame(width: 26, height: 26)
 
                                     Text(voiceStarting ? Tr("正在开始录音…") : Tr("按住 说话"))
-                                        .font(pf(15.5, .medium))
+                                        .font(.system(size: 15.5, weight: .medium))
                                         .foregroundColor(composerTextInk)
                                 }
                             }
@@ -7128,8 +7133,10 @@ struct ChatDetailView: View {
                         .overlay(alignment: .leading) {
                             if input.isEmpty && !voiceMode && !recorder.recording {
                                 Text(Tr("输入消息"))
-                                    .font(pf(16))
-                                    .foregroundStyle(composerUtilityInk.opacity(0.82))
+                                    .font(Font(chatComposerUIFont()))
+                                    .foregroundStyle(
+                                        composerUtilityInk.opacity(0.72)
+                                    )
                                     .padding(.leading, 2)
                                     .allowsHitTesting(false)
                             }
