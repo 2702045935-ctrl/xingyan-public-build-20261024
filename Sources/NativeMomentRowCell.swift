@@ -695,9 +695,9 @@ private final class NativeMomentMediaControl: UIControl {
         timeControlObservation = player.observe(
             \.timeControlStatus,
             options: [.initial, .new]
-        ) { [weak self, weak player] player, _ in
+        ) { [weak self] player, _ in
             DispatchQueue.main.async {
-                guard let self, let player, self.playbackActive else { return }
+                guard let self, self.playbackActive else { return }
                 let playing = player.timeControlStatus == .playing
                 if playing {
                     self.hasRenderedVideo = true

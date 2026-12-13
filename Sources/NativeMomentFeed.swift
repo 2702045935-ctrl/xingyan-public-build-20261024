@@ -1255,8 +1255,8 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             winner.setPlaybackActive(true)
         }
 
-        private func scheduleVideoActivation(in table: UITableView,
-                                             delay: TimeInterval = 0.06) {
+        func scheduleVideoActivation(in table: UITableView,
+                                     delay: TimeInterval = 0.06) {
             playbackActivationWorkItem?.cancel()
             playbackActivationGeneration &+= 1
             let generation = playbackActivationGeneration
