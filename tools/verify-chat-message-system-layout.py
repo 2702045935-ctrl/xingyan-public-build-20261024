@@ -80,6 +80,19 @@ require(
     "direct and group messages must share one stable avatar/name run hierarchy",
 )
 require(
+    "var showsSenderName = true" in BUBBLE
+    and "nameLabel.text = model.showsSenderName ? model.senderName : \"\""
+    in BUBBLE
+    and "if model.senderName.isEmpty || !model.showsSenderName" in BUBBLE
+    and "showsSenderName: !isGroup" in CHAT
+    and "avatarView.isAccessibilityElement = !model.senderName.isEmpty" in BUBBLE
+    and "avatarView.accessibilityLabel = model.senderName" in BUBBLE
+    and "onAvatarTap: { [self] id in\n                openAvatar(id)"
+    in CHAT,
+    "group messages must show only the sender avatar while keeping the full "
+    "name available from the native profile interaction",
+)
+require(
     CHAT.count("NativeMediaGlassSurface") <= 6
     and "NativeGlassControlMaterial()" in CHAT
     and "ChatMediaCardMetrics.radius" in CHAT,

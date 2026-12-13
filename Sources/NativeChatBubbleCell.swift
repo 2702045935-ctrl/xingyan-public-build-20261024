@@ -19,6 +19,7 @@ struct NativeChatBubbleModel {
     var style: NativeChatBubbleStyle
     var mine: Bool
     var senderName: String = ""
+    var showsSenderName = true
     var senderLevel = 0
     var avatarPath: String = ""
     var online = false
@@ -501,8 +502,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             ? UIColor.white.withAlphaComponent(0.07)
             : UIColor.black.withAlphaComponent(0.045)
 
-        nameLabel.text = model.senderName
-        nameLabel.isHidden = model.senderName.isEmpty
+        nameLabel.text = model.showsSenderName ? model.senderName : ""
+        nameLabel.isHidden = model.senderName.isEmpty || !model.showsSenderName
         nameLabel.textColor = dark
             ? UIColor.white.withAlphaComponent(0.62)
             : UIColor(hex: 0x8A8A8E)
@@ -516,6 +517,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             listening: false,
             mood: ""
         )
+        avatarView.isAccessibilityElement = !model.senderName.isEmpty
+        avatarView.accessibilityLabel = model.senderName
+        avatarView.accessibilityTraits = .button
         let isPat = model.style == .pat
         systemLabel.layer.zPosition = isPat ? 2 : 0
         bubbleView.layer.zPosition = 0
@@ -1450,7 +1454,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         )
         let nameWidth = max(1, maxBubble)
         let nameHeight: CGFloat
-        if model.senderName.isEmpty {
+        if model.senderName.isEmpty || !model.showsSenderName {
             nameHeight = 0
         } else {
             let measured = (model.senderName as NSString).boundingRect(

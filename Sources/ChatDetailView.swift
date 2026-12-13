@@ -4292,6 +4292,7 @@ struct ChatDetailView: View {
             style: .text,
             mine: mine,
             senderName: sender,
+            showsSenderName: !isGroup,
             senderLevel: senderLevel,
             avatarPath: senderAvatarFor(message),
             online: senderIsOnline(message),
