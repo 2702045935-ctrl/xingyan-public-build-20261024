@@ -22,18 +22,18 @@ private enum ChatListVisual {
     static let dividerLeading: CGFloat = 76
     static let previewFontSize: CGFloat = 14
 
-    static let ink = Color.dyn(0x000000, 0xF2F2F4)
-    static let iconInk = Color.dyn(0x3C3C43, 0xAEAEB2)
+    static let ink = Color.dyn(0x191919, 0xF2F2F4)
+    static let iconInk = Color.dyn(0x191919, 0xAEAEB2)
     static let utilityIconInk = Color.dyn(0x8E8E93, 0x8E8E93)
-    static let previewInk = Color.dyn(0x8E8E93, 0x9C9CA1)
-    static let conversationPreviewInk = Color.dyn(0x8E8E93, 0x9C9CA1)
+    static let previewInk = Color.dyn(0x999999, 0x9C9CA1)
+    static let conversationPreviewInk = Color.dyn(0x999999, 0x9C9CA1)
     static let previewAccentInk = Color.dyn(0xFA5151, 0xFA5151)
-    static let timeInk = Color.dyn(0xC7C7CC, 0x4D4D50)
+    static let timeInk = Color.dyn(0xB2B2B2, 0x4D4D50)
     static let rule = Color(UIColor { trait in
         // iOS Messages uses a low-contrast 44,44,46 separator on a black canvas.
         trait.userInterfaceStyle == .dark
             ? UIColor(hex: 0x202022)
-            : UIColor.separator.withAlphaComponent(0.58)
+            : UIColor(hex: 0xE5E5E5)
     })
     static let badgeRing = Color.dyn(0xFFFFFF, 0x000000)
     static let chipInk = Color.dyn(0x5E6862, 0xAEAEB2)
@@ -1051,9 +1051,9 @@ struct ChatsView: View {
         AppCanvas.color(appearance: app.appearance, scheme: scheme)
     }
     private var chatsTopFill: Color {
-        // The native scroll mask uses the row canvas. The header keeps its
-        // own smoked gradient so rows and chrome never become one flat block.
-        chatsPageFill
+        chatsIsDark
+            ? chatsPageFill
+            : Color(uiColor: .systemBackground)
     }
     private var chatsChromeFill: Color {
         chatsIsDark ? Color(hex: 0x151517) : chatsTopFill
@@ -1061,15 +1061,15 @@ struct ChatsView: View {
     private var chatsRowFill: Color {
         chatsIsDark
             ? C.chatRowBg
-            : Color(uiColor: .secondarySystemGroupedBackground)
+            : Color(uiColor: .systemBackground)
     }
     private var chatsRule: Color {
-        chatsIsDark ? Color(hex: 0x303033) : Color(uiColor: .separator)
+        chatsIsDark ? Color(hex: 0x303033) : Color(hex: 0xE5E5E5)
     }
     private var chatsSearchFill: Color {
         chatsIsDark
             ? C.chatRowBg
-            : Color(uiColor: .secondarySystemGroupedBackground)
+            : Color(hex: 0xF7F7F7)
     }
     private var chatsSearchBorder: Color {
         chatsIsDark
@@ -1078,6 +1078,15 @@ struct ChatsView: View {
     }
     private var chatsSearchInk: Color {
         chatsIsDark ? Color(hex: 0x8E8E93) : Color(uiColor: .secondaryLabel)
+    }
+    private var chatsHeaderVerticalOffset: CGFloat {
+        chatsIsDark ? -13 : 0
+    }
+    private var chatsSearchVerticalOffset: CGFloat {
+        chatsIsDark ? -6 : 0
+    }
+    private var chatsSearchHorizontalInset: CGFloat {
+        chatsIsDark ? 12 : 8
     }
     private var chatsCardFill: Color {
         chatsRowFill
@@ -1819,7 +1828,7 @@ struct ChatsView: View {
         .frame(maxWidth: chatsContentMaxWidth)
         .frame(maxWidth: .infinity)
         .frame(height: chatsHeaderH)
-        .offset(y: -13)
+        .offset(y: chatsHeaderVerticalOffset)
         .animation(.easeOut(duration: 0.16), value: chatHeaderState)
     }
 
@@ -1876,16 +1885,16 @@ struct ChatsView: View {
         }
         .buttonStyle(ChatSearchPressStyle())
         .accessibilityLabel(Tr("搜索"))
-        .padding(.horizontal, 12)
+        .padding(.horizontal, chatsSearchHorizontalInset)
         .frame(maxWidth: chatsContentMaxWidth)
         .frame(maxWidth: .infinity)
         .frame(height: chatsSearchH)
-        .offset(y: -6)
+        .offset(y: chatsSearchVerticalOffset)
         .overlay(alignment: .bottom) {
             Rectangle()
                 .fill(chatsRule.opacity(chatsIsDark ? 0.72 : 0.50))
                 .frame(height: 0.5)
-                .padding(.horizontal, 12)
+                .padding(.horizontal, chatsSearchHorizontalInset)
                 .allowsHitTesting(false)
         }
     }
@@ -3076,15 +3085,19 @@ struct ChatsView: View {
         }
 
         let isDark = chatsIsDark
-        let titleColor: UIColor = isDark ? UIColor(hex: 0xFAFAFC) : .label
+        let titleColor: UIColor = isDark
+            ? UIColor(hex: 0xFAFAFC)
+            : UIColor(hex: 0x191919)
         let previewColor = showsMusicPreview
             ? UIColor(hex: isDark ? 0x42D98B : 0x1F8F5F)
-            : (isDark ? UIColor(hex: 0x9C9CA1) : .secondaryLabel)
+            : UIColor(hex: isDark ? 0x9C9CA1 : 0x999999)
         let memberColor = nativePeerColor(chat.memberColor)
         let rowBg = isDark
             ? UIColor(C.chatRowBg)
-            : UIColor.secondarySystemGroupedBackground
-        let timeColor = isDark ? UIColor(hex: 0x4D4D50) : .tertiaryLabel
+            : UIColor.systemBackground
+        let timeColor = isDark
+            ? UIColor(hex: 0x4D4D50)
+            : UIColor(hex: 0xB2B2B2)
         return NativeChatRowConfiguration(
             title: displayTitle,
             titleColor: titleColor,
@@ -3107,7 +3120,7 @@ struct ChatsView: View {
             rowBackground: rowBg,
             dividerColor: isDark
                 ? UIColor(hex: 0x303033)
-                : .separator,
+                : UIColor(hex: 0xE5E5E5),
             showsDivider: true,
             badgeRing: rowBg,
             chatId: chat.id,

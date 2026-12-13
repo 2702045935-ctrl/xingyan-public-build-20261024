@@ -206,6 +206,7 @@ jobs:
           python3 tools/verify-default-bubble-palette.py
           python3 tools/verify-chat-media-aspect.py
           python3 tools/verify-chats-dark-surface.py
+          python3 tools/verify-chats-light-layout.py
           python3 tools/verify-chat-chrome-contrast.py
           python3 tools/verify-chat-edge-masks.py
           python3 tools/verify-chat-top-contrast.py

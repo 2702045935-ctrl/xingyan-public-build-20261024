@@ -27,9 +27,9 @@ require(
     and ".background(chatsTopFill.ignoresSafeArea(edges: .horizontal))" in CHATS
     and ".background(chatsTopFill.ignoresSafeArea())" in CHATS
     and "private var chatsRowFill: Color" in CHATS
-    and "Color(uiColor: .secondarySystemGroupedBackground)" in CHATS
+    and "Color(uiColor: .systemBackground)" in CHATS
     and "chatsIsDark\n            ? C.chatRowBg" in CHATS
-    and "let rowBg = isDark\n            ? UIColor(C.chatRowBg)\n            : UIColor.secondarySystemGroupedBackground" in CHATS
+    and "let rowBg = isDark\n            ? UIColor(C.chatRowBg)\n            : UIColor.systemBackground" in CHATS
     and "AppInfo.isIPhoneAir" not in CHATS,
     "dark masks must share the #191919 conversation canvas without glow",
 )
@@ -62,7 +62,7 @@ require(
 )
 require(
     "chatsIsDark\n            ? C.chatRowBg" in CHATS
-    and "Color(uiColor: .secondarySystemGroupedBackground)" in CHATS
+    and "Color(uiColor: .systemBackground)" in CHATS
     and "Color(hex: 0x8E8E93) : Color(uiColor: .secondaryLabel)" in CHATS
     and "chatsIsDark\n            ? C.hairline.opacity(0.38)\n            : Color.black.opacity(0.045)" in CHATS
     and "0x121212" not in CHATS
@@ -98,19 +98,19 @@ require(
     "the unread empty state must use the production all-clear hierarchy",
 )
 require(
-    "isDark ? UIColor(hex: 0x9C9CA1) : .secondaryLabel" in CHATS
-    and "let timeColor = isDark ? UIColor(hex: 0x4D4D50) : .tertiaryLabel" in CHATS
-    and "static let conversationPreviewInk = Color.dyn(0x8E8E93, 0x9C9CA1)" in CHATS
-    and "static let timeInk = Color.dyn(0xC7C7CC, 0x4D4D50)" in CHATS
-    and "let titleColor: UIColor = isDark ? UIColor(hex: 0xFAFAFC) : .label" in CHATS,
-    "chat-list title, preview and time must use the Apple Messages hierarchy",
+    "UIColor(hex: isDark ? 0x9C9CA1 : 0x999999)" in CHATS
+    and "let timeColor = isDark\n            ? UIColor(hex: 0x4D4D50)\n            : UIColor(hex: 0xB2B2B2)" in CHATS
+    and "static let conversationPreviewInk = Color.dyn(0x999999, 0x9C9CA1)" in CHATS
+    and "static let timeInk = Color.dyn(0xB2B2B2, 0x4D4D50)" in CHATS
+    and "let titleColor: UIColor = isDark\n            ? UIColor(hex: 0xFAFAFC)\n            : UIColor(hex: 0x191919)" in CHATS,
+    "chat-list title, preview and time must use the WeChat light hierarchy",
 )
 require(
     0xF2F2F4 > 0x9C9CA1 > 0x4D4D50 > 0,
     "dark title, preview and time must remain strictly ordered with time weakest",
 )
 require(
-    0x000000 < 0x8E8E93 < 0xC7C7CC,
+    0x191919 < 0x999999 < 0xB2B2B2,
     "light title, preview and time must remain strictly ordered with time weakest",
 )
 
@@ -135,8 +135,8 @@ def contrast(foreground: int, background: int) -> float:
 
 
 require(
-    contrast(0x000000, 0xFFFFFF) > contrast(0x8E8E93, 0xFFFFFF) * 2
-    and contrast(0x8E8E93, 0xFFFFFF) > contrast(0xC7C7CC, 0xFFFFFF) * 1.25,
+    contrast(0x191919, 0xFFFFFF) > contrast(0x999999, 0xFFFFFF) * 2
+    and contrast(0x999999, 0xFFFFFF) > contrast(0xB2B2B2, 0xFFFFFF) * 1.25,
     "light conversation text must keep a measured three-level contrast hierarchy",
 )
 require(
