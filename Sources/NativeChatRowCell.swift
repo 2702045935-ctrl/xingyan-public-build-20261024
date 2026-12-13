@@ -1028,6 +1028,7 @@ final class NativeChatAvatarView: UIView {
     private var token = UUID()
     private var listening = false
     private var sourceSignature = ""
+    private var avatarIdentity = ""
     private var memberCount = 1
     private var isGroupAvatar = false
 
@@ -1190,10 +1191,12 @@ final class NativeChatAvatarView: UIView {
             group ? "1" : "0"
         ].joined(separator: "\u{1E}")
         let sourceChanged = nextSourceSignature != sourceSignature
+        let identityChanged = avatarIdentity != chatId
+        avatarIdentity = chatId
         if sourceChanged {
             sourceSignature = nextSourceSignature
             token = UUID()
-            apply(paths: shown)
+            apply(paths: shown, clearChangedImages: identityChanged)
         }
         let requestToken = token
         if sourceChanged,
@@ -1203,9 +1206,12 @@ final class NativeChatAvatarView: UIView {
                 < GroupMosaicGeometry.previewCount(memberCount) {
             NativeGroupAvatarCache.shared.paths(chatId: chatId, memberIds: memberIds) { [weak self] resolved in
                 guard let self, self.token == requestToken else { return }
-                self.apply(paths: Array(
-                    resolved.prefix(GroupMosaicGeometry.previewMemberLimit)
-                ))
+                self.apply(
+                    paths: Array(
+                        resolved.prefix(GroupMosaicGeometry.previewMemberLimit)
+                    ),
+                    clearChangedImages: false
+                )
                 self.setNeedsLayout()
             }
         }
@@ -1305,7 +1311,7 @@ final class NativeChatAvatarView: UIView {
         musicOrbit.transform = .identity
     }
 
-    private func apply(paths: [String]) {
+    private func apply(paths: [String], clearChangedImages: Bool) {
         let requestToken = token
         let shown = Array(paths.prefix(GroupMosaicGeometry.previewMemberLimit))
         for (index, imageView) in tileViews.enumerated() {
@@ -1317,8 +1323,10 @@ final class NativeChatAvatarView: UIView {
             if pathChanged || path.isEmpty {
                 tilePaths[index] = cacheKey
                 requestedPaths[index] = ""
-                imageView.image = nil
-                imageView.backgroundColor = UIColor.tertiarySystemFill
+                if clearChangedImages {
+                    imageView.image = nil
+                    imageView.backgroundColor = UIColor.tertiarySystemFill
+                }
             }
             guard visible, !path.isEmpty else { continue }
             if tilePaths[index] == cacheKey,
@@ -1365,6 +1373,7 @@ final class NativeChatAvatarView: UIView {
             ?? ImageStore.shared.get(cacheKey)
             ?? ImageStore.shared.get(path + "#150")
             ?? ImageStore.shared.get(path) {
+            completion(source)
             Task {
                 let hit = await Task.detached(priority: .userInitiated) {
                     AvatarImageTone.enhanced(source)

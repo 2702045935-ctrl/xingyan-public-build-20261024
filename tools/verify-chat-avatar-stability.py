@@ -35,8 +35,15 @@ require(
     "private var tilePaths" in SOURCE
     and "let pathChanged = tilePaths[index] != cacheKey" in SOURCE
     and "if pathChanged || path.isEmpty" in SOURCE
+    and "private var avatarIdentity = \"\"" in SOURCE
+    and "let identityChanged = avatarIdentity != chatId" in SOURCE
+    and "apply(paths: shown, clearChangedImages: identityChanged)" in SOURCE
+    and "clearChangedImages: false" in SOURCE
+    and "if clearChangedImages {" in SOURCE
+    and "completion(source)\n            Task {" in SOURCE
     and "imageView.isHidden = !visible" in SOURCE,
-    "same-path avatars must keep their loaded image",
+    "same-chat avatar refreshes must retain the visible frame until the new "
+    "image is ready, while reused rows clear a different chat immediately",
 )
 require(
     "guard let self, self.token == requestToken" in SOURCE,
