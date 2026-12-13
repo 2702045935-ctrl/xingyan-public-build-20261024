@@ -74,16 +74,18 @@ require(
 require(
     "floatingChatExpanded = false\n        floatingChat = chat" in APP
     and 'floatingChat.anchorVersion' in FLOATING
-    and "let size = CGSize(width: 66, height: 66)" in FLOATING
-    and "TimelineView(" in FLOATING
-    and "AngularGradient(" in FLOATING
-    and "let wake = dragOffset != .zero || unread > 0" in FLOATING
-    and "let breath = motionAllowed" in FLOATING
-    and "RollingValueText(" in FLOATING
+    and "let size = CGSize(width: 152, height: 86)" in FLOATING
+    and ".fill(.regularMaterial)" in FLOATING
+    and "let preview = (chat.lastMessage?.preview ?? \"\")" in FLOATING
+    and "Text(chat.name)" in FLOATING
+    and "matchedGeometryEffect(" in FLOATING
+    and "let snappedX = resolved.x < proxy.size.width / 2 ? minX : maxX" in FLOATING
+    and "TimelineView(" not in FLOATING
+    and "AngularGradient(" not in FLOATING
     and ".accessibilityValue(chat.name)" in FLOATING
-    and "proxy.size.height * 0.54" in FLOATING
-    and "storedY = 0.30" in FLOATING,
-    "notification PiP must start as a breathing orbital conversation ball",
+    and "proxy.size.height * 0.50" in FLOATING
+    and "storedY = 0.26" in FLOATING,
+    "notification PiP must use the native material window and edge snapping",
 )
 require(
     "if let cached = app.chats.first(where: { $0.id == chatId })" in MAIN

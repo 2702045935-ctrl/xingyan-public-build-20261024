@@ -5,13 +5,12 @@ import UIKit
 /// does not expose a system Picture-in-Picture control.
 struct FloatingChatPiP: View {
     @EnvironmentObject private var app: AppState
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.surfaceMotionActive) private var surfaceMotionActive
     var isEnabled = true
     @AppStorage("floatingChat.nx") private var storedX = 0.80
     @AppStorage("floatingChat.ny") private var storedY = 0.30
     @AppStorage("floatingChat.anchorVersion") private var anchorVersion = 0
     @State private var dragOffset: CGSize = .zero
+    @Namespace private var pipTransition
 
     private var chat: Chat? {
         guard let current = app.floatingChat else { return nil }
@@ -35,10 +34,10 @@ struct FloatingChatPiP: View {
                 value: app.floatingChatExpanded
             )
             .onAppear {
-                guard anchorVersion < 1 else { return }
-                storedX = 0.86
-                storedY = 0.30
-                anchorVersion = 1
+                guard anchorVersion < 2 else { return }
+                storedX = 1
+                storedY = 0.26
+                anchorVersion = 2
             }
         }
     }
@@ -79,6 +78,7 @@ struct FloatingChatPiP: View {
             x: 0,
             y: 12
         )
+        .matchedGeometryEffect(id: "floating-chat-pip", in: pipTransition)
         .position(
             x: center.x + dragOffset.width,
             y: center.y + dragOffset.height
@@ -115,7 +115,7 @@ struct FloatingChatPiP: View {
     }
 
     private func minimized(chat: Chat, in proxy: GeometryProxy) -> some View {
-        let size = CGSize(width: 66, height: 66)
+        let size = CGSize(width: 152, height: 86)
         let center = resolvedCenter(
             size: size,
             in: proxy,
@@ -123,131 +123,83 @@ struct FloatingChatPiP: View {
             y: storedY
         )
         let unread = max(0, chat.unreadCount)
-        let motionAllowed = !reduceMotion && surfaceMotionActive
-        let wake = dragOffset != .zero || unread > 0
+        let preview = (chat.lastMessage?.preview ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
         return Button {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
             app.floatingChatExpanded = true
         } label: {
-            TimelineView(
-                .animation(
-                    minimumInterval: motionAllowed ? 1.0 / 30.0 : 1.0,
-                    paused: !motionAllowed
-                )
-            ) { timeline in
-                let time = timeline.date.timeIntervalSinceReferenceDate
-                let orbit = motionAllowed
-                    ? (time * (wake ? 52 : 28)).truncatingRemainder(dividingBy: 360)
-                    : 0
-                let breath = motionAllowed
-                    ? 1 + sin(time * (wake ? 3.1 : 1.9)) * (wake ? 0.040 : 0.026)
-                    : 1
-                ZStack {
-                    Circle()
-                        .fill(.ultraThinMaterial)
-                        .overlay {
-                            Circle()
-                                .strokeBorder(
-                                    C.hairline.opacity(0.62),
-                                    lineWidth: 0.7
-                                )
-                        }
-                        .shadow(
-                            color: Color.black.opacity(0.22),
-                            radius: 12,
-                            x: 0,
-                            y: 6
-                        )
+            ZStack(alignment: .topTrailing) {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(.regularMaterial)
 
-                    Circle()
-                        .stroke(
-                            AngularGradient(
-                                colors: wake
-                                    ? [
-                                        Color(uiColor: ChatNotificationVisual.ui)
-                                            .opacity(0.14),
-                                        Color(uiColor: ChatNotificationVisual.ui),
-                                        Color.white.opacity(0.82),
-                                        Color(uiColor: ChatNotificationVisual.ui)
-                                            .opacity(0.14)
-                                    ]
-                                    : [
-                                        OrbitTheme.jade.opacity(0.10),
-                                        OrbitTheme.jade.opacity(0.76),
-                                        Color.white.opacity(0.58),
-                                        OrbitTheme.jade.opacity(0.10)
-                                    ],
-                                center: .center,
-                                angle: .degrees(orbit)
-                            ),
-                            style: StrokeStyle(
-                                lineWidth: wake ? 2.4 : 1.8,
-                                lineCap: .round
-                            )
-                        )
-                        .padding(2.5)
-                        .rotationEffect(.degrees(orbit * 0.34))
-
-                Avatar(
-                    path: chat.avatar ?? "",
-                    size: 49,
-                    radius: 24.5,
-                    circle: true
-                )
+                HStack(spacing: 10) {
+                    Avatar(
+                        path: chat.avatar ?? "",
+                        size: 42,
+                        radius: 21,
+                        circle: true
+                    )
                     .overlay {
-                        Circle()
-                            .stroke(Color.white.opacity(0.24), lineWidth: 0.65)
+                        Circle().stroke(
+                            Color.primary.opacity(0.10),
+                            lineWidth: 0.6
+                        )
                     }
 
-                    Image(systemName: "bubble.left.fill")
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(chat.name)
+                            .font(.system(size: 13.5, weight: .semibold))
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+                        Text(preview.isEmpty ? Tr("继续聊天") : preview)
+                            .font(.system(size: 11.5, weight: .regular))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+
+                if unread > 0 {
+                    Text(UnreadBadgeText.value(unread))
                         .font(.system(size: 9.5, weight: .bold))
                         .foregroundStyle(.white)
-                        .frame(width: 20, height: 20)
+                        .padding(.horizontal, unread > 9 ? 5 : 0)
+                        .frame(minWidth: 18, minHeight: 18)
                         .background(
-                            Circle().fill(
-                                wake
-                                    ? Color(uiColor: ChatNotificationVisual.ui)
-                                    : OrbitTheme.jadeDeep
-                            )
+                            Color(uiColor: ChatNotificationVisual.ui),
+                            in: Capsule()
                         )
                         .overlay {
-                            Circle().stroke(C.cardBg.opacity(0.88), lineWidth: 1.3)
+                            Capsule().stroke(.white.opacity(0.22), lineWidth: 0.6)
                         }
-                        .offset(x: -23, y: 22)
-
-                    if unread > 0 {
-                        RollingValueText(
-                            text: UnreadBadgeText.value(unread),
-                            font: .system(size: 9, weight: .semibold),
-                            color: .white,
-                            height: 12
-                        )
-                            .padding(.horizontal, unread > 9 ? 4 : 0)
-                            .frame(minWidth: 18, minHeight: 18)
-                            .background(
-                                Color(uiColor: ChatNotificationVisual.ui),
-                                in: Capsule()
-                            )
-                            .overlay {
-                                Capsule()
-                                    .stroke(C.cardBg, lineWidth: 1.5)
-                            }
-                            .offset(x: 24, y: -23)
-                    }
+                        .offset(x: -6, y: 6)
                 }
-                .frame(width: size.width, height: size.height)
-                .scaleEffect(
-                    dragOffset == .zero
-                        ? breath
-                        : 1.08
-                )
-                .animation(
-                    .spring(response: 0.24, dampingFraction: 0.78),
-                    value: dragOffset == .zero
-                )
             }
+            .padding(10)
             .frame(width: size.width, height: size.height)
-            .contentShape(Circle())
+            .clipShape(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .stroke(Color.white.opacity(0.16), lineWidth: 0.7)
+            }
+            .shadow(
+                color: Color.black.opacity(0.28),
+                radius: 18,
+                x: 0,
+                y: 9
+            )
+            .scaleEffect(dragOffset == .zero ? 1 : 1.025)
+            .animation(
+                .interactiveSpring(response: 0.22, dampingFraction: 0.90),
+                value: dragOffset == .zero
+            )
+            .frame(width: size.width, height: size.height)
+            .contentShape(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+            )
         }
         .buttonStyle(.plain)
         .position(
@@ -289,8 +241,8 @@ struct FloatingChatPiP: View {
 
     private func expandedSize(in proxy: GeometryProxy) -> CGSize {
         CGSize(
-            width: min(max(300, proxy.size.width - 32), 360),
-            height: min(max(400, proxy.size.height * 0.54), 560)
+            width: min(max(304, proxy.size.width - 40), 340),
+            height: min(max(400, proxy.size.height * 0.50), 480)
         )
     }
 
@@ -324,8 +276,11 @@ struct FloatingChatPiP: View {
             x: center.x / max(1, proxy.size.width),
             y: center.y / max(1, proxy.size.height)
         )
+        let minX = size.width / 2 + 12
+        let maxX = max(minX, proxy.size.width - size.width / 2 - 12)
+        let snappedX = resolved.x < proxy.size.width / 2 ? minX : maxX
         withAnimation(.easeOut(duration: XDesign.Motion.press)) {
-            storedX = min(1, max(0, resolved.x / max(1, proxy.size.width)))
+            storedX = min(1, max(0, snappedX / max(1, proxy.size.width)))
             storedY = min(1, max(0, resolved.y / max(1, proxy.size.height)))
         }
     }
