@@ -52,10 +52,12 @@ require(
     "private let receivedBubbleGradient = CAGradientLayer()" in NATIVE
     and "bubbleView.layer.addSublayer(receivedBubbleGradient)\n"
     "        bubbleView.layer.addSublayer(bubbleLayer)" in NATIVE
+    and "receivedBubbleGradient.masksToBounds = true" in NATIVE
+    and "receivedBubbleMask" not in NATIVE
     and "bubbleView.layer.shadowPath = receivedShadow ? path.cgPath : nil" in NATIVE
     and "&& !model.sticker" in NATIVE
     and "&& model.galleryPaths.count <= 1" in NATIVE,
-    "native reply bubbles need a masked system gradient, a hairline above the "
+    "native reply bubbles need a clipped system gradient, a hairline above the "
     "fill, and an explicit shadow path for stable scrolling",
 )
 require(

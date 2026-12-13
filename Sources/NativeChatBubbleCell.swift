@@ -74,7 +74,6 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private let bubbleView = UIView()
     private let bubbleLayer = CAShapeLayer()
     private let receivedBubbleGradient = CAGradientLayer()
-    private let receivedBubbleMask = CAShapeLayer()
     private let quoteContainer = UIView()
     private let quoteAccent = UIView()
     private let quoteGlyph = UIImageView()
@@ -161,8 +160,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
 
         receivedBubbleGradient.startPoint = CGPoint(x: 0.12, y: 0)
         receivedBubbleGradient.endPoint = CGPoint(x: 0.88, y: 1)
-        receivedBubbleMask.fillColor = UIColor.white.cgColor
-        receivedBubbleGradient.mask = receivedBubbleMask
+        receivedBubbleGradient.masksToBounds = true
+        receivedBubbleGradient.cornerCurve = .continuous
         receivedBubbleGradient.isHidden = true
         bubbleView.layer.addSublayer(receivedBubbleGradient)
         bubbleView.layer.addSublayer(bubbleLayer)
@@ -967,8 +966,10 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         )
         bubbleLayer.path = path.cgPath
         receivedBubbleGradient.frame = bubbleView.bounds
-        receivedBubbleMask.frame = bubbleView.bounds
-        receivedBubbleMask.path = path.cgPath
+        receivedBubbleGradient.cornerRadius = min(
+            radius,
+            bubbleView.bounds.height / 2
+        )
         let receivedShadow = !model.mine
             && model.style != .system
             && model.style != .pat
