@@ -291,10 +291,10 @@ private final class NativeGameHallCell: UICollectionViewCell {
     }
 }
 
-private final class NativeGameHallCoordinator: NSObject,
-                                                UICollectionViewDataSource,
-                                                UICollectionViewDelegate,
-                                                UICollectionViewDataSourcePrefetching {
+final class NativeGameHallCoordinator: NSObject,
+                                      UICollectionViewDataSource,
+                                      UICollectionViewDelegate,
+                                      UICollectionViewDataSourcePrefetching {
     var count = 0
     var gameAt: (Int) -> MiniApp? = { _ in nil }
     var onOpen: ((MiniApp) -> Void)?
@@ -381,7 +381,7 @@ struct NativeGameHallGrid: UIViewRepresentable {
     let onPreview: (MiniApp) -> Void
     let onScrollActiveChange: (Bool) -> Void
 
-    fileprivate func makeCoordinator() -> NativeGameHallCoordinator {
+    func makeCoordinator() -> NativeGameHallCoordinator {
         NativeGameHallCoordinator()
     }
 
