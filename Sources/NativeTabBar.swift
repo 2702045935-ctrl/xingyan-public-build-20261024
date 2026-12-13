@@ -377,46 +377,56 @@ fileprivate final class TabAvatarLoader: ObservableObject {
     private init() {}
 
     func image(for value: String) -> UIImage? {
-        if let image = images[value] { return image }
-        guard let cached = ImageStore.shared.get(value) else { return nil }
-        images[value] = cached
+        let key = ImageCacheKey.stablePath(value)
+        guard !key.isEmpty else { return nil }
+        if let image = images[key] { return image }
+        guard let cached = ImageStore.shared.get(key)
+                ?? ImageStore.shared.get(value)
+        else { return nil }
+        images[key] = cached
         return cached
     }
 
     func prepare(_ value: String) {
-        guard !value.isEmpty, images[value] == nil, !inFlight.contains(value) else { return }
-        if let cached = ImageStore.shared.get(value) {
-            images[value] = cached
+        let key = ImageCacheKey.stablePath(value)
+        guard !key.isEmpty, images[key] == nil, !inFlight.contains(key) else {
+            return
+        }
+        retryTasks[key]?.cancel()
+        retryTasks[key] = nil
+        if let cached = ImageStore.shared.get(key)
+            ?? ImageStore.shared.get(value) {
+            images[key] = cached
             revision &+= 1
             return
         }
         guard let url = API.shared.assetURL(value) else { return }
-        inFlight.insert(value)
+        inFlight.insert(key)
         Task { @MainActor [weak self] in
             guard let self else { return }
-            defer { self.inFlight.remove(value) }
+            defer { self.inFlight.remove(key) }
             do {
                 let data = try await API.shared.assetData(url)
                 guard !Task.isCancelled, let image = UIImage(data: data) else {
-                    self.scheduleRetry(value)
+                    self.scheduleRetry(key: key, value: value)
                     return
                 }
-                ImageStore.shared.put(value, image)
-                ImageStore.shared.diskWrite(value, data)
-                self.images[value] = image
+                ImageStore.shared.putAvatar(key, image)
+                ImageStore.shared.diskWrite(key, data)
+                self.images[key] = image
                 self.revision &+= 1
             } catch {
-                self.scheduleRetry(value)
+                self.scheduleRetry(key: key, value: value)
             }
         }
     }
 
-    private func scheduleRetry(_ value: String) {
-        retryTasks[value]?.cancel()
-        retryTasks[value] = Task { @MainActor [weak self] in
+    private func scheduleRetry(key: String, value: String) {
+        retryTasks[key]?.cancel()
+        retryTasks[key] = Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: 12_000_000_000)
             guard let self, !Task.isCancelled else { return }
-            self.retryTasks.removeValue(forKey: value)
+            self.retryTasks.removeValue(forKey: key)
             self.prepare(value)
         }
     }

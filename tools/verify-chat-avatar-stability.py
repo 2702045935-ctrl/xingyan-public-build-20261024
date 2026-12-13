@@ -8,6 +8,7 @@ CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
 APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 PROFILE = (ROOT / "Sources" / "Profile.swift").read_text(encoding="utf-8")
+TAB = (ROOT / "Sources" / "NativeTabBar.swift").read_text(encoding="utf-8")
 
 
 def require(condition: bool, message: str) -> None:
@@ -78,6 +79,15 @@ require(
     and "AnyView(chatDetailPanels)" in CHAT
     and "AnyView(chatDetailMain)" in CHAT,
     "chat view layers must erase type metadata before deep modifier chains",
+)
+require(
+    "let key = ImageCacheKey.stablePath(value)" in TAB
+    and "if let image = images[key]" in TAB
+    and "ImageStore.shared.putAvatar(key, image)" in TAB
+    and "ImageStore.shared.diskWrite(key, data)" in TAB
+    and "scheduleRetry(key: key, value: value)" in TAB,
+    "signed avatar refreshes must keep the stable image visible instead of "
+    "starting a new loading state",
 )
 
 print("chat-avatar-stability: passed")
