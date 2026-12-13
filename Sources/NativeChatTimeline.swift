@@ -244,6 +244,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
         private var newerInFlight = false
         private var olderAwaitingApply = false
         private var olderRunwayPending = false
+        private var newerAwaitingApply = false
         private let edgeFeather = CAGradientLayer()
 
         init(parent: NativeChatTimeline) {
@@ -409,6 +410,14 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
 
         func finishNewerPage(consumed: Int) {
             newerInFlight = false
+            guard consumed > 0 else { return }
+            newerAwaitingApply = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                [weak self] in
+                guard let self, self.newerAwaitingApply else { return }
+                self.newerAwaitingApply = false
+                self.requestNewerIfNearEnd()
+            }
             if consumed > 0 {
                 collection?.collectionViewLayout.invalidateLayout()
             }
@@ -567,6 +576,8 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                         self?.requestOlderIfNearStart()
                     }
                 }
+            } else if isAppend || isSliding {
+                newerAwaitingApply = false
             }
             applyGeneration += 1
             let generation = applyGeneration
@@ -750,6 +761,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                 updateEdgeFade(scrollView, active: active)
             }
             if active { requestOlderIfNearStart() }
+            if active { requestNewerIfNearEnd() }
         }
 
         func collectionView(
@@ -806,11 +818,20 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
         }
 
         private func requestNewer() {
-            guard !newerInFlight else { return }
+            guard !newerInFlight, !newerAwaitingApply else { return }
             newerInFlight = true
             DispatchQueue.main.async { [weak self] in
                 self?.parent.onApproachingEnd?()
             }
+        }
+
+        private func requestNewerIfNearEnd() {
+            guard let collection,
+                  collection.indexPathsForVisibleItems.map(\.item).max()
+                    .map({ $0 >= max(0, order.count - 25) }) == true else {
+                return
+            }
+            requestNewer()
         }
 
         private func publishScrollState(_ active: Bool) {

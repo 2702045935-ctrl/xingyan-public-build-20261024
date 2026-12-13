@@ -100,7 +100,12 @@ require(
     and "!isPrepend, !isSliding" not in NATIVE
     and "else if isAppend || isSliding {" in NATIVE
     and "snapshot.appendItems(inserted)" in NATIVE
-    and "snapshot.deleteItems(removed)" in NATIVE,
+    and "snapshot.deleteItems(removed)" in NATIVE
+    and "private var newerAwaitingApply = false" in NATIVE
+    and "guard !newerInFlight, !newerAwaitingApply else { return }" in NATIVE
+    and "newerAwaitingApply = true" in NATIVE
+    and "if active { requestNewerIfNearEnd() }" in NATIVE
+    and "private func requestNewerIfNearEnd()" in NATIVE,
     "newer-page appends and window slides must wait for scrolling to settle "
     "and commit through an incremental snapshot instead of replacing the "
     "whole visible collection",
