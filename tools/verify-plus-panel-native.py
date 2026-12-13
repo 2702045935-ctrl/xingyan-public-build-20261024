@@ -25,8 +25,11 @@ require(
     and "@State private var plusPanelHeight: CGFloat = 0" in CHAT
     and "NativePanelResizeHandle(" in CHAT
     and "accessibilityTitle: Tr(\"调整加号面板高度\")" in CHAT
-    and "plusResolved - 18" in CHAT,
-    "conversation plus panel must select native material and resizable detents",
+    and "plusResolved - 18 - drawerHeight" in CHAT
+    and "let drawerProgress = min(" in CHAT
+    and "ChatRecentPhotoStrip.drawerHeight" in CHAT
+    and ".allowsHitTesting(drawerProgress > 0.92)" in CHAT,
+    "conversation plus panel must resize with a native recent-photo drawer",
 )
 require(
     "struct NativePlusPanel: UIViewRepresentable" in NATIVE_PLUS

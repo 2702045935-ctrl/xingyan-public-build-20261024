@@ -6836,22 +6836,6 @@ struct ChatDetailView: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
 
-            if panel == .plus {
-                ChatRecentPhotoStrip(
-                    store: recentPhotos,
-                    onPick: { image in
-                        stageDraftImages([image])
-                        panel = .none
-                    },
-                    onOpenLibrary: {
-                        panel = .none
-                        showPhoto = true
-                    })
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-                .zIndex(3)
-            }
-
             HStack(alignment: .top,
                    spacing: ChatComposerMetrics.rowSpacing) {
 
@@ -7389,7 +7373,10 @@ struct ChatDetailView: View {
             plusMinimum,
             min(L.height * 0.58, L.height - L.safeTop - 112)
         )
-        let plusStandard = min(plusMaximum, plusMinimum + 30)
+        let plusStandard = min(
+            plusMaximum,
+            plusMinimum + ChatRecentPhotoStrip.drawerHeight
+        )
         let plusResolved = min(
             plusMaximum,
             max(plusMinimum, plusPanelHeight == 0 ? plusStandard : plusPanelHeight)
@@ -7412,6 +7399,16 @@ struct ChatDetailView: View {
                        mine: myStickers,
                        onExpandedChange: { emojiPanelExpanded = $0 })
         case .plus:
+            let drawerProgress = min(
+                1,
+                max(
+                    0,
+                    (plusResolved - plusMinimum)
+                        / ChatRecentPhotoStrip.drawerHeight
+                )
+            )
+            let drawerHeight = ChatRecentPhotoStrip.drawerHeight
+                * drawerProgress
             VStack(spacing: 0) {
                 NativePanelResizeHandle(
                     height: $plusPanelHeight,
@@ -7420,10 +7417,26 @@ struct ChatDetailView: View {
                     maximumHeight: plusMaximum,
                     accessibilityTitle: Tr("调整加号面板高度")
                 )
+                ChatRecentPhotoStrip(
+                    store: recentPhotos,
+                    onPick: { image in
+                        stageDraftImages([image])
+                        panel = .none
+                    },
+                    onOpenLibrary: {
+                        panel = .none
+                        showPhoto = true
+                    })
+                    .frame(height: drawerHeight)
+                    .opacity(Double(drawerProgress))
+                    .offset(y: (1 - drawerProgress) * 8)
+                    .clipped()
+                    .allowsHitTesting(drawerProgress > 0.92)
+                    .accessibilityHidden(drawerProgress < 0.92)
                 NativePlusPanel(items: plusItems,
                                 onTap: { item in handlePlus(item) },
                                 onLongPress: { item in handlePlusLong(item) })
-                    .frame(height: max(1, plusResolved - 18))
+                    .frame(height: max(1, plusResolved - 18 - drawerHeight))
             }
             .frame(height: plusResolved)
             .accessibilityHidden(panel != .plus)

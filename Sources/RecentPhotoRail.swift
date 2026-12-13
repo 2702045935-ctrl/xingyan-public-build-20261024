@@ -155,6 +155,8 @@ final class RecentPhotoStore: NSObject, ObservableObject, PHPhotoLibraryChangeOb
 
 /// 输入框上方的紧凑照片条。只显示照片本身，不再重复标题或玻璃边框。
 struct ChatRecentPhotoStrip: View {
+    static let drawerHeight: CGFloat = 87
+
     @ObservedObject var store: RecentPhotoStore
     var onPick: (UIImage) -> Void
     var onOpenLibrary: () -> Void
@@ -226,7 +228,7 @@ struct ChatRecentPhotoStrip: View {
             }
             .padding(.horizontal, 12)
         }
-        .frame(height: tile + 14)
+        .frame(height: Self.drawerHeight)
         .frame(maxWidth: .infinity, alignment: .leading)
         .task { await store.loadIfNeeded(requestAccess: true) }
     }
