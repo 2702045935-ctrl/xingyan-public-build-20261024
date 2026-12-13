@@ -1879,6 +1879,19 @@ struct ChatsView: View {
         .frame(maxWidth: chatsContentMaxWidth)
         .frame(maxWidth: .infinity)
         .frame(height: chatsSearchH)
+        .offset(y: -6)
+    }
+
+    private var chatsHeaderBackdrop: some View {
+        VStack(spacing: 0) {
+            if chatsIsDark {
+                chatsChromeFill
+                    .frame(height: L.safeTop + chatsHeaderH + chatsSearchH + 16)
+            }
+            Spacer(minLength: 0)
+        }
+        .ignoresSafeArea(edges: .top)
+        .allowsHitTesting(false)
     }
 
     private var pullDots: some View {
@@ -3302,6 +3315,8 @@ struct ChatsView: View {
         return NavigationStack(path: $path) {
 
             ZStack(alignment: .top) {
+                chatsHeaderBackdrop
+
                 NativeChatList(
                     items: entries,
                     revision: entriesRevision,
@@ -3362,7 +3377,7 @@ struct ChatsView: View {
                         .clipped()
 
                         .background {
-                            chatsRowFill
+                            chatsTopFill
                                 .padding(.top, -(L.safeTop + chatsHeaderH + chatsSearchH))
                                 .ignoresSafeArea()
                         }
@@ -3386,10 +3401,7 @@ struct ChatsView: View {
                                     active: chatTopScrolled > 0,
                                     base: chatsChromeFill,
                                     messagesStyle: true,
-                                    baseFrosted: true,
-                                    dockMaterial: true,
-                                    materialStrength: 1,
-                                    washStrength: chatsIsDark ? 0.56 : 1
+                                    baseFrosted: true
                                 )
                             }
                         }
