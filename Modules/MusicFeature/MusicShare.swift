@@ -916,6 +916,7 @@ public final class MusicPlayer: NSObject, ObservableObject,
     private let kernel = SystemMusicKernel.shared
     private var prefetchTasks: [String: Task<Void, Never>] = [:]
     private var prefetchedTracks: Set<String> = []
+    private var audioLifecycleObservers: [NSObjectProtocol] = []
 
     private var remoteReady = false
 
@@ -930,6 +931,7 @@ public final class MusicPlayer: NSObject, ObservableObject,
     override init() {
         super.init()
         kernel.attach(self)
+        installAudioLifecycleObservers()
     }
 
     public func applyLike(id: String, myId: String, liked: Bool, count: Int) {
@@ -1085,6 +1087,7 @@ public final class MusicPlayer: NSObject, ObservableObject,
         LyricCacheCore.shared.prewarm(id: t.id, raw: t.lyrics ?? "")
         ensureRemote()
         cacheCover(t)
+        MusicArtworkPaletteStore.shared.prewarm(t)
         current = t
         listenedSeconds = 0
         RecommendationEventStore.shared.record(t.id, .play)
@@ -1435,6 +1438,7 @@ public final class MusicPlayer: NSObject, ObservableObject,
         guard let next = nextTrackForPrefetch(),
               !next.url.isEmpty,
               let local = localURL(next) else { return }
+        MusicArtworkPaletteStore.shared.prewarm(next)
         if FileManager.default.fileExists(atPath: local.path) {
             prefetchedTracks.insert(next.id)
             return
@@ -1461,6 +1465,44 @@ public final class MusicPlayer: NSObject, ObservableObject,
             }
             self.prefetchTasks.removeValue(forKey: next.id)
         }
+    }
+
+    private func installAudioLifecycleObservers() {
+        let center = NotificationCenter.default
+        for name in [
+            UIApplication.didEnterBackgroundNotification,
+            UIApplication.willEnterForegroundNotification
+        ] {
+            audioLifecycleObservers.append(
+                center.addObserver(
+                    forName: name,
+                    object: nil,
+                    queue: .main
+                ) { [weak self] _ in
+                    Task { @MainActor in
+                        self?.reassertAudioContinuity()
+                    }
+                }
+            )
+        }
+    }
+
+    private func reassertAudioContinuity() {
+        guard current != nil, playing else { return }
+        _ = kernel.activateSession()
+        if let player {
+            if !player.isPlaying {
+                player.play()
+            }
+            player.rate = rate
+        } else if let stream {
+            if stream.rate == 0 {
+                stream.play()
+            }
+            stream.rate = rate
+        }
+        startTimer()
+        syncNowPlaying()
     }
 
     private func refreshAdaptiveRecommendations() {
@@ -1537,6 +1579,7 @@ public struct MusicCover: View {
                             placeholder: .clear)
                     .frame(width: size, height: size)
                     .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+                    .id(path)
             }
         }
         .frame(width: size, height: size)
@@ -5082,6 +5125,7 @@ private final class MusicArtworkPaletteStore: ObservableObject {
 
     @Published private var values: [String: MusicArtworkPalette] = [:]
     private var inFlight = Set<String>()
+    private var warming = Set<String>()
 
     func palette(for key: String) -> MusicArtworkPalette {
         guard !key.isEmpty else { return .fallback("music") }
@@ -5094,13 +5138,46 @@ private final class MusicArtworkPaletteStore: ObservableObject {
               !inFlight.contains(key) else { return }
         inFlight.insert(key)
         Task { [weak self] in
-            let samples = await Task.detached(priority: .utility) {
+            let samples = await Task.detached(priority: .userInitiated) {
                 MusicArtworkPalette.sample(image)
             }.value
             guard let self else { return }
             self.inFlight.remove(key)
             guard !samples.isEmpty else { return }
             self.values[key] = .extracted(key, samples: samples)
+        }
+    }
+
+    func prewarm(_ track: MusicTrack) {
+        let cover = (track.cover ?? "").trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        guard !cover.isEmpty else { return }
+        let key = cover
+        guard values[key] == nil,
+              !inFlight.contains(key),
+              !warming.contains(key) else { return }
+        let cacheKey = ImageCacheKey.stablePath(cover)
+        if let image = ImageStore.shared.getBestAvailable(cacheKey) {
+            analyze(key: key, image: image)
+            return
+        }
+        guard let remote = API.shared.assetURL(cover) else { return }
+        warming.insert(key)
+        Task { [weak self] in
+            guard let data = try? await API.shared.assetData(remote) else {
+                self?.warming.remove(key)
+                return
+            }
+            let decoded = await Task.detached(priority: .userInitiated) {
+                RemoteImage.downsampled(data, maxSide: 720)
+            }.value
+            guard let self else { return }
+            self.warming.remove(key)
+            guard let decoded else { return }
+            ImageStore.shared.diskWrite(cacheKey, data)
+            ImageStore.shared.put(cacheKey, decoded)
+            self.analyze(key: key, image: decoded)
         }
     }
 }
@@ -5137,7 +5214,15 @@ private struct FullPlayerAmbient: View {
     var body: some View {
         GeometryReader { geo in
             ZStack {
-                Color(uiColor: .systemBackground)
+                LinearGradient(
+                    colors: [
+                        palette.primary.opacity(scheme == .dark ? 0.52 : 0.34),
+                        palette.secondary.opacity(scheme == .dark ? 0.32 : 0.22),
+                        Color(uiColor: .systemBackground)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
 
                 if !ambientCover.isEmpty {
                     RemoteImage(
@@ -5243,8 +5328,8 @@ private struct FullPlayerAmbient: View {
         .onChange(of: ambientPaletteKey) { _ in
             primePalette()
         }
-        .animation(.easeInOut(duration: 0.8), value: ambientCover)
-        .animation(.easeInOut(duration: 0.9), value: palette.key)
+        .animation(.easeOut(duration: 0.24), value: ambientCover)
+        .animation(.easeOut(duration: 0.28), value: palette.key)
     }
 }
 
@@ -6105,6 +6190,7 @@ public struct MusicPlayingView: View {
                     .saturation(1.2)
                     .opacity(player.playing ? 0.25 : 0.10)
                     .allowsHitTesting(false)
+                    .id(cover)
             }
         }
         .animation(.spring(response: 0.48, dampingFraction: 0.86), value: flipped)
@@ -6667,6 +6753,7 @@ public struct MusicPlayingView: View {
                     .scaleEffect(1.12)
                     .blur(radius: 28, opaque: false)
                     .saturation(scheme == .dark ? 1.32 : 1.46)
+                    .id(cover)
             } else {
                 LinearGradient(
                     colors: [Color(hex: 0xDDF3E6), Color(hex: 0x88B9A3), Color(hex: 0x254C3E)],
@@ -6768,6 +6855,7 @@ public struct MusicPlayingView: View {
                     .blur(radius: 34, opaque: false)
                     .saturation(scheme == .dark ? 1.24 : 1.48)
                     .brightness(scheme == .dark ? 0 : 0.035)
+                    .id(cover)
             } else {
                 LinearGradient(
                     colors: [

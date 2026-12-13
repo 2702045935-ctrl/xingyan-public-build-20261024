@@ -260,9 +260,10 @@ struct MusicPlayerModeSidebar: View {
     @Binding var selectedModeID: String
     let onSelect: (MusicListeningMode) -> Void
     let onClose: () -> Void
+    @Environment(\.colorScheme) private var scheme
 
     private let columns = Array(
-        repeating: GridItem(.flexible(), spacing: 6),
+        repeating: GridItem(.flexible(), spacing: 7),
         count: 3
     )
 
@@ -270,35 +271,60 @@ struct MusicPlayerModeSidebar: View {
         ZStack {
             LinearGradient(
                 colors: [
-                    Color(hex: 0x15241E),
-                    Color(hex: 0x0A0F0D),
-                    Color(hex: 0x050806)
+                    Color(hex: scheme == .dark ? 0x111815 : 0xECEFEA),
+                    Color(hex: scheme == .dark ? 0x0B100E : 0xE4E8E2),
+                    Color(hex: scheme == .dark ? 0x080B09 : 0xDDE2DC)
                 ],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
 
+            Rectangle()
+                .fill(.ultraThinMaterial)
+                .opacity(scheme == .dark ? 0.24 : 0.32)
+
+            RadialGradient(
+                colors: [
+                    primary.opacity(scheme == .dark ? 0.16 : 0.12),
+                    .clear
+                ],
+                center: .topLeading,
+                startRadius: 2,
+                endRadius: 380
+            )
+
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 16) {
-                    HStack {
-                        Text(Tr("听歌模式"))
-                            .font(.system(size: 23, weight: .bold))
-                            .foregroundStyle(Color(hex: 0xF4FFF9))
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack(alignment: .center, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(Tr("听歌模式"))
+                                .font(.system(size: 21, weight: .semibold))
+                                .foregroundStyle(primaryInk)
+                                .tracking(-0.24)
+                            Text(Tr("选择此刻的声音"))
+                                .font(.system(size: 10.5, weight: .medium))
+                                .foregroundStyle(secondaryInk)
+                        }
                         Spacer()
                         Button(action: onClose) {
                             Image(systemName: "xmark")
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(Color(hex: 0xB8C7BF))
-                                .frame(width: 36, height: 36)
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(secondaryInk)
+                                .frame(width: 34, height: 34)
                                 .background(
-                                    Color.white.opacity(0.055),
+                                    closeFill,
                                     in: Circle()
                                 )
+                                .overlay {
+                                    Circle()
+                                        .stroke(hairline, lineWidth: 0.7)
+                                }
                         }
                         .buttonStyle(.plain)
+                        .accessibilityLabel(Tr("关闭"))
                     }
 
-                    HStack(spacing: 12) {
+                    HStack(spacing: 11) {
                         ZStack {
                             Circle()
                                 .fill(
@@ -311,45 +337,68 @@ struct MusicPlayerModeSidebar: View {
                                         endPoint: .bottomTrailing
                                     )
                                 )
-                            Image(systemName: "sparkles")
-                                .font(.system(size: 19, weight: .semibold))
-                                .foregroundStyle(Color(hex: 0x0C2018))
+                            Image(systemName: "waveform")
+                                .font(.system(size: 17, weight: .semibold))
+                                .foregroundStyle(Color.white.opacity(0.94))
                         }
-                        .frame(width: 48, height: 48)
-                        .shadow(color: primary.opacity(0.24), radius: 16)
+                        .frame(width: 42, height: 42)
+                        .overlay {
+                            Circle()
+                                .stroke(Color.white.opacity(0.18), lineWidth: 0.7)
+                        }
+                        .shadow(color: primary.opacity(0.22), radius: 12, y: 4)
 
-                        VStack(alignment: .leading, spacing: 3) {
+                        VStack(alignment: .leading, spacing: 4) {
                             Text(Tr("此刻适合听什么？"))
-                                .font(.system(size: 15.5, weight: .semibold))
-                                .foregroundStyle(Color(hex: 0xF2FBF6))
+                                .font(.system(size: 14.5, weight: .semibold))
+                                .foregroundStyle(primaryInk)
                             Text(Tr("根据心情与场景，实时调整推荐"))
                                 .font(.system(size: 10.5, weight: .medium))
-                                .foregroundStyle(Color(hex: 0x91A098))
+                                .foregroundStyle(secondaryInk)
                         }
+                        Spacer(minLength: 0)
+                        Text(Tr("实时"))
+                            .font(.system(size: 9.5, weight: .semibold))
+                            .foregroundStyle(primary.opacity(0.88))
+                            .padding(.horizontal, 8)
+                            .frame(height: 22)
+                            .background(
+                                primary.opacity(0.10),
+                                in: Capsule(style: .continuous)
+                            )
                     }
-                    .padding(14)
+                    .padding(.horizontal, 13)
+                    .padding(.vertical, 12)
                     .background(
                         LinearGradient(
                             colors: [
-                                primary.opacity(0.16),
-                                Color.white.opacity(0.04)
+                                primary.opacity(scheme == .dark ? 0.14 : 0.10),
+                                surfaceFill
                             ],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         ),
-                        in: RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        in: RoundedRectangle(cornerRadius: 20, style: .continuous)
                     )
                     .overlay {
-                        RoundedRectangle(cornerRadius: 22, style: .continuous)
-                            .stroke(Color.white.opacity(0.10), lineWidth: 0.7)
+                        RoundedRectangle(cornerRadius: 20, style: .continuous)
+                            .stroke(hairline, lineWidth: 0.7)
                     }
 
-                    Text(Tr("所有模式"))
-                        .font(.system(size: 10.5, weight: .bold))
-                        .tracking(1.2)
-                        .foregroundStyle(Color(hex: 0x788A80))
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(Tr("所有模式"))
+                            .font(.system(size: 10.5, weight: .semibold))
+                            .tracking(0.72)
+                            .foregroundStyle(secondaryInk)
+                        Spacer()
+                        Text("\(MusicListeningModes.all.count)")
+                            .font(.system(size: 10, weight: .medium, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(secondaryInk.opacity(0.72))
+                    }
+                    .padding(.top, 2)
 
-                    LazyVGrid(columns: columns, spacing: 6) {
+                    LazyVGrid(columns: columns, spacing: 7) {
                         ForEach(MusicListeningModes.all) { item in
                             modeTile(item)
                         }
@@ -357,18 +406,21 @@ struct MusicPlayerModeSidebar: View {
 
                     HStack(spacing: 10) {
                         Image(systemName: "moon.stars.fill")
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(.white.opacity(0.92))
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(primary.opacity(0.92))
                             .frame(width: 40, height: 40)
-                            .background(primary.opacity(0.18), in: RoundedRectangle(cornerRadius: 11))
+                            .background(
+                                primary.opacity(0.12),
+                                in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            )
                         VStack(alignment: .leading, spacing: 2) {
                             Text(Tr("正在播放"))
                                 .font(.system(size: 9.5, weight: .semibold))
                                 .tracking(0.7)
-                                .foregroundStyle(Color(hex: 0x75877D))
+                                .foregroundStyle(secondaryInk)
                             Text(trackArtist.isEmpty ? trackTitle : "\(trackTitle) · \(trackArtist)")
                                 .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(Color(hex: 0xE5F2EB))
+                                .foregroundStyle(primaryInk)
                                 .lineLimit(1)
                         }
                         Spacer()
@@ -377,24 +429,48 @@ struct MusicPlayerModeSidebar: View {
                     }
                     .padding(12)
                     .background(
-                        Color.white.opacity(0.045),
-                        in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        surfaceFill,
+                        in: RoundedRectangle(cornerRadius: 17, style: .continuous)
                     )
                     .overlay {
-                        RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .stroke(Color.white.opacity(0.08), lineWidth: 0.7)
+                        RoundedRectangle(cornerRadius: 17, style: .continuous)
+                            .stroke(hairline, lineWidth: 0.7)
                     }
                 }
-                .padding(20)
+                .padding(.horizontal, 18)
+                .padding(.top, max(12, L.safeTop + 8))
+                .padding(.bottom, max(24, L.safeBottom + 18))
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 32, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
         .overlay(alignment: .trailing) {
             Rectangle()
-                .fill(Color.white.opacity(0.10))
+                .fill(hairline)
                 .frame(width: 0.7)
         }
-        .shadow(color: .black.opacity(0.46), radius: 34, x: 12)
+        .shadow(color: .black.opacity(0.38), radius: 30, x: 10)
+    }
+
+    private var primaryInk: Color {
+        scheme == .dark ? Color(hex: 0xF2F5F3) : Color(hex: 0x171B18)
+    }
+
+    private var secondaryInk: Color {
+        scheme == .dark
+            ? Color(hex: 0x98A49D)
+            : Color(hex: 0x687069)
+    }
+
+    private var surfaceFill: Color {
+        scheme == .dark ? Color.white.opacity(0.045) : Color.white.opacity(0.48)
+    }
+
+    private var closeFill: Color {
+        scheme == .dark ? Color.white.opacity(0.06) : Color.white.opacity(0.52)
+    }
+
+    private var hairline: Color {
+        scheme == .dark ? Color.white.opacity(0.09) : Color.black.opacity(0.07)
     }
 
     private func modeTile(_ item: MusicListeningMode) -> some View {
@@ -405,29 +481,47 @@ struct MusicPlayerModeSidebar: View {
             MusicListeningModes.save(item.id)
             onSelect(item)
         } label: {
-            VStack(alignment: .leading, spacing: 5) {
-                Image(systemName: item.symbol)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.97))
-                    .frame(width: 26, height: 26)
-                    .background(
-                        item.tint.opacity(selected ? 0.32 : 0.18),
-                        in: RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    )
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .top) {
+                    Image(systemName: item.symbol)
+                        .font(.system(size: 15.5, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.97))
+                        .frame(width: 30, height: 30)
+                        .background(
+                            item.tint.opacity(selected ? 0.36 : 0.20),
+                            in: RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        )
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                .stroke(Color.white.opacity(0.12), lineWidth: 0.6)
+                        }
+                    Spacer(minLength: 2)
+                    if selected {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 8.5, weight: .bold))
+                            .foregroundStyle(item.tint)
+                            .frame(width: 17, height: 17)
+                            .background(
+                                item.tint.opacity(0.14),
+                                in: Circle()
+                            )
+                            .transition(.scale.combined(with: .opacity))
+                    }
+                }
                 Text(Tr(item.title))
-                    .font(.system(size: 8.5, weight: .bold))
-                    .foregroundStyle(Color(hex: 0xEAF4EE))
+                    .font(.system(size: 9.2, weight: .semibold))
+                    .foregroundStyle(primaryInk.opacity(selected ? 0.96 : 0.84))
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
             }
-            .frame(maxWidth: .infinity, minHeight: 58, alignment: .leading)
-            .padding(.horizontal, 7)
-            .padding(.vertical, 5)
+            .frame(maxWidth: .infinity, minHeight: 61, alignment: .leading)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
             .background(
                 LinearGradient(
                     colors: selected
-                        ? [item.tint.opacity(0.26), item.tint.opacity(0.07)]
-                        : [Color.white.opacity(0.05), Color.white.opacity(0.018)],
+                        ? [item.tint.opacity(0.23), item.tint.opacity(0.065)]
+                        : [surfaceFill, surfaceFill.opacity(0.62)],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 ),
@@ -437,12 +531,27 @@ struct MusicPlayerModeSidebar: View {
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
                     .stroke(
                         selected
-                            ? item.tint.opacity(0.42)
-                            : Color.white.opacity(0.07),
+                            ? item.tint.opacity(0.46)
+                            : hairline,
                         lineWidth: 0.7
                     )
             }
+            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(MusicSidebarTileStyle())
+        .accessibilityLabel(Tr(item.title))
+        .accessibilityValue(selected ? Tr("已选择") : "")
+    }
+}
+
+private struct MusicSidebarTileStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.965 : 1)
+            .opacity(configuration.isPressed ? 0.84 : 1)
+            .animation(
+                .spring(response: 0.24, dampingFraction: 0.82),
+                value: configuration.isPressed
+            )
     }
 }

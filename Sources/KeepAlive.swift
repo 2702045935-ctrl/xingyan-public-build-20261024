@@ -40,7 +40,18 @@ final class KeepAlive {
         do {
             let session = AVAudioSession.sharedInstance()
 
-            if MusicPlayer.shared.current == nil {
+            if MusicPlayer.shared.current != nil {
+                try session.setCategory(
+                    .playback,
+                    mode: .default,
+                    options: [.allowAirPlay, .allowBluetoothA2DP]
+                )
+                try session.setActive(true)
+                if MusicPlayer.shared.playing {
+                    Realtime.shared.start()
+                    return
+                }
+            } else {
                 try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
             }
             try session.setActive(true)

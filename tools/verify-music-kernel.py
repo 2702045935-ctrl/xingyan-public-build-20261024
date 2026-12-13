@@ -20,6 +20,7 @@ HOST = (ROOT / "Sources" / "MusicFeatureHost.swift").read_text(
 )
 SUPPORT = (FEATURE / "MusicFeatureSupport.swift").read_text(encoding="utf-8")
 REALTIME = (ROOT / "Sources" / "Realtime.swift").read_text(encoding="utf-8")
+KEEPALIVE = (ROOT / "Sources" / "KeepAlive.swift").read_text(encoding="utf-8")
 SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
@@ -58,6 +59,17 @@ require(
     and "skipBackwardCommand" in BALL
     and "stopCommand" in BALL,
     "system music must expose route, queue, rate and lock-screen seek metadata",
+)
+require(
+    "UIApplication.didEnterBackgroundNotification" in PLAYER
+    and "UIApplication.willEnterForegroundNotification" in PLAYER
+    and "reassertAudioContinuity()" in PLAYER
+    and "if !player.isPlaying {\n                player.play()" in PLAYER
+    and "if stream.rate == 0 {\n                stream.play()" in PLAYER
+    and "if MusicPlayer.shared.playing {" in KEEPALIVE
+    and "Realtime.shared.start()\n                    return" in KEEPALIVE,
+    "playing music must keep its playback session alive across app backgrounding "
+    "instead of starting a competing silent keep-alive track",
 )
 require(
     "MusicFeatureNotifications.callActiveChanged" in KERNEL
@@ -248,6 +260,19 @@ require(
     "by track seed and stop decorative timelines off-surface",
 )
 require(
+    "func prewarm(_ track: MusicTrack)" in PLAYER
+    and "RemoteImage.downsampled(data, maxSide: 720)" in PLAYER
+    and "MusicArtworkPaletteStore.shared.prewarm(t)" in PLAYER
+    and "MusicArtworkPaletteStore.shared.prewarm(next)" in PLAYER
+    and "palette.primary.opacity(scheme == .dark ? 0.52 : 0.34)" in PLAYER
+    and ".animation(.easeOut(duration: 0.24), value: ambientCover)" in PLAYER
+    and ".animation(.easeOut(duration: 0.28), value: palette.key)" in PLAYER
+    and ".id(path)" in PLAYER
+    and ".id(cover)" in PLAYER,
+    "track changes must reset the remote artwork state and paint a deterministic "
+    "per-track ambience immediately while cached cover colours are prewarmed",
+)
+require(
     "let catalog = Array(tracks.prefix(3_000))" in PLAYER
     and "var remaining = Array(ranked.prefix(480))" in PLAYER
     and "minimumInterval: 1.0 / 24.0" in PLAYER
@@ -267,6 +292,16 @@ require(
     and "selectedListeningModeID" in PLAYER
     and 'Image(systemName: "line.3.horizontal")' in PLAYER,
     "the full player must expose the designed 60-mode three-column side panel",
+)
+require(
+    "@Environment(\\.colorScheme) private var scheme" in SIDEBAR
+    and "private struct MusicSidebarTileStyle: ButtonStyle" in SIDEBAR
+    and "L.safeTop" in SIDEBAR
+    and 'Image(systemName: "checkmark")' in SIDEBAR
+    and "Text(\"\\(MusicListeningModes.all.count)\")" in SIDEBAR
+    and "Rectangle()\n                .fill(.ultraThinMaterial)" in SIDEBAR,
+    "the mode sidebar must use adaptive platform typography, safe-area spacing, "
+    "native material and a clear selected state",
 )
 require(
     "var freshnessBoost: Int" in SIDEBAR
