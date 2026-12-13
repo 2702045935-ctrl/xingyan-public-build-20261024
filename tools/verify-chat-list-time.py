@@ -25,8 +25,21 @@ require(
     and 'case 12..<13: return "中午"' in CORE
     and "if age < 3600" in CORE
     and 'return "\\(max(1, Int(age / 60)))分钟前"' in CORE
-    and 'return "昨天 " + clock' in CORE
-    and 'if days == 2 { return "前天 " + clock }' in CORE
+    and 'return "昨天 " + clock'
+    in CORE[
+        CORE.index("static func listConversation"):
+        CORE.index("private static func conversationPeriod")
+    ]
+    and 'if days == 2 { return "前天 " + clock }'
+    in CORE[
+        CORE.index("static func listConversation"):
+        CORE.index("private static func conversationPeriod")
+    ]
+    and "+ \" \" + fConversationClock.string(from: d)"
+    in CORE[
+        CORE.index("static func listConversation"):
+        CORE.index("private static func conversationPeriod")
+    ]
     and 'if Lang.code != "zh" { return listApple(s) }' in CORE
     and 'formatter(template: "MMMd", fallback: "M月d日")' in CORE
     and 'formatter(template: "yMMMd", fallback: "yyyy年M月d日")' in CORE
@@ -40,7 +53,7 @@ require(
     and CHATS.count(".fixedSize(horizontal: true, vertical: false)") >= 2
     and ".minimumScaleFactor(0.78)" not in CHATS[
         CHATS.index("Text(TimeFmt.listConversation(chat.listTimestamp))"):
-        CHATS.index("private var mentionPreview", 
+        CHATS.index("private var mentionPreview",
                     CHATS.index("Text(TimeFmt.listConversation(chat.listTimestamp))"))
     ],
     "all conversation-list time surfaces must use the same formatter",
