@@ -31,9 +31,13 @@ require(
 require(
     "collection.topEdgeEffect.style = .soft" in TIMELINE
     and "collection.bottomEdgeEffect.style = .soft" in TIMELINE
+    and "collection.topEdgeEffect.isHidden = true" in TIMELINE
+    and "collection.bottomEdgeEffect.isHidden = true" in TIMELINE
+    and "configureChatEdgeEffects(collection)" in TIMELINE
     and "if #available(iOS 26.0, *) {\n                collection.layer.mask = nil"
     in TIMELINE,
-    "chat text must use the native soft scroll-edge effect on iOS 26",
+    "iOS 26 must keep the native edge effect configured but hidden so chat "
+    "has no opaque full-width edge layer",
 )
 require(
     "private let edgeFeather = CAGradientLayer()" in TIMELINE

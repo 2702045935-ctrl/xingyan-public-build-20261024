@@ -166,10 +166,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
         collection.scrollsToTop = true
         collection.isPrefetchingEnabled = true
         collection.alpha = initiallyPinnedToBottom ? 0 : 1
-        if #available(iOS 26.0, *) {
-            collection.topEdgeEffect.style = .soft
-            collection.bottomEdgeEffect.style = .soft
-        }
+        configureChatEdgeEffects(collection)
         collection.delegate = context.coordinator
         collection.prefetchDataSource = context.coordinator
         nativeCellRegistration?(collection)
@@ -192,6 +189,17 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
         return controller
     }
 
+    private func configureChatEdgeEffects(_ collection: UICollectionView) {
+        guard #available(iOS 26.0, *) else { return }
+        // Chat chrome already floats in its own glass capsules. Keep the
+        // wallpaper and message pixels continuous instead of adding an
+        // opaque system edge layer across the full width.
+        collection.topEdgeEffect.style = .soft
+        collection.bottomEdgeEffect.style = .soft
+        collection.topEdgeEffect.isHidden = true
+        collection.bottomEdgeEffect.isHidden = true
+    }
+
     func updateUIViewController(_ controller: UICollectionViewController,
                                 context: Context) {
         context.coordinator.parent = self
@@ -204,6 +212,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             collection.indicatorStyle = dark == true ? .white : .black
             collection.contentInset.top = reservedTopInset
             collection.verticalScrollIndicatorInsets.top = reservedTopInset
+            configureChatEdgeEffects(collection)
             context.coordinator.attachScroll(collection)
         }
         context.coordinator.attachController()
