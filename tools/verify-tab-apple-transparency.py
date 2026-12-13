@@ -6,10 +6,6 @@ ROOT = Path(__file__).resolve().parents[1]
 NATIVE = (ROOT / "Sources" / "NativeTabBar.swift").read_text(encoding="utf-8")
 MAIN = (ROOT / "Sources" / "MainTab.swift").read_text(encoding="utf-8")
 CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
-GLASS = NATIVE[
-    NATIVE.index("struct NativeTabDockGlassSurface"):
-    NATIVE.index("enum NativeTabDockAxis")
-]
 SOLID = NATIVE[
     NATIVE.index("struct SolidNativeTabBar"):
     NATIVE.index("struct NativeTabBar", NATIVE.index("struct SolidNativeTabBar"))
@@ -42,29 +38,35 @@ require(
     "struct SolidNativeTabBar: View" in SOLID
     and "let surface: Color" in SOLID
     and "dockBackground\n                .ignoresSafeArea(edges: .bottom)" in SOLID
-    and ".fill(.ultraThinMaterial)" in GLASS
-    and "surface.opacity(scheme == .dark ? 0.50 : 0.36)" in GLASS
-    and "Color.black.opacity(0.06)" in GLASS
-    and "if reduceTransparency {\n                surface" in GLASS
+    and "NativeMediaGlassSurface(" in SOLID
     and "ForEach(titles.indices" in SOLID
     and "UITabBar" not in SOLID,
     "the rendered dock must be an ordinary fixed SwiftUI bar with a restrained "
-    "native translucent material",
+    "native liquid-glass material",
 )
 require(
     "UIBlurEffect(" not in SOLID
     and "UIGlassEffect(" not in SOLID
     and "backgroundEffect" not in SOLID
     and "UIVisualEffectView" not in SOLID
+    and "private var dockBackground: some View" in SOLID
+    and "NativeMediaGlassSurface(" in SOLID
+    and "interactive: true" in SOLID
+    and "clear: true" in SOLID
     and "Capsule(style: .continuous)" not in BOTTOM_SOLID,
-    "the dock must use system material directly without a custom glass slab",
+    "the bottom dock must compose the shared native interactive glass without "
+    "a custom glass slab",
 )
 require(
-    "NativeTabDockGlassSurface(surface: surface)" in TRAILING_SOLID
+    "NativeMediaGlassSurface(" in TRAILING_SOLID
+    and "interactive: true" in TRAILING_SOLID
+    and "clear: true" in TRAILING_SOLID
+    and "NativeDockPressStyle()" in SOLID
+    and "matchedGeometryEffect(" in SOLID
     and "Capsule(style: .continuous)" in TRAILING_SOLID
     and "SolidNativeTabBar.railWidth" in MAIN
     and "axis: .trailing" in MAIN,
-    "Duo's trailing dock must use the same restrained material in a native rail",
+    "Duo's trailing dock must use native interactive glass with liquid selection",
 )
 require(
     "C.hairline.opacity(0.72)" in SOLID,

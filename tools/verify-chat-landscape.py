@@ -52,6 +52,8 @@ require(
     and "landscapeSidebarAction" in CHAT
     and "prefix(5)" in CHAT
     and "GridItem(.adaptive(minimum: 112), spacing: 8)" in CHAT
+    and "NativeMediaGlassSurface(" in CHAT
+    and "ChatLandscapeGlassButtonStyle()" in CHAT
     and "if chatUsesLandscapeLayout {\n"
     "                chatLandscapeSidebar" in CHAT
     and ".padding(\n"

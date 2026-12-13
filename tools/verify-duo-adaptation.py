@@ -45,7 +45,10 @@ require(
     and "private var trailingDock: some View" in TABBAR
     and "ForEach(titles.indices, id: \\.self)" in TABBAR
     and "private func trailingTabButton" in TABBAR
-    and "private func trailingTabLabel" in TABBAR,
+    and "private func trailingTabLabel" in TABBAR
+    and "NativeMediaGlassSurface(" in TABBAR
+    and "NativeDockPressStyle()" in TABBAR
+    and "matchedGeometryEffect(" in TABBAR,
     "the dock must reuse every tab action, badge and video preview in rail mode",
 )
 require(

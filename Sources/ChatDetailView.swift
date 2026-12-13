@@ -1035,6 +1035,26 @@ private struct ChatHeaderButtonStyle: ButtonStyle {
     }
 }
 
+private struct ChatLandscapeGlassButtonStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(
+                configuration.isPressed && !reduceMotion ? 0.96 : 1
+            )
+            .opacity(configuration.isPressed ? 0.84 : 1)
+            .animation(
+                .interactiveSpring(
+                    response: 0.22,
+                    dampingFraction: 0.80,
+                    blendDuration: 0.06
+                ),
+                value: configuration.isPressed
+            )
+    }
+}
+
 private struct ComposerSendButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -3043,16 +3063,22 @@ struct ChatDetailView: View {
             .padding(.horizontal, 10)
             .frame(maxWidth: .infinity, minHeight: 42)
             .background {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(C.floatingSurface.opacity(scheme == .dark ? 0.72 : 0.86))
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .stroke(C.hairline.opacity(0.66), lineWidth: 0.55)
+                NativeMediaGlassSurface(
+                    shape: AnyShape(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    ),
+                    interactive: true,
+                    showsEdge: true,
+                    clear: true,
+                    tint: C.floatingSurface.opacity(
+                        scheme == .dark ? 0.24 : 0.16
+                    ),
+                    veilStrength: 0.10
+                )
             }
             .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
-        .buttonStyle(ChatHeaderButtonStyle(ink: C.label))
+        .buttonStyle(ChatLandscapeGlassButtonStyle())
         .accessibilityLabel(title)
     }
 
@@ -3266,12 +3292,16 @@ struct ChatDetailView: View {
         .padding(.bottom, 13)
         .frame(maxHeight: .infinity, alignment: .top)
         .background {
-            ZStack {
-                Rectangle().fill(.ultraThinMaterial)
-                Rectangle().fill(
-                    C.floatingSurface.opacity(scheme == .dark ? 0.52 : 0.66)
-                )
-            }
+            NativeMediaGlassSurface(
+                shape: AnyShape(Rectangle()),
+                interactive: false,
+                showsEdge: false,
+                clear: true,
+                tint: C.floatingSurface.opacity(
+                    scheme == .dark ? 0.22 : 0.14
+                ),
+                veilStrength: 0.12
+            )
             .ignoresSafeArea(edges: [.top, .bottom, .leading])
         }
         .overlay(alignment: .trailing) {

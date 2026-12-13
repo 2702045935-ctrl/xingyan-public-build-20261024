@@ -432,33 +432,29 @@ fileprivate final class TabAvatarLoader: ObservableObject {
     }
 }
 
-struct NativeTabDockGlassSurface: View {
-    let surface: Color
-
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
-    var body: some View {
-        ZStack {
-            if reduceTransparency {
-                surface
-            } else {
-                Rectangle()
-                    .fill(.ultraThinMaterial)
-                Rectangle()
-                    .fill(surface.opacity(scheme == .dark ? 0.50 : 0.36))
-                if scheme == .dark {
-                    Rectangle()
-                        .fill(Color.black.opacity(0.06))
-                }
-            }
-        }
-    }
-}
-
 enum NativeTabDockAxis {
     case bottom
     case trailing
+}
+
+private struct NativeDockPressStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(
+                configuration.isPressed && !reduceMotion ? 0.94 : 1
+            )
+            .opacity(configuration.isPressed ? 0.82 : 1)
+            .animation(
+                .interactiveSpring(
+                    response: 0.22,
+                    dampingFraction: 0.78,
+                    blendDuration: 0.06
+                ),
+                value: configuration.isPressed
+            )
+    }
 }
 
 /// Fixed, ordinary bottom dock. iOS 26 always adds a Liquid Glass layer to
@@ -484,6 +480,7 @@ struct SolidNativeTabBar: View {
 
     @State private var videoPreviewHeld = false
     @State private var suppressVideoTap = false
+    @Namespace private var railSelection
 
     private var titles: [String] {
         [C.tabText0, C.tabText1, C.tabTextVideo, C.tabText2, C.tabText3]
@@ -547,8 +544,14 @@ struct SolidNativeTabBar: View {
         .padding(.vertical, 9)
         .frame(width: 48)
         .background {
-            NativeTabDockGlassSurface(surface: surface)
-                .clipShape(Capsule(style: .continuous))
+            NativeMediaGlassSurface(
+                shape: AnyShape(Capsule(style: .continuous)),
+                interactive: true,
+                showsEdge: true,
+                clear: true,
+                tint: surface.opacity(scheme == .dark ? 0.28 : 0.20),
+                veilStrength: 0.13
+            )
         }
         .overlay {
             Capsule(style: .continuous)
@@ -579,7 +582,14 @@ struct SolidNativeTabBar: View {
     }
 
     private var dockBackground: some View {
-        NativeTabDockGlassSurface(surface: surface)
+        NativeMediaGlassSurface(
+            shape: AnyShape(Rectangle()),
+            interactive: true,
+            showsEdge: false,
+            clear: true,
+            tint: surface.opacity(scheme == .dark ? 0.30 : 0.22),
+            veilStrength: 0.11
+        )
     }
 
     @ViewBuilder
@@ -676,7 +686,7 @@ struct SolidNativeTabBar: View {
             } label: {
                 trailingTabLabel(index, selected: selected)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(NativeDockPressStyle())
             .onLongPressGesture(
                 minimumDuration: 0.35,
                 maximumDistance: 34,
@@ -701,7 +711,7 @@ struct SolidNativeTabBar: View {
             } label: {
                 trailingTabLabel(index, selected: selected)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(NativeDockPressStyle())
             .accessibilityLabel(titles[index])
             .accessibilityAddTraits(selected ? .isSelected : [])
         }
@@ -719,8 +729,20 @@ struct SolidNativeTabBar: View {
             if selected {
                 Capsule(style: .continuous)
                     .fill(NativeTabBarVisual.selectedInk.opacity(0.13))
+                    .matchedGeometryEffect(
+                        id: "native-rail-selection",
+                        in: railSelection
+                    )
             }
         }
+        .animation(
+            .interactiveSpring(
+                response: 0.30,
+                dampingFraction: 0.84,
+                blendDuration: 0.08
+            ),
+            value: selected
+        )
         .contentShape(Capsule(style: .continuous))
     }
 
