@@ -44,6 +44,12 @@ require(
     "text field, controls, and inset geometry must match the Messages composer",
 )
 require(
+    "focused && !reduceMotion ? 1 : 0.994" in CHAT
+    and ".interactiveSpring(" in CHAT
+    and "dampingFraction: 0.76" in CHAT,
+    "the input capsule must use a restrained native focus spring",
+)
+require(
     "func xHitExpansion(" in DESIGN
     and CHAT.count(".xHitExpansion()") >= 6,
     "34pt visual composer controls must retain a 44pt system hit target",

@@ -1118,6 +1118,7 @@ struct ChatDetailView: View {
     @ObservedObject private var chatBg = ChatBgStore.shared
     @ObservedObject private var chatTheme = ChatThemeStore.shared
     @ObservedObject private var drafts = ChatDraftStore.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let chat: Chat
     let onFloatingBack: (() -> Void)?
 
@@ -7212,6 +7213,18 @@ struct ChatDetailView: View {
                             : Color.clear
                     )
                 }
+                .scaleEffect(
+                    focused && !reduceMotion ? 1 : 0.994,
+                    anchor: .bottom
+                )
+                .animation(
+                    .interactiveSpring(
+                        response: 0.24,
+                        dampingFraction: 0.76,
+                        blendDuration: 0.08
+                    ),
+                    value: focused
+                )
                 .overlay(alignment: .bottom) {
                     if let q = quote {
                         inlineQuotePreview(q)
