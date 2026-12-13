@@ -355,6 +355,7 @@ struct NativeTopGlassMask: View {
     var messagesStyle = false
     var baseFrosted = false
     var matchesBaseSurface = false
+    var dockMaterial = false
     var materialStrength: Double = 1
     var washStrength: Double = 1
 
@@ -378,8 +379,13 @@ struct NativeTopGlassMask: View {
                         if scheme == .dark {
                             ZStack {
                                 if !reduceTransparency {
-                                    NativeFrostedHeaderMaterial()
-                                        .opacity(materialOpacity)
+                                    if dockMaterial {
+                                        NativeComposerFrostedMaterial()
+                                            .opacity(materialOpacity)
+                                    } else {
+                                        NativeFrostedHeaderMaterial()
+                                            .opacity(materialOpacity)
+                                    }
                                 }
                                 if reduceTransparency {
                                     base

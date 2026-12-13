@@ -18,7 +18,10 @@ require(
     and "private var chatsPageFill: Color {\n        AppCanvas.color(" in CHATS
     and "private var chatsTopFill: Color" in CHATS
     and "private var chatsHeaderBackdrop" not in CHATS
-    and "NativeTopGlassMask(\n                                    active: chatTopScrolled > 0,\n                                    base: chatsChromeFill,\n                                    messagesStyle: true,\n                                    baseFrosted: true,\n                                    materialStrength: 1,\n                                    washStrength: chatsIsDark ? 0.56 : 1\n                                )" in CHATS
+    and "NativeTopGlassMask(\n                                    active: chatsIsDark || chatTopScrolled > 0,\n                                    base: chatsChromeFill,\n                                    messagesStyle: true,\n                                    baseFrosted: true,\n                                    dockMaterial: true,\n                                    materialStrength: 1,\n                                    washStrength: chatsIsDark ? 0.56 : 1\n                                )" in CHATS
+    and "if dockMaterial {\n                                        NativeComposerFrostedMaterial()" in (
+        ROOT / "Sources" / "NavGlass.swift"
+    ).read_text(encoding="utf-8")
     and "NativeChatList(\n                    items: entries" in CHATS
     and "secondarySystemBackground" not in CHATS
     and "base: chatsChromeFill" in CHATS

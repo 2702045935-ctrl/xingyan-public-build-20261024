@@ -52,12 +52,13 @@ require(
     "chat header and composer must stay directly on the conversation canvas",
 )
 require(
-    "NativeComposerFrostedMaterial()" in CHAT
+    "NativeMediaGlassSurface(" in CHAT
+    and "interactive: true" in CHAT
+    and "clear: true" in CHAT
+    and "tint: composerGlassTint" in CHAT
     and ".clipShape(composerDockShape)" in CHAT
-    and "composerDockShape.stroke(" in CHAT
-    and "lineWidth: 0.7" in CHAT
-    and "tint: composerGlassTint" not in CHAT,
-    "the composer must keep one self-contained system material without "
+    and "composerDockShape.stroke(" not in CHAT,
+    "the composer must keep one self-contained native glass surface without "
     "a page-edge mask",
 )
 require(
@@ -85,7 +86,9 @@ require(
     and "var washStrength: Double = 1" in NAV
     and "private var materialOpacity: Double" in NAV
     and "private var washOpacity: Double" in NAV
-    and "NativeFrostedHeaderMaterial()\n                                        .opacity(materialOpacity)" in NAV
+    and "NativeFrostedHeaderMaterial()" in NAV
+    and "NativeComposerFrostedMaterial()" in NAV
+    and ".opacity(materialOpacity)" in NAV
     and "weak var chat: UIScrollView?" not in NAV
     and "struct NativeBottomGlassMask" not in NAV,
     "shared masks may remain for other pages but must not bind or render inside chat",
