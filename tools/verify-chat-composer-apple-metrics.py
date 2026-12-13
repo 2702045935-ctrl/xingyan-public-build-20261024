@@ -44,10 +44,13 @@ require(
     "text field, controls, and inset geometry must match the Messages composer",
 )
 require(
-    "focused && !reduceMotion ? 1 : 0.994" in CHAT
-    and ".interactiveSpring(" in CHAT
-    and "dampingFraction: 0.76" in CHAT,
-    "the input capsule must use a restrained native focus spring",
+    "@State private var composerFocusScale: CGFloat = 1" in CHAT
+    and "private func animateComposerFocus(_ focused: Bool)" in CHAT
+    and "composerFocusScale = focused ? 0.982 : 0.992" in CHAT
+    and "dampingFraction: focused ? 0.64 : 0.84" in CHAT
+    and ".scaleEffect(composerFocusScale, anchor: .bottom)" in CHAT,
+    "the whole glass composer must use a short compression and native spring "
+    "rebound on focus and blur",
 )
 require(
     "func xHitExpansion(" in DESIGN
@@ -63,6 +66,7 @@ require(
     and "shape: AnyShape(composerDockShape)" in composer_body
     and "NativeMediaGlassSurface(" not in composer_body
     and ".scaleEffect(focused ?" not in composer_body
+    and ".scaleEffect(composerFocusScale, anchor: .bottom)" in composer_body
     and "NativeComposerFrostedMaterial()" not in composer_body
     and 'Image(systemName: "arrow.up")' in composer_body
     and "composerDockShape.stroke(" not in composer_body,

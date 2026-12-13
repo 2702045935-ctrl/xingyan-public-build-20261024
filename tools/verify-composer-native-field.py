@@ -20,15 +20,17 @@ def require(condition: bool, message: str) -> None:
 require(
     "private var composerBarShape: RoundedRectangle" in CHAT
     and "private var composerDockShape: RoundedRectangle" in CHAT
-    and "ChatEmojiPanelMaterial(\n                    shape: AnyShape(composerDockShape)\n                )" in COMPOSER
+    and "ChatEmojiPanelMaterial(\n                    shape: AnyShape(composerDockShape),\n                    interactive: true\n                )" in COMPOSER
     and "struct ChatEmojiPanelMaterial" in (
         ROOT / "Sources" / "Panels.swift"
     ).read_text(encoding="utf-8")
     and ".scaleEffect(focused ?" not in COMPOSER
+    and ".scaleEffect(composerFocusScale, anchor: .bottom)" in COMPOSER
     and ".clipShape(composerDockShape)" in COMPOSER
     and ".padding(.horizontal, ChatComposerMetrics.outerHorizontalPadding)" in COMPOSER
     and "lightInk ? .dark : .light" in CHAT,
-    "the composer must reuse the emoji panel's native glass material",
+    "the composer must reuse interactive emoji-panel glass with one native "
+    "focus rebound",
 )
 require(
     "NativeMediaGlassSurface" not in INLINE_CONTROL_STYLE
@@ -53,8 +55,8 @@ require(
     and ".padding(.bottom, ChatComposerMetrics.outerVerticalPadding)" in COMPOSER
     and "background(alignment: .bottom)" not in COMPOSER
     and ".overlay(alignment: .top) {\n                    Rectangle()" not in COMPOSER,
-    "the floating composer must reuse the panel material without a custom "
-    "focus zoom",
+    "the floating composer must rebound as one glass surface without a "
+    "persistent zoom",
 )
 require(
     ".blendMode(.overlay)" not in CHAT

@@ -17,13 +17,14 @@ struct ChatPanelNativeGlassMaterial: View {
 
 struct ChatEmojiPanelMaterial: View {
     var shape: AnyShape = AnyShape(Rectangle())
+    var interactive = false
 
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         NativeMediaGlassSurface(
             shape: shape,
-            interactive: false,
+            interactive: interactive,
             showsEdge: true,
             clear: true,
             tint: scheme == .dark

@@ -1187,6 +1187,8 @@ struct ChatDetailView: View {
     @State private var draftSaveTask: Task<Void, Never>?
     @State private var input = ""
     @State private var inputBoxHeight: CGFloat = 39
+    @State private var composerFocusScale: CGFloat = 1
+    @State private var composerFocusBounceTask: Task<Void, Never>?
     @State private var dismissDragActive = false
     @State private var loading = true
     @State private var initialCacheReady = false
@@ -3016,6 +3018,7 @@ struct ChatDetailView: View {
         }
 
         .onChange(of: focused) { value in
+            animateComposerFocus(value)
             if !value { pinToBottomSoon() }
         }
         .onChange(of: panel) { _ in pinToBottomSoon() }
@@ -6850,6 +6853,30 @@ struct ChatDetailView: View {
         .animation(.spring(response: 0.26, dampingFraction: 0.82), value: draftImages.count)
     }
 
+    private func animateComposerFocus(_ focused: Bool) {
+        composerFocusBounceTask?.cancel()
+        guard !reduceMotion else {
+            composerFocusScale = 1
+            return
+        }
+        composerFocusBounceTask = Task { @MainActor in
+            withAnimation(.easeOut(duration: 0.07)) {
+                composerFocusScale = focused ? 0.982 : 0.992
+            }
+            try? await Task.sleep(nanoseconds: 75_000_000)
+            guard !Task.isCancelled else { return }
+            withAnimation(
+                .interactiveSpring(
+                    response: focused ? 0.34 : 0.24,
+                    dampingFraction: focused ? 0.64 : 0.84,
+                    blendDuration: 0.04
+                )
+            ) {
+                composerFocusScale = 1
+            }
+        }
+    }
+
     private var activeComposer: some View {
         VStack(spacing: 0) {
 
@@ -7214,18 +7241,6 @@ struct ChatDetailView: View {
                             : Color.clear
                     )
                 }
-                .scaleEffect(
-                    focused && !reduceMotion ? 1 : 0.994,
-                    anchor: .bottom
-                )
-                .animation(
-                    .interactiveSpring(
-                        response: 0.24,
-                        dampingFraction: 0.76,
-                        blendDuration: 0.08
-                    ),
-                    value: focused
-                )
                 .overlay(alignment: .bottom) {
                     if let q = quote {
                         inlineQuotePreview(q)
@@ -7364,10 +7379,12 @@ struct ChatDetailView: View {
             .padding(.vertical, ChatComposerMetrics.innerVerticalPadding)
             .background {
                 ChatEmojiPanelMaterial(
-                    shape: AnyShape(composerDockShape)
+                    shape: AnyShape(composerDockShape),
+                    interactive: true
                 )
             }
             .clipShape(composerDockShape)
+            .scaleEffect(composerFocusScale, anchor: .bottom)
             .padding(.horizontal, ChatComposerMetrics.outerHorizontalPadding)
             .padding(.top, ChatComposerMetrics.outerVerticalPadding)
             .padding(.bottom, ChatComposerMetrics.outerVerticalPadding)
