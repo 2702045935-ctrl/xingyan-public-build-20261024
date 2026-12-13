@@ -36,15 +36,12 @@ final class AppState: ObservableObject {
     private var locallyHiddenLastMessageAt: [String: Date] = [:]
     private var locallyHiddenUnread: [String: Int] = [:]
     private var hiddenTombstoneOwner = ""
-    private var locallyRemovedFriendIds: Set<String> = []
-    private var removedFriendTombstoneOwner = ""
-    private var locallyBlockedFriendIds: Set<String> = []
-    private var blockedFriendStateOwner = ""
     /// 刚读过的会话会短暂挡住分片旧快照，避免服务端尚未追上阅读游标时红点闪回。
     private var locallyReadAt: [String: Date] = [:]
     private var suspiciousChatDropCount = 0
     private var chatSnapshotGeneration = 0
     private var relationshipEdges: [String: RelationshipEdge] = [:]
+    private var relationshipStateOwner = ""
     private var relationshipSyncTask: Task<Void, Never>?
     private let pinnedConversationState = PinnedConversationState()
 
@@ -55,13 +52,16 @@ final class AppState: ObservableObject {
         let cached = Self.cachedUser()
         if let cached, !cached.id.isEmpty {
             restoreHiddenChatTombstones(userId: cached.id)
-            restoreRemovedFriendTombstones(userId: cached.id)
-            restoreBlockedFriendState(userId: cached.id)
+            restoreRelationshipEdges(userId: cached.id)
             chats = LocalStore.cachedChatList(userId: cached.id).filter {
                 !locallyHiddenChats.contains($0.id)
             }
             contacts = Self.cachedContacts(userId: cached.id).filter {
-                !locallyRemovedFriendIds.contains($0.id)
+                relationshipEdges[$0.id]?.friendState != "deleted"
+            }.map { user in
+                var out = user
+                out.block = relationshipEdges[user.id]?.blockState == "blocked"
+                return out
             }
             prefetchContactAvatars(contacts)
         }
@@ -599,13 +599,10 @@ final class AppState: ObservableObject {
         locallyHiddenLastMessageAt.removeAll()
         locallyHiddenUnread.removeAll()
         hiddenTombstoneOwner = ""
-        locallyRemovedFriendIds.removeAll()
-        removedFriendTombstoneOwner = ""
-        locallyBlockedFriendIds.removeAll()
-        blockedFriendStateOwner = ""
         suspiciousChatDropCount = 0
         prefetched.removeAll()
         relationshipEdges.removeAll()
+        relationshipStateOwner = ""
         relationshipSyncTask?.cancel()
         relationshipSyncTask = nil
         chats = []
@@ -651,6 +648,7 @@ final class AppState: ObservableObject {
     @discardableResult
     private func applyRelationshipEdge(_ incoming: RelationshipEdge) -> Bool {
         guard let myId = me?.id, incoming.ownerId == myId else { return false }
+        ensureRelationshipEdgesLoaded()
         var merged = relationshipEdges[incoming.peerId] ?? RelationshipEdge()
         merged.ownerId = myId
         merged.peerId = incoming.peerId
@@ -669,20 +667,11 @@ final class AppState: ObservableObject {
         }
         if changed {
             relationshipEdges[incoming.peerId] = merged
-            applyFriendBlocked(
-                userId: incoming.peerId,
-                blocked: merged.blockState == "blocked",
-                persist: true
+            persistRelationshipEdges()
+            applyRelationshipSideEffects(
+                peerId: incoming.peerId,
+                edge: merged
             )
-        }
-        if merged.friendState == "deleted" {
-            ensureRemovedFriendTombstonesLoaded()
-            if locallyRemovedFriendIds.insert(incoming.peerId).inserted {
-                persistRemovedFriendTombstones()
-            }
-        } else if merged.friendState == "accepted"
-                    || merged.friendState == "friend" {
-            clearRemovedFriendTombstone(incoming.peerId)
         }
         return changed
     }
@@ -1347,16 +1336,20 @@ final class AppState: ObservableObject {
     /// 不能等首包回来才把会话和联系人铺上，否则首登会短暂显示空页面。
     private func restoreCachedAccountSnapshot(for user: User) {
         restoreHiddenChatTombstones(userId: user.id)
-        restoreRemovedFriendTombstones(userId: user.id)
-        restoreBlockedFriendState(userId: user.id)
+        restoreRelationshipEdges(userId: user.id)
         let cachedChats = LocalStore.cachedChatList(userId: user.id).filter {
             !locallyHiddenChats.contains($0.id)
+                && !isDirectChatRemovedByRelationship($0)
         }
         if !cachedChats.isEmpty {
             chats = cachedChats
         }
         let cachedContacts = Self.cachedContacts(userId: user.id).filter {
-            !locallyRemovedFriendIds.contains($0.id)
+            relationshipEdges[$0.id]?.friendState != "deleted"
+        }.map { user in
+            var out = user
+            out.block = relationshipEdges[user.id]?.blockState == "blocked"
+            return out
         }
         if !cachedContacts.isEmpty {
             contacts = cachedContacts
@@ -1775,6 +1768,7 @@ final class AppState: ObservableObject {
 
     func loadChats() async {
         ensureHiddenChatTombstonesLoaded()
+        ensureRelationshipEdgesLoaded()
         let epoch = accountEpoch
         let previousById = Dictionary(
             chats.map { ($0.id, $0) },
@@ -1886,7 +1880,9 @@ final class AppState: ObservableObject {
             }
         }
         let visibleFresh = fresh.filter {
-            !locallyHiddenChats.contains($0.id) && !isDismissedGroup($0)
+            !locallyHiddenChats.contains($0.id)
+                && !isDismissedGroup($0)
+                && !isDirectChatRemovedByRelationship($0)
         }
         var current: [String: Chat] = [:]
         for chat in chats { current[chat.id] = chat }
@@ -2196,6 +2192,13 @@ final class AppState: ObservableObject {
             || (chat.type == "group"
             && ((chat.memberIds ?? []).isEmpty || chat.memberCount == 0)
             )
+    }
+
+    private func isDirectChatRemovedByRelationship(_ chat: Chat) -> Bool {
+        guard (chat.type ?? "direct") == "direct" else { return false }
+        return (chat.memberIds ?? []).contains {
+            relationshipEdges[$0]?.friendState == "deleted"
+        }
     }
 
     func setChatUnreadLocally(_ chatId: String, unread: Int?, flagged: Bool?) {
@@ -2682,10 +2685,14 @@ final class AppState: ObservableObject {
     }
 
     func applyFriendAccepted(_ user: User) {
-        ensureRemovedFriendTombstonesLoaded()
-        clearRemovedFriendTombstone(user.id)
+        updateRelationshipEdge(
+            peerId: user.id,
+            friendState: "accepted",
+            blockState: nil
+        )
         var merged = user
         merged.relation = "friend"
+        merged.block = relationshipEdges[user.id]?.blockState == "blocked"
         if let index = contacts.firstIndex(where: { $0.id == user.id }) {
             let old = contacts[index]
             merged.avatar = merged.avatar ?? old.avatar
@@ -2700,69 +2707,29 @@ final class AppState: ObservableObject {
 
     func applyFriendRemoved(userId: String) {
         guard !userId.isEmpty else { return }
-        ensureRemovedFriendTombstonesLoaded()
-        locallyRemovedFriendIds.insert(userId)
-        persistRemovedFriendTombstones()
-        contacts.removeAll { $0.id == userId }
-        let removed = chats.filter {
-            ($0.type ?? "direct") == "direct" && ($0.memberIds ?? []).contains(userId)
+        updateRelationshipEdge(
+            peerId: userId,
+            friendState: "deleted",
+            blockState: nil
+        )
+        if let edge = relationshipEdges[userId] {
+            applyRelationshipSideEffects(peerId: userId, edge: edge)
         }
-        for chat in removed {
-            hideChatLocally(chat.id)
-        }
-    }
-
-    private func ensureRemovedFriendTombstonesLoaded() {
-        guard let userId = me?.id, !userId.isEmpty else { return }
-        guard removedFriendTombstoneOwner != userId else { return }
-        locallyRemovedFriendIds.removeAll()
-        restoreRemovedFriendTombstones(userId: userId)
-    }
-
-    private func restoreRemovedFriendTombstones(userId: String) {
-        guard !userId.isEmpty else { return }
-        removedFriendTombstoneOwner = userId
-        let key = "chris.removedFriends.v1." + userId
-        guard let data = UserDefaults.standard.data(forKey: key),
-              let ids = try? JSONDecoder().decode([String].self, from: data)
-        else { return }
-        locallyRemovedFriendIds.formUnion(ids.filter { !$0.isEmpty })
-    }
-
-    private func persistRemovedFriendTombstones() {
-        guard !removedFriendTombstoneOwner.isEmpty else { return }
-        let key = "chris.removedFriends.v1." + removedFriendTombstoneOwner
-        let ids = Array(locallyRemovedFriendIds.sorted().prefix(5_000))
-        if ids.isEmpty {
-            UserDefaults.standard.removeObject(forKey: key)
-        } else if let data = try? JSONEncoder().encode(ids) {
-            UserDefaults.standard.set(data, forKey: key)
-        }
-    }
-
-    private func clearRemovedFriendTombstone(_ userId: String) {
-        guard !userId.isEmpty else { return }
-        ensureRemovedFriendTombstonesLoaded()
-        guard locallyRemovedFriendIds.remove(userId) != nil else { return }
-        persistRemovedFriendTombstones()
     }
 
     func applyFriendBlocked(userId: String,
                             blocked: Bool,
                             persist: Bool = true) {
         guard !userId.isEmpty else { return }
-        ensureBlockedFriendStateLoaded()
-        let wasBlocked = locallyBlockedFriendIds.contains(userId)
-        if blocked {
-            locallyBlockedFriendIds.insert(userId)
-        } else {
-            locallyBlockedFriendIds.remove(userId)
-        }
+        let wasBlocked = isFriendBlocked(userId)
+        updateRelationshipEdge(
+            peerId: userId,
+            friendState: nil,
+            blockState: blocked ? "blocked" : "normal",
+            persist: persist
+        )
         if let index = contacts.firstIndex(where: { $0.id == userId }) {
             contacts[index].block = blocked
-        }
-        if persist {
-            persistBlockedFriendState()
         }
         if wasBlocked != blocked {
             contactVisualRevision &+= 1
@@ -2771,39 +2738,90 @@ final class AppState: ObservableObject {
 
     func isFriendBlocked(_ userId: String) -> Bool {
         guard !userId.isEmpty else { return false }
-        ensureBlockedFriendStateLoaded()
-        return locallyBlockedFriendIds.contains(userId)
+        ensureRelationshipEdgesLoaded()
+        return relationshipEdges[userId]?.blockState == "blocked"
     }
 
-    private func ensureBlockedFriendStateLoaded() {
+    private func ensureRelationshipEdgesLoaded() {
         guard let userId = me?.id, !userId.isEmpty else { return }
-        guard blockedFriendStateOwner != userId else { return }
-        locallyBlockedFriendIds.removeAll()
-        restoreBlockedFriendState(userId: userId)
+        guard relationshipStateOwner != userId else { return }
+        relationshipEdges.removeAll()
+        restoreRelationshipEdges(userId: userId)
     }
 
-    private func restoreBlockedFriendState(userId: String) {
+    private func restoreRelationshipEdges(userId: String) {
         guard !userId.isEmpty else { return }
-        blockedFriendStateOwner = userId
-        let key = "chris.blockedFriends.v1." + userId
+        relationshipStateOwner = userId
+        let key = "chris.relationshipEdges.v1." + userId
         guard let data = UserDefaults.standard.data(forKey: key),
-              let ids = try? JSONDecoder().decode([String].self, from: data)
+              let rows = try? JSONDecoder().decode(
+                [String: RelationshipEdge].self,
+                from: data
+              )
         else { return }
-        locallyBlockedFriendIds.formUnion(ids.filter { !$0.isEmpty })
-        for index in contacts.indices where
-            locallyBlockedFriendIds.contains(contacts[index].id) {
-            contacts[index].block = true
+        relationshipEdges = rows.filter { !$0.key.isEmpty }
+        for index in contacts.indices {
+            let id = contacts[index].id
+            if let edge = relationshipEdges[id] {
+                contacts[index].block = edge.blockState == "blocked"
+            }
         }
     }
 
-    private func persistBlockedFriendState() {
-        guard !blockedFriendStateOwner.isEmpty else { return }
-        let key = "chris.blockedFriends.v1." + blockedFriendStateOwner
-        let ids = Array(locallyBlockedFriendIds.sorted().prefix(5_000))
-        if ids.isEmpty {
+    private func persistRelationshipEdges() {
+        guard !relationshipStateOwner.isEmpty else { return }
+        let key = "chris.relationshipEdges.v1." + relationshipStateOwner
+        if relationshipEdges.isEmpty {
             UserDefaults.standard.removeObject(forKey: key)
-        } else if let data = try? JSONEncoder().encode(ids) {
+        } else if let data = try? JSONEncoder().encode(relationshipEdges) {
             UserDefaults.standard.set(data, forKey: key)
+        }
+    }
+
+    private func updateRelationshipEdge(
+        peerId: String,
+        friendState: String?,
+        blockState: String?,
+        persist: Bool = true
+    ) {
+        guard !peerId.isEmpty, let ownerId = me?.id, !ownerId.isEmpty else {
+            return
+        }
+        ensureRelationshipEdgesLoaded()
+        var edge = relationshipEdges[peerId] ?? RelationshipEdge()
+        edge.ownerId = ownerId
+        edge.peerId = peerId
+        if let friendState, !friendState.isEmpty {
+            edge.friendState = friendState
+        }
+        if let blockState, !blockState.isEmpty {
+            edge.blockState = blockState
+        }
+        edge.updatedAt = ISO8601DateFormatter().string(from: Date())
+        relationshipEdges[peerId] = edge
+        if persist { persistRelationshipEdges() }
+    }
+
+    private func applyRelationshipSideEffects(
+        peerId: String,
+        edge: RelationshipEdge
+    ) {
+        guard !peerId.isEmpty else { return }
+        let blocked = edge.blockState == "blocked"
+        if let index = contacts.firstIndex(where: { $0.id == peerId }) {
+            if contacts[index].block != blocked {
+                contacts[index].block = blocked
+                contactVisualRevision &+= 1
+            }
+        }
+        guard edge.friendState == "deleted" else { return }
+        contacts.removeAll { $0.id == peerId }
+        let removed = chats.filter {
+            ($0.type ?? "direct") == "direct"
+                && ($0.memberIds ?? []).contains(peerId)
+        }
+        for chat in removed {
+            hideChatLocally(chat.id)
         }
     }
 
@@ -2816,6 +2834,7 @@ final class AppState: ObservableObject {
         merged.realNickname = merged.realNickname ?? old.realNickname
         merged.remark = merged.remark ?? old.remark
         merged.relation = merged.relation ?? old.relation
+        merged.block = relationshipEdges[user.id]?.blockState == "blocked"
         merged.momentCover = merged.momentCover ?? old.momentCover
         merged.momentCoverVideo = merged.momentCoverVideo ?? old.momentCoverVideo
         merged.worksCover = merged.worksCover ?? old.worksCover
@@ -3340,23 +3359,28 @@ final class AppState: ObservableObject {
 
     func loadContacts() async {
         guard !ContactStressFixture.isActive else { return }
-        ensureRemovedFriendTombstonesLoaded()
-        ensureBlockedFriendStateLoaded()
+        ensureRelationshipEdgesLoaded()
         let epoch = accountEpoch
         if let r = try? await API.shared.contactsFull() {
             guard isCurrentAccount(epoch) else { return }
 
             let friends = applyLocalRemarksToContacts(r.friends).filter {
-                !locallyRemovedFriendIds.contains($0.id)
+                relationshipEdges[$0.id]?.friendState != "deleted"
             }
-            Self.saveCachedContacts(friends, userId: me?.id)
-            let sameOrder = contacts.map { $0.id } == friends.map { $0.id }
-            let sameLook = contacts.count == friends.count
-                && zip(contacts, friends).allSatisfy {
+            let markedFriends = friends.map { user -> User in
+                var out = user
+                out.block = relationshipEdges[user.id]?.blockState == "blocked"
+                return out
+            }
+            Self.saveCachedContacts(markedFriends, userId: me?.id)
+            let sameOrder = contacts.map { $0.id } == markedFriends.map { $0.id }
+            let sameLook = contacts.count == markedFriends.count
+                && zip(contacts, markedFriends).allSatisfy {
                     $0.avatarPath == $1.avatarPath && $0.name == $1.name
                         && ($0.remark ?? "") == ($1.remark ?? "")
+                        && ($0.block ?? false) == ($1.block ?? false)
                 }
-            if !(sameOrder && sameLook) { contacts = friends }
+            if !(sameOrder && sameLook) { contacts = markedFriends }
             friendRequests = r.incoming.count
         }
     }
@@ -3480,14 +3504,18 @@ final class AppState: ObservableObject {
            cached.username?.caseInsensitiveCompare(username) == .orderedSame {
             me = cached
             restoreHiddenChatTombstones(userId: cached.id)
-            restoreRemovedFriendTombstones(userId: cached.id)
-            restoreBlockedFriendState(userId: cached.id)
+            restoreRelationshipEdges(userId: cached.id)
             let cachedChats = LocalStore.cachedChatList(userId: cached.id).filter {
                 !locallyHiddenChats.contains($0.id)
+                    && !isDirectChatRemovedByRelationship($0)
             }
             if !cachedChats.isEmpty { chats = cachedChats }
             contacts = Self.cachedContacts(userId: cached.id).filter {
-                !locallyRemovedFriendIds.contains($0.id)
+                relationshipEdges[$0.id]?.friendState != "deleted"
+            }.map { user in
+                var out = user
+                out.block = relationshipEdges[user.id]?.blockState == "blocked"
+                return out
             }
             finishLoginTransition()
             rememberLastUser()

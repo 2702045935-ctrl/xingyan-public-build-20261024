@@ -55,11 +55,11 @@ require(
     "friend permissions need a reachable blacklist and unblock path",
 )
 require(
-    "private var locallyBlockedFriendIds: Set<String> = []" in APP
-    and 'let key = "chris.blockedFriends.v1." + userId' in APP
+    "private var relationshipEdges: [String: RelationshipEdge] = [:]" in APP
+    and 'let key = "chris.relationshipEdges.v1." + userId' in APP
     and "func applyFriendBlocked(userId: String," in APP
     and "func isFriendBlocked(_ userId: String) -> Bool" in APP
-    and "merged.blockState == \"blocked\"" in APP
+    and "relationshipEdges[userId]?.blockState == \"blocked\"" in APP
     and "private var peerIsBlockedByMe: Bool" in (
         ROOT / "Sources" / "ChatDetailView.swift"
     ).read_text(encoding="utf-8")
@@ -70,7 +70,8 @@ require(
         ROOT / "Sources" / "ChatDetailView.swift"
     ).read_text(encoding="utf-8")
     and "app.applyFriendBlocked(userId: user.id, blocked: false)" in PRIVACY
-    and "contactVisualRevision &+= 1" in APP,
+    and "contactVisualRevision &+= 1" in APP
+    and "struct RelationshipEdge: Equatable, Codable" in API,
     "block state must be durable, reconnect-weathered and applied to "
     "message and call controls without a dead first frame",
 )

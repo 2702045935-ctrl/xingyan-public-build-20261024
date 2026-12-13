@@ -62,10 +62,11 @@ require(
     and "func ensureHiddenChatTombstonesLoaded()" in APP
     and "guard !nextID.isEmpty else { return false }" in APP
     and "let hasExplicitNewMessage = !nextMessageID.isEmpty" in APP
-    and 'let key = "chris.removedFriends.v1." + userId' in APP
-    and "locallyRemovedFriendIds.insert(userId)" in APP
-    and "persistRemovedFriendTombstones()" in APP
-    and "clearRemovedFriendTombstone(user.id)" in APP
+    and 'let key = "chris.relationshipEdges.v1." + userId' in APP
+    and "applyRelationshipSideEffects(" in APP
+    and "friendState: \"deleted\"" in APP
+    and "friendState: \"accepted\"" in APP
+    and "isDirectChatRemovedByRelationship" in APP
     and "ensureHiddenChatTombstonesLoaded()" in APP[
         APP.index("func loadChats() async"):
         APP.index("private func prefetchChatAvatars", APP.index("func loadChats() async"))

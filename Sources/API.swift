@@ -23,7 +23,7 @@ private enum APICatalogCache {
     }
 }
 
-struct RelationshipEdge: Equatable {
+struct RelationshipEdge: Equatable, Codable {
     var ownerId = ""
     var peerId = ""
     var friendState = ""
