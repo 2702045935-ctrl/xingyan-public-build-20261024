@@ -969,6 +969,24 @@ private struct ComposerIconButtonStyle: ButtonStyle {
     }
 }
 
+private struct ChatNavigationOrbStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(
+                reduceMotion ? 1 : (configuration.isPressed ? 0.90 : 1)
+            )
+            .opacity(configuration.isPressed ? 0.78 : 1)
+            .animation(
+                configuration.isPressed
+                    ? .easeOut(duration: 0.08)
+                    : .spring(response: 0.24, dampingFraction: 0.80),
+                value: configuration.isPressed
+            )
+    }
+}
+
 private struct ChatHeaderButtonStyle: ButtonStyle {
     let ink: Color
 
@@ -1860,6 +1878,7 @@ struct ChatDetailView: View {
     @State private var isJumpingToSearchResult = false
     @State private var allowSettledBottom = false
     @State private var atBottom = true
+    @State private var atTop = false
 
     @State private var wasAtBottom = true
 
@@ -2866,99 +2885,84 @@ struct ChatDetailView: View {
                 .zIndex(60)
             }
 
-            if !atBottomNow {
+            if !atTop || !atBottomNow || unreadHere > 0
+                || !unreadMessageIds.isEmpty {
                 VStack {
                     Spacer(minLength: 0)
                     HStack {
                         Spacer(minLength: 0)
                         VStack(spacing: 8) {
-
-                            Button {
-                                userScrolledSinceEntry = true
-                                jumpToFirstUnread()
-                            } label: {
-                                ZStack(alignment: .topTrailing) {
-                                    Circle()
-                                        .fill(.ultraThinMaterial)
-                                        .frame(width: 34, height: 34)
-                                        .overlay {
-                                            Circle()
-                                                .strokeBorder(
-                                                    Color.white.opacity(
-                                                        scheme == .dark ? 0.14 : 0.62
-                                                    ),
-                                                    lineWidth: 0.6
-                                                )
-                                        }
-                                        .shadow(
-                                            color: Color.black.opacity(0.14),
-                                            radius: 7,
-                                            y: 3
-                                        )
-                                    Image(systemName: "chevron.up")
-                                        .font(.system(size: 14, weight: .semibold))
-                                        .foregroundStyle(C.label)
-                                        .frame(width: 34, height: 34)
-
-                                    if unreadMessageIds.count > 0 {
-                                        unreadDirectionBadge(
-                                            count: unreadMessageIds.count
-                                        )
-                                        .offset(x: 6, y: -5)
-                                    }
-                                }
-                                .frame(width: 34, height: 34)
-                            }
-                            .buttonStyle(XDesignPressStyle())
-                            .accessibilityLabel(
-                                unreadMessageIds.isEmpty
-                                    ? Tr("向上翻一屏")
-                                    : "\(unreadMessageIds.count) \(Tr("条未读"))，"
-                                        + Tr("跳到最早未读消息")
-                            )
-
-                            if messages.last != nil {
+                            if !atTop {
                                 Button {
+                                    SystemHaptics.selection()
+                                    userScrolledSinceEntry = true
+                                    jumpToFirstUnread()
+                                } label: {
+                                    chatNavigationOrb(
+                                        symbol: "chevron.up",
+                                        count: unreadMessageIds.count
+                                    )
+                                }
+                                .buttonStyle(ChatNavigationOrbStyle())
+                                .onLongPressGesture(
+                                    minimumDuration: 0.45,
+                                    maximumDistance: 20
+                                ) {
+                                    UIImpactFeedbackGenerator(style: .medium)
+                                        .impactOccurred()
+                                    userScrolledSinceEntry = true
+                                    jumpToConversationStart()
+                                }
+                                .accessibilityLabel(
+                                    unreadMessageIds.isEmpty
+                                        ? Tr("向上翻一屏")
+                                        : "\(unreadMessageIds.count) \(Tr("条未读"))，"
+                                            + Tr("跳到最早未读消息")
+                                )
+                                .accessibilityHint(
+                                    Tr("长按跳到最早消息")
+                                )
+                                .accessibilityAction(
+                                    named: Text(Tr("跳到最早消息"))
+                                ) {
+                                    jumpToConversationStart()
+                                }
+                            }
+
+                            if messages.last != nil,
+                               !atBottomNow || unreadHere > 0 {
+                                Button {
+                                    SystemHaptics.selection()
                                     userScrolledSinceEntry = true
                                     nativeMessageController.scrollToBottom(animated: true)
                                 } label: {
-                                    ZStack(alignment: .topTrailing) {
-                                        Circle()
-                                            .fill(.ultraThinMaterial)
-                                            .frame(width: 38, height: 38)
-                                            .overlay {
-                                                Circle()
-                                                    .strokeBorder(
-                                                        Color.white.opacity(
-                                                            scheme == .dark ? 0.16 : 0.66
-                                                        ),
-                                                        lineWidth: 0.6
-                                                    )
-                                            }
-                                            .shadow(
-                                                color: Color.black.opacity(0.18),
-                                                radius: 9,
-                                                y: 3
-                                            )
-
-                                        Image(systemName: "chevron.down")
-                                            .font(.system(size: 15.5, weight: .semibold))
-                                            .foregroundStyle(C.label)
-                                            .frame(width: 38, height: 38)
-
-                                        if unreadHere > 0 {
-                                            unreadDirectionBadge(count: unreadHere)
-                                                .offset(x: 6, y: -5)
-                                        }
-                                    }
-                                    .frame(width: 38, height: 38)
+                                    chatNavigationOrb(
+                                        symbol: "chevron.down",
+                                        count: unreadHere
+                                    )
                                 }
-                                .buttonStyle(XDesignPressStyle())
+                                .buttonStyle(ChatNavigationOrbStyle())
+                                .onLongPressGesture(
+                                    minimumDuration: 0.45,
+                                    maximumDistance: 20
+                                ) {
+                                    UIImpactFeedbackGenerator(style: .medium)
+                                        .impactOccurred()
+                                    jumpToBottomAndMarkRead()
+                                }
                                 .accessibilityLabel(
                                     unreadHere > 0
                                         ? "\(unreadHere) \(Tr("条新消息"))"
                                         : Tr("回到最新消息")
                                 )
+                                .accessibilityHint(
+                                    Tr("长按跳到最新并清除未读")
+                                )
+                                .accessibilityAction(
+                                    named: Text(Tr("跳到最新并清除未读"))
+                                ) {
+                                    jumpToBottomAndMarkRead()
+                                }
                             }
                         }
                         .padding(.trailing, 12)
@@ -2966,6 +2970,9 @@ struct ChatDetailView: View {
                     }
                 }
                 .zIndex(55)
+                .transition(
+                    .opacity.combined(with: .move(edge: .bottom))
+                )
             }
 
         }
@@ -3886,6 +3893,9 @@ struct ChatDetailView: View {
                     ScrollGate.shared.setScrolling(false)
                     frameCaptureTick &+= 1
                 }
+            },
+            onScrollOffset: { _ in
+                updateVerticalEdgeState()
             },
             onVisibleRange: { firstID, lastID in
                 trackVisibleUnreadProgress(firstID: firstID, lastID: lastID)
@@ -5289,6 +5299,37 @@ struct ChatDetailView: View {
         visibleBottomItemID = lastID
     }
 
+    private func updateVerticalEdgeState() {
+        guard let scroll = ChatScrollHandle.shared.scroll else { return }
+        let topGap = max(
+            0,
+            scroll.contentOffset.y + scroll.adjustedContentInset.top
+        )
+        let next = topGap <= 8
+        if atTop != next {
+            atTop = next
+        }
+    }
+
+    private func jumpToConversationStart() {
+        guard let first = messages.first else { return }
+        nativeMessageController.scrollToID(
+            nativeMessageItemID(first),
+            at: .top,
+            animated: true
+        )
+    }
+
+    private func jumpToBottomAndMarkRead() {
+        userScrolledSinceEntry = true
+        nativeMessageController.scrollToBottom(animated: true)
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 360_000_000)
+            clearVisibleUnreadProgress()
+            markConversationReadSoon()
+        }
+    }
+
     private func jumpToFirstUnread() {
         userScrolledSinceEntry = true
         let first = unreadMessageIds.compactMap { id -> (Int, String)? in
@@ -6534,6 +6575,41 @@ struct ChatDetailView: View {
                 )
         }
         .accessibilityHidden(true)
+    }
+
+    private func chatNavigationOrb(symbol: String,
+                                   count: Int) -> some View {
+        ZStack(alignment: .topTrailing) {
+            Circle()
+                .fill(.ultraThinMaterial)
+                .frame(width: 40, height: 40)
+                .overlay {
+                    Circle()
+                        .strokeBorder(
+                            Color.white.opacity(
+                                scheme == .dark ? 0.16 : 0.66
+                            ),
+                            lineWidth: 0.6
+                        )
+                }
+                .shadow(
+                    color: Color.black.opacity(0.18),
+                    radius: 9,
+                    y: 3
+                )
+
+            Image(systemName: symbol)
+                .font(.system(size: 15.5, weight: .semibold))
+                .foregroundStyle(C.label)
+                .frame(width: 40, height: 40)
+
+            if count > 0 {
+                unreadDirectionBadge(count: count)
+                    .offset(x: 5, y: -4)
+            }
+        }
+        .frame(width: 44, height: 44)
+        .contentShape(Circle())
     }
 
     private var peerId: String {

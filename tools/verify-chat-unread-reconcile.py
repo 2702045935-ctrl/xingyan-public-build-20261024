@@ -110,15 +110,22 @@ require(
     and "onVisibleRange: { firstID, lastID in" in CHAT
     and "unreadMessageIds.subtract(consumed)" in CHAT
     and "unreadHere = min(unreadHere, unreadMessageIds.count)" in CHAT
-    and "unreadDirectionBadge(" in CHAT
+    and "private func chatNavigationOrb(" in CHAT
     and "count: unreadMessageIds.count" in CHAT
-    and "unreadDirectionBadge(count: unreadHere)" in CHAT
+    and "count: unreadHere" in CHAT
     and "private func unreadDirectionBadge(count: Int)" in CHAT
     and "@State private var userScrolledSinceEntry = false" in CHAT
     and "if userScrolledSinceEntry," in CHAT
     and "if next, userScrolledSinceEntry" in CHAT
     and "jumpToFirstUnread()" in CHAT
     and "private func jumpToFirstUnread()" in CHAT
+    and "private func updateVerticalEdgeState()" in CHAT
+    and "private func jumpToConversationStart()" in CHAT
+    and "private func jumpToBottomAndMarkRead()" in CHAT
+    and 'Text(Tr("跳到最早消息"))' in CHAT
+    and 'Text(Tr("跳到最新并清除未读"))' in CHAT
+    and "ChatNavigationOrbStyle()" in CHAT
+    and "if !atTop" in CHAT
     and "clearVisibleUnreadProgress()" in CHAT,
     "visible item ranges and both arrow controls must drive unread consumption",
 )
