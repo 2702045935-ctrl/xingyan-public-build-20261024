@@ -401,6 +401,16 @@ enum L {
             .windows.first?.safeAreaInsets.bottom ?? 0
     }
 
+    static var safeLeading: CGFloat {
+        (UIApplication.shared.connectedScenes.first as? UIWindowScene)?
+            .windows.first?.safeAreaInsets.left ?? 0
+    }
+
+    static var safeTrailing: CGFloat {
+        (UIApplication.shared.connectedScenes.first as? UIWindowScene)?
+            .windows.first?.safeAreaInsets.right ?? 0
+    }
+
     static var navH: CGFloat { 48 }
     static var tabH: CGFloat { 56 }
     static func v(_ low: CGFloat, _ ratio: CGFloat, _ high: CGFloat) -> CGFloat {

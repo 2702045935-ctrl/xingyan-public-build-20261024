@@ -13,6 +13,9 @@ FEED = (ROOT / "Modules" / "VideoFeature" / "FeedView.swift").read_text(
 PLAYER = (
     ROOT / "Modules" / "VideoFeature" / "FeedPlayerView.swift"
 ).read_text(encoding="utf-8")
+VIDEO_SUPPORT = (
+    ROOT / "Modules" / "VideoFeature" / "VideoFeatureSupport.swift"
+).read_text(encoding="utf-8")
 CHAT_MEDIA = (ROOT / "Sources" / "ChatMediaBubbles.swift").read_text(
     encoding="utf-8"
 )
@@ -32,6 +35,13 @@ require(
     and ".safeAreaInsets.left" in CORE
     and ".safeAreaInsets.right" in CORE,
     "landscape media chrome must read both horizontal safe-area edges",
+)
+require(
+    "static var safeLeading: CGFloat" in VIDEO_SUPPORT
+    and "static var safeTrailing: CGFloat" in VIDEO_SUPPORT
+    and ".safeAreaInsets.left" in VIDEO_SUPPORT
+    and ".safeAreaInsets.right" in VIDEO_SUPPORT,
+    "the isolated video module must expose its own live horizontal safe areas",
 )
 require(
     "sizeObservation = item.observe(" in PLAYER
