@@ -20,7 +20,7 @@ def require(condition: bool, message: str) -> None:
 
 require(
     ".opacity(pressed ? 0.72 : 1)" in DESIGN
-    and ".scaleEffect(pressed ? scale : 1)" in DESIGN
+    and ".scaleEffect(pressed && !reduceMotion ? scale : 1)" in DESIGN
     and ".interactiveSpring(" in DESIGN
     and "dampingFraction: 0.86" in DESIGN,
     "shared press feedback must use a restrained Messages-style spring",
