@@ -55,8 +55,9 @@ require(
     and ".ignoresSafeArea(edges: .bottom)" in MAIN
     and "surface: C.tabBg" in MAIN
     and "let surface: Color" in TAB
-    and "surface\n                .ignoresSafeArea(edges: .bottom)" in TAB,
-    "the root dock must stay solid on the shared conversation surface",
+    and "NativeTabDockGlassSurface(surface: surface)" in TAB
+    and "dockBackground\n                .ignoresSafeArea(edges: .bottom)" in SOLID,
+    "the root dock must keep the intended glass material on the shared surface",
 )
 require(
     "private struct SelectedWorldOrbitMotion" not in TAB
@@ -90,7 +91,7 @@ require(
     "only dark conversation names may use the lighter optical weight",
 )
 require(
-    "isDark ? UIColor(hex: 0x66666B) : .tertiaryLabel" in CHATS,
+    "isDark ? UIColor(hex: 0x4D4D50) : .tertiaryLabel" in CHATS,
     "dark conversation timestamps must use the softer secondary tone",
 )
 require(

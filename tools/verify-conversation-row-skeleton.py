@@ -15,10 +15,10 @@ def require(condition: bool, message: str) -> None:
 require(
     "NativeChatRowMetrics.rowHeight" in CHATS
     and "rowLeading: CGFloat = 16" in CHATS
-    and "trailing: CGFloat = 15.5" in CHATS
+    and "trailing: CGFloat = 16" in CHATS
     and "avatarSize: CGFloat = 48" in CHATS
     and "avatarGap: CGFloat = 12" in CHATS
-    and "dividerLeading: CGFloat = 77" in CHATS,
+    and "dividerLeading: CGFloat = 76" in CHATS,
     "SwiftUI and native built-in rows must share one horizontal skeleton",
 )
 require(
@@ -28,9 +28,9 @@ require(
 )
 require(
     NATIVE.count("private let rowLeading: CGFloat = 16") == 1
-    and NATIVE.count("private let rowTrailing: CGFloat = 15.5") == 1
+    and NATIVE.count("private let rowTrailing: CGFloat = 16") == 1
     and NATIVE.count("private let avatarGap: CGFloat = 12") == 1
-    and NATIVE.count("private let dividerLeading: CGFloat = 77") == 1,
+    and NATIVE.count("private let dividerLeading: CGFloat = 76") == 1,
     "native conversation rows must retain the locked skeleton",
 )
 require(

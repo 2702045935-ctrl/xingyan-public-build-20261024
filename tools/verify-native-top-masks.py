@@ -36,12 +36,12 @@ require("NativeGlassControlMaterial" in NAV
 require(
     "var base: Color = C.pageBg" in NAV
     and "var baseFrosted = false" in NAV
-        and "if !reduceTransparency {\n                                    NativeFrostedHeaderMaterial()" in NAV
+        and "if !reduceTransparency {\n                                    if dockMaterial {" in NAV
         and "base.opacity(0.90)" in NAV
         and "base.opacity(0.58)" in NAV
     and ".init(color: base.opacity(0.64), location: 0)" in NAV
     and ".init(color: base.opacity(0.56), location: 0)" in NAV
-    and ".init(color: base.opacity(0.20), location: 0.80)" in NAV,
+    and ".init(color: base.opacity(0.24), location: 0.80)" in NAV,
     "light and dark scroll masks must fade the exact page tint through native blur",
 )
 require(
@@ -88,15 +88,10 @@ require(
 )
 require("NativeTopGlassMask(" in CONTACTS
         and "active: navScrolled > 0" in CONTACTS
-        and "base: contactsTopFill" in CONTACTS
-        and "contactsTopFill\n                            NativeTopGlassMask("
-        in CONTACTS
-        and "usesDarkContacts ? Color(hex: 0x151517) : contactsCanvas"
-        in CONTACTS
+        and "base: contactsCanvas" in CONTACTS
         and "baseFrosted: usesDarkContacts" in CONTACTS
         and "private func updateContactsScrollMask" in CONTACTS
-        and "if y > 2" in CONTACTS
-        and "else if y < 0.5" in CONTACTS
+        and "let next: CGFloat = y > 8 ? 1 : 0" in CONTACTS
         and "contactsCanvas.opacity(" not in CONTACTS
         and "NativeTopScrollObserver" in CONTACTS
         and "NativeScrollEdgeElementBridge(" in CONTACTS
@@ -110,7 +105,7 @@ require("NativeTopGlassMask(" in CONTACTS
         and "topScrollTracking($navScrolled" not in CONTACTS
         and "TopGlassBar(" not in CONTACTS
         and "TopGlassLine(" not in CONTACTS,
-    "contacts must sample avatar colour as a very dark, desaturated tint")
+    "contacts must keep the single 12/12 top mask hierarchy")
 require(
     "guard let window = view.window else { return nil }" in NAV
     and "let reference = view.convert(view.bounds, to: window)" in NAV
