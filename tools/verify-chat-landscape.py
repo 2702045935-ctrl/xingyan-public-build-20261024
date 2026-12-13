@@ -7,6 +7,7 @@ INFO = (ROOT / "Info.plist").read_text(encoding="utf-8")
 PUSH = (ROOT / "Sources" / "PushCenter.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
+APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
 NATIVE = (ROOT / "Sources" / "NativeChatTimeline.swift").read_text(
     encoding="utf-8"
 )
@@ -29,7 +30,9 @@ require(
 require(
     "static var width: CGFloat {" in CORE
     and "static var width: CGFloat = {" not in CORE
-    and ".windows.first?.bounds.width" in CORE,
+    and ".windows.first?.bounds.width" in CORE
+    and "L.width =" not in APP
+    and "app.syncWindowAppearance()" in APP,
     "global layout metrics must read the live window width after rotation",
 )
 require(

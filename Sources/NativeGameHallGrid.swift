@@ -381,7 +381,7 @@ struct NativeGameHallGrid: UIViewRepresentable {
     let onPreview: (MiniApp) -> Void
     let onScrollActiveChange: (Bool) -> Void
 
-    func makeCoordinator() -> NativeGameHallCoordinator {
+    fileprivate func makeCoordinator() -> NativeGameHallCoordinator {
         NativeGameHallCoordinator()
     }
 
