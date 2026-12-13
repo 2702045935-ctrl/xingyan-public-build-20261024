@@ -19,12 +19,12 @@ require(
     and "private var chatsTopFill: Color" in CHATS
     and "private var chatsHeaderBackdrop: some View" in CHATS
     and "if chatsIsDark {\n                chatsChromeFill\n" in CHATS
-    and "NativeTopGlassMask(\n                                    active: chatTopScrolled > 0,\n                                    base: chatsChromeFill,\n                                    messagesStyle: true,\n                                    baseFrosted: true,\n                                    materialStrength: 0.78,\n                                    washStrength: 0.56\n                                )" in CHATS
+    and "NativeTopGlassMask(\n                                    active: chatTopScrolled > 0,\n                                    base: chatsChromeFill,\n                                    messagesStyle: true,\n                                    baseFrosted: true,\n                                    materialStrength: chatsIsDark ? 0.78 : 1,\n                                    washStrength: chatsIsDark ? 0.56 : 1\n                                )" in CHATS
     and "chatsHeaderBackdrop\n\n                NativeChatList(" in CHATS
     and "secondarySystemBackground" not in CHATS
     and "base: chatsChromeFill" in CHATS
     and ".background(chatsTopFill.ignoresSafeArea(edges: .horizontal))" in CHATS
-    and ".background(chatsRowFill.ignoresSafeArea())" in CHATS
+    and ".background(chatsTopFill.ignoresSafeArea())" in CHATS
     and "private var chatsRowFill: Color" in CHATS
     and "Color(uiColor: .secondarySystemGroupedBackground)" in CHATS
     and "chatsIsDark\n            ? C.chatRowBg" in CHATS
