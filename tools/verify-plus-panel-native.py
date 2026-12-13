@@ -32,6 +32,23 @@ require(
     "conversation plus panel must resize with a native recent-photo drawer",
 )
 require(
+    "struct NativePanelResizeHandle: UIViewRepresentable" in PANELS
+    and "final class NativePanelResizeHandleView: UIView" in PANELS
+    and "UIPanGestureRecognizer(" in PANELS
+    and "handlePan(_ gesture: UIPanGestureRecognizer)" in PANELS
+    and "velocity * 0.12" in PANELS
+    and "selectionFeedback.selectionChanged()" in PANELS
+    and "snapFeedback.impactOccurred(intensity: 0.72)" in PANELS
+    and "override func accessibilityIncrement()" in PANELS
+    and "override func accessibilityDecrement()" in PANELS
+    and "DragGesture(minimumDistance: 1)" not in PANELS[
+        PANELS.index("struct NativePanelResizeHandle"):
+        PANELS.index("final class NativePanelResizeHandleView")
+    ],
+    "the plus drawer must use a native UIKit pan recognizer with continuous "
+    "tracking, velocity projection and native haptics",
+)
+require(
     "struct NativePlusPanel: UIViewRepresentable" in NATIVE_PLUS
     and "final class NativePlusPanelView: UIView, UICollectionViewDataSource, UICollectionViewDelegate" in NATIVE_PLUS
     and "private final class NativePlusPagedGridLayout: UICollectionViewFlowLayout" in NATIVE_PLUS

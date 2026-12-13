@@ -551,109 +551,210 @@ struct StickerThumb: View {
     }
 }
 
-struct NativePanelResizeHandle: View {
+struct NativePanelResizeHandle: UIViewRepresentable {
     @Binding var height: CGFloat
     let minimumHeight: CGFloat
     let standardHeight: CGFloat
     let maximumHeight: CGFloat
     let accessibilityTitle: String
 
-    @State private var dragStartHeight: CGFloat = 0
+    func makeUIView(context: Context) -> NativePanelResizeHandleView {
+        let view = NativePanelResizeHandleView()
+        configure(view)
+        return view
+    }
+
+    func updateUIView(_ view: NativePanelResizeHandleView,
+                      context: Context) {
+        configure(view)
+    }
+
+    private func configure(_ view: NativePanelResizeHandleView) {
+        view.minimumHeight = minimumHeight
+        view.standardHeight = standardHeight
+        view.maximumHeight = maximumHeight
+        view.accessibilityLabel = accessibilityTitle
+        view.currentHeight = height
+        view.onHeightChange = { next, animated in
+            if animated {
+                withAnimation(
+                    .interactiveSpring(
+                        response: 0.27,
+                        dampingFraction: 0.88,
+                        blendDuration: 0.12
+                    )
+                ) {
+                    height = next
+                }
+            } else {
+                var transaction = Transaction()
+                transaction.disablesAnimations = true
+                withTransaction(transaction) {
+                    height = next
+                }
+            }
+        }
+    }
+}
+
+final class NativePanelResizeHandleView: UIView {
+    var minimumHeight: CGFloat = 0
+    var standardHeight: CGFloat = 0
+    var maximumHeight: CGFloat = 0
+    var currentHeight: CGFloat = 0 {
+        didSet {
+            accessibilityValue = "\(Int(clampedHeight.rounded())) pt"
+        }
+    }
+    var onHeightChange: ((CGFloat, Bool) -> Void)?
+
+    private let grip = UIView()
+    private let selectionFeedback = UISelectionFeedbackGenerator()
+    private let snapFeedback = UIImpactFeedbackGenerator(style: .light)
+    private var dragStartHeight: CGFloat = 0
+    private var lastDetentIndex = -1
+
+    private var detents: [CGFloat] {
+        [minimumHeight, standardHeight, maximumHeight]
+            .sorted()
+            .reduce(into: [CGFloat]()) { result, value in
+                if result.last.map({ abs($0 - value) > 0.5 }) ?? true {
+                    result.append(value)
+                }
+            }
+    }
 
     private var clampedHeight: CGFloat {
-        min(max(height == 0 ? standardHeight : height, minimumHeight),
+        min(max(currentHeight == 0 ? standardHeight : currentHeight,
+                minimumHeight),
             maximumHeight)
     }
 
-    private var expanded: Bool {
-        clampedHeight > standardHeight + 18
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isAccessibilityElement = true
+        accessibilityTraits = .adjustable
+        backgroundColor = .clear
+        isOpaque = false
+
+        grip.translatesAutoresizingMaskIntoConstraints = false
+        grip.layer.cornerRadius = 2
+        grip.isUserInteractionEnabled = false
+        addSubview(grip)
+        NSLayoutConstraint.activate([
+            grip.centerXAnchor.constraint(equalTo: centerXAnchor),
+            grip.centerYAnchor.constraint(equalTo: centerYAnchor),
+            grip.widthAnchor.constraint(equalToConstant: 36),
+            grip.heightAnchor.constraint(equalToConstant: 4)
+        ])
+        updateGripColor()
+
+        let pan = UIPanGestureRecognizer(
+            target: self,
+            action: #selector(handlePan(_:))
+        )
+        pan.maximumNumberOfTouches = 1
+        addGestureRecognizer(pan)
+
+        let tap = UITapGestureRecognizer(
+            target: self,
+            action: #selector(handleTap(_:))
+        )
+        tap.require(toFail: pan)
+        addGestureRecognizer(tap)
     }
 
-    var body: some View {
-        Capsule()
-            .fill(C.subLabel.opacity(0.34))
-            .frame(width: 36, height: 4)
-            .frame(maxWidth: .infinity)
-            .frame(height: 18)
-            .contentShape(Rectangle())
-            .highPriorityGesture(
-                DragGesture(minimumDistance: 1)
-                    .onChanged { value in
-                        if dragStartHeight <= 0 {
-                            dragStartHeight = clampedHeight
-                        }
-                        height = min(
-                            maximumHeight,
-                            max(
-                                minimumHeight,
-                                dragStartHeight - value.translation.height
-                            )
-                        )
-                    }
-                    .onEnded { value in
-                        let projected = min(
-                            maximumHeight,
-                            max(
-                                minimumHeight,
-                                dragStartHeight
-                                    - value.translation.height
-                                    - value.predictedEndTranslation.height * 0.16
-                            )
-                        )
-                        let detents = [
-                            minimumHeight,
-                            standardHeight,
-                            maximumHeight
-                        ]
-                        let target = detents.min {
-                            abs($0 - projected) < abs($1 - projected)
-                        } ?? standardHeight
-                        withAnimation(
-                            .interactiveSpring(
-                                response: 0.24,
-                                dampingFraction: 0.92,
-                                blendDuration: 0.08
-                            )
-                        ) {
-                            height = target
-                        }
-                        UISelectionFeedbackGenerator().selectionChanged()
-                        dragStartHeight = 0
-                    }
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func traitCollectionDidChange(
+        _ previousTraitCollection: UITraitCollection?
+    ) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        updateGripColor()
+    }
+
+    override func accessibilityIncrement() {
+        moveDetent(by: 1)
+    }
+
+    override func accessibilityDecrement() {
+        moveDetent(by: -1)
+    }
+
+    @objc private func handlePan(_ gesture: UIPanGestureRecognizer) {
+        switch gesture.state {
+        case .began:
+            dragStartHeight = clampedHeight
+            lastDetentIndex = nearestDetentIndex(to: dragStartHeight)
+            selectionFeedback.prepare()
+            snapFeedback.prepare()
+        case .changed:
+            let translation = gesture.translation(in: self).y
+            let next = min(
+                maximumHeight,
+                max(minimumHeight, dragStartHeight - translation)
             )
-            .onTapGesture {
-                withAnimation(
-                    .interactiveSpring(
-                        response: 0.24,
-                        dampingFraction: 0.92,
-                        blendDuration: 0.08
-                    )
-                ) {
-                    height = expanded ? standardHeight : maximumHeight
-                }
-                UISelectionFeedbackGenerator().selectionChanged()
+            currentHeight = next
+            onHeightChange?(next, false)
+            let index = nearestDetentIndex(to: next)
+            if index != lastDetentIndex {
+                lastDetentIndex = index
+                selectionFeedback.selectionChanged()
             }
-            .accessibilityLabel(accessibilityTitle)
-            .accessibilityAdjustableAction { direction in
-                let anchors = [minimumHeight, standardHeight, maximumHeight]
-                let index = anchors.enumerated().min {
-                    abs($0.element - clampedHeight)
-                        < abs($1.element - clampedHeight)
-                }?.offset ?? 1
-                let next = direction == .increment
-                    ? min(anchors.count - 1, index + 1)
-                    : max(0, index - 1)
-                withAnimation(
-                    .interactiveSpring(
-                        response: 0.24,
-                        dampingFraction: 0.92,
-                        blendDuration: 0.08
-                    )
-                ) {
-                    height = anchors[next]
-                }
-                UISelectionFeedbackGenerator().selectionChanged()
-            }
+        case .ended, .cancelled:
+            let velocity = gesture.velocity(in: self).y
+            let projected = min(
+                maximumHeight,
+                max(
+                    minimumHeight,
+                    dragStartHeight
+                        - gesture.translation(in: self).y
+                        - velocity * 0.12
+                )
+            )
+            let target = detents.min {
+                abs($0 - projected) < abs($1 - projected)
+            } ?? standardHeight
+            currentHeight = target
+            onHeightChange?(target, true)
+            snapFeedback.impactOccurred(intensity: 0.72)
+            dragStartHeight = 0
+            lastDetentIndex = -1
+        default:
+            break
+        }
+    }
+
+    @objc private func handleTap(_ gesture: UITapGestureRecognizer) {
+        let target = clampedHeight > standardHeight + 18
+            ? standardHeight
+            : maximumHeight
+        currentHeight = target
+        onHeightChange?(target, true)
+        selectionFeedback.selectionChanged()
+    }
+
+    private func moveDetent(by delta: Int) {
+        let values = detents
+        guard !values.isEmpty else { return }
+        let index = nearestDetentIndex(to: clampedHeight)
+        let next = min(values.count - 1, max(0, index + delta))
+        currentHeight = values[next]
+        onHeightChange?(values[next], true)
+        selectionFeedback.selectionChanged()
+    }
+
+    private func nearestDetentIndex(to value: CGFloat) -> Int {
+        detents.enumerated().min {
+            abs($0.element - value) < abs($1.element - value)
+        }?.offset ?? 0
+    }
+
+    private func updateGripColor() {
+        grip.backgroundColor = UIColor(C.subLabel).withAlphaComponent(0.34)
     }
 }
 
