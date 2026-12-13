@@ -433,14 +433,6 @@ struct StarWorldSystemView: View {
             .background(C.pageBg.ignoresSafeArea())
             .navigationTitle(Tr("世界"))
             .navigationBarTitleDisplayMode(.large)
-            .toolbarBackground(
-                scheme == .dark ? Color(hex: 0x151517) : Color.clear,
-                for: .navigationBar
-            )
-            .toolbarBackground(
-                scheme == .dark ? Visibility.visible : Visibility.automatic,
-                for: .navigationBar
-            )
             .toolbar {
                 if !embedded {
                     ToolbarItem(placement: .topBarLeading) {

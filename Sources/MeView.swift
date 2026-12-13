@@ -194,14 +194,6 @@ struct MeView: View {
         .navigationBarTitleDisplayMode(.large)
         .scrollContentBackground(.hidden)
         .background(meCanvas.ignoresSafeArea())
-        .toolbarBackground(
-            scheme == .dark ? Color(hex: 0x151517) : Color.clear,
-            for: .navigationBar
-        )
-        .toolbarBackground(
-            scheme == .dark ? Visibility.visible : Visibility.automatic,
-            for: .navigationBar
-        )
         .safeAreaInset(edge: .bottom, spacing: 0) {
             Color.clear.frame(height: 16)
         }
