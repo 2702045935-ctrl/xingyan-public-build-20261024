@@ -27,6 +27,16 @@ enum ContactVisual {
     static var star: Color { Color.dyn(0xF2B43B, 0xFFD60A) }
 }
 
+enum ContactSearchVisual {
+    static func fill(dark: Bool) -> Color {
+        dark ? C.chatRowBg : Color(uiColor: .secondarySystemGroupedBackground)
+    }
+
+    static func border(dark: Bool) -> Color {
+        dark ? C.hairline.opacity(0.38) : Color.black.opacity(0.045)
+    }
+}
+
 private struct ContactDirectorySnapshot {
     var sections: [ContactSection] = []
     var usersByID: [String: User] = [:]
