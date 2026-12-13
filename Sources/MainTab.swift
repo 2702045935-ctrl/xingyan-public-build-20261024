@@ -83,7 +83,23 @@ struct MainTabView: View {
             && thermalState != .critical
     }
 
+    private var isDuoFamily: Bool {
+        let values = [
+            UIDevice.current.model,
+            ProcessInfo.processInfo.environment[
+                "SIMULATOR_MODEL_IDENTIFIER"
+            ] ?? "",
+            ProcessInfo.processInfo.environment[
+                "XINGYAN_DEVICE_LAYOUT"
+            ] ?? ""
+        ]
+        return values.joined(separator: " ")
+            .lowercased()
+            .contains("duo")
+    }
+
     private var usesTrailingDock: Bool {
+        guard isDuoFamily else { return false }
         let width = viewportSize.width
         let height = viewportSize.height
         guard width > 1, height > 1 else { return false }

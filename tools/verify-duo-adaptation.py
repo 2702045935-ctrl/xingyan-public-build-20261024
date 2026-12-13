@@ -20,7 +20,12 @@ require(
     "@State private var viewportSize = CGSize(width: L.width, height: L.height)"
     in MAIN
     and "private struct MainViewportSizeKey: PreferenceKey" in MAIN
+    and "private var isDuoFamily: Bool" in MAIN
+    and "SIMULATOR_MODEL_IDENTIFIER" in MAIN
+    and "XINGYAN_DEVICE_LAYOUT" in MAIN
+    and ".contains(\"duo\")" in MAIN
     and "private var usesTrailingDock: Bool" in MAIN
+    and "guard isDuoFamily else { return false }" in MAIN
     and "if width >= 700 {" in MAIN
     and "width >= 560, width > height * 1.04" in MAIN
     and "width >= 270" in MAIN
