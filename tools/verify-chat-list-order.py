@@ -6,6 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
 APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
+NATIVE = (ROOT / "Sources" / "NativeChatList.swift").read_text(encoding="utf-8")
 
 
 def require(condition: bool, message: str) -> None:
@@ -23,13 +24,16 @@ ORDER = APP.split("private func orderedChatsForList", 1)[1].split(
 require(
     "stableOfficialIdentity" in API
     and "var isOfficialConversation: Bool" in API
-    and "if $0.isOfficialConversation && $1.isOfficialConversation" in ORDER
-    and "let ka = $0.stableOfficialIdentity ?? $0.id" in ORDER
-    and "let kb = $1.stableOfficialIdentity ?? $1.id" in ORDER
-    and ORDER.index("$0.isOfficialConversation")
+    and "let normalRows = resolvedRows.filter { $0.pinned != true }" in ORDER
+    and "let normalOfficial = normalRows" in ORDER
+    and ".filter(\\.isOfficialConversation)" in ORDER
+    and "stableOfficialListRank($0)" in ORDER
+    and ORDER.index("let normalPersonal = normalRows")
         < ORDER.index("let ta = $0.listActivityDate")
-        < ORDER.index("if ta != tb { return ta > tb }"),
-    "official rows in the same rank must use stable identity ordering before activity time",
+        < ORDER.index("if ta != tb { return ta > tb }")
+    and ORDER.index("if ta != tb { return ta > tb }")
+        < ORDER.index("let normalOfficial = normalRows"),
+    "official rows must use a stable identity bucket independent of activity time",
 )
 require(CHATS.count("TimeFmt.listConversation(chat.listTimestamp)") >= 2,
         "all chat-list time labels must use the shared fallback timestamp")
@@ -64,6 +68,11 @@ require(
 require(
     "timeIntervalSince(locallyHiddenAt[id] ?? .distantPast) > 3" not in APP,
     "deleted or hidden conversations must not expire back into the list after three seconds",
+)
+require(
+    "presentNativeChatDeleteConfirmation" not in NATIVE
+    and "configuration.onDelete()\n                complete(true)" in NATIVE,
+    "deleting a conversation must complete in one destructive action without a second prompt",
 )
 
 print("chat-list-order: passed")

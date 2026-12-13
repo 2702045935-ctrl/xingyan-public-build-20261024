@@ -4030,10 +4030,7 @@ struct ChatsView: View {
         app.dropOptimisticSummary(chat.id)
         Task {
             let err = await API.shared.deleteChat(chatId: chat.id)
-            if let err {
-                app.show(err + "；" + Tr("已在本机删除"))
-                return
-            }
+            if err != nil { return }
             app.markChatVisibilitySynced(chat.id)
             await app.loadChats()
         }

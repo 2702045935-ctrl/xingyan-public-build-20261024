@@ -60,6 +60,16 @@ require(
     "the UI must enter the transition state before awaiting the server",
 )
 require(
+    "private enum ChatHydrationPhase" in APP
+    and "private func beginChatHydration(userId: String)" in APP
+    and "private func settleChatHydration(epoch: Int)" in APP
+    and "chatHydrationPhase == .hydrating" in APP
+    and "return preservingCurrentChatOrder(canonical)" in APP
+    and "await syncDeviceChats()" in APP
+    and "settleChatHydration(epoch: hydrationEpoch)" in APP,
+    "new-account hydration must freeze list order until the first sync settles",
+)
+require(
     "let pinnedEntries = chatEntries.filter { $0.chat?.pinned == true }" in CHATS
     and "entries.append(contentsOf: pinnedEntries)" in CHATS
     and CHATS.index("entries.append(contentsOf: pinnedEntries)")

@@ -913,9 +913,7 @@ final class NativeChatRowCell: UITableViewCell {
             },
             UIAccessibilityCustomAction(name: deleteTitle) { [weak self] _ in
                 guard let self, let action = self.configuration?.onDelete else { return false }
-                presentNativeChatDeleteConfirmation(from: self) {
-                    action()
-                }
+                action()
                 return true
             }
         ]

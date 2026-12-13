@@ -177,39 +177,6 @@ func nativeChatSwipeText(_ zh: String, _ en: String, _ ru: String) -> String {
     return zh
 }
 
-func presentNativeChatDeleteConfirmation(from view: UIView?,
-                                         onConfirm: @escaping () -> Void) {
-    guard let view,
-          var presenter = view.window?.rootViewController else { return }
-    while let presented = presenter.presentedViewController {
-        presenter = presented
-    }
-    let alert = UIAlertController(
-        title: nativeChatSwipeText(
-            "删除这个会话？",
-            "Delete this conversation?",
-            "Удалить этот чат?"
-        ),
-        message: nativeChatSwipeText(
-            "删除后，这个会话会从你的列表中移除。",
-            "This conversation will be removed from your chat list.",
-            "Этот чат будет удален из вашего списка."
-        ),
-        preferredStyle: .alert
-    )
-    alert.addAction(UIAlertAction(
-        title: nativeChatSwipeText("取消", "Cancel", "Отмена"),
-        style: .cancel
-    ))
-    alert.addAction(UIAlertAction(
-        title: nativeChatSwipeText("确认删除", "Delete", "Удалить"),
-        style: .destructive
-    ) { _ in
-        onConfirm()
-    })
-    presenter.present(alert, animated: true)
-}
-
 /// 会话页使用 UITableView 的系统 edit action。UITableView 的滑动识别比
 /// 自定义 collection cell 更稳定，点击、高亮、预取和行高仍使用原生列表实现。
 struct NativeChatList<Item: Identifiable & Equatable, Row: View>: UIViewControllerRepresentable
@@ -957,10 +924,8 @@ where Item.ID: Hashable {
             let deleteAction = UIContextualAction(
                 style: .destructive,
                 title: nativeChatSwipeText("删除", "Delete", "Удалить")
-            ) { [weak tableView] _, _, complete in
-                presentNativeChatDeleteConfirmation(from: tableView) {
-                    configuration.onDelete()
-                }
+            ) { _, _, complete in
+                configuration.onDelete()
                 complete(true)
             }
             deleteAction.image = NativeChatSwipeGlyph.image(

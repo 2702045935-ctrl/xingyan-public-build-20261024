@@ -7,6 +7,12 @@ import CoreImage
 
 @MainActor
 final class AppState: ObservableObject {
+    private enum ChatHydrationPhase: Equatable {
+        case idle
+        case hydrating
+        case settled
+    }
+
     private struct HiddenChatTombstone: Codable {
         var id: String
         var hiddenAt: Date
@@ -46,6 +52,10 @@ final class AppState: ObservableObject {
     private var relationshipEdges: [String: RelationshipEdge] = [:]
     private var relationshipStateOwner = ""
     private var relationshipSyncTask: Task<Void, Never>?
+    private var chatHydrationPhase: ChatHydrationPhase = .idle
+    private var chatHydrationOwner = ""
+    private var chatHydrationEpoch = -1
+    private var chatHydrationDeadlineTask: Task<Void, Never>?
     private let pinnedConversationState = PinnedConversationState()
 
     init() {
@@ -586,6 +596,11 @@ final class AppState: ObservableObject {
     /// 切号时先清掉账号作用域的数据和旧任务，避免旧账号响应落到新账号界面。
     private func beginAccountTransition() {
         accountEpoch += 1
+        chatHydrationDeadlineTask?.cancel()
+        chatHydrationDeadlineTask = nil
+        chatHydrationPhase = .idle
+        chatHydrationOwner = ""
+        chatHydrationEpoch = -1
         refreshTask?.cancel()
         refreshTask = nil
         syncInFlight = false
@@ -639,6 +654,35 @@ final class AppState: ObservableObject {
         Realtime.shared.stop()
         KeepAlive.shared.stop()
         syncIconBadge()
+    }
+
+    private func beginChatHydration(userId: String) {
+        guard !userId.isEmpty else { return }
+        chatHydrationDeadlineTask?.cancel()
+        chatHydrationOwner = userId
+        chatHydrationEpoch = accountEpoch
+        chatHydrationPhase = .hydrating
+        let epoch = accountEpoch
+        chatHydrationDeadlineTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 12_000_000_000)
+            guard !Task.isCancelled else { return }
+            self?.settleChatHydration(epoch: epoch)
+        }
+    }
+
+    private func settleChatHydration(epoch: Int) {
+        guard chatHydrationPhase == .hydrating,
+              chatHydrationEpoch == epoch,
+              epoch == accountEpoch,
+              chatHydrationOwner == (me?.id ?? "") else { return }
+        chatHydrationDeadlineTask?.cancel()
+        chatHydrationDeadlineTask = nil
+        chatHydrationPhase = .settled
+        let ordered = orderedChatsForList(chats)
+        if !AppState.sameChats(chats, ordered) {
+            chats = ordered
+            persistCurrentChatList()
+        }
     }
 
     private func isCurrentAccount(_ epoch: Int) -> Bool {
@@ -1263,37 +1307,60 @@ final class AppState: ObservableObject {
         let user = try await API.shared.login(username: username, password: password, sliderTicket: "")
         beginAccountTransition()
         me = user
+        beginChatHydration(userId: user.id)
+        let hydrationEpoch = accountEpoch
         Realtime.shared.start()
         restoreCachedAccountSnapshot(for: user)
         finishLoginTransition()
         rememberLastUser()
-        Task { await refreshAll(); await syncRecentMessages(); await syncDeviceChats() }
+        Task {
+            await refreshAll()
+            await syncRecentMessages()
+            await syncDeviceChats()
+            settleChatHydration(epoch: hydrationEpoch)
+        }
     }
 
     func login(username: String, password: String, sliderTicket: String) async throws {
         let user = try await API.shared.login(username: username, password: password, sliderTicket: sliderTicket)
         beginAccountTransition()
         me = user
+        beginChatHydration(userId: user.id)
+        let hydrationEpoch = accountEpoch
         Realtime.shared.start()
         restoreCachedAccountSnapshot(for: user)
         finishLoginTransition()
         rememberLastUser()
-        Task { await refreshAll(); await syncRecentMessages(); await syncDeviceChats() }
+        Task {
+            await refreshAll()
+            await syncRecentMessages()
+            await syncDeviceChats()
+            settleChatHydration(epoch: hydrationEpoch)
+        }
     }
 
     func adoptRegistered(_ user: User) async {
         beginAccountTransition()
         me = user
+        beginChatHydration(userId: user.id)
+        let hydrationEpoch = accountEpoch
         Realtime.shared.start()
         restoreCachedAccountSnapshot(for: user)
         finishLoginTransition()
         rememberLastUser()
-        Task { await refreshAll(); await syncRecentMessages(); await syncDeviceChats() }
+        Task {
+            await refreshAll()
+            await syncRecentMessages()
+            await syncDeviceChats()
+            settleChatHydration(epoch: hydrationEpoch)
+        }
     }
 
     func finishNewUserOnboarding(avatar: String, interests: [String]) async throws {
         let updated = try await API.shared.completeOnboarding(avatar: avatar, interests: interests)
         me = updated
+        beginChatHydration(userId: updated.id)
+        let hydrationEpoch = accountEpoch
         rememberLastUser()
         // The server commit is the onboarding boundary. Home must appear at
         // once; network-heavy contact and conversation refreshes continue in
@@ -1303,6 +1370,7 @@ final class AppState: ObservableObject {
             await loadChats()
             await syncRecentMessages()
             await syncDeviceChats()
+            settleChatHydration(epoch: hydrationEpoch)
         }
     }
 
@@ -1310,21 +1378,35 @@ final class AppState: ObservableObject {
         let user = try await API.shared.loginPhone(phone: phone, code: code, register: register)
         beginAccountTransition()
         me = user
+        beginChatHydration(userId: user.id)
+        let hydrationEpoch = accountEpoch
         Realtime.shared.start()
         restoreCachedAccountSnapshot(for: user)
         finishLoginTransition()
         rememberLastUser()
-        Task { await refreshAll(); await syncRecentMessages(); await syncDeviceChats() }
+        Task {
+            await refreshAll()
+            await syncRecentMessages()
+            await syncDeviceChats()
+            settleChatHydration(epoch: hydrationEpoch)
+        }
     }
 
     func finishLogin(_ user: User) async {
         beginAccountTransition()
         me = user
+        beginChatHydration(userId: user.id)
+        let hydrationEpoch = accountEpoch
         Realtime.shared.start()
         restoreCachedAccountSnapshot(for: user)
         finishLoginTransition()
         rememberLastUser()
-        Task { await refreshAll(); await syncRecentMessages(); await syncDeviceChats() }
+        Task {
+            await refreshAll()
+            await syncRecentMessages()
+            await syncDeviceChats()
+            settleChatHydration(epoch: hydrationEpoch)
+        }
     }
 
     func finishLoginTransition() {
@@ -1995,24 +2077,56 @@ final class AppState: ObservableObject {
                 let right = stableOfficialListRank($1)
                 return left == right ? $0.id < $1.id : left < right
             }
-        let normal = resolvedRows.filter { $0.pinned != true }.sorted {
-            let ra = $0.botRank ?? 9
-            let rb = $1.botRank ?? 9
-            if ra != rb { return ra < rb }
-            if $0.isOfficialConversation && $1.isOfficialConversation {
-                let ka = $0.stableOfficialIdentity ?? $0.id
-                let kb = $1.stableOfficialIdentity ?? $1.id
-                if ka != kb { return ka < kb }
+        let normalRows = resolvedRows.filter { $0.pinned != true }
+        let normalPersonal = normalRows
+            .filter { !$0.isOfficialConversation }
+            .sorted {
+                let ra = $0.botRank ?? 9
+                let rb = $1.botRank ?? 9
+                if ra != rb { return ra < rb }
+                let ta = $0.listActivityDate
+                let tb = $1.listActivityDate
+                if ta != tb { return ta > tb }
                 return $0.id < $1.id
             }
-            let ta = $0.listActivityDate
-            let tb = $1.listActivityDate
-            if ta != tb { return ta > tb }
-            return $0.id < $1.id
+        let normalOfficial = normalRows
+            .filter(\.isOfficialConversation)
+            .sorted {
+                let left = stableOfficialListRank($0)
+                let right = stableOfficialListRank($1)
+                return left == right ? $0.id < $1.id : left < right
+            }
+        /* 官方号与普通会话分成两个稳定区：官方号只按固定身份排序，
+           不再让后到的 botRank、新消息或刷新把整行上下换位。 */
+        let canonical = pinnedPersonal
+            + pinnedOfficial
+            + normalPersonal
+            + normalOfficial
+        if chatHydrationPhase == .hydrating,
+           serverBacked,
+           !chats.isEmpty {
+            return preservingCurrentChatOrder(canonical)
         }
-        /* 官方号使用固定身份顺序，不再让新消息和刷新把整行插入到别的
-           pin 之间。普通置顶仍保留用户自己的排列顺序。 */
-        return pinnedPersonal + pinnedOfficial + normal
+        return canonical
+    }
+
+    private func preservingCurrentChatOrder(_ rows: [Chat]) -> [Chat] {
+        let byId = Dictionary(
+            rows.map { ($0.id, $0) },
+            uniquingKeysWith: { _, latest in latest }
+        )
+        var ordered: [Chat] = []
+        var seen = Set<String>()
+        for chat in chats {
+            guard let next = byId[chat.id], seen.insert(chat.id).inserted else {
+                continue
+            }
+            ordered.append(next)
+        }
+        for chat in rows where seen.insert(chat.id).inserted {
+            ordered.append(chat)
+        }
+        return ordered
     }
 
     private func stableOfficialListRank(_ chat: Chat) -> String {
@@ -3556,6 +3670,8 @@ final class AppState: ObservableObject {
            !cached.id.isEmpty,
            cached.username?.caseInsensitiveCompare(username) == .orderedSame {
             me = cached
+            beginChatHydration(userId: cached.id)
+            let hydrationEpoch = accountEpoch
             restoreHiddenChatTombstones(userId: cached.id)
             restoreRelationshipEdges(userId: cached.id)
             let cachedChats = LocalStore.cachedChatList(userId: cached.id).filter {
@@ -3582,6 +3698,7 @@ final class AppState: ObservableObject {
                 await refreshAll()
                 await syncRecentMessages()
                 await syncDeviceChats()
+                settleChatHydration(epoch: hydrationEpoch)
             }
             return true
         }
@@ -3609,6 +3726,10 @@ final class AppState: ObservableObject {
                cached.username?.caseInsensitiveCompare(username) != .orderedSame { return false }
             me = cached
         }
+        if let userId = me?.id {
+            beginChatHydration(userId: userId)
+        }
+        let hydrationEpoch = accountEpoch
         finishLoginTransition()
         rememberLastUser()
         if switchingAccount {
@@ -3617,12 +3738,17 @@ final class AppState: ObservableObject {
                 await refreshAll()
                 await syncRecentMessages()
                 await syncDeviceChats()
+                settleChatHydration(epoch: hydrationEpoch)
             }
             return true
         }
         await refreshAll()
         GrowthStore.shared.start()
-        Task { await syncRecentMessages(); await syncDeviceChats() }
+        Task {
+            await syncRecentMessages()
+            await syncDeviceChats()
+            settleChatHydration(epoch: hydrationEpoch)
+        }
         return true
     }
 
