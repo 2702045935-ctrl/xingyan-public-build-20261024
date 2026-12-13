@@ -36,6 +36,16 @@ require(
     "the voice entry must use five native-height bars instead of a microphone symbol",
 )
 require(
+    "private struct QChatEmojiGlyph: View" in CHAT
+    and "private struct QChatSmileShape: Shape" in CHAT
+    and CHAT.count("QChatEmojiGlyph(") == 2
+    and "active ? 1.055 : 1" in CHAT
+    and "active ? -2.2 : 0" in CHAT
+    and 'Image(systemName: "face.smiling")' not in CHAT,
+    "the composer smile control must use the custom Q face and retain "
+    "native press feedback and active-state motion",
+)
+require(
     "minHeight: ChatComposerMetrics.textFieldMinHeight" in CHAT
     and "width: ChatComposerMetrics.controlSide" in CHAT
     and "height: ChatComposerMetrics.controlSide" in CHAT

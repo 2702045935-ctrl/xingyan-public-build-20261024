@@ -1056,6 +1056,88 @@ private struct FiveBarVoiceGlyph: View {
     }
 }
 
+private struct QChatEmojiGlyph: View {
+    let ink: Color
+    let active: Bool
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(ink.opacity(active ? 0.13 : 0.055))
+
+            Circle()
+                .strokeBorder(ink.opacity(0.98), lineWidth: 1.65)
+
+            HStack(spacing: 4.4) {
+                Capsule(style: .continuous)
+                    .fill(ink)
+                    .frame(width: 2.4, height: 4.1)
+                Capsule(style: .continuous)
+                    .fill(ink)
+                    .frame(width: 2.1, height: 3.5)
+                    .offset(y: -0.3)
+            }
+            .offset(y: -2.4)
+
+            QChatSmileShape()
+                .stroke(
+                    ink,
+                    style: StrokeStyle(
+                        lineWidth: 1.55,
+                        lineCap: .round,
+                        lineJoin: .round
+                    )
+                )
+                .frame(width: 9.6, height: 4.8)
+                .offset(y: 2.6)
+
+            HStack(spacing: 7.2) {
+                Capsule()
+                    .fill(ink.opacity(active ? 0.28 : 0.14))
+                    .frame(width: 3.2, height: 1.35)
+                Capsule()
+                    .fill(ink.opacity(active ? 0.28 : 0.14))
+                    .frame(width: 3.2, height: 1.35)
+            }
+            .offset(y: 4.2)
+
+            if active {
+                Circle()
+                    .fill(ink)
+                    .frame(width: 2.6, height: 2.6)
+                    .offset(x: 7.4, y: -7.1)
+                    .transition(.scale.combined(with: .opacity))
+            }
+        }
+        .frame(width: 22, height: 22)
+        .scaleEffect(
+            reduceMotion ? 1 : (active ? 1.055 : 1)
+        )
+        .rotationEffect(
+            .degrees(reduceMotion ? 0 : (active ? -2.2 : 0))
+        )
+        .animation(
+            .spring(response: 0.26, dampingFraction: 0.76),
+            value: active
+        )
+        .accessibilityHidden(true)
+    }
+}
+
+private struct QChatSmileShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX, y: rect.midY * 0.84))
+        path.addQuadCurve(
+            to: CGPoint(x: rect.maxX, y: rect.midY * 0.84),
+            control: CGPoint(x: rect.midX, y: rect.maxY + 1.6)
+        )
+        return path
+    }
+}
+
 private struct StarWhisperLine: View {
     let text: String
     let ink: Color
@@ -7348,10 +7430,12 @@ struct ChatDetailView: View {
                             focused = false
                             panel = (panel == .emoji) ? .none : .emoji
                         } label: {
-                            Image(systemName: "face.smiling")
-                                .font(.system(size: 20, weight: .semibold))
-                                .symbolRenderingMode(.monochrome)
-                                .foregroundStyle(panel == .emoji ? C.green : adaptiveEmojiInk)
+                            QChatEmojiGlyph(
+                                ink: panel == .emoji
+                                    ? C.green
+                                    : adaptiveEmojiInk,
+                                active: panel == .emoji
+                            )
                                 .frame(
                                     width: ChatComposerMetrics.controlSide,
                                     height: ChatComposerMetrics.controlSide
@@ -7393,10 +7477,12 @@ struct ChatDetailView: View {
                                 focused = false
                                 panel = (panel == .emoji) ? .none : .emoji
                             } label: {
-                                Image(systemName: "face.smiling")
-                                    .font(.system(size: 20, weight: .semibold))
-                                    .symbolRenderingMode(.monochrome)
-                                    .foregroundStyle(panel == .emoji ? C.green : adaptiveEmojiInk)
+                                QChatEmojiGlyph(
+                                    ink: panel == .emoji
+                                        ? C.green
+                                        : adaptiveEmojiInk,
+                                    active: panel == .emoji
+                                )
                                     .frame(
                                         width: ChatComposerMetrics.controlSide,
                                         height: ChatComposerMetrics.controlSide
