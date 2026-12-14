@@ -99,16 +99,17 @@ require(
     "visible native message rows must invalidate when the chat theme changes",
 )
 require(
-    "private var quotePrimaryInk: Color" in CHAT
+    "private var quoteAccentInk: Color" in CHAT
     and "private var quoteSecondaryInk: Color" in CHAT
     and "private var quoteSurface: Color" in CHAT
-    and ".foregroundColor(quotePrimaryInk)" in CHAT
+    and ".foregroundColor(quoteAccentInk)" in CHAT
     and ".foregroundColor(quoteSecondaryInk)" in CHAT
     and ".fill(quoteSurface)" in CHAT
-    and "RoundedRectangle(cornerRadius: ChatMessageSurface.innerRadius" in CHAT
-    and "Color.dyn(0xE8EBED, 0x34383E).opacity(0.96)" in CHAT
-    and "Color.dyn(0x343A37, 0xD7DADD)" in CHAT
-    and "Color.dyn(0x525A56, 0xBDC1C5)" in CHAT,
+    and "Color.dyn(0xE7EAE8, 0x303532).opacity(0.94)" in CHAT
+    and "Color.dyn(0x238565, 0x47CEA5)" in CHAT
+    and "Color.dyn(0x626A66, 0xB9C0BC)" in CHAT
+    and "quoteSenderLabel.textColor = model.mine" in BUBBLE
+    and "quoteTextLabel.textColor = model.mine" in BUBBLE,
     "light quote cards must keep readable sender and summary contrast",
 )
 require(

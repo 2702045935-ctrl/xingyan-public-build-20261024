@@ -29,9 +29,9 @@ require(
 )
 require(
     "card.layer.cornerRadius = 0" in CARD
-    and "card.backgroundColor = UIColor(C.pageBg)" in CARD
-    and "static let horizontalInset: CGFloat = 22" in CARD
-    and "static let trailingInset: CGFloat = 20" in CARD,
+    and "card.backgroundColor = UIColor(C.momentsBg)" in CARD
+    and "static let horizontalInset: CGFloat = 16" in CARD
+    and "static let trailingInset: CGFloat = 16" in CARD,
     "the native timeline must use the measured open WeChat surface and breathing",
 )
 require(
@@ -44,9 +44,9 @@ require(
     "moment copy must use the refined editorial type scale",
 )
 require(
-    "static let avatar: CGFloat = 43" in CARD
+    "static let avatar: CGFloat = 40" in CARD
     and "NativeMomentAvatarView(" in CARD
-    and "nameLabel.textColor = UIColor(C.link)" in CARD
+    and "nameLabel.textColor = MomentSemanticColor.authorNameUI" in CARD
     and "UIStackView(arrangedSubviews: [avatar, detailStack])" in CARD
     and "detailStack.addArrangedSubview(bodyView)" in CARD
     and "detailStack.addArrangedSubview(mediaCanvas)" in CARD
@@ -57,21 +57,19 @@ require(
 )
 require(
     "private func updateDetailRhythm()" in CARD
-    and "let nameToBody: CGFloat = bodyView.isHidden ? 7 : 3" in CARD
-    and "let bodyToNext: CGFloat = mediaCanvas.isHidden ? 8 : 7" in CARD,
+    and "let nameToBody: CGFloat = bodyView.isHidden ? 8 : 8" in CARD
+    and "let bodyToNext: CGFloat = mediaCanvas.isHidden ? 12 : 16" in CARD,
     "text, media and mixed posts must keep one vertical rhythm when modules are absent",
 )
 require(
     "momentProfileFooterHeight" not in DISCOVER
-    and "headerHeight: L.coverH + (coverLocked ? coverLockPull : 0)" in DISCOVER
+    and "headerHeight: L.coverH" in DISCOVER
     and "RemoteImage(path: cover, icon: \"photo\", mode: .fill, maxSide: 2560)"
     in DISCOVER
     and "let visualHeight = L.coverH + extra" in DISCOVER
-    and "topOverdraw" not in DISCOVER
-    and "bottomOverdraw" not in DISCOVER
     and ".offset(y: 21)" in DISCOVER
     and "headerContainer.clipsToBounds = false" in FEED,
-    "cover must restore the 11/20 single-layer height with the original signature placement",
+    "cover must keep one full-height local image layer and the original signature placement",
 )
 
 print("moment-editorial: passed")

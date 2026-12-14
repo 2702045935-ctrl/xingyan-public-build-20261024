@@ -24,10 +24,9 @@ require(
     "the cropped cover must render locally before async work starts",
 )
 require(
-    "if let coverPreview {\n"
-    "                Image(uiImage: coverPreview)\n"
-    "                    .resizable()\n"
-    "                    .scaledToFill()" in DISCOVER,
+    "else if let coverPreview" in DISCOVER
+    and "Image(uiImage: coverPreview)" in DISCOVER
+    and ".scaledToFill()" in DISCOVER,
     "the visible cover must prefer the local preview",
 )
 change_start = DISCOVER.index("    private func changeCover(")

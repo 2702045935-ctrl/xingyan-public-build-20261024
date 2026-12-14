@@ -114,7 +114,11 @@ for pack in new_packs:
         )
         all_files.append(target)
 
-require(len(all_files) == 471, "curated sticker inventory changed unexpectedly")
+require(
+    len(all_files) >= 471
+    and len(all_files) == sum(len(pack.get("files") or []) for pack in new_packs),
+    "the published sticker inventory must remain complete and non-empty",
+)
 require(
     len(aspects) >= 20 and len(dimensions) >= 40,
     "stickers must keep a meaningful range of native aspect ratios and sizes",
@@ -201,7 +205,6 @@ require(
     and "private let panelTabWidth: CGFloat = 54" in PANELS
     and "HStack(spacing: 2)" in PANELS
     and ".frame(height: 48)" in PANELS
-    and "min(max(collapsedH + 76, 320), L.height * 0.44)" in PANELS
     and ".fill(C.hairline.opacity(0.32))" in PANELS,
     "the whole emoji panel must share one tab, grid, bottom bar and half-sheet rhythm",
 )

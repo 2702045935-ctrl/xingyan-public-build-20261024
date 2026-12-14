@@ -22,7 +22,8 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "suppressesContentAcknowledgement" in APP
-    and '"已删除", "已清空", "已移除", "已退出", "正在删除"' in APP,
+    and '"已删除", "已清空", "已移除"' in APP
+    and '"正在删除"' in APP,
     "ordinary content success acknowledgements must stay quiet",
 )
 require(

@@ -52,6 +52,21 @@ require(
     "chat must use UICollectionView prefetch as the only page trigger",
 )
 require(
+    "for indexPath in indexPaths" in NATIVE
+    and "_ = rowHeight(for: item, width: width)" in NATIVE
+    and "private func preheatChatRows(firstID: String, lastID: String)" in CHAT
+    and "preheatChatRows(firstID: firstID, lastID: lastID)" in CHAT
+    and "let lower = max(0, first - 20)" in CHAT
+    and "let upper = min(rows.count - 1, last + 20)" in CHAT
+    and "ImageStore.shared.prefetchImage(path, maxSide: 520)" in CHAT
+    and "private func prewarmVisibleRunway(_ collection: UICollectionView)" in NATIVE
+    and "let lower = max(0, first - 20)" in NATIVE
+    and "let upper = min(order.count - 1, last + 20)" in NATIVE
+    and "self.prewarmVisibleRunway(collection)" in NATIVE,
+    "prefetching must warm upcoming row geometry and viewport-adjacent media "
+    "without owning history paging",
+)
+require(
     "olderFinishedHandler" in NATIVE
     and "newerFinishedHandler" in NATIVE
     and "func finishOlderPageRequest(consumed: Int = 0)" in NATIVE

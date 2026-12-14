@@ -31,20 +31,20 @@ require(
     and "actionHost.widthAnchor.constraint(equalToConstant: 72)" in CARD
     and "actionStack.spacing = 8" in CARD
     and "metaRow.heightAnchor.constraint(equalToConstant: 24)" in CARD
-    and "nameLabel.textColor = UIColor(C.label)" in CARD
+    and "nameLabel.textColor = MomentSemanticColor.authorNameUI" in CARD
     and "timeLabel.textColor = UIColor(C.subLabel).withAlphaComponent(0.88)" in CARD,
     "metadata and actions must read as one quiet line without another pill surface",
 )
 require(
-    "let nameToBody: CGFloat = bodyView.isHidden ? 8 : 7" in CARD
-    and "let bodyToNext: CGFloat = mediaCanvas.isHidden ? 11 : 14" in CARD
-    and "detailStack.setCustomSpacing(16, after: mediaCanvas)" in CARD
+    "let nameToBody: CGFloat = bodyView.isHidden ? 8 : 8" in CARD
+    and "let bodyToNext: CGFloat = mediaCanvas.isHidden ? 12 : 16" in CARD
+    and "detailStack.setCustomSpacing(bodyIsLong ? 2 : bodyToNext, after: bodyView)" in CARD
     and "mediaCanvas.clipsToBounds = true" in CARD
-    and "socialView.isHidden ? 0 : 10" in CARD
-    and "socialStack.spacing = 8" in CARD
-    and "top: 10," in CARD
+    and "socialStack.spacing = NativeMomentSocialMetrics.spacing" in CARD
+    and "static let spacing: CGFloat = 8" in CARD
+    and "top: NativeMomentSocialMetrics.verticalInset," in CARD
     and "left: 11," in CARD
-    and "bottom: 10," in CARD
+    and "bottom: NativeMomentSocialMetrics.verticalInset," in CARD
     and "right: 11" in CARD,
     "body, media and social groups need one restrained spacing ladder",
 )

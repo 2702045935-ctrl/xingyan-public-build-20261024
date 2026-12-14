@@ -27,8 +27,8 @@ require(
     and "private var inviteHeader: some View" in VIEW
     and "private var qrInviteCard: some View" in VIEW
     and "private var inviteActions: some View" in VIEW
-    and "private var inviteLinkCard: some View" in VIEW,
-    "invite page must use a branded header, QR card, actions and link hierarchy",
+    and "private func inviteActionRow(" in VIEW,
+    "invite page must use a branded header, QR card and native action hierarchy",
 )
 require(
     "private let whatsappGreen = Color(hex: 0x25D366)" in VIEW

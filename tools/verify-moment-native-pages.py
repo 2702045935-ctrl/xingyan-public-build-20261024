@@ -31,11 +31,12 @@ require(
     "struct ColorBall" not in DISCOVER
     and "if pulling {" in DISCOVER
     and "ProgressView()" in DISCOVER
-    and 'Image(systemName: "arrow.down")' in DISCOVER
-    and ".stroke(C.hairline, lineWidth: 1)" in DISCOVER
+    and "ForEach(0..<5, id: \\.self)" in DISCOVER
+    and "Capsule(style: .continuous)" in DISCOVER
     and "pullY / 72" in DISCOVER
-    and 'Text(pulling\n                 ? Tr("正在刷新")' in DISCOVER,
-    "Moments pull-to-refresh must use the restrained native spinner instead of the colored ball",
+    and 'Text(pulling\n                     ? Tr("正在回到现在")' in DISCOVER,
+    "Moments pull interaction must use the restrained return-to-now indicator "
+    "instead of a colored ball",
 )
 require(
     "struct MomentRow" not in DISCOVER

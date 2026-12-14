@@ -5362,7 +5362,7 @@ struct AccountLoginSheet: View {
                             Text(busy ? Tr("请稍候…") : Tr("登 录")).font(pfStyled(size: 16, weight: .medium))
                         }
                         .foregroundColor(.white)
-                        .frame(maxWidth: .infinity, minHeight: 56)
+                        .frame(maxWidth: .infinity, minHeight: 44)
                         .background(LoginTheme.accent, in: Capsule())
                     }
                     .disabled(busy)
@@ -5512,7 +5512,7 @@ struct UnbanSheet: View {
                             Text(busy ? Tr("正在核验…") : Tr("提交并解封")).font(pfStyled(size: 16, weight: .medium))
                         }
                         .foregroundColor(.white)
-                        .frame(maxWidth: .infinity, minHeight: 56)
+                        .frame(maxWidth: .infinity, minHeight: 44)
                         .background(LoginTheme.accent, in: Capsule())
                     }
                     .disabled(busy)
@@ -6015,7 +6015,7 @@ struct RegisterSheet: View {
                     .font(pfStyled(size: 16, weight: .medium))
             }
             .foregroundColor(.white)
-            .frame(maxWidth: .infinity, minHeight: 56)
+            .frame(maxWidth: .infinity, minHeight: 44)
             .background(
                 canSubmit ? registrationGreen : LoginTheme.disabledGray.opacity(0.72),
                 in: Capsule()

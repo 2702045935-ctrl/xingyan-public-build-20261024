@@ -83,14 +83,14 @@ require(
     "saved accounts must show the account avatar with a local brand fallback",
 )
 require(
-    "frame(height: 56)" in LOGIN
+    "static let height: CGFloat = 44" in LOGIN
     and ".background(cardFill, in: Capsule())" in LOGIN,
-    "primary login capsules must use the 56pt system scale",
+    "primary login capsules must use the approved compact 44pt system scale",
 )
 require(
-    "minHeight: 56" in APP
+    "minHeight: 44" in APP
     and ".background(LoginTheme.accent, in: Capsule())" in APP,
-    "login submission controls must use the same 56pt capsule",
+    "login submission controls must use the same 44pt capsule",
 )
 require(
     "python3 tools/verify-login-performance.py" in WORKFLOW,

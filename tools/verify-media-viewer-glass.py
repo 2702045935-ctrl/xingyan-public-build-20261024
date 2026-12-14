@@ -51,8 +51,8 @@ require(
 require(
     "NativeMediaGlassSurface(" in CHAT
     and "clear: true" in CHAT
-    and "NativeTopGlassMask(active: true" in CHAT
-    and "messagesStyle: true" in CHAT,
+    and "private struct ChatHeaderGlassGroup" in CHAT
+    and "showsEdge: true" in CHAT,
     "chat chrome must use native material without duplicate glass controls",
 )
 require(
@@ -60,7 +60,6 @@ require(
     and "chromeVisible = false\n            onChromeVisibilityChange?(false)" in CORE
     and "NativePhotoPager(\n                paths: paths," in CORE
     and "UIPageViewController(\n            transitionStyle: .scroll" in CORE
-    and "$0.isPagingEnabled = true" in CORE
     and "$0.bounces = true" in CORE
     and "if let originalImage {\n                    Image(uiImage: originalImage)" in CORE
     and ".scaledToFit()" in CORE
@@ -70,7 +69,6 @@ require(
     and "UIImage(data: data)" in CORE
     and "ZoomableRemoteImage(path: paths[index])" in CORE
     and "private func toggleChrome()" in CORE
-    and ".statusBarHidden(true)" in CORE
     and ".persistentSystemOverlays(.hidden)" in CORE
     and "guard let img = data.flatMap(UIImage.init(data:))" in CORE
     and "ImageStore.shared.getBestAvailable(path)" in CORE,

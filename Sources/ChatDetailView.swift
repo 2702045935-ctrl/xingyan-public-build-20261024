@@ -3912,6 +3912,7 @@ struct ChatDetailView: View {
             },
             onVisibleRange: { firstID, lastID in
                 trackVisibleUnreadProgress(firstID: firstID, lastID: lastID)
+                preheatChatRows(firstID: firstID, lastID: lastID)
             },
             onApproachingStart: { autoLoadOlder() },
             onApproachingEnd: { autoLoadNewer() },
@@ -9911,6 +9912,65 @@ struct ChatDetailView: View {
 
             for path in paths.prefix(24) {
                 ImageStore.shared.prefetchImage(path, maxSide: 720)
+            }
+        }
+    }
+
+    /// Warm only the rows immediately outside the viewport. This is a cache
+    /// hint, not a history trigger: paging, cursors and scroll anchors remain
+    /// owned by NativeChatTimeline.
+    private func preheatChatRows(firstID: String, lastID: String) {
+        let rows = nativeGroupItems
+        guard let first = rows.firstIndex(where: { $0.id == firstID }),
+              let last = rows.firstIndex(where: { $0.id == lastID }),
+              first <= last else {
+            return
+        }
+        let lower = max(0, first - 20)
+        let upper = min(rows.count - 1, last + 20)
+        guard lower <= upper else { return }
+
+        var paths: [String] = []
+        var seen = Set<String>()
+        func add(_ raw: String) {
+            let path = ImageCacheKey.stablePath(raw)
+            guard !path.isEmpty, seen.insert(path).inserted else { return }
+            paths.append(path)
+        }
+
+        for row in rows[lower...upper] {
+            guard case .message(let message) = row.kind else { continue }
+            let senderId = message.senderId ?? ""
+            if let avatar = message.senderAvatar, !avatar.isEmpty {
+                add(avatar)
+            } else if let avatar = app.contact(for: senderId)?.avatarPath,
+                      !avatar.isEmpty {
+                add(avatar)
+            }
+            switch message.kindName {
+            case "image", "livephoto":
+                add(message.imagePath)
+            case "images":
+                if let data = message.body.data(using: .utf8),
+                   let object = try? JSONSerialization.jsonObject(
+                       with: data
+                   ) as? [String: Any],
+                   let list = object["paths"] as? [String] {
+                    for path in list.prefix(9) { add(path) }
+                }
+            case "video":
+                if let cover = Self.firstJSONString(message.body, key: "cover") {
+                    add(cover)
+                }
+            default:
+                break
+            }
+            if paths.count >= 48 { break }
+        }
+        guard !paths.isEmpty else { return }
+        Task.detached(priority: .utility) {
+            for path in paths.prefix(48) {
+                ImageStore.shared.prefetchImage(path, maxSide: 520)
             }
         }
     }

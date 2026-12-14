@@ -104,6 +104,7 @@ struct StickerStore: View {
     @State private var storeMode = 0
     @State private var transientHeader: StickerStoreHeaderState?
     @State private var showsDownloaded = false
+    @State private var confirmRemove: String?
 
     var body: some View {
         NavigationStack {
@@ -442,7 +443,7 @@ struct StickerStore: View {
                 ) {
                     ForEach(mineServer.singleList, id: \.self) { sticker in
                         Button {
-                            removeSingle(sticker)
+                            confirmRemove = sticker
                         } label: {
                             stickerAsset(sticker)
                                 .frame(maxWidth: .infinity)
@@ -558,9 +559,26 @@ struct StickerStore: View {
                                 .rotationEffect(.degrees(
                                     Double(index - 1) * 5
                                 ))
-                        }
-                    }
-                }
+            }
+        }
+        .confirmationDialog(
+            Tr("删除这个表情？"),
+            isPresented: Binding(
+                get: { confirmRemove != nil },
+                set: { if !$0 { confirmRemove = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button(Tr("删除"), role: .destructive) {
+                guard let sticker = confirmRemove else { return }
+                confirmRemove = nil
+                removeSingle(sticker)
+            }
+            Button(Tr("取消"), role: .cancel) {
+                confirmRemove = nil
+            }
+        }
+    }
                 .frame(maxWidth: .infinity)
                 .frame(height: 104)
                 .clipShape(

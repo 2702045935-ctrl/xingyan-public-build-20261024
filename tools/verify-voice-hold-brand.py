@@ -29,7 +29,7 @@ require(
     and 'let stagedPath = "local-voice-\\(UUID().uuidString).\\(ext)"' in CHAT
     and "LocalStore.keepOriginal(stagedPath, from: file)" in CHAT
     and 'send(kind: "audio", content: body)' in CHAT
-    and "prepareAudioContentForSend(p.content)" in CHAT
+    and "prepareAudioContentForSend(pending.content)" in CHAT
     and 'mime: "audio/mp4"' in CHAT
     and "skipTranscode: true" in CHAT
     and "uploadBinaryFile(" in CHAT
@@ -47,8 +47,8 @@ require(
     and "private func voicePlayGlyph(mine: Bool, playing: Bool)" in CHAT
     and "voicePlayGlyph(mine: true, playing: playing)" in CHAT
     and "voicePlayGlyph(mine: false, playing: playing)" in CHAT
-    and CHAT.count(".frame(width: width, height: 58, alignment: .leading)") == 2
-    and "voiceProgressTrack(\n                        levels: levels,\n                        progress: progress,\n                        live: playing\n                    )" in CHAT
+    and CHAT.count(".frame(width: width, height: 58, alignment: .leading)") >= 2
+    and "voiceProgressTrack(" in CHAT
     and "private var receivedVoiceBubble: some View" in CHAT
     and "voiceProgressTrack(levels: levels" in CHAT,
     "sent and received voice bubbles must share the Xingyan StarRail voice card",

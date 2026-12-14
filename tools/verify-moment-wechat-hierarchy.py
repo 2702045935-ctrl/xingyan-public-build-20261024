@@ -31,8 +31,10 @@ require(
 )
 require(
     "private let socialRule = UIView()" in CARD
-    and "socialRule.heightAnchor.constraint(equalToConstant: 0.5)" in CARD
-    and "if !likes.isEmpty && !comments.isEmpty" in CARD
+    and "static let ruleHeight: CGFloat = 0.5" in CARD
+    and "equalToConstant: NativeMomentSocialMetrics.ruleHeight" in CARD
+    and "let hasComments = !(moment.comments ?? []).isEmpty" in CARD
+    and "socialRule.isHidden = !hasComments" in CARD
     and "momentUIFont(14, .regular, relativeTo: .subheadline)" in CARD,
     "comment names and body text must use one restrained social typography scale",
 )

@@ -726,8 +726,9 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                 [weak self] in
                 guard let self, generation == self.applyGeneration,
                       self.collection === collection else { return }
-                defer { self.publishVisibleRange(collection) }
                 collection.layoutIfNeeded()
+                self.prewarmVisibleRunway(collection)
+                self.publishVisibleRange(collection)
                 if let tail = self.pendingTailID,
                    self.order.contains(where: {
                        String(describing: $0) == tail
@@ -880,6 +881,15 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
 
         func collectionView(_ collectionView: UICollectionView,
                             prefetchItemsAt indexPaths: [IndexPath]) {
+            let width = max(1, collectionView.bounds.width)
+            for indexPath in indexPaths {
+                guard indexPath.item >= 0,
+                      indexPath.item < order.count,
+                      let item = lookup[order[indexPath.item]] else {
+                    continue
+                }
+                _ = rowHeight(for: item, width: width)
+            }
             if let first = indexPaths.map(\.item).min(),
                first <= parent.prefetchRows {
                 requestOlder()
@@ -948,6 +958,24 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             lastVisibleFirstID = firstID
             lastVisibleLastID = lastID
             parent.onVisibleRange?(firstID, lastID)
+        }
+
+        /// Warm enough rows on both sides of a short gesture that the first
+        /// swipe never reaches an unmeasured bubble. This only fills the size
+        /// cache; it does not page, insert, anchor or mutate history.
+        private func prewarmVisibleRunway(_ collection: UICollectionView) {
+            let visible = collection.indexPathsForVisibleItems
+            guard let first = visible.map(\.item).min(),
+                  let last = visible.map(\.item).max(),
+                  !order.isEmpty else { return }
+            let width = max(1, collection.bounds.width)
+            let lower = max(0, first - 20)
+            let upper = min(order.count - 1, last + 20)
+            guard lower <= upper else { return }
+            for index in lower...upper {
+                guard let item = lookup[order[index]] else { continue }
+                _ = rowHeight(for: item, width: width)
+            }
         }
 
         private func updateBouncePolicy(_ scroll: UIScrollView) {

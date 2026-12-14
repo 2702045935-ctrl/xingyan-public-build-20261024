@@ -16,24 +16,23 @@ def require(condition: bool, message: str) -> None:
         raise SystemExit("profile fast-preview verification failed: " + message)
 
 
-apply = PROFILE.index('app.applyMyProfileFields(["avatar": localPath])')
+apply = PROFILE.index('app.markMyAvatarPending(path: localPath)')
 idle = PROFILE.index("busy = false", apply)
 network = PROFILE.index("Task {", apply)
 require(
     'let localPath = stageLocalImagePreview(image, prefix: "local-avatar")'
     in PROFILE
-    and 'app.applyMyProfileFields(["avatar": localPath])' in PROFILE
+    and 'app.markMyAvatarPending(path: localPath)' in PROFILE
     and idle < network,
     "legacy profile must clear busy immediately after the local avatar appears",
 )
 require(
-    "let previousAvatar = app.me?.avatar ?? \"\"" in PROFILE
-    and "try await API.shared.uploadAvatar(image)" in PROFILE
+    "let retryDelays: [UInt64] = [3, 10, 30]" in PROFILE
+    and "let url = try await API.shared.uploadAvatar(image)" in PROFILE
     and "guard let updated = try await API.shared.updateMyAvatar(url)" in PROFILE
     and "app.confirmMyAvatar(url)" in PROFILE
-    and 'app.applyMyProfileFields(["avatar": previousAvatar])' in PROFILE
-    and '"头像保存失败，请重试"' in PROFILE,
-    "avatar upload and server confirmation must roll back visibly on failure",
+    and "新头像已保存在本机，网络恢复后会自动同步" in PROFILE,
+    "avatar upload must retry and keep the confirmed local-first preview visible",
 )
 require(
     "private var confirmedAvatar:" in APP

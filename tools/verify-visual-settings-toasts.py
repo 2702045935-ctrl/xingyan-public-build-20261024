@@ -57,7 +57,8 @@ require(
 require(
     "app.applyMyProfileFields([\"momentCover\": url])" in discover
     and "applySyncedChatBackgrounds(saved)" in background
-    and "app.applyMyProfileFields([\"avatar\": url])" in profile,
+    and "app.markMyAvatarPending(path: localPath)" in profile
+    and "app.confirmMyAvatar(url)" in profile,
     "removing success toasts must not remove local-first visual updates",
 )
 require(

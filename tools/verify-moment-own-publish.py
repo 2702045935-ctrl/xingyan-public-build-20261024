@@ -60,13 +60,14 @@ require(
 
 CARD = (ROOT / "Sources" / "NativeMomentRowCell.swift").read_text(encoding="utf-8")
 require(
-    "constant: CGFloat(index) * 17" in CARD
-    and "layer.borderWidth = 2" in CARD,
+    "likeAvatarStack.spacing = -6" in CARD
+    and "likeAvatarStack.addArrangedSubview($0)" in CARD
+    and "layer.borderWidth = ringColor == nil ? 0 : 1.5" in CARD,
     "liked-user native avatars must overlap as one connected stack",
 )
 require(
-    "FileManager.default.fileExists(atPath: raw)" in CARD
-    and "URL(fileURLWithPath: raw)" in CARD,
+    "FileManager.default.fileExists(atPath: localVideoPath)" in VIEW
+    and "video: video?.path" in VIEW,
     "an optimistic video must open from its local file before upload completes",
 )
 
