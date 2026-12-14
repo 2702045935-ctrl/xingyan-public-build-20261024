@@ -16,7 +16,7 @@ def require(condition: bool, message: str) -> None:
 
 require("var listTimestamp" in API, "chat must expose a fallback timestamp")
 require("var listActivityDate" in API, "chat must expose the ordering date")
-require("$0.listActivityDate" in APP and "$1.listActivityDate" in APP,
+require("let date = row.listActivityDate" in APP,
         "chat ordering must use the shared fallback date")
 ORDER = APP.split("private func orderedChatsForList", 1)[1].split(
     "private func mergeServerChat", 1
@@ -29,7 +29,7 @@ require(
     and ".filter(\\.isOfficialConversation)" in ORDER
     and "stableOfficialListRank($0)" in ORDER
     and ORDER.index("let normalPersonal = normalRows")
-        < ORDER.index("let ta = $0.listActivityDate")
+        < ORDER.index("let ta = activity[$0.id] ?? .distantPast")
         < ORDER.index("if ta != tb { return ta > tb }")
     and ORDER.index("if ta != tb { return ta > tb }")
         < ORDER.index("let normalOfficial = normalRows"),
@@ -68,6 +68,22 @@ require(
 require(
     "timeIntervalSince(locallyHiddenAt[id] ?? .distantPast) > 3" not in APP,
     "deleted or hidden conversations must not expire back into the list after three seconds",
+)
+require(
+    "private var chatListOrderMessageID" in APP
+    and "private var chatListOrderActivity" in APP
+    and "private func stableChatListActivity" in APP
+    and "messageID == previousMessageID" in APP
+    and "let pa = previousPosition[$0.id] ?? Int.max" in APP
+    and "if pa != pb { return pa < pb }" in APP,
+    "unchanged conversations must keep their activity key and prior tie order",
+)
+require(
+    "private func visibleOrderAnchor(" in NATIVE
+    and "let visibleAnchor = visibleOrderAnchor(" in NATIVE
+    and "let indexPath = dataSource.indexPath(for: visibleAnchor.id)" in NATIVE
+    and "target.y = table.rectForRow(at: indexPath).minY" in NATIVE,
+    "list reorders must anchor the visible conversation instead of an offscreen prefix",
 )
 require(
     "presentNativeChatDeleteConfirmation" not in NATIVE

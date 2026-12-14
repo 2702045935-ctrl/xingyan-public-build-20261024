@@ -57,6 +57,8 @@ final class AppState: ObservableObject {
     private var chatHydrationEpoch = -1
     private var chatHydrationDeadlineTask: Task<Void, Never>?
     private let pinnedConversationState = PinnedConversationState()
+    private var chatListOrderMessageID: [String: String] = [:]
+    private var chatListOrderActivity: [String: Date] = [:]
 
     init() {
         Realtime.shared.setChatEventHandler { [weak self] event in
@@ -601,6 +603,8 @@ final class AppState: ObservableObject {
         chatHydrationPhase = .idle
         chatHydrationOwner = ""
         chatHydrationEpoch = -1
+        chatListOrderMessageID.removeAll()
+        chatListOrderActivity.removeAll()
         refreshTask?.cancel()
         refreshTask = nil
         syncInFlight = false
@@ -2066,6 +2070,11 @@ final class AppState: ObservableObject {
             to: rows,
             serverBacked: serverBacked
         )
+        let activity = stableChatListActivity(resolvedRows)
+        let previousPosition = Dictionary(
+            chats.enumerated().map { ($0.element.id, $0.offset) },
+            uniquingKeysWith: { first, _ in first }
+        )
         let pinned = pinnedConversationState.sortedPinned(
             resolvedRows.filter { $0.pinned == true }
         )
@@ -2084,9 +2093,12 @@ final class AppState: ObservableObject {
                 let ra = $0.botRank ?? 9
                 let rb = $1.botRank ?? 9
                 if ra != rb { return ra < rb }
-                let ta = $0.listActivityDate
-                let tb = $1.listActivityDate
+                let ta = activity[$0.id] ?? .distantPast
+                let tb = activity[$1.id] ?? .distantPast
                 if ta != tb { return ta > tb }
+                let pa = previousPosition[$0.id] ?? Int.max
+                let pb = previousPosition[$1.id] ?? Int.max
+                if pa != pb { return pa < pb }
                 return $0.id < $1.id
             }
         let normalOfficial = normalRows
@@ -2108,6 +2120,38 @@ final class AppState: ObservableObject {
             return preservingCurrentChatOrder(canonical)
         }
         return canonical
+    }
+
+    /// A conversation's position changes only when its last message changes.
+    /// Polling can briefly return an older or malformed updatedAt for the same
+    /// message; carrying the previous activity date prevents that snapshot from
+    /// moving an otherwise unchanged row. Equal activity keeps the order the
+    /// user already sees instead of falling back to a random identifier sort.
+    private func stableChatListActivity(_ rows: [Chat]) -> [String: Date] {
+        let validIDs = Set(rows.map(\.id))
+        var resolved: [String: Date] = [:]
+        resolved.reserveCapacity(rows.count)
+        for row in rows {
+            let messageID = row.lastMessage?.id ?? ""
+            let previousMessageID = chatListOrderMessageID[row.id] ?? ""
+            if !messageID.isEmpty,
+               messageID == previousMessageID,
+               let previousDate = chatListOrderActivity[row.id] {
+                resolved[row.id] = previousDate
+            } else {
+                let date = row.listActivityDate
+                resolved[row.id] = date
+                chatListOrderMessageID[row.id] = messageID
+                chatListOrderActivity[row.id] = date
+            }
+        }
+        chatListOrderMessageID = chatListOrderMessageID.filter {
+            validIDs.contains($0.key)
+        }
+        chatListOrderActivity = chatListOrderActivity.filter {
+            validIDs.contains($0.key)
+        }
+        return resolved
     }
 
     private func preservingCurrentChatOrder(_ rows: [Chat]) -> [Chat] {

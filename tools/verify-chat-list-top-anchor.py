@@ -18,7 +18,9 @@ def require(condition: bool, message: str) -> None:
 require(
     "let keepsTopAnchor = previousOffset.y <= minimumYBeforeApply + 2" in NATIVE
     and "target.y += offsetAdjustment" in NATIVE
-    and "if keepsTopAnchor { target.y = minimumY }" in NATIVE
+    and "if keepsTopAnchor {\n                    target.y = minimumY" in NATIVE
+    and "let visibleAnchor = visibleOrderAnchor(in: table, dataSource: dataSource)" in NATIVE
+    and "let indexPath = dataSource.indexPath(for: visibleAnchor.id)" in NATIVE
     and "target.y = keepsTopAnchor ? minimumY : previousOffset.y" in NATIVE,
     "diffable updates and pure appends must preserve a top anchor when already at top",
 )

@@ -502,6 +502,7 @@ where Item.ID: Hashable {
             let previousOffset = table.contentOffset
             let minimumYBeforeApply = -table.adjustedContentInset.top
             let keepsTopAnchor = previousOffset.y <= minimumYBeforeApply + 2
+            let visibleAnchor = visibleOrderAnchor(in: table, dataSource: dataSource)
             applyGeneration += 1
             let generation = applyGeneration
             lookup = nextLookup
@@ -533,11 +534,37 @@ where Item.ID: Hashable {
                         + table.adjustedContentInset.bottom
                 )
                 var target = previousOffset
-                target.y += offsetAdjustment
-                if keepsTopAnchor { target.y = minimumY }
+                if keepsTopAnchor {
+                    target.y = minimumY
+                } else if let visibleAnchor,
+                          let indexPath = dataSource.indexPath(for: visibleAnchor.id) {
+                    table.layoutIfNeeded()
+                    target.y = table.rectForRow(at: indexPath).minY
+                        - visibleAnchor.offset
+                } else {
+                    target.y += offsetAdjustment
+                }
                 target.y = min(max(target.y, minimumY), maximumY)
                 table.setContentOffset(target, animated: false)
             }
+        }
+
+        /// Keep the conversation row the user is actually looking at fixed
+        /// while rows above it are inserted or reordered. Anchoring the common
+        /// prefix is correct mathematically but can be far outside the viewport
+        /// and lets layout/polish differences accumulate into a visible hop.
+        private func visibleOrderAnchor(
+            in table: UITableView,
+            dataSource: UITableViewDiffableDataSource<Int, Item.ID>
+        ) -> (id: Item.ID, offset: CGFloat)? {
+            let visible = (table.indexPathsForVisibleRows ?? []).sorted()
+            guard let indexPath = visible.first(where: { $0.row >= 2 }),
+                  let id = dataSource.itemIdentifier(for: indexPath) else {
+                return nil
+            }
+            let offset = table.rectForRow(at: indexPath).minY
+                - table.contentOffset.y
+            return (id, offset)
         }
 
         @discardableResult
