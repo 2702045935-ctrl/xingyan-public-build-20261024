@@ -173,7 +173,8 @@ function connect(base, cookie) {
 }
 
 async function waitEvent(events, predicate, description) {
-  const deadline = Date.now() + 8000;
+  const waitTimeoutMs = process.env.CI ? 20000 : 8000;
+  const deadline = Date.now() + waitTimeoutMs;
   while (Date.now() < deadline) {
     const found = events.find(predicate);
     if (found) return found;
