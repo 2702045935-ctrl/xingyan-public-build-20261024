@@ -8252,17 +8252,7 @@ struct ChatDetailView: View {
                 continue
             }
             do {
-                let outgoingContent = p.kind == "audio"
-                    ? try await prepareAudioContentForSend(p.content)
-                    : p.content
-                if let message = try await API.shared.send(
-                    chatId: chat.id,
-                    kind: p.kind,
-                    content: outgoingContent,
-                    mentions: p.mentions,
-                    clientId: p.id,
-                    quote: Self.quoteDict(p.quoteJSON)
-                ) {
+                if let message = try await sendPendingMessageWithRetry(p) {
                     /* 先把本地发送占位撤掉，再落入服务端确认气泡。
                        两步在同一个 MainActor 事务里完成，避免同一条消息短暂出现两张气泡。 */
                     var commit = Transaction(animation: nil)
@@ -8312,6 +8302,40 @@ struct ChatDetailView: View {
         }
         persistOutboxAfterFrame()
         await app.loadChats()
+    }
+
+    private func sendPendingMessageWithRetry(
+        _ pending: PendingMsg
+    ) async throws -> Message? {
+        let content = pending.kind == "audio"
+            ? try await prepareAudioContentForSend(pending.content)
+            : pending.content
+        var lastError: Error?
+        for attempt in 0..<3 {
+            do {
+                if let message = try await API.shared.send(
+                    chatId: chat.id,
+                    kind: pending.kind,
+                    content: content,
+                    mentions: pending.mentions,
+                    clientId: pending.id,
+                    quote: Self.quoteDict(pending.quoteJSON)
+                ) {
+                    return message
+                }
+            } catch {
+                lastError = error
+                if Task.isCancelled { throw error }
+            }
+            guard attempt < 2, !chatOffline, !API.shared.offline else {
+                break
+            }
+            try? await Task.sleep(
+                nanoseconds: UInt64(260_000_000 * (attempt + 1))
+            )
+        }
+        if let lastError { throw lastError }
+        return nil
     }
 
     private func startPendingMediaSend(_ pending: PendingMsg,

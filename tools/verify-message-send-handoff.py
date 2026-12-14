@@ -13,7 +13,9 @@ def require(condition: bool, message: str) -> None:
         raise SystemExit("message send handoff verification failed: " + message)
 
 
-start = CHAT.index("if let message = try await API.shared.send(")
+start = CHAT.index(
+    "if let message = try await sendPendingMessageWithRetry(p)"
+)
 end = CHAT.index("} catch {", start)
 block = CHAT[start:end]
 remove = block.index("outbox.removeAll { $0.id == p.id }")
@@ -78,6 +80,16 @@ require(
     and "NativeGroupItem(id: nativePendingItemID(pending.id)" in CHAT
     and "following: nativePendingItemID(pending.id)" in CHAT,
     "pending and confirmed bubbles must share one stable native row identity",
+)
+require(
+    "private func sendPendingMessageWithRetry(" in CHAT
+    and "for attempt in 0..<3 {" in CHAT
+    and "clientId: pending.id" in CHAT
+    and "Task.sleep(\n                nanoseconds: UInt64(260_000_000 * (attempt + 1))"
+    in CHAT
+    and "if let lastError { throw lastError }" in CHAT,
+    "transient send failures must retry the same idempotent client ID before "
+    "showing a failure",
 )
 require(
     'ChatTheme.preset.rawValue' in CHAT
