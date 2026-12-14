@@ -3,13 +3,17 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-MUSIC = (ROOT / "Sources" / "MusicShare.swift").read_text(encoding="utf-8")
+MUSIC = (
+    ROOT / "Modules" / "MusicFeature" / "MusicShare.swift"
+).read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 FLOATING = (ROOT / "Sources" / "FloatingChatPiP.swift").read_text(
     encoding="utf-8"
 )
 ROLLING = (ROOT / "Sources" / "RollingNumber.swift").read_text(encoding="utf-8")
-PIP = (ROOT / "Sources" / "PiPPlayer.swift").read_text(encoding="utf-8")
+PIP = (
+    ROOT / "Modules" / "VideoFeature" / "PiPPlayer.swift"
+).read_text(encoding="utf-8")
 WORLD = (ROOT / "Sources" / "StarWorldSystemView.swift").read_text(
     encoding="utf-8"
 )
@@ -40,8 +44,8 @@ require(
     and "context.drawLayer" in MUSIC
     and ".shadow(color: glow.opacity(0.72)" in MUSIC
     and "onCommit: { value in\n                    MusicPlayer.shared.seek(value)" in MUSIC
-    and "NativeMediaGlassSurface(\n                            shape: AnyShape(Circle())"
-    in MUSIC,
+    and "NativeMediaGlassSurface(" in MUSIC
+    and "shape: AnyShape(Circle())" in MUSIC,
     "music progress and actions must use the artwork timeline and real glass controls",
 )
 require(
@@ -64,9 +68,9 @@ require(
             ROOT / "Sources" / "NativeChatRowCell.swift"
         ).read_text(encoding="utf-8")
     )
-    and "RollingValueText(" in (ROOT / "Sources" / "FeedView.swift").read_text(
-        encoding="utf-8"
-    ),
+    and "RollingValueText(" in (
+        ROOT / "Modules" / "VideoFeature" / "FeedView.swift"
+    ).read_text(encoding="utf-8"),
     "unread and social counters must keep one rolling-number language",
 )
 require(

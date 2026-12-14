@@ -32,8 +32,10 @@ for source, name in ((LOGIN, "HarmonyLoginView"), (STARTUP, "AppStartupView")):
     )
 
 require(
-    'UIImage(named: "LaunchLogo")' in STARTUP,
-    "startup must use the packaged local brand asset",
+    "private struct StartupStarMark: View" in STARTUP
+    and "StartupStarShape()" in STARTUP
+    and 'RemoteImage(' not in STARTUP,
+    "startup must render the local native brand mark without remote assets",
 )
 require(
     "reduceMotion" in LOGIN and "reduceMotion" in STARTUP,

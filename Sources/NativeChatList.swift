@@ -190,7 +190,7 @@ private func presentNativeChatDeleteConfirmation(
     while let presented = presenter.presentedViewController {
         presenter = presented
     }
-    UINotificationFeedbackGenerator().notificationOccurred(.warning)
+    SystemHaptics.warning()
     let alert = UIAlertController(
         title: Tr("删除这个会话？"),
         message: Tr("删除后，这个会话会从你的列表中移除。"),

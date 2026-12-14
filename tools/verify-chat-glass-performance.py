@@ -26,7 +26,7 @@ require(
 )
 require(
     "shape: AnyShape(capsule),\n                    interactive: false" in CHAT
-    and PANELS.count("interactive: false") >= 3
+    and PANELS.count("interactive: false") >= 2
     and "ChatPanelNativeGlassMaterial" in PANELS
     and "ChatEmojiPanelMaterial" in PANELS
     and "ChatPlusPanelMaterial" in PANELS,

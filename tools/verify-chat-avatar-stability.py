@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = (ROOT / "Sources" / "NativeChatRowCell.swift").read_text(encoding="utf-8")
+BUBBLE = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(encoding="utf-8")
 CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
 APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
@@ -69,6 +70,20 @@ require(
     and "showsAvatar: true" in CHAT
     and "let isRunStart = pendingIsRunStart(p)\n        let showsAvatar = true" in CHAT,
     "every confirmed and pending bubble must keep a stable visible avatar",
+)
+require(
+    "return !(message.clientId ?? \"\").isEmpty" in CHAT
+    and CHAT.index("if mineFor(message) {")
+        < CHAT.index("if let path = message.senderAvatar, !path.isEmpty { return path }")
+    and "id: \"native-sending-video\",\n                senderId: myId" in CHAT
+    and "avatarPath: myAvatarPath,\n                title: \"\"" in CHAT
+    and "id: pending.id,\n            senderId: myId" in CHAT,
+    "outgoing bubbles must bind local identity before a delayed server avatar echo",
+)
+require(
+    "avatarView.configure(\n            paths: [model.avatarPath],\n            chatId: model.senderId" in BUBBLE
+    and "avatarView.configure(\n            paths: [model.avatarPath],\n            chatId: \"\"" not in BUBBLE,
+    "message bubble avatar reuse must be isolated by the real sender identity",
 )
 require(
     "@State private var chatTypographyRevision = 0" in CHAT

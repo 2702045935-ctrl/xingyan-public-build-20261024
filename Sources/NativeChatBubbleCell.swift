@@ -538,7 +538,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
 
         avatarView.configure(
             paths: [model.avatarPath],
-            chatId: "",
+            chatId: model.senderId,
             memberIds: [],
             group: false,
             online: model.online,

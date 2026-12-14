@@ -7,7 +7,9 @@ NAV = (ROOT / "Sources" / "NavGlass.swift").read_text(encoding="utf-8")
 CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
 VIDEO = (ROOT / "Sources" / "ChatMediaBubbles.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
-PIP = (ROOT / "Sources" / "PiPPlayer.swift").read_text(encoding="utf-8")
+PIP = (
+    ROOT / "Modules" / "VideoFeature" / "PiPPlayer.swift"
+).read_text(encoding="utf-8")
 MALL = (ROOT / "Sources" / "MallNative.swift").read_text(encoding="utf-8")
 COMPOSER = (ROOT / "Sources" / "ChatComposerField.swift").read_text(encoding="utf-8")
 PANELS = (ROOT / "Sources" / "Panels.swift").read_text(encoding="utf-8")

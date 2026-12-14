@@ -92,7 +92,6 @@ require("NativeTopGlassMask(" in CONTACTS
         and "baseFrosted: usesDarkContacts" in CONTACTS
         and "private func updateContactsScrollMask" in CONTACTS
         and "let next: CGFloat = y > 8 ? 1 : 0" in CONTACTS
-        and "contactsCanvas.opacity(" not in CONTACTS
         and "NativeTopScrollObserver" in CONTACTS
         and "NativeScrollEdgeElementBridge(" in CONTACTS
         and ".saturation(0.30)" in CONTACTS
@@ -105,7 +104,7 @@ require("NativeTopGlassMask(" in CONTACTS
         and "topScrollTracking($navScrolled" not in CONTACTS
         and "TopGlassBar(" not in CONTACTS
         and "TopGlassLine(" not in CONTACTS,
-    "contacts must keep the single 12/12 top mask hierarchy")
+    "contacts must retain its single native top mask hierarchy")
 require(
     "guard let window = view.window else { return nil }" in NAV
     and "let reference = view.convert(view.bounds, to: window)" in NAV

@@ -247,16 +247,13 @@ private struct StartupStarMark: View {
                 .offset(x: -size * 0.25, y: -size * 0.24)
         }
         .frame(width: size, height: size)
-        .scaleEffect(breathe ? 1.025 : 0.985)
+        .scaleEffect(breathe ? 1.012 : 0.988)
         .shadow(color: Color(hex: 0x3BDFC0).opacity(0.30),
                 radius: size * 0.14,
                 y: size * 0.055)
         .onAppear {
             guard animate else { return }
-            withAnimation(
-                .easeInOut(duration: 1.65)
-                    .repeatForever(autoreverses: true)
-            ) {
+            withAnimation(.easeOut(duration: 0.58)) {
                 breathe = true
             }
         }

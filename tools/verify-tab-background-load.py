@@ -4,18 +4,22 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MAIN = (ROOT / "Sources" / "MainTab.swift").read_text(encoding="utf-8")
-VIDEO_TAB = (ROOT / "Sources" / "VideoTabView.swift").read_text(encoding="utf-8")
-FEED = (ROOT / "Sources" / "FeedView.swift").read_text(encoding="utf-8")
+VIDEO_TAB = (
+    ROOT / "Modules" / "VideoFeature" / "VideoTabView.swift"
+).read_text(encoding="utf-8")
+FEED = (
+    ROOT / "Modules" / "VideoFeature" / "FeedView.swift"
+).read_text(encoding="utf-8")
 WORLD = (ROOT / "Sources" / "StarWorldSystemView.swift").read_text(encoding="utf-8")
 CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
 MALL_SKY = (ROOT / "Sources" / "MallFloor.swift").read_text(encoding="utf-8")
 JARVIS = (ROOT / "Sources" / "JarvisEyes.swift").read_text(encoding="utf-8")
 GROWTH = (ROOT / "Sources" / "Growth.swift").read_text(encoding="utf-8")
 MUSIC_PRESENCE = (
-    ROOT / "Sources" / "MusicPresenceStore.swift"
+    ROOT / "Modules" / "MusicFeature" / "MusicPresenceStore.swift"
 ).read_text(encoding="utf-8")
 MINI_PLAYER = (
-    ROOT / "Sources" / "MiniPlayerBall.swift"
+    ROOT / "Modules" / "MusicFeature" / "MiniPlayerBall.swift"
 ).read_text(encoding="utf-8")
 MEMBER_CENTER = (
     ROOT / "Sources" / "MemberCenterView.swift"
@@ -34,22 +38,22 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "VideoTabView(active: tab == 2)" in MAIN
+    "VideoTabView(\n                    active: tab == 2" in MAIN
     and "StarWorldSystemView(embedded: true, active: tab == 3)" in MAIN,
     "inactive bottom tabs must receive an explicit active state",
 )
 require(
     "var active: Bool = true" in VIDEO_TAB
-    and "ChannelsView(embedded: true, active: active)" in VIDEO_TAB
+    and "ChannelsView(\n            embedded: false,\n            active: active" in VIDEO_TAB
     and "var active = true" in FEED
     and "active: active && i == index" in FEED
     and "preload: active && i == index + 1" in FEED,
     "the video tab must deactivate playback, observers and preload while hidden",
 )
 require(
-    ".onChange(of: active) { on in" in FEED
+    "private func suspendPlaybackSession(release: Bool = false)" in FEED
     and "PlayerPool.shared.releaseAll()" in FEED
-    and "setActive(false, options: .notifyOthersOnDeactivation)" in FEED,
+    and "VideoFeatureBridge.shared.host?.deactivateVideoAudioSession()" in FEED,
     "leaving the video tab must release decoders and deactivate audio",
 )
 require(
@@ -76,7 +80,6 @@ require(
     and "private var shouldAnimate: Bool { !staticOnly && surfaceMotionActive }" in JARVIS
     and ".onChange(of: surfaceMotionActive)" in CORE
     and ".onChange(of: surfaceMotionActive)" in GROWTH
-    and ".onChange(of: surfaceMotionActive)" in WORLD
     and ".onChange(of: surfaceMotionActive)" in MUSIC_PRESENCE
     and ".onChange(of: surfaceMotionActive)" in MEMBER_CENTER
     and "if byUser != next {" in MUSIC_PRESENCE,

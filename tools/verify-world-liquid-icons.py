@@ -4,7 +4,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 WORLD = (ROOT / "Sources" / "StarWorldSystemView.swift").read_text(encoding="utf-8")
-MUSIC = (ROOT / "Sources" / "MusicShare.swift").read_text(encoding="utf-8")
+MUSIC = (
+    ROOT / "Modules" / "MusicFeature" / "MusicShare.swift"
+).read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )

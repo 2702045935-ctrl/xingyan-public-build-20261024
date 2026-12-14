@@ -20,21 +20,19 @@ require(
 require(
     "private struct NativeChatFrostedEdgeMaterial" not in DETAIL
     and "private struct ChatFrostedEdgeMask" not in DETAIL
-    and "NativeTopGlassMask(active: true" in DETAIL
-    and "base: chatTopMaskBase" in DETAIL
-    and "struct NativeTopGlassMask" in NAV
-    and "NativeFrostedHeaderMaterial()" in NAV
+    and "private struct ChatHeaderGlassGroup" in DETAIL
+    and "NativeMediaGlassSurface(" in DETAIL
+    and "showsEdge: true" in DETAIL
+    and "clear: true" in DETAIL
     and "ChatTopGlassBackdrop" not in DETAIL
     and "ChatImmersiveEdgeMask" not in DETAIL,
-    "chat chrome must use the shared native-frosted top mask",
+    "chat chrome must use the shared floating native clear glass controls",
 )
 require(
-    "base.opacity(0.64)" in NAV
-    and "base.opacity(0.56)" in NAV
-    and "base.opacity(0.24)" in NAV
-    and "base.opacity(0.20)" in NAV
+    "NativeTopGlassMask" in NAV
+    and "struct NativeFrostedHeaderMaterial" in NAV
     and "ChatMaterialGrainOverlay" not in DETAIL,
-    "chat masks must keep the page-colour falloff through native frost",
+    "the message scroll edge must retain one shared system frost implementation",
 )
 require(
     "titleOutline: adaptiveTopOutline.opacity(0.55)" in DETAIL,

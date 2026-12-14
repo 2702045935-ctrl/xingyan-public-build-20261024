@@ -494,7 +494,9 @@ private final class NativePlusTileView: UIControl {
                 delay: 0,
                 options: [.beginFromCurrentState, .allowUserInteraction]
             ) {
-                self.box.transform = .identity
+                self.box.transform = self.isHighlighted
+                    ? CGAffineTransform(scaleX: 0.94, y: 0.94)
+                    : .identity
                 self.box.alpha = self.isHighlighted ? 0.72 : 1
             }
         }

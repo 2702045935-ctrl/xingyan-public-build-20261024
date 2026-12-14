@@ -25,17 +25,12 @@ require(
     "the bottom dock must remain the shared native material source",
 )
 require(
-    "NativeTabDockGlassSurface(surface: contactsTopFill)" in CONTACTS
-    and "contactsTopFill\n                                .opacity(navScrolled > 0 ? 0 : 1)"
-        in CONTACTS
-    and ".opacity(navScrolled > 0 ? 1 : 0)" in CONTACTS
-    and ".fill(C.hairline.opacity(0.72))" in CONTACTS
-    and "NativeTopGlassMask(" not in CONTACTS[
-        CONTACTS.index("contactsTopHeader\n"):
-        CONTACTS.index("zIndex(1)", CONTACTS.index("contactsTopHeader\n"))
-    ],
-    "the contacts top mask must reuse the bottom dock material instead of "
-    "an independent header tint",
+    "NativeTopGlassMask(" in CONTACTS
+    and "active: navScrolled > 0" in CONTACTS
+    and "base: contactsCanvas" in CONTACTS
+    and "baseFrosted: usesDarkContacts" in CONTACTS
+    and "NativeTabDockGlassSurface(surface: contactsTopFill)" not in CONTACTS,
+    "the contacts top mask must retain its independent native glass hierarchy",
 )
 require(
     "python3 tools/verify-contact-top-dock-match.py" in WORKFLOW,

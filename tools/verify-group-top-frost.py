@@ -16,10 +16,9 @@ def require(condition: bool, message: str) -> None:
 require(
     "private struct NativeChatFrostedEdgeMaterial" not in CHAT
     and "private struct ChatFrostedEdgeMask" not in CHAT
-    and "NativeTopGlassMask(active: true" in CHAT
-    and "base: chatTopMaskBase" in CHAT
-    and "chatTopNavigation" in CHAT,
-    "chat top chrome must use the shared native frosted header",
+    and "chatTopNavigation" in CHAT
+    and "private struct ChatHeaderGlassGroup" in CHAT,
+    "chat top chrome must use the shared floating native glass header",
 )
 require(
     "sv.topEdgeEffect.style = .automatic" in (
@@ -38,11 +37,11 @@ require(
 )
 require(
     "chatBackdrop" in CHAT
-    and "NativeTopGlassMask(active: true" in CHAT
-    and "base: chatTopMaskBase" in CHAT
+    and "NativeMediaGlassSurface(" in CHAT
+    and "clear: true" in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" in CHAT
     and "ChatTopGlassBackdrop" not in CHAT,
-    "the top edge must use the shared light-and-dark frosted mask",
+    "the message surface must retain native glass controls without custom chrome",
 )
 
 print("group-top-frost: passed")

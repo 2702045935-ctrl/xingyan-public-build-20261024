@@ -4039,7 +4039,7 @@ struct ChatsView: View {
     }
 
     private func showConversationRemovalFeedback(deleted: Bool) {
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        SystemHaptics.success()
         app.show(
             deleted ? Tr("会话已删除") : Tr("会话已隐藏"),
             tone: deleted ? .destructive : .info,

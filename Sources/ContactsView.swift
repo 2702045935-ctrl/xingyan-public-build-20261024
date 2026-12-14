@@ -1172,6 +1172,7 @@ private var funcs: [(String, String, Color, String)] {
                 size: contactAvatarSize,
                 radius: contactAvatarSize / 2,
                 circle: true,
+                fallbackName: user.name,
                 level: (user.qqLevel ?? 0) > 1 ? (user.qqLevel ?? 0) : 0
             )
         }

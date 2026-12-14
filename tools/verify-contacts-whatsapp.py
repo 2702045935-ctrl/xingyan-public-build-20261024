@@ -81,10 +81,11 @@ require(
     "contacts must use the same dark row surface as conversations",
 )
 require(
-    "NativeTabDockGlassSurface(surface: contactsTopFill)" in VIEW
-    and ".opacity(navScrolled > 0 ? 1 : 0)" in VIEW,
-    "the contacts header mask must use the same system material as the "
-    "bottom dock",
+    "NativeTopGlassMask(" in VIEW
+    and "active: navScrolled > 0" in VIEW
+    and "base: contactsCanvas" in VIEW
+    and "baseFrosted: usesDarkContacts" in VIEW,
+    "the contacts top mask must retain its independent native glass hierarchy",
 )
 require(
     "AvatarSystemEdge(shape: shape)" in CORE

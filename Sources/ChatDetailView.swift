@@ -4283,8 +4283,10 @@ struct ChatDetailView: View {
         case .sendingVideo:
             var model = NativeChatBubbleModel(
                 id: "native-sending-video",
+                senderId: myId,
                 style: .media,
                 mine: true,
+                avatarPath: myAvatarPath,
                 title: "",
                 bottomGap: 12
             )
@@ -4299,8 +4301,10 @@ struct ChatDetailView: View {
         case .sendingFile:
             return NativeChatBubbleModel(
                 id: "native-sending-file",
+                senderId: myId,
                 style: .file,
                 mine: true,
+                avatarPath: myAvatarPath,
                 title: sendingFileName,
                 detail: nativeByteText(sendingFileBytes),
                 symbol: FileKind.look(sendingFileName).symbol,
@@ -4603,8 +4607,10 @@ struct ChatDetailView: View {
     private func nativeOutboxModel(_ pending: PendingMsg) -> NativeChatBubbleModel {
         var model = NativeChatBubbleModel(
             id: pending.id,
+            senderId: myId,
             style: .text,
             mine: true,
+            avatarPath: myAvatarPath,
             title: "",
             bottomGap: pendingGapAfter(pending)
         )
@@ -6017,7 +6023,11 @@ struct ChatDetailView: View {
 
     private func mineFor(_ message: Message) -> Bool {
         if message.isCallRecord && !message.callFrom.isEmpty { return message.callFrom == myId }
-        return message.senderId == myId
+        if message.senderId == myId { return true }
+        // The server only echoes clientId back to the sender. It is therefore a
+        // safe first-frame identity fallback while a transport relay or an old
+        // shard summary has not filled senderId yet.
+        return !(message.clientId ?? "").isEmpty
     }
 
     private var receiptRecipientIds: [String] {
@@ -6201,12 +6211,16 @@ struct ChatDetailView: View {
     }
 
     private func senderAvatarFor(_ message: Message) -> String {
-        if let path = message.senderAvatar, !path.isEmpty { return path }
         let senderId = message.senderId ?? ""
-        if senderId == app.me?.id {
+        /* Outgoing identity is local-authoritative. A delayed shard echo may
+           still carry another group member's avatar; it must never paint that
+           face on my bubble for the first frame. */
+        if mineFor(message) {
             let mine = myAvatarPath
             if !mine.isEmpty { return mine }
+            if let path = message.senderAvatar, !path.isEmpty { return path }
         }
+        if let path = message.senderAvatar, !path.isEmpty { return path }
         if let path = app.contact(for: senderId)?.avatarPath, !path.isEmpty { return path }
         return senderAvatarCache[senderId] ?? ""
     }
