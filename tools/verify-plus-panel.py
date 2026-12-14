@@ -34,8 +34,8 @@ require(
     and "NativePlusTileView.adjusted(base, brightness: 0.12)" in NATIVE
     and "label.textColor = .secondaryLabel" in NATIVE
     and "UIViewPropertyAnimator.runningPropertyAnimator(" in NATIVE
-    and "self.box.transform = self.isHighlighted" in NATIVE
-    and "CGAffineTransform(scaleX: 0.94, y: 0.94)" in NATIVE
+    and "self.box.transform = .identity" in NATIVE
+    and "self.box.alpha = self.isHighlighted ? 0.72 : 1" in NATIVE
     and "self.transform = self.isHighlighted" not in NATIVE,
     "plus tiles must use one quiet Apple-style system surface with tinted symbols",
 )

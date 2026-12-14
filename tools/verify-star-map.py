@@ -35,17 +35,16 @@ require(
     and ".navigationBarTitleDisplayMode(.large)" in WORLD
     and ".toolbar {" in WORLD
     and ".toolbar(.hidden, for: .navigationBar)" not in WORLD
-    and 'sectionHeader(Tr("内容"))' in WORLD
-    and 'sectionHeader(Tr("工具"))' in WORLD
-    and ".listStyle(.insetGrouped)" in WORLD
-    and ".environment(\\.defaultMinListRowHeight, 52)" in WORLD
+    and 'worldSectionTitle(Tr("动态"))' in WORLD
+    and 'worldSectionTitle(Tr("探索"))' in WORLD
+    and "StarWorldGroupSurface" in WORLD
+    and "LazyVGrid(columns: worldColumns" in WORLD
+    and "worldGridSection(" in WORLD
     and ".navigationDestination(for: StarWorldRoute.self)" in WORLD
     and ".navigationDestination(item: $route)" not in WORLD
-    and "NavigationLink(value: StarWorldRoute.moments)" in WORLD
-    and "NavigationLink(value: item)" in WORLD
     and "NavigationLink(value: StarWorldRoute.search)" in WORLD
     and "NavigationStack {" in WORLD,
-    "the world tab must be an iOS 16 compatible inset-grouped system hub",
+    "the world tab must use the immersive grouped app-grid hub",
 )
 require(
     all(marker not in WORLD for marker in (

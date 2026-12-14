@@ -63,21 +63,13 @@ require(
     "dark mode must follow Messages' black canvas, neutral raised surfaces and weakest separators",
 )
 require(
-    "bar.overrideUserInterfaceStyle = scheme == .dark ? .dark : .light" in TAB
-    and "appearance.configureWithOpaqueBackground()" in TAB
-    and "appearance.backgroundEffect = nil" in TAB
-    and "appearance.backgroundColor = UIColor(themed)" in TAB
-    and "bar.isOpaque = true" in TAB
-    and "bar.isTranslucent = false" in TAB
-    and "bar.backgroundColor = .clear" in TAB
-    and "configureWithDefaultBackground()" not in TAB
-    and "UIBlurEffect(" not in APPEARANCE
-    and "systemChromeMaterialDark" not in APPEARANCE
-    and "hex: 0x111114" not in APPEARANCE
-    and "UIVisualEffectView" not in TAB
+    "struct NativeTabDockGlassSurface: View" in TAB
+    and "NativeTabDockGlassSurface(surface: surface)" in TAB
+    and ".fill(.ultraThinMaterial)" in TAB
+    and "surface.opacity(scheme == .dark ? 0.50 : 0.36)" in TAB
     and "TabGlassBackdrop" not in TAB
-    and "systemUltraThinMaterialDark" not in APPEARANCE,
-    "the restored tab bar must use the standard fixed opaque dock without glass",
+    and "UIVisualEffectView" not in TAB,
+    "the dock must use the shared restrained native material",
 )
 require(
     "private enum NativeTabBarVisual" in TAB
@@ -116,9 +108,9 @@ require(
     ".background(C.pageBg.ignoresSafeArea())" in MAIN_TAB
     and ".background(contactsCanvas.ignoresSafeArea())" in CONTACTS
     and "private var contactsRowFill: Color {\n        usesDarkContacts\n            ? C.chatRowBg\n            : Color(uiColor: .secondarySystemGroupedBackground)" in CONTACTS
-    and "ContactSearchVisual.fill(dark: usesDarkContacts)" in CONTACTS
+    and "private var contactsSearchFill: Color" in CONTACTS
     and "private var contactsCanvas: Color {\n        AppCanvas.color(" in CONTACTS
-    and "base: contactsTopFill,\n                                baseFrosted: usesDarkContacts,\n                                matchesBaseSurface: true"
+    and "base: contactsCanvas,\n                                baseFrosted: usesDarkContacts,\n                                matchesBaseSurface: true"
     in CONTACTS
     and "private var chatsPageFill: Color {\n        AppCanvas.color(" in CHATS
     and "chatsIsDark ? Color(hex: 0x151517) : chatsTopFill" in CHATS

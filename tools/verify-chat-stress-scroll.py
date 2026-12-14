@@ -75,7 +75,7 @@ require(
     "100k stress fixture must cover the real chat message-kind distribution",
 )
 require(
-    "flatMap(Int.init) ?? 8" in CONFIG,
+    "?? (allPressure ? 10_000 : 8)" in CONFIG,
     "the realistic single-group stress fixture must default to an 8-member family group",
 )
 require(
@@ -92,14 +92,14 @@ require(
     and "API.shared.chatMembersPage(" in (
         ROOT / "Sources" / "NativeChatRowCell.swift"
     ).read_text(encoding="utf-8")
-    and "limit: 4" in (
+    and "let limit = GroupMosaicGeometry.previewMemberLimit" in (
         ROOT / "Sources" / "NativeChatRowCell.swift"
     ).read_text(encoding="utf-8"),
     "member, group and conversation stress rows must load unique inline avatars",
 )
 require(
-    'environment["XINGYAN_STRESS_GROUPS"].flatMap(Int.init) ?? 1' in CHAT
-    or 'environment["XINGYAN_STRESS_GROUPS"].flatMap(Int.init) ?? 1' in CONFIG,
+    'environment["XINGYAN_STRESS_GROUPS"].flatMap(Int.init)' in CONFIG
+    and "?? (allPressure ? 20_000 : 1)" in CONFIG,
     "the default 100k stress run must be one exact single-group chat",
 )
 require(

@@ -57,17 +57,16 @@ require(
 )
 require(
     "@State private var chromeVisible = false" in CORE
-    and "chromeVisible = false\n            onChromeVisibilityChange?(false)" in CORE
-    and "NativePhotoPager(\n                paths: paths," in CORE
-    and "UIPageViewController(\n            transitionStyle: .scroll" in CORE
-    and "$0.bounces = true" in CORE
+    and "onChromeVisibilityChange?(false)" in CORE
+    and "TabView(selection: $index)" in CORE
+    and ".tabViewStyle(.page(indexDisplayMode: .never))" in CORE
     and "if let originalImage {\n                    Image(uiImage: originalImage)" in CORE
     and ".scaledToFit()" in CORE
     and "RemoteImage(path: path, mode: .fit, maxSide: 4096)" in CORE
     and ".task(id: path)" in CORE
     and "LocalStore.read(path)" in CORE
     and "UIImage(data: data)" in CORE
-    and "ZoomableRemoteImage(path: paths[index])" in CORE
+    and "ZoomableRemoteImage(path: paths[page])" in CORE
     and "private func toggleChrome()" in CORE
     and ".persistentSystemOverlays(.hidden)" in CORE
     and "guard let img = data.flatMap(UIImage.init(data:))" in CORE

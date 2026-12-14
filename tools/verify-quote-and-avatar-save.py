@@ -43,7 +43,8 @@ require(
 require(
     "func uploadAvatar(_ image: UIImage) async throws -> String" in API
     and "func updateMyAvatar(_ url: String) async throws -> User?" in API
-    and "timeout: 12" in API
+    and "uploadRawJPEG(data, timeout: 30)" in API
+    and "timeout: attempt == 0 ? 10 : 8" in API
     and ".prefix(2)" in API
     and "API.shared.uploadAvatar(image)" in PROFILE
     and "API.shared.updateMyAvatar(url)" in PROFILE

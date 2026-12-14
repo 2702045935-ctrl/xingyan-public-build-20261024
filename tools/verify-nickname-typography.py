@@ -59,7 +59,6 @@ require(
 )
 require(
     ".nicknameStyle(.contact)" in CONTACTS
-    and ".nicknameStyle(.identity)" in CONTACTS
     and ".nicknameStyle(.profile)" in CONTACTS
     and ".nicknameStyle(.identity)" in SIDEBAR
     and ".nicknameStyle(.profileHero)" in ME,

@@ -27,9 +27,9 @@ def require(condition: bool, message: str) -> None:
 
 
 for token in (
-    'UIConfig.fixedDark("pageBg", 0xF2F4F1, 0x000000)',
-    'UIConfig.fixedDark("cardBg", 0xFAFBF9, 0x1C1C1E)',
-    'UIConfig.fixedDark("chatsRowBg", 0xFAFBF9, 0x000000)',
+    'UIConfig.fixedDark("pageBg", 0xF2F2F7, 0x191919)',
+    'UIConfig.fixedDark("cardBg", 0xFFFFFF, 0x1C1C1E)',
+    'UIConfig.fixedDark("chatsRowBg", 0xFAFBF9, 0x191919)',
     'UIConfig.fixedDark("previewColor", 0x626B66, 0xAEAEB2)',
     'UIConfig.fixedDark("timeColor", 0x858D88, 0x8E8E93)',
     'UIConfig.fixedDark("lineColor", 0xDDE2DD, 0x2C2C2E)',
@@ -37,20 +37,19 @@ for token in (
     require(token in CORE, "missing shared Apple Messages dark token: " + token)
 
 require(
-    "chatsIsDark\n            ? C.pageBg" in CHATS
-    and "chatsTopFill.opacity(0.90)" in CHATS
-    and "base: chatsTopFill" in CHATS
+    "chatsIsDark ? Color(hex: 0x151517) : chatsTopFill" in CHATS
+    and "base: chatsChromeFill" in CHATS
     and "private var chatsHeaderBackdrop: some View" in CHATS
     and "chatsIsDark\n            ? C.chatRowBg" in CHATS
-    and "Color(uiColor: .systemGroupedBackground)" in CHATS
     and "Color(uiColor: .secondarySystemGroupedBackground)" in CHATS
-    and "let previewColor = isDark ? UIColor(hex: 0x9C9CA1) : .secondaryLabel" in CHATS
-    and "let timeColor = isDark ? UIColor(hex: 0x747479) : .tertiaryLabel" in CHATS,
+    and "? UIColor(hex: isDark ? 0x42D98B : 0x1F8F5F)" in CHATS
+    and "isDark ? UIColor(hex: 0x9C9CA1) : .secondaryLabel" in CHATS
+    and "let timeColor = isDark ? UIColor(hex: 0x4D4D50) : .tertiaryLabel" in CHATS,
     "conversation surfaces must share the Apple Messages dark hierarchy",
 )
 require(
-    "NativeChatRowMetrics.font(16.5, weight: .medium, textStyle: .headline)" in ROW
-    and "titleRow.transform = CGAffineTransform(translationX: 0, y: -1)" in ROW,
+    "NativeChatRowMetrics.font(\n            17," in ROW
+    and "textStyle: .headline" in ROW,
     "conversation title must use the shared Apple nickname optical rhythm",
 )
 require(
@@ -67,9 +66,7 @@ require(
     and "private struct ChatHeaderGlassGroup" in CHAT
     and "NativeMediaGlassSurface(" in CHAT
     and "clear: true" in CHAT
-    and "NativeTopGlassMask(active: true" in CHAT
-    and "base: chatTopMaskBase" in CHAT
-    and "messagesStyle: true" in CHAT
+    and "showsEdge: true" in CHAT
     and "NativeComposerFrostedMaterial()" not in CHAT
     and "ChatFrostedEdgeMask" not in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" in CHAT
@@ -84,12 +81,11 @@ require(
     "tab icons must share the neutral Apple hierarchy and jade accent",
 )
 require(
-    "Color(uiColor: .systemGroupedBackground)" in CONTACTS
-    and "Color(uiColor: .secondarySystemGroupedBackground)" in CONTACTS
+    "Color(uiColor: .secondarySystemGroupedBackground)" in CONTACTS
     and "private var sheetBg: Color { C.cardBg }" in CONTACTS
     and "private var pageChrome: Color { C.pageBg }" in PROFILE
     and ".background(C.pageBg)" in MISC
-    and "private var xhsCanvas: Color {\n        C.pageBg" in SEARCH
+    and "private var xhsCanvas: Color {\n        contactsOnly ? Color.dyn(0xF2F4F1, 0x151517) : C.pageBg" in SEARCH
     and "static let page     = C.pageBg" in MALL
     and "static let card     = C.cardBg" in MALL
     and "static func page(_ scheme: ColorScheme) -> Color {\n        C.pageBg"

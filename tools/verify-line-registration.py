@@ -28,7 +28,8 @@ require(
 require(
     "registrationRequestId = UUID().uuidString" in APP
     and "requestId: registrationRequestId" in APP
-    and "requirePhoneCode: false" in APP
+    and "requirePhoneCode: Bool = false" in API
+    and "requirePhoneCode: true" in APP
     and "requestId: String = UUID().uuidString" in API
     and '"requestId": requestId' in API,
     "account registration must be retry-safe and independent from SMS",

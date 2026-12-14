@@ -48,7 +48,7 @@ check(
     ".frame(height: 30)" in DISCOVER
     and ".frame(height: 72)" in DISCOVER
     and ".frame(height: 64)" in DISCOVER
-    and "Color.clear.frame(height: 8)" in DISCOVER,
+    and "Color.clear.frame(height: 10)" in DISCOVER,
     "world sections and rows must use compact spacing with visible group separation",
 )
 check(

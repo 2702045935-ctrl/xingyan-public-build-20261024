@@ -484,6 +484,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             }
             guard signatureChanged else { return }
             invalidateAllRowHeights()
+            table?.estimatedRowHeight = 0
 
             if usingVirtualSource
                 || moments.count > nativeMomentFeedVirtualSourceThreshold {
@@ -604,6 +605,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                                           mineOnly: Bool,
                                           dayKey: String) {
             guard let table else { return }
+            table.estimatedRowHeight = 340
             invalidateAllRowHeights()
             usingVirtualSource = true
             virtualMoments.removeAll(keepingCapacity: true)
@@ -660,6 +662,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
 
             if !wasVirtual {
                 usingVirtualSource = true
+                table.estimatedRowHeight = 340
                 items.removeAll(keepingCapacity: true)
                 dataSource = nil
                 table.dataSource = self

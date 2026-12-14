@@ -74,12 +74,12 @@ require(
     "unread and social counters must keep one rolling-number language",
 )
 require(
-    "let size = CGSize(width: 66, height: 66)" in FLOATING
-    and "TimelineView(" in FLOATING
-    and "AngularGradient(" in FLOATING
-    and "let wake = dragOffset != .zero || unread > 0" in FLOATING
-    and "RollingValueText(" in FLOATING,
-    "the floating conversation ball must rotate, breathe and wake for unread",
+    "let size = CGSize(width: 152, height: 86)" in FLOATING
+    and ".fill(.regularMaterial)" in FLOATING
+    and "path: chat.avatar ?? \"\"" in FLOATING
+    and "Text(chat.name)" in FLOATING
+    and "app.floatingChatExpanded = true" in FLOATING,
+    "the floating conversation preview must use the native material card",
 )
 require(
     "canStartPictureInPictureAutomaticallyFromInline = true" in PIP

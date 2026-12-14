@@ -135,8 +135,8 @@ require(
 require(
     "private static func nativeSystemText(" in BUBBLE
     and "let attributed = nativeSystemText(" in BUBBLE
-    and "background: resolvedPatSurface" in BUBBLE
-    and "([\"邀请\", \"加入了群聊\", \"加入\"" in BUBBLE
+    and "background: isPat ? resolvedPatSurface : .clear" in BUBBLE
+    and "([\"邀请\", \"加入了群聊\", \"加入\", \"已成为朋友\"" in BUBBLE
     and "([\"移出\", \"退出\", \"踢出\", \"撤回\"]," in BUBBLE
     and "([\"解散\", \"删除\", \"拉黑\", \"黑名单\"], .systemRed)" in BUBBLE
     and "([\"禁言\", \"全员禁言\"], UIColor.systemOrange)" in BUBBLE
@@ -195,15 +195,15 @@ require(
     "finish without affecting ordinary list avatars",
 )
 require(
-    "private let edgeFadeDistance: CGFloat = 36" in NATIVE
-    and "private func updateEdgeFade(_ scroll: UIScrollView, active: Bool)" in NATIVE
-    and "private func applyEdgeFade(to cell: UICollectionViewCell" in NATIVE
-    and "cell.contentView.alpha = 0.58 + eased * 0.42" in NATIVE
+    "private func updateEdgeFade(_ scroll: UIScrollView, active _: Bool)" in NATIVE
+    and "updateEdgeBlurVisibility(scroll)" in NATIVE
+    and "private func updateViewportFeather(_ collection: UICollectionView)" in NATIVE
+    and "edgeFeather.locations = [0, 0.014, 0.07, 0.88, 0.986, 1]" in NATIVE
     and "updateEdgeFade(scrollView, active: active)" in NATIVE
     and "UIAccessibility.isReduceMotionEnabled" in NATIVE
     and "contentView.alpha = 1" in BUBBLE,
-    "chat rows must fade in from both scroll edges and recover fully "
-    "when motion settles",
+    "chat edges must use the shared soft viewport feather and recover fully "
+    "without per-cell brightness changes",
 )
 
 print("chat-layout-stability: passed")

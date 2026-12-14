@@ -25,10 +25,10 @@ require(
     "appearance choices must use a compact portrait phone with titanium and glass detail",
 )
 require(
-    "struct ChatThemeHeroCard" in THEMES
+    "private struct ChatThemeHeroCard" in THEMES
     and ".listStyle(.insetGrouped)" in THEMES
-    and "struct ChatThemeMiniature" in THEMES
-    and ".frame(width: 58, height: 82)" in THEMES,
+    and "private struct ChatThemeMiniature" in THEMES
+    and ".frame(width: 68, height: 92)" in THEMES,
     "each theme row must include a miniature phone preview",
 )
 require(

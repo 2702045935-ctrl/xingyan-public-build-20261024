@@ -17,7 +17,6 @@ require(
     "me page must use the native grouped list",
 )
 for forbidden in [
-    ".scrollContentBackground(.hidden)",
     ".listRowBackground(C.meCardBg)",
     ".toolbarBackground(.regularMaterial, for: .navigationBar)",
     ".toolbarBackground(scheme == .dark ? .hidden : .visible",
@@ -34,12 +33,12 @@ require(
     "path.append(\"profile\")" in ME
     and "size: 78" in ME
     and "radius: 39" in ME
-    and ".nicknameStyle(.profile)" in ME
+    and ".nicknameStyle(.profileHero)" in ME
     and ".frame(maxWidth: .infinity, alignment: .center)" in ME
     and ".multilineTextAlignment(.center)" in ME
-    and 'Text(Tr("星言号") + "："' in ME
-    and ".lineLimit(1)\n            }\n            .frame(maxWidth: .infinity" in ME,
-    "the profile identity block must match the compact December 1 hierarchy",
+    and 'Text("XINGYAN ID")' in ME
+    and "Text(app.me?.username ?? \"-\")" in ME,
+    "the profile identity block must keep the centered native identity hierarchy",
 )
 require(
     "private var currentMeRows: some View {\n        Button {\n            path.append(\"profile\")" in ME

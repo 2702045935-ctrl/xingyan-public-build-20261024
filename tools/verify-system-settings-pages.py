@@ -107,7 +107,7 @@ require(
     "share must use QQ's icon grid with the native activity fallback",
 )
 require(
-    "Form {" in PROFILE
+    "List {" in PROFILE
     and ".listStyle(.insetGrouped)" in PROFILE
     and ".scrollDismissesKeyboard(.interactively)" in PROFILE
     and "private var profileIdentityHeader: some View" in PROFILE

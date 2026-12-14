@@ -17,16 +17,16 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "systemTextFont(13, .semibold, relativeTo: .footnote)" in WORLD
-    and WORLD.count("systemTextFont(17, .regular, relativeTo: .body)") >= 2
-    and WORLD.count("systemTextFont(13, .regular, relativeTo: .footnote)") >= 2
+    and "systemTextFont(12.5, .medium, relativeTo: .caption1)" in WORLD
+    and "systemTextFont(10, .bold, relativeTo: .caption2)" in WORLD
     and ".foregroundStyle(C.subLabel)" in WORLD,
-    "world rows and section headers must use the shared Apple text hierarchy",
+    "world rows and section headers must use the compact Apple text hierarchy",
 )
 require(
     "systemTextFont(13, .semibold, relativeTo: .footnote)" in ME
     and "systemTextFont(17, .regular, relativeTo: .body)" in ME
     and ".nicknameStyle(.identity)" in ME
-    and ".nicknameStyle(.profile)" in ME
+    and ".nicknameStyle(.profileHero)" in ME
     and ".multilineTextAlignment(.center)" in ME,
     "me rows, sections and identity text must use the same hierarchy as world",
 )

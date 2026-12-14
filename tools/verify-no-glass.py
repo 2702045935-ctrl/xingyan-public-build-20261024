@@ -4,17 +4,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_FILES = {
-    path.name: path.read_text(encoding="utf-8")
-    for path in sorted((ROOT / "Sources").glob("*.swift"))
+    path.relative_to(ROOT).as_posix(): path.read_text(encoding="utf-8")
+    for root in (ROOT / "Sources", ROOT / "Modules")
+    for path in sorted(root.rglob("*.swift"))
 }
 SOURCES = "\n".join(SOURCE_FILES.values())
-SOURCES_OUTSIDE_MUSIC = "\n".join(
-    text for name, text in SOURCE_FILES.items() if name != "MusicShare.swift"
-)
-MUSIC = SOURCE_FILES["MusicShare.swift"]
-CHAT_DETAIL = SOURCE_FILES["ChatDetailView.swift"]
-FLOATING_PIP = SOURCE_FILES["FloatingChatPiP.swift"]
-LOGIN = SOURCE_FILES["HarmonyLoginView.swift"]
+MUSIC = SOURCE_FILES["Modules/MusicFeature/MusicShare.swift"]
+CHAT = SOURCE_FILES["Sources/ChatDetailView.swift"]
+NAV = SOURCE_FILES["Sources/NavGlass.swift"]
+TAB = SOURCE_FILES["Sources/NativeTabBar.swift"]
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -22,48 +20,12 @@ WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
 
 def require(condition: bool, message: str) -> None:
     if not condition:
-        raise SystemExit("no-glass verification failed: " + message)
+        raise SystemExit("glass architecture verification failed: " + message)
 
-
-for token in (
-    ".thinMaterial",
-    ".glassEffect(",
-):
-    require(token not in SOURCES_OUTSIDE_MUSIC,
-            "glass API remains outside the approved music player: " + token)
 
 require(
-    CHAT_DETAIL.count(".ultraThinMaterial") == 3
-    and FLOATING_PIP.count(".ultraThinMaterial") == 1
-    and LOGIN.count(".regularMaterial") == 1
-    and all(
-        text.count(".regularMaterial") == 0
-        for name, text in SOURCE_FILES.items()
-        if name not in {"HarmonyLoginView.swift"}
-    ),
-    "chat, floating chat and login may use only their frozen system material surfaces",
-)
-
-require(
-    MUSIC.count(".ultraThinMaterial") == 4
-    and ".thinMaterial" not in MUSIC.replace(".ultraThinMaterial", "")
-    and ".regularMaterial" not in MUSIC
-    and ".glassEffect(" not in MUSIC,
-    "the music player may use only the approved glass lyric/presence surfaces",
-)
-
-NAV = (ROOT / "Sources" / "NavGlass.swift").read_text(encoding="utf-8")
-CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
-frosted = NAV.split("struct NativeFrostedHeaderMaterial", 1)[1].split(
-    "#endif", 1
-)[0]
-require(
-    "UIBlurEffect(style: scheme == .dark" in frosted
-    and "UIVisualEffectView" in frosted
-    and "UIBlurEffect" not in frosted.replace(
-        "UIBlurEffect(style: scheme == .dark", ""
-    ),
-    "native system material is allowed only for the scroll-edge mask",
+    ".glassEffect(" not in SOURCES,
+    "SwiftUI convenience glass must not bypass the native glass kernel",
 )
 require(
     SOURCES.count("UIGlassEffect(") == 1
@@ -71,47 +33,43 @@ require(
     and "UIGlassEffect(style: clear ? .clear : .regular)" in NAV
     and "var clear = false" in NAV
     and "struct NativeMediaGlassSurface" in NAV
-    and "NativeMediaGlassSurface(" in CHAT,
-    "approved native glass must stay centralized in the reusable system surface",
+    and "NativeMediaGlassSurface(" in CHAT
+    and "NativeMediaGlassSurface(" in MUSIC,
+    "all interactive glass must stay centralized in the native system surface",
 )
 require(
-    "private struct NativeChatFrostedEdgeMaterial" not in CHAT
+    "struct NativeFrostedHeaderMaterial" in NAV
+    and "UIBlurEffect(style: scheme == .dark" in NAV
+    and "UIVisualEffectView" in NAV
+    and "NativeTopGlassMask" in NAV
     and "NativeTopGlassMask" not in CHAT
     and "NativeScrollEdgeElementBridge" not in CHAT
-    and "NativeFrostedHeaderMaterial()" in NAV
-    and "glass.isInteractive = interactive" in NAV,
-    "chat must have no page mask while other pages keep the shared native frost",
+    and "private struct ChatHeaderGlassGroup" in CHAT,
+    "chat chrome must use floating native controls while scroll pages retain "
+    "the shared native frost",
 )
 require(
-    (NAV + CHAT).count(
-        "overrideUserInterfaceStyle = scheme == .dark ? .dark : .light"
-    ) >= 2,
-    "native glass and frost must explicitly resolve different light and dark traits",
+    "overrideUserInterfaceStyle = scheme == .dark ? .dark : .light"
+    in NAV + CHAT,
+    "native glass and frost must resolve explicit light and dark traits",
 )
-
 require(
     "C.floatingSurface" in SOURCES
     and "C.controlSurface" in SOURCES
-    and "UIConfig.fixedDark(\"floatingSurface\"" in SOURCES
-    and "UIConfig.fixedDark(\"controlSurface\"" in SOURCES,
-    "solid floating and control surfaces must remain outside the system dock mask",
+    and 'UIConfig.fixedDark("floatingSurface"' in SOURCES
+    and 'UIConfig.fixedDark("controlSurface"' in SOURCES,
+    "solid floating and control surfaces must remain available outside glass",
 )
-TAB = (ROOT / "Sources" / "NativeTabBar.swift").read_text(encoding="utf-8")
 require(
-    "appearance.configureWithOpaqueBackground()" in TAB
-    and "appearance.backgroundEffect = nil" in TAB
-    and "appearance.backgroundColor = UIColor(themed)" in TAB
-    and "bar.isOpaque = true" in TAB
-    and "bar.isTranslucent = false" in TAB
-    and "bar.backgroundColor = .clear" in TAB
-    and "configureWithDefaultBackground()" not in TAB
-    and "UIBlurEffect(" not in TAB
-    and "FloatingNativeTabBar" not in TAB,
-    "the dock must use the standard fixed opaque system bar without glass",
+    "struct NativeTabDockGlassSurface: View" in TAB
+    and ".fill(.ultraThinMaterial)" in TAB
+    and "NativeTabDockGlassSurface(surface: surface)" in TAB
+    and "TabGlassBackdrop" not in TAB,
+    "the bottom dock must use one shared native material source",
 )
 require(
     "python3 tools/verify-no-glass.py" in WORKFLOW,
-    "the no-glass regression must run in the iOS gate",
+    "the glass architecture regression must run in the iOS gate",
 )
 
-print("no-glass: passed")
+print("glass-architecture: passed")

@@ -50,7 +50,7 @@ require(
 )
 require(
     'Image(systemName: "magnifyingglass")' in CHATS
-    and "ChatListVisual.iconInk.opacity(" in CHATS
+    and "chatTopControlInk.opacity(" in CHATS
     and ".opacity(chatTopScrolled > 0 ? 1 : 0)" in CHATS
     and ".allowsHitTesting(chatTopScrolled > 0)" in CHATS
     and "showSearch = true" in CHATS,

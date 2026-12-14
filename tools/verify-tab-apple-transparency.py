@@ -28,11 +28,12 @@ def require(condition: bool, message: str) -> None:
 require(
     "struct SolidNativeTabBar: View" in SOLID
     and "let surface: Color" in SOLID
+    and "NativeTabDockGlassSurface(surface: surface)" in SOLID
     and "dockBackground\n                .ignoresSafeArea(edges: .bottom)" in SOLID
-    and ".fill(.ultraThinMaterial)" in SOLID
-    and "surface.opacity(scheme == .dark ? 0.50 : 0.36)" in SOLID
-    and "Color.black.opacity(0.06)" in SOLID
-    and "if reduceTransparency {\n                surface" in SOLID
+    and ".fill(.ultraThinMaterial)" in NATIVE
+    and "surface.opacity(scheme == .dark ? 0.50 : 0.36)" in NATIVE
+    and "Color.black.opacity(0.06)" in NATIVE
+    and "if reduceTransparency {\n                surface" in NATIVE
     and "ForEach(titles.indices" in SOLID
     and "UITabBar" not in SOLID,
     "the rendered dock must be an ordinary fixed SwiftUI bar with a restrained "
@@ -43,8 +44,8 @@ require(
     and "UIGlassEffect(" not in SOLID
     and "backgroundEffect" not in SOLID
     and "UIVisualEffectView" not in SOLID
-    and "Capsule(style: .continuous)" not in SOLID,
-    "the dock must use system material directly without a custom glass slab",
+    and "TabGlassBackdrop" not in SOLID,
+    "the dock must use one shared system material without a second glass slab",
 )
 require(
     "C.hairline.opacity(0.72)" in SOLID,
@@ -65,11 +66,11 @@ require(
     "without animated mouths, orbit dots, raised pedestals or glossy ink",
 )
 require(
-    'static var tabIcon: CGFloat { o("tabIcon", compactPhone ? 24 : 26) }'
+    'static var tabIcon: CGFloat { o("tabIcon", compactPhone ? 23 : 24) }'
     in CORE
-    and 'static var tabIconBox: CGFloat { o("tabIconBox", compactPhone ? 25 : 27) }'
+    and 'static var tabIconBox: CGFloat { o("tabIconBox", compactPhone ? 24 : 25) }'
     in CORE,
-    "the custom tab glyphs must use the larger native optical size",
+    "the custom tab glyphs must use the restrained Apple optical size",
 )
 require(
     ".frame(height: SolidNativeTabBar.standardHeight + L.safeBottom)" in DOCK
