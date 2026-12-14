@@ -26,6 +26,9 @@ require(
     'nativeChatSwipeText("删除", "Delete", "Удалить")' in LIST
     and 'nativeChatSwipeText("不显示", "Hide", "Скрыть")' in LIST
     and '"标为未读"' in LIST
+    and "presentNativeChatDeleteConfirmation(" in LIST
+    and 'title: Tr("删除这个会话？")' in LIST
+    and "style: .destructive" in LIST
     and "configuration.onDelete()" in LIST
     and "configuration.onHide()" in LIST
     and "configuration.onUnread()" in LIST
@@ -47,6 +50,13 @@ require(
     and ".systemOrange" not in LIST,
     "the three swipe bars must use high-highlight red, yellow and purple "
     "with readable icon tints",
+)
+require(
+    "onCancel: { complete(false) }" in LIST
+    and "onConfirm: {" in LIST
+    and "configuration.onDelete()\n                        complete(true)" in LIST,
+    "delete must wait for the native destructive confirmation while cancel "
+    "keeps the conversation and collapses the swipe",
 )
 require(
     "SwipeChatRow" not in CHATS

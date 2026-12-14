@@ -86,9 +86,13 @@ require(
     "list reorders must anchor the visible conversation instead of an offscreen prefix",
 )
 require(
-    "presentNativeChatDeleteConfirmation" not in NATIVE
-    and "configuration.onDelete()\n                complete(true)" in NATIVE,
-    "deleting a conversation must complete in one destructive action without a second prompt",
+    "private func presentNativeChatDeleteConfirmation(" in NATIVE
+    and 'title: Tr("删除这个会话？")' in NATIVE
+    and 'title: Tr("确认删除")' in NATIVE
+    and "style: .destructive" in NATIVE
+    and "onCancel: { complete(false) }" in NATIVE
+    and "configuration.onDelete()\n                        complete(true)" in NATIVE,
+    "left-swipe deletion must use one native confirmation before committing",
 )
 
 print("chat-list-order: passed")
