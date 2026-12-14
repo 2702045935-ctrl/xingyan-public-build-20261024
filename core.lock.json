@@ -3,18 +3,18 @@
   "files": [
     {
       "path": "Sources/API.swift",
-      "size": 262763,
-      "sha256": "a965264fe4a228d38105bb82f2a1a41fb1d101ac96646b67645793f5e9266963"
+      "size": 262933,
+      "sha256": "e0c572a9f0f0cb21a1308488d60e5d5fb96ee61d26b41a5bdbb094ad2261ae27"
     },
     {
       "path": "Sources/App.swift",
-      "size": 258304,
-      "sha256": "02525c90f9f8b2b7303159681be4de79db65b7b667b1b211761f323055155247"
+      "size": 280129,
+      "sha256": "144980c7ca0296ae8225df8ede9cff37345a9591e70cb510c5099115380cc1a0"
     },
     {
       "path": "Sources/Realtime.swift",
-      "size": 24902,
-      "sha256": "f08156f5f281cfd4cdd359d40202018837656eee11c562baae996e861e581ce2"
+      "size": 32090,
+      "sha256": "8b9979a3e213a6340fa609a032a9eb7a3f74797b0c88cec688aa6d1de182f0c0"
     },
     {
       "path": "Sources/CallAudio.swift",
@@ -23,8 +23,8 @@
     },
     {
       "path": "Sources/CallCenter.swift",
-      "size": 86272,
-      "sha256": "98c8492e3be997743da72649edb7155fc8beea5768fdeb6b377de253753fb7bb"
+      "size": 86472,
+      "sha256": "abec9de406e4eac99ec2303892a2d299f3b6000bef48fd24e1a3e5e5736bef5b"
     },
     {
       "path": "Sources/GroupAudioPipe.swift",
@@ -38,8 +38,8 @@
     },
     {
       "path": "Sources/AICall.swift",
-      "size": 14115,
-      "sha256": "f4c0b979abe61126f33409638ec904148ce66e4b99c3fc8c7cc2867068f77e31"
+      "size": 14104,
+      "sha256": "64cf3d82d89a8bc719051ed1ef024995fe446f5b23ce51971a2a6be7b6b84f92"
     },
     {
       "path": "Modules/StreamingCore/StreamingCore.swift",
@@ -53,8 +53,8 @@
     },
     {
       "path": "Sources/LocalStore.swift",
-      "size": 26421,
-      "sha256": "803efe722bc6295ba00cdef61fd25cc20566255d76e05357b50611a4ce54cd0e"
+      "size": 28423,
+      "sha256": "d5994e8b039b1b4a43039ba9492d09d1b7f25c558968778f3e6b141e3d2bc51d"
     },
     {
       "path": "Sources/MsgFrameKey.swift",
@@ -68,8 +68,8 @@
     },
     {
       "path": "Sources/GroupInfoView.swift",
-      "size": 116344,
-      "sha256": "8350dad86358314ef1051422d24f66d29e09ac31a89098a6dda311234dd09e86"
+      "size": 116281,
+      "sha256": "0efd3ed7ddb176dc31a4b5363ca7decd541fc5c7b047c1cdfd7888509825e041"
     },
     {
       "path": "Sources/OtherLogin.swift",
@@ -93,18 +93,18 @@
     },
     {
       "path": "Sources/StressTestConfiguration.swift",
-      "size": 4936,
-      "sha256": "918c94f54647a140a0a79ed3e555b7c0790dd7c8436a8ddd3b0042356fb6f8df"
+      "size": 5691,
+      "sha256": "743763a8951be7973ca4a0db03344927f49549bcd73796d19b0f2256bd9f5d4a"
     },
     {
       "path": "Modules/VideoFeature/VideoPlaybackKernel.swift",
-      "size": 23170,
-      "sha256": "4ab6693680061a48eb0bb44ca2c0ba5aa5407cb5fd4f1c97ab8e8c525314ac47"
+      "size": 23433,
+      "sha256": "aab631f9f340bdf57c3fff04cd8d4f98272dfa1845884e01180e1538711e6631"
     },
     {
       "path": "Modules/MusicFeature/SystemMusicKernel.swift",
-      "size": 10342,
-      "sha256": "214604b5abd4033755eec8a796f09f9e7528a9776db629c3d76baed8887a47c4"
+      "size": 10349,
+      "sha256": "cd59ea315ca054e529f3ecec90bcf265e4ee8d4b6b4a2e1b8f9f0601700f71fc"
     },
     {
       "path": "Sources/MultiImageMosaic.swift",
@@ -113,8 +113,8 @@
     },
     {
       "path": "Sources/NativeMallProductGrid.swift",
-      "size": 22877,
-      "sha256": "562371fb4fed94789adb9aa5ea9ee869e82ee75ab9717acc4cba0e7b2298c835"
+      "size": 23357,
+      "sha256": "81fef6d51761de09b9c92faf0f67ef3ae14fa1a6d06832aaab18f71ecdae2416"
     },
     {
       "path": "Modules/MusicFeature/RecommendationEngine.swift",
