@@ -4017,6 +4017,7 @@ struct ChatsView: View {
             app.markChatVisibilitySynced(chat.id)
             if clear { app.forgetChatHistory(chat.id) }
             app.dropOptimisticSummary(chat.id)
+            showConversationRemovalFeedback(deleted: clear)
             await app.loadChats()
         }
     }
@@ -4032,8 +4033,18 @@ struct ChatsView: View {
             let err = await API.shared.deleteChat(chatId: chat.id)
             if err != nil { return }
             app.markChatVisibilitySynced(chat.id)
+            showConversationRemovalFeedback(deleted: true)
             await app.loadChats()
         }
+    }
+
+    private func showConversationRemovalFeedback(deleted: Bool) {
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        app.show(
+            deleted ? Tr("会话已删除") : Tr("会话已隐藏"),
+            tone: deleted ? .destructive : .info,
+            force: true
+        )
     }
 
     private func togglePin(_ chat: Chat, pinned: Bool) {

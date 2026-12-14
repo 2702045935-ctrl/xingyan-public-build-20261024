@@ -1030,13 +1030,15 @@ final class AppState: ObservableObject {
 
     private var toastTask: Task<Void, Never>?
 
-    func show(_ text: String) {
+    func show(_ text: String,
+              tone: AppToastTone? = nil,
+              force: Bool = false) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
-        guard !Self.suppressesContentAcknowledgement(trimmed) else {
+        guard force || !Self.suppressesContentAcknowledgement(trimmed) else {
             return
         }
-        let notice = AppToastNotice(text: trimmed)
+        let notice = AppToastNotice(text: trimmed, tone: tone)
         // Commit the visual state immediately. The task only removes the toast
         // after it has been readable; it never delays first presentation.
         toast = notice

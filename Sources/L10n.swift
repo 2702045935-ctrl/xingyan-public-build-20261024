@@ -1547,6 +1547,8 @@ enum L10n {
         "删除这个会话？": "Delete this conversation?",
         "删除后，这个会话会从你的列表中移除。": "This conversation will be removed from your chat list.",
         "确认删除": "Delete",
+        "会话已删除": "Conversation deleted",
+        "会话已隐藏": "Conversation hidden",
         "充值金额": "Top-up amount",
         "到账银行卡": "To bank card",
         "添加银行卡": "Add a bank card",

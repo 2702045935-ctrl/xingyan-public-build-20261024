@@ -59,6 +59,21 @@ require(
     "keeps the conversation and collapses the swipe",
 )
 require(
+    "case destructive" in (
+        ROOT / "Sources" / "AppToastView.swift"
+    ).read_text(encoding="utf-8")
+    and 'case .destructive: return Color(hex: 0xFF453A)' in (
+        ROOT / "Sources" / "AppToastView.swift"
+    ).read_text(encoding="utf-8")
+    and "private func showConversationRemovalFeedback(deleted: Bool)" in CHATS
+    and 'deleted ? Tr("会话已删除") : Tr("会话已隐藏")' in CHATS
+    and "tone: deleted ? .destructive : .info" in CHATS
+    and "force: true" in CHATS
+    and "await API.shared.deleteChat(chatId: chat.id)\n            if err != nil { return }\n            app.markChatVisibilitySynced(chat.id)\n            showConversationRemovalFeedback(deleted: true)" in CHATS,
+    "conversation removal must show a system-level red or neutral toast "
+    "only after the server confirms the operation",
+)
+require(
     "SwipeChatRow" not in CHATS
     and "ChatSwipeFeedback" not in CHATS
     and "RowSwipeActionButtonStyle" not in CHATS,

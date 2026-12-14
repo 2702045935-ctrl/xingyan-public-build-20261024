@@ -3,12 +3,14 @@ import SwiftUI
 enum AppToastTone: Equatable {
     case success
     case warning
+    case destructive
     case info
 
     var tint: Color {
         switch self {
         case .success: return Color(hex: 0x30D158)
         case .warning: return Color(hex: 0xFF9F0A)
+        case .destructive: return Color(hex: 0xFF453A)
         case .info: return OrbitTheme.jade
         }
     }
@@ -17,6 +19,7 @@ enum AppToastTone: Equatable {
         switch self {
         case .success: return "checkmark"
         case .warning: return "exclamationmark"
+        case .destructive: return "trash.fill"
         case .info: return "info"
         }
     }
@@ -32,7 +35,8 @@ struct AppToastNotice: Identifiable, Equatable {
         self.id = UUID()
         self.text = text
         self.tone = tone ?? Self.inferTone(text)
-        self.duration = self.tone == .warning ? 2.8 : 2.4
+        self.duration = (self.tone == .success || self.tone == .info)
+            ? 2.4 : 2.8
     }
 
     private static func inferTone(_ raw: String) -> AppToastTone {
