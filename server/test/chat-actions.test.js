@@ -428,14 +428,14 @@ async function main() {
       response = await call(base, bob.cookie, 'POST',
         '/api/chats/' + directId + '/messages',
         { kind: 'text', content: '拉黑后消息 ' + i, clientId: 'blocked-peer-' + i });
-      assert.equal(response.status, 422, JSON.stringify(response.data));
+      assert.equal(response.status, 403, JSON.stringify(response.data));
       assert.equal(response.data.error, '消息已发出，但被对方拒收了');
 
       response = await call(base, alice.cookie, 'POST',
         '/api/chats/' + directId + '/messages',
         { kind: 'text', content: '拉黑方消息 ' + i, clientId: 'blocked-owner-' + i });
-      assert.equal(response.status, 422, JSON.stringify(response.data));
-      assert.equal(response.data.error, '你已将对方加入黑名单，无法发送消息');
+      assert.equal(response.status, 403, JSON.stringify(response.data));
+      assert.equal(response.data.error, '你已屏蔽此联系人，无法发送消息');
     }
 
     response = await call(base, alice.cookie, 'POST', '/api/friends/meta', {
