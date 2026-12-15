@@ -210,6 +210,7 @@ jobs:
           python3 tools/verify-preview-semantics.py
           python3 tools/verify-success-toast.py
           python3 tools/verify-group-announce.py
+          python3 tools/verify-inapp-group-notification.py
           python3 tools/verify-group-top-frost.py
           python3 tools/verify-deleted-friend-send.py
           python3 tools/verify-delete-friend-navigation.py

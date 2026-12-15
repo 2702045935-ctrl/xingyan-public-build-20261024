@@ -326,6 +326,10 @@ final class AppState: ObservableObject {
 
     @Published var toast: AppToastNotice?
 
+    @Published var inAppGroupNotification: InAppGroupNotification?
+    private var inAppGroupNotificationTask: Task<Void, Never>?
+    private var inAppOpenAfterCoverTask: Task<Void, Never>?
+
     @Published var payScan: PayScanInfo?
 
     @Published var payScanText: String = ""
@@ -373,6 +377,77 @@ final class AppState: ObservableObject {
         pendingPushChatId = nil
         floatingChatExpanded = false
         floatingChat = chat
+    }
+
+    func dismissInAppGroupNotification() {
+        inAppGroupNotificationTask?.cancel()
+        inAppGroupNotificationTask = nil
+        guard inAppGroupNotification != nil else { return }
+        inAppGroupNotification = nil
+    }
+
+    func openInAppGroupNotification(_ note: InAppGroupNotification) {
+        dismissInAppGroupNotification()
+        guard let chat = chats.first(where: { $0.id == note.chatId }) else {
+            return
+        }
+        if floatingChat != nil {
+            closeFloatingChat()
+        }
+        if openChat?.id == chat.id {
+            return
+        }
+        if openChat != nil {
+            presentChatAfterCardDismissal(chat)
+            return
+        }
+
+        inAppOpenAfterCoverTask?.cancel()
+        inAppOpenAfterCoverTask = nil
+        var dismissedCover = false
+        if openMiniApp != nil {
+            resumeChatAfterMiniApp = nil
+            miniAppReturnTask?.cancel()
+            miniAppReturnTask = nil
+            openMiniApp = nil
+            dismissedCover = true
+        }
+        if scanWebURL != nil {
+            scanWebURL = nil
+            dismissedCover = true
+        }
+        if nearbyDropInvite != nil {
+            nearbyDropInvite = nil
+            dismissedCover = true
+        }
+        if payScan != nil {
+            payScan = nil
+            dismissedCover = true
+        }
+        if scanCardUser != nil {
+            scanCardUser = nil
+            dismissedCover = true
+        }
+        if MusicSheet.shared.open {
+            MusicSheet.shared.close()
+            dismissedCover = true
+        }
+        if MallSheet.shared.open {
+            MallSheet.shared.close()
+            dismissedCover = true
+        }
+
+        if dismissedCover {
+            inAppOpenAfterCoverTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: 340_000_000)
+                guard let self, !Task.isCancelled,
+                      self.openChat == nil else { return }
+                self.openChatViaList(chat)
+                self.inAppOpenAfterCoverTask = nil
+            }
+        } else {
+            openChatViaList(chat)
+        }
     }
 
     func minimizeFloatingChat() {
@@ -641,6 +716,9 @@ final class AppState: ObservableObject {
         floatingChat = nil
         floatingChatExpanded = true
         wantChatsTab = false
+        dismissInAppGroupNotification()
+        inAppOpenAfterCoverTask?.cancel()
+        inAppOpenAfterCoverTask = nil
         resumeChatAfterMiniApp = nil
         miniAppReturnTask?.cancel()
         miniAppReturnTask = nil
@@ -938,18 +1016,77 @@ final class AppState: ObservableObject {
             let isGroup = c.type == "group" || (c.memberCount ?? 0) > 2
             let sender = (c.lastMessage?.senderName ?? "")
                 .trimmingCharacters(in: .whitespacesAndNewlines)
-            LocalNotify.incoming(title: c.name,
-                                 body: c.lastMessage?.preview ?? "你收到一条新消息",
-                                 chatId: c.id,
-                                 msgId: mid,
-                                 badge: unreadForIcon,
-                                 count: max(1, c.unreadCount),
-                                 isGroup: isGroup,
-                                 sender: sender)
+            let senderId = c.lastMessage?.senderId ?? ""
+            let senderAvatar = contact(for: senderId)?.avatarPath ?? ""
+            let preview = (c.lastMessage?.preview ?? "")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            let activeGroupNotification = UIApplication.shared.applicationState == .active
+                && isGroup
+                && c.id != notificationOpenChatId
+            let delivered = LocalNotify.incoming(
+                title: c.name,
+                body: c.lastMessage?.preview ?? "你收到一条新消息",
+                chatId: c.id,
+                msgId: mid,
+                badge: unreadForIcon,
+                count: max(1, c.unreadCount),
+                isGroup: isGroup,
+                sender: sender,
+                systemNotification: !activeGroupNotification
+            )
+            if activeGroupNotification, delivered {
+                presentInAppGroupNotification(
+                    chat: c,
+                    messageId: mid,
+                    senderId: senderId,
+                    senderAvatar: senderAvatar,
+                    sender: sender,
+                    preview: preview,
+                    kind: c.lastMessage?.kind ?? ""
+                )
+            }
+            return
         } else {
             LocalNotify.incoming(title: "新消息",
                                  body: "你收到一条新消息",
                                  badge: unreadForIcon)
+        }
+    }
+
+    private func presentInAppGroupNotification(chat: Chat,
+                                               messageId: String,
+                                               senderId: String,
+                                               senderAvatar: String,
+                                               sender: String,
+                                               preview: String,
+                                               kind: String) {
+        guard UIApplication.shared.applicationState == .active,
+              !messageId.isEmpty else { return }
+        let previousCount = inAppGroupNotification?.chatId == chat.id
+            ? (inAppGroupNotification?.count ?? 0)
+            : 0
+        inAppGroupNotification = InAppGroupNotification(
+            chatId: chat.id,
+            messageId: messageId,
+            groupName: chat.name,
+            avatar: chat.avatar ?? "",
+            memberIds: chat.memberIds ?? [],
+            senderId: senderId,
+            senderAvatar: senderAvatar,
+            senderName: sender,
+            preview: preview,
+            kindName: kind,
+            count: previousCount + 1,
+            receivedAt: Date()
+        )
+        inAppGroupNotificationTask?.cancel()
+        inAppGroupNotificationTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 5_800_000_000)
+            guard let self, !Task.isCancelled,
+                  self.inAppGroupNotification?.messageId == messageId else {
+                return
+            }
+            self.dismissInAppGroupNotification()
         }
     }
 
@@ -4135,6 +4272,13 @@ struct RootView: View {
                     .allowsHitTesting(false)
                     .zIndex(19)
                 }
+
+                if app.me != nil, !app.booting {
+                    InAppGroupNotificationHost(
+                        topInset: max(geo.safeAreaInsets.top, L.safeTop)
+                    )
+                    .zIndex(17)
+                }
             }
             .animation(
                 .spring(response: 0.26, dampingFraction: 0.90),
@@ -4174,6 +4318,9 @@ struct RootView: View {
         }
         .onChange(of: scenePhase) { phase in
             AppMetrics.shared.markScene(String(describing: phase))
+            if phase != .active {
+                app.dismissInAppGroupNotification()
+            }
             if phase == .active {
                 app.syncWindowAppearance()
             }

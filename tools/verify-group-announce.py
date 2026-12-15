@@ -68,8 +68,8 @@ require(
     and 'Image(systemName: "megaphone.fill")' in CHAT
     and "announcePage = groupAnnouncement" in CHAT
     and "Text(groupAnnouncement)" in CHAT
-    and ".font(pf(12, .medium))\n                                    .foregroundStyle(adaptiveSystemInk)"
-    in CHAT
+    and ".font(pf(12, .medium))" in CHAT
+    and ".foregroundStyle(adaptiveSystemInk)" in CHAT
     and "if !announceCollapsed" in CHAT
     and "announceCollapsed.toggle()" in CHAT
     and 'Tr(announceCollapsed ? "展开群公告" : "收起群公告")' in CHAT
@@ -87,6 +87,28 @@ require(
     and "WeChatMessageCard(width: 286, padding: 0)" in MEDIA
     and 'Text(Tr("群内通知"))' in MEDIA,
     "group announcements must remain visible under the chat header and open on tap",
+)
+require(
+    "private func receiveLiveAnnouncement(_ message: Message)" in CHAT
+    and 'if message.kindName == "announce"' in CHAT
+    and "app.applyChatAnnouncementLocally(chatId: chat.id, announce: text)"
+    in CHAT
+    and "UserDefaults.standard.removeObject(forKey: groupAnnouncementDismissKey)"
+    in CHAT
+    and "pulseGroupAnnouncement()" in CHAT
+    and "announcementArrivalPulse" in CHAT
+    and "lastLiveAnnouncementMessageID" in CHAT,
+    "new announcements must apply and reveal immediately from the realtime "
+    "message path without reloading the chat timeline",
+)
+require(
+    "NativeMediaGlassSurface(" in CHAT
+    and "cornerRadius: 22" in CHAT
+    and "veilStrength: scheme == .dark ? 0.24 : 0.16" in CHAT
+    and ".lineLimit(2)" in CHAT
+    and ".frame(minHeight: announceCollapsed ? 52 : 62)" in CHAT,
+    "the in-chat announcement strip must use the same native glass notification "
+    "language as the foreground group banner",
 )
 
 print("group-announce: passed")

@@ -1297,6 +1297,9 @@ struct ChatDetailView: View {
     @State private var showAnnouncePage = false
     @State private var announceCollapsed = false
     @State private var dismissedAnnouncementSignature = ""
+    @State private var announcementArrivalPulse = false
+    @State private var announcementPulseTask: Task<Void, Never>?
+    @State private var lastLiveAnnouncementMessageID = ""
     @State private var showChatFavorites = false
     @State private var showCall = false
 
@@ -2854,6 +2857,56 @@ struct ChatDetailView: View {
         SystemHaptics.selection()
     }
 
+    private func receiveLiveAnnouncement(_ message: Message) {
+        guard message.id != lastLiveAnnouncementMessageID else { return }
+        lastLiveAnnouncementMessageID = message.id
+        let text = liveAnnouncementText(message.body)
+        guard !text.isEmpty else { return }
+        app.applyChatAnnouncementLocally(chatId: chat.id, announce: text)
+        UserDefaults.standard.removeObject(forKey: groupAnnouncementDismissKey)
+        withAnimation(.spring(response: 0.40, dampingFraction: 0.86)) {
+            dismissedAnnouncementSignature = ""
+            announceCollapsed = false
+        }
+        pulseGroupAnnouncement()
+    }
+
+    private func liveAnnouncementText(_ raw: String) -> String {
+        let trimmed = raw.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        guard trimmed.hasPrefix("{"),
+              let data = trimmed.data(using: .utf8),
+              let object = try? JSONSerialization.jsonObject(
+                  with: data
+              ) as? [String: Any] else {
+            return trimmed
+        }
+        for key in ["text", "title", "body"] {
+            if let value = object[key] as? String {
+                let clean = value.trimmingCharacters(
+                    in: .whitespacesAndNewlines
+                )
+                if !clean.isEmpty { return clean }
+            }
+        }
+        return trimmed
+    }
+
+    private func pulseGroupAnnouncement() {
+        announcementPulseTask?.cancel()
+        withAnimation(.spring(response: 0.34, dampingFraction: 0.80)) {
+            announcementArrivalPulse = true
+        }
+        announcementPulseTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 780_000_000)
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.28)) {
+                announcementArrivalPulse = false
+            }
+        }
+    }
+
     private var groupAnnouncementHistory: [String] {
         guard !groupAnnouncementDocument.isEmpty else { return [] }
         var seen = Set<String>()
@@ -3108,22 +3161,42 @@ struct ChatDetailView: View {
                         announcePage = groupAnnouncementDocument
                         showAnnouncePage = true
                     } label: {
-                        HStack(spacing: 6) {
+                        HStack(spacing: 10) {
                             Image(systemName: "megaphone.fill")
-                                .font(.system(size: 10.5, weight: .semibold))
-                                .foregroundStyle(C.red.opacity(0.88))
-                            Text(Tr("群公告"))
-                                .font(pf(10.5, .semibold))
-                                .foregroundStyle(C.red.opacity(0.82))
-                            if !announceCollapsed {
-                                Circle()
-                                    .fill(C.red.opacity(0.40))
-                                    .frame(width: 2.5, height: 2.5)
-                                Text(groupAnnouncement)
-                                    .font(pf(12, .medium))
-                                    .foregroundStyle(adaptiveSystemInk)
-                                    .lineLimit(1)
-                                    .truncationMode(.tail)
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(.white)
+                                .frame(width: 34, height: 34)
+                                .background {
+                                    RoundedRectangle(
+                                        cornerRadius: 10,
+                                        style: .continuous
+                                    )
+                                    .fill(LinearGradient(
+                                        colors: [C.red, C.red.opacity(0.72)],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    ))
+                                }
+                                .overlay {
+                                    RoundedRectangle(
+                                        cornerRadius: 10,
+                                        style: .continuous
+                                    )
+                                    .stroke(Color.white.opacity(0.22),
+                                            lineWidth: 0.6)
+                                }
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(Tr("群公告"))
+                                    .font(pf(11, .semibold))
+                                    .foregroundStyle(C.red.opacity(0.82))
+                                if !announceCollapsed {
+                                    Text(groupAnnouncement)
+                                        .font(pf(12, .medium))
+                                        .foregroundStyle(adaptiveSystemInk)
+                                        .lineLimit(2)
+                                        .truncationMode(.tail)
+                                        .multilineTextAlignment(.leading)
+                                }
                             }
                             Spacer(minLength: 2)
                         }
@@ -3171,27 +3244,58 @@ struct ChatDetailView: View {
                     .buttonStyle(XDesignPressStyle())
                     .accessibilityLabel(Tr("关闭群公告"))
                 }
-                    .padding(.leading, 11)
+                    .padding(.leading, 10)
                     .padding(.trailing, 3)
-                    .frame(height: 34)
+                    .padding(.vertical, 7)
+                    .frame(minHeight: announceCollapsed ? 52 : 62)
                     .background {
-                        Capsule(style: .continuous)
-                            .fill(.ultraThinMaterial)
-                            .overlay {
-                                Capsule(style: .continuous)
-                                    .fill(
-                                        C.floatingSurface.opacity(
-                                            scheme == .dark ? 0.28 : 0.42
-                                        )
-                                    )
-                            }
+                        NativeMediaGlassSurface(
+                            shape: AnyShape(RoundedRectangle(
+                                cornerRadius: 22,
+                                style: .continuous
+                            )),
+                            interactive: true,
+                            showsEdge: true,
+                            clear: false,
+                            veilStrength: scheme == .dark ? 0.24 : 0.16
+                        )
                     }
                     .overlay {
-                        Capsule(style: .continuous)
-                            .stroke(C.hairline.opacity(0.72), lineWidth: 0.6)
+                        RoundedRectangle(cornerRadius: 22, style: .continuous)
+                            .stroke(
+                                Color.white.opacity(
+                                    announcementArrivalPulse
+                                        ? (scheme == .dark ? 0.38 : 0.78)
+                                        : 0
+                                ),
+                                lineWidth: 0.75
+                            )
+                            .allowsHitTesting(false)
                     }
+                    .scaleEffect(
+                        announcementArrivalPulse ? 1.008 : 1,
+                        anchor: .top
+                    )
+                    .shadow(
+                        color: Color.black.opacity(
+                            scheme == .dark ? 0.26 : 0.10
+                        ),
+                        radius: 12,
+                        x: 0,
+                        y: 5
+                    )
+                    .animation(
+                        .spring(response: 0.34, dampingFraction: 0.82),
+                        value: announcementArrivalPulse
+                    )
                 .padding(.horizontal, 12)
                 .padding(.bottom, 6)
+                .transition(
+                    .asymmetric(
+                        insertion: .offset(y: -10).combined(with: .opacity),
+                        removal: .opacity
+                    )
+                )
             }
             if !isGroup && peerBanned {
                 HStack(spacing: 11) {
@@ -3350,6 +3454,11 @@ struct ChatDetailView: View {
                     .environmentObject(app)
                     .zIndex(180)
             }
+        }
+        .overlay(alignment: .top) {
+            InAppGroupNotificationHost(topInset: L.safeTop)
+                .environmentObject(app)
+                .zIndex(190)
         }
         .sheet(isPresented: $showForward) {
             ForwardPickerView(items: forwardItems) { }
@@ -3945,6 +4054,8 @@ struct ChatDetailView: View {
             pinTask = nil
             patAnimationTask?.cancel()
             patAnimationTask = nil
+            announcementPulseTask?.cancel()
+            announcementPulseTask = nil
             let snapshot = messages
             let clearVersion = LocalStore.clearVersion(chat.id)
             Task.detached(priority: .utility) {
@@ -5277,6 +5388,9 @@ struct ChatDetailView: View {
 
         if ev.type == "message", ev.chatId == chat.id, let message = ev.message {
             upsertVisibleMessage(message)
+            if message.kindName == "announce" {
+                receiveLiveAnnouncement(message)
+            }
             if message.kindName == "pat" {
                 animateStarWhisper(message.id)
             }

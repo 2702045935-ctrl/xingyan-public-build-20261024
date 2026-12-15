@@ -2057,6 +2057,15 @@ enum L10n {
         "正在确认…": "Confirming…",
         "张图片": "photos",
         "全屏预览": "Full-screen preview",
+        "群消息": "Group message",
+        "现在": "Now",
+        "%d 条新消息": "%d new messages",
+        "你收到一条群消息": "You received a group message",
+        "你收到一条群公告": "You received a group notice",
+        "关闭通知": "Dismiss notification",
+        "展开群公告": "Expand group notice",
+        "收起群公告": "Collapse group notice",
+        "关闭群公告": "Dismiss group notice",
 
     ]
 

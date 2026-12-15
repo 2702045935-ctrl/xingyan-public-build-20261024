@@ -62,6 +62,7 @@ enum LocalNotify {
         return start < end ? (cur >= start && cur < end) : (cur >= start || cur < end)
     }
 
+    @discardableResult
     static func incoming(title: String,
                          body: String,
                          chatId: String = "",
@@ -69,9 +70,10 @@ enum LocalNotify {
                          badge: Int = 0,
                          count: Int = 1,
                          isGroup: Bool = false,
-                         sender: String = "") {
-        guard settings.on else { return }
-        guard !mutedNow() else { return }
+                         sender: String = "",
+                         systemNotification: Bool = true) -> Bool {
+        guard settings.on else { return false }
+        guard !mutedNow() else { return false }
         if settings.sound { playMessageSound() }
         if settings.vibrate { AudioServicesPlaySystemSound(kSystemSoundID_Vibrate) }
         // 恢复线上旧横幅：前台收到非当前会话的新消息也创建系统通知。
@@ -79,6 +81,7 @@ enum LocalNotify {
         DispatchQueue.main.async {
             UIApplication.shared.applicationIconBadgeNumber = iconBadge
         }
+        guard systemNotification else { return true }
         let mergedCount = max(1, min(999, count))
         let shownTitle = mergedCount > 1
             ? title + " · \(mergedCount) " + Tr("条新消息")
@@ -116,6 +119,7 @@ enum LocalNotify {
         else { id = "msg-" + UUID().uuidString }
         let req = UNNotificationRequest(identifier: id, content: c, trigger: nil)
         UNUserNotificationCenter.current().add(req, withCompletionHandler: nil)
+        return true
     }
 
     private static func playMessageSound() {

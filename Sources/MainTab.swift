@@ -252,6 +252,11 @@ struct MainTabView: View {
                             .zIndex(180)
                     }
                     .overlay(CallOverlay())
+                    .overlay(alignment: .top) {
+                        InAppGroupNotificationHost(topInset: L.safeTop)
+                            .environmentObject(app)
+                            .zIndex(190)
+                    }
                     .ignoresSafeArea()
                 }
             }
@@ -275,6 +280,11 @@ struct MainTabView: View {
                             .zIndex(180)
                     }
                     .overlay(CallOverlay())
+                    .overlay(alignment: .top) {
+                        InAppGroupNotificationHost(topInset: L.safeTop)
+                            .environmentObject(app)
+                            .zIndex(190)
+                    }
             }
     }
 
@@ -305,6 +315,11 @@ struct MainTabView: View {
                         .zIndex(180)
                 }
                 .overlay(CallOverlay())
+                .overlay(alignment: .top) {
+                    InAppGroupNotificationHost(topInset: L.safeTop)
+                        .environmentObject(app)
+                        .zIndex(190)
+                }
             }
     }
 
@@ -343,6 +358,11 @@ struct MainTabView: View {
                             .zIndex(180)
                     }
                     .overlay(CallOverlay())
+                    .overlay(alignment: .top) {
+                        InAppGroupNotificationHost(topInset: L.safeTop)
+                            .environmentObject(app)
+                            .zIndex(190)
+                    }
             }
     }
 
