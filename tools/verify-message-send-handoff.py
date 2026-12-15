@@ -75,11 +75,15 @@ require(
 require(
     "private func nativePendingItemID(_ clientId: String) -> String" in CHAT
     and "private func nativeMessageItemID(_ message: Message) -> String" in CHAT
-    and "return clientId.isEmpty ? message.id : nativePendingItemID(clientId)" in CHAT
+    and "private func localOutgoingClientId(for message: Message) -> String?" in CHAT
+    and "if let clientId = localOutgoingClientId(for: message)" in CHAT
+    and "return message.id" in CHAT
+    and "messages.compactMap { localOutgoingClientId(for: $0) }" in CHAT
     and "NativeGroupItem(id: nativeMessageItemID(message)" in CHAT
     and "NativeGroupItem(id: nativePendingItemID(pending.id)" in CHAT
     and "following: nativePendingItemID(pending.id)" in CHAT,
-    "pending and confirmed bubbles must share one stable native row identity",
+    "only confirmed messages authored by this account may inherit the pending "
+    "clientId row identity; other senders always keep their server message id",
 )
 require(
     "private func sendPendingMessageWithRetry(" in CHAT

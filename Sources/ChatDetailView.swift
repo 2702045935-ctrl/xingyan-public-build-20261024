@@ -1402,9 +1402,13 @@ struct ChatDetailView: View {
         out.reserveCapacity(sorted.count)
 
         for message in sorted {
-            if let cid = message.clientId?.trimmingCharacters(in: .whitespacesAndNewlines),
-               !cid.isEmpty {
-                if !seenClientIds.insert(cid).inserted { continue }
+            let cid = normalizedClientId(message)
+            if !cid.isEmpty {
+                let senderKey = mineFor(message)
+                    ? "me:" + myId
+                    : "sender:" + (message.senderId ?? "")
+                let dedupeKey = senderKey + "\u{1F}" + cid
+                if !seenClientIds.insert(dedupeKey).inserted { continue }
             }
 
             if message.kindName == "mall" {
@@ -1443,9 +1447,9 @@ struct ChatDetailView: View {
 
     private func appendVisibleMessage(_ message: Message) {
         guard !hiddenMessageIds.contains(message.id) else { return }
-        let clientId = message.clientId?
-            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        if !clientId.isEmpty {
+        let clientId = normalizedClientId(message)
+        let isOwnMessage = mineFor(message)
+        if isOwnMessage, !clientId.isEmpty {
             outbox.removeAll { $0.id == clientId }
             pendingMediaPreviews.removeValue(forKey: clientId)
             pendingMediaProgress.removeValue(forKey: clientId)
@@ -1470,8 +1474,10 @@ struct ChatDetailView: View {
             }
             messages.remove(at: index)
         }
-        if !clientId.isEmpty,
-           messages.contains(where: { $0.clientId == clientId }) {
+        if isOwnMessage, !clientId.isEmpty,
+           messages.contains(where: {
+               mineFor($0) && normalizedClientId($0) == clientId
+           }) {
             return
         }
         if message.kindName == "mall",
@@ -4144,11 +4150,9 @@ struct ChatDetailView: View {
             items.append(NativeGroupItem(id: nativeMessageItemID(message),
                                          kind: .message(message)))
         }
-        let confirmedClientIds = Set(messages.compactMap { message -> String? in
-            let id = message.clientId?
-                .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            return id.isEmpty ? nil : id
-        })
+        let confirmedClientIds = Set(
+            messages.compactMap { localOutgoingClientId(for: $0) }
+        )
         for pending in outbox where !confirmedClientIds.contains(pending.id) {
             items.append(NativeGroupItem(id: nativePendingItemID(pending.id),
                                          kind: .outbox(pending)))
@@ -4174,9 +4178,24 @@ struct ChatDetailView: View {
     }
 
     private func nativeMessageItemID(_ message: Message) -> String {
-        let clientId = message.clientId?
-            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return clientId.isEmpty ? message.id : nativePendingItemID(clientId)
+        if let clientId = localOutgoingClientId(for: message) {
+            return nativePendingItemID(clientId)
+        }
+        return message.id
+    }
+
+    private func normalizedClientId(_ message: Message) -> String {
+        (message.clientId ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// A persisted `clientId` belongs to a send attempt, not to an author.
+    /// Only local outbox rows and confirmed messages authored by this account
+    /// may use it to keep the pending-to-confirmed row identity stable.
+    private func localOutgoingClientId(for message: Message) -> String? {
+        guard mineFor(message) else { return nil }
+        let clientId = normalizedClientId(message)
+        return clientId.isEmpty ? nil : clientId
     }
 
     private func nativeGroupSignature(_ item: NativeGroupItem) -> String {
@@ -6167,11 +6186,17 @@ struct ChatDetailView: View {
 
     private func mineFor(_ message: Message) -> Bool {
         if message.isCallRecord && !message.callFrom.isEmpty { return message.callFrom == myId }
-        if message.senderId == myId { return true }
-        // The server only echoes clientId back to the sender. It is therefore a
-        // safe first-frame identity fallback while a transport relay or an old
-        // shard summary has not filled senderId yet.
-        return !(message.clientId ?? "").isEmpty
+        let senderId = (message.senderId ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        if !senderId.isEmpty {
+            return !myId.isEmpty && senderId == myId
+        }
+        // History persists the sender's clientId on the message itself, so a
+        // non-empty clientId can never decide bubble ownership. It is only a
+        // fallback while an identified local outbox row is still pending.
+        let clientId = normalizedClientId(message)
+        guard !clientId.isEmpty else { return false }
+        return outbox.contains { $0.id == clientId }
     }
 
     private var receiptRecipientIds: [String] {

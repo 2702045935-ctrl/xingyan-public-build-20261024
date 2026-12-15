@@ -72,13 +72,25 @@ require(
     "every confirmed and pending bubble must keep a stable visible avatar",
 )
 require(
-    "return !(message.clientId ?? \"\").isEmpty" in CHAT
+    "let senderId = (message.senderId ?? \"\")\n"
+    "            .trimmingCharacters(in: .whitespacesAndNewlines)"
+    in CHAT
+    and "if !senderId.isEmpty {\n"
+    "            return !myId.isEmpty && senderId == myId\n"
+    "        }" in CHAT
+    and "return outbox.contains { $0.id == clientId }" in CHAT
+    and "return !(message.clientId ?? \"\").isEmpty" not in CHAT
+    and "let isOwnMessage = mineFor(message)" in CHAT
+    and "if isOwnMessage, !clientId.isEmpty" in CHAT
+    and "mineFor($0) && normalizedClientId($0) == clientId" in CHAT
+    and "let senderKey = mineFor(message)" in CHAT
     and CHAT.index("if mineFor(message) {")
         < CHAT.index("if let path = message.senderAvatar, !path.isEmpty { return path }")
     and "id: \"native-sending-video\",\n                senderId: myId" in CHAT
     and "avatarPath: myAvatarPath,\n                title: \"\"" in CHAT
     and "id: pending.id,\n            senderId: myId" in CHAT,
-    "outgoing bubbles must bind local identity before a delayed server avatar echo",
+    "message senderId must own bubble direction and avatar identity; "
+    "clientId must remain an idempotency token only",
 )
 require(
     "avatarView.configure(\n            paths: [model.avatarPath],\n            chatId: model.senderId" in BUBBLE
