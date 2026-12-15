@@ -1125,6 +1125,18 @@ struct ShareActionTile: View {
     let tint: Color
     let action: () -> Void
 
+    init(title: String,
+         subtitle: String? = nil,
+         symbol: String,
+         tint: Color,
+         action: @escaping () -> Void) {
+        self.title = title
+        self.subtitle = subtitle
+        self.symbol = symbol
+        self.tint = tint
+        self.action = action
+    }
+
     var body: some View {
         Button(action: action) {
             VStack(spacing: 6) {
