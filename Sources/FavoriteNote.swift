@@ -167,16 +167,19 @@ private struct NoteTableDraft: Identifiable, Equatable {
          rows: Int,
          cols: Int,
          cells: [[String]]) {
-        self.id = id
-        self.rows = min(8, max(2, rows))
-        self.cols = min(8, max(2, cols))
-        self.cells = (0..<self.rows).map { row in
-            (0..<self.cols).map { col in
+        let safeRows = min(8, max(2, rows))
+        let safeCols = min(8, max(2, cols))
+        let normalized: [[String]] = (0..<safeRows).map { row in
+            (0..<safeCols).map { col in
                 guard cells.indices.contains(row),
                       cells[row].indices.contains(col) else { return "" }
                 return cells[row][col]
             }
         }
+        self.id = id
+        self.rows = safeRows
+        self.cols = safeCols
+        self.cells = normalized
     }
 }
 
