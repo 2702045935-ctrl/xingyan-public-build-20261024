@@ -135,6 +135,21 @@ private struct SearchVoiceEyes: View {
     }
 }
 
+private struct SearchVoiceHalfArcShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX, y: rect.maxY))
+        path.addQuadCurve(
+            to: CGPoint(x: rect.maxX, y: rect.maxY),
+            control: CGPoint(
+                x: rect.midX,
+                y: rect.minY - rect.height * 0.62
+            )
+        )
+        return path
+    }
+}
+
 struct SearchPage: View {
     @ObservedObject private var lang = LangStore.shared
     @ObservedObject private var officialAccounts = OfficialAccountStore.shared
@@ -798,7 +813,14 @@ struct SearchPage: View {
     }
 
     private var searchVoiceDock: some View {
-        ZStack {
+        let capsuleWidth = min(178, max(156, L.width * 0.44))
+        let arcProgress: CGFloat = voiceHolding
+            ? (voiceCancel ? 0.22 : (dictation.listening ? 0.94 : 0.40))
+            : 0
+        let arcTint = voiceCancel
+            ? Color(hex: 0xE5484D)
+            : xhsRed
+        return ZStack {
             HStack(spacing: 8) {
                 SearchVoiceEyes(
                     active: voiceHolding,
@@ -815,43 +837,68 @@ struct SearchPage: View {
                     )
                     .lineLimit(1)
             }
-            .frame(width: min(178, max(156, L.width * 0.44)),
-                   height: 44)
+            .frame(width: capsuleWidth, height: 44)
             .background {
                 ZStack {
-                    Capsule(style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: voiceCancel
-                                    ? [Color(hex: 0xE5484D),
-                                       Color(hex: 0xE5484D)]
-                                    : (voiceHolding
-                                       ? [GroupInviteVisual.accent,
-                                          GroupInviteVisual.accent]
-                                       : [holdToTalkIdleFill,
-                                          holdToTalkIdleFill]),
-                                startPoint: .top,
-                                endPoint: .bottom
+                    SearchVoiceHalfArcShape()
+                        .trim(from: 0, to: arcProgress)
+                        .stroke(
+                            arcTint,
+                            style: StrokeStyle(
+                                lineWidth: 2.1,
+                                lineCap: .round
                             )
                         )
-
-                    Capsule(style: .continuous)
-                        .strokeBorder(
-                            voiceHolding || voiceCancel
-                                ? Color.white.opacity(0.20)
-                                : Color.primary.opacity(
-                                    scheme == .dark ? 0.16 : 0.06
-                                ),
-                            lineWidth: 0.6
+                        .frame(
+                            width: capsuleWidth - 36,
+                            height: 12
                         )
+                        .offset(y: -20)
+                        .opacity(voiceHolding ? 1 : 0)
+                        .animation(
+                            reduceMotion
+                                ? nil
+                                : .easeOut(duration: 0.24),
+                            value: dictation.listening
+                        )
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+
+                    ZStack {
+                        Capsule(style: .continuous)
+                            .fill(
+                                LinearGradient(
+                                    colors: voiceCancel
+                                        ? [Color(hex: 0xE5484D),
+                                           Color(hex: 0xE5484D)]
+                                        : (voiceHolding
+                                           ? [GroupInviteVisual.accent,
+                                              GroupInviteVisual.accent]
+                                           : [holdToTalkIdleFill,
+                                              holdToTalkIdleFill]),
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                            )
+
+                        Capsule(style: .continuous)
+                            .strokeBorder(
+                                voiceHolding || voiceCancel
+                                    ? Color.white.opacity(0.20)
+                                    : Color.primary.opacity(
+                                        scheme == .dark ? 0.16 : 0.06
+                                    ),
+                                lineWidth: 0.6
+                            )
+                    }
+                    .shadow(
+                        color: Color.black.opacity(
+                            voiceHolding || voiceCancel ? 0.08 : 0.06
+                        ),
+                        radius: voiceHolding || voiceCancel ? 4 : 2,
+                        y: 1.2
+                    )
                 }
-                .shadow(
-                    color: Color.black.opacity(
-                        voiceHolding || voiceCancel ? 0.08 : 0.06
-                    ),
-                    radius: voiceHolding || voiceCancel ? 4 : 2,
-                    y: 1.2
-                )
             }
             .scaleEffect(
                 voiceCancel ? 0.966 : (voiceHolding ? 0.975 : 1)
@@ -896,8 +943,8 @@ struct SearchPage: View {
                     dampingFraction: 0.80,
                     blendDuration: 0.04
                 ),
-            value: voiceHolding
-        )
+                    value: voiceHolding
+                )
         .animation(
             reduceMotion ? nil : .easeOut(duration: 0.12),
             value: voiceCancel

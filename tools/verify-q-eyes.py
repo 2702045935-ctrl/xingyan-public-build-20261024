@@ -36,6 +36,17 @@ require(
     "Q search eyes must blink and glance gently while idle and stop off-surface",
 )
 require(
+    "private struct SearchVoiceHalfArcShape: Shape" in SEARCH
+    and "SearchVoiceHalfArcShape()" in SEARCH
+    and ".trim(from: 0, to: arcProgress)" in SEARCH
+    and "dictation.listening ? 0.94 : 0.40" in SEARCH
+    and "voiceCancel ? 0.22" in SEARCH
+    and "StrokeStyle(" in SEARCH
+    and ".offset(y: -20)" in SEARCH,
+    "the hold-to-talk capsule needs a restrained half arc that advances "
+    "when listening starts and retracts for cancellation",
+)
+require(
     "python3 tools/verify-q-eyes.py" in WORKFLOW,
     "the search Q-eye regression must run in the iOS gate",
 )
