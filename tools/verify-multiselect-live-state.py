@@ -75,7 +75,7 @@ require(
     and "glassView.layer.cornerCurve = .continuous" in MENU
     and ".frame(width: barWidth, height: 56)" in multiselect_bar
     and ".frame(maxWidth: .infinity, alignment: .center)" in multiselect_bar
-    and ".padding(.bottom, max(10, L.safeBottom + 4))" in multiselect_bar
+    and ".padding(.bottom, max(14, L.safeBottom + 8))" in multiselect_bar
     and "C.tabBg" not in multiselect_bar
     and "HairLine()" not in multiselect_bar,
     "long-press multi-select must use a fully native UIKit glass UIBar that "

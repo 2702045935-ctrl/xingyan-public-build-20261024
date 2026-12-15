@@ -584,7 +584,7 @@ struct MultiSelectBar: View {
         )
         .frame(width: barWidth, height: 56)
         .frame(maxWidth: .infinity, alignment: .center)
-        .padding(.bottom, max(10, L.safeBottom + 4))
+        .padding(.bottom, max(14, L.safeBottom + 8))
         .accessibilityElement(children: .contain)
     }
 }
