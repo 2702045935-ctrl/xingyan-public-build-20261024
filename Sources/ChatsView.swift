@@ -475,7 +475,6 @@ struct ChatRow: View, Equatable {
                        alignment: .trailing)
             }
         }
-    }
 
     private var mentionPreview: Text {
         let draftText = normalizedConversationLine(draft)

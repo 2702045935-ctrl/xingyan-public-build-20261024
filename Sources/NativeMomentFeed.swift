@@ -256,8 +256,8 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                              UITableViewDataSourcePrefetching {
         weak var table: UITableView?
         weak var headerContainer: UIView?
-        weak var depthBlurView: NativeMomentViewportBlurView?
-        weak var bottomBlurView: NativeMomentViewportBlurView?
+        fileprivate weak var depthBlurView: NativeMomentViewportBlurView?
+        fileprivate weak var bottomBlurView: NativeMomentViewportBlurView?
         var headerHost: UIHostingController<MomentFeedHeaderRoot<Header>>?
         var dataSource: UITableViewDiffableDataSource<Int, String>?
         var header: (CGFloat) -> Header
