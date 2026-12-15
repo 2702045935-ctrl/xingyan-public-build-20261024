@@ -322,6 +322,13 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         private var bottomBlurVisible = false
         private var endRequestInFlight = false
         private var lastScrollRequestToken: UUID?
+        private var lastPreheatFirstRow = -1
+        private var lastPreheatLastRow = -1
+        private var pendingPreheatWorkItem: DispatchWorkItem?
+        private var pendingPreheatDirection = 0
+        private var preheatedMomentIDs = Set<String>()
+        private var preheatedMomentLimits: [String: Int] = [:]
+        private var preheatedMomentOrder: [String] = []
         private var playbackActivationWorkItem: DispatchWorkItem?
         private var playbackActivationGeneration = 0
         private var expandedMomentIDs = Set<String>()
@@ -401,6 +408,10 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             super.init()
         }
 
+        deinit {
+            pendingPreheatWorkItem?.cancel()
+        }
+
         func applyScrollRequest(_ request: MomentFeedScrollRequest?,
                                 in table: UITableView) {
             guard let request,
@@ -430,16 +441,66 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
 
         func prewarmFirstDragRunway(in table: UITableView?) {
             guard let table else { return }
+            preheatRunway(in: table, direction: 0, force: true)
+        }
+
+        /// Warm a short, direction-biased runway outside the visible rows.
+        /// This is strictly a cache/layout hint: it never pages, inserts,
+        /// reorders or moves the table's content offset.
+        private func preheatRunway(in table: UITableView,
+                                   direction: Int,
+                                   force: Bool) {
             let visible = table.indexPathsForVisibleRows ?? []
-            guard let firstVisible = visible.first?.row else { return }
+            guard let firstVisible = visible.map(\.row).min(),
+                  let lastVisible = visible.map(\.row).max(),
+                  firstVisible <= lastVisible else { return }
             let count = usingVirtualSource ? virtualRowCount : items.count
             guard count > 0 else { return }
-            let start = max(0, firstVisible - 1)
-            let lastVisible = visible.last?.row ?? firstVisible
-            let end = min(count - 1, lastVisible + 2)
-            guard start <= end else { return }
+            if !force,
+               abs(firstVisible - lastPreheatFirstRow) < 2,
+               abs(lastVisible - lastPreheatLastRow) < 2 {
+                return
+            }
+            lastPreheatFirstRow = firstVisible
+            lastPreheatLastRow = lastVisible
+
             let width = max(1, table.bounds.width)
-            for row in start...end {
+            if abs(width - rowHeightWidth) > 0.5 {
+                rowHeightWidth = width
+                rowHeightCache.removeAll(keepingCapacity: true)
+            }
+
+            let ahead = force ? 2 : 7
+            let behind = force ? 1 : 2
+            var rows: [Int] = []
+            func append(_ row: Int) {
+                guard row >= 0, row < count else { return }
+                rows.append(row)
+            }
+            if force {
+                for row in firstVisible...lastVisible { append(row) }
+                for offset in 1...ahead {
+                    append(lastVisible + offset)
+                    append(firstVisible - offset)
+                }
+            } else if direction < 0 {
+                for offset in 1...ahead { append(firstVisible - offset) }
+                for offset in 1...behind { append(lastVisible + offset) }
+            } else if direction > 0 {
+                for offset in 1...ahead { append(lastVisible + offset) }
+                for offset in 1...behind { append(firstVisible - offset) }
+            } else {
+                for offset in 1...ahead {
+                    append(lastVisible + offset)
+                    append(firstVisible - offset)
+                }
+            }
+
+            let heightBudget = force ? 4 : 3
+            let prefetchBudget = force ? 4 : 3
+            var measured = 0
+            var prefetched = 0
+            for row in rows {
                 let item: NativeMomentFeedItem?
                 if usingVirtualSource {
                     item = virtualItem(at: row)
@@ -447,15 +508,67 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                     item = items.indices.contains(row) ? items[row] : nil
                 }
                 guard let item else { continue }
-                let key = rowHeightKey(item)
-                if rowHeightCache[key] == nil {
-                    rowHeightCache[key] = measuredHeight(
-                        for: item,
-                        width: width
-                    )
+                if measured < heightBudget {
+                    let key = rowHeightKey(item)
+                    if rowHeightCache[key] == nil {
+                        rowHeightCache[key] = measuredHeight(
+                            for: item,
+                            width: width
+                        )
+                        measured += 1
+                    }
                 }
-                NativeMomentRowCell.prefetch(item.moment)
+                if prefetched < prefetchBudget,
+                   prefetchMomentIfNeeded(item.moment, imageLimit: 4) {
+                    prefetched += 1
+                }
+                if measured >= heightBudget,
+                   prefetched >= prefetchBudget {
+                    break
+                }
             }
+        }
+
+        private func scheduleScrollPreheat(in table: UITableView,
+                                           direction: Int) {
+            pendingPreheatDirection = direction
+            guard pendingPreheatWorkItem == nil else { return }
+            let work = DispatchWorkItem { [weak self, weak table] in
+                guard let self, let table else { return }
+                self.pendingPreheatWorkItem = nil
+                self.preheatRunway(
+                    in: table,
+                    direction: self.pendingPreheatDirection,
+                    force: false
+                )
+            }
+            pendingPreheatWorkItem = work
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 0.016,
+                execute: work
+            )
+        }
+
+        @discardableResult
+        private func prefetchMomentIfNeeded(_ moment: Moment,
+                                            imageLimit: Int? = nil) -> Bool {
+            let requestedLimit = imageLimit ?? Int.max
+            let previousLimit = preheatedMomentLimits[moment.id] ?? 0
+            guard requestedLimit > previousLimit else { return false }
+            if preheatedMomentIDs.insert(moment.id).inserted {
+                preheatedMomentOrder.append(moment.id)
+            }
+            preheatedMomentLimits[moment.id] = requestedLimit
+            if preheatedMomentOrder.count > 256 {
+                let expired = preheatedMomentOrder.removeFirst()
+                preheatedMomentIDs.remove(expired)
+                preheatedMomentLimits.removeValue(forKey: expired)
+            }
+            NativeMomentRowCell.prefetch(
+                moment,
+                imageLimit: imageLimit
+            )
+            return true
         }
 
         private func reportVisibleMoment(in table: UITableView) {
@@ -969,6 +1082,11 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
 
         private func invalidateAllRowHeights() {
             rowHeightCache.removeAll(keepingCapacity: true)
+            preheatedMomentIDs.removeAll(keepingCapacity: true)
+            preheatedMomentLimits.removeAll(keepingCapacity: true)
+            preheatedMomentOrder.removeAll(keepingCapacity: true)
+            lastPreheatFirstRow = -1
+            lastPreheatLastRow = -1
         }
 
         func refreshFooterIfNeeded() {
@@ -1154,12 +1272,25 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                 layoutBottomBlur(in: table)
                 let currentY = scrollView.contentOffset.y
                 if active {
+                    let direction: Int
                     if let lastContentY {
                         if currentY - lastContentY > 0.2 {
+                            direction = 1
                             setBottomBlurVisible(true)
                         } else if lastContentY - currentY > 0.2 {
+                            direction = -1
                             setBottomBlurVisible(false)
+                        } else {
+                            direction = 0
                         }
+                    } else {
+                        direction = 0
+                    }
+                    if direction != 0 {
+                        scheduleScrollPreheat(
+                            in: table,
+                            direction: direction
+                        )
                     }
                     lastContentY = currentY
                 } else {
@@ -1195,6 +1326,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                     (cell as? NativeMomentRowCell)?
                         .clearScrollPresentationAnimations()
                 }
+                scheduleScrollPreheat(in: table, direction: 0)
             }
             endRequestInFlight = false
         }
@@ -1257,7 +1389,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                             ? virtualMoments[indexPath.row]
                             : nil)
                     guard let moment else { continue }
-                    NativeMomentRowCell.prefetch(moment)
+                    prefetchMomentIfNeeded(moment)
                 }
                 guard let maximum = indexPaths.map(\.row).max() else { return }
                 if maximum >= max(0, virtualRowCount - 40) {
@@ -1274,7 +1406,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                         width: width
                     )
                 }
-                NativeMomentRowCell.prefetch(item.moment)
+                prefetchMomentIfNeeded(item.moment)
             }
             guard let maximum = indexPaths.map(\.row).max() else { return }
             if maximum >= max(0, items.count - 40) {
