@@ -209,7 +209,13 @@ message_count_change = CHAT.split(
     ".onChange(of: messages.count)", 1
 )[1].split(".onChange(of: loading)", 1)[0]
 require(
-    "let next = gap <= 4" in CHAT
+    "let next = gap <= 4 && !hasNewer" in CHAT
+    and "!hasNewer && (wasAtBottom || atBottom)" in CHAT
+    and ".onChange(of: hasNewer) { newer in\n"
+        "            guard newer else { return }\n"
+        "            atBottom = false\n"
+        "            wasAtBottom = false\n"
+        "        }" in CHAT
     and "guard atBottomNow else { return }" in message_count_change
     and "messages.last?.senderId == myId" not in message_count_change
     and "nativeMessageController.scrollToBottom(\n"

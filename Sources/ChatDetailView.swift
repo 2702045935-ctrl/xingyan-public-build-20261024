@@ -3899,7 +3899,7 @@ struct ChatDetailView: View {
                     }
                 } else {
                     if let gap = ChatScrollHandle.shared.gap {
-                        let next = gap <= 4
+                        let next = gap <= 4 && !hasNewer
                         if atBottom != next { atBottom = next }
                         if wasAtBottom != next { wasAtBottom = next }
                         if next, userScrolledSinceEntry {
@@ -3995,6 +3995,11 @@ struct ChatDetailView: View {
                 }
                 allowSettledBottom = true
             }
+        }
+        .onChange(of: hasNewer) { newer in
+            guard newer else { return }
+            atBottom = false
+            wasAtBottom = false
         }
         .onChange(of: scrollTick) { _ in
             atBottom = true
@@ -5374,7 +5379,9 @@ struct ChatDetailView: View {
         Date() >= max(followOwnSendUntil, initialOpenQuietUntil)
     }
 
-    private var atBottomNow: Bool { wasAtBottom || atBottom }
+    private var atBottomNow: Bool {
+        !hasNewer && (wasAtBottom || atBottom)
+    }
 
     private func pendingIsRunStart(_ p: PendingMsg) -> Bool {
         if let index = outbox.firstIndex(where: { $0.id == p.id }), index > 0 {
