@@ -75,6 +75,10 @@ require(
     and 'Tr(announceCollapsed ? "展开群公告" : "收起群公告")' in CHAT
     and "foregroundStyle(C.red.opacity(0.82))" in CHAT
     and "adaptiveSystemSecondaryInk.opacity(0.68)" in CHAT
+    and "dismissedAnnouncementSignature != groupAnnouncementSignature" in CHAT
+    and "private func dismissGroupAnnouncementBanner()" in CHAT
+    and 'Image(systemName: "xmark")' in CHAT
+    and 'Tr("关闭群公告")' in CHAT
     and 'return Tr("群邀请")' in CHAT
     and "let highlight = usesLightInk" in CHAT
     and "Text(inviter).foregroundColor(highlight)" in CHAT

@@ -1295,6 +1295,7 @@ struct ChatDetailView: View {
     @State private var announcePage = ""
     @State private var showAnnouncePage = false
     @State private var announceCollapsed = false
+    @State private var dismissedAnnouncementSignature = ""
     @State private var showChatFavorites = false
     @State private var showCall = false
 
@@ -2823,6 +2824,29 @@ struct ChatDetailView: View {
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    private var groupAnnouncementSignature: String {
+        var hash: UInt64 = 1_469_598_103_934_665_603
+        for byte in groupAnnouncementDocument.utf8 {
+            hash ^= UInt64(byte)
+            hash = hash &* 1_099_511_628_211
+        }
+        return String(hash, radix: 16)
+            + ":" + String(groupAnnouncementDocument.utf8.count)
+    }
+
+    private var groupAnnouncementDismissKey: String {
+        "chris.groupAnnouncement.dismissed." + chat.id
+    }
+
+    private func dismissGroupAnnouncementBanner() {
+        let signature = groupAnnouncementSignature
+        UserDefaults.standard.set(signature, forKey: groupAnnouncementDismissKey)
+        withAnimation(.easeOut(duration: 0.18)) {
+            dismissedAnnouncementSignature = signature
+        }
+        SystemHaptics.selection()
+    }
+
     private var groupAnnouncementHistory: [String] {
         guard !groupAnnouncementDocument.isEmpty else { return [] }
         var seen = Set<String>()
@@ -3070,7 +3094,8 @@ struct ChatDetailView: View {
                 }
                 .ignoresSafeArea(edges: .top)
             }
-            if isGroup && !selectMode && !groupAnnouncement.isEmpty {
+            if isGroup && !selectMode && !groupAnnouncement.isEmpty
+                && dismissedAnnouncementSignature != groupAnnouncementSignature {
                 HStack(spacing: 2) {
                     Button {
                         announcePage = groupAnnouncementDocument
@@ -3124,6 +3149,20 @@ struct ChatDetailView: View {
                     .accessibilityLabel(
                         Tr(announceCollapsed ? "展开群公告" : "收起群公告")
                     )
+
+                    Button {
+                        dismissGroupAnnouncementBanner()
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 9.5, weight: .semibold))
+                            .foregroundStyle(
+                                adaptiveSystemSecondaryInk.opacity(0.68)
+                            )
+                            .frame(width: 26, height: 34)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(XDesignPressStyle())
+                    .accessibilityLabel(Tr("关闭群公告"))
                 }
                     .padding(.leading, 11)
                     .padding(.trailing, 3)
@@ -3831,11 +3870,26 @@ struct ChatDetailView: View {
         }
         .onAppear {
             InteractionKernel.shared.complete(page: "chat", id: chat.id)
+            dismissedAnnouncementSignature = UserDefaults.standard.string(
+                forKey: groupAnnouncementDismissKey
+            ) ?? ""
             if !isGroup, !peerId.isEmpty {
                 peerBlockedByMe = app.isFriendBlocked(peerId)
             }
             Realtime.shared.setChatDetailEventHandler(chatId: chat.id) { event in
                 handleRealtimeEvent(event)
+            }
+        }
+        .onChange(of: groupAnnouncementDocument) { document in
+            if document.isEmpty {
+                UserDefaults.standard.removeObject(
+                    forKey: groupAnnouncementDismissKey
+                )
+                dismissedAnnouncementSignature = ""
+                announceCollapsed = false
+            } else if groupAnnouncementSignature
+                        != dismissedAnnouncementSignature {
+                announceCollapsed = false
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .chrisStickersChanged)) { _ in
