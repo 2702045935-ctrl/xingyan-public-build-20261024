@@ -139,8 +139,7 @@ require(
 require(
     "private static func lockVerticalLayout(_ view: UIView)" in ROW
     and "].forEach(Self.lockVerticalLayout)" in ROW
-    and "Self.lockVerticalLayout(label)" in ROW
-    and "Self.lockVerticalLayout(allCommentsButton)" in ROW,
+    and "Self.lockVerticalLayout(socialCommentsLabel)" in ROW,
     "moment images, copy, comments and likes must keep their natural "
     "height when layout or reaction state changes",
 )
@@ -159,15 +158,18 @@ require(
     and "let maxHeight: CGFloat = 240" in ROW
     and "16.0 / 9.0" in ROW
     and "9.0 / 16.0" in ROW
-    and "private let socialCommentLabels = (0..<2).map" in ROW
+    and "private let socialCommentsLabel = UILabel()" in ROW
+    and "socialCommentsLabel.numberOfLines = 0" in ROW
     and "socialStack.addArrangedSubview(likesButton)" in ROW
+    and "socialStack.addArrangedSubview(socialCommentsLabel)" in ROW
     and "private func updateSocialHeight()" in ROW
     and "socialHeightConstraint.priority = .required" in ROW
     and "private enum NativeMomentSocialMetrics" in ROW
-    and "label.heightAnchor.constraint(" in ROW
+    and "socialCommentsHeightConstraint = socialCommentsLabel.heightAnchor" in ROW
+    and "likeSummaryLabel.numberOfLines = 0" in ROW
     and "NativeMomentSocialMetrics.likesHeight" in ROW
     and "NativeMomentSocialMetrics.ruleHeight" in ROW
-    and "NativeMomentSocialMetrics.allCommentsHeight" in ROW
+    and "likeSummaryLabel.lineBreakMode = .byWordWrapping" in ROW
     and "removeSocialSubview" not in ROW
     and "insertSocialSubview" not in ROW,
     "moment handfeel work must stay inside the reusable row: lazy remote "

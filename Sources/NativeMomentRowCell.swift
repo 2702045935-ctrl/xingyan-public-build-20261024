@@ -342,7 +342,6 @@ private enum NativeMomentTimelineMetrics {
 private enum NativeMomentSocialMetrics {
     static let likesHeight: CGFloat = 24
     static let ruleHeight: CGFloat = 0.5
-    static let allCommentsHeight: CGFloat = 24
     static let verticalInset: CGFloat = 10
     static let spacing: CGFloat = 8
 
@@ -803,11 +802,9 @@ final class NativeMomentRowCell: UITableViewCell {
     }
     private let likeSummaryLabel = UILabel()
     private let socialRule = UIView()
-    private let socialCommentLabels = (0..<2).map { _ in UILabel() }
-    private var socialCommentHeightConstraints: [NSLayoutConstraint] = []
-    private let allCommentsButton = UIButton(type: .system)
+    private let socialCommentsLabel = UILabel()
+    private var socialCommentsHeightConstraint: NSLayoutConstraint!
     private var socialHeightConstraint: NSLayoutConstraint!
-    private var socialCommentHeights = [CGFloat](repeating: 0, count: 2)
 
     private let footerView = UIView()
     private let footerSpinner = UIActivityIndicatorView(style: .medium)
@@ -824,7 +821,6 @@ final class NativeMomentRowCell: UITableViewCell {
     private var expandHeightConstraint: NSLayoutConstraint!
     private var likesHeightConstraint: NSLayoutConstraint!
     private var socialRuleHeightConstraint: NSLayoutConstraint!
-    private var allCommentsHeightConstraint: NSLayoutConstraint!
     private var optimisticLiked: Bool?
     private var likeInFlight = false
     private var likeGeneration = 0
@@ -1385,14 +1381,15 @@ final class NativeMomentRowCell: UITableViewCell {
         }
         likeSummaryLabel.font = momentUIFont(14, .regular, relativeTo: .subheadline)
         likeSummaryLabel.textColor = UIColor(C.label).withAlphaComponent(0.82)
-        likeSummaryLabel.lineBreakMode = .byTruncatingTail
+        likeSummaryLabel.numberOfLines = 0
+        likeSummaryLabel.lineBreakMode = .byWordWrapping
         let row = UIStackView(arrangedSubviews: [
             likeAvatarStack,
             likeSummaryLabel,
             UIView()
         ])
         row.axis = .horizontal
-        row.alignment = .center
+        row.alignment = .top
         row.spacing = 6
         row.translatesAutoresizingMaskIntoConstraints = false
         likesButton.addSubview(row)
@@ -1415,47 +1412,22 @@ final class NativeMomentRowCell: UITableViewCell {
         )
         socialRuleHeightConstraint.isActive = true
 
-        for label in socialCommentLabels {
-            label.numberOfLines = 2
-            label.lineBreakMode = .byTruncatingTail
-            label.textColor = UIColor(C.label)
-            label.isUserInteractionEnabled = true
-            label.addGestureRecognizer(UITapGestureRecognizer(
-                target: self,
-                action: #selector(openComments)
-            ))
-            let height = label.heightAnchor.constraint(equalToConstant: 0)
-            height.isActive = true
-            socialCommentHeightConstraints.append(height)
-            Self.lockVerticalLayout(label)
-        }
-        allCommentsButton.contentHorizontalAlignment = .leading
-        allCommentsButton.setTitleColor(
-            UIColor(C.label).withAlphaComponent(0.72),
-            for: .normal
-        )
-        allCommentsButton.titleLabel?.font = momentUIFont(
-            14,
-            .medium,
-            relativeTo: .subheadline
-        )
-        allCommentsButton.addTarget(
-            self,
-            action: #selector(openComments),
-            for: .touchUpInside
-        )
-        allCommentsHeightConstraint = allCommentsButton.heightAnchor.constraint(
-            equalToConstant: NativeMomentSocialMetrics.allCommentsHeight
-        )
-        allCommentsHeightConstraint.isActive = true
-        Self.lockVerticalLayout(allCommentsButton)
+        socialCommentsLabel.numberOfLines = 0
+        socialCommentsLabel.lineBreakMode = .byWordWrapping
+        socialCommentsLabel.textColor = UIColor(C.label)
+        socialCommentsLabel.isUserInteractionEnabled = true
+        socialCommentsLabel.addGestureRecognizer(UITapGestureRecognizer(
+            target: self,
+            action: #selector(openComments)
+        ))
+        socialCommentsHeightConstraint = socialCommentsLabel.heightAnchor
+            .constraint(equalToConstant: 0)
+        socialCommentsHeightConstraint.isActive = true
+        Self.lockVerticalLayout(socialCommentsLabel)
 
         socialStack.addArrangedSubview(likesButton)
         socialStack.addArrangedSubview(socialRule)
-        socialCommentLabels.forEach {
-            socialStack.addArrangedSubview($0)
-        }
-        socialStack.addArrangedSubview(allCommentsButton)
+        socialStack.addArrangedSubview(socialCommentsLabel)
     }
 
     private func configureFooter() {
@@ -1899,9 +1871,9 @@ final class NativeMomentRowCell: UITableViewCell {
             .regular,
             relativeTo: .subheadline
         )
-        let baseLineHeight = max(commentNameFont.lineHeight,
-                                 commentBodyFont.lineHeight)
-        let maximumHeight = ceil(baseLineHeight * 2 + 2)
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.lineBreakMode = .byWordWrapping
+        paragraph.lineSpacing = 2
         let commentWidth = max(
             120,
             configuredLayoutWidth
@@ -1909,34 +1881,37 @@ final class NativeMomentRowCell: UITableViewCell {
                 - NativeMomentTimelineMetrics.trailingInset
                 - 22
         )
-
-        for (index, label) in socialCommentLabels.enumerated() {
-            guard index < comments.count, index < 2 else {
-                label.attributedText = nil
-                label.isHidden = true
-                socialCommentHeights[index] = 0
-                socialCommentHeightConstraints[index].constant = 0
-                continue
+        let commentText = NSMutableAttributedString(string: "")
+        for (index, comment) in comments.enumerated() {
+            if index > 0 {
+                commentText.append(NSAttributedString(
+                    string: "\n",
+                    attributes: [
+                        .font: commentBodyFont,
+                        .foregroundColor: UIColor(C.label),
+                        .paragraphStyle: paragraph
+                    ]
+                ))
             }
-            let comment = comments[index]
-            label.isHidden = false
             let name = comment.nickname ?? ""
             let reply = comment.replyToName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             let content = comment.content ?? ""
             let commentNameColor = MomentSemanticColor.authorNameUI
-            let commentText = NSMutableAttributedString(
+            commentText.append(NSAttributedString(
                 string: name,
                 attributes: [
                     .font: commentNameFont,
-                    .foregroundColor: commentNameColor
+                    .foregroundColor: commentNameColor,
+                    .paragraphStyle: paragraph
                 ]
-            )
+            ))
             if reply.isEmpty {
                 commentText.append(NSAttributedString(
                     string: "：\(content)",
                     attributes: [
                         .font: commentBodyFont,
-                        .foregroundColor: UIColor(C.label)
+                        .foregroundColor: UIColor(C.label),
+                        .paragraphStyle: paragraph
                     ]
                 ))
             } else {
@@ -1944,25 +1919,33 @@ final class NativeMomentRowCell: UITableViewCell {
                     string: " 回复 ",
                     attributes: [
                         .font: commentBodyFont,
-                        .foregroundColor: UIColor(C.label)
+                        .foregroundColor: UIColor(C.label),
+                        .paragraphStyle: paragraph
                     ]
                 ))
                 commentText.append(NSAttributedString(
                     string: reply,
                     attributes: [
                         .font: commentNameFont,
-                        .foregroundColor: commentNameColor
+                        .foregroundColor: commentNameColor,
+                        .paragraphStyle: paragraph
                     ]
                 ))
                 commentText.append(NSAttributedString(
                     string: "：\(content)",
                     attributes: [
                         .font: commentBodyFont,
-                        .foregroundColor: UIColor(C.label)
+                        .foregroundColor: UIColor(C.label),
+                        .paragraphStyle: paragraph
                     ]
                 ))
             }
-            label.attributedText = commentText
+        }
+        socialCommentsLabel.attributedText = comments.isEmpty ? nil : commentText
+        socialCommentsLabel.isHidden = comments.isEmpty
+        if comments.isEmpty {
+            socialCommentsHeightConstraint.constant = 0
+        } else {
             let measured = commentText.boundingRect(
                 with: CGSize(
                     width: commentWidth,
@@ -1971,25 +1954,11 @@ final class NativeMomentRowCell: UITableViewCell {
                 options: [.usesLineFragmentOrigin, .usesFontLeading],
                 context: nil
             ).height
-            let height = min(
-                maximumHeight,
-                max(ceil(baseLineHeight), ceil(measured) + 1)
+            socialCommentsHeightConstraint.constant = max(
+                ceil(commentBodyFont.lineHeight),
+                ceil(measured) + 2
             )
-            socialCommentHeights[index] = height
-            socialCommentHeightConstraints[index].constant = height
         }
-
-        let showsAllComments = comments.count > 2
-        allCommentsButton.isHidden = !showsAllComments
-        allCommentsHeightConstraint.constant = showsAllComments
-            ? NativeMomentSocialMetrics.allCommentsHeight
-            : 0
-        allCommentsButton.setTitle(
-            Lang.isEnglish
-                ? "View all \(comments.count) comments"
-                : "查看全部 \(comments.count) 条评论",
-            for: .normal
-        )
         refreshLikePresentation(moment, actions: actions)
     }
 
@@ -2012,10 +1981,29 @@ final class NativeMomentRowCell: UITableViewCell {
 
         socialView.isHidden = false
         likesButton.isHidden = false
-        likesHeightConstraint.constant = NativeMomentSocialMetrics.likesHeight
-        likeSummaryLabel.attributedText = styledLikeSummary(
+        let summary = styledLikeSummary(
             likes,
             moment: moment
+        )
+        likeSummaryLabel.attributedText = summary
+        let likeWidth = max(
+            80,
+            configuredLayoutWidth
+                - NativeMomentTimelineMetrics.contentInset
+                - NativeMomentTimelineMetrics.trailingInset
+                - 22 - 48
+        )
+        let summaryHeight = summary.boundingRect(
+            with: CGSize(
+                width: likeWidth,
+                height: .greatestFiniteMagnitude
+            ),
+            options: [.usesLineFragmentOrigin, .usesFontLeading],
+            context: nil
+        ).height
+        likesHeightConstraint.constant = max(
+            NativeMomentSocialMetrics.likesHeight,
+            ceil(summaryHeight) + 2
         )
         configureLikeAvatars(likes, actions: actions)
         socialRule.isHidden = !hasComments
@@ -2032,29 +2020,22 @@ final class NativeMomentRowCell: UITableViewCell {
             socialHeightConstraint.constant = 0
             return
         }
-        let visible = (
-            [likesButton, socialRule] + socialCommentLabels + [allCommentsButton]
-        ).filter { !$0.isHidden }
-        let content = visible.reduce(CGFloat.zero) { partial, view in
-            if view === socialRule {
-                return partial + NativeMomentSocialMetrics.ruleHeight
-            }
-            if view === likesButton {
-                return partial + NativeMomentSocialMetrics.likesHeight
-            }
-            if view === allCommentsButton {
-                return partial
-                    + NativeMomentSocialMetrics.allCommentsHeight
-            }
-            if let index = socialCommentLabels.firstIndex(
-                where: { $0 === view }
-            ) {
-                return partial + socialCommentHeights[index]
-            }
-            return partial
+        var content: CGFloat = 0
+        var visibleCount = 0
+        if !likesButton.isHidden {
+            content += likesHeightConstraint.constant
+            visibleCount += 1
+        }
+        if !socialRule.isHidden {
+            content += NativeMomentSocialMetrics.ruleHeight
+            visibleCount += 1
+        }
+        if !socialCommentsLabel.isHidden {
+            content += socialCommentsHeightConstraint.constant
+            visibleCount += 1
         }
         let spacing = NativeMomentSocialMetrics.spacing
-            * CGFloat(max(0, visible.count - 1))
+            * CGFloat(max(0, visibleCount - 1))
         socialHeightConstraint.constant = ceil(
             NativeMomentSocialMetrics.verticalInset * 2
                 + content
@@ -2126,21 +2107,17 @@ final class NativeMomentRowCell: UITableViewCell {
         let names = likes.compactMap(\.nickname).filter { !$0.isEmpty }
         let count = likes.count
         if Lang.isEnglish {
-            switch names.count {
-            case 0: return count == 1 ? "1 person likes this" : "\(count) people like this"
-            case 1: return count > 1 ? "\(names[0]) and \(count - 1) others" : names[0]
-            case 2: return count > 2 ? "\(names[0]), \(names[1]) and \(count - 2) others"
-                : "\(names[0]) and \(names[1])"
-            default: return "\(names[0]), \(names[1]) and \(count - 2) others"
+            if names.isEmpty {
+                return count == 1 ? "1 person likes this" : "\(count) people like this"
             }
+            let joined = names.joined(separator: ", ")
+            return names.count < count ? "\(joined) and \(count - names.count) others" : joined
         }
-        switch names.count {
-        case 0: return "\(count) 人觉得不错"
-        case 1: return count > 1 ? "\(names[0])等 \(count) 人" : names[0]
-        case 2: return count > 2 ? "\(names[0])、\(names[1])等 \(count) 人"
-            : "\(names[0])、\(names[1])"
-        default: return "\(names[0])、\(names[1])等 \(count) 人"
+        if names.isEmpty {
+            return "\(count) 人觉得不错"
         }
+        let joined = names.joined(separator: "、")
+        return names.count < count ? "\(joined)等 \(count) 人" : joined
     }
 
     private func styledLikeSummary(_ likes: [MomentLike],
@@ -2159,7 +2136,7 @@ final class NativeMomentRowCell: UITableViewCell {
         )
         let ns = text as NSString
         var seen = Set<String>()
-        for like in likes.prefix(3) {
+        for like in likes {
             let name = like.nickname?.trimmingCharacters(
                 in: .whitespacesAndNewlines
             ) ?? ""

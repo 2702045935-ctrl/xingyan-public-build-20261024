@@ -68,16 +68,17 @@ require(
     "each adjacent moment pair must share one neutral content-aligned hairline",
 )
 require(
-    "private var socialCommentHeightConstraints: [NSLayoutConstraint] = []" in CARD
+    "private var socialCommentsHeightConstraint: NSLayoutConstraint!" in CARD
     and "commentText.boundingRect(" in CARD
-    and "socialCommentHeightConstraints[index].constant = height" in CARD
-    and "return partial + socialCommentHeights[index]" in CARD
+    and "socialCommentsHeightConstraint.constant = max(" in CARD
+    and "content += socialCommentsHeightConstraint.constant" in CARD
+    and "content += likesHeightConstraint.constant" in CARD
     and "moreHeightConstraint = moreButton.heightAnchor.constraint(equalToConstant: 24)" in CARD
     and "moreHeightConstraint.constant = canManage ? 24 : 0" in CARD
     and "nameRow.addGestureRecognizer" not in CARD
     and "let commentNameColor = MomentSemanticColor.authorNameUI" in CARD,
-    "comments, author actions and compact metadata must keep measured rhythm "
-    "without two-line holes or gesture overlap",
+    "all comments, all liker names, author actions and compact metadata must "
+    "keep measured rhythm without truncation holes or gesture overlap",
 )
 require(
     "private let dayView = UIView()" not in CARD

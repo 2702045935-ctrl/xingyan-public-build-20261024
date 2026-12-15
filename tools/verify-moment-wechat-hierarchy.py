@@ -41,6 +41,22 @@ require(
     "comment names and body text must use one restrained social typography scale",
 )
 require(
+    "private let socialCommentsLabel = UILabel()" in CARD
+    and "socialCommentsLabel.numberOfLines = 0" in CARD
+    and "for (index, comment) in comments.enumerated()" in CARD
+    and "socialCommentsLabel.attributedText = comments.isEmpty ? nil : commentText" in CARD
+    and "socialCommentsHeightConstraint.constant = max(" in CARD
+    and "allCommentsButton" not in CARD
+    and '查看全部 \\(comments.count) 条评论' not in CARD
+    and "likeSummaryLabel.numberOfLines = 0" in CARD
+    and "let joined = names.joined(separator: \"、\")" in CARD
+    and "let joined = names.joined(separator: \", \")" in CARD
+    and "for like in likes {" in CARD
+    and "likesHeightConstraint.constant = max(" in CARD,
+    "Moments must show every comment in full and every liker name with "
+    "wrapping height instead of truncating to two rows or a view-all button",
+)
+require(
     "python3 tools/verify-moment-wechat-hierarchy.py" in WORKFLOW,
     "WeChat moment hierarchy regression must run in the iOS gate",
 )

@@ -78,8 +78,9 @@ require(
 require(
     "NicknameTypography.uiFont(.moment)" in NATIVE_MOMENT
     and "NicknameTypography.uiFont(.participant)" in NATIVE_MOMENT
-    and "label.attributedText = commentText" in NATIVE_MOMENT,
-    "moment authors and comment participants must use Apple name hierarchy",
+    and "socialCommentsLabel.attributedText = comments.isEmpty ? nil : commentText"
+    in NATIVE_MOMENT,
+    "moment authors and complete comment participants must use Apple name hierarchy",
 )
 require(
     "nameLabel.numberOfLines = 0" in NATIVE_BUBBLE
