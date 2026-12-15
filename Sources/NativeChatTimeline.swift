@@ -741,6 +741,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                       self.collection === collection else { return }
                 collection.layoutIfNeeded()
                 self.prewarmVisibleRunway(collection)
+                self.scheduleScrollPrewarm(on: collection)
                 self.publishVisibleRange(collection)
                 if let tail = self.pendingTailID,
                    self.order.contains(where: {
@@ -989,6 +990,19 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                 guard let item = lookup[order[index]] else { continue }
                 _ = rowHeight(for: item, width: width)
             }
+        }
+
+        private func scheduleScrollPrewarm(on collection: UICollectionView) {
+            let first = order.first.map { String(describing: $0) } ?? ""
+            let last = order.last.map { String(describing: $0) } ?? ""
+            NativeScrollPrewarmer.schedule(
+                collection,
+                fingerprint: "chat-timeline:\(order.count):\(first):\(last):\(parent.dark == true)",
+                runway: { [weak self, weak collection] in
+                    guard let self, let collection else { return }
+                    self.prewarmVisibleRunway(collection)
+                }
+            )
         }
 
         private func updateBouncePolicy(_ scroll: UIScrollView) {

@@ -13,6 +13,9 @@ NATIVE_CHAT_LIST = (ROOT / "Sources" / "NativeChatList.swift").read_text(encodin
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
 CHAT_DETAIL = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 NAV_GLASS = (ROOT / "Sources" / "NavGlass.swift").read_text(encoding="utf-8")
+CHAT_TIMELINE = (ROOT / "Sources" / "NativeChatTimeline.swift").read_text(
+    encoding="utf-8"
+)
 PREWARM = (ROOT / "Sources" / "NativeScrollPrewarm.swift").read_text(
     encoding="utf-8"
 )
@@ -160,6 +163,18 @@ require(
     and "prewarmFirstDragRunway" in MOMENT_FEED,
     "chats, contacts, static lists and moments must all warm the first "
     "scroll frame before the drag starts",
+)
+require(
+    "self.scheduleScrollPrewarm(on: collection)" in CHAT_TIMELINE
+    and "NativeScrollPrewarmer.schedule(" in CHAT_TIMELINE
+    and "self.prewarmVisibleRunway(collection)" in CHAT_TIMELINE
+    and "fingerprint: \"chat-timeline:" in CHAT_TIMELINE
+    and "requestOlder()" not in CHAT_TIMELINE[
+        CHAT_TIMELINE.index("private func scheduleScrollPrewarm"):
+        CHAT_TIMELINE.index("private func updateBouncePolicy")
+    ],
+    "chat detail must flush the initial viewport and warm nearby bubble "
+    "heights without triggering history paging",
 )
 require(
     "private var holdToTalkIdleFill: Color" in SEARCH
