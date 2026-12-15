@@ -110,5 +110,27 @@ require(
     "the in-chat announcement strip must use the same native glass notification "
     "language as the foreground group banner",
 )
+require(
+    "private struct PendingAnnouncementMutation" in APP
+    and "private var pendingAnnouncementMutations: [String: PendingAnnouncementMutation] = [:]"
+    in APP
+    and "func recordChatAnnouncementLocally(chatId: String," in APP
+    and "private func applyAnnouncementOverlay(_ server: Chat," in APP
+    and "out = applyAnnouncementOverlay(server, local: local)" in APP
+    and "return applyAnnouncementOverlay(server, local: nil)" in APP
+    and "?? applyAnnouncementOverlay(incomingChat, local: nil)" in APP
+    and "if (x.announce ?? \"\") != (y.announce ?? \"\") { return false }"
+    in APP
+    and "if (x.announces ?? []) != (y.announces ?? []) { return false }"
+    in APP
+    and "app.recordChatAnnouncementLocally(" in INFO
+    and "@Binding var text: String" in INFO
+    and "text: $announcePage" in CHAT
+    and "result.announcement" in INFO
+    and "-> (error: String?, announcement: ChatAnnouncement?)" in API,
+    "announcement publish/delete must keep a token-scoped pending mutation, "
+    "fold the returned history record into the live chat, and let stale "
+    "list or realtime snapshots converge without blanking the edited notice",
+)
 
 print("group-announce: passed")

@@ -40,7 +40,11 @@ require(
     "has no opaque full-width edge layer",
 )
 require(
-    "private final class NativeChatEdgeBlurView: UIView" in TIMELINE
+    "private final class NativeChatBottomEdgeBlurView: UIView" in TIMELINE
+    and "NativeChatEdgeBlurView" not in TIMELINE
+    and "topEdgeBlur" not in TIMELINE
+    and "topOverlap" not in TIMELINE
+    and "topTarget" not in TIMELINE
     and "effect: UIBlurEffect(style: .systemUltraThinMaterial)" in TIMELINE
     and "addSubview(blurView)" in TIMELINE
     and "layer.mask = gradientMask" in TIMELINE
@@ -48,29 +52,28 @@ require(
     and "UIColor.white.withAlphaComponent(0).cgColor" in TIMELINE
     and "UIColor.white.withAlphaComponent(0.14).cgColor" in TIMELINE
     and "UIColor.white.withAlphaComponent(0.42).cgColor" in TIMELINE
-    and "gradientMask.colors = [strong, soft, clear, clear]" in TIMELINE
+    and "gradientMask.colors = [strong, soft, clear, clear]" not in TIMELINE
     and "gradientMask.colors = [clear, clear, soft, strong]" in TIMELINE
-    and "let topTarget = min(1, topOverlap / 18)" in TIMELINE
     and "let bottomTarget = min(1, bottomOverlap / 18)" in TIMELINE
     and "CADisplayLink" not in TIMELINE,
-    "chat must mask a separate native ultra-thin blur container so the edge "
-    "never paints a solid band, with no continuously-driven animation",
+    "the chat header must stay fully transparent with no top blur view; only "
+    "the bottom may use the masked native ultra-thin material without a "
+    "continuously-driven animation",
 )
 require(
     "private var lightEdgeBlurShown = false" in TIMELINE
     and "let lightScrollOnly = parent.dark != true" in TIMELINE
     and "let moving = active ?? (" in TIMELINE
-    and "let shouldShow = moving && (topTarget > 0 || bottomTarget > 0)"
+    and "let shouldShow = moving && bottomTarget > 0"
     in TIMELINE
-    and "self.topEdgeBlur.alpha = 0" in TIMELINE
     and "self.bottomEdgeBlur.alpha = 0" in TIMELINE
-    and "self.topEdgeBlur.alpha = topTarget" in TIMELINE
     and "self.bottomEdgeBlur.alpha = bottomTarget" in TIMELINE
     and "updateEdgeBlurVisibility(scroll, active: active)" in TIMELINE
     and "private func updateEdgeFade(_ scroll: UIScrollView, active: Bool)"
     in TIMELINE,
-    "light chat must show the same translucent edge material on both sides only "
-    "while the conversation is moving, then reveal the original canvas at rest",
+    "light chat must reveal only the bottom scroll-edge material while moving, "
+    "then return the original canvas at rest; the top stays transparent in "
+    "both themes",
 )
 require(
     "private let edgeFeather = CAGradientLayer()" in TIMELINE

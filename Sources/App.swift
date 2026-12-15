@@ -23,6 +23,12 @@ final class AppState: ObservableObject {
         var operation: String?
     }
 
+    private struct PendingAnnouncementMutation {
+        var value: String
+        var announcementId: String?
+        var startedAt: Date
+    }
+
     @Published var booting = true
 
     @Published var pairApproveCode = ""
@@ -34,6 +40,9 @@ final class AppState: ObservableObject {
     /// 实时事件先上屏的会话摘要；旧列表响应不能用空值把它冲掉。
     private var optimisticChats: [String: Chat] = [:]
     private var optimisticAt: [String: Date] = [:]
+    /// 公告发布/删除已在本机提交、但列表或实时快照可能还没追上时，
+    /// 用同一份待确认状态压住旧值，避免编辑完成的公告被旧分片快照盖回空。
+    private var pendingAnnouncementMutations: [String: PendingAnnouncementMutation] = [:]
     /// 删除/不显示后的本地可见性快照。旧列表、旧实时事件和重连快照都不能
     /// 把会话放回来；只有服务端确认了更新的一条消息，才按微信行为重新出现。
     private var locallyHiddenChats: Set<String> = []
@@ -689,6 +698,7 @@ final class AppState: ObservableObject {
         loadError = nil
         optimisticChats.removeAll()
         optimisticAt.removeAll()
+        pendingAnnouncementMutations.removeAll()
         locallyHiddenChats.removeAll()
         terminatedGroupIds.removeAll()
         locallyHiddenAt.removeAll()
@@ -2122,7 +2132,9 @@ final class AppState: ObservableObject {
                 optimisticChats[server.id] = nil
                 optimisticAt[server.id] = nil
             }
-            guard let local = optimisticChats[server.id] ?? current[server.id] else { return server }
+            guard let local = optimisticChats[server.id] ?? current[server.id] else {
+                return applyAnnouncementOverlay(server, local: nil)
+            }
             var out = mergeServerChat(server, local: local)
             /* 阅读请求发出后，其他分片可能还会短暂返回同一条消息的未读快照。
                只压掉“最后一条完全相同”的旧计数；真正的新消息仍会正常亮红点。 */
@@ -2159,7 +2171,7 @@ final class AppState: ObservableObject {
                serverCaughtUp(server, local: local) {
                 optimisticChats[server.id] = nil
                 optimisticAt[server.id] = nil
-                out = server
+                out = applyAnnouncementOverlay(server, local: local)
             }
             return out
         }
@@ -2324,8 +2336,8 @@ final class AppState: ObservableObject {
     }
 
     private func mergeServerChat(_ server: Chat, local: Chat) -> Chat {
-        guard let localLast = local.lastMessage else { return server }
-        var out = server
+        var out = applyAnnouncementOverlay(server, local: local)
+        guard let localLast = local.lastMessage else { return out }
         let sameMessage = !(server.lastMessage?.id ?? "").isEmpty
             && server.lastMessage?.id == localLast.id
         let serverNewer: Bool
@@ -2891,10 +2903,56 @@ final class AppState: ObservableObject {
             deletedGroupAnnouncements.remove(chatId)
         }
         persistDeletedGroupAnnouncements()
+        let previous = pendingAnnouncementMutations[chatId]
+        pendingAnnouncementMutations[chatId] = PendingAnnouncementMutation(
+            value: value,
+            announcementId: previous?.value == value
+                ? previous?.announcementId
+                : nil,
+            startedAt: Date()
+        )
         guard let index = chats.firstIndex(where: { $0.id == chatId }) else {
             return
         }
         chats[index].announce = value
+        if var cached = optimisticChats[chatId] {
+            cached.announce = value
+            cached.announces = chats[index].announces
+            optimisticChats[chatId] = cached
+        }
+        if let userId = me?.id, !userId.isEmpty {
+            LocalStore.saveChatList(chats, userId: userId)
+        }
+    }
+
+    func recordChatAnnouncementLocally(chatId: String,
+                                       announcement: ChatAnnouncement) {
+        let text = announcement.text.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        guard !text.isEmpty,
+              let index = chats.firstIndex(where: { $0.id == chatId }) else {
+            return
+        }
+        var records = chats[index].announces ?? []
+        records.removeAll {
+            $0.id == announcement.id || $0.text == text
+        }
+        records.insert(announcement, at: 0)
+        if records.count > 100 {
+            records = Array(records.prefix(100))
+        }
+        chats[index].announces = records
+        if var cached = optimisticChats[chatId] {
+            cached.announce = chats[index].announce
+            cached.announces = records
+            optimisticChats[chatId] = cached
+        }
+        if var pending = pendingAnnouncementMutations[chatId],
+           pending.value == text {
+            pending.announcementId = announcement.id
+            pendingAnnouncementMutations[chatId] = pending
+        }
         if let userId = me?.id, !userId.isEmpty {
             LocalStore.saveChatList(chats, userId: userId)
         }
@@ -2913,12 +2971,45 @@ final class AppState: ObservableObject {
     private func reconcileGroupAnnouncement(chatId: String,
                                             announce: String) {
         let value = announce.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let pending = pendingAnnouncementMutations[chatId] {
+            if value != pending.value,
+               Date().timeIntervalSince(pending.startedAt) <= 20 {
+                return
+            }
+            pendingAnnouncementMutations[chatId] = nil
+        }
         if value.isEmpty {
             deletedGroupAnnouncements.insert(chatId)
         } else {
             deletedGroupAnnouncements.remove(chatId)
         }
         persistDeletedGroupAnnouncements()
+    }
+
+    /// A confirmed local publish/delete must not be overwritten by a list or
+    /// realtime snapshot from a shard that has not observed the write yet.
+    private func applyAnnouncementOverlay(_ server: Chat,
+                                          local: Chat?) -> Chat {
+        var out = server
+        guard let pending = pendingAnnouncementMutations[server.id] else {
+            return out
+        }
+        let serverValue = (server.announce ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let serverHasRecord = pending.announcementId.map { recordId in
+            (server.announces ?? []).contains(where: { $0.id == recordId })
+        } ?? false
+        let caughtUp = (pending.announcementId != nil && serverHasRecord)
+            || serverValue == pending.value
+        if caughtUp || Date().timeIntervalSince(pending.startedAt) > 20 {
+            pendingAnnouncementMutations[server.id] = nil
+            return out
+        }
+        out.announce = pending.value
+        if let local, !pending.value.isEmpty {
+            out.announces = local.announces ?? out.announces
+        }
+        return out
     }
 
     private func persistDeletedGroupAnnouncements() {
@@ -3463,7 +3554,9 @@ final class AppState: ObservableObject {
 
         var row: Chat
         if let incomingChat {
-            row = previous.map { mergeServerChat(incomingChat, local: $0) } ?? incomingChat
+            row = previous.map {
+                mergeServerChat(incomingChat, local: $0)
+            } ?? applyAnnouncementOverlay(incomingChat, local: nil)
             row.unread = ChatUnreadKernel.realtimeUnread(
                 current: previous?.unreadCount ?? 0,
                 incoming: incomingChat.unreadCount,
@@ -3687,6 +3780,11 @@ final class AppState: ObservableObject {
             if (x.lastMessage?.createdAt ?? "") != (y.lastMessage?.createdAt ?? "") { return false }
             if (x.lastMessage?.mentionMe ?? false) != (y.lastMessage?.mentionMe ?? false) { return false }
             if (x.updatedAt ?? "") != (y.updatedAt ?? "") { return false }
+            if (x.announce ?? "") != (y.announce ?? "") { return false }
+            if (x.announces ?? []) != (y.announces ?? []) { return false }
+            if (x.ownerId ?? "") != (y.ownerId ?? "") { return false }
+            if (x.muteAll ?? false) != (y.muteAll ?? false) { return false }
+            if (x.meMuted ?? false) != (y.meMuted ?? false) { return false }
         }
         return true
     }
@@ -3801,6 +3899,7 @@ final class AppState: ObservableObject {
             API.shared.clearToken()
             me = nil
             chats = []
+            pendingAnnouncementMutations.removeAll()
             locallyHiddenChats.removeAll()
             terminatedGroupIds.removeAll()
             locallyHiddenAt.removeAll()
@@ -3822,6 +3921,7 @@ final class AppState: ObservableObject {
         Realtime.shared.stop()
         me = nil
         chats = []
+        pendingAnnouncementMutations.removeAll()
         locallyHiddenChats.removeAll()
         terminatedGroupIds.removeAll()
         locallyHiddenAt.removeAll()

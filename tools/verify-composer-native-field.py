@@ -4,6 +4,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+FIELD = (ROOT / "Sources" / "ChatComposerField.swift").read_text(
+    encoding="utf-8"
+)
 STYLE_START = CHAT.index("private struct ComposerIconButtonStyle")
 STYLE_END = CHAT.index("private struct ComposerSendButtonStyle", STYLE_START)
 INLINE_CONTROL_STYLE = CHAT[STYLE_START:STYLE_END]
@@ -76,6 +79,30 @@ require(
     and 'Text(Tr("引用"))' in CHAT
     and ".background(adaptiveComposerSurface)" not in CHAT,
     "message quotes must follow the text inside the composer glass",
+)
+require(
+    COMPOSER.count(
+        ".padding(.horizontal, ChatComposerMetrics.innerHorizontalPadding)"
+    ) == 1
+    and ".padding(.trailing, composerCanExpand ? 32 : 0)" in COMPOSER
+    and ".padding(.leading, 3)" in COMPOSER
+    and "composerPlaceholderInk" in CHAT
+    and ".lineLimit(1)" in COMPOSER
+    and ".truncationMode(.tail)" in COMPOSER
+    and ".padding(.leading, 2)" not in COMPOSER
+    and "strokeBorder(" in COMPOSER
+    and "shadow(color: C.green.opacity(0.22)" not in COMPOSER
+    and "? singleLineDockHeight / 2" in CHAT
+    and "height: ChatComposerMetrics.textFieldMinHeight" in COMPOSER,
+    "the composer must use one balanced inset system, an exact single-line "
+    "capsule, a caret-aligned quiet placeholder and a restrained native send button",
+)
+require(
+    "let measured = max(used, ceil(font?.lineHeight ?? 0))" in FIELD
+    and "let verticalInset = max(0, floor((bounds.height - measured) / 2))"
+    in FIELD,
+    "the empty insertion point must share the placeholder baseline so the first "
+    "character never jumps the caret",
 )
 
 print("composer-native-field: passed")

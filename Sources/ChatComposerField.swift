@@ -9,7 +9,12 @@ final class ComposerTextView: UITextView {
         if bounds.height > 1, bounds.width > 1 {
             layoutManager.ensureLayout(for: textContainer)
             let used = ceil(layoutManager.usedRect(for: textContainer).height)
-            let verticalInset = max(0, floor((bounds.height - used) / 2))
+            // Keep the insertion point on the same baseline as the placeholder
+            // before the first character exists. An empty text layout reports
+            // zero used height, which would otherwise park the caret low and
+            // make it jump upward on the first keystroke.
+            let measured = max(used, ceil(font?.lineHeight ?? 0))
+            let verticalInset = max(0, floor((bounds.height - measured) / 2))
             if abs(textContainerInset.top - verticalInset) > 0.5 {
                 textContainerInset = UIEdgeInsets(
                     top: verticalInset,

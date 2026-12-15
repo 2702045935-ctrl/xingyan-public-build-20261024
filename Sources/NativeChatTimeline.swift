@@ -1,21 +1,14 @@
 import SwiftUI
 import UIKit
 
-private final class NativeChatEdgeBlurView: UIView {
-    enum Edge {
-        case top
-        case bottom
-    }
-
-    private let edge: Edge
+private final class NativeChatBottomEdgeBlurView: UIView {
     private let blurView = UIVisualEffectView(
         effect: UIBlurEffect(style: .systemUltraThinMaterial)
     )
     private let gradientMask = CAGradientLayer()
     private var appliedDark: Bool?
 
-    init(edge: Edge) {
-        self.edge = edge
+    init() {
         super.init(frame: .zero)
         isUserInteractionEnabled = false
         isOpaque = false
@@ -49,18 +42,13 @@ private final class NativeChatEdgeBlurView: UIView {
         blurView.frame = bounds
         gradientMask.frame = bounds
         let clear = UIColor.white.withAlphaComponent(0).cgColor
-        // Messages-style progressive blur: visible enough to separate chrome
-        // from content, never strong enough to read as a glass band.
         let soft = UIColor.white.withAlphaComponent(0.14).cgColor
         let strong = UIColor.white.withAlphaComponent(0.42).cgColor
-        switch edge {
-        case .top:
-            gradientMask.colors = [strong, soft, clear, clear]
-            gradientMask.locations = [0, 0.46, 0.92, 1]
-        case .bottom:
-            gradientMask.colors = [clear, clear, soft, strong]
-            gradientMask.locations = [0, 0.08, 0.54, 1]
-        }
+        // Only the bottom scroll edge uses a progressive material. The chat
+        // header stays completely transparent so the wallpaper and message
+        // pixels meet the top edge without a full-width mask.
+        gradientMask.colors = [clear, clear, soft, strong]
+        gradientMask.locations = [0, 0.08, 0.54, 1]
         CATransaction.commit()
     }
 }
@@ -322,9 +310,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
         private var olderAwaitingApply = false
         private var olderRunwayPending = false
         private let edgeFeather = CAGradientLayer()
-        private let topEdgeBlur = NativeChatEdgeBlurView(edge: .top)
-        private let bottomEdgeBlur = NativeChatEdgeBlurView(edge: .bottom)
-        private var topEdgeBlurHeight: NSLayoutConstraint?
+        private let bottomEdgeBlur = NativeChatBottomEdgeBlurView()
         private var bottomEdgeBlurHeight: NSLayoutConstraint?
         private var lightEdgeBlurShown = false
 
@@ -413,37 +399,23 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
         func attachEdgeBlur(host: UIView,
                             scroll: UIScrollView,
                             dark: Bool) {
-            topEdgeBlur.apply(dark: dark)
             bottomEdgeBlur.apply(dark: dark)
-            if topEdgeBlur.superview !== host {
-                topEdgeBlur.removeFromSuperview()
+            if bottomEdgeBlur.superview !== host {
                 bottomEdgeBlur.removeFromSuperview()
-                host.addSubview(topEdgeBlur)
                 host.addSubview(bottomEdgeBlur)
-                topEdgeBlur.translatesAutoresizingMaskIntoConstraints = false
                 bottomEdgeBlur.translatesAutoresizingMaskIntoConstraints = false
-                let topHeight = topEdgeBlur.heightAnchor.constraint(
-                    equalToConstant: edgeBlurHeight(parent.reservedTopInset)
-                )
                 let bottomHeight = bottomEdgeBlur.heightAnchor.constraint(
                     equalToConstant: edgeBlurHeight(parent.reservedBottomInset)
                 )
                 NSLayoutConstraint.activate([
-                    topEdgeBlur.leadingAnchor.constraint(equalTo: host.leadingAnchor),
-                    topEdgeBlur.trailingAnchor.constraint(equalTo: host.trailingAnchor),
-                    topEdgeBlur.topAnchor.constraint(equalTo: host.topAnchor),
-                    topHeight,
                     bottomEdgeBlur.leadingAnchor.constraint(equalTo: host.leadingAnchor),
                     bottomEdgeBlur.trailingAnchor.constraint(equalTo: host.trailingAnchor),
                     bottomEdgeBlur.bottomAnchor.constraint(equalTo: host.bottomAnchor),
                     bottomHeight
                 ])
-                topEdgeBlurHeight = topHeight
                 bottomEdgeBlurHeight = bottomHeight
-                topEdgeBlur.alpha = 0
                 bottomEdgeBlur.alpha = 0
             }
-            topEdgeBlurHeight?.constant = edgeBlurHeight(parent.reservedTopInset)
             bottomEdgeBlurHeight?.constant = edgeBlurHeight(parent.reservedBottomInset)
             updateEdgeBlurVisibility(scroll)
         }
@@ -454,10 +426,6 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
 
         private func updateEdgeBlurVisibility(_ scroll: UIScrollView,
                                               active: Bool? = nil) {
-            let topOverlap = max(
-                0,
-                scroll.contentOffset.y + scroll.adjustedContentInset.top
-            )
             let bottomOverlap = max(
                 0,
                 scroll.contentSize.height
@@ -465,23 +433,21 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                     - scroll.bounds.height
                     - scroll.contentOffset.y
             )
-            let topTarget = min(1, topOverlap / 18)
             let bottomTarget = min(1, bottomOverlap / 18)
             let moving = active ?? (
                 scroll.isDragging
                     || scroll.isTracking
                     || scroll.isDecelerating
             )
-            // Light chat only shows the translucent scroll-edge material while
-            // the user is moving the conversation. At rest both edges return
-            // to zero so the original canvas/wallpaper stays untouched. Dark
-            // chat keeps its existing behavior.
+            // The chat header stays completely transparent in both themes.
+            // Light chat only shows the bottom translucent scroll-edge
+            // material while moving; dark chat keeps its existing bottom
+            // behavior. No full-width top material is ever mounted.
             let lightScrollOnly = parent.dark != true
             if lightScrollOnly {
-                let shouldShow = moving && (topTarget > 0 || bottomTarget > 0)
+                let shouldShow = moving && bottomTarget > 0
                 if !shouldShow {
                     let needsFade = lightEdgeBlurShown
-                        || topEdgeBlur.alpha > 0.001
                         || bottomEdgeBlur.alpha > 0.001
                     lightEdgeBlurShown = false
                     guard needsFade else { return }
@@ -491,13 +457,11 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                         options: [.beginFromCurrentState,
                                   .allowUserInteraction]
                     ) {
-                        self.topEdgeBlur.alpha = 0
                         self.bottomEdgeBlur.alpha = 0
                     }
                     return
                 }
                 let targets = {
-                    self.topEdgeBlur.alpha = topTarget
                     self.bottomEdgeBlur.alpha = bottomTarget
                 }
                 if !lightEdgeBlurShown {
@@ -515,7 +479,6 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                 return
             }
             lightEdgeBlurShown = false
-            topEdgeBlur.alpha = topTarget
             bottomEdgeBlur.alpha = bottomTarget
         }
 

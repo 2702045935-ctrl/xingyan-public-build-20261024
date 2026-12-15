@@ -5429,19 +5429,23 @@ private struct StarredPayload: Decodable {
 
     @discardableResult
     func publishChatAnnouncement(chatId: String,
-                                 text: String) async -> String? {
+                                 text: String) async
+        -> (error: String?, announcement: ChatAnnouncement?) {
         struct Payload: Decodable {
             var announcement: ChatAnnouncement?
         }
         do {
-            let _: Payload = try await post(
+            let payload: Payload = try await post(
                 "/api/chats/\(chatId)/announce",
                 ["text": text],
                 as: Payload.self
             )
-            return nil
+            return (nil, payload.announcement)
         } catch {
-            return (error as? APIError)?.errorDescription ?? "公告发布失败"
+            return (
+                (error as? APIError)?.errorDescription ?? "公告发布失败",
+                nil
+            )
         }
     }
 

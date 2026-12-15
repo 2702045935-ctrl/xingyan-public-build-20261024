@@ -128,6 +128,12 @@ private struct GroupInfoSyncState: Equatable {
         guard pendingOperations[name] == token else { return }
         pendingOperations.removeValue(forKey: name)
     }
+
+    func isPending(_ name: String, token: Int? = nil) -> Bool {
+        guard let current = pendingOperations[name] else { return false }
+        guard let token else { return true }
+        return current == token
+    }
 }
 
 struct GroupInfoView: View {
@@ -276,14 +282,12 @@ struct GroupInfoView: View {
             let live = app.chats.first { $0.id == chat.id } ?? chat
             syncLiveGroupState(live)
             await loadInitialMembers()
-            announce = chatAnnounceFromList()
             nameDraft = liveChat.name
             aliasDraft = myAlias
             loading = false
         }
         .onChange(of: liveChat) { live in
             syncLiveGroupState(live)
-            announce = chatAnnounceFromList()
             if inlineField != .groupName {
                 nameDraft = live.name
             }
@@ -389,6 +393,15 @@ struct GroupInfoView: View {
 
     private func syncLiveGroupState(_ live: Chat) {
         let countChanged = syncState.reduce(.remote(live))
+        if !syncState.isPending("announce") {
+            let effective = app.effectiveGroupAnnouncement(
+                chatId: chat.id,
+                fallback: live.announce
+            )
+            if syncState.snapshot.announce != effective {
+                syncState.reduce(.announce(effective))
+            }
+        }
         if !showRename {
             nameDraft = live.name
         }
@@ -457,13 +470,16 @@ struct GroupInfoView: View {
 
     private var announceEditor: some View {
         GroupAnnounceView(
-            text: announce,
+            text: Binding(
+                get: { announce },
+                set: { announce = $0 }
+            ),
             announcements: announcementHistory,
             groupName: liveChat.name,
             editable: isOwner,
             onSave: { value in
                 announceDraft = value
-                saveAnnounce()
+                saveAnnounce(value)
             },
             onDelete: {
                 deleteAnnounce()
@@ -630,42 +646,85 @@ struct GroupInfoView: View {
         showAlias = false
     }
 
-    private func saveAnnounce() {
-        let text = announceDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+    private func saveAnnounce(_ submitted: String? = nil) {
+        let text = (submitted ?? announceDraft)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
         if text.isEmpty { app.show(Tr("群公告不能为空")); return }
+        guard !syncState.isPending("announce") else { return }
+
+        let previous = announce
+        let token = syncState.beginOperation("announce")
+        announce = text
+        app.applyChatAnnouncementLocally(chatId: chat.id, announce: text)
         Task {
-            if let err = await API.shared.publishChatAnnouncement(
+            let result = await API.shared.publishChatAnnouncement(
                 chatId: chat.id,
                 text: text
-            ) {
-                app.show(err)
-            } else {
-                announce = text
-                app.applyChatAnnouncementLocally(chatId: chat.id, announce: text)
-                do {
-                    _ = try await API.shared.send(chatId: chat.id, kind: "announce", content: text)
-                    await app.loadChats()
-                    app.show(Tr("群公告已发布"))
-                } catch {
-                    await app.loadChats()
-                    app.show((error as? APIError)?.errorDescription
-                             ?? Tr("群公告已保存，但群消息发送失败"))
+            )
+            if let err = result.error {
+                if syncState.isPending("announce", token: token) {
+                    syncState.finishOperation("announce", token: token)
+                    announce = previous
+                    app.applyChatAnnouncementLocally(
+                        chatId: chat.id,
+                        announce: previous
+                    )
                 }
-                showAnnounce = false
+                app.show(err)
+                return
+            }
+            if let record = result.announcement {
+                app.recordChatAnnouncementLocally(
+                    chatId: chat.id,
+                    announcement: record
+                )
+            }
+            do {
+                _ = try await API.shared.send(
+                    chatId: chat.id,
+                    kind: "announce",
+                    content: text
+                )
+                await app.loadChats()
+                if syncState.isPending("announce", token: token) {
+                    syncState.finishOperation("announce", token: token)
+                }
+                app.show(Tr("群公告已发布"))
+            } catch {
+                await app.loadChats()
+                if syncState.isPending("announce", token: token) {
+                    syncState.finishOperation("announce", token: token)
+                }
+                app.show((error as? APIError)?.errorDescription
+                         ?? Tr("群公告已保存，但群消息发送失败"))
             }
         }
     }
 
     private func deleteAnnounce() {
+        guard !syncState.isPending("announce") else { return }
+        let previous = announce
+        let token = syncState.beginOperation("announce")
+        announce = ""
+        app.applyChatAnnouncementLocally(chatId: chat.id, announce: "")
         Task {
             if let err = await API.shared.updateChatInfo(chatId: chat.id, name: liveChat.name, announce: "") {
+                if syncState.isPending("announce", token: token) {
+                    syncState.finishOperation("announce", token: token)
+                    announce = previous
+                    app.applyChatAnnouncementLocally(
+                        chatId: chat.id,
+                        announce: previous
+                    )
+                }
                 app.show(err)
-            } else {
-                announce = ""
-                app.applyChatAnnouncementLocally(chatId: chat.id, announce: "")
-                await app.loadChats()
-                app.show(Tr("群公告已删除"))
+                return
             }
+            await app.loadChats()
+            if syncState.isPending("announce", token: token) {
+                syncState.finishOperation("announce", token: token)
+            }
+            app.show(Tr("群公告已删除"))
         }
     }
 
@@ -1856,7 +1915,7 @@ struct GroupAnnounceEditor: View {
 }
 
 struct GroupAnnounceView: View {
-    let text: String
+    @Binding var text: String
     var announcements: [String] = []
     var groupName: String = ""
     var editable: Bool = false
@@ -2044,6 +2103,9 @@ struct GroupAnnounceView: View {
             if expandedSections.isEmpty, !announcementItems.isEmpty {
                 expandedSections = [0]
             }
+        }
+        .onChange(of: text) { _ in
+            expandedSections = announcementItems.isEmpty ? [] : [0]
         }
         .fullScreenCover(isPresented: $editing) {
             GroupAnnounceEditor(

@@ -2692,6 +2692,10 @@ struct ChatDetailView: View {
             : Color(hex: 0x343A3E)
     }
 
+    private var composerPlaceholderInk: Color {
+        composerUtilityInk.opacity(composerUsesLightInk ? 0.58 : 0.56)
+    }
+
     private var adaptiveComposerSurface: Color {
         composerUsesLightInk
             ? Color.black.opacity(0.34)
@@ -3822,7 +3826,7 @@ struct ChatDetailView: View {
 
         .fullScreenCover(isPresented: $showAnnouncePage) {
             GroupAnnounceView(
-                text: announcePage,
+                text: $announcePage,
                 announcements: groupAnnouncementHistory,
                 groupName: isGroup ? chat.name : ""
             )
@@ -7088,10 +7092,14 @@ struct ChatDetailView: View {
     }
 
     private var composerDockShape: RoundedRectangle {
-        RoundedRectangle(
-            cornerRadius: min(28, max(24, composerInputHeight / 2 + 8)),
-            style: .continuous
-        )
+        let singleLineDockHeight = ChatComposerMetrics.textFieldMinHeight
+            + ChatComposerMetrics.innerVerticalPadding * 2
+        let singleLine = composerInputHeight
+            <= ChatComposerMetrics.textFieldMinHeight + 0.5
+        let radius = singleLine
+            ? singleLineDockHeight / 2
+            : min(26, max(22, composerInputHeight * 0.42))
+        return RoundedRectangle(cornerRadius: radius, style: .continuous)
     }
 
     private var composerDockStroke: Color {
@@ -7279,6 +7287,10 @@ struct ChatDetailView: View {
                     ink: composerUtilityInk,
                     active: voiceMode || recorder.recording
                 ))
+                .frame(
+                    width: ChatComposerMetrics.controlSide,
+                    height: ChatComposerMetrics.textFieldMinHeight
+                )
                 .xHitExpansion()
                 .accessibilityLabel(Tr(voiceMode ? "切换到键盘" : "切换到语音"))
 
@@ -7508,7 +7520,7 @@ struct ChatDetailView: View {
                         .frame(maxWidth: .infinity, minHeight: composerInputHeight)
                         .background(
                             recorder.willCancel ? C.red.opacity(0.09)
-                                                : Color.white.opacity(0.72),
+                                                : Color.primary.opacity(0.035),
                             in: RoundedRectangle(cornerRadius: 19, style: .continuous)
                         )
                     } else {
@@ -7533,10 +7545,9 @@ struct ChatDetailView: View {
                             if input.isEmpty && !voiceMode && !recorder.recording {
                                 Text(Tr("输入消息"))
                                     .font(Font(chatComposerUIFont()))
-                                    .foregroundStyle(
-                                        composerUtilityInk.opacity(0.72)
-                                    )
-                                    .padding(.leading, 2)
+                                    .foregroundStyle(composerPlaceholderInk)
+                                    .lineLimit(1)
+                                    .truncationMode(.tail)
                                     .allowsHitTesting(false)
                             }
                         }
@@ -7549,8 +7560,7 @@ struct ChatDetailView: View {
                         }
                     }
                 }
-                .padding(.horizontal, ChatComposerMetrics.innerHorizontalPadding)
-                .padding(.trailing, composerCanExpand ? 24 : 0)
+                .padding(.trailing, composerCanExpand ? 32 : 0)
                 .frame(height: composerInputHeight)
                 .padding(.bottom, quote == nil ? 0 : 58)
                 .background {
@@ -7586,7 +7596,7 @@ struct ChatDetailView: View {
                         }
                         .buttonStyle(XDesignPressStyle())
                         .xHitExpansion()
-                        .padding(.trailing, 4)
+                        .padding(.trailing, 2)
                         .accessibilityLabel(Tr("展开编辑"))
                     }
                 }
@@ -7632,7 +7642,7 @@ struct ChatDetailView: View {
                         .xHitExpansion()
                         .accessibilityLabel(Tr("更多功能"))
                     }
-                    .padding(.horizontal, 1)
+                    .padding(.leading, 3)
                     .frame(height: ChatComposerMetrics.textFieldMinHeight)
                 } else {
                     HStack(spacing: 2) {
@@ -7669,12 +7679,12 @@ struct ChatDetailView: View {
                             ZStack {
                                 Circle()
                                     .fill(LinearGradient(
-                                        colors: [Color(hex: 0x4EDC7C), C.green],
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
+                                        colors: [Color(hex: 0x3DDC74), C.green],
+                                        startPoint: .top,
+                                        endPoint: .bottom
                                     ))
                                 Image(systemName: "arrow.up")
-                                    .font(.system(size: 16, weight: .bold))
+                                    .font(.system(size: 15.5, weight: .semibold))
                                     .foregroundStyle(.white)
                             }
                                 .frame(
@@ -7683,15 +7693,33 @@ struct ChatDetailView: View {
                                 )
                                 .overlay {
                                     Circle()
-                                        .stroke(Color.white.opacity(0.16), lineWidth: 0.7)
+                                        .strokeBorder(
+                                            LinearGradient(
+                                                colors: [
+                                                    Color.white.opacity(0.30),
+                                                    Color.white.opacity(0.05)
+                                                ],
+                                                startPoint: .top,
+                                                endPoint: .bottom
+                                            ),
+                                            lineWidth: 0.65
+                                        )
                                 }
-                                .shadow(color: C.green.opacity(0.22), radius: 7, y: 3)
+                                .shadow(
+                                    color: Color.black.opacity(
+                                        composerUsesLightInk ? 0.20 : 0.12
+                                    ),
+                                    radius: 2.5,
+                                    y: 1.2
+                                )
                         }
                         .buttonStyle(ComposerSendButtonStyle())
                         .xHitExpansion()
                         .accessibilityLabel(Tr("发送"))
                         .transition(.scale(scale: 0.72).combined(with: .opacity))
                     }
+                    .padding(.leading, 3)
+                    .frame(height: ChatComposerMetrics.textFieldMinHeight)
                 }
             }
             .padding(.horizontal, ChatComposerMetrics.innerHorizontalPadding)

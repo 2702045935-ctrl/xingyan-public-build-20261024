@@ -40,4 +40,17 @@ require(
     "group live synchronization must stay in the iOS gate",
 )
 
+LIVE_CHANGE = GROUP.split(
+    ".onChange(of: liveChat) { live in", 1
+)[1].split(".navigationDestination", 1)[0]
+require(
+    "func isPending(_ name: String, token: Int? = nil) -> Bool" in GROUP
+    and 'if !syncState.isPending("announce")' in GROUP
+    and 'let token = syncState.beginOperation("announce")' in GROUP
+    and 'syncState.finishOperation("announce", token: token)' in GROUP
+    and "announce = chatAnnounceFromList()" not in LIVE_CHANGE,
+    "announcement editing must use the same pending-operation token as "
+    "pin, mute and mute-all instead of overwriting live state",
+)
+
 print("group-live-sync: passed")
