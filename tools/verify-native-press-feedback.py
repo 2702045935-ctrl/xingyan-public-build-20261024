@@ -11,6 +11,7 @@ NATIVE = (ROOT / "Sources" / "NativeChatTimeline.swift").read_text(encoding="utf
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
 PLUS = (ROOT / "Sources" / "NativePlusPanel.swift").read_text(encoding="utf-8")
 TAB = (ROOT / "Sources" / "NativeTabBar.swift").read_text(encoding="utf-8")
+MAIN = (ROOT / "Sources" / "MainTab.swift").read_text(encoding="utf-8")
 
 
 def require(condition: bool, message: str) -> None:
@@ -54,12 +55,19 @@ require(
     "spring rebound on the newly sent bubble",
 )
 require(
-    "DragGesture(minimumDistance: 18)" in TAB
-    and "let next = dx < 0 ? selection + 1 : selection - 1" in TAB
-    and "guard (0..<titles.count).contains(next)" in TAB
-    and "abs(dx) > abs(dy) * 1.25" in TAB,
+    "struct TabBarTouchLayer: UIViewRepresentable" in MAIN
+    and "UIPanGestureRecognizer" in MAIN
+    and "abs(translation.x) >= 18" in MAIN
+    and "abs(translation.x) > abs(translation.y) * 1.25" in MAIN
+    and "TabBarTouchLayer(" in TAB
+    and "slideTarget = dockIndex(at: x, width: width)" in TAB
+    and "let target = dockIndex(at: x, width: width)" in TAB
+    and "guard target != selection else { return }" in TAB
+    and "return min(count - 1, max(0, Int(normalized * CGFloat(count))))"
+    in TAB
+    and "DragGesture(minimumDistance: 18)" not in TAB,
     "the bottom dock must switch adjacent tabs by horizontal swipe without "
-    "wrapping at either edge",
+    "wrapping at either edge through the native touch layer",
 )
 
 print("native-press-feedback: passed")

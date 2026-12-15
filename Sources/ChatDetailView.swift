@@ -2310,8 +2310,11 @@ struct ChatDetailView: View {
                         .accessibilityLabel(Tr("返回"))
 
                         if let badge = leftUnreadBadge {
+                            Rectangle()
+                                .fill(adaptiveTopInk.opacity(0.10))
+                                .frame(width: 0.5, height: 17)
                             badge
-                                .padding(.leading, 2)
+                                .padding(.leading, 3)
                                 .padding(.trailing, 7)
                         }
                     }

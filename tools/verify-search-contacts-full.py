@@ -59,8 +59,10 @@ require(
 )
 require(
     "private var searchVoiceDock: some View" in PAGE
-    and "width: min(178, max(156, L.width * 0.44))" in PAGE
-    and "height: 44)" in PAGE
+    and "let capsuleWidth = min(178, max(156, L.width * 0.44))" in PAGE
+    and ".frame(width: capsuleWidth, height: 44)" in PAGE
+    and "SearchVoiceHalfArcShape()" in PAGE
+    and ".trim(from: 0, to: arcProgress)" in PAGE
     and "Circle().fill(xhsField.opacity(0.96))" in PAGE
     and "HStack(spacing: 0)" in PAGE
     and 'Text(Tr("语音搜索"))' not in PAGE
@@ -71,7 +73,7 @@ require(
     and "value.translation.height < -54" in PAGE
     and ".safeAreaInset(edge: .bottom, spacing: 0)" in PAGE,
     "the search keyboard must expose one compact centered hold-to-talk capsule "
-    "with a quiet keyboard switch",
+    "with half-arc voice feedback and a quiet keyboard switch",
 )
 require(
     "@State private var historyExpanded = false" in PAGE
