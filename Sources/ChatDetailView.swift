@@ -4177,9 +4177,24 @@ struct ChatDetailView: View {
             onTap: { [self] id in
                 if let message = messages.first(where: { $0.id == id }) {
                     handleNativeMessageTap(message)
-                } else if let pending = outbox.first(where: { $0.id == id }),
-                          pending.failed {
-                    Task { await flushOutbox() }
+                } else if let pending = outbox.first(where: {
+                    $0.id == id
+                }) {
+                    if pending.failed {
+                        Task { await flushOutbox() }
+                    } else if let media = PendingMediaPayload(
+                        json: pending.content
+                    ), media.kind == "file", let path = media.paths.first,
+                       FileManager.default.fileExists(atPath: path) {
+                        filePreview = FilePreviewData(
+                            name: media.fileName.isEmpty
+                                ? URL(fileURLWithPath: path).lastPathComponent
+                                : media.fileName,
+                            local: URL(fileURLWithPath: path),
+                            favoriteTitle: chat.name,
+                            favoriteFrom: "聊天文件"
+                        )
+                    }
                 }
             },
             onLongPress: { [self] id, anchor in
@@ -4710,6 +4725,7 @@ struct ChatDetailView: View {
                 bytes: media.byteCount
             )
             model.symbol = FileKind.look(model.title).symbol
+            model.imagePath = media.coverPath ?? media.paths.first ?? ""
             model.progress = pendingMediaProgress[pending.id] ?? 0.02
         case "audio":
             model.style = .audio
@@ -4718,6 +4734,7 @@ struct ChatDetailView: View {
             model.style = .media
             model.image = pendingMediaPreviews[pending.id]?.first
             model.imagePath = media.coverPath ?? media.paths.first ?? ""
+            model.galleryPaths = media.kind == "images" ? media.paths : []
             let width = media.widths.first ?? Int(model.image?.size.width ?? 0)
             let height = media.heights.first ?? Int(model.image?.size.height ?? 0)
             model.imageSize = ChatMediaBubbleSizing.size(
@@ -8136,17 +8153,32 @@ struct ChatDetailView: View {
             app.show(Tr("照片保存失败"))
             return
         }
-        let id = enqueueOptimisticMedia(kind: "image", images: [image])
+        let id = UUID().uuidString
+        let dir = LocalStore.outboxDirectory("image")
+        let file = dir.appendingPathComponent("outbox-\(id)-original.jpg")
+        let px = image.sendPixelSize
+        seedLocalImageMemory(file.path, image)
+        _ = enqueueOptimisticMedia(
+            id: id,
+            kind: "image",
+            images: [image],
+            initialPayload: PendingMediaPayload(
+                kind: "image",
+                paths: [file.path],
+                widths: [px.w],
+                heights: [px.h],
+                seconds: 0,
+                coverPath: file.path,
+                original: true
+            )
+        )
         Task {
             let payload: PendingMediaPayload? = await Task.detached(
                 priority: .userInitiated
             ) {
-                let dir = LocalStore.outboxDirectory("image")
-                let file = dir.appendingPathComponent("outbox-\(id)-original.jpg")
                 guard (try? data.write(to: file, options: .atomic)) != nil else {
                     return nil
                 }
-                let px = image.sendPixelSize
                 return PendingMediaPayload(
                     kind: "image",
                     paths: [file.path],
@@ -8785,10 +8817,13 @@ struct ChatDetailView: View {
     }
 
     @discardableResult
-    private func enqueueOptimisticMedia(kind: String,
-                                        images: [UIImage]) -> String {
-        let id = UUID().uuidString
-        let payload = PendingMediaPayload.placeholder(
+    private func enqueueOptimisticMedia(
+        id: String = UUID().uuidString,
+        kind: String,
+        images: [UIImage],
+        initialPayload: PendingMediaPayload? = nil
+    ) -> String {
+        let payload = initialPayload ?? PendingMediaPayload.placeholder(
             kind: kind,
             original: false
         )
@@ -8841,11 +8876,38 @@ struct ChatDetailView: View {
                                          preserveResolution: Bool) {
         guard !images.isEmpty else { return }
         let kind = images.count > 1 ? "images" : "image"
-        let id = enqueueOptimisticMedia(kind: kind, images: images)
+        let id = UUID().uuidString
+        let directory = LocalStore.outboxDirectory("image")
+        var previewPaths: [String] = []
+        var previewWidths: [Int] = []
+        var previewHeights: [Int] = []
+        for (index, image) in images.enumerated() {
+            let path = directory.appendingPathComponent(
+                "outbox-\(id)-\(index).jpg"
+            ).path
+            previewPaths.append(path)
+            let px = image.sendPixelSize
+            previewWidths.append(px.w)
+            previewHeights.append(px.h)
+            seedLocalImageMemory(path, image)
+        }
+        _ = enqueueOptimisticMedia(
+            id: id,
+            kind: kind,
+            images: images,
+            initialPayload: PendingMediaPayload(
+                kind: kind,
+                paths: previewPaths,
+                widths: previewWidths,
+                heights: previewHeights,
+                seconds: 0,
+                coverPath: previewPaths.first,
+                original: original
+            )
+        )
         Task {
             let payload = await Task.detached(priority: .userInitiated) {
                 () -> PendingMediaPayload in
-                let dir = LocalStore.outboxDirectory("image")
                 var paths: [String] = []
                 var widths: [Int] = []
                 var heights: [Int] = []
@@ -8858,7 +8920,7 @@ struct ChatDetailView: View {
                         ? image.jpegData(compressionQuality: quality)
                         : image.resizedJPEG(maxSide: side, quality: quality)
                     guard let data, !data.isEmpty else { continue }
-                    let file = dir.appendingPathComponent(
+                    let file = directory.appendingPathComponent(
                         "outbox-\(id)-\(index).jpg"
                     )
                     guard (try? data.write(to: file, options: .atomic)) != nil else {
@@ -9017,14 +9079,9 @@ struct ChatDetailView: View {
 
     private func seedLocalImage(_ path: String, _ image: UIImage, data: Data) {
         guard !path.isEmpty else { return }
-        let stable = ImageCacheKey.stablePath(path)
-        ImageStore.shared.put(path, image)
-        if stable != path {
-            ImageStore.shared.put(stable, image)
-        }
-        ImageSizeCache.put(path, ImageBubble.thumb(image.size))
-        ImageSizeCache.put(stable, ImageBubble.thumb(image.size))
+        seedLocalImageMemory(path, image)
         guard !data.isEmpty else { return }
+        let stable = ImageCacheKey.stablePath(path)
         Task.detached(priority: .utility) {
             ImageStore.shared.diskWrite(path, data)
             if stable != path {
@@ -9035,6 +9092,17 @@ struct ChatDetailView: View {
                 LocalStore.keep(stable, data: data)
             }
         }
+    }
+
+    private func seedLocalImageMemory(_ path: String, _ image: UIImage) {
+        guard !path.isEmpty else { return }
+        let stable = ImageCacheKey.stablePath(path)
+        ImageStore.shared.put(path, image)
+        if stable != path {
+            ImageStore.shared.put(stable, image)
+        }
+        ImageSizeCache.put(path, ImageBubble.thumb(image.size))
+        ImageSizeCache.put(stable, ImageBubble.thumb(image.size))
     }
 
     private func sendImage(_ image: UIImage) {
@@ -9381,11 +9449,11 @@ struct ChatDetailView: View {
             : suppliedClientId
         let optimistic = PendingMediaPayload(
             kind: "file",
-            paths: [],
+            paths: [url.path],
             widths: [],
             heights: [],
             seconds: 0,
-            coverPath: nil,
+            coverPath: url.path,
             original: true,
             fileName: name,
             mime: sourceMime,

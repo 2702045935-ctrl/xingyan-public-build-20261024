@@ -76,6 +76,16 @@ require(
     "the local media row may be replaced only after the server confirms a message id",
 )
 require(
+    "private func seedLocalImageMemory(_ path: String, _ image: UIImage)" in CHAT
+    and "seedLocalImageMemory(path, image)" in CHAT
+    and "model.galleryPaths = media.kind == \"images\" ? media.paths : []" in CHAT
+    and "model.imagePath = media.coverPath ?? media.paths.first ?? \"\"" in CHAT
+    and 'media.kind == "file", let path = media.paths.first' in CHAT
+    and "local: URL(fileURLWithPath: path)" in CHAT,
+    "outgoing images must be cached at their local outbox keys on the first "
+    "frame, and sending file cards must open the staged local file directly",
+)
+require(
     "private func pendingMediaBubble(" in CHAT
     and "PendingMediaPayload(json: p.content)" in CHAT
     and "SendingVideoBubble(" in CHAT
