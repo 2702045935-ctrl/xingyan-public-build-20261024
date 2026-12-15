@@ -3899,7 +3899,7 @@ struct ChatDetailView: View {
                     }
                 } else {
                     if let gap = ChatScrollHandle.shared.gap {
-                        let next = gap <= 16
+                        let next = gap <= 4
                         if atBottom != next { atBottom = next }
                         if wasAtBottom != next { wasAtBottom = next }
                         if next, userScrolledSinceEntry {
@@ -3978,7 +3978,7 @@ struct ChatDetailView: View {
             }
             guard !holdScroll else { return }
             if Date() < followOwnSendUntil { return }
-            guard atBottomNow || messages.last?.senderId == myId else { return }
+            guard atBottomNow else { return }
             nativeMessageController.scrollToBottom(
                 animated: shouldAnimateAutomaticBottomScroll
             )

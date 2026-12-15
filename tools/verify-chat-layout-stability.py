@@ -205,5 +205,18 @@ require(
     "chat edges must use the shared soft viewport feather and recover fully "
     "without per-cell brightness changes",
 )
+message_count_change = CHAT.split(
+    ".onChange(of: messages.count)", 1
+)[1].split(".onChange(of: loading)", 1)[0]
+require(
+    "let next = gap <= 4" in CHAT
+    and "guard atBottomNow else { return }" in message_count_change
+    and "messages.last?.senderId == myId" not in message_count_change
+    and "nativeMessageController.scrollToBottom(\n"
+        "                animated: shouldAnimateAutomaticBottomScroll\n"
+        "            )" in message_count_change,
+    "incoming messages may follow the tail only while the user is actually "
+    "within 4pt of the bottom; being the latest sender must never steal the anchor",
+)
 
 print("chat-layout-stability: passed")
