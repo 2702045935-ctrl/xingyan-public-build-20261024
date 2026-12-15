@@ -338,6 +338,7 @@ jobs:
           python3 tools/verify-tab-first-frame.py
           python3 tools/verify-cache-first-pages.py
           python3 tools/verify-account-sidebar.py
+          python3 tools/verify-account-semantic-colors.py
           python3 tools/verify-theme-immediacy.py
           python3 tools/verify-chat-theme-page.py
           python3 tools/verify-wallpaper-switch.py

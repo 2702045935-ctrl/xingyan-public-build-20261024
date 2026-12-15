@@ -30,6 +30,25 @@ enum OrbitTheme {
     }
 }
 
+/// Shared semantic colors for account, drawer and settings surfaces.
+/// Brand/current/online actions use jade; destructive and expired states use
+/// the app danger red. Surfaces and text stay on the global neutral ladder.
+enum AppSemanticColor {
+    static var accent: Color { OrbitTheme.jade }
+    static var accentDeep: Color { OrbitTheme.jadeDeep }
+    static var accentSoft: Color { OrbitTheme.jadeSoft }
+    static var positive: Color { OrbitTheme.jade }
+    static var warning: Color { OrbitTheme.gold }
+    static var danger: Color { C.red }
+    static var primaryText: Color { OrbitTheme.ink }
+    static var secondaryText: Color { OrbitTheme.secondary }
+    static var tertiaryText: Color { OrbitTheme.tertiary }
+    static var divider: Color { OrbitTheme.divider }
+    static var canvas: Color { OrbitTheme.canvas }
+    static var surface: Color { OrbitTheme.raised }
+    static var field: Color { OrbitTheme.field }
+}
+
 struct OrbitSectionLabel: View {
     let text: String
     var count: Int? = nil

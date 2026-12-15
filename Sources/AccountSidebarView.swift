@@ -181,12 +181,12 @@ private struct AccountSidebarPanel: View {
     @State private var socialLoaded = false
     @State private var socialRefreshTask: Task<Void, Never>?
 
-    private var primaryInk: Color { Color.dyn(0x17191C, 0xF3F4F4) }
-    private var secondaryInk: Color { Color.dyn(0x737980, 0xA0A6AB) }
-    private var tertiaryInk: Color { Color.dyn(0x969CA2, 0x70777D) }
-    private var rule: Color { Color.dyn(0xE8EAED, 0x24282B) }
-    private var accent: Color { Color.dyn(0x0F8B65, 0x36CA95) }
-    private var danger: Color { Color.dyn(0xFF3B30, 0xFF453A) }
+    private var primaryInk: Color { AppSemanticColor.primaryText }
+    private var secondaryInk: Color { AppSemanticColor.secondaryText }
+    private var tertiaryInk: Color { AppSemanticColor.tertiaryText }
+    private var rule: Color { AppSemanticColor.divider }
+    private var accent: Color { AppSemanticColor.accent }
+    private var danger: Color { AppSemanticColor.danger }
     private var panelTint: Color {
         scheme == .dark
             ? Color.black.opacity(0.42)
@@ -452,14 +452,7 @@ private struct AccountSidebarPanel: View {
                 HStack(spacing: 11) {
                     ZStack {
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(
-                                LinearGradient(
-                                    colors: [Color(hex: 0x6C5CE7),
-                                             Color(hex: 0x24B8A6)],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
+                            .fill(AppSemanticColor.accentDeep)
                         Image(systemName: "gamecontroller.fill")
                             .font(.system(size: 17, weight: .semibold))
                             .foregroundStyle(.white)
@@ -539,11 +532,6 @@ private struct AccountSidebarPanel: View {
             ZStack {
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .fill(cardFill)
-                Circle()
-                    .fill(Color(hex: 0x5A45FF).opacity(scheme == .dark ? 0.22 : 0.10))
-                    .frame(width: 120, height: 120)
-                    .blur(radius: 34)
-                    .offset(x: 102, y: -54)
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .strokeBorder(cardStroke, lineWidth: 0.6)
             }
@@ -555,13 +543,7 @@ private struct AccountSidebarPanel: View {
     private func sidebarGameIcon(_ game: MiniApp) -> some View {
         MiniAppArtwork(app: game, preferIcon: true, emojiSize: 18)
         .frame(width: 42, height: 42)
-        .background(
-            LinearGradient(
-                colors: [Color(hex: 0x30396B), Color(hex: 0x12151F)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-        )
+        .background(AppSemanticColor.accentSoft)
         .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
     }
 
@@ -574,14 +556,7 @@ private struct AccountSidebarPanel: View {
                 HStack(spacing: 11) {
                     ZStack {
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(
-                                LinearGradient(
-                                    colors: [Color(hex: 0xFFB65C),
-                                             Color(hex: 0xD96C4B)],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
+                            .fill(AppSemanticColor.accentDeep)
                         Image(systemName: "waveform")
                             .font(.system(size: 18, weight: .semibold))
                             .foregroundStyle(.white)
@@ -658,11 +633,6 @@ private struct AccountSidebarPanel: View {
             ZStack {
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .fill(cardFill)
-                Circle()
-                    .fill(Color(hex: 0xFF9F43).opacity(scheme == .dark ? 0.18 : 0.09))
-                    .frame(width: 120, height: 120)
-                    .blur(radius: 34)
-                    .offset(x: 104, y: -54)
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .strokeBorder(cardStroke, lineWidth: 0.6)
             }
@@ -690,7 +660,7 @@ private struct AccountSidebarPanel: View {
         .overlay {
             if musicPlayer.current?.id == recent.id {
                 RoundedRectangle(cornerRadius: 11, style: .continuous)
-                    .stroke(Color(hex: 0xFFC76B), lineWidth: 1.2)
+                    .stroke(AppSemanticColor.accent, lineWidth: 1.2)
             }
         }
     }
@@ -714,14 +684,7 @@ private struct AccountSidebarPanel: View {
                 HStack(spacing: 11) {
                     ZStack {
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(
-                                LinearGradient(
-                                    colors: [Color(hex: 0x2979FF),
-                                             Color(hex: 0x19A7CE)],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
+                            .fill(AppSemanticColor.accentDeep)
                         Image(systemName: "square.grid.2x2.fill")
                             .font(.system(size: 17, weight: .semibold))
                             .foregroundStyle(.white)
@@ -801,11 +764,6 @@ private struct AccountSidebarPanel: View {
             ZStack {
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .fill(cardFill)
-                Circle()
-                    .fill(Color(hex: 0x2D8CFF).opacity(scheme == .dark ? 0.20 : 0.10))
-                    .frame(width: 120, height: 120)
-                    .blur(radius: 34)
-                    .offset(x: 104, y: -54)
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .strokeBorder(cardStroke, lineWidth: 0.6)
             }
@@ -817,13 +775,7 @@ private struct AccountSidebarPanel: View {
     private func sidebarMiniAppIcon(_ mini: MiniApp) -> some View {
         MiniAppArtwork(app: mini, preferIcon: true, emojiSize: 18)
         .frame(width: 42, height: 42)
-        .background(
-            LinearGradient(
-                colors: [Color(hex: 0x264A73), Color(hex: 0x121D2A)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-        )
+        .background(AppSemanticColor.accentSoft)
         .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
     }
 

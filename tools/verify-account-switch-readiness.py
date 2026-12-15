@@ -59,7 +59,8 @@ require(
     and ".navigationBarTitleDisplayMode(.large)" in SWITCH
     and "private var accountCanvas: Color" in SWITCH
     and "private var accountCardFill: Color" in SWITCH
-    and "Color(uiColor: .secondarySystemGroupedBackground)" in SWITCH
+    and "AppSemanticColor.surface" in SWITCH
+    and "private var switchAccent: Color { AppSemanticColor.accent }" in SWITCH
     and ".contextMenu {" in SWITCH
     and "Image(systemName: \"checkmark\")" in SWITCH
     and "switchAccent" in SWITCH

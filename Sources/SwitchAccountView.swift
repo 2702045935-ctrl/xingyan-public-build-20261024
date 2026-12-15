@@ -13,22 +13,18 @@ struct SwitchAccountView: View {
     @State private var note = ""
 
     private var me: String { app.me?.username ?? "" }
-    private let switchAccent = Color(hex: 0x25D366)
+    private var switchAccent: Color { AppSemanticColor.accent }
 
     var body: some View {
         nativeBody
     }
 
     private var accountCanvas: Color {
-        scheme == .dark
-            ? .black
-            : Color(uiColor: .systemGroupedBackground)
+        AppCanvas.color(appearance: app.appearance, scheme: scheme)
     }
 
     private var accountCardFill: Color {
-        scheme == .dark
-            ? Color(hex: 0x1C1C1E)
-            : Color(uiColor: .secondarySystemGroupedBackground)
+        AppSemanticColor.surface
     }
 
     private var currentAccount: SavedAccount? {
@@ -73,10 +69,14 @@ struct SwitchAccountView: View {
                         Image(systemName: "exclamationmark.circle.fill")
                     }
                     .font(.footnote)
-                    .foregroundStyle(C.red)
+                    .foregroundStyle(AppSemanticColor.danger)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(14)
-                    .background(C.red.opacity(scheme == .dark ? 0.14 : 0.07))
+                    .background(
+                        AppSemanticColor.danger.opacity(
+                            scheme == .dark ? 0.14 : 0.07
+                        )
+                    )
                     .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                     .transition(.opacity.combined(with: .move(edge: .top)))
                 }
@@ -183,25 +183,18 @@ struct SwitchAccountView: View {
 
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 25, weight: .semibold))
-                .foregroundStyle(CheckmarkVisual.blue)
+                .foregroundStyle(switchAccent)
                 .accessibilityHidden(true)
         }
         .padding(18)
-        .background {
-            ZStack(alignment: .topTrailing) {
-                accountCardFill
-                RadialGradient(
-                    colors: [switchAccent.opacity(0.10), .clear],
-                    center: .topTrailing,
-                    startRadius: 0,
-                    endRadius: 180
-                )
-            }
-        }
+        .background(accountCardFill)
         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .stroke(Color.primary.opacity(0.065), lineWidth: 0.7)
+                .stroke(
+                    AppSemanticColor.divider.opacity(0.72),
+                    lineWidth: 0.7
+                )
         }
     }
 
@@ -234,7 +227,9 @@ struct SwitchAccountView: View {
                     if !tokenReady {
                         Text(Tr("需要重新登录"))
                             .font(.caption2.weight(.medium))
-                            .foregroundStyle(C.red.opacity(0.85))
+                            .foregroundStyle(
+                                AppSemanticColor.danger.opacity(0.85)
+                            )
                     }
                 }
 
@@ -263,7 +258,10 @@ struct SwitchAccountView: View {
             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .stroke(Color.primary.opacity(0.06), lineWidth: 0.7)
+                    .stroke(
+                        AppSemanticColor.divider.opacity(0.72),
+                        lineWidth: 0.7
+                    )
             }
             .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         }
@@ -347,7 +345,8 @@ struct SwitchAccountView: View {
                                 tokenReady: tokenReady))
                     .font(.footnote)
                     .foregroundStyle(!tokenReady && !current
-                                     ? C.red.opacity(0.84) : Color.secondary)
+                                     ? AppSemanticColor.danger.opacity(0.84)
+                                     : Color.secondary)
                     .lineLimit(1)
             }
 
@@ -359,7 +358,7 @@ struct SwitchAccountView: View {
             } else if current {
                 Image(systemName: "checkmark")
                     .font(.body.weight(.semibold))
-                    .foregroundStyle(CheckmarkVisual.blue)
+                    .foregroundStyle(switchAccent)
             } else {
                 Image(systemName: "chevron.right")
                     .font(.footnote.weight(.semibold))
@@ -374,7 +373,7 @@ struct SwitchAccountView: View {
         HStack(spacing: 13) {
             Image(systemName: "plus.circle.fill")
                 .font(.title2)
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(switchAccent)
                 .frame(width: 44, height: 44)
 
             VStack(alignment: .leading, spacing: 3) {
@@ -398,7 +397,7 @@ struct SwitchAccountView: View {
     }
 
     private var nativeRowFill: Color {
-        Color(uiColor: .secondarySystemGroupedBackground)
+        AppSemanticColor.surface
     }
 
     private var legacyBody: some View {
@@ -409,11 +408,18 @@ struct SwitchAccountView: View {
                 NavBar(title: Tr("切换账号"), back: { dismiss() }) {
                     Text("\(app.accounts.count)/\(AccountStore.maxCount)")
                         .font(pfStyled(size: 10.5, weight: .bold, design: .rounded))
-                        .foregroundStyle(OrbitTheme.jade)
+                        .foregroundStyle(AppSemanticColor.accent)
                         .padding(.horizontal, 10)
                         .frame(height: 27)
-                        .background(Capsule().fill(OrbitTheme.jadeSoft))
-                        .overlay(Capsule().stroke(OrbitTheme.jade.opacity(0.22), lineWidth: 0.7))
+                        .background(
+                            Capsule().fill(AppSemanticColor.accentSoft)
+                        )
+                        .overlay(
+                            Capsule().stroke(
+                                AppSemanticColor.accent.opacity(0.22),
+                                lineWidth: 0.7
+                            )
+                        )
                         .padding(.trailing, 2)
                 }
 
@@ -435,17 +441,17 @@ struct SwitchAccountView: View {
                             HStack(alignment: .top, spacing: 8) {
                                 Image(systemName: "exclamationmark.circle.fill")
                                     .font(.system(size: 13, weight: .semibold))
-                                    .foregroundStyle(C.red)
+                                    .foregroundStyle(AppSemanticColor.danger)
                                     .padding(.top, 1)
                                 Text(note)
                                     .font(pfStyled(size: 12.5))
-                                    .foregroundStyle(C.red)
+                                    .foregroundStyle(AppSemanticColor.danger)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                             .padding(.horizontal, 12)
                             .padding(.vertical, 11)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(C.red.opacity(0.08))
+                            .background(AppSemanticColor.danger.opacity(0.08))
                             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                         }
 
@@ -475,8 +481,8 @@ struct SwitchAccountView: View {
                 .fill(
                     LinearGradient(
                         colors: [
-                            Color.dyn(0x116C4C, 0x092B20),
-                            Color.dyn(0x2DCB86, 0x155E43)
+                            AppSemanticColor.accentDeep,
+                            AppSemanticColor.accent
                         ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
@@ -565,7 +571,11 @@ struct SwitchAccountView: View {
             RoundedRectangle(cornerRadius: 24, style: .continuous)
                 .stroke(Color.white.opacity(0.11), lineWidth: 0.8)
         }
-        .shadow(color: OrbitTheme.jade.opacity(0.13), radius: 18, y: 8)
+        .shadow(
+            color: AppSemanticColor.accent.opacity(0.13),
+            radius: 18,
+            y: 8
+        )
     }
 
     private func accountCard(_ account: SavedAccount, index: Int) -> some View {
@@ -585,8 +595,8 @@ struct SwitchAccountView: View {
                 if current {
                     LinearGradient(
                         colors: [
-                            OrbitTheme.jade.opacity(0.22),
-                            OrbitTheme.jadeDeep.opacity(0.08)
+                            AppSemanticColor.accent.opacity(0.22),
+                            AppSemanticColor.accentDeep.opacity(0.08)
                         ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
@@ -610,11 +620,14 @@ struct SwitchAccountView: View {
                            level: levelOf(account))
                         .overlay {
                             RoundedRectangle(cornerRadius: 17, style: .continuous)
-                                .stroke(current ? OrbitTheme.jade.opacity(0.75)
-                                                : OrbitTheme.divider,
+                                .stroke(current
+                                        ? AppSemanticColor.accent.opacity(0.75)
+                                        : AppSemanticColor.divider,
                                         lineWidth: current ? 1.1 : 0.7)
                         }
-                        .shadow(color: current ? OrbitTheme.jade.opacity(0.20) : .clear,
+                        .shadow(color: current
+                                ? AppSemanticColor.accent.opacity(0.20)
+                                : .clear,
                                 radius: 8,
                                 y: 3)
 
@@ -622,36 +635,45 @@ struct SwitchAccountView: View {
                         HStack(spacing: 7) {
                             Text(displayName(account))
                                 .font(pfStyled(size: 16.5, weight: .semibold))
-                                .foregroundStyle(OrbitTheme.ink)
+                                .foregroundStyle(AppSemanticColor.primaryText)
                                 .lineLimit(1)
                             if current {
                                 Text(Tr("当前使用"))
                                     .font(pfStyled(size: 9, weight: .bold))
-                                    .foregroundStyle(OrbitTheme.jade)
+                                    .foregroundStyle(AppSemanticColor.accent)
                                     .padding(.horizontal, 7)
                                     .frame(height: 18)
-                                    .background(Capsule().fill(OrbitTheme.jadeSoft))
-                                    .overlay(Capsule().stroke(OrbitTheme.jade.opacity(0.24),
+                                    .background(Capsule().fill(
+                                        AppSemanticColor.accentSoft
+                                    ))
+                                    .overlay(Capsule().stroke(
+                                        AppSemanticColor.accent.opacity(0.24),
                                                               lineWidth: 0.6))
                             }
                         }
 
                         Text(account.username)
                             .font(pfStyled(size: 11.5, weight: .medium, design: .monospaced))
-                            .foregroundStyle(OrbitTheme.secondary)
+                            .foregroundStyle(AppSemanticColor.secondaryText)
                             .lineLimit(1)
 
                         HStack(spacing: 5) {
                             Circle()
-                                .fill(current ? OrbitTheme.jade
-                                      : (tokenReady ? accent : OrbitTheme.tertiary))
+                                .fill(current
+                                      ? AppSemanticColor.accent
+                                      : (tokenReady
+                                         ? accent
+                                         : AppSemanticColor.tertiaryText))
                                 .frame(width: 5, height: 5)
                             Text(statusText(current: current,
                                             loading: loading,
                                             tokenReady: tokenReady))
                                 .font(pfStyled(size: 10.5, weight: .medium))
-                                .foregroundStyle(current ? OrbitTheme.jade
-                                                 : (tokenReady ? OrbitTheme.secondary : C.red.opacity(0.82)))
+                                .foregroundStyle(current
+                                                 ? AppSemanticColor.accent
+                                                 : (tokenReady
+                                                    ? AppSemanticColor.secondaryText
+                                                    : AppSemanticColor.danger.opacity(0.82)))
                         }
                     }
 
@@ -659,28 +681,34 @@ struct SwitchAccountView: View {
 
                     if loading {
                         ProgressView()
-                            .tint(OrbitTheme.jade)
+                            .tint(AppSemanticColor.accent)
                             .scaleEffect(0.82)
                             .frame(width: 30, height: 30)
                     } else {
                         ZStack {
                             Circle()
-                                .fill(current ? CheckmarkVisual.blue : OrbitTheme.field)
+                                .fill(current
+                                      ? AppSemanticColor.accent
+                                      : AppSemanticColor.field)
                                 .frame(width: 31, height: 31)
                             Image(systemName: current ? "checkmark" : "arrow.up.right")
                                 .font(.system(size: 10.5, weight: .bold))
-                                .foregroundStyle(current ? .white : OrbitTheme.secondary)
+                                .foregroundStyle(current
+                                                 ? Color.white
+                                                 : AppSemanticColor.secondaryText)
                         }
                     }
                 }
                 .padding(.horizontal, 14)
                 .frame(height: 92)
             }
-            .background(OrbitTheme.raised)
+            .background(AppSemanticColor.surface)
             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .stroke(current ? OrbitTheme.jade.opacity(0.34) : OrbitTheme.divider,
+                    .stroke(current
+                            ? AppSemanticColor.accent.opacity(0.34)
+                            : AppSemanticColor.divider,
                             lineWidth: current ? 1 : 0.7)
             }
             .shadow(color: Color.black.opacity(0.035), radius: 10, y: 3)
@@ -707,36 +735,36 @@ struct SwitchAccountView: View {
             HStack(spacing: 13) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 17, style: .continuous)
-                        .fill(OrbitTheme.jadeSoft)
+                        .fill(AppSemanticColor.accentSoft)
                         .frame(width: 54, height: 54)
                     Circle()
-                        .stroke(OrbitTheme.jade.opacity(0.20),
+                        .stroke(AppSemanticColor.accent.opacity(0.20),
                                 style: StrokeStyle(lineWidth: 0.8, dash: [2, 4]))
                         .frame(width: 42, height: 42)
                     Image(systemName: "plus")
                         .font(.system(size: 19, weight: .medium))
-                        .foregroundStyle(OrbitTheme.jade)
+                        .foregroundStyle(AppSemanticColor.accent)
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     Text(Tr("添加一个星言身份"))
                         .font(pfStyled(size: 15.5, weight: .semibold))
-                        .foregroundStyle(OrbitTheme.ink)
+                        .foregroundStyle(AppSemanticColor.primaryText)
                     Text(addSubtitle)
                         .font(pfStyled(size: 11))
-                        .foregroundStyle(OrbitTheme.secondary)
+                        .foregroundStyle(AppSemanticColor.secondaryText)
                 }
                 Spacer(minLength: 8)
                 Image(systemName: "chevron.right")
                     .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(OrbitTheme.tertiary)
+                    .foregroundStyle(AppSemanticColor.tertiaryText)
             }
             .padding(.horizontal, 14)
             .frame(height: 78)
-            .background(OrbitTheme.raised.opacity(0.72))
+            .background(AppSemanticColor.surface.opacity(0.72))
             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .stroke(OrbitTheme.jade.opacity(0.28),
+                    .stroke(AppSemanticColor.accent.opacity(0.28),
                             style: StrokeStyle(lineWidth: 1, dash: [5, 5]))
             }
             .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
@@ -748,26 +776,26 @@ struct SwitchAccountView: View {
         HStack(alignment: .top, spacing: 9) {
             Image(systemName: "lock.shield.fill")
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(OrbitTheme.jade)
+                .foregroundStyle(AppSemanticColor.accent)
                 .padding(.top, 1)
             VStack(alignment: .leading, spacing: 3) {
                 Text(Tr("账号只保存在这台设备"))
                     .font(pfStyled(size: 11.5, weight: .semibold))
-                    .foregroundStyle(OrbitTheme.secondary)
+                    .foregroundStyle(AppSemanticColor.secondaryText)
                 Text(Tr("登录凭证放入本机钥匙串，切换时会先结束旧账号通话"))
                     .font(pfStyled(size: 10.5))
-                    .foregroundStyle(OrbitTheme.tertiary)
+                    .foregroundStyle(AppSemanticColor.tertiaryText)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 11)
-        .background(OrbitTheme.field.opacity(0.58))
+        .background(AppSemanticColor.field.opacity(0.58))
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(OrbitTheme.divider, lineWidth: 0.6)
+                .stroke(AppSemanticColor.divider, lineWidth: 0.6)
         }
     }
 
@@ -777,12 +805,8 @@ struct SwitchAccountView: View {
         return Tr("本机还可保存") + " \(left) " + Tr("个身份")
     }
 
-    private func accountAccent(_ index: Int) -> Color {
-        switch index % 3 {
-        case 1: return Color.dyn(0x3E7E98, 0x79B8D2)
-        case 2: return OrbitTheme.gold
-        default: return OrbitTheme.jade
-        }
+    private func accountAccent(_: Int) -> Color {
+        AppSemanticColor.accent
     }
 
     private func displayName(_ account: SavedAccount) -> String {
@@ -808,7 +832,7 @@ struct SwitchAccountView: View {
                 .clipShape(RoundedRectangle(cornerRadius: size * 0.23, style: .continuous))
         } else {
             RoundedRectangle(cornerRadius: size * 0.23, style: .continuous)
-                .fill(OrbitTheme.jadeDeep)
+                .fill(AppSemanticColor.accentDeep)
                 .frame(width: size, height: size)
                 .overlay {
                     Text("星")

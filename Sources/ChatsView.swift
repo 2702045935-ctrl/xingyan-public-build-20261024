@@ -1067,7 +1067,7 @@ struct ChatsView: View {
     private var chatsRowFill: Color {
         chatsIsDark
             ? Color(hex: 0x191919)
-            : Color(uiColor: .secondarySystemGroupedBackground)
+            : C.chatsRowBg
     }
     private var chatsRule: Color {
         chatsIsDark ? Color(hex: 0x303033) : Color(uiColor: .separator)
@@ -3112,7 +3112,7 @@ struct ChatsView: View {
         let memberColor = nativePeerColor(chat.memberColor)
         let rowBg = isDark
             ? UIColor(hex: 0x191919)
-            : UIColor.secondarySystemGroupedBackground
+            : UIColor(C.chatsRowBg)
         let timeColor = isDark ? UIColor(hex: 0x4D4D50) : .tertiaryLabel
         return NativeChatRowConfiguration(
             title: displayTitle,
