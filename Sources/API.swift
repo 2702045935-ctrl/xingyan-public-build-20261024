@@ -150,6 +150,7 @@ struct User: Codable, Identifiable, Hashable {
 
 struct LastMessage: Codable, Hashable {
     var id: String?
+    var seq: Int?
     var senderId: String?
     var senderName: String?
     var kind: String?
@@ -160,11 +161,12 @@ struct LastMessage: Codable, Hashable {
     var mentionMe: Bool?
 
     private enum CodingKeys: String, CodingKey {
-        case id, senderId, senderName, kind, preview, sticker, createdAt
+        case id, seq, senderId, senderName, kind, preview, sticker, createdAt
         case mentionMe
     }
 
     init(id: String? = nil,
+         seq: Int? = nil,
          senderId: String? = nil,
          senderName: String? = nil,
          kind: String? = nil,
@@ -173,6 +175,7 @@ struct LastMessage: Codable, Hashable {
          createdAt: String? = nil,
          mentionMe: Bool? = nil) {
         self.id = id
+        self.seq = seq
         self.senderId = senderId
         self.senderName = senderName
         self.kind = kind
@@ -185,6 +188,7 @@ struct LastMessage: Codable, Hashable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decodeIfPresent(String.self, forKey: .id)
+        seq = try c.decodeIfPresent(Int.self, forKey: .seq)
         senderId = try c.decodeIfPresent(String.self, forKey: .senderId)
         senderName = try c.decodeIfPresent(String.self, forKey: .senderName)
         kind = try c.decodeIfPresent(String.self, forKey: .kind)
@@ -200,6 +204,7 @@ struct LastMessage: Codable, Hashable {
     func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encodeIfPresent(id, forKey: .id)
+        try c.encodeIfPresent(seq, forKey: .seq)
         try c.encodeIfPresent(senderId, forKey: .senderId)
         try c.encodeIfPresent(senderName, forKey: .senderName)
         try c.encodeIfPresent(kind, forKey: .kind)
@@ -441,6 +446,8 @@ struct MessageEventEnvelope: Decodable, Hashable {
         var ownerId: String?
         var targetId: String?
         var clearedSeq: Int?
+        var cleared: Bool?
+        var hidden: Bool?
         var readSeq: Int?
         var recalled: Bool?
     }
@@ -5817,13 +5824,21 @@ private struct StarredPayload: Decodable {
     }
 
     @discardableResult
-    func deleteChat(chatId: String) async -> String? {
-        await deleteChat(path: "/api/chats/\(chatId)?clear=1")
+    func deleteChat(chatId: String, through: Int? = nil) async -> String? {
+        var path = "/api/chats/\(chatId)?clear=1"
+        if let through {
+            path += "&through=\(max(0, through))"
+        }
+        return await deleteChat(path: path)
     }
 
     @discardableResult
-    func hideChat(chatId: String) async -> String? {
-        await deleteChat(path: "/api/chats/\(chatId)")
+    func hideChat(chatId: String, through: Int? = nil) async -> String? {
+        var path = "/api/chats/\(chatId)"
+        if let through {
+            path += "?through=\(max(0, through))"
+        }
+        return await deleteChat(path: path)
     }
 
     private func deleteChat(path: String) async -> String? {
@@ -5838,6 +5853,19 @@ private struct StarredPayload: Decodable {
     func openDirect(userId: String) async throws -> Chat? {
         let payload: ChatPayload = try await post("/api/chats/direct", ["userId": userId], as: ChatPayload.self)
         return payload.chat
+    }
+
+    func showChat(chatId: String) async -> Chat? {
+        do {
+            let payload: ChatPayload = try await post(
+                "/api/chats/\(chatId)/show",
+                [:],
+                as: ChatPayload.self
+            )
+            return payload.chat
+        } catch {
+            return nil
+        }
     }
 
     func contacts() async throws -> [User] {

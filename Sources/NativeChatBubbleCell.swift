@@ -2092,16 +2092,19 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         let token = UUID()
         imageToken = token
         if requestedImage != key {
-            imageView.image = nil
+            imageView.image = cachedChatThumbnail(for: key)
         }
         requestedImage = key
         if let hit = ImageStore.shared.getBestAvailable(path) {
             imageView.image = hit
             return
         }
+        if imageView.image == nil {
+            imageView.image = cachedChatThumbnail(for: key)
+        }
         Task {
             var data = await Task.detached(priority: .userInitiated) {
-                ImageStore.shared.diskRead(key)
+                ImageStore.shared.diskRead(key) ?? LocalStore.read(key)
             }.value
             if data == nil, let url = API.shared.assetURL(path) {
                 data = try? await API.shared.imageData(url)
@@ -2117,7 +2120,42 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                       self.requestedImage == key else { return }
                 self.imageView.image = image
             }
+            await persistChatImage(image, key: key)
         }
+    }
+
+    /// Chat media gets a small durable thumbnail in addition to the full local
+    /// copy. A visible legacy image can therefore paint before the async sharp
+    /// decode finishes instead of showing an empty grey frame.
+    private func cachedChatThumbnail(for key: String) -> UIImage? {
+        guard !key.isEmpty else { return nil }
+        let thumbKey = key + "#chat-thumb"
+        if let hit = ImageStore.shared.get(thumbKey) { return hit }
+        if let data = ImageStore.shared.diskRead(thumbKey),
+           let image = UIImage(data: data) {
+            ImageStore.shared.put(thumbKey, image)
+            return image
+        }
+        if let data = ImageStore.shared.diskRead(key) ?? LocalStore.read(key),
+           let image = RemoteImage.downsampled(data, maxSide: 360)
+                ?? UIImage(data: data) {
+            ImageStore.shared.put(thumbKey, image)
+            return image
+        }
+        return nil
+    }
+
+    private func persistChatImage(_ image: UIImage, key: String) async {
+        guard !key.isEmpty else { return }
+        await Task.detached(priority: .utility) {
+            guard let display = image.resizedJPEG(maxSide: 720, quality: 0.82)
+            else { return }
+            LocalStore.keep(key, data: display)
+            ImageStore.shared.diskWrite(key, display)
+            if let thumb = image.resizedJPEG(maxSide: 360, quality: 0.72) {
+                ImageStore.shared.diskWrite(key + "#chat-thumb", thumb)
+            }
+        }.value
     }
 
     private func loadVideoFrame(_ path: String) {
@@ -2153,11 +2191,11 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     }
 
     private func loadQuoteImage(_ path: String) {
-        quoteImageView.image = nil
         let key = ImageCacheKey.stablePath(path)
         guard !key.isEmpty else { return }
         let token = UUID()
         quoteImageToken = token
+        quoteImageView.image = cachedChatThumbnail(for: key)
         if let hit = ImageStore.shared.getBestAvailable(path) {
             quoteImageView.image = hit
             return
@@ -2180,6 +2218,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 self.quoteImageView.image = image
                 self.layoutQuote()
             }
+            await persistChatImage(image, key: key)
         }
     }
 
@@ -2189,15 +2228,16 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         for (index, view) in galleryViews.enumerated()
         where index < min(4, paths.count) {
             let path = paths[index]
+            let key = ImageCacheKey.stablePath(path)
+            guard !key.isEmpty else { continue }
+            view.image = cachedChatThumbnail(for: key)
             if let cached = ImageStore.shared.getBestAvailable(path) {
                 view.image = cached
                 continue
             }
-            let key = ImageCacheKey.stablePath(path)
-            guard !key.isEmpty else { continue }
             Task {
                 var data = await Task.detached(priority: .userInitiated) {
-                    ImageStore.shared.diskRead(key)
+                    ImageStore.shared.diskRead(key) ?? LocalStore.read(key)
                 }.value
                 if data == nil, let url = API.shared.assetURL(path) {
                     data = try? await API.shared.imageData(url)
@@ -2214,6 +2254,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                           index < self.galleryViews.count else { return }
                     self.galleryViews[index].image = image
                 }
+                await persistChatImage(image, key: key)
             }
         }
     }

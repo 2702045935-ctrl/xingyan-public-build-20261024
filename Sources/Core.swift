@@ -1561,6 +1561,19 @@ func stageLocalImagePreview(_ image: UIImage,
     return path
 }
 
+/// Avatar selection commits to private application storage before any upload
+/// starts, so a process kill, cache eviction or offline launch keeps the exact
+/// selected image available for display and retry.
+func stageLocalAvatarPreview(_ image: UIImage) -> String {
+    let path = "local-avatar-" + UUID().uuidString
+    ImageStore.shared.put(path, image)
+    if let data = image.resizedJPEG(maxSide: 1024, quality: 0.86) {
+        LocalStore.keep(path, data: data)
+        ImageStore.shared.diskWrite(path, data)
+    }
+    return path
+}
+
 func chatWallpaperDecodeSide() -> CGFloat {
     let bounds = UIScreen.main.bounds
     let native = max(bounds.width, bounds.height) * UIScreen.main.scale

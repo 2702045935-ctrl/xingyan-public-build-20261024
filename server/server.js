@@ -9229,6 +9229,7 @@ function chatSummary(chat, forUserId, lastHint, summaryContext) {
     memberCount,
     lastMessage: last ? {
       id: last.id,
+      seq: Number(last.seq) || 0,
       senderId: (previewSrc || last).senderId,
       senderName: displayNameFor(forUserId, findUser((previewSrc || last).senderId)),
       kind: (previewSrc || last).kind,
@@ -9324,6 +9325,7 @@ function fanoutGroupSummary(chat, userId, message, summaryContext,
     memberCount: groupMemberCountValue(chat),
     lastMessage: {
       id: message.id,
+      seq: Number(message.seq) || 0,
       senderId: message.senderId,
       senderName: lastSenderName,
       kind: message.kind,
@@ -26664,11 +26666,20 @@ async function handleApi(req, res, pathname, query) {
           setClearedSeq(user.id, chat.id, clearedSeq);
           if (!db.reads[user.id]) db.reads[user.id] = {};
           db.reads[user.id][chat.id] = clearedSeq;
-          sendTo(user.id, { type: 'chat', action: 'deleted', chatId: chat.id });
+          sendTo(user.id, {
+            type: 'chat',
+            action: 'deleted',
+            chatId: chat.id,
+            cleared: true,
+            clearedSeq
+          });
           if (messageReliability) {
             messageReliability.recordEvent('chat.removed', chat.id, clearedSeq, {
               chatId: chat.id,
-              ownerId: user.id
+              ownerId: user.id,
+              cleared: true,
+              clearedSeq,
+              hidden: true
             });
           }
         }
@@ -26726,11 +26737,20 @@ async function handleApi(req, res, pathname, query) {
       db.reads[user.id][chat.id] = clearedSeq;
       saveReads();
       saveChats();
-      sendTo(user.id, { type: 'chat', action: 'deleted', chatId: chat.id });
+      sendTo(user.id, {
+        type: 'chat',
+        action: 'deleted',
+        chatId: chat.id,
+        cleared: true,
+        clearedSeq
+      });
       if (messageReliability) {
         messageReliability.recordEvent('chat.removed', chat.id, clearedSeq, {
           chatId: chat.id,
-          ownerId: user.id
+          ownerId: user.id,
+          cleared: true,
+          clearedSeq,
+          hidden: true
         });
       }
     }
@@ -26944,6 +26964,15 @@ async function handleApi(req, res, pathname, query) {
       db.chats.push(chat);
       saveChats();
       sendTo(target.id, { type: 'chat', action: 'created', chat: chatSummary(chat, target.id) });
+    } else if ((chat.hiddenFor || []).includes(user.id)) {
+      // 从名片/搜索主动打开只恢复当前账号，不能顺带把对方隐藏的会话也放出来。
+      chat.hiddenFor = (chat.hiddenFor || []).filter((id) => id !== user.id);
+      saveChats();
+      sendTo(user.id, {
+        type: 'chat',
+        action: 'updated',
+        chat: chatSummary(chat, user.id)
+      });
     }
     ok(res, { chat: chatSummary(chat, user.id) });
     return;
@@ -27105,54 +27134,123 @@ async function handleApi(req, res, pathname, query) {
     return;
   }
 
+  // 主动打开会话：只恢复当前账号自己的隐藏状态。
+  if (parts[0] === 'chats' && parts.length === 3
+      && parts[2] === 'show' && method === 'POST') {
+    refreshChatAccessStateFromDisk(false);
+    const chat = db.chats.find((c) => c.id === parts[1]);
+    if (!chat || chat.dismissed === true) {
+      return fail(res, 404, '会话不存在');
+    }
+    if (!chat.memberIds.includes(user.id)) {
+      return fail(res, 403, '你不在这个会话里');
+    }
+    const wasHidden = (chat.hiddenFor || []).includes(user.id);
+    if (wasHidden) {
+      chat.hiddenFor = (chat.hiddenFor || []).filter((id) => id !== user.id);
+      saveChats();
+      sendTo(user.id, {
+        type: 'chat',
+        action: 'updated',
+        chat: chatSummary(chat, user.id)
+      });
+    }
+    ok(res, { chat: chatSummary(chat, user.id), shown: wasHidden });
+    return;
+  }
+
   // 删除会话：只从自己的列表里移除（对齐微信的删除聊天），对方不受影响
   if (parts[0] === 'chats' && parts.length === 2 && method === 'DELETE') {
     refreshChatAccessStateFromDisk(false);
     const chat = db.chats.find((c) => c.id === parts[1]);
     if (!chat) return fail(res, 404, '会话不存在');
     if (!chat.memberIds.includes(user.id)) return fail(res, 403, '你不在这个会话里');
-    /* 左滑删除 = 清空自己这边的历史再隐藏。以前客户端带了 clear=1，
-       服务端却完全没读这个参数，所以退出重进还能把旧记录重新拉回来。 */
+    const clear = String(query.get('clear') || '') === '1';
+    const throughRaw = query.has('through') ? Number(query.get('through')) : NaN;
+    const requestedThrough = Number.isFinite(throughRaw) && throughRaw >= 0
+      ? Math.floor(throughRaw) : null;
+    const latestSeq = Math.max(
+      Number(chat.seq) || 0,
+      messageReliability
+        ? (Number(messageReliability.lastSequence(chat.id)) || 0)
+        : 0
+    );
+    /* 删除 = 清空到操作当时看到的最后一条，再隐藏。
+       离线重试必须使用同一个截止序号，不能把删除之后的新消息一起清掉。 */
     let clearedSeq = 0;
-    if (String(query.get('clear') || '') === '1') {
-      const messages = loadMessages(chat.id);
-      clearedSeq = messages.length ? messages[messages.length - 1].seq : 0;
-      setClearedSeq(user.id, chat.id, clearedSeq);
+    if (clear) {
+      const requestedClear = requestedThrough === null
+        ? latestSeq : Math.min(latestSeq, requestedThrough);
+      clearedSeq = setClearedSeq(user.id, chat.id, requestedClear);
       if (!db.reads[user.id]) db.reads[user.id] = {};
-      db.reads[user.id][chat.id] = clearedSeq;
+      db.reads[user.id][chat.id] = Math.max(
+        lastReadSeq(user.id, chat.id),
+        clearedSeq
+      );
+      chat.flaggedUnread = (chat.flaggedUnread || [])
+        .filter((id) => id !== user.id);
       saveReads();
     }
-    /* 贾维斯AI / AI 助手 / 星联世界：以前是「固定置顶、不允许删」。
-       用户要求**这几个置顶的机器人也可以删掉** —— 现在删了就只对自己隐藏，
-       同时把「自动置顶」也撤掉（不然它还会被顶回会话列表最上面）。 */
+    /* 本地操作之后已经有新消息：清空截止点仍要落库，但会话必须重新可见，
+       不能因为离线重试又把新消息和会话行一起藏掉。 */
+    const hasNewerActivity = requestedThrough !== null
+      && latestSeq > requestedThrough;
+    const shouldHide = !hasNewerActivity;
     const botPeer = chat.memberIds.filter((id) => id !== user.id)
       .map((id) => findUser(id)).find((u) => u && u.bot);
-    if (botPeer) {
+    if (shouldHide) {
       chat.hiddenFor = Array.from(new Set((chat.hiddenFor || []).concat([user.id])));
-      chat.pinnedFor = (chat.pinnedFor || []).filter((id) => id !== user.id);
+      if (botPeer) {
+        chat.pinnedFor = (chat.pinnedFor || []).filter((id) => id !== user.id);
+      }
       saveChats();
-      sendTo(user.id, { type: 'chat', action: 'removed', chatId: chat.id });
+      sendTo(user.id, {
+        type: 'chat',
+        action: 'removed',
+        chatId: chat.id,
+        cleared: clear,
+        clearedSeq,
+        hidden: true
+      });
       if (messageReliability) {
         messageReliability.recordEvent('chat.removed', chat.id, clearedSeq, {
           chatId: chat.id,
-          ownerId: user.id
+          ownerId: user.id,
+          cleared: clear,
+          clearedSeq,
+          hidden: true
         });
       }
       observeShardShadow('chats.hide', { chatId: chat.id, ownerId: user.id, eventId: 'hide:' + user.id + ':' + chat.id });
-      ok(res, { hidden: true, chatId: chat.id, bot: true, cleared: clearedSeq });
-      return;
-    }
-    chat.hiddenFor = Array.from(new Set((chat.hiddenFor || []).concat([user.id])));
-    saveChats();
-    sendTo(user.id, { type: 'chat', action: 'removed', chatId: chat.id });
-    if (messageReliability) {
-      messageReliability.recordEvent('chat.removed', chat.id, clearedSeq, {
-        chatId: chat.id,
-        ownerId: user.id
+    } else {
+      chat.hiddenFor = (chat.hiddenFor || []).filter((id) => id !== user.id);
+      saveChats();
+      sendTo(user.id, {
+        type: 'chat',
+        action: 'updated',
+        chat: chatSummary(chat, user.id),
+        cleared: clear,
+        clearedSeq,
+        hidden: false
       });
+      if (messageReliability) {
+        messageReliability.recordEvent('chat.removed', chat.id, clearedSeq, {
+          chatId: chat.id,
+          ownerId: user.id,
+          cleared: clear,
+          clearedSeq,
+          hidden: false
+        });
+      }
     }
-    observeShardShadow('chats.hide', { chatId: chat.id, ownerId: user.id, eventId: 'hide:' + user.id + ':' + chat.id });
-    ok(res, { hidden: true, chatId: chat.id, cleared: clearedSeq });
+    ok(res, {
+      hidden: shouldHide,
+      stale: !shouldHide,
+      chatId: chat.id,
+      bot: !!botPeer,
+      cleared: clearedSeq,
+      clearedSeq
+    });
     return;
   }
 

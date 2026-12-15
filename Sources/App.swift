@@ -18,9 +18,12 @@ final class AppState: ObservableObject {
         var hiddenAt: Date
         var lastMessageID: String
         var lastMessageAt: Date?
+        var lastMessageSeq: Int?
+        var clearThrough: Int?
         var unread: Int
         var terminal: Bool?
         var operation: String?
+        var visible: Bool?
     }
 
     private struct PendingAnnouncementMutation {
@@ -50,6 +53,8 @@ final class AppState: ObservableObject {
     private var locallyHiddenAt: [String: Date] = [:]
     private var locallyHiddenLastMessage: [String: String] = [:]
     private var locallyHiddenLastMessageAt: [String: Date] = [:]
+    private var locallyHiddenLastMessageSeq: [String: Int] = [:]
+    private var locallyHiddenClearThrough: [String: Int] = [:]
     private var locallyHiddenUnread: [String: Int] = [:]
     private var hiddenTombstoneOwner = ""
     private var hiddenChatOperations: [String: String] = [:]
@@ -144,6 +149,8 @@ final class AppState: ObservableObject {
         path: String,
         until: Date
     )?
+    private var pendingAvatarSyncTask: Task<Void, Never>?
+    private var pendingAvatarSyncRevision = 0
 
     @Published var lastAvatar: String = UserDefaults.standard.string(forKey: "chris.lastAvatar") ?? ""
     @Published var lastName: String = UserDefaults.standard.string(forKey: "chris.lastName") ?? ""
@@ -654,6 +661,8 @@ final class AppState: ObservableObject {
         locallyHiddenAt.removeAll()
         locallyHiddenLastMessage.removeAll()
         locallyHiddenLastMessageAt.removeAll()
+        locallyHiddenLastMessageSeq.removeAll()
+        locallyHiddenClearThrough.removeAll()
         locallyHiddenUnread.removeAll()
         hiddenChatOperations.removeAll()
         hiddenTombstoneOwner = ""
@@ -819,8 +828,15 @@ final class AppState: ObservableObject {
         }
         switch ev.type {
         case "message", "chat":
-            if ev.type == "chat", ev.action == "removed" || ev.action == "deleted" {
-                removeChatLocally(ev.chatId)
+            let removal = ev.action == "removed" || ev.action == "deleted"
+            if ev.type == "chat"
+                && (removal || (ev.cleared && ev.hidden == false)) {
+                applyRemoteConversationRemoval(
+                    ev.chatId,
+                    cleared: ev.cleared || ev.action == "deleted",
+                    clearedSeq: ev.clearedSeq,
+                    hide: ev.hidden ?? true
+                )
             }
 
             if let message = ev.message {
@@ -1674,6 +1690,7 @@ final class AppState: ObservableObject {
         await LocalNotify.refresh()
         SecurityAcademyNotifier.scheduleIfNeeded()
         await loadHomeDataParallel()
+        schedulePendingMyAvatarSync()
     }
 
     private func loadHomeDataParallel() async {
@@ -1932,7 +1949,12 @@ final class AppState: ObservableObject {
                         markChatReadLocally(chatId)
                     case "chat.removed":
                         guard payload.ownerId == userId else { continue }
-                        removeChatLocally(chatId)
+                        applyRemoteConversationRemoval(
+                            chatId,
+                            cleared: payload.cleared == true,
+                            clearedSeq: payload.clearedSeq,
+                            hide: payload.hidden ?? true
+                        )
                     case "friend.removed":
                         guard payload.ownerId == userId,
                               let removedId = payload.targetId,
@@ -1955,7 +1977,7 @@ final class AppState: ObservableObject {
 
     func loadChats() async {
         ensureHiddenChatTombstonesLoaded()
-        schedulePendingChatVisibilitySync()
+        await flushPendingChatVisibilitySync()
         ensureRelationshipEdgesLoaded()
         let epoch = accountEpoch
         let previousById = Dictionary(
@@ -2509,19 +2531,39 @@ final class AppState: ObservableObject {
         }
     }
 
-    func hideChatLocally(_ chatId: String, operation: String? = nil) {
+    func hideChatLocally(_ chatId: String,
+                         operation: String? = nil,
+                         clearThrough: Int? = nil) {
         ensureHiddenChatTombstonesLoaded()
         invalidateChatSnapshots()
         let hidden = chats.first(where: { $0.id == chatId })
+        let isDelete = operation == "delete"
         locallyHiddenChats.insert(chatId)
         locallyHiddenAt[chatId] = Date()
         locallyHiddenLastMessage[chatId] = hidden?.lastMessage?.id ?? ""
         locallyHiddenLastMessageAt[chatId] = TimeFmt.date(
             hidden?.lastMessage?.createdAt ?? hidden?.updatedAt ?? ""
         )
-        locallyHiddenUnread[chatId] = hidden?.muted == true
-            ? 0
-            : max(0, hidden?.unreadCount ?? 0)
+        if let seq = hidden?.lastMessage?.seq {
+            locallyHiddenLastMessageSeq[chatId] = max(0, seq)
+        } else {
+            locallyHiddenLastMessageSeq.removeValue(forKey: chatId)
+        }
+        if isDelete {
+            locallyHiddenUnread[chatId] = 0
+            if let clearThrough {
+                locallyHiddenClearThrough[chatId] = max(0, clearThrough)
+            } else if hidden?.lastMessage == nil {
+                locallyHiddenClearThrough[chatId] = 0
+            } else {
+                locallyHiddenClearThrough.removeValue(forKey: chatId)
+            }
+        } else {
+            locallyHiddenUnread[chatId] = hidden?.muted == true
+                ? 0
+                : max(0, hidden?.unreadCount ?? 0)
+            locallyHiddenClearThrough.removeValue(forKey: chatId)
+        }
         if let operation, !operation.isEmpty {
             hiddenChatOperations[chatId] = operation
         }
@@ -2533,6 +2575,26 @@ final class AppState: ObservableObject {
         persistHiddenChatTombstones()
     }
 
+    func chatVisibilityThrough(_ chat: Chat) -> Int? {
+        guard let last = chat.lastMessage else { return 0 }
+        return last.seq
+    }
+
+    /// 微信“删除”的唯一本地入口：按当前最后序号做截止点，清空本地记录，
+    /// 再进入可重试的服务端同步；不能把操作后到达的新消息一起删掉。
+    @discardableResult
+    func beginChatDeletionLocally(_ chat: Chat) -> Int? {
+        let through = chatVisibilityThrough(chat)
+        hideChatLocally(
+            chat.id,
+            operation: "delete",
+            clearThrough: through
+        )
+        forgetChatHistory(chat.id)
+        dropOptimisticSummary(chat.id)
+        return through
+    }
+
     /// Server removal is stronger than a local hide: no surface may keep a
     /// stale conversation alive after a member leaves or a group is dismissed.
     func removeChatLocally(_ chatId: String, operation: String? = nil) {
@@ -2541,6 +2603,46 @@ final class AppState: ObservableObject {
             markChatVisibilitySynced(chatId)
         }
         locallyHiddenChats.insert(chatId)
+        closeChatSurfaces(chatId)
+    }
+
+    func applyRemoteConversationRemoval(_ chatId: String,
+                                        cleared: Bool,
+                                        clearedSeq: Int?,
+                                        hide: Bool = true) {
+        if hide {
+            hideChatLocally(
+                chatId,
+                clearThrough: cleared ? max(0, clearedSeq ?? 0) : nil
+            )
+        } else {
+            revealChatLocally(chatId)
+            markChatVisibilitySynced(chatId)
+        }
+        if cleared {
+            if hide {
+                locallyHiddenUnread[chatId] = 0
+                locallyHiddenClearThrough[chatId] = max(
+                    0,
+                    clearedSeq ?? locallyHiddenLastMessageSeq[chatId] ?? 0
+                )
+            }
+            forgetChatHistory(chatId, notify: false)
+            if hide {
+                persistHiddenChatTombstones()
+            }
+            NotificationCenter.default.post(
+                name: .chrisChatCleared,
+                object: chatId
+            )
+        }
+        if hide {
+            markChatVisibilitySynced(chatId)
+            closeChatSurfaces(chatId)
+        }
+    }
+
+    private func closeChatSurfaces(_ chatId: String) {
         if openChat?.id == chatId {
             openChat = nil
         }
@@ -2564,19 +2666,34 @@ final class AppState: ObservableObject {
     }
 
     func revealChatLocally(_ chatId: String) {
-        terminatedGroupIds.remove(chatId)
+        let pendingOperation = hiddenChatOperations[chatId]
+        if pendingOperation != "delete" {
+            terminatedGroupIds.remove(chatId)
+        }
         locallyHiddenChats.remove(chatId)
-        locallyHiddenAt.removeValue(forKey: chatId)
         locallyHiddenLastMessage.removeValue(forKey: chatId)
         locallyHiddenLastMessageAt.removeValue(forKey: chatId)
+        locallyHiddenLastMessageSeq.removeValue(forKey: chatId)
         locallyHiddenUnread.removeValue(forKey: chatId)
-        hiddenChatOperations.removeValue(forKey: chatId)
+        if pendingOperation != "delete" {
+            locallyHiddenAt.removeValue(forKey: chatId)
+            locallyHiddenClearThrough.removeValue(forKey: chatId)
+            hiddenChatOperations.removeValue(forKey: chatId)
+        }
         persistHiddenChatTombstones()
     }
 
     func markChatVisibilitySynced(_ chatId: String) {
         guard hiddenChatOperations.removeValue(forKey: chatId) != nil else {
             return
+        }
+        if !locallyHiddenChats.contains(chatId) {
+            locallyHiddenAt.removeValue(forKey: chatId)
+            locallyHiddenLastMessage.removeValue(forKey: chatId)
+            locallyHiddenLastMessageAt.removeValue(forKey: chatId)
+            locallyHiddenLastMessageSeq.removeValue(forKey: chatId)
+            locallyHiddenClearThrough.removeValue(forKey: chatId)
+            locallyHiddenUnread.removeValue(forKey: chatId)
         }
         persistHiddenChatTombstones()
     }
@@ -2588,6 +2705,8 @@ final class AppState: ObservableObject {
         locallyHiddenAt.removeAll()
         locallyHiddenLastMessage.removeAll()
         locallyHiddenLastMessageAt.removeAll()
+        locallyHiddenLastMessageSeq.removeAll()
+        locallyHiddenClearThrough.removeAll()
         locallyHiddenUnread.removeAll()
         hiddenChatOperations.removeAll()
         restoreHiddenChatTombstones(userId: userId)
@@ -2603,13 +2722,21 @@ final class AppState: ObservableObject {
                 from: data
               ) else { return }
         for row in rows where !row.id.isEmpty {
-            locallyHiddenChats.insert(row.id)
             locallyHiddenAt[row.id] = row.hiddenAt
             locallyHiddenLastMessage[row.id] = row.lastMessageID
             if let at = row.lastMessageAt {
                 locallyHiddenLastMessageAt[row.id] = at
             }
+            if let seq = row.lastMessageSeq {
+                locallyHiddenLastMessageSeq[row.id] = max(0, seq)
+            }
+            if let through = row.clearThrough {
+                locallyHiddenClearThrough[row.id] = max(0, through)
+            }
             locallyHiddenUnread[row.id] = max(0, row.unread)
+            if row.visible != true {
+                locallyHiddenChats.insert(row.id)
+            }
             if let operation = row.operation, !operation.isEmpty {
                 hiddenChatOperations[row.id] = operation
             }
@@ -2623,7 +2750,11 @@ final class AppState: ObservableObject {
 
     private func persistHiddenChatTombstones() {
         guard !hiddenTombstoneOwner.isEmpty else { return }
-        let rows = locallyHiddenChats.sorted().prefix(2_000).compactMap {
+        let durableIDs = locallyHiddenChats
+            .union(hiddenChatOperations.keys)
+            .sorted()
+            .prefix(2_000)
+        let rows = durableIDs.compactMap {
             id -> HiddenChatTombstone? in
             guard let hiddenAt = locallyHiddenAt[id] else { return nil }
             return HiddenChatTombstone(
@@ -2631,9 +2762,12 @@ final class AppState: ObservableObject {
                 hiddenAt: hiddenAt,
                 lastMessageID: locallyHiddenLastMessage[id] ?? "",
                 lastMessageAt: locallyHiddenLastMessageAt[id],
+                lastMessageSeq: locallyHiddenLastMessageSeq[id],
+                clearThrough: locallyHiddenClearThrough[id],
                 unread: max(0, locallyHiddenUnread[id] ?? 0),
                 terminal: terminatedGroupIds.contains(id),
-                operation: hiddenChatOperations[id]
+                operation: hiddenChatOperations[id],
+                visible: locallyHiddenChats.contains(id) ? nil : true
             )
         }
         let key = "chris.hiddenChats.v1." + hiddenTombstoneOwner
@@ -2644,37 +2778,46 @@ final class AppState: ObservableObject {
         }
     }
 
-    private func schedulePendingChatVisibilitySync() {
+    private func flushPendingChatVisibilitySync() async {
         ensureHiddenChatTombstonesLoaded()
         guard !pendingChatVisibilitySync,
               !hiddenChatOperations.isEmpty else { return }
         pendingChatVisibilitySync = true
+        defer { pendingChatVisibilitySync = false }
         let epoch = accountEpoch
-        Task { @MainActor [weak self] in
-            guard let self else { return }
-            defer { self.pendingChatVisibilitySync = false }
-            let pending = self.hiddenChatOperations
-            for (chatId, operation) in pending {
-                guard self.isCurrentAccount(epoch) else { return }
-                let error: String?
-                if operation == "delete" {
-                    error = await API.shared.deleteChat(chatId: chatId)
-                } else if operation == "dismiss" {
-                    error = await API.shared.dismissGroup(chatId: chatId)
-                } else if operation == "leave" {
-                    error = await API.shared.leaveGroup(chatId: chatId)
-                } else {
-                    error = await API.shared.hideChat(chatId: chatId)
-                }
-                if error == nil {
-                    self.markChatVisibilitySynced(chatId)
-                }
+        let pending = hiddenChatOperations
+        for (chatId, operation) in pending {
+            guard isCurrentAccount(epoch) else { return }
+            let error: String?
+            if operation == "delete" {
+                error = await API.shared.deleteChat(
+                    chatId: chatId,
+                    through: locallyHiddenClearThrough[chatId]
+                )
+            } else if operation == "dismiss" {
+                error = await API.shared.dismissGroup(chatId: chatId)
+            } else if operation == "leave" {
+                error = await API.shared.leaveGroup(chatId: chatId)
+            } else {
+                error = await API.shared.hideChat(
+                    chatId: chatId,
+                    through: locallyHiddenLastMessageSeq[chatId]
+                )
+            }
+            if error == nil {
+                markChatVisibilitySynced(chatId)
             }
         }
     }
 
     private func hiddenChatHasNewerActivity(_ chat: Chat) -> Bool {
         guard locallyHiddenChats.contains(chat.id) else { return false }
+        let previousSeq = locallyHiddenLastMessageSeq[chat.id]
+        let nextSeq = chat.lastMessage?.seq
+        if let previousSeq, let nextSeq,
+           previousSeq > 0 || nextSeq > 0 {
+            return nextSeq > previousSeq
+        }
         let previousID = locallyHiddenLastMessage[chat.id] ?? ""
         let nextID = chat.lastMessage?.id ?? ""
         guard !nextID.isEmpty else { return false }
@@ -2717,12 +2860,7 @@ final class AppState: ObservableObject {
                 return
             }
         }
-        locallyHiddenChats.remove(chat.id)
-        locallyHiddenAt.removeValue(forKey: chat.id)
-        locallyHiddenLastMessage.removeValue(forKey: chat.id)
-        locallyHiddenLastMessageAt.removeValue(forKey: chat.id)
-        locallyHiddenUnread.removeValue(forKey: chat.id)
-        persistHiddenChatTombstones()
+        revealChatLocally(chat.id)
         let before = chats.first(where: { $0.id == chat.id })
         var row = before ?? chat
         var advancedSummary = false
@@ -2736,6 +2874,7 @@ final class AppState: ObservableObject {
             if shouldAdvance {
                 row.lastMessage = LastMessage(
                     id: latest.id,
+                    seq: latest.seq,
                     senderId: latest.senderId,
                     senderName: latest.senderName,
                     kind: latest.kind,
@@ -2767,6 +2906,15 @@ final class AppState: ObservableObject {
             LocalStore.saveChatList(chats, userId: userId)
         }
         syncIconBadge()
+    }
+
+    /// 搜索、名片等“主动点进会话”入口：先补齐本地删除截止点，
+    /// 再只恢复当前账号在服务端的隐藏状态，最后才提交页面跳转。
+    func prepareChatForExplicitOpen(_ chat: Chat) async {
+        await flushPendingChatVisibilitySync()
+        let shown = await API.shared.showChat(chatId: chat.id) ?? chat
+        revealChatLocally(shown.id)
+        ensureChatVisible(shown)
     }
 
     /// The composer shows its pending bubble immediately. Mirror that same
@@ -3397,6 +3545,8 @@ final class AppState: ObservableObject {
 
     func confirmMyAvatar(_ url: String) {
         guard !url.isEmpty, let userId = me?.id, !userId.isEmpty else { return }
+        pendingAvatarSyncRevision &+= 1
+        pendingAvatarSyncTask = nil
         clearPendingAvatar()
         confirmedAvatar = (
             userId: userId,
@@ -3408,6 +3558,9 @@ final class AppState: ObservableObject {
 
     func markMyAvatarPending(path: String) {
         guard !path.isEmpty, let userId = me?.id, !userId.isEmpty else { return }
+        pendingAvatarSyncTask?.cancel()
+        pendingAvatarSyncTask = nil
+        pendingAvatarSyncRevision &+= 1
         pendingAvatar = (userId, path)
         let defaults = UserDefaults.standard
         defaults.set(userId, forKey: "chris.pendingAvatar.userId")
@@ -3420,6 +3573,69 @@ final class AppState: ObservableObject {
         let defaults = UserDefaults.standard
         defaults.removeObject(forKey: "chris.pendingAvatar.userId")
         defaults.removeObject(forKey: "chris.pendingAvatar.path")
+    }
+
+    /// Retries a locally committed avatar across foregrounds and app launches.
+    /// The revision check keeps a superseded upload from replacing a newer pick.
+    func schedulePendingMyAvatarSync() {
+        guard pendingAvatarSyncTask == nil,
+              let pending = pendingAvatar,
+              pending.userId == me?.id,
+              pending.path.hasPrefix("local-avatar-") else { return }
+        let revision = pendingAvatarSyncRevision
+        let epoch = accountEpoch
+        pendingAvatarSyncTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            defer {
+                if self.pendingAvatarSyncRevision == revision {
+                    self.pendingAvatarSyncTask = nil
+                }
+            }
+            let retryDelays: [UInt64] = [2, 8, 20, 60]
+            for attempt in 0...retryDelays.count {
+                guard !Task.isCancelled,
+                      self.isCurrentAccount(epoch),
+                      self.pendingAvatarSyncRevision == revision,
+                      self.pendingAvatar?.path == pending.path else { return }
+                if await self.syncPendingMyAvatarOnce(
+                    expectedPath: pending.path
+                ) {
+                    return
+                }
+                guard attempt < retryDelays.count else { return }
+                try? await Task.sleep(
+                    nanoseconds: retryDelays[attempt] * 1_000_000_000
+                )
+            }
+        }
+    }
+
+    @discardableResult
+    private func syncPendingMyAvatarOnce(expectedPath: String) async -> Bool {
+        guard let myId = me?.id,
+              let pending = pendingAvatar,
+              pending.userId == myId,
+              pending.path == expectedPath,
+              let data = LocalStore.read(expectedPath)
+                ?? ImageStore.shared.diskRead(expectedPath),
+              let image = UIImage(data: data) else { return false }
+        do {
+            let url = try await API.shared.uploadAvatar(image)
+            await cacheUploadedImage(image, path: url)
+            guard pendingAvatar?.path == expectedPath else { return true }
+            guard let updated = try await API.shared.updateMyAvatar(url) else {
+                throw APIError.message("服务器没有确认新头像")
+            }
+            guard pendingAvatar?.path == expectedPath,
+                  pendingAvatar?.userId == updated.id else { return true }
+            confirmMyAvatar(url)
+            LocalStore.remove(expectedPath)
+            applyMyProfileUser(updated)
+            await refreshMyProfile()
+            return true
+        } catch {
+            return false
+        }
     }
 
     /// 前后台切换或弱网漏掉 WebSocket 事件时，主动从服务端校准自己的资料。
@@ -3494,11 +3710,7 @@ final class AppState: ObservableObject {
         }
         guard previous != nil || incomingChat != nil else { return false }
 
-        locallyHiddenChats.remove(id)
-        locallyHiddenAt.removeValue(forKey: id)
-        locallyHiddenLastMessage.removeValue(forKey: id)
-        locallyHiddenLastMessageAt.removeValue(forKey: id)
-        locallyHiddenUnread.removeValue(forKey: id)
+        revealChatLocally(id)
 
         var row: Chat
         if let incomingChat {
@@ -3550,6 +3762,7 @@ final class AppState: ObservableObject {
                 }
                 row.lastMessage = LastMessage(
                     id: message.id,
+                    seq: message.seq,
                     senderId: message.senderId,
                     senderName: message.senderName,
                     kind: message.kindName,
@@ -3701,6 +3914,10 @@ final class AppState: ObservableObject {
         optimisticChats[chatId] = nil
         optimisticAt[chatId] = nil
         LocalStore.clearChat(chatId)
+        if locallyHiddenChats.contains(chatId) {
+            locallyHiddenUnread[chatId] = 0
+            persistHiddenChatTombstones()
+        }
         if notify {
             NotificationCenter.default.post(name: .chrisChatCleared, object: chatId)
         }
@@ -3721,6 +3938,7 @@ final class AppState: ObservableObject {
             if (x.moodIcon ?? "") != (y.moodIcon ?? "") { return false }
             if (x.onlineMemberIds ?? []) != (y.onlineMemberIds ?? []) { return false }
             if (x.lastMessage?.id ?? "") != (y.lastMessage?.id ?? "") { return false }
+            if (x.lastMessage?.seq ?? 0) != (y.lastMessage?.seq ?? 0) { return false }
             if (x.lastMessage?.senderId ?? "") != (y.lastMessage?.senderId ?? "") { return false }
             if (x.lastMessage?.senderName ?? "") != (y.lastMessage?.senderName ?? "") { return false }
             if (x.lastMessage?.kind ?? "") != (y.lastMessage?.kind ?? "") { return false }
@@ -3853,6 +4071,8 @@ final class AppState: ObservableObject {
             locallyHiddenAt.removeAll()
             locallyHiddenLastMessage.removeAll()
             locallyHiddenLastMessageAt.removeAll()
+            locallyHiddenLastMessageSeq.removeAll()
+            locallyHiddenClearThrough.removeAll()
             locallyHiddenUnread.removeAll()
             contacts = []
             moments = []
@@ -3875,6 +4095,8 @@ final class AppState: ObservableObject {
         locallyHiddenAt.removeAll()
         locallyHiddenLastMessage.removeAll()
         locallyHiddenLastMessageAt.removeAll()
+        locallyHiddenLastMessageSeq.removeAll()
+        locallyHiddenClearThrough.removeAll()
         locallyHiddenUnread.removeAll()
         contacts = []
         moments = []
@@ -4361,6 +4583,7 @@ struct RootView: View {
                 guard !Task.isCancelled else { break }
                 if scenePhase == .active && app.me != nil {
                     await app.refreshUI()
+                    app.schedulePendingMyAvatarSync()
                 }
             }
         }
@@ -4380,6 +4603,7 @@ struct RootView: View {
                     Task { await app.touchCurrentDevice() }
                     await app.refreshUI()
                     await app.refreshMyProfile()
+                    app.schedulePendingMyAvatarSync()
                     await app.loadChats()
                     await app.loadContacts()
                     await app.refreshDotCounts()

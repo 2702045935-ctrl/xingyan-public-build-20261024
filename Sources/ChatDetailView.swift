@@ -7371,14 +7371,14 @@ struct ChatDetailView: View {
         }
         composerFocusBounceTask = Task { @MainActor in
             withAnimation(.easeOut(duration: 0.06)) {
-                composerFocusScale = focused ? 0.97 : 0.988
+                composerFocusScale = focused ? 0.955 : 0.982
             }
             try? await Task.sleep(nanoseconds: 75_000_000)
             guard !Task.isCancelled else { return }
             withAnimation(
                 .interactiveSpring(
-                    response: focused ? 0.38 : 0.28,
-                    dampingFraction: focused ? 0.56 : 0.78,
+                    response: focused ? 0.40 : 0.30,
+                    dampingFraction: focused ? 0.50 : 0.76,
                     blendDuration: 0.04
                 )
             ) {
@@ -7396,12 +7396,12 @@ struct ChatDetailView: View {
             pressed
                 ? .easeOut(duration: 0.075)
                 : .interactiveSpring(
-                    response: 0.32,
-                    dampingFraction: 0.56,
+                    response: 0.36,
+                    dampingFraction: 0.50,
                     blendDuration: 0.04
                 )
         ) {
-            voiceHoldScale = pressed ? 0.978 : 1
+            voiceHoldScale = pressed ? 0.962 : 1
         }
     }
 

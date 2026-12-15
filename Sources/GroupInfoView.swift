@@ -795,14 +795,16 @@ struct GroupInfoView: View {
     }
 
     private func deleteChat() {
-        app.hideChatLocally(chat.id, operation: "delete")
-        app.forgetChatHistory(chat.id)
-        app.dropOptimisticSummary(chat.id)
+        ChatDraftStore.shared.clear(chat.id)
+        let through = app.beginChatDeletionLocally(chat)
         dismiss()
         onExitChat()
         app.show(Tr("正在删除…"))
         Task {
-            if let err = await API.shared.deleteChat(chatId: chat.id) {
+            if let err = await API.shared.deleteChat(
+                chatId: chat.id,
+                through: through
+            ) {
                 app.show(err + "；" + Tr("已在本机删除"))
                 return
             }
@@ -2722,14 +2724,16 @@ struct DirectChatInfoView: View {
     }
 
     private func deleteChat() {
-        app.hideChatLocally(chat.id, operation: "delete")
-        app.forgetChatHistory(chat.id)
-        app.dropOptimisticSummary(chat.id)
+        ChatDraftStore.shared.clear(chat.id)
+        let through = app.beginChatDeletionLocally(chat)
         dismiss()
         onExitChat()
         app.show(Tr("正在删除…"))
         Task {
-            if let err = await API.shared.deleteChat(chatId: chat.id) {
+            if let err = await API.shared.deleteChat(
+                chatId: chat.id,
+                through: through
+            ) {
                 app.show(err + "；" + Tr("已在本机删除"))
                 return
             }

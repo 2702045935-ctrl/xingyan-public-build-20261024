@@ -4029,40 +4029,50 @@ struct ChatsView: View {
     }
 
     private func hide(_ chat: Chat, clear: Bool) {
-        ChatDraftStore.shared.clear(chat.id)
+        if clear {
+            remove(chat)
+            return
+        }
+        let through = app.chatVisibilityThrough(chat)
         withAnimation(.easeOut(duration: 0.18)) {
             app.hideChatLocally(
                 chat.id,
-                operation: clear ? "delete" : "hide"
+                operation: "hide",
+                clearThrough: through
             )
         }
         Task {
-            let err = clear
-                ? await API.shared.deleteChat(chatId: chat.id)
-                : await API.shared.hideChat(chatId: chat.id)
+            let err = await API.shared.hideChat(
+                chatId: chat.id,
+                through: through
+            )
             if let err {
                 app.dropOptimisticSummary(chat.id)
                 app.show(err + "；" + Tr("已在本机隐藏"))
                 return
             }
             app.markChatVisibilitySynced(chat.id)
-            if clear { app.forgetChatHistory(chat.id) }
             app.dropOptimisticSummary(chat.id)
-            showConversationRemovalFeedback(deleted: clear)
+            showConversationRemovalFeedback(deleted: false)
             await app.loadChats()
         }
     }
 
     private func remove(_ chat: Chat) {
+        let through = app.chatVisibilityThrough(chat)
         ChatDraftStore.shared.clear(chat.id)
         withAnimation(.easeOut(duration: 0.18)) {
-            app.hideChatLocally(chat.id, operation: "delete")
+            app.beginChatDeletionLocally(chat)
         }
-        app.forgetChatHistory(chat.id)
-        app.dropOptimisticSummary(chat.id)
         Task {
-            let err = await API.shared.deleteChat(chatId: chat.id)
-            if err != nil { return }
+            let err = await API.shared.deleteChat(
+                chatId: chat.id,
+                through: through
+            )
+            if let err {
+                app.show(err + "；" + Tr("已在本机删除"))
+                return
+            }
             app.markChatVisibilitySynced(chat.id)
             showConversationRemovalFeedback(deleted: true)
             await app.loadChats()

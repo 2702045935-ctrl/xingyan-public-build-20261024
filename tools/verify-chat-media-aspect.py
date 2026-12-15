@@ -49,6 +49,20 @@ require(
     "native layout must preserve the calculated aspect instead of forcing an 80-point square",
 )
 require(
+    "private func cachedChatThumbnail(for key: String) -> UIImage?" in BUBBLE
+    and "imageView.image = cachedChatThumbnail(for: key)" in BUBBLE
+    and 'key + "#chat-thumb"' in BUBBLE
+    and "ImageStore.shared.diskRead(key) ?? LocalStore.read(key)" in BUBBLE
+    and "private func persistChatImage(_ image: UIImage, key: String) async" in BUBBLE
+    and "LocalStore.keep(key, data: display)" in BUBBLE
+    and "ImageStore.shared.diskWrite(key, display)" in BUBBLE
+    and "ImageStore.shared.diskWrite(key + \"#chat-thumb\", thumb)" in BUBBLE
+    and "await persistChatImage(image, key: key)" in BUBBLE,
+    "already-cached chat photos must paint from a local thumbnail in the same "
+    "frame, persist their display bytes locally, and upgrade asynchronously "
+    "to the sharp decode",
+)
+require(
     "python3 tools/verify-chat-media-aspect.py" in WORKFLOW,
     "chat media aspect regression must run in the iOS gate",
 )

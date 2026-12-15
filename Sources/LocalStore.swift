@@ -163,6 +163,12 @@ enum LocalStore {
         try? data.write(to: u, options: .atomic)
     }
 
+    static func remove(_ path: String) {
+        guard let u = localURL(path),
+              FileManager.default.fileExists(atPath: u.path) else { return }
+        try? FileManager.default.removeItem(at: u)
+    }
+
     struct StoredNoteImage: Sendable {
         let name: String
         let data: Data

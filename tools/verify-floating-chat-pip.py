@@ -59,8 +59,8 @@ require(
     "let onFloatingBack: (() -> Void)?" in CHAT
     and "if let onFloatingBack" in CHAT
     and "onFloatingBack()" in CHAT
-    and "onFloatingBack: { app.minimizeFloatingChat() }" in FLOATING,
-    "back from the floating conversation must minimize instead of dismissing the page below",
+    and "onFloatingBack: { app.closeFloatingChat() }" in FLOATING,
+    "back from the floating conversation must close the PiP and reveal the page below",
 )
 require(
     "app.floatingChatExpanded = true" in FLOATING
@@ -86,11 +86,15 @@ require(
     and ".accessibilityValue(chat.name)" in FLOATING
     and "proxy.size.height * 0.50" in FLOATING
     and "let halfHeight = proxy.size.height * 0.50" in FLOATING
-    and "let height = min(max(360, halfHeight), 560)" in FLOATING
-    and "cornerRadius: 28" in FLOATING
+    and "let height = min(max(280, halfHeight), 560)" in FLOATING
+    and "y: proxy.size.height - size.height / 2" in FLOATING
+    and "UnevenRoundedRectangle(" in FLOATING
+    and "topLeadingRadius: 28" in FLOATING
+    and "bottomLeadingRadius: 0" in FLOATING
+    and "bottomTrailingRadius: 0" in FLOATING
     and "storedY = 0.26" in FLOATING,
-    "notification PiP must open at a true half-height state with native "
-    "material depth and edge snapping",
+    "notification PiP must rise from the bottom edge to about half height "
+    "with rounded top corners and a flush bottom edge",
 )
 require(
     "if let cached = app.chats.first(where: { $0.id == chatId })" in MAIN

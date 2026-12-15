@@ -69,9 +69,16 @@ require(
     and 'deleted ? Tr("会话已删除") : Tr("会话已隐藏")' in CHATS
     and "tone: deleted ? .destructive : .info" in CHATS
     and "force: true" in CHATS
-    and "await API.shared.deleteChat(chatId: chat.id)\n            if err != nil { return }\n            app.markChatVisibilitySynced(chat.id)\n            showConversationRemovalFeedback(deleted: true)" in CHATS,
+    and "let through = app.chatVisibilityThrough(chat)" in CHATS
+    and "await API.shared.deleteChat(\n                chatId: chat.id,\n                through: through" in CHATS
+    and "await API.shared.hideChat(\n                chatId: chat.id,\n                through: through" in CHATS
+    and "app.beginChatDeletionLocally(chat)" in CHATS
+    and "app.hideChatLocally(\n                chat.id,\n                operation: \"hide\",\n                clearThrough: through" in CHATS
+    and "app.show(err + \"；\" + Tr(\"已在本机删除\"))" in CHATS
+    and "showConversationRemovalFeedback(deleted: true)\n            await app.loadChats()" in CHATS,
     "conversation removal must show a system-level red or neutral toast "
-    "only after the server confirms the operation",
+    "only after the server confirms the operation, using the original "
+    "sequence cutoff so delayed retries cannot erase newer messages",
 )
 require(
     "SwipeChatRow" not in CHATS

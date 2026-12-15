@@ -17,6 +17,7 @@ struct ProfileEditViewOld: View {
     @State private var showPhone = false
     @State private var showPhoto = false
     @State private var busy = false
+    @State private var avatarChangeRevision = 0
     @State private var showMyQR = false
 
     var body: some View {
@@ -237,7 +238,9 @@ struct ProfileEditViewOld: View {
 
     private func changeAvatar(_ image: UIImage) {
         busy = true
-        let localPath = stageLocalImagePreview(image, prefix: "local-avatar")
+        avatarChangeRevision += 1
+        let revision = avatarChangeRevision
+        let localPath = stageLocalAvatarPreview(image)
         app.markMyAvatarPending(path: localPath)
         // The visible profile is already updated. Do not keep the whole edit
         // surface in a busy state while upload and server acknowledgement run.
@@ -245,18 +248,25 @@ struct ProfileEditViewOld: View {
         Task {
             let retryDelays: [UInt64] = [3, 10, 30]
             for attempt in 0...retryDelays.count {
+                guard revision == avatarChangeRevision else { return }
                 do {
                     let url = try await API.shared.uploadAvatar(image)
+                    guard revision == avatarChangeRevision else { return }
                     await cacheUploadedImage(image, path: url)
+                    guard revision == avatarChangeRevision else { return }
                     guard let updated = try await API.shared.updateMyAvatar(url) else {
                         throw APIError.message("服务器没有确认新头像")
                     }
+                    guard revision == avatarChangeRevision else { return }
                     app.confirmMyAvatar(url)
+                    LocalStore.remove(localPath)
                     app.applyMyProfileUser(updated)
                     await app.refreshMyProfile()
                     return
                 } catch {
                     guard attempt < retryDelays.count else {
+                        guard revision == avatarChangeRevision else { return }
+                        app.schedulePendingMyAvatarSync()
                         app.show(Tr("新头像已保存在本机，网络恢复后会自动同步"))
                         return
                     }
@@ -873,8 +883,7 @@ struct NewFriendsView: View {
                 app.show(Tr("打不开聊天"))
                 return
             }
-            app.revealChatLocally(chat.id)
-            app.ensureChatVisible(chat)
+            await app.prepareChatForExplicitOpen(chat)
             app.openChat = chat
             dismiss()
         }

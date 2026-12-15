@@ -483,6 +483,97 @@ async function main() {
         '不显示后会话在刷新周期内回流');
     }
 
+    /* 微信“不显示”：保留聊天记录，只隐藏当前账号；新消息后完整回来。 */
+    response = await call(base, alice.cookie, 'POST',
+      '/api/chats/' + directId + '/messages',
+      { kind: 'text', content: '不显示后的新消息', clientId: 'hide-then-new' });
+    assert.equal(response.status, 200, JSON.stringify(response.data));
+    response = await call(base, bob.cookie, 'GET', '/api/chats');
+    assert.ok((response.data.chats || []).some((chat) => chat.id === directId),
+      '不显示后收到真正的新消息必须重新出现');
+    response = await call(base, bob.cookie, 'GET',
+      '/api/chats/' + directId + '/messages?limit=100');
+    assert.equal(response.status, 200, JSON.stringify(response.data));
+    assert.ok((response.data.messages || []).some(
+      (message) => message.content === '删除后真正的新消息'
+    ), '不显示不能清空已有聊天记录');
+
+    /* 名片/搜索主动打开只恢复当前账号，不能把对方隐藏的会话一起放出来。 */
+    response = await call(base, bob.cookie, 'DELETE',
+      '/api/chats/' + directId, undefined);
+    assert.equal(response.status, 200, JSON.stringify(response.data));
+    response = await call(base, alice.cookie, 'DELETE',
+      '/api/chats/' + directId, undefined);
+    assert.equal(response.status, 200, JSON.stringify(response.data));
+    response = await call(base, alice.cookie, 'POST',
+      '/api/chats/direct', { userId: bob.user.id });
+    assert.equal(response.status, 200, JSON.stringify(response.data));
+    response = await call(base, alice.cookie, 'GET', '/api/chats');
+    assert.ok((response.data.chats || []).some((chat) => chat.id === directId),
+      '主动打开会话必须恢复当前账号的会话');
+    response = await call(base, bob.cookie, 'GET', '/api/chats');
+    assert.ok(!(response.data.chats || []).some((chat) => chat.id === directId),
+      '主动打开不能影响对方自己的隐藏状态');
+    response = await call(base, bob.cookie, 'POST',
+      '/api/chats/' + directId + '/show', {});
+    assert.equal(response.status, 200, JSON.stringify(response.data));
+    response = await call(base, bob.cookie, 'GET', '/api/chats');
+    assert.ok((response.data.chats || []).some((chat) => chat.id === directId),
+      '主动打开隐藏会话后必须恢复到自己的列表');
+
+    /* 删除操作延迟到新消息之后才落库：只清到当时看到的序号，不能吞掉新消息。 */
+    response = await call(base, alice.cookie, 'POST',
+      '/api/chats/' + directId + '/messages',
+      { kind: 'text', content: '删除截止点前的最后一条', clientId: 'clear-cutoff' });
+    assert.equal(response.status, 200, JSON.stringify(response.data));
+    response = await call(base, bob.cookie, 'GET', '/api/chats');
+    const cutoffChat = (response.data.chats || []).find((chat) => chat.id === directId);
+    assert.ok(cutoffChat && cutoffChat.lastMessage &&
+      Number(cutoffChat.lastMessage.seq) > 0,
+    '会话摘要必须带最后一条消息序号，删除才能使用稳定截止点');
+    const clearCutoff = Number(cutoffChat.lastMessage.seq);
+    response = await call(base, alice.cookie, 'POST',
+      '/api/chats/' + directId + '/messages',
+      { kind: 'text', content: '删除后到达的新消息', clientId: 'after-clear-cutoff' });
+    assert.equal(response.status, 200, JSON.stringify(response.data));
+    response = await call(base, bob.cookie, 'DELETE',
+      '/api/chats/' + directId + '?clear=1&through=' + clearCutoff);
+    assert.equal(response.status, 200, JSON.stringify(response.data));
+    assert.equal(response.data.hidden, false,
+      '删除重试遇到更新的消息时不能再次隐藏会话');
+    assert.equal(response.data.stale, true);
+    assert.equal(response.data.cleared, clearCutoff);
+    response = await call(base, bob.cookie, 'GET', '/api/chats');
+    assert.ok((response.data.chats || []).some((chat) => chat.id === directId),
+      '删除重试后存在更新消息，会话必须保持可见');
+    response = await call(base, bob.cookie, 'GET',
+      '/api/chats/' + directId + '/messages?limit=100');
+    const afterDeleteMessages = response.data.messages || [];
+    assert.ok(afterDeleteMessages.some(
+      (message) => message.content === '删除后到达的新消息'
+    ), '删除延迟重试不能清掉新消息');
+    assert.ok(afterDeleteMessages.every(
+      (message) => Number(message.seq || 0) > clearCutoff
+    ), '删除只清到操作当时的截止序号');
+
+    /* 不显示的延迟重试同样不能把刚出现的新消息再次藏掉。 */
+    response = await call(base, bob.cookie, 'GET', '/api/chats');
+    const hideChat = (response.data.chats || []).find((chat) => chat.id === directId);
+    const hideCutoff = Number(hideChat && hideChat.lastMessage
+      && hideChat.lastMessage.seq);
+    response = await call(base, alice.cookie, 'POST',
+      '/api/chats/' + directId + '/messages',
+      { kind: 'text', content: '不显示重试后的新消息', clientId: 'after-hide-cutoff' });
+    assert.equal(response.status, 200, JSON.stringify(response.data));
+    response = await call(base, bob.cookie, 'DELETE',
+      '/api/chats/' + directId + '?through=' + hideCutoff);
+    assert.equal(response.status, 200, JSON.stringify(response.data));
+    assert.equal(response.data.hidden, false);
+    assert.equal(response.data.stale, true);
+    response = await call(base, bob.cookie, 'GET', '/api/chats');
+    assert.ok((response.data.chats || []).some((chat) => chat.id === directId),
+      '不显示延迟重试遇到新消息时必须保持可见');
+
     response = await call(base, alice.cookie, 'POST', '/api/chats/group', {
       name: '接口烟测群',
       memberIds: [bob.user.id]

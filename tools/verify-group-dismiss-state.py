@@ -46,8 +46,9 @@ require(
 )
 require(
     "case \"message\", \"chat\":" in APP
-    and "removeChatLocally(ev.chatId)" in APP
-    and "removeChatLocally(chatId)" in APP
+    and "applyRemoteConversationRemoval(" in APP
+    and APP.count("applyRemoteConversationRemoval(") >= 3
+    and "removeChatLocally(chat.id)" in APP
     and "removeChatLocally(incomingChat.id)" in APP,
     "realtime and resync removal paths must use the same terminal reducer",
 )
@@ -58,7 +59,8 @@ require(
     and "if row.terminal == true" in APP
     and "private var hiddenChatOperations: [String: String] = [:]" in APP
     and "operation: hiddenChatOperations[id]" in APP
-    and "schedulePendingChatVisibilitySync()" in APP
+    and "private func flushPendingChatVisibilitySync() async" in APP
+    and "await flushPendingChatVisibilitySync()" in APP
     and 'operation == "dismiss"' in APP
     and 'operation == "leave"' in APP
     and 'let key = "chris.hiddenChats.v1." + userId' in APP
@@ -79,7 +81,7 @@ require(
     and "已在本机删除" in (
         ROOT / "Sources" / "GroupInfoView.swift"
     ).read_text(encoding="utf-8")
-    and "app.show(err + \"；\" + Tr(\"已在本机删除\"))" not in (
+    and "app.show(err + \"；\" + Tr(\"已在本机删除\"))" in (
         ROOT / "Sources" / "ChatsView.swift"
     ).read_text(encoding="utf-8")
     and "已在本机解散" in (

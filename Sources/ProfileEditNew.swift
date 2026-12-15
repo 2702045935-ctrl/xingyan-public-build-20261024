@@ -12,6 +12,7 @@ struct ProfileEditView: View {
         case uploading(previous: String, local: String, revision: Int)
         case confirming(previous: String, local: String, url: String, revision: Int)
         case committed(previous: String, url: String, revision: Int)
+        case localPending(previous: String, local: String, revision: Int)
         case failed(previous: String, message: String, revision: Int)
     }
 
@@ -180,6 +181,8 @@ struct ProfileEditView: View {
             return local
         case .confirming(_, _, let url, _), .committed(_, let url, _):
             return url
+        case .localPending(_, let local, _):
+            return local
         case .failed(let previous, _, _):
             return previous
         }
@@ -189,7 +192,7 @@ struct ProfileEditView: View {
         switch avatarState {
         case .uploading, .confirming:
             return true
-        case .idle, .committed, .failed:
+        case .idle, .committed, .localPending, .failed:
             return false
         }
     }
@@ -712,7 +715,7 @@ struct ProfileEditView: View {
             avatarState = .idle(app.me?.avatarPath ?? "")
         case .uploading, .confirming, .committed:
             return
-        case .failed:
+        case .localPending, .failed:
             return
         }
     }
@@ -1029,57 +1032,14 @@ struct ProfileEditView: View {
         let previous = avatarDisplayPath.isEmpty
             ? (app.me?.avatar ?? "")
             : avatarDisplayPath
-        let localPath = stageLocalImagePreview(image, prefix: "local-avatar")
-        avatarState = .uploading(
+        let localPath = stageLocalAvatarPreview(image)
+        avatarState = .localPending(
             previous: previous,
             local: localPath,
             revision: revision
         )
-        app.applyMyProfileFields(["avatar": localPath])
-        Task { @MainActor in
-            do {
-                let url = try await API.shared.uploadAvatar(image)
-                guard revision == avatarRevision, avatarBusy else { return }
-                await cacheUploadedImage(image, path: url)
-                guard revision == avatarRevision, avatarBusy else { return }
-                avatarState = .confirming(
-                    previous: previous,
-                    local: localPath,
-                    url: url,
-                    revision: revision
-                )
-                app.applyMyProfileFields(["avatar": url])
-                if var updated = try await API.shared.updateMyAvatar(url) {
-                    guard revision == avatarRevision, avatarBusy else { return }
-                    /* The upload URL is the value this request just committed.
-                       A stale profile read must not turn it back into the old
-                       avatar while the user is still on the editor. */
-                    updated.avatar = url
-                    app.confirmMyAvatar(url)
-                    app.applyMyProfileUser(updated)
-                } else {
-                    guard revision == avatarRevision, avatarBusy else { return }
-                    app.applyMyProfileFields(["avatar": url])
-                }
-                guard revision == avatarRevision, avatarBusy else { return }
-                avatarState = .committed(
-                    previous: previous,
-                    url: url,
-                    revision: revision
-                )
-            } catch {
-                guard revision == avatarRevision else { return }
-                let message = (error as? APIError)?.errorDescription
-                    ?? Tr("头像上传失败，请重试")
-                avatarState = .failed(
-                    previous: previous,
-                    message: message,
-                    revision: revision
-                )
-                app.applyMyProfileFields(["avatar": previous])
-                app.show(message)
-            }
-        }
+        app.markMyAvatarPending(path: localPath)
+        app.schedulePendingMyAvatarSync()
     }
 
     private func save() {
@@ -1137,8 +1097,11 @@ struct ProfileEditView: View {
         switch avatarState {
         case .idle:
             avatarState = .idle(value ?? "")
-        case .failed:
-            avatarState = .idle(value ?? "")
+        case .localPending(_, let local, _):
+            guard let value, !value.isEmpty, value != local else { return }
+            avatarState = .idle(value)
+        case .failed(_, _, _):
+            avatarState = .idle(value ?? avatarDisplayPath)
         case .uploading, .confirming:
             return
         case .committed(_, let url, _):

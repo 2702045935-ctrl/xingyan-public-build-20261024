@@ -20,7 +20,7 @@ apply = PROFILE.index('app.markMyAvatarPending(path: localPath)')
 idle = PROFILE.index("busy = false", apply)
 network = PROFILE.index("Task {", apply)
 require(
-    'let localPath = stageLocalImagePreview(image, prefix: "local-avatar")'
+    "let localPath = stageLocalAvatarPreview(image)"
     in PROFILE
     and 'app.markMyAvatarPending(path: localPath)' in PROFILE
     and idle < network,
@@ -31,6 +31,7 @@ require(
     and "let url = try await API.shared.uploadAvatar(image)" in PROFILE
     and "guard let updated = try await API.shared.updateMyAvatar(url)" in PROFILE
     and "app.confirmMyAvatar(url)" in PROFILE
+    and "app.schedulePendingMyAvatarSync()" in PROFILE
     and "新头像已保存在本机，网络恢复后会自动同步" in PROFILE,
     "avatar upload must retry and keep the confirmed local-first preview visible",
 )
@@ -39,12 +40,12 @@ require(
     and "func confirmMyAvatar(_ url: String)" in APP
     and "Date() < confirmedAvatar.until" in APP
     and "acceptedUser.avatar = confirmedAvatar.path" in APP
-    and "app.confirmMyAvatar(url)" in EDIT,
+    and "confirmMyAvatar(url)" in APP
+    and "case .localPending(_, let local, _):" in EDIT
+    and "avatarState = .idle(value)" in EDIT,
     "confirmed avatar commits must outrank delayed stale profile reads",
 )
 
-apply = EDIT.index('app.applyMyProfileFields(["avatar": localPath])')
-network = EDIT.index("Task {", apply)
 require(
     "private enum AvatarMutationState" in EDIT
     and "private struct ProfileEditState: Equatable" in EDIT
@@ -54,14 +55,33 @@ require(
     and "mutating func finishSave(" in EDIT
     and "mutating func failSave(" in EDIT
     and "saveGeneration" in EDIT
-    and "avatarState = .uploading(" in EDIT[:network]
+    and "case localPending(" in EDIT
+    and "let localPath = stageLocalAvatarPreview(image)" in EDIT
+    and "avatarState = .localPending(" in EDIT
+    and "app.markMyAvatarPending(path: localPath)" in EDIT
+    and "app.schedulePendingMyAvatarSync()" in EDIT
     and "case .uploading, .confirming:" in EDIT
-    and "revision == avatarRevision" in EDIT
-    and "updated.avatar = url" in EDIT
-    and "avatarState = .committed(" in EDIT
+    and "case .localPending(_, let local, _):" in EDIT
+    and 'app.applyMyProfileFields(["avatar": previous])' not in EDIT
     and ".disabled(busy || avatarBusy)" in EDIT
     and "guard !avatarBusy else { return }" in EDIT,
     "profile editing must serialize avatar and field mutations through one page state machine",
+)
+require(
+    "func stageLocalAvatarPreview(_ image: UIImage) -> String" in (
+        ROOT / "Sources" / "Core.swift"
+    ).read_text(encoding="utf-8")
+    and "LocalStore.keep(path, data: data)" in (
+        ROOT / "Sources" / "Core.swift"
+    ).read_text(encoding="utf-8")
+    and "func schedulePendingMyAvatarSync()" in APP
+    and "private func syncPendingMyAvatarOnce(expectedPath: String) async -> Bool" in APP
+    and "LocalStore.read(expectedPath)" in APP
+    and "pendingAvatar?.path == expectedPath" in APP
+    and "await refreshMyProfile()" in APP
+    and "schedulePendingMyAvatarSync()" in APP,
+    "avatar changes must persist the picked image locally, keep the UI "
+    "non-blocking, and retry by path without stale uploads overwriting newer picks",
 )
 
 require(

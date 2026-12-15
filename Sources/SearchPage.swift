@@ -2622,12 +2622,13 @@ struct SearchPage: View {
                let peerId,
                !peerId.isEmpty,
                let chat = try? await API.shared.directChat(userId: peerId) {
-                await app.loadChats()
+                await app.prepareChatForExplicitOpen(chat)
                 finishOpenChat(chat)
                 return
             }
             if let result = try? await API.shared.messages(chatId: id, limit: 1),
                let chat = result.chat {
+                await app.prepareChatForExplicitOpen(chat)
                 finishOpenChat(chat)
                 return
             }

@@ -12,6 +12,9 @@ struct PushEvent: Equatable {
     var seq = 0
     var deliveredSeq = 0
     var readSeq = 0
+    var cleared = false
+    var clearedSeq = 0
+    var hidden: Bool? = nil
     var chat: Chat? = nil
     var message: Message? = nil
     var fromId = ""
@@ -687,6 +690,9 @@ final class Realtime: ObservableObject {
         ev.seq = (obj["seq"] as? NSNumber)?.intValue ?? 0
         ev.deliveredSeq = (obj["deliveredSeq"] as? NSNumber)?.intValue ?? 0
         ev.readSeq = (obj["readSeq"] as? NSNumber)?.intValue ?? 0
+        ev.cleared = (obj["cleared"] as? Bool) ?? false
+        ev.clearedSeq = (obj["clearedSeq"] as? NSNumber)?.intValue ?? 0
+        ev.hidden = obj["hidden"] as? Bool
         if let rawChat = obj["chat"] as? [String: Any],
            let chatData = try? JSONSerialization.data(withJSONObject: rawChat),
            let decodedChat = try? JSONDecoder().decode(Chat.self, from: chatData) {

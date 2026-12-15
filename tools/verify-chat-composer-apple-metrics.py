@@ -50,12 +50,12 @@ require(
 require(
     "@State private var composerFocusScale: CGFloat = 1" in CHAT
     and "private func animateComposerFocus(_ focused: Bool)" in CHAT
-    and "composerFocusScale = focused ? 0.97 : 0.988" in CHAT
-    and "response: focused ? 0.38 : 0.28" in CHAT
-    and "dampingFraction: focused ? 0.56 : 0.78" in CHAT
-    and "voiceHoldScale = pressed ? 0.978 : 1" in CHAT
-    and "dampingFraction: 0.56" in CHAT
-    and "response: 0.32" in CHAT
+    and "composerFocusScale = focused ? 0.955 : 0.982" in CHAT
+    and "response: focused ? 0.40 : 0.30" in CHAT
+    and "dampingFraction: focused ? 0.50 : 0.76" in CHAT
+    and "voiceHoldScale = pressed ? 0.962 : 1" in CHAT
+    and "dampingFraction: 0.50" in CHAT
+    and "response: 0.36" in CHAT
     and "dampingFraction: 0.72" in CHAT
     and "composerFocusScale * voiceHoldScale" in CHAT,
     "the whole glass composer must use a short compression and native spring "

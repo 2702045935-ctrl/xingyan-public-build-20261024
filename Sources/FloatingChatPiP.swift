@@ -44,39 +44,38 @@ struct FloatingChatPiP: View {
 
     private func expanded(chat: Chat, in proxy: GeometryProxy) -> some View {
         let size = expandedSize(in: proxy)
-        let center = resolvedCenter(
-            size: size,
-            in: proxy,
-            x: storedX,
-            y: storedY
+        let center = CGPoint(
+            x: proxy.size.width / 2,
+            y: proxy.size.height - size.height / 2
+        )
+        let shape = UnevenRoundedRectangle(
+            topLeadingRadius: 28,
+            bottomLeadingRadius: 0,
+            bottomTrailingRadius: 0,
+            topTrailingRadius: 28,
+            style: .continuous
         )
         return ChatDetailView(
             chat: chat,
             initialMessages: app.prefetched[chat.id] ?? [],
-            onFloatingBack: { app.minimizeFloatingChat() }
+            onFloatingBack: { app.closeFloatingChat() }
         )
         .environmentObject(app)
         .preferredColorScheme(app.preferredScheme)
         .frame(width: size.width, height: size.height)
         .background(defaultChatCanvasColor())
-        .clipShape(
-            RoundedRectangle(
-                cornerRadius: 28,
-                style: .continuous
-            )
-        )
+        .clipShape(shape)
         .overlay {
-            RoundedRectangle(
-                cornerRadius: 28,
-                style: .continuous
+            shape.stroke(
+                Color.white.opacity(0.14),
+                lineWidth: XDesign.Stroke.hairline
             )
-            .stroke(Color.white.opacity(0.14), lineWidth: XDesign.Stroke.hairline)
         }
         .shadow(
-            color: Color.black.opacity(0.32),
-            radius: 26,
+            color: Color.black.opacity(0.28),
+            radius: 28,
             x: 0,
-            y: 12
+            y: -10
         )
         .matchedGeometryEffect(id: "floating-chat-pip", in: pipTransition)
         .position(
@@ -87,7 +86,12 @@ struct FloatingChatPiP: View {
             DragGesture(minimumDistance: 16)
                 .onChanged { value in
                     guard value.startLocation.y < 92 else { return }
-                    dragOffset = value.translation
+                    guard abs(value.translation.height)
+                            >= abs(value.translation.width) else { return }
+                    dragOffset = CGSize(
+                        width: 0,
+                        height: max(0, value.translation.height)
+                    )
                 }
                 .onEnded { value in
                     guard value.startLocation.y < 92 else {
@@ -99,15 +103,15 @@ struct FloatingChatPiP: View {
                         dragOffset = .zero
                         app.minimizeFloatingChat()
                     } else {
-                        persistCenter(
-                            center: CGPoint(
-                                x: center.x + value.translation.width,
-                                y: center.y + value.translation.height
-                            ),
-                            size: size,
-                            in: proxy
-                        )
-                        dragOffset = .zero
+                        withAnimation(
+                            .interactiveSpring(
+                                response: 0.30,
+                                dampingFraction: 0.84,
+                                blendDuration: 0.04
+                            )
+                        ) {
+                            dragOffset = .zero
+                        }
                     }
                 }
         )
@@ -240,9 +244,9 @@ struct FloatingChatPiP: View {
     }
 
     private func expandedSize(in proxy: GeometryProxy) -> CGSize {
-        let width = min(max(320, proxy.size.width - 28), 392)
+        let width = min(proxy.size.width, 520)
         let halfHeight = proxy.size.height * 0.50
-        let height = min(max(360, halfHeight), 560)
+        let height = min(max(280, halfHeight), 560)
         return CGSize(width: width, height: height)
     }
 
