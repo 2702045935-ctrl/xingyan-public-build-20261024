@@ -12,6 +12,9 @@ CELL = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(
     encoding="utf-8"
 )
+MENU = (ROOT / "Sources" / "MessageActions.swift").read_text(
+    encoding="utf-8"
+)
 
 
 def require(condition: bool, message: str) -> None:
@@ -53,6 +56,30 @@ require(
     and "CATransaction.setDisableActions(true)" in CELL,
     "selection must update the native checkmark without reloading or animating "
     "the whole message row",
+)
+multiselect_bar = MENU[
+    MENU.index("struct MultiSelectBar: View"):
+    MENU.index("private final class NativeMultiSelectButton")
+]
+require(
+    "NativeMultiSelectBar(" in multiselect_bar
+    and "NativeMultiSelectBar: UIViewRepresentable" in MENU
+    and "UIVisualEffectView(effect: nil)" in MENU
+    and "nativeSystemGlassEffect(" in MENU
+    and "interactive: true" in MENU
+    and "clear: true" in MENU
+    and "UIStackView()" in MENU
+    and "stack.distribution = .fillEqually" in MENU
+    and "UIButton.Configuration.plain()" in MENU
+    and "glassView.layer.cornerRadius = bounds.height / 2" in MENU
+    and "glassView.layer.cornerCurve = .continuous" in MENU
+    and ".frame(width: barWidth, height: 56)" in multiselect_bar
+    and ".frame(maxWidth: .infinity, alignment: .center)" in multiselect_bar
+    and ".padding(.bottom, max(10, L.safeBottom + 4))" in multiselect_bar
+    and "C.tabBg" not in multiselect_bar
+    and "HairLine()" not in multiselect_bar,
+    "long-press multi-select must use a fully native UIKit glass UIBar that "
+    "floats centered above the safe area instead of a solid full-width strip",
 )
 
 print("multiselect-live-state: passed")

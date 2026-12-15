@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct MsgAction: Identifiable, Hashable {
     var key: String
@@ -567,32 +568,249 @@ struct MultiSelectBar: View {
     var onDelete: () -> Void
 
     @Environment(\.colorScheme) private var scheme
-    private var ink: Color { scheme == .dark ? Color(hex: 0xEDEDED) : Color(hex: 0x1A1A1A) }
-
-    var body: some View {
-        HStack(spacing: 0) {
-            item("转发", "arrowshape.turn.up.right", onForward)
-            item("收藏", "star", onFavorite)
-            item("删除", "trash", onDelete, danger: true)
-        }
-        .frame(height: 54)
-        .background(C.tabBg)
-        .overlay(alignment: .top) { HairLine() }
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    private var barWidth: CGFloat {
+        min(330, max(280, L.width * 0.78))
     }
 
-    private func item(_ title: String, _ icon: String, _ tap: @escaping () -> Void, danger: Bool = false) -> some View {
-        Button(action: tap) {
-            VStack(spacing: 3) {
-                Image(systemName: icon).font(.system(size: 18))
-                Text(Tr(title)).font(pf(11))
-            }
-            .foregroundColor(danger ? Color(hexString: "#FA5151") : ink)
-            .opacity(count == 0 ? 0.45 : 1)
-            .frame(maxWidth: .infinity)
-            .frame(height: 54)
-            .contentShape(Rectangle())
+    var body: some View {
+        NativeMultiSelectBar(
+            count: count,
+            dark: scheme == .dark,
+            reduceTransparency: reduceTransparency,
+            onForward: onForward,
+            onFavorite: onFavorite,
+            onDelete: onDelete
+        )
+        .frame(width: barWidth, height: 56)
+        .frame(maxWidth: .infinity, alignment: .center)
+        .padding(.bottom, max(10, L.safeBottom + 4))
+        .accessibilityElement(children: .contain)
+    }
+}
+
+private struct NativeMultiSelectBar: UIViewRepresentable {
+    let count: Int
+    let dark: Bool
+    let reduceTransparency: Bool
+    let onForward: () -> Void
+    let onFavorite: () -> Void
+    let onDelete: () -> Void
+
+    func makeUIView(context: Context) -> NativeMultiSelectBarView {
+        let view = NativeMultiSelectBarView()
+        apply(to: view)
+        return view
+    }
+
+    func updateUIView(_ view: NativeMultiSelectBarView,
+                      context: Context) {
+        apply(to: view)
+    }
+
+    private func apply(to view: NativeMultiSelectBarView) {
+        view.onForward = onForward
+        view.onFavorite = onFavorite
+        view.onDelete = onDelete
+        view.update(
+            count: count,
+            dark: dark,
+            reduceTransparency: reduceTransparency
+        )
+    }
+}
+
+private final class NativeMultiSelectBarView: UIView {
+    var onForward: (() -> Void)?
+    var onFavorite: (() -> Void)?
+    var onDelete: (() -> Void)?
+
+    private let glassView = UIVisualEffectView(effect: nil)
+    private let stack = UIStackView()
+    private let forwardButton = NativeMultiSelectButton(
+        title: Tr("转发"),
+        symbol: "arrowshape.turn.up.right"
+    )
+    private let favoriteButton = NativeMultiSelectButton(
+        title: Tr("收藏"),
+        symbol: "star"
+    )
+    private let deleteButton = NativeMultiSelectButton(
+        title: Tr("删除"),
+        symbol: "trash"
+    )
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .clear
+        layer.shadowColor = UIColor.black.cgColor
+        layer.shadowRadius = 18
+        layer.shadowOffset = CGSize(width: 0, height: 8)
+
+        glassView.isUserInteractionEnabled = false
+        glassView.clipsToBounds = true
+        glassView.layer.cornerCurve = .continuous
+        glassView.layer.borderWidth = 0
+        addSubview(glassView)
+
+        stack.axis = .horizontal
+        stack.alignment = .fill
+        stack.distribution = .fillEqually
+        stack.spacing = 2
+        [forwardButton, favoriteButton, deleteButton].forEach {
+            stack.addArrangedSubview($0)
         }
-        .buttonStyle(.plain)
-        .disabled(count == 0)
+        addSubview(stack)
+
+        forwardButton.addAction(UIAction { [weak self] _ in
+            self?.onForward?()
+        }, for: .touchUpInside)
+        favoriteButton.addAction(UIAction { [weak self] _ in
+            self?.onFavorite?()
+        }, for: .touchUpInside)
+        deleteButton.addAction(UIAction { [weak self] _ in
+            self?.onDelete?()
+        }, for: .touchUpInside)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        glassView.frame = bounds
+        glassView.layer.cornerRadius = bounds.height / 2
+        stack.frame = bounds.insetBy(dx: 6, dy: 4)
+        layer.shadowPath = UIBezierPath(
+            roundedRect: bounds,
+            cornerRadius: bounds.height / 2
+        ).cgPath
+    }
+
+    func update(count: Int,
+                dark: Bool,
+                reduceTransparency: Bool) {
+        let enabled = count > 0
+        let ink = dark
+            ? UIColor(hex: 0xEDEDED)
+            : UIColor(hex: 0x1A1A1A)
+        let danger = UIColor(hex: 0xFF453A)
+        forwardButton.isEnabled = enabled
+        favoriteButton.isEnabled = enabled
+        deleteButton.isEnabled = enabled
+        forwardButton.setBaseColor(ink)
+        favoriteButton.setBaseColor(ink)
+        deleteButton.setBaseColor(danger)
+
+        glassView.effect = reduceTransparency
+            ? nil
+            : nativeSystemGlassEffect(
+                interactive: true,
+                dark: dark,
+                clear: true
+            )
+        glassView.overrideUserInterfaceStyle = dark ? .dark : .light
+        glassView.backgroundColor = reduceTransparency
+            ? (dark ? UIColor(hex: 0x1C1C1E) : .white)
+            : .clear
+        if #available(iOS 26.0, *) {
+            glassView.layer.borderWidth = 0
+        } else {
+            glassView.layer.borderWidth = 0.6
+            glassView.layer.borderColor = (dark
+                ? UIColor.white.withAlphaComponent(0.15)
+                : UIColor.black.withAlphaComponent(0.07)).cgColor
+        }
+        layer.shadowOpacity = dark ? 0.34 : 0.16
+    }
+}
+
+private final class NativeMultiSelectButton: UIButton {
+    private var baseColor: UIColor = .label
+
+    init(title: String, symbol: String) {
+        super.init(frame: .zero)
+        var config = UIButton.Configuration.plain()
+        config.title = title
+        config.image = UIImage(
+            systemName: symbol,
+            withConfiguration: UIImage.SymbolConfiguration(
+                pointSize: 17.5,
+                weight: .semibold
+            )
+        )
+        config.imagePlacement = .top
+        config.imagePadding = 3
+        config.titleAlignment = .center
+        config.contentInsets = NSDirectionalEdgeInsets(
+            top: 6,
+            leading: 0,
+            bottom: 5,
+            trailing: 0
+        )
+        config.titleTextAttributesTransformer =
+            UIConfigurationTextAttributesTransformer { incoming in
+                var outgoing = incoming
+                outgoing.font = UIFont.systemFont(
+                    ofSize: 10.5,
+                    weight: .medium
+                )
+                return outgoing
+            }
+        configuration = config
+        accessibilityLabel = title
+        accessibilityTraits = .button
+        updatePressFeedback(animated: false)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override var isHighlighted: Bool {
+        didSet { updatePressFeedback() }
+    }
+
+    override var isEnabled: Bool {
+        didSet { updatePressFeedback() }
+    }
+
+    func setBaseColor(_ color: UIColor) {
+        baseColor = color
+        updatePressFeedback(animated: false)
+    }
+
+    private func updatePressFeedback(animated: Bool = true) {
+        var config = configuration ?? .plain()
+        config.baseForegroundColor = baseColor.withAlphaComponent(
+            isEnabled ? (isHighlighted ? 0.58 : 1) : 0.42
+        )
+        config.background.backgroundColor = isHighlighted && isEnabled
+            ? UIColor.label.withAlphaComponent(0.06)
+            : .clear
+        config.background.cornerRadius = 22
+        configuration = config
+
+        let changes = {
+            self.transform = self.isHighlighted && self.isEnabled
+                ? CGAffineTransform(scaleX: 0.93, y: 0.93)
+                : .identity
+            self.alpha = self.isEnabled ? 1 : 0.62
+        }
+        if animated {
+            UIView.animate(
+                withDuration: 0.12,
+                delay: 0,
+                options: [
+                    .allowUserInteraction,
+                    .beginFromCurrentState,
+                    .curveEaseOut
+                ],
+                animations: changes
+            )
+        } else {
+            changes()
+        }
     }
 }
