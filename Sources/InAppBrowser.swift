@@ -460,8 +460,6 @@ struct InAppBrowserView: View {
     @State private var browserNotice = ""
     @State private var browserNoticeTask: Task<Void, Never>?
     @State private var chromeVisible = true
-    @State private var mediaPlaybackActive = false
-    @State private var canvasActivityActive = false
     @State private var chromeHideTask: Task<Void, Never>?
     @FocusState private var editingAddress: Bool
     @State private var addressEditing = false
@@ -699,7 +697,12 @@ struct InAppBrowserView: View {
         }
         .onChange(of: editingAddress) { focused in
             addressEditing = focused
-            if focused { showMenu = false }
+            if focused {
+                showBrowserChrome()
+                showMenu = false
+            } else if currentURL != nil {
+                scheduleChromeHide(after: 2.4)
+            }
         }
         .onChange(of: title) { value in
             updateActiveTab { tab in
@@ -707,12 +710,20 @@ struct InAppBrowserView: View {
             }
         }
         .onChange(of: currentURL) { url in
-            mediaPlaybackActive = false
-            canvasActivityActive = false
             showBrowserChrome()
+            if url != nil, !loading {
+                scheduleChromeHide(after: 2.0)
+            }
             updateActiveTab { tab in
                 tab.url = url
                 if let host = url?.host { tab.title = host }
+            }
+        }
+        .onChange(of: loading) { value in
+            if value {
+                showBrowserChrome()
+            } else if currentURL != nil {
+                scheduleChromeHide(after: 2.0)
             }
         }
         .onChange(of: gameMode) { active in
@@ -720,6 +731,7 @@ struct InAppBrowserView: View {
                 scheduleChromeHide(after: 1.6)
             } else {
                 showBrowserChrome()
+                scheduleChromeHide(after: 2.4)
             }
         }
         .onDisappear {
@@ -735,25 +747,22 @@ struct InAppBrowserView: View {
     }
 
     private func handlePlaybackState(_ active: Bool) {
-        mediaPlaybackActive = active
         if active {
             scheduleChromeHide(after: 1.2)
         } else {
-            canvasActivityActive = false
             showBrowserChrome()
+            if currentURL != nil {
+                scheduleChromeHide(after: 2.4)
+            }
         }
     }
 
     private func handlePageInteraction(canvas: Bool) {
-        if canvas {
-            canvasActivityActive = true
-        }
+        _ = canvas
         if !chromeVisible {
             showBrowserChrome()
-            if gameMode || mediaPlaybackActive || canvasActivityActive {
-                scheduleChromeHide(after: 2.4)
-            }
-        } else if canvas {
+        }
+        if currentURL != nil, !shouldShowStartPage {
             scheduleChromeHide(after: 2.4)
         }
     }
@@ -768,7 +777,7 @@ struct InAppBrowserView: View {
 
     private func scheduleChromeHide(after delay: TimeInterval = 2.4) {
         chromeHideTask?.cancel()
-        guard gameMode || mediaPlaybackActive || canvasActivityActive else {
+        guard currentURL != nil, !shouldShowStartPage else {
             return
         }
         chromeHideTask = Task { @MainActor in
@@ -776,7 +785,7 @@ struct InAppBrowserView: View {
                 nanoseconds: UInt64(max(0.1, delay) * 1_000_000_000)
             )
             guard !Task.isCancelled else { return }
-            guard gameMode || mediaPlaybackActive || canvasActivityActive else {
+            guard currentURL != nil, !shouldShowStartPage else {
                 return
             }
             guard !showFind,
@@ -791,6 +800,7 @@ struct InAppBrowserView: View {
                   !addressEditing else {
                 return
             }
+            chromeHideTask = nil
             withAnimation(.easeInOut(duration: 0.34)) {
                 chromeVisible = false
             }
@@ -1459,8 +1469,8 @@ private struct BrowserWebView: UIViewRepresentable {
         web.scrollView.pinchGestureRecognizer?.isEnabled = !gameMode
         web.scrollView.maximumZoomScale = 1
         web.scrollView.minimumZoomScale = 1
-        web.scrollView.contentInset.bottom = gameMode ? 0 : 82
-        web.scrollView.verticalScrollIndicatorInsets.bottom = gameMode ? 0 : 82
+        web.scrollView.contentInset.bottom = 0
+        web.scrollView.verticalScrollIndicatorInsets.bottom = 0
         web.scrollView.showsVerticalScrollIndicator = !gameMode
         web.scrollView.showsHorizontalScrollIndicator = false
         context.coordinator.web = web
@@ -1482,8 +1492,8 @@ private struct BrowserWebView: UIViewRepresentable {
         web.scrollView.bounces = !gameMode
         web.scrollView.canCancelContentTouches = !gameMode
         web.scrollView.pinchGestureRecognizer?.isEnabled = !gameMode
-        web.scrollView.contentInset.bottom = gameMode ? 0 : 82
-        web.scrollView.verticalScrollIndicatorInsets.bottom = gameMode ? 0 : 82
+        web.scrollView.contentInset.bottom = 0
+        web.scrollView.verticalScrollIndicatorInsets.bottom = 0
         guard context.coordinator.lastTick != reloadTick else { return }
         context.coordinator.lastTick = reloadTick
         guard let url = InAppBrowserView.normalizedURL(address) else { return }

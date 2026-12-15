@@ -192,11 +192,33 @@ require(
     and "node.closest('canvas')" in BROWSER
     and "WKScriptMessageHandler" in BROWSER
     and "removeScriptMessageHandler" in BROWSER
-    and "mediaPlaybackActive = active" in BROWSER
+    and "private func handlePlaybackState(_ active: Bool)" in BROWSER
+    and "if active {\n            scheduleChromeHide(after: 1.2)" in BROWSER
     and "scheduleChromeHide(after: 1.2)" in BROWSER
     and "Task.sleep(" in BROWSER
     and "chromeVisible = false" in BROWSER,
     "video playback and canvas game activity must fade browser chrome without polling",
+)
+require(
+    BROWSER.count("web.scrollView.contentInset.bottom = 0") == 2
+    and BROWSER.count("web.scrollView.verticalScrollIndicatorInsets.bottom = 0") == 2
+    and "web.scrollView.contentInsetAdjustmentBehavior = .never" in BROWSER
+    and "web.scrollView.contentInset.bottom = gameMode ? 0 : 82" not in BROWSER
+    and ".statusBarHidden(true)" in BROWSER
+    and ".persistentSystemOverlays(.hidden)" in BROWSER
+    and "BrowserWebView(\n" in BROWSER
+    and ".ignoresSafeArea()" in BROWSER,
+    "a loaded webpage must fill the complete screen without a reserved "
+    "browser-chrome band or safe-area letterbox",
+)
+require(
+    "private func handlePageInteraction(canvas: Bool)" in BROWSER
+    and "if currentURL != nil, !shouldShowStartPage {\n            scheduleChromeHide(after: 2.4)" in BROWSER
+    and ".onChange(of: loading)" in BROWSER
+    and "scheduleChromeHide(after: 2.0)" in BROWSER
+    and "guard currentURL != nil, !shouldShowStartPage else" in BROWSER,
+    "normal webpages must auto-hide browser chrome after navigation and "
+    "restore it on page interaction before fading again",
 )
 require(
     BROWSER.count('TextField(Tr("搜索或输入网站"), text: $address)') == 1
